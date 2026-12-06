@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.paramountplus name="Paramount+" version=1.1.0
+// @uniflix-plugin id=com.vayunmathur.uniflix.paramountplus name="Paramount+" version=1.2.0
 //
 // Paramount+ for UniFlix. Uses your own Paramount+ session: no credentials
 // are stored in this file and nothing is scraped from the official app.
@@ -163,7 +163,12 @@ function doLogin(config) {
     var j = {};
     try { j = JSON.parse(r.text || "{}"); } catch (e) { j = {}; }
     if (j.success === false) {
-        throw new Error("Paramount+ sign-in failed: " + (j.message || j.errorCode || "check email and password"));
+        // Wire shape is {success, maxLoginAttempts, errorCode} only (no message).
+        if (j.maxLoginAttempts === true) {
+            throw new Error("Paramount+ sign-in failed: too many login attempts, try again later" +
+                (j.errorCode ? " (" + j.errorCode + ")" : ""));
+        }
+        throw new Error("Paramount+ sign-in failed: " + (j.errorCode || "check email and password"));
     }
     var cookie = cookieFromResponse(r) || j.cookie || j.sessionCookie || "";
     if (!cookie) {
@@ -271,24 +276,27 @@ function episodeContentId(c, showId, season, episode) {
             }
         }
     }
-    if (!uniqueName) uniqueName = fallbackName || "SHOW_LANDING_EPISODES";
+    if (!uniqueName) uniqueName = fallbackName;
+    if (!uniqueName) {
+        throw new Error("Paramount+ show menu has no Episodes section for show " + showId);
+    }
     var config = fetchJson(PPLUS_BASE + "/apps-api/v2.0/" + c.deviceType +
         "/shows/" + showId + "/videos/config/" + uniqueName + ".json", pplusHeaders(c));
     var sectionIds = config.sectionIds || [];
     if (!sectionIds.length && config.results && config.results[0]) {
         sectionIds = [config.results[0].id];
     }
-    // The section feed ignores season/sort params: items come back
-    // episode-number-major across ALL seasons, 50 per page, paged with
-    // begin= (the app's own section call uses begin/rows). Page until the
-    // episode is found or the section (itemCount) is exhausted.
+    // The official app filters the section by season (seasonNum +
+    // params=seasonNum=...) and pages with begin/rows; keep the client-side
+    // season/episode check as a guard in case the server ignores the filter.
     for (var s = 0; s < sectionIds.length; s++) {
         var begin = 0;
         var total = -1;
         while (total < 0 || begin < total) {
             var section = fetchJson(PPLUS_BASE + "/apps-api/v2.0/" + c.deviceType +
                 "/videos/section/" + sectionIds[s] + ".json?begin=" + begin +
-                "&rows=50", pplusHeaders(c));
+                "&rows=50&seasonNum=" + season + "&params=" +
+                encodeURIComponent("seasonNum=" + season), pplusHeaders(c));
             var sItems = section.sectionItems || {};
             var items = sItems.itemList || [];
             if (total < 0) total = parseInt(sItems.itemCount, 10) || items.length;
@@ -342,13 +350,15 @@ function firstStreamUrl(j) {
 }
 
 // The app learns its public IP from /apps/user/ip.json and sends it as
-// clientSettings.ipAddress; without it Topaz replies invalidIp.
+// clientSettings.ipAddress; without it Topaz replies invalidIp. The wire
+// reply is {success, ip} only — there is no region field, so clientRegion
+// is omitted rather than fabricated.
 function clientIp(c) {
     try {
         var j = fetchJson(PPLUS_BASE + "/apps/user/ip.json", pplusHeaders(c));
-        return { ip: j.ip || "", region: j.region || "US" };
+        return j.ip || "";
     } catch (e) {
-        return { ip: "", region: "US" };
+        return "";
     }
 }
 
@@ -358,7 +368,6 @@ function clientIp(c) {
 // licence url, and a session token sent as Bearer auth for licence (and
 // stream) requests. Returns {streamUrl, licenseUrl, licenseHeaders, headers}.
 function streamingUrl(c, args, contentId) {
-    var ipInfo = clientIp(c);
     var url = PPLUS_BASE + "/apps-api/v3.4/" + c.deviceType +
         "/irdeto-control/session-token.json";
     var body = JSON.stringify({
@@ -373,13 +382,12 @@ function streamingUrl(c, args, contentId) {
             audioSupport: ["aac"],
         },
         clientSettings: {
-            ipAddress: ipInfo.ip,
+            ipAddress: clientIp(c),
             deviceId: c.deviceId || deviceId(),
             userAgent: ua(c),
             deviceLanguage: "en-US",
             selectedLanguage: "en-US",
             domain: "paramountplus.com",
-            clientRegion: ipInfo.region,
         },
         supplemental: {
             platformType: c.deviceType,
@@ -395,27 +403,32 @@ function streamingUrl(c, args, contentId) {
     var r = fetchRaw(url, "POST", headers, body);
     var j = {};
     try { j = JSON.parse(r.text || "{}"); } catch (e) { j = {}; }
-    // Stored cookie expired: re-sign-in once with the saved credentials.
-    if (j.isLoggedIn === false && c.username && c.password) {
+    // Wire reply: {success, ls_session, url, streamingUrl, invalidIp,
+    // isInVPN, rulesMatched, message}. A failed/geo-blocked session with a
+    // stored cookie means it expired: re-sign-in once and retry.
+    var failed = j.success === false || j.invalidIp === true ||
+        j.isInVPN === true || !j.streamingUrl;
+    if (failed && c.username && c.password) {
         var fresh = doLogin({ username: c.username, password: c.password,
             deviceType: c.deviceType, appVersion: c.appVersion, deviceId: c.deviceId });
         c.cookie = fresh.cookie;
         headers["Cookie"] = c.cookie;
         r = fetchRaw(url, "POST", headers, body);
         try { j = JSON.parse(r.text || "{}"); } catch (e) { j = {}; }
+        failed = j.success === false || j.invalidIp === true ||
+            j.isInVPN === true || !j.streamingUrl;
     }
-    if (j.isLoggedIn === false || j.success === false) {
+    if (failed) {
         throw new Error("Paramount+ playback session failed: " +
-            (j.message || j.errors || "sign in again in the addon settings"));
+            (j.message || "sign in again in the addon settings"));
     }
-    // Topaz wire keys are snake_case (ls_session proved it on a live call).
-    var stream = j.streamingUrl || j.streaming_url || "";
+    var stream = j.streamingUrl || "";
     if (!stream) {
         throw new Error("Paramount+ returned no stream URL for content " + contentId +
             " (keys: " + Object.keys(j).join(",") + "): " +
             String(r.text || "").slice(0, 200));
     }
-    var token = j.sessionToken || j.session_token || j.ls_session || j.lsSession || "";
+    var token = j.ls_session || "";
     var licenseHeaders = {};
     var streamHeaders = {};
     if (token) {

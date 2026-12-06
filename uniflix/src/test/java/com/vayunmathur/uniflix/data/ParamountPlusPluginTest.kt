@@ -32,7 +32,7 @@ class ParamountPlusPluginTest {
             if ("apps/user/ip.json" in url) {
                 return FetchResult(
                     status = 200,
-                    bytes = """{"success":true,"ip":"203.0.113.9","region":"US"}""".toByteArray(),
+                    bytes = """{"success":true,"ip":"203.0.113.9"}""".toByteArray(),
                 )
             }
             if ("auth/login.json" in url) {
@@ -68,7 +68,7 @@ class ParamountPlusPluginTest {
                     ]}}
                 """.trimIndent()
                 "irdeto-control/session-token.json" in url ->
-                    """{"success":true,"streaming_url":"https://cdn.example/space-show.mpd","url":"https://lic.example/wv","ls_session":"tok-123"}"""
+                    """{"success":true,"streamingUrl":"https://cdn.example/space-show.mpd","url":"https://lic.example/wv","ls_session":"tok-123"}"""
                 else -> return FetchResult(status = 404, bytes = ByteArray(0))
             }
             return FetchResult(status = 200, bytes = payload.toByteArray())
@@ -122,6 +122,68 @@ class ParamountPlusPluginTest {
         val source = provider("""{"cookie":"sess=1"}""")
             .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
         assertEquals("https://cdn.example/space-show.mpd", source.streamUrl)
+    }
+    }
+
+    @Test
+    fun login_failure_surfaces_the_server_error_code() { runBlocking {
+        val failing = object : NetworkBridge {
+            override suspend fun fetch(
+                url: String,
+                method: String,
+                headers: Map<String, String>,
+                body: ByteArray?,
+            ): FetchResult = FetchResult(
+                status = 200,
+                bytes = """{"success":false,"maxLoginAttempts":false,"errorCode":"INVALID_CREDENTIALS"}"""
+                    .toByteArray(),
+            )
+        }
+        val p = JsStreamProvider(
+            manifest = JsPluginManifest.parse(pluginSource()),
+            displayName = "Paramount+",
+            configJson = """{"username":"viewer@example.com","password":"wrong"}""",
+            network = failing,
+            titleFor = { _, _ -> "Space Show" to 2024 },
+        )
+        val failure = assertFailsWith<IllegalStateException> { p.login() }
+        assertTrue(failure.message!!.contains("INVALID_CREDENTIALS"), failure.message)
+    }
+    }
+
+    @Test
+    fun expired_cookie_relogs_in_once_and_retries_topaz() { runBlocking {
+        var topazCalls = 0
+        val base = bridge()
+        val expiring = object : NetworkBridge {
+            override suspend fun fetch(
+                url: String,
+                method: String,
+                headers: Map<String, String>,
+                body: ByteArray?,
+            ): FetchResult {
+                if ("irdeto-control/session-token.json" in url) {
+                    topazCalls++
+                    if (topazCalls == 1) {
+                        return FetchResult(
+                            status = 200,
+                            bytes = """{"success":false,"message":"session expired"}""".toByteArray(),
+                        )
+                    }
+                }
+                return base.fetch(url, method, headers, body)
+            }
+        }
+        val p = JsStreamProvider(
+            manifest = JsPluginManifest.parse(pluginSource()),
+            displayName = "Paramount+",
+            configJson = """{"cookie":"sess=stale","username":"viewer@example.com","password":"secret"}""",
+            network = expiring,
+            titleFor = { _, _ -> "Space Show" to 2024 },
+        )
+        val source = p.resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        assertEquals("https://cdn.example/space-show.mpd", source.streamUrl)
+        assertEquals(2, topazCalls)
     }
     }
 
