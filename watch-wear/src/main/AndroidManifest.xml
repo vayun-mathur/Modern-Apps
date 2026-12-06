@@ -51,6 +51,9 @@
         <activity
             android:name=".ui.MediaControlsActivity"
             android:exported="true"
+            android:icon="@mipmap/ic_launcher_media_controls"
+            android:label="@string/media_controls_label"
+            android:roundIcon="@mipmap/ic_launcher_media_controls_round"
             android:taskAffinity="">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

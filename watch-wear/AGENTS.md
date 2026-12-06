@@ -29,8 +29,10 @@ Every other watch app reaches the phone through `WearLinkClientNode`.
 - The status screen renders `ConduitRuntime.state` (link state,
   registered apps, per-app counters).
 - Media controls are a separate experience: `ui/MediaControlsActivity`
-  (own launcher + `MEDIA_CONTROLS` entry, never the conduit status
-  activity) renders phone sessions bridged by
+  (own launcher labelled "Media controls" via
+  `@string/media_controls_label` with its own play/pause adaptive icon
+  `@mipmap/ic_launcher_media_controls`, plus the `MEDIA_CONTROLS`
+  entry, never the conduit status activity) renders phone sessions bridged by
   `service/MediaControlsBridge` over conduit appId `mediacontrols`
   (shared types in `:library:wearlink` `mediacontrols/`) and sends
   transport/seek/volume ops back; rotary crown adjusts volume.
