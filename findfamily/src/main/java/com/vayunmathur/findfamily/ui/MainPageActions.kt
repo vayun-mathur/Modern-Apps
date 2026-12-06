@@ -116,6 +116,11 @@ import com.vayunmathur.findfamily.notifications.FindFamilyNotificationChannels
 import com.vayunmathur.findfamily.platform.FamilyListUiState
 import com.vayunmathur.findfamily.platform.FindFamilyViewModel
 import com.vayunmathur.findfamily.platform.MainPageActions
+import com.vayunmathur.findfamily.platform.RingController
+import com.vayunmathur.findfamily.sync.WearFindFamilySync
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import com.vayunmathur.findfamily.platform.MainPageUiState
 import com.vayunmathur.findfamily.network.Networking
 import com.vayunmathur.findfamily.platform.PersonActions

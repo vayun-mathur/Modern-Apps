@@ -31,6 +31,13 @@ import com.vayunmathur.findfamily.domain.wearAgeLabel
 import com.vayunmathur.findfamily.domain.wearDistanceSummary
 import com.vayunmathur.findfamily.domain.wearStaleLabel
 import com.vayunmathur.findfamily.sync.WearLinkBridge
+import com.vayunmathur.findfamily.platform.RingController
+import com.vayunmathur.findfamily.domain.DeviceUwbSmoothing
+import com.vayunmathur.findfamily.domain.DeviceUwbState
+import com.vayunmathur.findfamily.sync.DeviceUwbCoordinator
+import com.vayunmathur.library.ui.IconRingDevice
+import com.vayunmathur.library.wearlink.WearFilledButton
+import androidx.wear.compose.material.LocalContentColor
 import kotlinx.coroutines.launch
 
 /**
@@ -48,7 +55,10 @@ fun WearPeopleScreen(
     val snapshot by store.snapshot.collectAsState()
     val connected by store.connected.collectAsState()
     val context = LocalContext.current
-    WearPeopleContent(snapshot = snapshot, connected = connected, nowMillis = System.currentTimeMillis(), onOpenPerson = onOpenPerson, onOpenMap = onOpenMap, onStopSharing = { WearLinkBridge.stopSharingNow(context) })
+    val ringing by RingController.ringing.collectAsState()
+    val uwbSamples by DeviceUwbCoordinator.samples.collectAsState()
+    val uwbState = DeviceUwbSmoothing.state(uwbSamples, System.currentTimeMillis(), DeviceUwbCoordinator.isAvailable(context))
+    WearPeopleContent(snapshot = snapshot, connected = connected, nowMillis = System.currentTimeMillis(), onOpenPerson = onOpenPerson, onOpenMap = onOpenMap, onStopSharing = { WearLinkBridge.stopSharingNow(context) }, onRingPhone = { WearLinkBridge.ringPhone(context) }, ringing = ringing, onStopRinging = { RingController.stop(context) }, onFindPhone = { WearLinkBridge.startFindingPhone(context) }, uwbState = uwbState)
 }
 
 /** Stateless people home behind [WearPeopleScreen]: snapshot/connection/instant are parameters for previews. */
@@ -60,6 +70,11 @@ internal fun WearPeopleContent(
     onOpenPerson: (Long) -> Unit,
     onOpenMap: () -> Unit,
     onStopSharing: suspend () -> Boolean,
+    onRingPhone: suspend () -> Boolean = { false },
+    onFindPhone: suspend () -> Boolean = { false },
+    uwbState: DeviceUwbState = DeviceUwbState.Searching,
+    ringing: Boolean = false,
+    onStopRinging: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     var note by remember { mutableStateOf<String?>(null) }
@@ -191,6 +206,53 @@ internal fun WearPeopleContent(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
                 )
             }
+        }
+        if (ringing) {
+            item {
+                WearFilledButton(label = stringResource(R.string.stop_ringing), onClick = onStopRinging, icon = { IconRingDevice(tint = LocalContentColor.current) })
+            }
+        }
+        item {
+            WearFilledButton(
+                label = stringResource(R.string.find_phone),
+                onClick = {
+                    scope.launch {
+                        note = if (onFindPhone()) requestedText else noPhoneText
+                    }
+                },
+                icon = { IconRingDevice(tint = LocalContentColor.current) },
+            )
+        }
+        if (uwbState is DeviceUwbState.Ranging) {
+            item {
+                Text(
+                    "%.1f m".format(uwbState.distanceMeters) + if (uwbState.stale) " (stale)" else "",
+                    style = MaterialTheme.typography.title3,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                )
+            }
+        }
+        if (uwbState is DeviceUwbState.Unavailable) {
+            item {
+                Text(
+                    stringResource(R.string.uwb_unavailable_pair),
+                    style = MaterialTheme.typography.caption2,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                )
+            }
+        }
+        item {
+            WearFilledButton(
+                label = stringResource(R.string.ring_phone),
+                onClick = {
+                    scope.launch {
+                        note = if (onRingPhone()) requestedText else noPhoneText
+                    }
+                },
+                icon = { IconRingDevice(tint = LocalContentColor.current) },
+            )
         }
         item {
             Chip(

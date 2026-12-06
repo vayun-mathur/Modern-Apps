@@ -2,6 +2,13 @@ package com.vayunmathur.findfamily.sync
 
 import android.content.Context
 import com.vayunmathur.findfamily.data.LocationSource
+import com.vayunmathur.findfamily.data.WatchDeviceLocationStore
+import com.vayunmathur.findfamily.domain.RingPolicy
+import com.vayunmathur.findfamily.platform.RingController
+import com.vayunmathur.library.wearlink.findfamily.WearDeviceKind
+import com.vayunmathur.library.wearlink.findfamily.WearRingRequest
+import com.vayunmathur.library.wearlink.findfamily.WearWatchLocation
+import com.vayunmathur.library.wearlink.findfamily.WearDeviceUwbMessage
 import com.vayunmathur.findfamily.data.FindFamilyRepository
 import com.vayunmathur.findfamily.data.RequestStatus
 import com.vayunmathur.library.wearlink.findfamily.WearAlert
@@ -39,6 +46,7 @@ data class WearFindFamilySyncState(
     val lastPublishedAtMillis: Long? = null,
     val lastPublishedPeopleCount: Int = 0,
     val lastWatchAppliedAtMillis: Long? = null,
+    val watchLocationUpdatedAtMillis: Long? = null,
 )
 
 /**
@@ -85,6 +93,14 @@ class WearFindFamilySync private constructor(context: Context) {
 
     private val listener = object : WearLinkListener {
         override fun onData(path: String, body: ByteArray) {
+            if (path == WearFindFamilyProtocol.WATCH_LOCATION_PATH) {
+                val watchLocation = runCatching {
+                    WearFindFamilyProtocol.json.decodeFromString<WearWatchLocation>(body.decodeToString())
+                }.getOrNull() ?: return
+                WatchDeviceLocationStore.get(appContext).set(watchLocation)
+                _state.update { it.copy(watchLocationUpdatedAtMillis = watchLocation.updatedAtMillis.takeIf { v -> v > 0L }) }
+                return
+            }
             if (path != WearFindFamilyProtocol.WATCH_STATE_PATH) return
             val watchState = runCatching {
                 WearFindFamilyProtocol.json.decodeFromString<WearWatchState>(body.decodeToString())
@@ -100,6 +116,23 @@ class WearFindFamilySync private constructor(context: Context) {
                 return
             }
             when (path) {
+                WearFindFamilyProtocol.RING_PATH -> {
+                    val request = runCatching {
+                        WearFindFamilyProtocol.json.decodeFromString<WearRingRequest>(body.decodeToString())
+                    }.getOrNull() ?: return
+                    if (request.target != WearDeviceKind.PHONE) return
+                    if (!RingPolicy.isFresh(request.requestedAtMillis, System.currentTimeMillis())) return
+                    RingController.start(appContext)
+                }
+                WearFindFamilyProtocol.DEVICE_UWB_PATH -> {
+                    val message = runCatching {
+                        WearFindFamilyProtocol.json.decodeFromString<WearDeviceUwbMessage>(body.decodeToString())
+                    }.getOrNull() ?: return
+                    val sender: suspend (WearDeviceUwbMessage) -> Boolean = { out: WearDeviceUwbMessage ->
+                        node.sendMessage(WearFindFamilyProtocol.DEVICE_UWB_PATH, WearFindFamilyProtocol.json.encodeToString(out).encodeToByteArray(), requireAck = true)
+                    }
+                    DeviceUwbCoordinator.handleMessage(appContext, message, sender)
+                }
                 WearFindFamilyProtocol.REQUEST_SYNC_PATH -> scope.launch { publishSnapshot() }
                 WearFindFamilyProtocol.OP_PATH -> {
                     val op = runCatching {
@@ -117,7 +150,7 @@ class WearFindFamilySync private constructor(context: Context) {
 
     // Conduit appId = first path segment of the findfamily paths (the
     // ConduitProtocol route key), not the RFCOMM handshake capability.
-    private val node = WearLinkClientNode(
+    private val node: WearLinkClientNode = WearLinkClientNode(
         appContext,
         ConduitProtocol.routeKey(WearFindFamilyProtocol.SNAPSHOT_PATH),
         listener,
@@ -155,6 +188,27 @@ class WearFindFamilySync private constructor(context: Context) {
      * be built yet (store not yet opened) is retried by the Connected
      * trigger once the conduit link is up.
      */
+    /** Ring the paired watch (own companion device only); false when no conduit session is live. */
+    suspend fun ringWatch(): Boolean = node.sendMessage(
+        WearFindFamilyProtocol.RING_PATH,
+        WearFindFamilyProtocol.json.encodeToString(
+            WearRingRequest(
+                target = WearDeviceKind.WATCH,
+                requestedAtMillis = System.currentTimeMillis(),
+                ringId = "watch-" + System.currentTimeMillis(),
+            ),
+        ).encodeToByteArray(),
+        requireAck = true,
+    )
+
+    /** Start UWB finding of the paired watch (device-only); false when UWB/conduit unavailable. */
+    suspend fun startFindingWatch(): Boolean {
+        val sender: suspend (WearDeviceUwbMessage) -> Boolean = { out: WearDeviceUwbMessage ->
+            node.sendMessage(WearFindFamilyProtocol.DEVICE_UWB_PATH, WearFindFamilyProtocol.json.encodeToString(out).encodeToByteArray(), requireAck = true)
+        }
+        return DeviceUwbCoordinator.startFinding(appContext, sender)
+    }
+
     fun triggerPush() {
         scope.launch { runCatching { publishSnapshot() } }
     }

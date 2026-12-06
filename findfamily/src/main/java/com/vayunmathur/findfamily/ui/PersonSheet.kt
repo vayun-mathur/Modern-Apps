@@ -21,6 +21,11 @@ import com.vayunmathur.findfamily.platform.PersonActions
 import com.vayunmathur.findfamily.platform.PersonUiState
 import com.vayunmathur.findfamily.platform.Platform
 import com.vayunmathur.findfamily.platform.UwbSessionManager
+import com.vayunmathur.findfamily.data.WatchDeviceLocationStore
+import com.vayunmathur.findfamily.platform.RingController
+import com.vayunmathur.findfamily.sync.WearFindFamilySync
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.NavBackStack
 

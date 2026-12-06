@@ -47,6 +47,9 @@ class PersonAndFamilySheetsRealTest {
         override fun changeConnectedContact() { contactChange++ }
         override fun acceptRequest(userId: Long) { accepted = userId }
         override fun selectUser(userId: Long) { selectedUser = userId }
+        override fun ringWatch() {}
+        override fun stopRinging() {}
+        override fun findWatch() {}
     }
 
     private fun location(userid: Long) = LocationValue(

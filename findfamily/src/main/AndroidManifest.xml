@@ -7,6 +7,7 @@
     <uses-permission android:name="android.permission.READ_CONTACTS" android:maxSdkVersion="36"/>
 
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
@@ -196,6 +197,14 @@
             android:permission="com.vayunmathur.findfamily.permissions.ACCESS_FAMILY">
         </activity>
     
+        <receiver
+            android:name=".platform.RingStopReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.vayunmathur.findfamily.action.STOP_RING" />
+            </intent-filter>
+        </receiver>
+
         <!-- Watch conduit scheduled push sync: the phone Watch app fires
              ConduitSync.ACTION (signature permission, package-addressed)
              and this receiver pushes the current snapshot over the

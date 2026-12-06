@@ -2,6 +2,11 @@ package com.vayunmathur.findfamily.sync
 
 import android.content.Context
 import com.vayunmathur.findfamily.data.WearFindFamilyStore
+import com.vayunmathur.findfamily.domain.RingPolicy
+import com.vayunmathur.findfamily.platform.RingController
+import com.vayunmathur.library.wearlink.findfamily.WearDeviceKind
+import com.vayunmathur.library.wearlink.findfamily.WearRingRequest
+import com.vayunmathur.library.wearlink.findfamily.WearDeviceUwbMessage
 import com.vayunmathur.library.wearlink.findfamily.WearFindFamilyOp
 import com.vayunmathur.library.wearlink.findfamily.WearFindFamilyProtocol
 import com.vayunmathur.library.wearlink.findfamily.WearFindFamilySnapshot
@@ -45,6 +50,28 @@ object WearLinkBridge {
     private fun create(context: Context): WearLinkClientNode {
         val store = WearFindFamilyStore.get(context)
         val listener = object : WearLinkListener {
+            override fun onMessage(path: String, body: ByteArray) {
+                if (path == WearFindFamilyProtocol.DEVICE_UWB_PATH) {
+                    val message = runCatching {
+                        WearFindFamilyProtocol.json.decodeFromString<WearDeviceUwbMessage>(body.decodeToString())
+                    }.getOrNull() ?: return
+                    // Send replies through a fresh node handle; coordinator collects ranging locally.
+                    scope.launch {
+                        DeviceUwbCoordinator.handleMessage(context, message) { out ->
+                            get(context).sendMessage(WearFindFamilyProtocol.DEVICE_UWB_PATH, WearFindFamilyProtocol.json.encodeToString(out).encodeToByteArray(), requireAck = true)
+                        }
+                    }
+                    return
+                }
+                if (path != WearFindFamilyProtocol.RING_PATH) return
+                val request = runCatching {
+                    WearFindFamilyProtocol.json.decodeFromString<WearRingRequest>(body.decodeToString())
+                }.getOrNull() ?: return
+                if (request.target != WearDeviceKind.WATCH) return
+                if (!RingPolicy.isFresh(request.requestedAtMillis, System.currentTimeMillis())) return
+                RingController.start(context)
+            }
+
             override fun onData(path: String, body: ByteArray) {
                 if (path != WearFindFamilyProtocol.SNAPSHOT_PATH) return
                 val snapshot = runCatching {
@@ -85,6 +112,24 @@ object WearLinkBridge {
                 WearFindFamilyProtocol.json.encodeToString(state).encodeToByteArray(),
             )
         }
+    }
+
+    /** Ring the paired phone (own device only); false when no session is live. */
+    suspend fun ringPhone(context: Context): Boolean = get(context).sendMessage(
+        WearFindFamilyProtocol.RING_PATH,
+        WearFindFamilyProtocol.json.encodeToString(
+            WearRingRequest(
+                target = WearDeviceKind.PHONE,
+                requestedAtMillis = System.currentTimeMillis(),
+                ringId = "phone-" + System.currentTimeMillis(),
+            ),
+        ).encodeToByteArray(),
+        requireAck = true,
+    )
+
+    /** Start UWB finding of the paired phone (device-only); false when UWB/conduit unavailable. */
+    suspend fun startFindingPhone(context: Context): Boolean = DeviceUwbCoordinator.startFinding(context) { out ->
+        get(context).sendMessage(WearFindFamilyProtocol.DEVICE_UWB_PATH, WearFindFamilyProtocol.json.encodeToString(out).encodeToByteArray(), requireAck = true)
     }
 
     /** Ask the phone for a fresh snapshot; false when no session is live. */
