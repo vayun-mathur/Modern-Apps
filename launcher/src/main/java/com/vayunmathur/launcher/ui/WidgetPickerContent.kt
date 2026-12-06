@@ -23,11 +23,12 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.vayunmathur.launcher.domain.Launcher3Geometry
 import com.vayunmathur.launcher.platform.LocalIconLoader
 import com.vayunmathur.launcher.platform.WidgetEntry
 import com.vayunmathur.launcher.platform.WidgetPickerActions
 import com.vayunmathur.launcher.platform.WidgetPickerUiState
-import com.vayunmathur.library.ui.CommonSearchBar
+import com.vayunmathur.launcher.ui.components.StockSearchPill
 import com.vayunmathur.library.ui.IconWidgets
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.SettingsSection
@@ -63,11 +64,11 @@ fun WidgetPickerContent(
             style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm),
         )
-        CommonSearchBar(
+        StockSearchPill(
             value = state.query,
             onValueChange = actions::setWidgetQuery,
             placeholder = stringResource(UiR.string.search),
-            padding = PaddingValues(horizontal = Spacing.lg, vertical = Spacing.sm),
+            modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm).fillMaxWidth(),
         )
 
         if (state.groups.isEmpty()) {
@@ -119,7 +120,7 @@ private fun WidgetRow(widget: WidgetEntry, onClick: () -> Unit) {
                 bitmap = resolved,
                 contentDescription = widget.label,
                 contentScale = ContentScale.Fit,
-                modifier = Modifier.size(PREVIEW_SIZE),
+                modifier = Modifier.size(width = Launcher3Geometry.WidgetPreviewMaxWidthDp.dp / 2, height = Launcher3Geometry.WidgetPreviewMaxHeightDp.dp / 2),
             )
         } else {
             // Providers that ship only a previewLayout have no preview image to load.

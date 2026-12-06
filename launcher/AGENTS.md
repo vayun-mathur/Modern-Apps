@@ -93,6 +93,7 @@ neither runs on the wrong form factor.
 - Reconcile (installed-apps vs stored layout) runs on package changes — launcher bugs after installs live in `ReconcileUseCase` + `LauncherAppsMonitor`
 - Drag input math is in `domain/`, gesture plumbing in `ui/components/` — keep them separated
 - TV Back order: edit menu → cancel hold (quiet restore) → disarm reorder → no-op. TV hint slot is always composed (`TvReorderHint`) — never conditionally compose hints in the `SpaceBetween` column or the grid jumps.
+- Privileged boundary: Recents/Overview/taskbar need priv-app signature + START_TASKS_FROM_RECENTS/MOVE_TO_FOREGROUND-class APIs + IOverviewProxy; ROLE_HOME alone cannot draw them. `LauncherPrivilege.overviewProxyAvailable()` is the inert hook documenting that boundary (see LauncherPrivilege.kt).
 - One HOME filter carries MAIN+LAUNCHER+LEANBACK_LAUNCHER+HOME+DEFAULT together — split filters on one activity confuse resolver elections.
 
 ## Key files
@@ -125,6 +126,9 @@ neither runs on the wrong form factor.
 - com/vayunmathur/launcher/domain/FastScroll.kt
 - com/vayunmathur/launcher/domain/WidgetResize.kt
 - com/vayunmathur/launcher/domain/NewApps.kt
+- com/vayunmathur/launcher/domain/NotificationDots.kt — notification-dot decision (enabled + granted + active); dot is 10dp, 24dp is the work-profile badge
+- com/vayunmathur/launcher/notifications/LauncherNotificationListener.kt — NotificationListenerService (manifest, BIND_NOTIFICATION_LISTENER_SERVICE); dots only after user grants notification access via Home Settings → ACTION_NOTIFICATION_LISTENER_SETTINGS
+- Themed icons: renderer-level opt-in (Settings, default off; Graphene pref screen has no toggle) using API 33+ monochrome adaptive layer in LauncherHomeOps/ThemedIconDrawable
 ### platform/ — ViewModel, monitor, widgets, bridge
 - com/vayunmathur/launcher/platform/LauncherViewModel.kt
 - com/vayunmathur/launcher/platform/LauncherUiContract.kt
@@ -203,6 +207,8 @@ neither runs on the wrong form factor.
 - com/vayunmathur/launcher/ui/components/LauncherDragInputSection.kt
 - com/vayunmathur/launcher/ui/components/LauncherAppIcon.kt
 - com/vayunmathur/launcher/ui/components/LauncherItemIcon.kt
+- com/vayunmathur/launcher/ui/components/PopupRow.kt — stock popup row (52dp, 10/14dp padding), not shared SettingsRow
+- com/vayunmathur/launcher/ui/components/StockSearchPill.kt — stock 48dp/12dp drawer+widget-picker search pill, not shared M3 field
 - com/vayunmathur/launcher/ui/components/LauncherPopup.kt
 - com/vayunmathur/launcher/ui/components/LauncherPopupSurface.kt
 - com/vayunmathur/launcher/ui/components/MergeRing.kt

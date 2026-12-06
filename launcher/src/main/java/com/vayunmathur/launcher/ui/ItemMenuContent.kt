@@ -31,7 +31,7 @@ import com.vayunmathur.library.ui.IconInfo
 import com.vayunmathur.library.ui.IconUninstall
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.SettingsDivider
-import com.vayunmathur.library.ui.SettingsRow
+import com.vayunmathur.launcher.ui.components.PopupRow
 import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Text
 
@@ -84,7 +84,7 @@ fun ItemMenuContent(
         }
 
         if (item.type != LauncherItemType.FOLDER && item.type != LauncherItemType.APPWIDGET) {
-            SettingsRow(
+            PopupRow(
                 title = "App info",
                 leadingContent = { IconInfo() },
                 onClick = {
@@ -95,7 +95,7 @@ fun ItemMenuContent(
         }
 
         if (state.canUninstall) {
-            SettingsRow(
+            PopupRow(
                 title = "Uninstall",
                 leadingContent = { IconUninstall() },
                 onClick = {
@@ -162,7 +162,7 @@ private fun ShortcutRow(
                 translationY = (1f - row) * ROW_RISE.toPx()
             },
     ) {
-        SettingsRow(
+        PopupRow(
             title = shortcut.label,
             leadingContent = {
                 val bitmap = shortcutBitmap

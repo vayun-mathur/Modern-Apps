@@ -143,6 +143,7 @@ internal fun WorkspaceCell(
                     key = item.key,
                     canUninstall = item.canUninstall,
                     appWidgetId = item.appWidgetId,
+                    appWidgetProvider = item.appWidgetProvider,
                     rect = item.rect,
                     origin = item.container,
                     originScreen = page,

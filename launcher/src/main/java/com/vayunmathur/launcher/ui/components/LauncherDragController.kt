@@ -24,6 +24,8 @@ data class DragPayload(
     val type: LauncherItemType,
     val label: String,
     val key: ComponentKey? = null,
+    /** Provider (flattened ComponentName) for APPWIDGET payloads, for the drag preview. */
+    val appWidgetProvider: String? = null,
     /**
      * The shortcut being pinned, for something dragged out of an item's menu. Like [key] this is
      * only set when [itemId] is null: it is what the drop needs in order to create the row.

@@ -1,6 +1,9 @@
 package com.vayunmathur.launcher.ui.components
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -81,6 +84,7 @@ fun LauncherAppIcon(
     labelTextSize: androidx.compose.ui.unit.TextUnit = androidx.compose.ui.unit.TextUnit.Unspecified,
     labelTopPadding: androidx.compose.ui.unit.Dp = 4.dp,
     onWallpaper: Boolean = false,
+    showDot: Boolean = false,
 ) {
     val loader = LocalIconLoader.current
     val bitmap by produceState<ImageBitmap?>(initialValue = null, key, loader) {
@@ -98,7 +102,12 @@ fun LauncherAppIcon(
         labelTopPadding = labelTopPadding,
         onWallpaper = onWallpaper,
     ) {
-        LauncherIconImage(bitmap, label, scale, iconSize)
+        Box {
+            LauncherIconImage(bitmap, label, scale, iconSize)
+            if (showDot) {
+                Box(modifier = Modifier.align(Alignment.TopEnd).size(com.vayunmathur.launcher.domain.Launcher3Geometry.NotificationDotSizeDp.dp).background(Color(0xFFB3261E), CircleShape))
+            }
+        }
     }
 }
 

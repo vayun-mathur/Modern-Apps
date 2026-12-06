@@ -11,7 +11,7 @@ import com.vayunmathur.library.ui.IconApps
 import com.vayunmathur.library.ui.IconSettings
 import com.vayunmathur.library.ui.IconWallpaper
 import com.vayunmathur.library.ui.IconWidgets
-import com.vayunmathur.library.ui.SettingsRow
+import com.vayunmathur.launcher.ui.components.PopupRow
 
 /**
  * What a long press on bare wallpaper offers, as Launcher3's workspace options popup does.
@@ -40,24 +40,24 @@ fun WorkspaceOptionsContent(
             .width(POPUP_WIDTH)
             .launcherPopupSurface(placement, progress),
     ) {
-        SettingsRow(
+        PopupRow(
             title = "Wallpaper & style",
             leadingContent = { IconWallpaper() },
             onClick = onPickWallpaper,
         )
-        SettingsRow(
+        PopupRow(
             title = "Widgets",
             leadingContent = { IconWidgets() },
             onClick = onOpenWidgets,
         )
         // Launcher3 carries this for the benefit of anyone who cannot perform the swipe; it opens
         // exactly what the swipe would.
-        SettingsRow(
+        PopupRow(
             title = "Apps list",
             leadingContent = { IconApps() },
             onClick = onOpenAppsList,
         )
-        SettingsRow(
+        PopupRow(
             title = "Home settings",
             leadingContent = { IconSettings() },
             onClick = onOpenSettings,

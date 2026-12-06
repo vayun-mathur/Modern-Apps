@@ -108,7 +108,7 @@ fun FolderContent(
     ) {
         Surface(
             shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.surface,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
             modifier = Modifier
                 .padding(Spacing.lg)
                 .fillMaxWidth()

@@ -31,6 +31,7 @@ data class ComponentKey(val componentName: ComponentName, val profileSerial: Lon
 class IconCache(private val iconSizePx: Int) {
 
     private val bitmaps = object : LruCache<ComponentKey, ImageBitmap>(MAX_ENTRIES) {}
+    private val themedBitmaps = object : LruCache<ComponentKey, ImageBitmap>(MAX_ENTRIES) {}
 
     /**
      * The cached bitmap, rasterising through [load] on a miss.
@@ -39,24 +40,26 @@ class IconCache(private val iconSizePx: Int) {
      * composition directly — go through `LauncherAppIcon`, which does it in a
      * `produceState`.
      */
-    fun get(key: ComponentKey, load: () -> Drawable?): ImageBitmap? {
-        bitmaps.get(key)?.let { return it }
+    fun get(key: ComponentKey, load: () -> Drawable?): ImageBitmap? = get(key, false, load)
+    fun get(key: ComponentKey, themed: Boolean, load: () -> Drawable?): ImageBitmap? {
+        val cache = if (themed) themedBitmaps else bitmaps
+        cache.get(key)?.let { return it }
         val drawable = runCatching(load).getOrNull() ?: return null
         // A zero-intrinsic-size drawable (some adaptive icons report -1) would produce a
         // 0x0 bitmap and throw, so the target size is always explicit.
         val bitmap = drawable.toBitmap(iconSizePx, iconSizePx).asImageBitmap()
-        bitmaps.put(key, bitmap)
+        cache.put(key, bitmap)
         return bitmap
     }
 
     /** Drops everything. Called on a locale change, which relabels and re-themes icons. */
-    fun clear() = bitmaps.evictAll()
+    fun clear() { bitmaps.evictAll(); themedBitmaps.evictAll() }
 
     /** Drops one app's entries, so a package update shows its new icon. */
     fun evictPackage(packageName: String, profileSerial: Long) {
         bitmaps.snapshot().keys
             .filter { it.componentName.packageName == packageName && it.profileSerial == profileSerial }
-            .forEach { bitmaps.remove(it) }
+            .forEach { bitmaps.remove(it); themedBitmaps.remove(it) }
     }
 
     private companion object {

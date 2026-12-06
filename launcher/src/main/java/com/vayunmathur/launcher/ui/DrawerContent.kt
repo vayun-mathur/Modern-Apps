@@ -36,7 +36,7 @@ import com.vayunmathur.launcher.domain.Launcher3Geometry
 import com.vayunmathur.launcher.platform.DrawerActions
 import com.vayunmathur.launcher.platform.DrawerUiState
 import com.vayunmathur.launcher.ui.components.FastScrollStrip
-import com.vayunmathur.library.ui.CommonSearchBar
+import com.vayunmathur.launcher.ui.components.StockSearchPill
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.SettingsSwitchRow
 import com.vayunmathur.library.ui.Spacing
@@ -102,21 +102,15 @@ fun DrawerContent(
             // Launcher3 all-apps header: no drag handle on this surface (the
             // handle belongs to the widget-picker sheet); the search field
             // sits under all_apps_header_top_padding with its own pill.
-            CommonSearchBar(
+            StockSearchPill(
                 value = state.query,
                 onValueChange = actions::setQuery,
-                // Stock hint is `all_apps_search_bar_hint` ("Search apps"),
-                // not the generic scaffold "Search".
                 placeholder = "Search apps",
-                modifier = Modifier.height(
-                    Launcher3Geometry.AllAppsSearchFieldHeightDp.dp,
-                ),
-                padding = PaddingValues(
-                    start = Spacing.lg,
-                    end = Spacing.lg,
+                modifier = Modifier.padding(
+                    start = Spacing.lg, end = Spacing.lg,
                     top = Launcher3Geometry.AllAppsHeaderTopPaddingDp.dp,
                     bottom = Launcher3Geometry.AllAppsHeaderBottomPaddingDp.dp,
-                ),
+                ).fillMaxWidth(),
             )
 
             // Predictions are about reaching for something without looking; a filtered list is

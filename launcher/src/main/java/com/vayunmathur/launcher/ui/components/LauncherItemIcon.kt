@@ -61,6 +61,7 @@ fun LauncherItemIcon(
             labelTextSize = labelTextSize,
             labelTopPadding = labelTopPadding,
             onWallpaper = onWallpaper,
+            showDot = item.notificationDot,
         )
     }
 }

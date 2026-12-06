@@ -25,6 +25,8 @@ import kotlinx.coroutines.withContext
 
 internal fun LauncherViewModel.onStartImpl() {
     widgetHost.startListeningSafely()
+    refreshNotificationDotsImpl()
+    viewModelScope.launch { com.vayunmathur.launcher.notifications.NotificationDotState.packages.collect { refreshNotificationDotsImpl() } }
     appsMonitor.start(::onAppsChangedImpl)
 }
 
@@ -70,6 +72,7 @@ internal fun LauncherViewModel.onAppsChangedImpl(stale: PackageKey?) {
     seedIfEmptyImpl()
     reconcileNowImpl()
     addNewAppsToHomeImpl()
+    refreshNotificationDotsImpl()
 }
 
 /** GrapheneOS `pref_add_icon_to_home`: place activities first seen after the seen-set was built. */
@@ -114,6 +117,9 @@ internal fun LauncherViewModel.loadPreferencesImpl() {
     val drawerListLayout = ds.getBoolean(KEY_DRAWER_LIST_LAYOUT, false)
     val drawerTwoLine = ds.getBoolean(KEY_DRAWER_TWO_LINE, false)
     val addAppsToHome = ds.getBoolean(KEY_ADD_APPS_TO_HOME, true)
+    val notifDots = ds.getBoolean(KEY_NOTIFICATION_DOTS, true)
+    val themed = ds.getBoolean(KEY_THEMED_ICONS, false)
+    val granted = com.vayunmathur.launcher.notifications.NotificationDotState.isGranted(getApplication())
 
     settingsState.value = SettingsUiState(
         columns = columns,
@@ -124,6 +130,9 @@ internal fun LauncherViewModel.loadPreferencesImpl() {
         drawerListLayout = drawerListLayout,
         drawerTwoLineLabels = drawerTwoLine,
         addAppsToHome = addAppsToHome,
+        notificationDots = notifDots,
+        notificationListenerGranted = granted,
+        themedIcons = themed,
     )
     homeState.value = homeState.value.copy(
         grid = GridSpec(columns, rows, hotseat),

@@ -113,6 +113,18 @@
             </intent-filter>
         </activity>
 
+        <!-- Notification dots: binds only after the user grants
+             notification access in system settings. -->
+        <service
+            android:name=".notifications.LauncherNotificationListener"
+            android:exported="true"
+            android:label="Notification dots"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
         <!-- Our own watch flashlight: the wear drawer's hardcoded cell launches
              it by explicit component intent in this APK. Not exported: only our
              drawer (same app) opens it. -->

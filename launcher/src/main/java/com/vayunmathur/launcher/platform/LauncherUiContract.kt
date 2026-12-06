@@ -52,6 +52,8 @@ data class WorkspaceItem(
     val canUninstall: Boolean = false,
     /** A folder's children, ordered by rank. Empty for every other type. */
     val children: List<WorkspaceItem> = emptyList(),
+    /** Stock notification dot (pref_icon_badging + granted listener). */
+    val notificationDot: Boolean = false,
 )
 
 /**
@@ -197,6 +199,7 @@ data class DrawerApp(
     val key: ComponentKey,
     val label: String,
     val isWorkProfile: Boolean = false,
+    val notificationDot: Boolean = false,
 )
 
 /** Immutable value describing drawer ui state. */
@@ -368,6 +371,11 @@ data class SettingsUiState(
     /** GrapheneOS `pref_add_icon_to_home` (default on). */
     val addAppsToHome: Boolean = true,
     val isDefaultHome: Boolean = false,
+    /** GrapheneOS pref_icon_badging (default on); dots need listener grant. */
+    val notificationDots: Boolean = true,
+    val notificationListenerGranted: Boolean = false,
+    /** Renderer-level themed (monochrome) adaptive icons; opt-in, default off. Graphene's pref screen has no toggle — this is our renderer support, not a stock pref. */
+    val themedIcons: Boolean = false,
 )
 
 /** Contract for settings actions. */
@@ -382,6 +390,9 @@ interface SettingsActions {
     fun setDrawerListLayout(list: Boolean) {}
     fun setDrawerTwoLineLabels(twoLine: Boolean) {}
     fun setAddAppsToHome(enabled: Boolean) {}
+    fun setNotificationDots(enabled: Boolean) {}
+    fun openNotificationListenerSettings() {}
+    fun setThemedIcons(enabled: Boolean) {}
     fun pickWallpaper() {}
     fun requestDefaultHome() {}
 

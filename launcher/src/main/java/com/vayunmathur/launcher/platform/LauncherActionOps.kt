@@ -133,6 +133,9 @@ internal object LauncherSettingsOpsHolder : SettingsActions {
     override fun setDrawerListLayout(list: Boolean) = vm().setDrawerListLayoutImpl(list)
     override fun setDrawerTwoLineLabels(twoLine: Boolean) = vm().setDrawerTwoLineLabelsImpl(twoLine)
     override fun setAddAppsToHome(enabled: Boolean) = vm().setAddAppsToHomeImpl(enabled)
+    override fun setNotificationDots(enabled: Boolean) = vm().setNotificationDotsImpl(enabled)
+    override fun openNotificationListenerSettings() = vm().openNotificationListenerSettingsImpl()
+    override fun setThemedIcons(enabled: Boolean) = vm().setThemedIconsImpl(enabled)
     override fun pickWallpaper() = vm().pickWallpaperImpl()
     override fun requestDefaultHome() = vm().requestDefaultHomeImpl()
 }

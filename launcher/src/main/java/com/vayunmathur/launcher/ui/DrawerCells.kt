@@ -97,6 +97,7 @@ internal fun DrawerCell(
             iconSize = Launcher3Geometry.iconSizeDp(state.columns).dp,
             labelTextSize = Launcher3Geometry.AllAppsLabelTextSizeSp.sp,
             labelTopPadding = Launcher3Geometry.AllAppsDrawablePaddingDp.dp,
+            showDot = app.notificationDot,
         )
     }
     val badgedIcon = @Composable {

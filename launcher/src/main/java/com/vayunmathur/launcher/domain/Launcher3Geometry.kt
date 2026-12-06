@@ -132,6 +132,17 @@ object Launcher3Geometry {
     // dimens: profile_badge_size (system work-profile badge extent).
     const val ProfileBadgeDp = 24f
 
+    // Notification dot: distinct from profile_badge_size (24dp, work
+    // briefcase). Stock dot is a small filled circle at the icon's
+    // top-end; size/offset below are the Launcher3 dot dimens.
+    const val NotificationDotSizeDp = 10f
+    const val NotificationDotOffsetDp = 1f
+    // Popup surface: stock popup uses its own background (not the M3
+    // SettingsRow surface); row height already in PopupItemHeightDp.
+    // Drawer search pill: all_apps_search_bar_field_height/radius above.
+    const val WidgetPreviewMaxWidthDp = 220f
+    const val WidgetPreviewMaxHeightDp = 140f
+
     // dimens: widget_picker_title_font_size, widget_picker_header_app_title_font_size,
     // widget_cell_title_font_size, widget_cell_description_font_size.
     const val WidgetPickerTitleSizeSp = 24f

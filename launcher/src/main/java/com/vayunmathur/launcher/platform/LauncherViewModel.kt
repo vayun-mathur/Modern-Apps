@@ -151,6 +151,8 @@ internal const val KEY_ICON_SCALE = "launcher_icon_scale"
 internal const val KEY_DRAWER_LIST_LAYOUT = "launcher_drawer_list_layout"
 internal const val KEY_DRAWER_TWO_LINE = "launcher_drawer_two_line"
 internal const val KEY_ADD_APPS_TO_HOME = "launcher_add_apps_to_home"
+internal const val KEY_NOTIFICATION_DOTS = "launcher_notification_dots"
+internal const val KEY_THEMED_ICONS = "launcher_themed_icons"
 internal const val KEY_KNOWN_APPS = "launcher_known_apps"
 internal const val KEY_SEEDED = "launcher_seeded"
 

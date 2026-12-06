@@ -31,7 +31,8 @@ import com.vayunmathur.library.ui.MaterialTheme
  */
 @Composable
 fun Modifier.launcherPopupSurface(placement: PopupPlacement, progress: () -> Float): Modifier {
-    val color = MaterialTheme.colorScheme.surface
+    // Stock popup shade: elevated surface, not the settings surface.
+    val color = MaterialTheme.colorScheme.surfaceContainerHigh
     val shape = MaterialTheme.shapes.large
 
     return this

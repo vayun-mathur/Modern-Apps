@@ -202,3 +202,38 @@ internal fun LauncherViewModel.onLocaleChangedImpl() {
     iconCache.clear()
     appsMonitor.refresh()
 }
+
+internal fun LauncherViewModel.setNotificationDotsImpl(enabled: Boolean) {
+    settingsState.value = settingsState.value.copy(notificationDots = enabled)
+    viewModelScope.launch { ds.setBoolean(KEY_NOTIFICATION_DOTS, enabled) }
+    refreshNotificationDotsImpl()
+    if (enabled && !com.vayunmathur.launcher.notifications.NotificationDotState.isGranted(getApplication())) {
+        openNotificationListenerSettingsImpl()
+    }
+}
+internal fun LauncherViewModel.openNotificationListenerSettingsImpl() {
+    runCatching {
+        val intent = android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        getApplication<android.app.Application>().startActivity(intent)
+    }
+}
+internal fun LauncherViewModel.setThemedIconsImpl(enabled: Boolean) {
+    settingsState.value = settingsState.value.copy(themedIcons = enabled)
+    iconCache.clear()
+    viewModelScope.launch { ds.setBoolean(KEY_THEMED_ICONS, enabled) }
+}
+/** Recompute dot flags on workspace + drawer from listener state. */
+internal fun LauncherViewModel.refreshNotificationDotsImpl() {
+    val ctx = getApplication<android.app.Application>()
+    val granted = com.vayunmathur.launcher.notifications.NotificationDotState.isGranted(ctx)
+    settingsState.value = settingsState.value.copy(notificationListenerGranted = granted)
+    val active = com.vayunmathur.launcher.notifications.NotificationDotState.packages.value
+    val enabled = settingsState.value.notificationDots
+    fun dot(pkg: String?) = com.vayunmathur.launcher.domain.NotificationDots.shouldShow(enabled, granted, pkg != null && pkg in active)
+    homeState.value = homeState.value.copy(
+        pages = homeState.value.pages.mapValues { (_, items) -> items.map { it.copy(notificationDot = dot(it.key?.componentName?.packageName), children = it.children.map { c -> c.copy(notificationDot = dot(c.key?.componentName?.packageName)) }) } },
+        hotseat = homeState.value.hotseat.map { it.copy(notificationDot = dot(it.key?.componentName?.packageName)) },
+    )
+    drawerState.value = drawerState.value.copy(apps = drawerState.value.apps.map { it.copy(notificationDot = dot(it.key.componentName.packageName)) }, predictions = drawerState.value.predictions.map { it.copy(notificationDot = dot(it.key.componentName.packageName)) })
+}

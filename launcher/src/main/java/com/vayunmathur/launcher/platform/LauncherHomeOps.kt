@@ -168,8 +168,36 @@ internal fun LauncherViewModel.reorderInFolderImpl(folderId: Long, itemId: Long,
     viewModelScope.launch { repository.reorderInFolder(folderId, itemId, rank) }
 }
 
-internal fun LauncherViewModel.appIconImpl(key: ComponentKey): ImageBitmap? =
-    iconCache.get(key) { appsMonitor.icon(key.componentName, key.profileSerial, densityDpi) }
+internal fun LauncherViewModel.appIconImpl(key: ComponentKey): ImageBitmap? {
+    val themed = settingsState.value.themedIcons
+    return iconCache.get(key, themed) {
+        val d = appsMonitor.icon(key.componentName, key.profileSerial, densityDpi)
+        if (themed) themedDrawable(d) else d
+    }
+}
+
+/** Renderer-level themed icon: Android 13+ AdaptiveIconDrawable monochrome
+ *  layer tinted on a themed background. Apps without a monochrome layer
+ *  keep their normal artwork. Graphene's pref screen exposes no themed-icon
+ *  toggle, so this is opt-in in our settings (default off), not stock-on. */
+private fun themedDrawable(d: android.graphics.drawable.Drawable?): android.graphics.drawable.Drawable? {
+    if (d !is android.graphics.drawable.AdaptiveIconDrawable) return d
+    if (android.os.Build.VERSION.SDK_INT < 33) return d
+    val mono = runCatching { d.monochrome }.getOrNull() ?: return d
+    return ThemedIconDrawable(mono)
+}
+
+private class ThemedIconDrawable(private val mono: android.graphics.drawable.Drawable) : android.graphics.drawable.Drawable() {
+    private val bg = android.graphics.Paint().apply { color = 0xFFE8DEF8.toInt(); isAntiAlias = true }
+    private val fg = android.graphics.Paint().apply { isAntiAlias = true }
+    override fun draw(canvas: android.graphics.Canvas) {
+        val b = bounds; canvas.drawRect(b, bg)
+        mono.setTint(0xFF4F378B.toInt()); mono.bounds = b; mono.draw(canvas)
+    }
+    override fun setAlpha(a: Int) {}
+    override fun setColorFilter(f: android.graphics.ColorFilter?) {}
+    @Deprecated("opacity") override fun getOpacity(): Int = android.graphics.PixelFormat.OPAQUE
+}
 
 internal fun LauncherViewModel.shortcutIconImpl(
     packageName: String,

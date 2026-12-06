@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -90,14 +92,20 @@ fun DragLayer(controller: LauncherDragController, iconScale: Float, modifier: Mo
                 .size(size),
         ) {
             if (payload.type == LauncherItemType.APPWIDGET) {
-                // A widget has no icon to lift, and rendering a live hosted view under the
-                // finger would mean two views for one appWidgetId.
-                Box(
-                    modifier = Modifier
-                        .shadow(DRAG_ELEVATION, RoundedCornerShape(12.dp))
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                )
+                // Stock drags a scaled preview of the widget, not an opaque
+                // placeholder. We cannot host a second live view for the
+                // same appWidgetId, so we draw the provider preview bitmap
+                // scaled to the drag size; only providers with no preview
+                // fall back to the tinted placeholder.
+                val loader = com.vayunmathur.launcher.platform.LocalIconLoader.current
+                val pv by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, payload.label) {
+                    value = payload.appWidgetProvider?.let { prov -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { loader.widgetPreview(prov, payload.key?.profileSerial ?: 0L) } }
+                }
+                if (pv != null) {
+                    androidx.compose.foundation.Image(bitmap = pv!!, contentDescription = payload.label, modifier = Modifier.shadow(DRAG_ELEVATION, RoundedCornerShape(12.dp)).clip(RoundedCornerShape(12.dp)))
+                } else {
+                    Box(modifier = Modifier.shadow(DRAG_ELEVATION, RoundedCornerShape(12.dp)).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.primaryContainer))
+                }
             } else {
                 // Picked-up icons cast the stock drag shadow
                 // (dragged_bubble_elevation 3dp).

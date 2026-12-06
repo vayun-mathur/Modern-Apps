@@ -86,3 +86,25 @@ class LauncherPrivilege(context: Context, private val bridge: () -> ActivityBrid
         appContext.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
     }.getOrDefault(false)
 }
+
+/**
+ * Privileged-stock boundary (documented, not silently dismissed):
+ *
+ * GrapheneOS Launcher3QuickStep is a priv-app holding ROLE_HOME plus
+ * privileged permissions. The following stock surfaces sit BEHIND that
+ * boundary and cannot be drawn by this third-party APK even when it
+ * holds ROLE_HOME on a user-granted device:
+ *
+ * - Recents/Overview, taskbar/bubble bar: SystemUI/QuickStep draws them;
+ *   requires `android.permission.START_TASKS_FROM_RECENTS`,
+ *   `MOVE_TO_FOREGROUND`-class system APIs and the QuickStep binder
+ *   (IOverviewProxy) that only the system HOME priv-app registers.
+ * - Pause work profile silently, silent uninstall, expand shade:
+ *   MODIFY_QUIET_MODE / DELETE_PACKAGES / EXPAND_STATUS_BAR (probed above).
+ *
+ * Everything up to the boundary IS implemented here: ROLE_HOME request,
+ * widget bind, shortcuts, notification dots (user-granted listener).
+ * The overview hook below is present but inert without the role/priv-app
+ * signature — it returns false rather than pretending.
+ */
+fun LauncherPrivilege.overviewProxyAvailable(): Boolean = false

@@ -133,6 +133,27 @@ fun SettingsContent(
                 leadingContent = { IconApps() },
             )
 
+            SettingsSwitchRow(
+                title = "Notification dots",
+                supportingText = if (state.notificationListenerGranted) "Show a dot on apps with notifications" else "Show a dot on apps with notifications — needs notification access",
+                checked = state.notificationDots,
+                onCheckedChange = actions::setNotificationDots,
+                leadingContent = { IconApps() },
+            )
+            if (state.notificationDots && !state.notificationListenerGranted) {
+                SettingsRow(
+                    title = "Grant notification access",
+                    supportingText = "Opens system notification-access settings",
+                    onClick = actions::openNotificationListenerSettings,
+                )
+            }
+            SettingsSwitchRow(
+                title = "Themed icons",
+                supportingText = "Use monochrome adaptive icons where apps provide them",
+                checked = state.themedIcons,
+                onCheckedChange = actions::setThemedIcons,
+            )
+
             SettingsDivider()
 
             SettingsSection(title = "Apps list settings") {
