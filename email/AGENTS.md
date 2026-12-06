@@ -131,7 +131,7 @@ _Install: ./install email (dev by default)._
 - com/vayunmathur/email/ui/WearRoute.kt, WearInboxListScreen.kt, WearMessageScreen.kt
 - com/vayunmathur/email/data/WearEmailStore.kt — watch snapshot + pending mark-read ops
 - com/vayunmathur/email/sync/WearEmailSync.kt — phone conduit publish + op apply
-- com/vayunmathur/email/sync/WearLinkBridge.kt, WearWatchStatePublisher.kt, ConduitSyncTriggerReceiver.kt
+- com/vayunmathur/email/sync/WearLinkBridge.kt, WearWatchStatePublisher.kt, ConduitSyncTriggerReceiver.kt, OpenOnPhoneReceiver.kt
 - com/vayunmathur/email/platform/FormFactor.kt — watch detection (FEATURE_WATCH)
 ### widget/ — unified-inbox home widget
 - com/vayunmathur/email/widget/EmailWidget.kt — includes `EmailWidgetReceiver` (one widget, one file)

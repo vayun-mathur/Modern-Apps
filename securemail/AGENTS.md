@@ -60,7 +60,7 @@ _Install: ./install securemail (dev by default)._
 - com/vayunmathur/securemail/ui/WearRoute.kt, WearInboxListScreen.kt, WearMessageScreen.kt
 - com/vayunmathur/securemail/data/WearSecureMailStore.kt — watch metadata snapshot + pending ops
 - com/vayunmathur/securemail/sync/WearSecureMailSync.kt — phone metadata publish + op apply
-- com/vayunmathur/securemail/sync/WearLinkBridge.kt, WearWatchStatePublisher.kt, ConduitSyncTriggerReceiver.kt
+- com/vayunmathur/securemail/sync/WearLinkBridge.kt, WearWatchStatePublisher.kt, ConduitSyncTriggerReceiver.kt, OpenOnPhoneReceiver.kt
 - com/vayunmathur/securemail/platform/FormFactor.kt — watch detection (FEATURE_WATCH)
 ### service/ — live socket lifetime
 - com/vayunmathur/securemail/service/MailSocketService.kt
