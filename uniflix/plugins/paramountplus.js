@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.paramountplus name="Paramount+" version=1.0.1
+// @uniflix-plugin id=com.vayunmathur.uniflix.paramountplus name="Paramount+" version=1.0.2
 //
 // Paramount+ for UniFlix. Uses your own Paramount+ session: no credentials
 // are stored in this file and nothing is scraped from the official app.
@@ -317,11 +317,24 @@ function firstStreamUrl(j) {
     return "";
 }
 
+// The app learns its public IP from /apps/user/ip.json and sends it as
+// clientSettings.ipAddress; without it Topaz replies invalidIp.
+function clientIp(c) {
+    try {
+        var j = fetchJson(PPLUS_BASE + "/apps/user/ip.json", pplusHeaders(c));
+        return { ip: j.ip || "", region: j.region || "US" };
+    } catch (e) {
+        return { ip: "", region: "US" };
+    }
+}
+
 // Playback via the Topaz (Irdeto) session service, as in the official app:
 // POST /apps-api/v3.4/{deviceType}/irdeto-control/session-token.json with a
-// TopazSessionRequest; the response carries streamingUrl + sessionToken.
-// Returns {streamUrl, licenseUrl} (licenseUrl may be empty for clear HLS).
+// TopazSessionRequest; the response carries streamingUrl, the Widevine
+// licence url, and a session token sent as Bearer auth for licence (and
+// stream) requests. Returns {streamUrl, licenseUrl, licenseHeaders, headers}.
 function streamingUrl(c, args, contentId) {
+    var ipInfo = clientIp(c);
     var url = PPLUS_BASE + "/apps-api/v3.4/" + c.deviceType +
         "/irdeto-control/session-token.json";
     var body = JSON.stringify({
@@ -336,12 +349,13 @@ function streamingUrl(c, args, contentId) {
             audioSupport: ["aac"],
         },
         clientSettings: {
+            ipAddress: ipInfo.ip,
             deviceId: deviceId(),
             userAgent: APP_UA,
             deviceLanguage: "en-US",
             selectedLanguage: "en-US",
             domain: "paramountplus.com",
-            clientRegion: "US",
+            clientRegion: ipInfo.region,
         },
         supplemental: {
             platformType: c.deviceType,
@@ -361,12 +375,25 @@ function streamingUrl(c, args, contentId) {
         throw new Error("Paramount+ playback session failed: " +
             (j.message || j.errors || "sign in again in the addon settings"));
     }
-    var stream = j.streamingUrl || firstStreamUrl(j);
+    var stream = j.streamingUrl || "";
     if (!stream) {
         throw new Error("Paramount+ returned no stream URL for content " + contentId +
             ": " + String(r.text || "").slice(0, 200));
     }
-    return { streamUrl: stream, licenseUrl: j.url || c.licenseUrl || "" };
+    var token = j.sessionToken || j.ls_session || j.lsSession || "";
+    var licenseHeaders = {};
+    var streamHeaders = {};
+    if (token) {
+        licenseHeaders["Authorization"] = "Bearer " + token;
+        streamHeaders["Authorization"] = "Bearer " + token;
+    }
+    if (c.cookie) streamHeaders["Cookie"] = c.cookie;
+    return {
+        streamUrl: stream,
+        licenseUrl: j.url || c.licenseUrl || "",
+        licenseHeaders: licenseHeaders,
+        headers: streamHeaders,
+    };
 }
 
 function resolve(args) {
@@ -379,14 +406,13 @@ function resolve(args) {
     }
     var contentId = item.contentId || item.movieContentId || item.episodeContentId;
     var playback = streamingUrl(c, args, contentId);
-    var headers = {};
-    if (c.cookie) headers["Cookie"] = c.cookie;
     var label = item.title || item.videoTitle || item.episodeTitle || title;
     return JSON.stringify({
         streamUrl: playback.streamUrl,
         title: label,
         licenseUrl: playback.licenseUrl,
-        headers: headers,
+        licenseHeaders: playback.licenseHeaders || {},
+        headers: playback.headers || {},
     });
 }
 

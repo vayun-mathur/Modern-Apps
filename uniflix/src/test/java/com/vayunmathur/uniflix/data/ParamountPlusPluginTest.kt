@@ -29,6 +29,12 @@ class ParamountPlusPluginTest {
             headers: Map<String, String>,
             body: ByteArray?,
         ): FetchResult {
+            if ("apps/user/ip.json" in url) {
+                return FetchResult(
+                    status = 200,
+                    bytes = """{"success":true,"ip":"203.0.113.9","region":"US"}""".toByteArray(),
+                )
+            }
             if ("auth/login.json" in url) {
                 return FetchResult(
                     status = 200,
@@ -59,7 +65,7 @@ class ParamountPlusPluginTest {
                     ]}}
                 """.trimIndent()
                 "irdeto-control/session-token.json" in url ->
-                    """{"success":true,"streamingUrl":"https://cdn.example/space-show.mpd","url":"https://lic.example/wv"}"""
+                    """{"success":true,"streamingUrl":"https://cdn.example/space-show.mpd","url":"https://lic.example/wv","ls_session":"tok-123"}"""
                 else -> return FetchResult(status = 404, bytes = ByteArray(0))
             }
             return FetchResult(status = 200, bytes = payload.toByteArray())
@@ -84,6 +90,7 @@ class ParamountPlusPluginTest {
         assertEquals("https://cdn.example/space-show.mpd", source.streamUrl)
         assertEquals("The Turn", source.title)
         assertEquals("https://lic.example/wv", source.drm?.licenseUrl)
+        assertEquals("Bearer tok-123", source.drm?.headers?.get("Authorization"))
         assertEquals("widevine", source.drm?.scheme)
         assertEquals("sess=1", source.headers["Cookie"])
     }
