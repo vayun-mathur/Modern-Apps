@@ -215,16 +215,22 @@ object ReceiverController {
     }
 
     fun stop() {
+        // Close the sockets first: accept() and the control read are blocking
+        // calls that coroutine cancellation cannot interrupt, and closing is
+        // what unblocks them so the jobs below can actually finish.
+        runCatching { channel?.close() }
+        channel = null
+        runCatching { serverSocket?.close() }
+        serverSocket = null
         acceptJob?.cancel()
         acceptJob = null
         // The session coroutine owns its own field; from outside, cancelling it is what ends it, and
         // its finally then stops the media loop through the same path a normal end takes.
         sessionJob?.cancel()
+        sessionJob = null
         endMedia()
         advertiser?.unadvertise()
         advertiser = null
-        runCatching { serverSocket?.close() }
-        serverSocket = null
         forgetPlayback()
         mutableState.update { it.copy(phase = ReceiverPhase.Starting) }
     }

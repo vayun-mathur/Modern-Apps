@@ -1,6 +1,8 @@
 package com.vayunmathur.cast.tv.platform
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import com.vayunmathur.library.log.Log
@@ -59,10 +61,18 @@ private const val TXT_ID = "id"
  */
 class ReceiverAdvertiser(context: Context) {
 
+    private val appContext: Context = context.applicationContext
+
     private val nsdManager: NsdManager? =
-        context.getSystemService(Context.NSD_SERVICE) as? NsdManager
+        appContext.getSystemService(Context.NSD_SERVICE) as? NsdManager
 
     private var listener: NsdManager.RegistrationListener? = null
+    private var lastAdvertise: AdvertiseArgs? = null
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
+
+    private data class AdvertiseArgs(
+        val friendlyName: String, val deviceId: String, val port: Int, val limits: DecoderLimits,
+    )
 
     /**
      * Bumped by [unadvertise] so a conflict retry scheduled by a registration we have since torn
@@ -90,8 +100,33 @@ class ReceiverAdvertiser(context: Context) {
             Log.status(TAG, "NsdManager unavailable - this TV cannot announce itself")
             return
         }
+        val args = AdvertiseArgs(friendlyName, deviceId, port, limits)
+        lastAdvertise = args
         unadvertise()
+        lastAdvertise = args
+        watchNetwork(manager)
         register(manager, friendlyName, deviceId, port, limits, attempt = 1)
+    }
+
+    /** Re-register when the default network changes; the old registration is bound to it. */
+    private fun watchNetwork(manager: NsdManager) {
+        if (networkCallback != null) return
+        val connectivity = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) = refresh(manager)
+            override fun onLost(network: Network) = refresh(manager)
+            private fun refresh(mgr: NsdManager) {
+                val args = lastAdvertise ?: return
+                Log.status(TAG, "network changed; re-advertising")
+                val current = listener
+                listener = null
+                if (current != null) runCatching { mgr.unregisterService(current) }
+                register(mgr, args.friendlyName, args.deviceId, args.port, args.limits, attempt = 1)
+            }
+        }
+        networkCallback = callback
+        runCatching { connectivity.registerDefaultNetworkCallback(callback) }
+            .onFailure { networkCallback = null }
     }
 
     /**
@@ -172,6 +207,11 @@ class ReceiverAdvertiser(context: Context) {
     }
 
     fun unadvertise() {
+        networkCallback?.let { cb ->
+            val cm = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+            runCatching { cm?.unregisterNetworkCallback(cb) }
+        }
+        networkCallback = null
         generation++
         val manager = nsdManager ?: return
         val active = listener ?: return

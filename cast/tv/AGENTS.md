@@ -23,6 +23,7 @@ _Install: ./install cast/tv (dev by default)._
 - TV-only: no edge-to-edge phone chrome, D-pad focus matters, no touch assumptions
 - Decoder capabilities feed back to the sender's codec negotiation — receiver bugs surface as sender quality drops
 - Pairing store persists trust; clearing it force-drops all senders
+- The advertiser re-registers when the default network changes; `stop()` closes the control and server sockets before cancelling jobs so blocking accept/read calls unblock; the playout queue holds at most 90 frames and the media loop drains up to 64 datagrams per tick
 
 ## Key files
 ### Root — receiver shell + navigation

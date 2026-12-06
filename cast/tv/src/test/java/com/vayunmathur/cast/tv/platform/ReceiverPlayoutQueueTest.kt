@@ -81,6 +81,14 @@ class ReceiverPlayoutQueueTest {
     }
 
     @Test
+    fun `a stalled decoder cannot grow the queue without bound`() {
+        val queue = PlayoutQueue(targetDelayMs = 150, timebase = 90_000)
+        repeat(300) { queue.add(frame(it.toLong(), it * 3_000L), 1_000L + it) }
+        assertEquals(90, queue.depth)
+        assertEquals(210L, queue.overflowDrops)
+    }
+
+    @Test
     fun `clearing drops everything and re-establishes the mapping on the next frame`() {
         val queue = PlayoutQueue(targetDelayMs = 150, timebase = 1_000)
         queue.add(frame(0, 0), 1_000)

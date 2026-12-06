@@ -55,9 +55,22 @@ class ArtworkFetcher(private val session: ContentSession) {
                     Log.status(TAG, "the proxy answered ${connection.responseCode} for '$resourceId'")
                     return@runCatching null
                 }
-                // Read whole, then decode: the phone bounds a cover to 1280px on its longest edge,
-                // so there is nothing here worth a pre-pass decode of the bounds to guard against.
-                val bytes = connection.inputStream.use { it.readBytes() }
+                // Bounded read, then decode: the phone bounds a cover to 1280px,
+                // but a buggy or hostile peer must not be able to OOM the TV.
+                val bytes = connection.inputStream.use { input ->
+                    val out = java.io.ByteArrayOutputStream()
+                    val chunk = ByteArray(64 * 1024)
+                    while (true) {
+                        val n = input.read(chunk)
+                        if (n < 0) break
+                        if (out.size() + n > MAX_ARTWORK_BYTES) {
+                            Log.status(TAG, "artwork '$resourceId' exceeds $MAX_ARTWORK_BYTES bytes; dropping it")
+                            return@runCatching null
+                        }
+                        out.write(chunk, 0, n)
+                    }
+                    out.toByteArray()
+                } ?: return@runCatching null
                 BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
             } finally {
                 connection.disconnect()
@@ -71,5 +84,6 @@ class ArtworkFetcher(private val session: ContentSession) {
         /** The phone is on the same LAN, and a cover is not worth waiting on as long as media is. */
         const val CONNECT_TIMEOUT_MS = 5_000
         const val READ_TIMEOUT_MS = 8_000
+        const val MAX_ARTWORK_BYTES = 4 * 1024 * 1024
     }
 }

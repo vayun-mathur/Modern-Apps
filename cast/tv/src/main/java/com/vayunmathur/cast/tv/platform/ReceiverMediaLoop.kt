@@ -57,6 +57,9 @@ private const val CODEC_CONFIG_TIMEOUT_MS = 5_000L
  */
 private const val RECEIVE_BUFFER_BYTES = 2 * 1024 * 1024
 
+/** Datagrams drained per media-loop tick; bounded so decode/feedback stay responsive. */
+private const val MAX_PACKETS_PER_TICK = 64
+
 internal fun ReceiverController.startStreaming(
     channel: ControlChannel,
     keys: SessionKeys,
@@ -271,7 +274,10 @@ private class PumpState(
      */
     fun tick(): Boolean {
         if (!maintainDecoder()) return false
-        media.pump()
+        // Drain a burst in one tick: at native resolution an IDR is hundreds
+        // of packets, and one packet per tick made arrival the bottleneck.
+        var drained = 0
+        while (drained < MAX_PACKETS_PER_TICK && media.pump()) drained++
         val now = System.currentTimeMillis()
         drainVideo(now)
         drainAudio(now)
@@ -442,7 +448,7 @@ private class PumpState(
         Log.status(
             TAG,
             media.throughputSummary() +
-                " playout=${playout.depth}f/rebased=${playout.rebases}" +
+                " playout=${playout.depth}f/rebased=${playout.rebases}/overflow=${playout.overflowDrops}" +
                 " dropped=${decoder?.framesDropped ?: 0}" +
                 controller.audioHealth(player),
         )
@@ -482,9 +488,20 @@ internal class PlayoutQueue(private val targetDelayMs: Long, private val timebas
 
     val depth: Int get() = frames.size
 
+    /** Frames dropped because the queue was full (decoder/surface stalled). */
+    var overflowDrops: Long = 0
+        private set
+
     fun add(frame: DecodableFrame, nowMs: Long) {
         if (baseRtp < 0) rebase(frame.rtpTimestamp, nowMs)
         frames.addLast(frame)
+        // Bounded: a stalled decoder must not turn arrival into unbounded
+        // memory and ever-growing latency. Oldest goes first; the resulting
+        // reference gap is repaired by the usual key-frame request path.
+        while (frames.size > MAX_QUEUED_FRAMES) {
+            frames.removeFirst()
+            overflowDrops++
+        }
         // **Corrected in both directions.** Each frame should land [targetDelayMs] after it arrives;
         // how far from that it actually lands is how far the mapping has drifted. Correcting only
         // lateness lets the buffer deepen without limit - measured at 7-8 frames, some 600 ms of
@@ -539,6 +556,9 @@ internal class PlayoutQueue(private val targetDelayMs: Long, private val timebas
     }
 
     private companion object {
+        /** ~3 s at 30 fps: far beyond the 150 ms target, only a stall reaches it. */
+        const val MAX_QUEUED_FRAMES = 90
+
         /** The wire width of an RTP timestamp, and where its sign falls once masked. */
         const val RTP_TIMESTAMP_MASK = 0xffff_ffffL
         const val RTP_TIMESTAMP_RANGE = 0x1_0000_0000L
