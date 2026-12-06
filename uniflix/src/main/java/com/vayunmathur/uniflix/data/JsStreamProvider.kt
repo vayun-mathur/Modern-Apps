@@ -33,9 +33,21 @@ private data class JsResolveResult(
     val licenseHeaders: Map<String, String> = emptyMap(),
     /** Extra headers for the stream request itself (e.g. session cookie). */
     val headers: Map<String, String> = emptyMap(),
+    /**
+     * Refreshed session key-values from a re-login inside `resolve()`, for
+     * the caller to merge into the stored config. Optional and string-valued,
+     * mirroring `login()`'s return, so existing plugins are unaffected.
+     */
+    val session: Map<String, String> = emptyMap(),
 ) {
     fun toVideoSource(fallbackTitle: String): VideoSource? {
         if (streamUrl.isBlank()) return null
+        val scheme = drmScheme.trim().lowercase().ifBlank { "widevine" }
+        if (licenseUrl.isNotBlank() && scheme != "widevine") {
+            throw IllegalArgumentException(
+                "unsupported drmScheme '$drmScheme' (only 'widevine' is playable)",
+            )
+        }
         return VideoSource(
             streamUrl = streamUrl,
             title = title.ifBlank { fallbackTitle },
@@ -52,7 +64,7 @@ private data class JsResolveResult(
             } else {
                 DrmInfo(
                     licenseUrl = licenseUrl,
-                    scheme = drmScheme.ifBlank { "widevine" },
+                    scheme = scheme,
                     headers = licenseHeaders,
                 )
             },
@@ -90,11 +102,23 @@ class JsStreamProvider(
      */
     private val titleFor: suspend (tmdbId: Int, mediaType: MediaType) -> Pair<String, Int?>? =
         { _, _ -> null },
+    /**
+     * Persists refreshed session key-values a plugin reports mid-call, via
+     * `__usaveconfig` or a resolve result's `session` field. Null callers keep
+     * the previous behaviour (the values are simply dropped).
+     */
+    private val onSaveConfig: ((Map<String, String>) -> Unit)? = null,
 ) : StreamProvider() {
     override val name: String get() = displayName
     override val supports4k: Boolean = false
 
-    private fun engine() = JsPluginEngine(manifest, network)
+    private fun engine() = JsPluginEngine(manifest, network, saveConfig = onSaveConfig)
+
+    /** A persistence failure must never lose an otherwise playable stream. */
+    private fun persistSession(session: Map<String, String>) {
+        if (session.isEmpty()) return
+        runCatching { onSaveConfig?.invoke(session) }
+    }
 
     private suspend fun argsJson(
         tmdbId: Int,
@@ -131,8 +155,10 @@ class JsStreamProvider(
         val result = runCatching {
             pluginJson.decodeFromString(JsResolveResult.serializer(), raw)
         }.getOrElse { failResolve(wrap("returned malformed result: ${it.message}")) }
-        return result.toVideoSource(displayName)
-            ?: failResolve(wrap("has no streams for this title"))
+        persistSession(result.session)
+        val source = runCatching { result.toVideoSource(displayName) }
+            .getOrElse { failResolve(wrap(it.message ?: "returned an unusable result")) }
+        return source ?: failResolve(wrap("has no streams for this title"))
     }
 
     override suspend fun alternates(
@@ -147,7 +173,8 @@ class JsStreamProvider(
         val list = runCatching {
             pluginJson.decodeFromString<List<JsResolveResult>>(raw)
         }.getOrDefault(emptyList())
-        return list.mapNotNull { it.toVideoSource(displayName) }
+        list.forEach { persistSession(it.session) }
+        return list.mapNotNull { runCatching { it.toVideoSource(displayName) }.getOrNull() }
     }
 
     override suspend fun servers(): List<String> {

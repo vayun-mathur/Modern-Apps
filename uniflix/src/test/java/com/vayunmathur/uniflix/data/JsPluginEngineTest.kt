@@ -183,6 +183,165 @@ class JsPluginEngineTest {
     }
 
     @Test
+    fun usha256_matches_known_vector() { runBlocking {
+        val engine = JsPluginEngine(
+            manifest(
+                "function hex(b){ var s=''; for (var i=0;i<b.length;i++){ var h=b[i].toString(16);" +
+                    " s += (h.length<2?'0':'')+h; } return s; }" +
+                    "function resolve(a){ return hex(__usha256(new Uint8Array([97,98,99]))); }",
+            ),
+            stubBridge,
+        )
+        // SHA-256("abc"), FIPS 180-4 example.
+        assertEquals(
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+            engine.resolve("{}"),
+        )
+    }
+    }
+
+    @Test
+    fun usha256_accepts_int8_array_input() { runBlocking {
+        val engine = JsPluginEngine(
+            manifest(
+                "function hex(b){ var s=''; for (var i=0;i<b.length;i++){ var h=(b[i]&0xff).toString(16);" +
+                    " s += (h.length<2?'0':'')+h; } return s; }" +
+                    "function resolve(a){ return hex(__usha256(new Int8Array([97,98,99]))); }",
+            ),
+            stubBridge,
+        )
+        assertEquals(
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+            engine.resolve("{}"),
+        )
+    }
+    }
+
+    @Test
+    fun uhmac_sha256_matches_rfc4231_case1() { runBlocking {
+        val engine = JsPluginEngine(
+            manifest(
+                "function hex(b){ var s=''; for (var i=0;i<b.length;i++){ var h=b[i].toString(16);" +
+                    " s += (h.length<2?'0':'')+h; } return s; }" +
+                    "function resolve(a){ var key = new Uint8Array(20);" +
+                    " for (var i=0;i<20;i++) key[i]=0x0b;" +
+                    " var data = new Uint8Array([72,105,32,84,104,101,114,101]);" +
+                    " return hex(__uhmac_sha256(key, data)); }",
+            ),
+            stubBridge,
+        )
+        // RFC 4231 test case 1: key 0x0b x20, data "Hi There".
+        assertEquals(
+            "b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7",
+            engine.resolve("{}"),
+        )
+    }
+    }
+
+    @Test
+    fun uhmac_sha256_empty_key_errors() { runBlocking {
+        val engine = JsPluginEngine(
+            manifest("function resolve(a){ __uhmac_sha256(new Uint8Array(0), new Uint8Array([1])); return '{}'; }"),
+            stubBridge,
+        )
+        val failure = assertFailsWith<IllegalStateException> { engine.resolve("{}") }
+        assertTrue(failure.message!!.contains("empty"), failure.message)
+    }
+    }
+
+    @Test
+    fun usaveconfig_delivers_updates_to_callback() { runBlocking {
+        val saved = mutableListOf<Map<String, String>>()
+        val engine = JsPluginEngine(
+            manifest("function resolve(a){ __usaveconfig(JSON.stringify({token:'fresh'})); return '{}'; }"),
+            stubBridge,
+            saveConfig = { saved += it },
+        )
+        engine.resolve("{}")
+        assertEquals(listOf(mapOf("token" to "fresh")), saved)
+    }
+    }
+
+    @Test
+    fun usaveconfig_without_callback_is_a_no_op() { runBlocking {
+        val engine = JsPluginEngine(
+            manifest("function resolve(a){ __usaveconfig('{\"token\":\"x\"}'); return '{}'; }"),
+            stubBridge,
+        )
+        assertEquals("{}", engine.resolve("{}"))
+    }
+    }
+
+    @Test
+    fun ufetch_merges_case_variant_headers_without_shadowing() { runBlocking {
+        val bridge = object : NetworkBridge {
+            override suspend fun fetch(
+                url: String,
+                method: String,
+                headers: Map<String, String>,
+                body: ByteArray?,
+            ): FetchResult = FetchResult(
+                status = 200,
+                bytes = "{}".toByteArray(),
+                headers = mapOf(
+                    "Set-Cookie" to listOf("a=1", "b=2"),
+                    "set-cookie" to listOf("c=3"),
+                ),
+            )
+        }
+        val engine = JsPluginEngine(
+            manifest(
+                "function resolve(a){ var r = JSON.parse(__ufetch('https://x.example/', 'GET', '{}', null));" +
+                    " return JSON.stringify({sc: r.headers['Set-Cookie']}); }",
+            ),
+            bridge,
+        )
+        assertEquals("""{"sc":"a=1\nb=2\nc=3"}""", engine.resolve("{}"))
+    }
+    }
+
+    @Test
+    fun ufetch_malformed_headers_json_errors() { runBlocking {
+        val engine = JsPluginEngine(
+            manifest("function resolve(a){ __ufetch('https://x.example/', 'GET', 'not json', null); return '{}'; }"),
+            stubBridge,
+        )
+        val failure = assertFailsWith<IllegalStateException> { engine.resolve("{}") }
+        assertTrue(failure.message!!.contains("__ufetch"), failure.message)
+    }
+    }
+
+    @Test
+    fun ufetch_oversized_response_errors() { runBlocking {
+        val bridge = object : NetworkBridge {
+            override suspend fun fetch(
+                url: String,
+                method: String,
+                headers: Map<String, String>,
+                body: ByteArray?,
+            ): FetchResult = FetchResult(status = 200, bytes = ByteArray(8 * 1024 * 1024 + 1))
+        }
+        val engine = JsPluginEngine(
+            manifest("function resolve(a){ __ufetch('https://x.example/', 'GET', '{}', null); return '{}'; }"),
+            bridge,
+        )
+        val failure = assertFailsWith<IllegalStateException> { engine.resolve("{}") }
+        assertTrue(failure.message!!.contains("too large"), failure.message)
+    }
+    }
+
+    @Test
+    fun widevine_unavailable_surfaces_clean_error() { runBlocking {
+        val engine = JsPluginEngine(
+            manifest("function resolve(a){ return __udrm_widevine_keyrequest(); }"),
+            stubBridge,
+        )
+        val failure = assertFailsWith<IllegalStateException> { engine.resolve("{}") }
+        assertTrue(failure.message!!.contains("Widevine"), failure.message)
+    }
+    }
+
+    @Test
     fun wasm_new_without_bytes_errors() { runBlocking {
         val engine = JsPluginEngine(
             manifest("function resolve(a){ __uwasm_new(new Uint8Array(0)); return '{}'; }"),
@@ -213,7 +372,10 @@ class JsStreamProviderTest {
         source: String,
         bridge: NetworkBridge = stubBridge,
         name: String = "Test",
-    ) = JsStreamProvider(manifest = manifest(source), displayName = name, network = bridge)
+        onSaveConfig: ((Map<String, String>) -> Unit)? = null,
+    ) = JsStreamProvider(
+        manifest = manifest(source), displayName = name, network = bridge, onSaveConfig = onSaveConfig,
+    )
 
     @Test
     fun resolve_maps_playlist_and_subtitles() { runBlocking {
@@ -281,6 +443,52 @@ class JsStreamProviderTest {
         )
         val out = plugin.resolve(1396, MediaType.TV, season = 1, episode = 2)
         assertEquals("https://cdn.example/1x2.m3u8", out.streamUrl)
+    }
+    }
+
+    @Test
+    fun resolve_normalizes_widevine_scheme_case() { runBlocking {
+        val plugin = provider(
+            "function resolve(a){ return JSON.stringify({streamUrl:'https://cdn.example/s.mpd'," +
+                "licenseUrl:'https://lic.example/', drmScheme:'Widevine'}); }",
+        )
+        val result = plugin.resolve(550, MediaType.MOVIE)
+        assertEquals("widevine", result.drm?.scheme)
+        assertEquals("https://lic.example/", result.drm?.licenseUrl)
+    }
+    }
+
+    @Test
+    fun resolve_rejects_unsupported_drm_scheme() { runBlocking {
+        val plugin = provider(
+            "function resolve(a){ return JSON.stringify({streamUrl:'https://cdn.example/s.mpd'," +
+                "licenseUrl:'https://lic.example/', drmScheme:'playready'}); }",
+        )
+        val failure = assertFailsWith<IllegalStateException> { plugin.resolve(550, MediaType.MOVIE) }
+        assertTrue(failure.message!!.contains("playready"), failure.message)
+    }
+    }
+
+    @Test
+    fun resolve_persists_session_field_and_usaveconfig() { runBlocking {
+        val saved = mutableListOf<Map<String, String>>()
+        val plugin = provider(
+            "function resolve(a){ __usaveconfig(JSON.stringify({mid:'1'}));" +
+                " return JSON.stringify({streamUrl:'https://cdn.example/s.m3u8', session:{token:'fresh'}}); }",
+            onSaveConfig = { saved += it },
+        )
+        plugin.resolve(550, MediaType.MOVIE)
+        assertEquals(listOf(mapOf("mid" to "1"), mapOf("token" to "fresh")), saved)
+    }
+    }
+
+    @Test
+    fun resolve_session_is_dropped_without_save_callback() { runBlocking {
+        val plugin = provider(
+            "function resolve(a){ return JSON.stringify({streamUrl:'https://cdn.example/s.m3u8'," +
+                "session:{token:'fresh'}}); }",
+        )
+        assertEquals("https://cdn.example/s.m3u8", plugin.resolve(550, MediaType.MOVIE).streamUrl)
     }
     }
 

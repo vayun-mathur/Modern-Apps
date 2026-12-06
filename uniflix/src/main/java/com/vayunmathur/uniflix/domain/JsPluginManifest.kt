@@ -76,7 +76,9 @@ data class JsPluginManifest(
         }
 
         private fun field(header: String, key: String): String? {
-            val pattern = Regex("$key=(\"[^\"]*\"|\\S+)")
+            // Word-boundary anchor: a key must not match the tail of another
+            // field name (e.g. `id=` inside `android=`).
+            val pattern = Regex("(?:^|\\s)$key=(\"[^\"]*\"|\\S+)")
             val raw = pattern.find(header)?.groupValues?.getOrNull(1) ?: return null
             return raw.removeSurrounding("\"")
         }

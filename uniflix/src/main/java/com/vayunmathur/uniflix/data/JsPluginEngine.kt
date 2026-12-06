@@ -26,6 +26,7 @@ import javax.crypto.spec.SecretKeySpec
  */
 private const val ENGINE_TIMEOUT_MS = 30_000L
 private const val MAX_RANDOM_BYTES = 1024
+private const val MAX_FETCH_BYTES = 8 * 1024 * 1024
 private const val BRIDGE_CONNECT_TIMEOUT_MS = 10_000L
 private const val BRIDGE_READ_TIMEOUT_MS = 15_000L
 private const val GCM_TAG_BITS = 128
@@ -74,6 +75,21 @@ object NetworkClientBridge : NetworkBridge {
 
 private val bridgeJson = Json { ignoreUnknownKeys = true }
 
+/**
+ * Joins multi-value response headers with newlines, merging names that
+ * differ only by case under the first-seen name (HTTP field names are
+ * case-insensitive; a second case variant must not shadow Set-Cookie).
+ */
+internal fun mergeHeaderValues(headers: Map<String, List<String>>): Map<String, String> {
+    val merged = linkedMapOf<String, MutableList<String>>()
+    val keyByLower = mutableMapOf<String, String>()
+    for ((name, values) in headers) {
+        val key = keyByLower.getOrPut(name.lowercase()) { name }
+        merged.getOrPut(key) { mutableListOf() }.addAll(values)
+    }
+    return merged.mapValues { (_, values) -> values.joinToString("\n") }
+}
+
 /** Live WASM instances for one engine invocation, keyed by small integer handles. */
 private class WasmTable {
     private var nextId = 1
@@ -114,6 +130,8 @@ private class WasmTable {
  * - `__urand(n)` -> n random bytes
  * - `__usha256(bytes)` / `__uhmac_sha256(key, bytes)` -> digest/MAC bytes
  * - `__udrm_widevine_keyrequest()` -> JSON {keyRequest, duid, securityLevel} from the platform Widevine CDM
+ * - `__usaveconfig(json)` -> persists refreshed session key-values via the
+ *   engine's optional save callback (no-op when none was supplied)
  *
  * Byte arrays cross the boundary as `Uint8Array` (Kotlin `UByteArray`); inputs
  * also accept `Int8Array` (Kotlin `ByteArray`).
@@ -128,6 +146,8 @@ class JsPluginEngine(
     private val network: NetworkBridge,
     private val timeoutMs: Long = ENGINE_TIMEOUT_MS,
     private val bridgeTimeoutMs: Long = timeoutMs,
+    /** Receives `__usaveconfig` maps so a refreshed session survives this call. */
+    private val saveConfig: ((Map<String, String>) -> Unit)? = null,
 ) {
     /** Calls `resolve(args)`; returns the plugin's JSON string. */
     suspend fun resolve(argsJson: String): String = call("resolve", argsJson)
@@ -156,6 +176,7 @@ class JsPluginEngine(
             defineFetch(qjs)
             defineWasm(qjs, wasm)
             defineCrypto(qjs)
+            defineSaveConfig(qjs)
             return withTimeout(timeoutMs) {
                 runCatching {
                     qjs.evaluate<Unit>(manifest.jsSource, "${manifest.id}.js")
@@ -229,17 +250,24 @@ class JsPluginEngine(
         // registry resolves addons sequentially so at most one worker blocks.
         qjs.function("__ufetch") { args ->
             val url = args.getOrNull(0) as? String ?: error("__ufetch: url must be a string")
-            val method = args.getOrNull(1) as? String ?: "GET"
+            if (url.isBlank()) error("__ufetch: url must not be blank")
+            val method = (args.getOrNull(1) as? String ?: "GET").ifBlank { "GET" }
             val headersJson = args.getOrNull(2) as? String ?: "{}"
             val body = args.bytesOrNull(3)
+            if (body != null && body.size > MAX_FETCH_BYTES) {
+                error("__ufetch: request body too large (${body.size} bytes, max $MAX_FETCH_BYTES)")
+            }
             val headers = runCatching {
                 bridgeJson.decodeFromString<Map<String, String>>(headersJson)
-            }.getOrDefault(emptyMap())
+            }.getOrElse { error("__ufetch: headers must be a JSON object of string values") }
             val res = runBlocking(Dispatchers.IO) {
                 // Bounded here, not just by the outer withTimeout: the worker
                 // thread blocks inside this binding, so an unbounded fetch
                 // would wedge it past every outer deadline.
                 withTimeout(bridgeTimeoutMs) { network.fetch(url, method, headers, body) }
+            }
+            if (res.bytes.size > MAX_FETCH_BYTES) {
+                error("__ufetch: response too large (${res.bytes.size} bytes, max $MAX_FETCH_BYTES)")
             }
             bridgeJson.encodeToString(
                 FetchResponse.serializer(),
@@ -249,10 +277,25 @@ class JsPluginEngine(
                     text = res.bytes.toString(Charsets.UTF_8),
                     bytes = java.util.Base64.getEncoder().encodeToString(res.bytes),
                     // Response headers (incl. Set-Cookie) so a plugin login()
-                    // can capture the session it just established.
-                    headers = res.headers.mapValues { (_, values) -> values.joinToString("\n") },
+                    // can capture the session it just established. Names that
+                    // differ only by case merge under the first-seen name, so
+                    // no Set-Cookie value is shadowed by a case variant.
+                    headers = mergeHeaderValues(res.headers),
                 ),
             )
+        }
+    }
+
+    private fun defineSaveConfig(qjs: QuickJs) {
+        qjs.function("__usaveconfig") { args ->
+            val json = args.getOrNull(0) as? String
+                ?: error("__usaveconfig: a JSON object string is required")
+            val updates = runCatching {
+                bridgeJson.decodeFromString<Map<String, String>>(json)
+            }.getOrElse { error("__usaveconfig: argument must be a JSON object of string values") }
+            if (updates.keys.any { it.isBlank() }) error("__usaveconfig: keys must not be blank")
+            saveConfig?.invoke(updates)
+            true
         }
     }
 
@@ -280,6 +323,7 @@ class JsPluginEngine(
             val handle = args.int(0, "__uwasm_read")
             val ptr = args.int(1, "__uwasm_read")
             val len = args.int(2, "__uwasm_read")
+            if (len < 0 || len > MAX_FETCH_BYTES) error("__uwasm_read: length out of range")
             table.get(handle).exports().memory("memory").readBytes(ptr, len).asUByteArray()
         }
         qjs.function("__uwasm_call") { args ->
@@ -333,8 +377,10 @@ class JsPluginEngine(
                 .digest(args.bytes(0, "__usha256")).asUByteArray()
         }
         qjs.function("__uhmac_sha256") { args ->
+            val key = args.bytes(0, "__uhmac_sha256")
+            if (key.isEmpty()) error("__uhmac_sha256: key must not be empty")
             val mac = javax.crypto.Mac.getInstance("HmacSHA256")
-            mac.init(SecretKeySpec(args.bytes(0, "__uhmac_sha256"), "HmacSHA256"))
+            mac.init(SecretKeySpec(key, "HmacSHA256"))
             mac.doFinal(args.bytes(1, "__uhmac_sha256")).asUByteArray()
         }
         // Widevine CDM bridge for providers whose entity auth is a CDM
@@ -376,31 +422,63 @@ private data class FetchResponse(
     val headers: Map<String, String> = emptyMap(),
 )
 
-/** Platform Widevine CDM access for `__udrm_widevine_keyrequest`. */
+@kotlinx.serialization.Serializable
+private data class WidevineResponse(
+    val keyRequest: String,
+    val duid: String,
+    val securityLevel: String,
+)
+
+/**
+ * Platform Widevine CDM access for `__udrm_widevine_keyrequest`.
+ *
+ * Returns a *key* request (`MediaDrm.getKeyRequest`, streaming type), never
+ * a provision request: provisioning asks the CDM to (re)provision the device
+ * and its payload is a certificate request, not the challenge providers
+ * (WidevineAppIdAuthData) sign. The whole CDM lifecycle is serialized on
+ * [lock] — MediaDrm is not safe for concurrent use across engine workers —
+ * and the session is always closed, then the CDM released. Where no CDM
+ * exists the call fails with a clean "unavailable" message, not a host
+ * stack, so plugins can catch it and fall back.
+ */
 object WidevineBridge {
     private val widevineUuid = java.util.UUID(-0x121074568629b532L, -0x5c37d8232ae2de13L)
+    private val lock = Any()
 
-    fun keyRequestJson(): String {
-        val drm = android.media.MediaDrm(widevineUuid)
+    fun keyRequestJson(): String = synchronized(lock) {
+        val drm = runCatching { android.media.MediaDrm(widevineUuid) }.getOrElse {
+            throw IllegalStateException("Widevine CDM unavailable: ${it.message}")
+        }
         try {
-            val level = runCatching {
-                drm.getPropertyString("securityLevel")
-            }.getOrDefault("")
+            val level = runCatching { drm.getPropertyString("securityLevel") }.getOrDefault("")
             val systemId = runCatching {
                 drm.getPropertyByteArray("deviceUniqueId")
             }.getOrDefault(ByteArray(0))
-            val sessionId = drm.openSession()
+            val sessionId = runCatching { drm.openSession() }.getOrElse {
+                throw IllegalStateException("Widevine CDM unavailable: ${it.message}")
+            }
             val keyRequest = try {
-                drm.getProvisionRequest().data
-            } catch (e: Exception) {
-                drm.getKeyRequest(sessionId, null, "", android.media.MediaDrm.KEY_TYPE_STREAMING, null).data
+                runCatching {
+                    drm.getKeyRequest(
+                        sessionId, null, "", android.media.MediaDrm.KEY_TYPE_STREAMING, null,
+                    ).data
+                }.getOrElse {
+                    throw IllegalStateException("Widevine key request failed: ${it.message}")
+                }
             } finally {
                 runCatching { drm.closeSession(sessionId) }
             }
             val b64 = android.util.Base64.NO_WRAP
-            return """{"keyRequest":"${android.util.Base64.encodeToString(keyRequest, b64)}",""" +
-                """"duid":"${android.util.Base64.encodeToString(systemId, b64)}","securityLevel":"$level"}"""
+            bridgeJson.encodeToString(
+                WidevineResponse.serializer(),
+                WidevineResponse(
+                    keyRequest = android.util.Base64.encodeToString(keyRequest, b64),
+                    duid = android.util.Base64.encodeToString(systemId, b64),
+                    securityLevel = level,
+                ),
+            )
         } finally {
+            @Suppress("DEPRECATION")
             runCatching { drm.release() }
         }
     }
