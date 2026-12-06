@@ -24,7 +24,8 @@ _Install: ./install games/pipes (dev by default)._
 ### data/ + domain/ — levels + generation
 - com/vayunmathur/games/pipes/data/PipeModels.kt
 - com/vayunmathur/games/pipes/data/CompletedLevelsRepository.kt
-- com/vayunmathur/games/pipes/domain/LevelGenerator.kt — carve-cover generator with `PipesDifficulty` tiers (CASUAL/STANDARD/EXPERT shaping flow length, turn rate and flow count), seeded split points, solver-verified UNIQUE boards, and `PipesLevelMetrics`/`generateSeeded` for deterministic generation
+- com/vayunmathur/games/pipes/domain/LevelGenerator.kt — carve-cover generator with `PipesDifficulty` tiers (CASUAL/STANDARD/EXPERT shaping flow length, turn rate, flow count and anti-greedy pressure), seeded split points, solver-verified UNIQUE boards, and `PipesLevelMetrics`/`generateSeeded` for deterministic generation. Harder tiers steer carves off edges, away from their start and alongside rival flows, then reject levels whose greedy fraction, interior-endpoint fraction or decoy adjacencies miss the tier gates. Generation is bounded per tier (500/1000/1200 attempts) and is an offline asset tool, never a runtime path
+- com/vayunmathur/games/pipes/domain/GreedySolver.kt — deterministic no-backtracking greedy simulator (edge endpoints first, forced/uncontested extensions, same-flow corridors); `GreedyResult.filledFraction`/`solved` score how much of a level the greedy edge strategy fills
 - com/vayunmathur/games/pipes/domain/NumberlinkSolver.kt
 - com/vayunmathur/games/pipes/domain/DailyLevels.kt
 ### platform/ — ViewModel + achievements

@@ -8,15 +8,66 @@ import java.util.Locale
 import kotlin.math.roundToInt
 import kotlin.random.Random
 
-/** Difficulty tiers for generated boards: structure, not just size, separates them. */
+/**
+ * Difficulty tiers for generated boards: structure, not just size, separates them.
+ *
+ * Anti-greedy pressure rises with the tier: [maxGreedyFraction] caps how much of the board the
+ * no-backtracking [GreedySolver] may fill, [minInteriorEndpointFraction] and
+ * [minDecoyAdjacencies] keep endpoints off the edge and next to rival endpoints, and the carve
+ * weights ([edgeAvoidance], [awayFromStartWeight], [interfaceWeight]) steer paths away from
+ * edge-hugging forced corridors, away from their own start first, and along rival flows so
+ * corridors are contested. CASUAL keeps the friendly carve and only rejects near-total
+ * greedy solves. Attempts are bounded per tier ([maxGenerationAttempts]); this generator is an
+ * offline asset tool, never a runtime path — on-device generation would need a far smaller cap.
+ */
 enum class PipesDifficulty(
     val earlyStopProb: Float,
     val minTurnRate: Double,
     val flowScale: Double,
+    val maxGreedyFraction: Double,
+    val minInteriorEndpointFraction: Double,
+    val minDecoyAdjacencies: Int,
+    val maxGenerationAttempts: Int,
+    val edgeAvoidance: Double,
+    val awayFromStartWeight: Double,
+    val interfaceWeight: Double,
 ) {
-    CASUAL(earlyStopProb = 0.20f, minTurnRate = 0.08, flowScale = 1.0),
-    STANDARD(earlyStopProb = 0.25f, minTurnRate = 0.15, flowScale = 1.0),
-    EXPERT(earlyStopProb = 0.12f, minTurnRate = 0.22, flowScale = 0.8),
+    CASUAL(
+        earlyStopProb = 0.20f,
+        minTurnRate = 0.08,
+        flowScale = 1.0,
+        maxGreedyFraction = 0.95,
+        minInteriorEndpointFraction = 0.0,
+        minDecoyAdjacencies = 0,
+        maxGenerationAttempts = 500,
+        edgeAvoidance = 0.0,
+        awayFromStartWeight = 0.0,
+        interfaceWeight = 0.0,
+    ),
+    STANDARD(
+        earlyStopProb = 0.25f,
+        minTurnRate = 0.15,
+        flowScale = 1.0,
+        maxGreedyFraction = 0.70,
+        minInteriorEndpointFraction = 0.35,
+        minDecoyAdjacencies = 1,
+        maxGenerationAttempts = 1000,
+        edgeAvoidance = 1.2,
+        awayFromStartWeight = 0.6,
+        interfaceWeight = 0.8,
+    ),
+    EXPERT(
+        earlyStopProb = 0.12f,
+        minTurnRate = 0.22,
+        flowScale = 0.8,
+        maxGreedyFraction = 0.55,
+        minInteriorEndpointFraction = 0.50,
+        minDecoyAdjacencies = 1,
+        maxGenerationAttempts = 1200,
+        edgeAvoidance = 2.0,
+        awayFromStartWeight = 0.9,
+        interfaceWeight = 1.1,
+    ),
 }
 
 /** Structural facts about a generated board's (unique) solution. */
@@ -27,6 +78,15 @@ data class PipesLevelMetrics(
     val turnRate: Double,
     val minFlowLength: Int,
     val maxFlowLength: Int,
+    /** Share of cells the greedy simulator fills; lower means more planning is required. */
+    val greedyFraction: Double = 1.0,
+    val interiorEndpointFraction: Double = 0.0,
+    /** Endpoint cells sitting next to a different flow's endpoint (tempting wrong joins). */
+    val decoyAdjacencies: Int = 0,
+    /** Solution edges shared between two different flows; higher means more interleaving. */
+    val crossFlowInterfaces: Int = 0,
+    /** Largest Manhattan distance between a flow's two endpoints. */
+    val maxEndpointSpan: Int = 0,
 )
 
 /** A generated level together with the metrics of the carve that solves it. */
@@ -44,6 +104,11 @@ data class GeneratedPipesLevel(
  * 5x5 and 6x6 levels, and every board it returns is checked by [NumberlinkSolver] first, so it is
  * safe to point at an asset. For bulk pack generation use `scripts/pipes/generate_levels.py`, whose
  * meet-in-the-middle construction has a far better hit rate.
+ *
+ * Generation is bounded: at most [PipesDifficulty.maxGenerationAttempts] carves per call
+ * (500 CASUAL / 1000 STANDARD / 1200 EXPERT), each paying for at most a handful of solver proofs
+ * while splitting. That is an offline budget — seconds per keeper on large boards — and is why
+ * nothing generates levels on a phone at runtime.
  */
 object LevelGenerator {
     fun rectangularCells(
@@ -126,16 +191,26 @@ object LevelGenerator {
     ): GeneratedPipesLevel? {
         val rows = cells.maxOf { it.row } + 1
         val cols = cells.maxOf { it.col } + 1
+        // Anti-greedy gates only apply where the real solver does: square boards. Custom
+        // topologies (hex, portals, wrap) are hand-authored variants and stay exempt.
+        val squareAdjacency = computeAdjacency(cells)
+        val isSquare =
+            adjacency.all { (cell, neighbors) -> neighbors.toSet() == squareAdjacency[cell]?.toSet() }
 
-        for (attempt in 0 until 50) {
-            val random = Random(seed + attempt)
-            val carved = carveCover(cells, adjacency, random, earlyStopProb) ?: continue
+        for (attempt in 0 until difficulty.maxGenerationAttempts) {
+            // Stride attempts far apart so seed N's later attempts never replay seed N+1's
+            // first attempt (rejection sampling reaches deep into the attempt range).
+            val random = Random(seed * 1_000_003L + attempt)
+            val carved = carveCover(cells, adjacency, random, earlyStopProb, difficulty) ?: continue
             // Difficulty shaping: winding paths (turns) are what make a board fun to trace;
             // near-straight carves are rejected before paying for the uniqueness proof.
             if (turnRate(carved) < difficulty.minTurnRate) continue
             // A carve already breaking the short-pair floor cannot be repaired by splitting
             // (splitting only ever makes paths shorter); regenerate instead.
             if (shortPairViolation(carved)) continue
+            // Cheap anti-greedy gate before the uniqueness proof: edge endpoints are what the
+            // greedy edge strategy feeds on, so a mostly-edge carve can never pass below.
+            if (isSquare && interiorEndpointFraction(carved, cells) < difficulty.minInteriorEndpointFraction) continue
             val paths = splitUntilUniquelySolvable(carved, cells, maxFlows, adjacency, random) ?: continue
             val endpoints =
                 paths.mapIndexed { index, path ->
@@ -155,9 +230,68 @@ object LevelGenerator {
                     portals = portals,
                     grid = grid,
                 )
-            return GeneratedPipesLevel(level, metricsOf(paths))
+            val metrics = metricsOf(paths, level)
+            if (isSquare) {
+                // Acceptance: the finished level must resist the greedy simulator and keep
+                // its interior / decoy structure after splitting, not just in the raw carve.
+                if (metrics.greedyFraction > difficulty.maxGreedyFraction) continue
+                if (metrics.interiorEndpointFraction < difficulty.minInteriorEndpointFraction) continue
+                if (metrics.decoyAdjacencies < difficulty.minDecoyAdjacencies) continue
+            }
+            return GeneratedPipesLevel(level, metrics)
         }
         return null
+    }
+
+    private fun isEdgeCell(
+        cell: CellPos,
+        cells: Set<CellPos>,
+        adjacency: Map<CellPos, List<CellPos>>,
+    ): Boolean {
+        val maxDegree = adjacency.values.maxOfOrNull { it.size } ?: 4
+        return (adjacency[cell] ?: emptyList()).size < maxDegree
+    }
+
+    private fun interiorEndpointFraction(
+        paths: List<List<CellPos>>,
+        cells: Set<CellPos>,
+    ): Double {
+        val adjacency = computeAdjacency(cells)
+        val ends = paths.flatMap { listOf(it.first(), it.last()) }
+        if (ends.isEmpty()) return 0.0
+        return ends.count { !isEdgeCell(it, cells, adjacency) }.toDouble() / ends.size
+    }
+
+    private fun decoyAdjacencies(
+        paths: List<List<CellPos>>,
+        adjacency: Map<CellPos, List<CellPos>>,
+    ): Int {
+        val owner = HashMap<CellPos, Int>()
+        paths.forEachIndexed { index, path -> listOf(path.first(), path.last()).forEach { owner[it] = index } }
+        var count = 0
+        for ((cell, flow) in owner) {
+            for (next in adjacency[cell] ?: emptyList()) {
+                val other = owner[next]
+                if (other != null && other != flow && cell.row * 1000 + cell.col < next.row * 1000 + next.col) count++
+            }
+        }
+        return count
+    }
+
+    private fun crossFlowInterfaces(
+        paths: List<List<CellPos>>,
+        adjacency: Map<CellPos, List<CellPos>>,
+    ): Int {
+        val owner = HashMap<CellPos, Int>()
+        paths.forEachIndexed { index, path -> path.forEach { owner[it] = index } }
+        var count = 0
+        for ((cell, flow) in owner) {
+            for (next in adjacency[cell] ?: emptyList()) {
+                val other = owner[next]
+                if (other != null && other != flow && cell.row * 1000 + cell.col < next.row * 1000 + next.col) count++
+            }
+        }
+        return count
     }
 
     /** Turns (direction changes) per step over all paths; straight runs score near zero. */
@@ -177,7 +311,10 @@ object LevelGenerator {
         return if (steps == 0) 0.0 else turns.toDouble() / steps
     }
 
-    private fun metricsOf(paths: List<List<CellPos>>): PipesLevelMetrics {
+    private fun metricsOf(
+        paths: List<List<CellPos>>,
+        level: LevelData? = null,
+    ): PipesLevelMetrics {
         val lengths = paths.map { it.size }
         var turns = 0
         for (path in paths) {
@@ -190,6 +327,8 @@ object LevelGenerator {
             }
         }
         val steps = lengths.sumOf { (it - 1).coerceAtLeast(0) }
+        val adjacency = level?.adjacency ?: computeAdjacency(paths.flatten().toSet())
+        val cells = level?.cells ?: paths.flatten().toSet()
         return PipesLevelMetrics(
             flowCount = paths.size,
             flowLengths = lengths,
@@ -197,6 +336,15 @@ object LevelGenerator {
             turnRate = if (steps == 0) 0.0 else turns.toDouble() / steps,
             minFlowLength = lengths.minOrNull() ?: 0,
             maxFlowLength = lengths.maxOrNull() ?: 0,
+            greedyFraction = if (level != null) GreedySolver.evaluate(level).filledFraction else 1.0,
+            interiorEndpointFraction = interiorEndpointFraction(paths, cells),
+            decoyAdjacencies = decoyAdjacencies(paths, adjacency),
+            crossFlowInterfaces = crossFlowInterfaces(paths, adjacency),
+            maxEndpointSpan =
+                paths.maxOfOrNull { path ->
+                    kotlin.math.abs(path.first().row - path.last().row) +
+                        kotlin.math.abs(path.first().col - path.last().col)
+                } ?: 0,
         )
     }
 
@@ -282,9 +430,11 @@ object LevelGenerator {
         adjacency: Map<CellPos, List<CellPos>>,
         random: Random,
         earlyStopProb: Float,
+        difficulty: PipesDifficulty = PipesDifficulty.CASUAL,
     ): List<List<CellPos>>? {
         var unmarked = cells.toSet()
         val paths = mutableListOf<List<CellPos>>()
+        val completedCells = mutableSetOf<CellPos>()
 
         while (unmarked.isNotEmpty()) {
             var chosen: List<CellPos>? = null
@@ -292,19 +442,37 @@ object LevelGenerator {
             // before declaring the whole carve a failure.
             for (retry in 0 until 8) {
                 val remaining = unmarked.toMutableSet()
-                val start = pickStart(remaining, adjacency, random)
+                val start = pickStart(remaining, adjacency, random, cells, difficulty)
                 val path = mutableListOf(start)
                 remaining.remove(start)
 
                 while (remaining.isNotEmpty()) {
-                    val neighbors =
-                        (adjacency[path.last()] ?: emptyList())
+                    val current = path.last()
+                    val scored =
+                        (adjacency[current] ?: emptyList())
                             .filter { it in remaining }
-                            .shuffled(random)
+                            .map { candidate ->
+                                candidate to
+                                    carveScore(
+                                        candidate,
+                                        current,
+                                        path,
+                                        completedCells,
+                                        cells,
+                                        adjacency,
+                                        random,
+                                        difficulty,
+                                    )
+                            }.sortedWith(
+                                compareByDescending<Pair<CellPos, Double>> {
+                                    it.second
+                                }.thenBy { it.first.row }.thenBy { it.first.col },
+                            )
                     val next =
-                        neighbors.firstOrNull { candidate ->
-                            isStillConnected(remaining - candidate, adjacency)
-                        } ?: break
+                        scored
+                            .firstOrNull { (candidate, _) ->
+                                isStillConnected(remaining - candidate, adjacency)
+                            }?.first ?: break
                     path.add(next)
                     remaining.remove(next)
                     if (path.size >= 5 && random.nextFloat() < earlyStopProb) break
@@ -316,9 +484,52 @@ object LevelGenerator {
                     break
                 }
             }
-            paths.add(chosen ?: return null)
+            val finished = chosen ?: return null
+            paths.add(finished)
+            completedCells += finished
         }
         return paths
+    }
+
+    /**
+     * Order in which the walk tries neighbours. CASUAL is a pure seeded shuffle; harder tiers
+     * demote edge cells (forced corridors greedy feeds on), reward stepping away from the
+     * flow's start, expanding the flow's span across the board, and running alongside flows
+     * already carved (interleaving, so later corridors are contested by a rival).
+     */
+    private fun carveScore(
+        candidate: CellPos,
+        current: CellPos,
+        path: List<CellPos>,
+        completedCells: Set<CellPos>,
+        cells: Set<CellPos>,
+        adjacency: Map<CellPos, List<CellPos>>,
+        random: Random,
+        difficulty: PipesDifficulty,
+    ): Double {
+        var score = random.nextDouble()
+        if (difficulty.edgeAvoidance == 0.0 &&
+            difficulty.awayFromStartWeight == 0.0 &&
+            difficulty.interfaceWeight == 0.0
+        ) {
+            return score
+        }
+        if (isEdgeCell(candidate, cells, adjacency)) score -= difficulty.edgeAvoidance
+        val start = path.first()
+        val awayNow = kotlin.math.abs(current.row - start.row) + kotlin.math.abs(current.col - start.col)
+        val awayNext = kotlin.math.abs(candidate.row - start.row) + kotlin.math.abs(candidate.col - start.col)
+        if (awayNext > awayNow) score += difficulty.awayFromStartWeight
+        if ((adjacency[candidate] ?: emptyList()).any { it in completedCells }) score += difficulty.interfaceWeight
+        val rows = path.map { it.row }
+        val cols = path.map { it.col }
+        if (candidate.row < (rows.minOrNull() ?: candidate.row) ||
+            candidate.row > (rows.maxOrNull() ?: candidate.row) ||
+            candidate.col < (cols.minOrNull() ?: candidate.col) ||
+            candidate.col > (cols.maxOrNull() ?: candidate.col)
+        ) {
+            score += 0.5
+        }
+        return score
     }
 
     /** Prefers a start whose removal keeps the rest connected, so a flow never strands a region. */
@@ -326,8 +537,23 @@ object LevelGenerator {
         unmarked: Set<CellPos>,
         adjacency: Map<CellPos, List<CellPos>>,
         random: Random,
+        cells: Set<CellPos> = unmarked,
+        difficulty: PipesDifficulty = PipesDifficulty.CASUAL,
     ): CellPos {
-        val candidates = unmarked.sortedWith(compareBy({ it.row }, { it.col })).shuffled(random)
+        val candidates =
+            unmarked
+                .sortedWith(compareBy({ it.row }, { it.col }))
+                .map { cell ->
+                    var score = random.nextDouble()
+                    if (difficulty.edgeAvoidance > 0.0 && !isEdgeCell(cell, cells, adjacency)) {
+                        score += difficulty.edgeAvoidance
+                    }
+                    cell to score
+                }.sortedWith(
+                    compareByDescending<Pair<CellPos, Double>> {
+                        it.second
+                    }.thenBy { it.first.row }.thenBy { it.first.col },
+                ).map { it.first }
         return candidates.firstOrNull { isStillConnected(unmarked - it, adjacency) }
             ?: candidates.first()
     }
