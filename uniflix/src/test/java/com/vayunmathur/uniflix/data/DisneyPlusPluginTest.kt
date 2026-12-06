@@ -132,6 +132,15 @@ class DisneyPlusPluginTest {
         assertTrue(bridge.urls.any { it.startsWith("https://explore.example/v1.0/search?queryText=") && "context=" !in it }, bridge.urls.toString())
         // Playback selection carries the content id as playbackId, with no contentIdentifier field.
         assertTrue(bridge.bodies.any { "\"playbackId\":\"mv-1\"" in it && "contentIdentifier" !in it }, bridge.bodies.toString())
+        // Serializer-true body: required attributes/tracking only, no
+        // invented consent (adTracking) or optional payload fields.
+        assertTrue(
+            bridge.bodies.any {
+                "\"assetInsertionStrategies\":{\"point\":\"NONE\",\"range\":\"NONE\"}" in it &&
+                    "\"playbackSessionId\"" in it && "adTracking" !in it && "allowedCreatives" !in it
+            },
+            bridge.bodies.toString(),
+        )
     }
     }
 

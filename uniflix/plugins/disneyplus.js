@@ -502,9 +502,20 @@ function resolve(args) {
     var scenario = (extras.playbackEncryptionDefault || "ctr") + "-" + (extras.mediaQualityDefault || "regular");
     var mediaHref = fillTemplate(mediaEp.href, { scenario: scenario });
     // MediaPlaybackSelectionPayload has no contentIdentifier field: the
-    // content enters as playbackId (the locator id). Attributes use the
-    // {point,range} insertion-strategy object; protocol is HTTP/HTTPS in
-    // the app model, so it is omitted and the server applies its default.
+    // content enters as playbackId (the locator id). Serializer audit
+    // against the app adapters: top level is playbackId/playback plus
+    // nullable allowedCreatives/tveAuth/allowedInsertionVisuals (all
+    // omitted); PlaybackSelectionProperties requires attributes and
+    // tracking, with nullable adTracking ({tcString, additionalConsent,
+    // limitAdTrackingEnabled, deviceAdId, privacyOptOut} — consent-SDK
+    // values a plugin cannot know, so omitted rather than invented) and
+    // nullable preferences; tracking is {standardWebId?, playbackSessionId}
+    // with the session id a fresh UUID per attempt (the app Builder
+    // field, set by its PbsGenerator); attributes carries the
+    // {point,range} insertion-strategy object (AssetInsertionStrategies
+    // NONE default in the Builder) and every other attribute including
+    // protocol is nullable, so it is omitted and the server applies
+    // its default.
     var payload = fetchJson(mediaHref, edgeHeaders(c, mediaEp), "POST", JSON.stringify({
         playbackId: item.playbackId || item.id,
         playback: { attributes: { assetInsertionStrategies: { point: "NONE", range: "NONE" } },
