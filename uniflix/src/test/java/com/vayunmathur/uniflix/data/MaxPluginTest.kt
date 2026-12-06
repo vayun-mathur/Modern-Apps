@@ -198,6 +198,68 @@ class MaxPluginTest {
     }
 
     @Test
+    fun playback_sends_pixel_class_capabilities() { runBlocking {
+        var playBody = ""
+        val b = object : NetworkBridge {
+            override suspend fun fetch(url: String, method: String, headers: Map<String, String>, body: ByteArray?): FetchResult {
+                val payload = when {
+                    "search/result" in url -> """{"data":{"items":[{"id":"vid-1","name":"Space Show","videoType":"movie"}]}}"""
+                    "playbackInfo" in url -> { playBody = body?.decodeToString() ?: ""; """{"manifest":{"url":"https://cdn.example/max.mpd","format":"dash"},"drm":{"drmEnabled":false}}""" }
+                    else -> return FetchResult(status = 404, bytes = ByteArray(0))
+                }
+                return FetchResult(status = 200, bytes = payload.toByteArray())
+            }
+        }
+        provider("""{"accessToken":"access-tok"}""", b).resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        assertTrue(playBody.contains("\"codec\":\"h264\""), playBody)
+        assertTrue(playBody.contains("\"codec\":\"h265\""), playBody)
+        assertTrue(playBody.contains("\"codec\":\"aac\""), playBody)
+        assertTrue(playBody.contains("\"maxSecurityLevel\":\"L1\""), playBody)
+        assertTrue(playBody.contains("\"colorGamuts\":[\"standard\"]"), playBody)
+        assertTrue(!playBody.contains("avc1") && !playBody.contains("BT709"), playBody)
+    } }
+
+    @Test
+    fun refresh_reads_case_variant_revoke_header() { runBlocking {
+        var searchCalls = 0
+        val b = object : NetworkBridge {
+            override suspend fun fetch(url: String, method: String, headers: Map<String, String>, body: ByteArray?): FetchResult {
+                when {
+                    "refreshToken/exchange" in url -> return FetchResult(status = 200, bytes = "{}".toByteArray(), headers = mapOf("X-WBD-Refresh" to listOf("revoke-user")))
+                    "search/result" in url -> { searchCalls++; return FetchResult(status = 401, bytes = """{"errors":[{"code":"unauthorized"}]}""".toByteArray()) }
+                    else -> return FetchResult(status = 404, bytes = ByteArray(0))
+                }
+            }
+        }
+        val failure = assertFailsWith<IllegalStateException> {
+            provider("""{"accessToken":"old","refreshToken":"refresh-tok"}""", b).resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        }
+        assertTrue(failure.message!!.contains("revoked"), failure.message)
+        assertEquals(1, searchCalls)
+    } }
+
+    @Test
+    fun expired_access_token_refreshes_proactively() { runBlocking {
+        fun b64url(s: String) = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(s.toByteArray())
+        val expired = "h." + b64url("""{"exp":1}""") + ".s"
+        var refreshCalls = 0
+        val b = object : NetworkBridge {
+            override suspend fun fetch(url: String, method: String, headers: Map<String, String>, body: ByteArray?): FetchResult {
+                val payload = when {
+                    "refreshToken/exchange" in url -> { refreshCalls++; """{"data":{"attributes":{"token":"new-access"}},"included":[{"attributes":{"token":"new-refresh"}}]}""" }
+                    "search/result" in url -> """{"target":{"items":[{"id":"vid-1","name":"Space Show","videoType":"movie"}]}}"""
+                    "playbackInfo" in url -> """{"manifest":{"url":"https://cdn.example/max.mpd","format":"dash"},"drm":{"drmEnabled":false}}"""
+                    else -> return FetchResult(status = 404, bytes = ByteArray(0))
+                }
+                return FetchResult(status = 200, bytes = payload.toByteArray())
+            }
+        }
+        val source = provider("{\"accessToken\":\"$expired\",\"refreshToken\":\"refresh-tok\"}", b).resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        assertEquals(1, refreshCalls)
+        assertEquals("Bearer new-access", source.headers["Authorization"])
+    } }
+
+    @Test
     fun arkose_required_is_terminal_error() { runBlocking {
         val b = object : NetworkBridge {
             override suspend fun fetch(
