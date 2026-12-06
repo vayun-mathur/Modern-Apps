@@ -25,6 +25,15 @@ sealed interface ResolutionResult {
  */
 class PluginRegistry(
     private val providers: List<Pair<String, StreamProvider>>,
+    /**
+     * Overall wall-clock budget for one [resolve] across every fallback.
+     * Each JS engine call is already bounded (30 s), so without this a
+     * Detail resolve could wait 30 s per installed addon in sequence
+     * (four failing addons = two minutes behind a spinner). 60 s allows
+     * one full engine timeout plus one full fallback attempt; addons not
+     * reached within the budget are reported as timed out, not tried.
+     */
+    private val resolveBudgetMs: Long = DEFAULT_RESOLVE_BUDGET_MS,
 ) {
     val isEmpty: Boolean get() = providers.isEmpty()
 
@@ -38,12 +47,35 @@ class PluginRegistry(
         if (providers.isEmpty()) return ResolutionResult.NoPluginsEnabled
         val errors = linkedMapOf<String, String>()
         val failures = linkedMapOf<String, Throwable>()
+        val deadline = System.nanoTime() + resolveBudgetMs * NANOS_PER_MS
         for ((addonId, provider) in providers) {
-            val source = runCatching {
-                provider.resolve(tmdbId, mediaType, season, episode, server)
-            }.getOrElse {
-                errors[addonId] = it.message ?: "Unknown error"
-                failures[addonId] = it
+            val remainingMs = (deadline - System.nanoTime()) / NANOS_PER_MS
+            if (remainingMs <= 0) {
+                val timeout = IllegalStateException(
+                    "'${provider.name}' not tried: overall resolve budget of ${resolveBudgetMs}ms exhausted",
+                )
+                errors[addonId] = timeout.message ?: "timed out"
+                failures[addonId] = timeout
+                continue
+            }
+            val source = try {
+                kotlinx.coroutines.withTimeout(remainingMs) {
+                    provider.resolve(tmdbId, mediaType, season, episode, server)
+                }
+            } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
+                val timeout = IllegalStateException(
+                    "'${provider.name}' timed out after ${resolveBudgetMs}ms (overall resolve budget)",
+                    e,
+                )
+                errors[addonId] = timeout.message ?: "timed out"
+                failures[addonId] = timeout
+                null
+            } catch (e: Exception) {
+                // CancellationException from the caller's scope must not be
+                // swallowed as a per-addon failure.
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                errors[addonId] = e.message ?: "Unknown error"
+                failures[addonId] = e
                 null
             } ?: continue
             return ResolutionResult.Success(source, addonId)
@@ -79,6 +111,9 @@ class PluginRegistry(
 
     /** Shared constants and helpers for PluginRegistry. */
     companion object {
+        /** Two full JS-engine timeouts: default addon plus one fallback. */
+        const val DEFAULT_RESOLVE_BUDGET_MS = 60_000L
+        private const val NANOS_PER_MS = 1_000_000L
         /**
          * Orders enabled addon entities: the default id first, then priority.
          * Providers are built per-entity by [build]; unbuildable entries (bad
