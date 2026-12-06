@@ -212,6 +212,20 @@
                 <action android:name="com.vayunmathur.watch.action.SYNC_TRIGGER" />
             </intent-filter>
         </receiver>
+
+        <!-- Wear OS Tile (watch-home card): renders from the wear snapshot store. -->
+        <service
+            android:name=".service.CalendarTileService"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="Calendar">
+            <intent-filter>
+                <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
+            </intent-filter>
+            <meta-data
+                android:name="androidx.wear.tiles.PREVIEW"
+                android:resource="@mipmap/ic_launcher" />
+        </service>
     </application>
 
 </manifest>

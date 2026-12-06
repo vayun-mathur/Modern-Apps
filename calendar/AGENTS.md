@@ -127,3 +127,4 @@ any phone state loads; phones get the month/agenda UI. The phone
 ./gradlew :calendar:lint
 ./gradlew :calendar:checkMetadata
 ```
+- Wear Tile: `service/CalendarTileService` (a `MaTileService` in `:library:weartiles`) renders the next upcoming event from `WearCalendarStore`; the store requests a tile update on every new snapshot, plus 15-minute freshness. Tap opens `WearMainActivity`.

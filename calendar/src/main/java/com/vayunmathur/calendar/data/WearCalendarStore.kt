@@ -5,6 +5,8 @@ import com.vayunmathur.library.wearlink.calendar.WearCalendarProtocol
 import com.vayunmathur.library.wearlink.calendar.WearCalendarSnapshot
 import com.vayunmathur.library.wearlink.calendar.WearWatchState
 import com.vayunmathur.calendar.sync.WearLinkBridge
+import com.vayunmathur.calendar.service.CalendarTileService
+import com.vayunmathur.library.weartiles.MaTileService
 import com.vayunmathur.library.log.Log
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -42,6 +44,7 @@ class WearCalendarStore private constructor(private val context: Context) {
     /** Replace the stored snapshot (WearLink data item from the phone) and tell the phone it landed. */
     fun setSnapshot(snapshot: WearCalendarSnapshot) {
         _snapshot.value = snapshot
+        MaTileService.requestUpdate(context, CalendarTileService::class.java)
         runCatching { snapshotFile.writeText(WearCalendarProtocol.json.encodeToString(snapshot)) }
             .onFailure { Log.status(TAG, "persist snapshot failed: ${it.message}") }
         publishWatchState()
