@@ -56,6 +56,26 @@ fun animatedDp(
 }
 
 /**
+ * Horizontal placement that animates to [target] on the scheme's spatial spec, for a
+ * reorder glide where every item in a row shifts by one slot.
+ *
+ * Unlike reading [animatedDp] in composition and feeding it to an offset — which
+ * recomposes the item (and its content) on every animation frame — the animated value
+ * here is read inside the placement lambda, so a frame only re-runs layout placement:
+ * no recomposition, no remeasure. Placement semantics are a plain x-offset, so focus
+ * geometry and hit-testing behave exactly as with a static offset.
+ */
+@Composable
+fun Modifier.animatedOffsetX(
+    target: Dp,
+    spec: FiniteAnimationSpec<Dp> = MaterialTheme.motionScheme.defaultSpatialSpec(),
+): Modifier {
+    val value = animateDpAsState(targetValue = target, animationSpec = spec)
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    return this.offset { IntOffset(with(density) { value.value.roundToPx() }, 0) }
+}
+
+/**
  * A [Float] that animates to [target] on the scheme's effects spec - an alpha, a progress fraction.
  *
  * Pass a spatial spec explicitly when the float drives movement rather than an effect: mixing the
