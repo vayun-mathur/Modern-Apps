@@ -229,7 +229,7 @@ private fun TvBannerArt(tile: TvTile) {
         if (bitmap != null) {
             Image(
                 painter = BitmapPainter(bitmap),
-                contentDescription = null,
+                contentDescription = tile.label,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
             )
@@ -255,7 +255,7 @@ private fun TvGlassIcon(tile: TvTile) {
             if (bitmap != null) {
                 Image(
                     painter = BitmapPainter(bitmap),
-                    contentDescription = null,
+                    contentDescription = tile.label,
                     modifier = Modifier.size(64.dp),
                 )
             } else {
