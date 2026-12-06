@@ -226,6 +226,18 @@
                 android:name="androidx.wear.tiles.PREVIEW"
                 android:resource="@mipmap/ic_launcher" />
         </service>
+        <!-- Watch "Open on phone" wake: the phone Watch conduit host fires
+             OpenOnPhoneContract.ACTION (signature permission, package-addressed)
+             when a watch open request arrives with no live registration in
+             this app; this receiver launches the main activity. -->
+        <receiver
+            android:name=".sync.OpenOnPhoneReceiver"
+            android:exported="true"
+            android:permission="com.vayunmathur.watch.permissions.CONDUIT">
+            <intent-filter>
+                <action android:name="com.vayunmathur.watch.action.OPEN_ON_PHONE" />
+            </intent-filter>
+        </receiver>
     </application>
 
 </manifest>

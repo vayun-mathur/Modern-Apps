@@ -1,10 +1,10 @@
 package com.vayunmathur.music.sync
 
 import android.content.Context
-import android.content.Intent
 import com.vayunmathur.library.wearlink.WearLinkListener
 import com.vayunmathur.library.wearlink.WearLinkState
 import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
+import com.vayunmathur.library.wearlink.conduit.OpenOnPhoneLauncher
 import com.vayunmathur.library.wearlink.conduit.WearLinkClientNode
 import com.vayunmathur.music.data.MusicRepository
 import com.vayunmathur.library.wearlink.music.WearAlbum
@@ -61,7 +61,7 @@ object WearMusicSync {
             val listener = object : WearLinkListener {
                 override fun onMessage(path: String, body: ByteArray) {
             if (path.endsWith("/open-on-phone")) {
-                runCatching { appContext.startActivity(Intent(appContext, com.vayunmathur.music.MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("wear_open_id", body.decodeToString())) }
+                OpenOnPhoneLauncher.launch(appContext, com.vayunmathur.music.MainActivity::class.java, body.decodeToString())
                 return
             }
                     val text = body.decodeToString()

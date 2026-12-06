@@ -112,6 +112,7 @@
             android:permission="com.vayunmathur.watch.permissions.CONDUIT">
             <intent-filter>
                 <action android:name="com.vayunmathur.camera.action.OPEN_ON_PHONE" />
+                <action android:name="com.vayunmathur.watch.action.OPEN_ON_PHONE" />
             </intent-filter>
         </receiver>
         <!-- Watch experience: entered only via MainActivity's watch routing

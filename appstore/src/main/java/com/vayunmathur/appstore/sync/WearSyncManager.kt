@@ -1,7 +1,6 @@
 package com.vayunmathur.appstore.sync
 
 import android.content.Context
-import android.content.Intent
 import com.vayunmathur.appstore.data.UnifiedApp
 import com.vayunmathur.library.wearlink.appstore.ApkHash
 import com.vayunmathur.library.wearlink.appstore.ApkOffer
@@ -20,6 +19,7 @@ import com.vayunmathur.library.wearlink.FileStreamSource
 import com.vayunmathur.library.wearlink.WearLinkListener
 import com.vayunmathur.library.wearlink.WearLinkState
 import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
+import com.vayunmathur.library.wearlink.conduit.OpenOnPhoneLauncher
 import com.vayunmathur.library.wearlink.conduit.WearLinkClientNode
 import java.io.File
 import java.io.IOException
@@ -62,7 +62,7 @@ class WearSyncManager(
     private val listener = object : WearLinkListener {
         override fun onMessage(path: String, body: ByteArray) {
             if (path.endsWith("/open-on-phone")) {
-                runCatching { context.startActivity(Intent(context, com.vayunmathur.appstore.MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("wear_open_id", body.decodeToString())) }
+                OpenOnPhoneLauncher.launch(context, com.vayunmathur.appstore.MainActivity::class.java, body.decodeToString())
                 return
             }
             if (path != WearSyncProtocol.INSTALL_RESULT_PATH) return

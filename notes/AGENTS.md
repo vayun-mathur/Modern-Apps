@@ -32,8 +32,9 @@ phones and watches alike. `platform/FormFactor.kt`
 reads `PackageManager.FEATURE_WATCH` at runtime: `MainActivity` (the
 sole launcher entry) forwards watches to `ui/WearMainActivity` before
 any phone state loads; phones get the list/detail UI. This module
-declares one broadcast receiver, the conduit sync-trigger receiver
-(`sync/ConduitSyncTriggerReceiver`, phone-side snapshot publish only);
+declares two broadcast receivers: the conduit sync-trigger receiver
+(`sync/ConduitSyncTriggerReceiver`, phone-side snapshot publish only) and
+the open-on-phone receiver (`sync/OpenOnPhoneReceiver`, main-activity launch only);
 the watch activity carries no
 launcher filter (`exported=false`) and is reachable only through that
 routing, so every entry point is inert on the wrong form factor.
@@ -45,6 +46,7 @@ routing, so every entry point is inert on the wrong form factor.
 - Sync request: conduit message (`/notes/request-sync`), watch -> phone only
 - **Transport: Watch conduit client** — phone side `sync/WearNotesSync.kt` and watch side `sync/WearLinkBridge.kt` both use `WearLinkClientNode` (Messenger to the Watch app's `watch_conduit` service, appId `notes`); this app owns no RFCOMM link and holds no Bluetooth permission for this channel, so neither entry activity prompts for Bluetooth. With the Watch app absent the node reports `NotInstalled`/`Unavailable` and the sync stays idle; snapshots republish on conduit `Connected` and on note changes.
 - **Push triggers:** the publish also runs on the phone Watch app's scheduled sync-trigger intent (`sync/ConduitSyncTriggerReceiver`, exported only under the `CONDUIT` signature permission, invoking `WearNotesSync.syncNow()` — no UI, no prompt). Data arriving while the receiving process is dead lands in the conduit host's persistent store and replays on registration.
+- **Open on phone:** the watch request (`/<appId>/open-on-phone` conduit message; camera: `OPEN_ON_PHONE` op) is handled live by the sync message listener when this app is registered, and otherwise the phone conduit host broadcasts `OpenOnPhoneContract.ACTION` (package-addressed, `CONDUIT` signature permission) to `sync/OpenOnPhoneReceiver`, which launches the main activity as a new task — no phone process needs to be running first.
 - **Sync semantics:** phone -> watch is a bounded snapshot — 50 most recent notes, title ≤120 chars, body ≤4000 chars, ≤90_000 JSON bytes (`truncated` flags loss); the watch persists it and reads fully offline. Watch -> phone create/edit/delete ops apply on the phone only, last-writer-wins per note by `updatedAt` (ties: tombstone, then larger title/body), no text merge. Notes with image/ink blocks (`textOnly = false`) are read-only on the watch except delete; watch creates/edits become single-text-block notes on the phone. An op stays pending on the watch (persisted, resent on reconnect) until a phone snapshot reflects it, so the watch UI never claims "synced" before that.
 
 ## Watch experience (in this module)

@@ -31,10 +31,11 @@ sideload/F-Droid, not Play's watch channel, so the APK installs on
 phones, TVs and watches alike. `platform/FormFactor.kt`
 reads `PackageManager.FEATURE_WATCH` at runtime: `MainActivity` (the
 sole launcher entry) forwards watches to `ui/WearMainActivity` before
-any phone/TV state loads; phones/TVs get the UiMode-routed UI. There
-one broadcast receiver, the conduit sync-trigger receiver
-(`sync/ConduitSyncTriggerReceiver`), starts the phone sync
-(`sync/WearLauncherSync`) outside the phone path; the watch
+any phone/TV state loads; phones/TVs get the UiMode-routed UI. There are two broadcast receivers:
+the conduit sync-trigger receiver
+(`sync/ConduitSyncTriggerReceiver`) starts the phone sync
+(`sync/WearLauncherSync`) outside the phone path, and the open-on-phone
+receiver (`sync/OpenOnPhoneReceiver`) launches the main activity; the watch
 bridge (`sync/WearLinkBridge`) starts only from `ui/WearMainActivity`, so
 neither runs on the wrong form factor.
 
@@ -64,6 +65,7 @@ neither runs on the wrong form factor.
 - Only the phone hotseat (pinned row) syncs — not the workspace grid, folders or widgets. Recents are watch-local and never sync.
 - **Transport: Watch conduit client** — phone side `sync/WearLauncherSync.kt` and watch side `sync/WearLinkBridge.kt` both use `WearLinkClientNode` (Messenger to the Watch app's `watch_conduit` service, appId `launcher`); this app owns no RFCOMM link and holds no Bluetooth permission for this channel, so neither entry activity prompts for Bluetooth. With the Watch app absent the node reports `NotInstalled`/`Unavailable` and the sync stays idle; favorites republish on conduit `Connected`.
 - **Push triggers:** the publish also runs on the phone Watch app's scheduled sync-trigger intent (`sync/ConduitSyncTriggerReceiver`, exported only under the `CONDUIT` signature permission, invoking `WearLauncherSync.syncNow()` — no UI, no prompt). Data arriving while the receiving process is dead lands in the conduit host's persistent store and replays on registration.
+- **Open on phone:** the watch request (`/<appId>/open-on-phone` conduit message; camera: `OPEN_ON_PHONE` op) is handled live by the sync message listener when this app is registered, and otherwise the phone conduit host broadcasts `OpenOnPhoneContract.ACTION` (package-addressed, `CONDUIT` signature permission) to `sync/OpenOnPhoneReceiver`, which launches the main activity as a new task — no phone process needs to be running first.
 
 **Gotchas:**
 - Exempt from the raw-animation rule: built on `animateBounds`/`Animatable` — do NOT "migrate" its motion to library helpers. TV code under `tv/` keeps using `library.ui` helpers anyway — no regression just because the package is exempt.
