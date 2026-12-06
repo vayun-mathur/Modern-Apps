@@ -174,7 +174,7 @@ function doLogin(config) {
     // Set-Cookie response headers.
     var cookie = cookieFromResponse(r);
     if (!cookie) {
-        throw new Error("Paramount+ sign-in failed (" + r.status + "): no session cookie returned");
+        throw new Error("Paramount+ sign-in failed (" + r.status + "): no session cookie returned (headers: " + Object.keys(r.headers || {}).join(",") + ", body: " + String(r.text || "").slice(0, 200) + ")");
     }
     return { cookie: cookie, deviceId: devId };
 }
@@ -273,10 +273,12 @@ function episodeContentId(c, showId, season, episode) {
         "/shows/" + showId + "/menu.json", pplusHeaders(c));
     var uniqueName = "";
     var fallbackName = "";
+    var menuTitles = [];
     var menus = menu.showMenu || [];
     for (var i = 0; i < menus.length && !uniqueName; i++) {
         var links = (menus[i] || {}).links || [];
         for (var k = 0; k < links.length; k++) {
+            if (links[k].title) menuTitles.push(links[k].title);
             if (!links[k].videoConfigUniqueName) continue;
             if (!fallbackName) fallbackName = links[k].videoConfigUniqueName;
             if (links[k].title === "Episodes") {
@@ -287,7 +289,7 @@ function episodeContentId(c, showId, season, episode) {
     }
     if (!uniqueName) uniqueName = fallbackName;
     if (!uniqueName) {
-        throw new Error("Paramount+ show menu has no Episodes section for show " + showId);
+        throw new Error("Paramount+ show menu has no Episodes section for show " + showId + " (links: " + menuTitles.join(", ") + ")");
     }
     var config = fetchJson(PPLUS_BASE + "/apps-api/v2.0/" + c.deviceType +
         "/shows/" + showId + "/videos/config/" + uniqueName + ".json", pplusHeaders(c));
