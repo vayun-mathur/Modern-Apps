@@ -32,7 +32,7 @@ class ParamountPlusPluginTest {
             if ("apps/user/ip.json" in url) {
                 return FetchResult(
                     status = 200,
-                    bytes = """{"success":true,"ip":"203.0.113.9"}""".toByteArray(),
+                    bytes = """{"success":true,"ip":"203.0.113.9","region":"US"}""".toByteArray(),
                 )
             }
             if ("auth/login.json" in url) {
@@ -207,6 +207,7 @@ class ParamountPlusPluginTest {
                 if ("irdeto-control/session-token.json" in url) {
                     captures.topazBodies += body?.toString(Charsets.UTF_8).orEmpty()
                     captures.topazCookies += headers["Cookie"].orEmpty()
+                    captures.topazUrls += url
                     topaz(captures.topazBodies.size)?.let { return it }
                 }
                 return base.fetch(url, method, headers, body)
@@ -220,6 +221,7 @@ class ParamountPlusPluginTest {
         val loginBodies = mutableListOf<String>()
         val topazBodies = mutableListOf<String>()
         val topazCookies = mutableListOf<String>()
+        val topazUrls = mutableListOf<String>()
     }
 
     private fun providerWith(network: NetworkBridge, config: String) = JsStreamProvider(

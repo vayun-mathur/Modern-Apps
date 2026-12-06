@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.paramountplus name="Paramount+" version=1.2.2
+// @uniflix-plugin id=com.vayunmathur.uniflix.paramountplus name="Paramount+" version=1.3.0
 //
 // Paramount+ for UniFlix. Uses your own Paramount+ session: no credentials
 // are stored in this file and nothing is scraped from the official app.
@@ -238,9 +238,10 @@ function catalogTitle(args) {
 
 function searchParamount(c, title) {
     // The official template is /apps-api/{apiVersion}/{deviceType}{content}/
-    // contentsearch/search.json where {content} is "/content" only when a
-    // server-side feature flag is on and "" otherwise; the empty form is
-    // what this plugin sends (verified live).
+    // contentsearch/search.json. {content} is "/content" only for the
+    // Pluto brand (sp4.D3: bf7.a.b() is `this == PLUTO`; this app selects
+    // paramountPlus, so it is always ""); the empty form is proven both
+    // there and live (empty -> 200, "/content" -> 404, 2026-12-06 anon).
     // The app's content search (verified live): returns shows and movies,
     // NOT episodes. Keys are snake_case on the wire.
     // -> {"terms":[{term_type:"show", show_id, title} |
@@ -346,17 +347,27 @@ function pickContent(c, args, title) {
 }
 
 // The app learns its public IP from /apps/user/ip.json and sends it as
-// clientSettings.ipAddress; without it Topaz replies invalidIp. The wire
-// reply is {success, ip} only — there is no region field, so clientRegion
-// is omitted rather than fabricated.
+// clientSettings.ipAddress; without it Topaz replies invalidIp. The live
+// reply also carries region, sent as clientRegion when present; both
+// fields are omitted, never fabricated, when the lookup fails/absent.
 function clientIp(c) {
     try {
         var j = fetchJson(PPLUS_BASE + "/apps/user/ip.json", pplusHeaders(c));
-        return j.ip || "";
+        // Live reply (anon probe 2026-12-06) is {success, ip, region};
+        // the app's DTO only models {success, ip} and drops the rest.
+        return { ip: j.ip || "", region: j.region || "" };
     } catch (e) {
-        return "";
+        return { ip: "", region: "" };
     }
 }
+
+// Topaz POST is version-coupled to v3.4: the phone app's jb6 version
+// (v3.1 default, v3.2 Millstone flag, v3.3 CMAF flag) belongs to the
+// separate GET session-token flow (hb6.c, checked in c9l.i), not this
+// POST (hb6.b). Live anon probe 2026-12-06: POST v3.1-v3.3 -> 500
+// "Request method 'POST' not supported", POST v3.4 -> 200 auth error;
+// GET v3.1 -> 200 auth error, GET v3.4 -> 500. Keep POST on v3.4.
+var TOPAZ_VERSION = "v3.4";
 
 // Playback via the Topaz (Irdeto) session service, as in the official app:
 // POST /apps-api/v3.4/{deviceType}/irdeto-control/session-token.json with a
@@ -364,7 +375,7 @@ function clientIp(c) {
 // licence url, and a session token sent as Bearer auth for licence (and
 // stream) requests. Returns {streamUrl, licenseUrl, licenseHeaders, headers}.
 function streamingUrl(c, args, contentId, canRelogin) {
-    var url = PPLUS_BASE + "/apps-api/v3.4/" + c.deviceType +
+    var url = PPLUS_BASE + "/apps-api/" + TOPAZ_VERSION + "/" + c.deviceType +
         "/irdeto-control/session-token.json";
     // One deviceId for the whole resolve: the sign-in and the playback
     // session must present the same device, so pin it before either call
@@ -381,8 +392,9 @@ function streamingUrl(c, args, contentId, canRelogin) {
         // ipAddress is optional on the wire; an empty string is not the
         // same as absent and can read as an invalid IP, so omit it when
         // the IP lookup failed instead of sending "".
-        var ip = clientIp(c);
-        if (ip) clientSettings.ipAddress = ip;
+        var ipInfo = clientIp(c);
+        if (ipInfo.ip) clientSettings.ipAddress = ipInfo.ip;
+        if (ipInfo.region) clientSettings.clientRegion = ipInfo.region;
         return JSON.stringify({
             playbackInfoRequest: {
                 contentId: contentId,
@@ -419,7 +431,10 @@ function streamingUrl(c, args, contentId, canRelogin) {
     // sign-in only burns the account's login attempts.
     var failed = j.success === false || !j.streamingUrl;
     var authShaped = j.success === false && j.invalidIp !== true &&
-        j.isInVPN !== true && j.rulesMatched !== false;
+        j.isInVPN !== true && j.rulesMatched !== false &&
+        // v3.4's anonymous/auth reply also carries isLoggedIn/errors.
+        (j.isLoggedIn === false || typeof j.errors === "string" ||
+         j.invalidIp === undefined);
     if (failed && authShaped && canRelogin && c.username && c.password) {
         var fresh = doLogin({ username: c.username, password: c.password,
             deviceType: c.deviceType, appVersion: c.appVersion, deviceId: c.deviceId });
@@ -434,10 +449,15 @@ function streamingUrl(c, args, contentId, canRelogin) {
         // Surface the server reply verbatim: the wire flags explain the
         // failure (invalidIp/isInVPN/rulesMatched) when message is empty.
         throw new Error("Paramount+ playback session failed: " +
-            (j.message || "sign in again in the addon settings") +
-            " [status " + r.status + ", success=" + j.success +
+            (j.message || j.errors || "sign in again in the addon settings") +
+            " [status " + r.status + ", topaz=" + TOPAZ_VERSION +
+            ", contentId=" + contentId + ", success=" + j.success +
+            ", isLoggedIn=" + j.isLoggedIn +
             ", invalidIp=" + j.invalidIp + ", isInVPN=" + j.isInVPN +
-            ", rulesMatched=" + j.rulesMatched + ", keys: " +
+            ", rulesMatched=" + j.rulesMatched +
+            ", hasDaiParams=" + !!j.daiParams +
+            ", hasStreamingUrl=" + !!j.streamingUrl +
+            ", hasLicenseUrl=" + !!j.url + ", keys: " +
             Object.keys(j).join(",") + "]: " +
             String(r.text || "").slice(0, 300));
     }
