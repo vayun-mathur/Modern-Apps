@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.vayunmathur.launcher.platform.LocalIconLoader
 import com.vayunmathur.launcher.platform.WidgetEntry
 import com.vayunmathur.launcher.platform.WidgetPickerActions
@@ -55,6 +56,13 @@ fun WidgetPickerContent(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
+        // Launcher3 widget picker title (widget_picker_title_font_size 24sp).
+        Text(
+            "Widgets",
+            fontSize = com.vayunmathur.launcher.domain.Launcher3Geometry.WidgetPickerTitleSizeSp.sp,
+            style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm),
+        )
         CommonSearchBar(
             value = state.query,
             onValueChange = actions::setWidgetQuery,
@@ -120,14 +128,21 @@ private fun WidgetRow(widget: WidgetEntry, onClick: () -> Unit) {
             }
         }
         Column(modifier = Modifier.padding(start = Spacing.md)) {
-            Text(widget.label.ifBlank { widget.provider }, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                widget.label.ifBlank { widget.provider },
+                style = MaterialTheme.typography.bodyLarge,
+                fontSize = com.vayunmathur.launcher.domain.Launcher3Geometry.WidgetCellTitleSizeSp.sp,
+                lineHeight = 20.sp,
+            )
             Text(
                 if (widget.description.isBlank()) {
-                    "${widget.spanX} x ${widget.spanY}"
+                    "${widget.spanX} × ${widget.spanY}"
                 } else {
-                    "${widget.spanX} x ${widget.spanY} - ${widget.description}"
+                    "${widget.spanX} × ${widget.spanY} · ${widget.description}"
                 },
                 style = MaterialTheme.typography.bodySmall,
+                fontSize = com.vayunmathur.launcher.domain.Launcher3Geometry.WidgetCellDescriptionSizeSp.sp,
+                lineHeight = 16.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }

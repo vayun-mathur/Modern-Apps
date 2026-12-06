@@ -4,11 +4,13 @@ package com.vayunmathur.launcher.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -29,16 +31,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.vayunmathur.launcher.domain.Launcher3Geometry
 import com.vayunmathur.launcher.platform.DrawerActions
 import com.vayunmathur.launcher.platform.DrawerUiState
 import com.vayunmathur.launcher.ui.components.FastScrollStrip
 import com.vayunmathur.library.ui.CommonSearchBar
-import com.vayunmathur.library.ui.HorizontalDivider
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.PrimaryTabRow
 import com.vayunmathur.library.ui.SettingsSwitchRow
 import com.vayunmathur.library.ui.Spacing
-import com.vayunmathur.library.ui.Tab
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.R as UiR
 import kotlinx.coroutines.launch
@@ -96,50 +97,95 @@ fun DrawerContent(
             .background(MaterialTheme.colorScheme.surface.copy(alpha = SHEET_ALPHA)),
     ) {
         Column(modifier = Modifier.fillMaxSize().systemBarsPadding()) {
-            // The handle Launcher3 draws at the top of the sheet (`bottom_sheet_handle`). It says
-            // the surface is draggable, which is the only affordance the swipe-to-close gesture has.
-            Box(
-                modifier = Modifier.fillMaxWidth().padding(vertical = Spacing.sm),
-                contentAlignment = Alignment.Center,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(width = HANDLE_WIDTH, height = HANDLE_HEIGHT)
-                        .clip(RoundedCornerShape(HANDLE_HEIGHT / 2))
-                        .background(MaterialTheme.colorScheme.onSurfaceVariant),
-                )
-            }
-
+            // Launcher3 all-apps header: no drag handle on this surface (the
+            // handle belongs to the widget-picker sheet); the search field
+            // sits under all_apps_header_top_padding with its own pill.
             CommonSearchBar(
                 value = state.query,
                 onValueChange = actions::setQuery,
                 placeholder = stringResource(UiR.string.search),
-                padding = PaddingValues(horizontal = Spacing.lg, vertical = Spacing.sm),
+                modifier = Modifier.height(
+                    Launcher3Geometry.AllAppsSearchFieldHeightDp.dp,
+                ),
+                padding = PaddingValues(
+                    start = Spacing.lg,
+                    end = Spacing.lg,
+                    top = Launcher3Geometry.AllAppsHeaderTopPaddingDp.dp,
+                    bottom = Launcher3Geometry.AllAppsHeaderBottomPaddingDp.dp,
+                ),
             )
 
             // Predictions are about reaching for something without looking; a filtered list is
             // already the user telling us what they want, so the row would be in the way.
             if (state.query.isBlank() && !work && state.predictions.isNotEmpty()) {
                 PredictionsRow(state, actions, draggable)
-                // Launcher3's `apps_divider_view`: the predictions are a different kind of list from
-                // the alphabet below them, and without a rule between them they read as its first row.
-                HorizontalDivider(
-                    modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm),
-                )
+                // Launcher3's apps divider: a centred 128x2dp rule
+                // (all_apps_divider_width/height) between predictions and the alphabet.
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = Spacing.sm),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(
+                                width = Launcher3Geometry.AllAppsDividerWidthDp.dp,
+                                height = Launcher3Geometry.AllAppsDividerHeightDp.dp,
+                            )
+                            .background(MaterialTheme.colorScheme.outlineVariant),
+                    )
+                }
             }
 
             if (hasWork) {
-                PrimaryTabRow(selectedTabIndex = if (work) 1 else 0) {
-                    Tab(
-                        selected = !work,
-                        onClick = { showWork = false },
-                        text = { Text("Personal") },
-                    )
-                    Tab(
-                        selected = work,
-                        onClick = { showWork = true },
-                        text = { Text("Work") },
-                    )
+                // PersonalWorkSlidingTabStrip: two pill buttons, 48dp tall
+                // (all_apps_header_pill_height), 14sp, under an 8dp top margin.
+                androidx.compose.foundation.layout.Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            top = Launcher3Geometry.AllAppsTabsMarginTopDp.dp,
+                            start = Spacing.lg,
+                            end = Spacing.lg,
+                        )
+                        .height(Launcher3Geometry.AllAppsHeaderPillHeightDp.dp),
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(
+                        Launcher3Geometry.AllAppsTabsMarginTopDp.dp,
+                    ),
+                ) {
+                    listOf(false, true).forEach { isWork ->
+                        val selectedTab = work == isWork
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxSize()
+                                .clip(
+                                    RoundedCornerShape(
+                                        Launcher3Geometry.AllAppsHeaderPillRadiusDp.dp,
+                                    ),
+                                )
+                                .background(
+                                    if (selectedTab) {
+                                        MaterialTheme.colorScheme.secondaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.surfaceVariant
+                                    },
+                                )
+                                .clickable { showWork = isWork },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                if (isWork) "Work" else "Personal",
+                                fontSize = 14.sp,
+                                color = if (selectedTab) {
+                                    MaterialTheme.colorScheme.onSecondaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                            )
+                        }
+                    }
                 }
             }
 
@@ -179,9 +225,12 @@ fun DrawerContent(
                     // untouched rather than needing a second code path for a LazyColumn.
                     columns =
                         if (state.listLayout) GridCells.Fixed(1)
-                        else GridCells.Adaptive(DRAWER_CELL_MIN),
+                        else GridCells.Fixed(Launcher3Geometry.allAppsColumns(state.columns)),
                     state = gridState,
-                    contentPadding = PaddingValues(Spacing.sm),
+                    contentPadding = PaddingValues(
+                        horizontal = Launcher3Geometry.WorkspaceEdgeMarginDp.dp,
+                        vertical = Spacing.sm,
+                    ),
                     modifier = Modifier.fillMaxSize(),
                 ) {
                     items(apps, key = { it.key.componentName.flattenToShortString() + it.key.profileSerial }) { app ->
@@ -218,13 +267,6 @@ fun DrawerContent(
         }
     }
 }
-
-/** Launcher3's `bottom_sheet_handle`. */
-private val HANDLE_WIDTH = 48.dp
-private val HANDLE_HEIGHT = 2.dp
-
-/** Wide enough for a label under a 48dp icon without truncating most app names. */
-private val DRAWER_CELL_MIN = 76.dp
 
 /** The corner radius of the sheet the drawer is drawn as. */
 private val SHEET_CORNER = 28.dp

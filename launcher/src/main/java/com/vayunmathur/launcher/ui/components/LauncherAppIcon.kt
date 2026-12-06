@@ -30,8 +30,13 @@ import com.vayunmathur.library.ui.Text
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Nominal icon edge before the user's scale factor. Every cell is sized around this. */
-val LauncherIconSize = 48.dp
+/**
+ * Icon edge at the default 5-column grid before the user's scale factor:
+ * GrapheneOS Launcher3's 5-column handheld cell (`iconSize52dp` = 57dp in
+ * device_profiles.xml). Other column counts use
+ * [com.vayunmathur.launcher.domain.Launcher3Geometry.iconSizeDp].
+ */
+val LauncherIconSize = 57.dp
 
 /**
  * The dispatcher every icon rasterises on, with its concurrency bounded.
@@ -71,6 +76,9 @@ fun LauncherAppIcon(
     showLabel: Boolean = true,
     dimmed: Boolean = false,
     labelMaxLines: Int = 1,
+    iconSize: androidx.compose.ui.unit.Dp = LauncherIconSize,
+    labelTextSize: androidx.compose.ui.unit.TextUnit = androidx.compose.ui.unit.TextUnit.Unspecified,
+    labelTopPadding: androidx.compose.ui.unit.Dp = 4.dp,
 ) {
     val loader = LocalIconLoader.current
     val bitmap by produceState<ImageBitmap?>(initialValue = null, key, loader) {
@@ -84,8 +92,10 @@ fun LauncherAppIcon(
         showLabel = showLabel,
         dimmed = dimmed,
         labelMaxLines = labelMaxLines,
+        labelTextSize = labelTextSize,
+        labelTopPadding = labelTopPadding,
     ) {
-        LauncherIconImage(bitmap, label, scale)
+        LauncherIconImage(bitmap, label, scale, iconSize)
     }
 }
 
@@ -96,16 +106,21 @@ fun LauncherAppIcon(
  * this would be a second chance for an icon to end up a different size.
  */
 @Composable
-internal fun LauncherIconImage(bitmap: ImageBitmap?, label: String, scale: Float) {
+internal fun LauncherIconImage(
+    bitmap: ImageBitmap?,
+    label: String,
+    scale: Float,
+    iconSize: androidx.compose.ui.unit.Dp = LauncherIconSize,
+) {
     if (bitmap != null) {
         Image(
             bitmap = bitmap,
             contentDescription = label,
             contentScale = ContentScale.Fit,
-            modifier = Modifier.size(LauncherIconSize * scale),
+            modifier = Modifier.size(iconSize * scale),
         )
     } else {
-        IconApps(Modifier.size(LauncherIconSize * scale))
+        IconApps(Modifier.size(iconSize * scale))
     }
 }
 
@@ -122,12 +137,16 @@ internal fun LauncherIconCell(
     showLabel: Boolean,
     dimmed: Boolean,
     labelMaxLines: Int = 1,
+    labelTextSize: androidx.compose.ui.unit.TextUnit = androidx.compose.ui.unit.TextUnit.Unspecified,
+    labelTopPadding: androidx.compose.ui.unit.Dp = 4.dp,
     icon: @Composable () -> Unit,
 ) {
     val density = LocalDensity.current
     Column(
         modifier = modifier
             .fillMaxWidth()
+            // Launcher3 dynamic_grid_cell_padding_x (8dp) inside every cell.
+            .padding(horizontal = 8.dp)
             .alpha(if (dimmed) DIMMED_ALPHA else 1f),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
@@ -141,10 +160,12 @@ internal fun LauncherIconCell(
                 // `onSurface` text is illegible over a light one - which is most photographs.
                 style = MaterialTheme.typography.labelSmall.copy(shadow = labelShadow(density)),
                 color = MaterialTheme.colorScheme.onSurface,
+                fontSize = labelTextSize,
                 maxLines = labelMaxLines,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 2.dp, start = 2.dp, end = 2.dp),
+                // Icon-to-label gap is the cell spec's iconDrawablePadding.
+                modifier = Modifier.padding(top = labelTopPadding, start = 2.dp, end = 2.dp),
             )
         }
     }

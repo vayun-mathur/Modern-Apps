@@ -55,8 +55,19 @@ internal fun WorkspacePage(
     val density = LocalDensity.current
     var metrics by remember { mutableStateOf(CellMetrics.Empty) }
     var bounds by remember { mutableStateOf(Rect.Zero) }
+    var pageHeightPx by remember { mutableStateOf(0) }
+    // Launcher3 paddings_5_col: leftover vertical room becomes top/bottom
+    // workspace padding in measured buckets, not taller cells alone.
+    val emptyDp = with(density) {
+        pageHeightPx.toDp().value - state.grid.rows *
+            com.vayunmathur.launcher.domain.Launcher3Geometry.minCellHeightDp(state.grid.columns)
+    }
+    val topPad = com.vayunmathur.launcher.domain.Launcher3Geometry.workspaceTopPaddingDp(emptyDp).dp
+    val bottomPad = com.vayunmathur.launcher.domain.Launcher3Geometry.workspaceBottomExtraDp(emptyDp).dp
     val placed = remember(items) { items.associate { it.id to it.rect } }
-    val iconSizePx = with(density) { (LauncherIconSize * state.iconScale).toPx() }
+    val iconSizePx = with(density) {
+        (com.vayunmathur.launcher.domain.Launcher3Geometry.iconSizeDp(state.grid.columns).dp * state.iconScale).toPx()
+    }
 
     // A resize in progress, previewed exactly as a drag is: the widget's own new rect plus whatever
     // it shoved aside, held here until the handle is released. Launcher3 commits on release too,
@@ -89,11 +100,17 @@ internal fun WorkspacePage(
         merge = merge,
     )
 
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .onGloballyPositioned { pageHeightPx = it.size.height },
+    ) {
     CellLayout(
         spec = state.grid,
         onMetrics = { metrics = it },
         modifier = Modifier
             .fillMaxSize()
+            .padding(top = topPad, bottom = bottomPad)
             .onGloballyPositioned { bounds = it.boundsInWindow() }
             .dropTarget(
                 key = "page-$page",
@@ -221,5 +238,6 @@ internal fun WorkspacePage(
                 )
             }
         }
+    }
     }
 }

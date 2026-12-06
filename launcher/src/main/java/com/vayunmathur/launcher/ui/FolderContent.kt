@@ -28,8 +28,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.vayunmathur.launcher.domain.CellRect
 import com.vayunmathur.launcher.domain.ContainerRef
+import com.vayunmathur.launcher.domain.Launcher3Geometry
 import com.vayunmathur.launcher.platform.FolderActions
 import com.vayunmathur.launcher.platform.WorkspaceItem
 import com.vayunmathur.launcher.ui.components.DragPayload
@@ -70,6 +72,7 @@ fun FolderContent(
     modifier: Modifier = Modifier,
     showLabels: Boolean = true,
     iconScale: Float = 1f,
+    workspaceColumns: Int = 5,
     anchor: Rect = Rect.Zero,
     progress: () -> Float = { 1f },
     onDragLeft: () -> Unit = {},
@@ -132,23 +135,30 @@ fun FolderContent(
                 },
         ) {
             Column(
-                modifier = Modifier.padding(Spacing.lg),
+                modifier = Modifier.padding(
+                    start = Launcher3Geometry.FolderContentPaddingDp.dp,
+                    end = Launcher3Geometry.FolderContentPaddingDp.dp,
+                    top = Launcher3Geometry.FolderTopPaddingDp.dp,
+                    bottom = Spacing.sm,
+                ),
                 verticalArrangement = Arrangement.spacedBy(Spacing.md),
             ) {
-                // Editable in place, because a folder created by a drop has no name and naming it
-                // is the first thing anyone wants to do.
-                OutlinedTextField(
-                    value = folder.label,
-                    onValueChange = { actions.rename(folder.id, it) },
-                    label = { Text("Folder name") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-
+                // Folder grid first, name in the footer, as Launcher3's Folder
+                // lays it out (folder_footer_height_default under the cells).
                 LazyVerticalGrid(
-                    columns = GridCells.Fixed(FOLDER_COLUMNS),
-                    contentPadding = PaddingValues(Spacing.xs),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                    columns = GridCells.Fixed(
+                        Launcher3Geometry.folderColumns(workspaceColumns),
+                    ),
+                    contentPadding = PaddingValues(
+                        horizontal = Launcher3Geometry.FolderCellXPaddingDp.dp,
+                        vertical = Launcher3Geometry.FolderCellYPaddingDp.dp,
+                    ),
+                    horizontalArrangement = Arrangement.spacedBy(
+                        Launcher3Geometry.FolderGutterDp.dp,
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(
+                        Launcher3Geometry.FolderGutterDp.dp,
+                    ),
                     modifier = Modifier.fillMaxWidth().heightIn(max = FOLDER_MAX_HEIGHT),
                 ) {
                     itemsIndexed(folder.children, key = { _, child -> child.id }) { index, child ->
@@ -159,6 +169,7 @@ fun FolderContent(
                             actions = actions,
                             showLabels = showLabels,
                             iconScale = iconScale,
+                            workspaceColumns = workspaceColumns,
                             dimmed = drag.payload?.itemId == child.id,
                             onDismiss = onDismiss,
                             // A reorder rewrites every rank after the one that moved, so without
@@ -166,6 +177,23 @@ fun FolderContent(
                             modifier = Modifier.animateItem(placementSpec = Motion.reorder()),
                         )
                     }
+                }
+
+                // Footer (folder_footer_height_default): the name, editable
+                // in place — a folder created by a drop has no name yet.
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = Launcher3Geometry.FolderFooterHeightDp.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    OutlinedTextField(
+                        value = folder.label,
+                        onValueChange = { actions.rename(folder.id, it) },
+                        label = { Text("Folder name") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
             }
         }
@@ -180,6 +208,7 @@ private fun FolderChild(
     actions: FolderActions,
     showLabels: Boolean,
     iconScale: Float,
+    workspaceColumns: Int = 5,
     dimmed: Boolean,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
@@ -224,6 +253,8 @@ private fun FolderChild(
             item = if (dimmed) child.copy(hidden = true) else child,
             scale = iconScale,
             showLabel = showLabels,
+            iconSize = Launcher3Geometry.iconSizeDp(workspaceColumns).dp,
+            labelTextSize = Launcher3Geometry.labelTextSizeSp(workspaceColumns).sp,
             modifier = Modifier.clickable {
                 actions.launchChild(
                     child,
@@ -237,8 +268,6 @@ private fun FolderChild(
         )
     }
 }
-
-private const val FOLDER_COLUMNS = 4
 
 /** Tall enough for three rows; past that the folder scrolls rather than filling the screen. */
 private val FOLDER_MAX_HEIGHT = 320.dp

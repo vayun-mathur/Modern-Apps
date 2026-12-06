@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -17,6 +18,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.vayunmathur.launcher.domain.DropBarSecondary
 import com.vayunmathur.launcher.domain.DropBarTargets
 import com.vayunmathur.library.ui.ExpandVisibility
@@ -53,8 +55,17 @@ fun DropBar(
         }
 
         Row(
-            modifier = Modifier.fillMaxWidth().padding(Spacing.sm),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    start = 4.dp,
+                    end = 4.dp,
+                    top = com.vayunmathur.launcher.domain.Launcher3Geometry.DropTargetTopMarginDp.dp,
+                    bottom = com.vayunmathur.launcher.domain.Launcher3Geometry.DropTargetBottomMarginDp.dp,
+                ),
+            horizontalArrangement = Arrangement.spacedBy(
+                com.vayunmathur.launcher.domain.Launcher3Geometry.DropTargetButtonGapDp.dp,
+            ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             DropBarTarget(
@@ -108,7 +119,12 @@ private fun RowScope.DropBarTarget(
     Row(
         modifier = Modifier
             .weight(1f)
-            .clip(RoundedCornerShape(TARGET_CORNER))
+            .height(com.vayunmathur.launcher.domain.Launcher3Geometry.DropTargetSizeDp.dp)
+            .clip(
+                RoundedCornerShape(
+                    com.vayunmathur.launcher.domain.Launcher3Geometry.DropTargetFrameRadiusDp.dp,
+                ),
+            )
             // Drawn from the finger's position rather than composed from it: reading the position at
             // composition scope would recompose this bar on every frame of every drag.
             .drawBehind {
@@ -132,16 +148,18 @@ private fun RowScope.DropBarTarget(
                 },
             )
             .onAppWindowBounds { bounds = it }
-            .padding(Spacing.md),
+            .padding(horizontal = Spacing.md),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         icon()
-        Text(label, modifier = Modifier.padding(start = Spacing.sm))
+        Text(
+            label,
+            fontSize = com.vayunmathur.launcher.domain.Launcher3Geometry.DropTargetTextSizeSp.sp,
+            modifier = Modifier.padding(start = Spacing.sm),
+        )
     }
 }
-
-private val TARGET_CORNER = 24.dp
 
 /** Beats the page, the hotseat and a folder icon, so dropping on the bar always wins. */
 const val REMOVE_PRIORITY = 100

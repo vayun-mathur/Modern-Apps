@@ -122,8 +122,8 @@ internal fun mergeTargetAt(
             dx = at.x - centre.x,
             dy = at.y - centre.y,
             iconSizePx = iconSizePx,
-            cellWidthPx = metrics.cellWidthPx.toFloat(),
-            cellHeightPx = metrics.cellHeightPx.toFloat(),
+            cellWidthPx = metrics.pitchXPx.toFloat(),
+            cellHeightPx = metrics.pitchYPx.toFloat(),
         )
         if (progress > (best?.progress ?: 0f)) best = MergeCandidate(item.id, progress)
     }
@@ -141,10 +141,12 @@ internal data class MergeCandidate(val id: Long, val progress: Float)
  */
 internal fun cellBounds(rect: CellRect, pageBounds: Rect, metrics: CellMetrics): Rect? {
     if (metrics.cellWidthPx == 0 || metrics.cellHeightPx == 0) return null
+    val left = pageBounds.left + metrics.paddingLeftPx + rect.cellX * metrics.pitchXPx
+    val top = pageBounds.top + metrics.paddingTopPx + rect.cellY * metrics.pitchYPx
     return Rect(
-        left = pageBounds.left + rect.cellX * metrics.cellWidthPx.toFloat(),
-        top = pageBounds.top + rect.cellY * metrics.cellHeightPx.toFloat(),
-        right = pageBounds.left + rect.right * metrics.cellWidthPx.toFloat(),
-        bottom = pageBounds.top + rect.bottom * metrics.cellHeightPx.toFloat(),
+        left = left,
+        top = top,
+        right = left + metrics.spanWidthPx(rect.spanX),
+        bottom = top + metrics.spanHeightPx(rect.spanY),
     )
 }

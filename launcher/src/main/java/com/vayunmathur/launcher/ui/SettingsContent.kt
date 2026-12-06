@@ -41,7 +41,7 @@ fun SettingsContent(
     onBack: () -> Unit = {},
     onOpenWidgetPicker: () -> Unit = {},
 ) {
-    AppScaffold(title = "Home screen", onNavigateBack = onBack) { padding ->
+    AppScaffold(title = "Home settings", onNavigateBack = onBack) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -123,9 +123,11 @@ fun SettingsContent(
                 )
             }
 
+            // Stock wording from launcher_preferences.xml: pref_add_icon_to_home
+            // title/summary and the Apps list settings screen.
             SettingsSwitchRow(
-                title = "Add apps to Home screen",
-                supportingText = "Newly installed apps are added to the home screen",
+                title = "Add app icons to Home screen",
+                supportingText = "For new apps",
                 checked = state.addAppsToHome,
                 onCheckedChange = actions::setAddAppsToHome,
                 leadingContent = { IconApps() },
@@ -133,7 +135,7 @@ fun SettingsContent(
 
             SettingsDivider()
 
-            SettingsSection(title = stringResource(R.string.settings_app_drawer)) {
+            SettingsSection(title = "Apps list settings") {
                 SettingsSwitchRow(
                     title = stringResource(R.string.settings_drawer_list_title),
                     supportingText = stringResource(R.string.settings_drawer_list_summary),
@@ -142,8 +144,8 @@ fun SettingsContent(
                     leadingContent = { IconList() },
                 )
                 SettingsSwitchRow(
-                    title = "Two-line labels",
-                    supportingText = "App names in the drawer may use two lines",
+                    title = "Show long app names",
+                    supportingText = "Display long app names on two lines in search results and apps list",
                     checked = state.drawerTwoLineLabels,
                     onCheckedChange = actions::setDrawerTwoLineLabels,
                 )

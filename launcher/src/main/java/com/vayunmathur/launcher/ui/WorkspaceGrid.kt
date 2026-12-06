@@ -16,9 +16,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.vayunmathur.launcher.domain.CellRect
 import com.vayunmathur.launcher.domain.DropPlan
 import com.vayunmathur.launcher.domain.GridSpec
+import com.vayunmathur.launcher.domain.Launcher3Geometry
 import com.vayunmathur.launcher.domain.LauncherItemType
 import com.vayunmathur.launcher.domain.LauncherTuning
 import com.vayunmathur.launcher.domain.ReorderDwell
@@ -167,10 +170,10 @@ internal fun WorkspaceCell(
                     HostedWidget(
                         appWidgetId = widgetId,
                         widthDp = with(density) {
-                            (metrics.cellWidthPx * rect.spanX).toDp().value.toInt()
+                            metrics.spanWidthPx(rect.spanX).toDp().value.toInt()
                         },
                         heightDp = with(density) {
-                            (metrics.cellHeightPx * rect.spanY).toDp().value.toInt()
+                            metrics.spanHeightPx(rect.spanY).toDp().value.toInt()
                         },
                         createView = widgetView,
                         updateSize = updateWidgetSize,
@@ -181,8 +184,8 @@ internal fun WorkspaceCell(
                         // The previewed rect, not the saved one, so each step measures from the
                         // geometry the user is looking at.
                         rect = rect,
-                        cellWidthPx = metrics.cellWidthPx,
-                        cellHeightPx = metrics.cellHeightPx,
+                        cellWidthPx = metrics.pitchXPx,
+                        cellHeightPx = metrics.pitchYPx,
                         onStep = onResizeStep,
                         onRelease = onResizeRelease,
                         // Sized to the widget; the frame grows itself past these bounds.
@@ -195,6 +198,8 @@ internal fun WorkspaceCell(
                 item = item,
                 scale = state.iconScale,
                 showLabel = state.showLabels,
+                iconSize = Launcher3Geometry.iconSizeDp(state.grid.columns).dp,
+                labelTextSize = Launcher3Geometry.labelTextSizeSp(state.grid.columns).sp,
                 modifier = Modifier.clickable { onOpenFolder(item.id, bounds) },
             )
 
@@ -202,6 +207,8 @@ internal fun WorkspaceCell(
                 item = item,
                 scale = state.iconScale,
                 showLabel = state.showLabels,
+                iconSize = Launcher3Geometry.iconSizeDp(state.grid.columns).dp,
+                labelTextSize = Launcher3Geometry.labelTextSizeSp(state.grid.columns).sp,
                 modifier = Modifier.clickable { actions.launchFrom(item, bounds) },
             )
         }

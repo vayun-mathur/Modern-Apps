@@ -7,6 +7,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LookaheadScope
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
 import com.vayunmathur.launcher.domain.GridSpec
 
 /**
@@ -21,12 +22,29 @@ data class CellMetrics(
     val rows: Int,
     val cellWidthPx: Int,
     val cellHeightPx: Int,
+    /** Launcher3 edge margin inside the page, and the gutter between cells. */
+    val paddingLeftPx: Int = 0,
+    val paddingTopPx: Int = 0,
+    val gutterXPx: Int = 0,
+    val gutterYPx: Int = 0,
 ) {
+    /** Distance between the starts of neighbouring cells. */
+    val pitchXPx: Int get() = cellWidthPx + gutterXPx
+    val pitchYPx: Int get() = cellHeightPx + gutterYPx
+
+    /** On-screen width of a span, gutters between its cells included. */
+    fun spanWidthPx(span: Int): Int =
+        if (span <= 0) 0 else cellWidthPx * span + gutterXPx * (span - 1)
+
+    /** On-screen height of a span, gutters between its cells included. */
+    fun spanHeightPx(span: Int): Int =
+        if (span <= 0) 0 else cellHeightPx * span + gutterYPx * (span - 1)
+
     /** The cell a point falls in, clamped into the grid. */
     fun cellAt(x: Float, y: Float): Pair<Int, Int> {
         if (cellWidthPx <= 0 || cellHeightPx <= 0) return 0 to 0
-        val cellX = (x / cellWidthPx).toInt().coerceIn(0, columns - 1)
-        val cellY = (y / cellHeightPx).toInt().coerceIn(0, rows - 1)
+        val cellX = ((x - paddingLeftPx) / pitchXPx).toInt().coerceIn(0, columns - 1)
+        val cellY = ((y - paddingTopPx) / pitchYPx).toInt().coerceIn(0, rows - 1)
         return cellX to cellY
     }
 
@@ -72,19 +90,42 @@ private fun CellGrid(
     onMetrics: (CellMetrics) -> Unit,
     content: @Composable () -> Unit,
 ) {
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val edgePx = with(density) {
+        com.vayunmathur.launcher.domain.Launcher3Geometry.WorkspaceEdgeMarginDp.dp.roundToPx()
+    }
+    val gutterPx = with(density) {
+        com.vayunmathur.launcher.domain.Launcher3Geometry.CellBorderSpacingDp.dp.roundToPx()
+    }
     Layout(content = content, modifier = modifier) { measurables, constraints ->
         val width = constraints.maxWidth
         val height = constraints.maxHeight
-        val cellWidth = width / spec.columns
-        val cellHeight = height / spec.rows
-        onMetrics(CellMetrics(spec.columns, spec.rows, cellWidth, cellHeight))
+        // Launcher3's scalable grid: an edge margin around the page and a
+        // fixed border spacing between cells; cells share what is left.
+        val usableWidth = (width - 2 * edgePx - gutterPx * (spec.columns - 1)).coerceAtLeast(0)
+        val usableHeight = (height - gutterPx * (spec.rows - 1)).coerceAtLeast(0)
+        val cellWidth = if (spec.columns > 0) usableWidth / spec.columns else 0
+        val cellHeight = if (spec.rows > 0) usableHeight / spec.rows else 0
+        onMetrics(
+            CellMetrics(
+                columns = spec.columns,
+                rows = spec.rows,
+                cellWidthPx = cellWidth,
+                cellHeightPx = cellHeight,
+                paddingLeftPx = edgePx,
+                paddingTopPx = 0,
+                gutterXPx = gutterPx,
+                gutterYPx = gutterPx,
+            ),
+        )
 
         // Leftover pixels from the integer division, handed one at a time to the leading
         // columns/rows so the last cell still reaches the edge.
-        val extraColumns = width - cellWidth * spec.columns
-        val extraRows = height - cellHeight * spec.rows
-        fun xOf(column: Int) = column * cellWidth + column.coerceAtMost(extraColumns)
-        fun yOf(row: Int) = row * cellHeight + row.coerceAtMost(extraRows)
+        val extraColumns = usableWidth - cellWidth * spec.columns
+        val extraRows = usableHeight - cellHeight * spec.rows
+        fun xOf(column: Int) =
+            edgePx + column * (cellWidth + gutterPx) + column.coerceAtMost(extraColumns)
+        fun yOf(row: Int) = row * (cellHeight + gutterPx) + row.coerceAtMost(extraRows)
 
         val placements = measurables.map { measurable ->
             val rect = (measurable.parentData as? CellParentData)?.rect

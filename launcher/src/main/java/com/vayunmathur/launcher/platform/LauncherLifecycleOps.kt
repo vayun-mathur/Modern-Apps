@@ -135,6 +135,7 @@ internal fun LauncherViewModel.loadPreferencesImpl() {
         iconScale = iconScale,
         listLayout = drawerListLayout,
         twoLineLabels = drawerTwoLine,
+        columns = columns,
     )
 }
 

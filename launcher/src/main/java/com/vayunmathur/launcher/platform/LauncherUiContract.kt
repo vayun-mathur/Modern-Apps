@@ -219,6 +219,8 @@ data class DrawerUiState(
     val listLayout: Boolean = false,
     /** GrapheneOS `pref_enable_two_line_toggle` (default off): drawer grid labels may wrap to two lines. */
     val twoLineLabels: Boolean = false,
+    /** Workspace columns; Launcher3's all-apps grid uses the same column count. */
+    val columns: Int = 5,
     /**
      * Whether the work profile is paused, or null when this build cannot pause it.
      *

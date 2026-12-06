@@ -44,8 +44,8 @@ object LauncherTuning {
      */
     const val DraggedAlpha = 0f
 
-    /** How far the workspace shrinks behind a fully open drawer, as Launcher3's does. */
-    const val WorkspaceScaleBehindDrawer = 0.92f
+    /** How far the workspace shrinks behind a fully open drawer: `workspace_content_scale`. */
+    const val WorkspaceScaleBehindDrawer = 0.97f
 
     /**
      * How far an item provisionally displaced by a drag pulses back towards where it came from, as a

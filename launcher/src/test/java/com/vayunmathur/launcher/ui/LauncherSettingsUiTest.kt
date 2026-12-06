@@ -40,7 +40,7 @@ class LauncherSettingsUiTest {
 
     @Test fun topRowsRender() {
         show()
-        rule.onNodeWithText("Home screen").assertIsDisplayed()
+        rule.onNodeWithText("Home settings").assertIsDisplayed()
         rule.onNodeWithText("Wallpaper").assertIsDisplayed()
         rule.onNodeWithText("Widgets").assertIsDisplayed()
         rule.onNodeWithText("Grid").assertIsDisplayed()
@@ -109,8 +109,8 @@ class LauncherSettingsUiTest {
 
     @Test fun drawerListSectionRendersAfterScroll() {
         show()
-        rule.onNodeWithText("App drawer").performScrollTo()
-        rule.onNodeWithText("App drawer").assertIsDisplayed()
+        rule.onNodeWithText("Apps list settings").performScrollTo()
+        rule.onNodeWithText("Apps list settings").assertIsDisplayed()
     }
 
     @Test fun wallpaperRowClickReachesActions() {

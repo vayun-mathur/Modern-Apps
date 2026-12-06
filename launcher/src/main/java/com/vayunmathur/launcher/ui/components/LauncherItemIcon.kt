@@ -38,10 +38,13 @@ fun LauncherItemIcon(
     modifier: Modifier = Modifier,
     scale: Float = 1f,
     showLabel: Boolean = true,
+    iconSize: androidx.compose.ui.unit.Dp = LauncherIconSize,
+    labelTextSize: androidx.compose.ui.unit.TextUnit = androidx.compose.ui.unit.TextUnit.Unspecified,
+    labelTopPadding: androidx.compose.ui.unit.Dp = 4.dp,
 ) {
     when (item.type) {
-        LauncherItemType.FOLDER -> FolderIcon(item, modifier, scale, showLabel)
-        LauncherItemType.DEEP_SHORTCUT -> ShortcutIcon(item, modifier, scale, showLabel)
+        LauncherItemType.FOLDER -> FolderIcon(item, modifier, scale, showLabel, iconSize, labelTextSize, labelTopPadding)
+        LauncherItemType.DEEP_SHORTCUT -> ShortcutIcon(item, modifier, scale, showLabel, iconSize, labelTextSize, labelTopPadding)
         else -> LauncherAppIcon(
             key = item.key,
             label = item.label,
@@ -49,13 +52,24 @@ fun LauncherItemIcon(
             scale = scale,
             showLabel = showLabel,
             dimmed = item.hidden,
+            iconSize = iconSize,
+            labelTextSize = labelTextSize,
+            labelTopPadding = labelTopPadding,
         )
     }
 }
 
 /** A pinned deep shortcut: the same cell as an app, with artwork from a different source. */
 @Composable
-private fun ShortcutIcon(item: WorkspaceItem, modifier: Modifier, scale: Float, showLabel: Boolean) {
+private fun ShortcutIcon(
+    item: WorkspaceItem,
+    modifier: Modifier,
+    scale: Float,
+    showLabel: Boolean,
+    iconSize: androidx.compose.ui.unit.Dp = LauncherIconSize,
+    labelTextSize: androidx.compose.ui.unit.TextUnit = androidx.compose.ui.unit.TextUnit.Unspecified,
+    labelTopPadding: androidx.compose.ui.unit.Dp = 4.dp,
+) {
     val loader = LocalIconLoader.current
     val key = item.key
     val bitmap by produceState<ImageBitmap?>(initialValue = null, key, item.shortcutId, loader) {
@@ -71,8 +85,10 @@ private fun ShortcutIcon(item: WorkspaceItem, modifier: Modifier, scale: Float, 
         modifier = modifier,
         showLabel = showLabel,
         dimmed = item.hidden,
+        labelTextSize = labelTextSize,
+        labelTopPadding = labelTopPadding,
     ) {
-        LauncherIconImage(bitmap, item.label, scale)
+        LauncherIconImage(bitmap, item.label, scale, iconSize)
     }
 }
 
@@ -87,16 +103,26 @@ private fun ShortcutIcon(item: WorkspaceItem, modifier: Modifier, scale: Float, 
  * and a folder is indistinguishable from four very small apps.
  */
 @Composable
-private fun FolderIcon(item: WorkspaceItem, modifier: Modifier, scale: Float, showLabel: Boolean) {
+private fun FolderIcon(
+    item: WorkspaceItem,
+    modifier: Modifier,
+    scale: Float,
+    showLabel: Boolean,
+    iconSize: androidx.compose.ui.unit.Dp = LauncherIconSize,
+    labelTextSize: androidx.compose.ui.unit.TextUnit = androidx.compose.ui.unit.TextUnit.Unspecified,
+    labelTopPadding: androidx.compose.ui.unit.Dp = 4.dp,
+) {
     LauncherIconCell(
         label = item.label,
         modifier = modifier,
         showLabel = showLabel,
         dimmed = false,
+        labelTextSize = labelTextSize,
+        labelTopPadding = labelTopPadding,
     ) {
         Box(
             modifier = Modifier
-                .size(LauncherIconSize * scale)
+                .size(iconSize * scale)
                 .shadow(FOLDER_ELEVATION, CircleShape)
                 .clip(CircleShape)
                 .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = FOLDER_ALPHA))
@@ -106,7 +132,7 @@ private fun FolderIcon(item: WorkspaceItem, modifier: Modifier, scale: Float, sh
         ) {
             val preview = item.children.take(FOLDER_PREVIEW_COUNT)
             if (preview.isEmpty()) {
-                IconFolder(Modifier.size(LauncherIconSize * scale * FOLDER_GLYPH_SCALE))
+                IconFolder(Modifier.size(iconSize * scale * FOLDER_GLYPH_SCALE))
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                     preview.chunked(2).forEach { row ->
@@ -117,6 +143,7 @@ private fun FolderIcon(item: WorkspaceItem, modifier: Modifier, scale: Float, sh
                                     label = child.label,
                                     scale = scale * FOLDER_CHILD_SCALE,
                                     showLabel = false,
+                                    iconSize = iconSize,
                                 )
                             }
                         }

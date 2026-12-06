@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.unit.dp
 import com.vayunmathur.launcher.domain.CellRect
 import com.vayunmathur.launcher.domain.ContainerRef
 import com.vayunmathur.launcher.domain.LauncherItemType
@@ -47,8 +48,12 @@ internal fun Hotseat(
         modifier = Modifier
             .fillMaxWidth()
             .height(HOTSEAT_HEIGHT)
-            .padding(horizontal = Spacing.sm),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+            // Same edge margin as the workspace, so hotseat cells sit under
+            // workspace columns (Launcher3 dynamic_grid_edge_margin).
+            .padding(horizontal = com.vayunmathur.launcher.domain.Launcher3Geometry.WorkspaceEdgeMarginDp.dp),
+        horizontalArrangement = Arrangement.spacedBy(
+            com.vayunmathur.launcher.domain.Launcher3Geometry.CellBorderSpacingDp.dp,
+        ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         repeat(state.grid.hotseatSlots) { slot ->
@@ -134,6 +139,7 @@ internal fun HotseatCell(
         LauncherItemIcon(
             item = item,
             scale = state.iconScale,
+            iconSize = com.vayunmathur.launcher.domain.Launcher3Geometry.iconSizeDp(state.grid.columns).dp,
             // Labels are dropped in the hotseat: the slots are narrow, and these are the icons
             // seen often enough not to need naming.
             showLabel = false,

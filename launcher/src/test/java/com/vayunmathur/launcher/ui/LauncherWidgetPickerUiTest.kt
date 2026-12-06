@@ -61,8 +61,8 @@ class LauncherWidgetPickerUiTest {
         show()
         rule.onNodeWithText("Clock").assertIsDisplayed()
         rule.onNodeWithText("Analog clock").assertIsDisplayed()
-        rule.onNodeWithText("2 x 2").assertIsDisplayed()
-        rule.onNodeWithText("4 x 1 - Time").assertIsDisplayed()
+        rule.onNodeWithText("2 × 2").assertIsDisplayed()
+        rule.onNodeWithText("4 × 1 · Time").assertIsDisplayed()
     }
 
     @Test fun blankLabelFallsBackToProvider() {

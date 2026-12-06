@@ -16,7 +16,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.vayunmathur.launcher.domain.CellRect
+import com.vayunmathur.launcher.domain.Launcher3Geometry
 import com.vayunmathur.launcher.domain.LauncherItemType
 import com.vayunmathur.launcher.platform.DrawerActions
 import com.vayunmathur.launcher.platform.DrawerApp
@@ -81,6 +84,11 @@ internal fun DrawerCell(
             // always drawn in list mode: an unlabelled list of icons is just a narrow grid.
             showLabel = state.showLabels && !listLayout,
             labelMaxLines = if (state.twoLineLabels && !listLayout) 2 else 1,
+            // All-apps cells match the workspace icon (spec_all_apps_cell_match_workspace)
+            // with all_apps_label_text_size 14sp and 8dp drawable padding.
+            iconSize = Launcher3Geometry.iconSizeDp(state.columns).dp,
+            labelTextSize = Launcher3Geometry.AllAppsLabelTextSizeSp.sp,
+            labelTopPadding = Launcher3Geometry.AllAppsDrawablePaddingDp.dp,
         )
     }
     val badgedIcon = @Composable {
@@ -129,7 +137,11 @@ internal fun DrawerCell(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.md),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(Modifier.width(LauncherIconSize * state.iconScale)) { badgedIcon() }
+                Box(
+                    Modifier.width(
+                        Launcher3Geometry.iconSizeDp(state.columns).dp * state.iconScale,
+                    ),
+                ) { badgedIcon() }
                 Text(
                     app.label,
                     style = MaterialTheme.typography.bodyLarge,

@@ -24,6 +24,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.vayunmathur.launcher.domain.FastScroll
 import com.vayunmathur.launcher.platform.DrawerApp
 import com.vayunmathur.launcher.ui.components.FastScrollStrip
@@ -171,6 +172,7 @@ internal fun LetterBubble(apps: List<DrawerApp>, fraction: Float) {
             Text(
                 letter.toString(),
                 style = MaterialTheme.typography.headlineMedium,
+                fontSize = com.vayunmathur.launcher.domain.Launcher3Geometry.FastScrollPopupTextSizeSp.sp,
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
             )
         }

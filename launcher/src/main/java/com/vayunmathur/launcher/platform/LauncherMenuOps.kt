@@ -134,6 +134,7 @@ internal fun LauncherViewModel.changeGridImpl(transform: (GridSpec) -> GridSpec)
         val next = transform(homeState.value.grid)
         repository.regrid(next)
         homeState.value = homeState.value.copy(grid = next)
+        drawerState.value = drawerState.value.copy(columns = next.columns)
         settingsState.value = settingsState.value.copy(
             columns = next.columns,
             rows = next.rows,

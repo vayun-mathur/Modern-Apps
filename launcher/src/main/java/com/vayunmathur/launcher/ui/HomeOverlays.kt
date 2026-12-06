@@ -71,6 +71,7 @@ internal fun BoxScope.HomeOverlays(
             actions = folderActions,
             showLabels = showLabels,
             iconScale = iconScale,
+            workspaceColumns = drawerState.columns,
             anchor = folderAnchor,
             progress = { folder.value },
             onDragLeft = onCloseFolder,
