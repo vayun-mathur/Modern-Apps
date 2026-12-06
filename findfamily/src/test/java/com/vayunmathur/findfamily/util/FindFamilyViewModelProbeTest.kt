@@ -55,9 +55,9 @@ class FindFamilyViewModelProbeTest {
     @Test fun personOpenedAndWaypointFormDelegateToMapState() {
         // Selection lives in the back stack now; the VM only resets history
         // state when a person sheet opens and prefills the waypoint form.
-        vm.mapState.setShowingPresent(false)
-        vm.mapState.onPersonOpened()
-        assertTrue(vm.isShowingPresent.value)
+        vm.mapState.setHistoricalPosition(com.vayunmathur.library.map.GeoPoint(1.0, 2.0))
+        vm.mapState.clearHistoricalPosition()
+        assertTrue(vm.historicalPosition.value == null)
         val waypoint = com.vayunmathur.findfamily.data.Waypoint(
             "Home", 100.0, com.vayunmathur.findfamily.data.Coord(1.0, 2.0), id = 8L)
         vm.beginEditWaypoint(waypoint)

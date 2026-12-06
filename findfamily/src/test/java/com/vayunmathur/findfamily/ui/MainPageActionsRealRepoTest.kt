@@ -113,16 +113,19 @@ class MainPageActionsRealRepoTest {
         main.findNearby()
         assertEquals(Route.UwbRangingPage(aliceId), stack.last())
         stack.pop()
+        // The history FAB is navigation: it pushes the history screen for
+        // the selected person, and back returns through the person sheet.
         main.showHistory()
-        assertEquals(false, vm.isShowingPresent.value)
-        vm.mapState.setShowingPresent(true)
+        assertEquals(Route.PersonHistory(aliceId), stack.last())
+        stack.pop()
+        assertEquals(Route.PersonSheet(aliceId), stack.last())
         main.onNavigateBack()
         assertEquals(Route.MainPage, stack.last())
-        // History present/history toggling is MapPageState, driven by the sheet.
-        vm.mapState.setShowingPresent(false)
-        assertEquals(false, vm.isShowingPresent.value)
-        vm.mapState.onPersonOpened()
-        assertEquals(true, vm.isShowingPresent.value)
+        // The historical pin is MapPageState, set by the history screen.
+        vm.mapState.setHistoricalPosition(com.vayunmathur.library.map.GeoPoint(1.0, 2.0))
+        assertEquals(com.vayunmathur.library.map.GeoPoint(1.0, 2.0), vm.historicalPosition.value)
+        vm.mapState.clearHistoricalPosition()
+        assertEquals(null, vm.historicalPosition.value)
         // Deletes remove the rows (sheet destinations pop themselves after).
         vm.deleteWaypoint(repo.waypointStore.get(wpId))
         vm.deleteUser(alice)

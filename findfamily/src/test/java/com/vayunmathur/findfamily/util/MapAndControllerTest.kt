@@ -31,23 +31,18 @@ class MapAndControllerTest {
     private fun mapState(): MapPageState =
         MapPageState(CoroutineScope(Dispatchers.Unconfined), FindFamilyRepository.get(app))
 
-    @Test fun personOpenedClearsHistory() {
+    @Test fun clearingDropsHistoricalPin() {
         val s = mapState()
-        assertTrue(s.isShowingPresent.value)
+        assertNull(s.historicalPosition.value)
         s.setHistoricalPosition(GeoPoint(1.0, 2.0))
-        // Opening a person sheet drops any stale historical pin and
-        // returns to present mode (selection itself lives in the stack).
-        s.onPersonOpened()
-        assertTrue(s.isShowingPresent.value)
+        // Opening a person sheet (or the history screen) drops any stale
+        // historical pin (selection itself lives in the stack).
+        s.clearHistoricalPosition()
         assertNull(s.historicalPosition.value)
 
-        s.setHistoricalPosition(GeoPoint(3.0, 4.0))
-        s.setShowingPresent(true)
-        assertNull(s.historicalPosition.value)
-        s.setShowingPresent(false)
         s.setHistoricalPosition(GeoPoint(5.0, 6.0))
         assertEquals(GeoPoint(5.0, 6.0), s.historicalPosition.value)
-        s.onPersonOpened()
+        s.clearHistoricalPosition()
         assertNull(s.historicalPosition.value)
     }
 

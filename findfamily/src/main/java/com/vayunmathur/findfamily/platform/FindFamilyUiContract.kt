@@ -125,8 +125,6 @@ data class MainPageUiState(
     val selectedWaypointId: Long? = null,
     /** True when Find Nearby (UWB) can be offered for the selected person. */
     val canFindNearby: Boolean = false,
-    /** False while the selected person's history is being viewed. */
-    val isShowingPresent: Boolean = true,
 ) {
     /** True when the bottom panel shows the family list. */
     val nothingSelected: Boolean
@@ -137,8 +135,9 @@ data class MainPageUiState(
  * Map-overlay and FAB callbacks for the map page. Same no-op-default arrangement as the sheet
  * action interfaces so [Noop] is all a preview needs. The stateful `MainPage` wires these to
  * the ViewModel and nav back stack. The transparent top bar carries back
- * navigation and Find Nearby for a selected person; the FAB enters that
- * person's history. Add-person/place/link creation is not on this page's FAB.
+ * navigation and Find Nearby for a selected person; the FAB opens that
+ * person's history screen (`Route.PersonHistory`). Add-person/place/link
+ * creation is not on this page's FAB.
  */
 interface MainPageActions {
     fun onGpsWarningClick() {}

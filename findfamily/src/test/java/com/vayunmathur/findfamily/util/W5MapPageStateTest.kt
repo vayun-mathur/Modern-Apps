@@ -42,28 +42,23 @@ class W5MapPageStateTest {
 
     @Test
     fun initialStateIsEmpty() {
-        assertTrue(state.isShowingPresent.value)
         assertNull(state.historicalPosition.value)
         assertEquals("", state.waypointName.value)
     }
 
     @Test
     fun openingPersonDropsStaleHistoricalPin() {
-        state.setShowingPresent(false)
         state.setHistoricalPosition(GeoPoint(3.0, 4.0))
-        state.onPersonOpened()
-        assertTrue(state.isShowingPresent.value)
+        state.clearHistoricalPosition()
         assertNull(state.historicalPosition.value)
     }
 
     @Test
-    fun returningToPresentDropsHistoricalPin() {
-        state.setShowingPresent(false)
+    fun clearingDropsHistoricalPin() {
         state.setHistoricalPosition(GeoPoint(3.0, 4.0))
-        state.setShowingPresent(true)
+        state.clearHistoricalPosition()
         assertNull(state.historicalPosition.value)
-        // Staying in history keeps the pin.
-        state.setShowingPresent(false)
+        // Until cleared, the pin stays for the history screen.
         state.setHistoricalPosition(GeoPoint(3.0, 4.0))
         assertEquals(GeoPoint(3.0, 4.0), state.historicalPosition.value)
     }

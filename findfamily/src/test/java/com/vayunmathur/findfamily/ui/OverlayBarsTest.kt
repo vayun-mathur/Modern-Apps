@@ -51,7 +51,7 @@ class OverlayBarsTest {
     @Test fun fabOverlayPersonSelected() {
         rule.setContent {
             Box(Modifier.fillMaxSize()) {
-                MainFabOverlay(MainPageUiState(selectedUserId = 1L, isShowingPresent = true), MainPageActions.Noop, 80.dp, { 0 },
+                MainFabOverlay(MainPageUiState(selectedUserId = 1L), MainPageActions.Noop, 80.dp, { 0 },
                     MaterialTheme.colorScheme.primaryContainer,
                     MaterialTheme.colorScheme.onPrimaryContainer, lightColorScheme(), inPreview = true)
             }

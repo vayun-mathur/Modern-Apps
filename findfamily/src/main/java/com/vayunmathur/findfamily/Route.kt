@@ -24,6 +24,10 @@ sealed interface Route: NavKey {
     data class WaypointSheet(val waypointId: Long): Route
 
     @Serializable
+    /** Full-screen location history for one person: its own map centred on the scrubbed historical position, with the history scrubber. A real screen (not a mode of the map page); back pops to the live map page. */
+    data class PersonHistory(val userId: Long): Route
+
+    @Serializable
     /** Dialog for picking the date whose location history to show. */
     data class UserPageHistoryDatePicker(val initialDate: LocalDate): Route
 

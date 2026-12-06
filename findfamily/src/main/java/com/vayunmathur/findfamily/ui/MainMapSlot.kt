@@ -156,15 +156,13 @@ internal fun MainMapSlot(
     camera: CameraState,
     selectedUserId: Long?,
     selectedUser: User?,
-    isShowingPresent: Boolean,
-    historicalPosition: GeoPoint?,
     selectedWaypointId: Long?,
     waypointRange: String,
     onUserClick: (Long) -> Unit,
     onMapClick: () -> Unit,
 ) {
     val selectedUserObj = if (selectedUserId != null) {
-        selectedUser?.let { SelectedUser(it, isShowingPresent, historicalPosition) }
+        selectedUser?.let { SelectedUser(it) }
     } else null
 
     val selectedWaypointObj = if (selectedWaypointId != null) {

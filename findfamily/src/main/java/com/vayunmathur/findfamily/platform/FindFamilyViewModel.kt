@@ -220,14 +220,14 @@ class FindFamilyViewModel(
     // ------------------------------------------------------------------
 
     /**
-     * Present-vs-history, the historical position, and the waypoint editing
-     * form. Lives in [MapPageState] so this class stays under the function
-     * cap; the StateFlows below are the same observables as before. Selection
-     * itself is not here — it is the top of the navigation back stack.
+     * The historical position (for the `Route.PersonHistory` screen) and the
+     * waypoint editing form. Lives in [MapPageState] so this class stays
+     * under the function cap; the StateFlow below is the same observable as
+     * before. Selection itself is not here — it is the top of the navigation
+     * back stack, and history is a screen on that stack, not a mode here.
      */
     val mapState = MapPageState(viewModelScope, repository)
 
-    val isShowingPresent: StateFlow<Boolean> = mapState.isShowingPresent
     val historicalPosition: StateFlow<GeoPoint?> = mapState.historicalPosition
 
     val waypointName: StateFlow<String> = mapState.waypointName

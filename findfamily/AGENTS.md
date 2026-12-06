@@ -21,7 +21,7 @@ WebSocket relay host: `wss://api.maproj.org/api/ws` (Cloudflare FIRST_PARTY pins
 - Live battery, speed, and dwell-time per person; UWB precision ranging where hardware supports it
 - Powered-off finding (BLE beacons) and a Quick Settings tile to stop sharing instantly
 **Architecture / data-flow:** Single `MainPage` UI + `platform/FindFamilyViewModel` over `data/FindFamilyRepository` (Room: users, waypoints, links, no-show alerts); live location flows through `util/LocationTracking*` foreground service + `tracker/` BLE protocol and `uwb/` ranging, relayed E2EE via `:library:e2ee-p2p` (`util/Networking*`). `onCreateBeforeContent`: parse the add-invite deep link, then `NetworkClient.init(FIRST_PARTY)`.
-**Entry points + reading order:** `Route` (`MainPage` / `PersonSheet` / `WaypointSheet` / `FirstRunSheet` / `AddPersonDialog` / `AddLinkDialog` / `AddTrackerDialog` / `MissingFeaturesDialog` / `NoShowAlertDialog` / `PermissionUpgradeDialog` / `UwbRangingPage`) → `Navigation.kt` → `ui/MainPage.kt` → `platform/FindFamilyViewModel.kt` → `data/FindFamilyRepository.kt`. Dialogs are routes: screens push `Route.…Dialog` and the entry renders the stateless `…Content` under `ui/dialogs/` unconditionally (all `DialogPage()`); `PersonDetailSheet` only requests the no-show dialog via its `onShowNoShowAlert` callback. Person/waypoint selection is also route-driven but is not a dialog: `PersonSheet` / `WaypointSheet` entries render `MainPage`, whose bottom panel (phone `BottomSheetScaffold` sheet, expanded side panel) swaps from the family list to that route's person/waypoint content, so the map stays reachable to move a saved place by dragging it; back returns the panel to the family list. Every route has a deterministic capture in `src/screenshotTest` (`MetadataPreviews`, `<n>-<route-kebab>`).
+**Entry points + reading order:** `Route` (`MainPage` / `PersonSheet` / `WaypointSheet` / `PersonHistory` / `FirstRunSheet` / `AddPersonDialog` / `AddLinkDialog` / `AddTrackerDialog` / `MissingFeaturesDialog` / `NoShowAlertDialog` / `PermissionUpgradeDialog` / `UwbRangingPage`) → `Navigation.kt` → `ui/MainPage.kt` → `platform/FindFamilyViewModel.kt` → `data/FindFamilyRepository.kt`. Dialogs are routes: screens push `Route.…Dialog` and the entry renders the stateless `…Content` under `ui/dialogs/` unconditionally (all `DialogPage()`); `PersonDetailSheet` only requests the no-show dialog via its `onShowNoShowAlert` callback. Person/waypoint selection is also route-driven but is not a dialog: `PersonSheet` / `WaypointSheet` entries render `MainPage`, whose bottom panel (phone sheet in the repo's `FreeHeightBottomSheetScaffold`, expanded side panel) swaps from the family list to that route's person/waypoint content, so the map stays reachable to move a saved place by dragging it; back returns the panel to the family list. History is not a panel mode: `Route.PersonHistory` is a separate full screen with its own map and the history scrubber, pushed by the map's history FAB and popped by back to the live map page. Every route has a deterministic capture in `src/screenshotTest` (`MetadataPreviews`, `<n>-<route-kebab>`).
 **Gotchas:**
 - Location permission spec must request fine AND coarse together (Android 12+ Precise/Approximate choice; fine alone is ignored), plus background location and `BLUETOOTH_SCAN` — the powered-off-finder scanner starts then dies without it
 - `singleTop` warm-start invites/UWB taps arrive via `onNewIntent`, not a fresh `onCreate`
@@ -73,8 +73,8 @@ location sharing never starts there.
 ## Key files
 ### Root — entry + navigation
 - com/vayunmathur/findfamily/MainActivity.kt — deep-link parsing, permission spec, permission-upgrade trigger
-- com/vayunmathur/findfamily/Route.kt — sealed `Route` destinations (bottom-panel person/waypoint routes + dialog routes + UWB screen)
-- com/vayunmathur/findfamily/Navigation.kt — `MainNavigation` entries for every route; `PersonSheet`/`WaypointSheet` render `MainPage` (bottom-panel host), the `…Dialog` routes use `DialogPage()`
+- com/vayunmathur/findfamily/Route.kt — sealed `Route` destinations (bottom-panel person/waypoint routes + full-screen history and UWB screens + dialog routes)
+- com/vayunmathur/findfamily/Navigation.kt — `MainNavigation` entries for every route; `PersonSheet`/`WaypointSheet` render `MainPage` (bottom-panel host), `PersonHistory` renders `PersonHistoryPage`, the `…Dialog` routes use `DialogPage()`
 ### data/ — Room entities + repository
 - com/vayunmathur/findfamily/data/FindFamilyRepository.kt
 - com/vayunmathur/findfamily/data/FFDatabase.kt
@@ -148,11 +148,13 @@ location sharing never starts there.
 - com/vayunmathur/findfamily/ui/MainMapSlot.kt
 - com/vayunmathur/findfamily/ui/MainSheetContent.kt
 - com/vayunmathur/findfamily/ui/MapView.kt
-- com/vayunmathur/findfamily/ui/MainFabOverlay.kt — history FAB over the map (selected person, present mode only; enters history mode)
+- com/vayunmathur/findfamily/ui/MainFabOverlay.kt — history FAB over the map (selected person only; pushes `Route.PersonHistory`; the history screen itself shows no FAB)
 - com/vayunmathur/findfamily/ui/MainPageOverlays.kt — transparent `TopAppBarOverlay` over the map: back button for a selection plus the Find Nearby action for a selected non-self UWB person and the GPS warning
 - com/vayunmathur/findfamily/ui/FamilyListSheet.kt
 - com/vayunmathur/findfamily/ui/PersonDetailSheet.kt
-- com/vayunmathur/findfamily/ui/PersonSheet.kt — bottom-panel person content for `Route.PersonSheet` (detail + history scrubber in history mode), hosted by `MainPage`'s panel, not a dialog; Find Nearby is an action in the map's transparent top bar and entering history is the history FAB over the map
+- com/vayunmathur/findfamily/ui/PersonSheet.kt — bottom-panel person detail content for `Route.PersonSheet`, hosted by `MainPage`'s panel, not a dialog; Find Nearby is an action in the map's transparent top bar and entering history is the history FAB over the map
+- com/vayunmathur/findfamily/ui/PersonHistoryPage.kt — full-screen history for `Route.PersonHistory`: its own pannable map centred on the scrubbed position plus the history scrubber; back pops to the live map
+- com/vayunmathur/findfamily/ui/PersonHistoryContent.kt — stateless history page layout (scaffold + map/scrubber slots) for previews
 - com/vayunmathur/findfamily/ui/WaypointSheet.kt — bottom-panel saved-place editor for `Route.WaypointSheet` (name/range/delete; place moves with the map centre), hosted by `MainPage`'s panel, not a dialog
 - com/vayunmathur/findfamily/ui/UserCard.kt
 - com/vayunmathur/findfamily/ui/UserPicture.kt — face icons via `peopleFaceRequest`: stable SHA-256 memory+disk cache keys and explicit decode size through `:library:image`, so scrolling the people list does not refetch/re-decode faces

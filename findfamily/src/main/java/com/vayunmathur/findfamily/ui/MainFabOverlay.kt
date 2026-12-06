@@ -19,10 +19,10 @@ import com.vayunmathur.library.ui.IconHistory
 import com.vayunmathur.library.ui.MaterialTheme
 
 /**
- * History FAB over the map. It replaces the former add (plus) FAB menu:
- * with a person selected in present mode it enters that person's history
- * (the scrubber then renders in the bottom panel). With no person
- * selected, or already in history mode, no FAB is shown.
+ * History FAB over the map. With a person selected it opens that person's
+ * history screen (`Route.PersonHistory`). With no person selected no FAB
+ * is shown; the history screen itself hosts no FAB, so there is no
+ * history action while already viewing history.
  */
 @Composable
 internal fun BoxScope.MainFabOverlay(
@@ -35,7 +35,7 @@ internal fun BoxScope.MainFabOverlay(
     lightScheme: ColorScheme,
     inPreview: Boolean,
 ) {
-    if (state.selectedUserId == null || !state.isShowingPresent) return
+    if (state.selectedUserId == null) return
     // FAB floats just above the sheet peek, lifting as the sheet expands.
     // Wrapped in the light scheme so it reads correctly over the light map.
     Box(

@@ -1,10 +1,8 @@
 package com.vayunmathur.findfamily.ui
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -23,9 +21,6 @@ import com.vayunmathur.findfamily.platform.PersonActions
 import com.vayunmathur.findfamily.platform.PersonUiState
 import com.vayunmathur.findfamily.platform.Platform
 import com.vayunmathur.findfamily.platform.UwbSessionManager
-import com.vayunmathur.library.ui.IconRestore
-import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.NavBackStack
 
@@ -36,9 +31,8 @@ import com.vayunmathur.library.util.NavBackStack
  * back returns the panel to the family list. It is not a dialog.
  *
  * Hosts the person detail sheet. Find Nearby lives in the map's
- * transparent top bar and entering history on the history FAB; the
- * scrubber renders here in history mode (the map behind the panel
- * keeps showing the historical pin for [userId]).
+ * transparent top bar and entering history on the history FAB, which
+ * opens the separate `Route.PersonHistory` screen.
  */
 @Composable
 fun PersonSheet(
@@ -48,7 +42,7 @@ fun PersonSheet(
     userId: Long,
 ) {
     // A pushed person starts in present mode with no stale historical pin.
-    LaunchedEffect(userId) { ffViewModel.mapState.onPersonOpened() }
+    LaunchedEffect(userId) { ffViewModel.mapState.clearHistoricalPosition() }
 
     val users by ffViewModel.users.collectAsState()
     val user = users.firstOrNull { it.id == userId }
@@ -57,8 +51,6 @@ fun PersonSheet(
     val globalSharingEnabled by ffViewModel.globalSharingEnabled.collectAsState()
     val crowdFindingEnabled by ffViewModel.crowdFindingEnabled.collectAsState()
     val connectedUsers by ffViewModel.connectedUsers.collectAsState()
-    val isShowingPresent by ffViewModel.isShowingPresent.collectAsState()
-    val historyMode = !isShowingPresent
 
     val requestPickContact = platform.requestPickContact { name, photo ->
         ffViewModel.updateContactNamePhoto(userId, name, photo)
@@ -110,23 +102,6 @@ fun PersonSheet(
                 if (user == null) {
                     // Row deleted (or not yet loaded): nothing to show.
                     Text(stringResource(R.string.delete_person_content_description))
-                } else if (historyMode) {
-                    Text(
-                        stringResource(R.string.history_title, user.name),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    Box(Modifier.fillMaxWidth()) {
-                        HistoryScrubber(backStack, ffViewModel, userId) {
-                            ffViewModel.mapState.setHistoricalPosition(it)
-                        }
-                    }
-                    OutlinedButton(
-                        { ffViewModel.mapState.setShowingPresent(true) },
-                        Modifier.fillMaxWidth(),
-                    ) {
-                        IconRestore()
-                        Text(stringResource(R.string.history_title, user.name))
-                    }
                 } else {
                     PersonDetailSheet(
                         PersonUiState(

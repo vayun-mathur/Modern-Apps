@@ -8,6 +8,7 @@ import com.vayunmathur.findfamily.platform.FindFamilyViewModel
 import com.vayunmathur.findfamily.platform.Platform
 import com.vayunmathur.findfamily.ui.FirstRunSheet
 import com.vayunmathur.findfamily.ui.MainPage
+import com.vayunmathur.findfamily.ui.PersonHistoryPage
 import com.vayunmathur.findfamily.ui.UwbRangingScreen
 import com.vayunmathur.findfamily.ui.dialogs.AddLinkDialog
 import com.vayunmathur.findfamily.ui.dialogs.AddPersonDialog
@@ -108,6 +109,12 @@ fun Navigation(
         }
         entry<Route.WaypointSheet>(metadata = SiblingPage()) {
             MainPage(platform, backStack, ffViewModel)
+        }
+        // History is a separate full screen with its own map, not a mode of
+        // the map page: it pushes like any other screen and back pops to the
+        // live map underneath.
+        entry<Route.PersonHistory> {
+            PersonHistoryPage(backStack, ffViewModel, it.userId)
         }
         entry<Route.UserPageHistoryDatePicker>(metadata = DialogPage()) {
             DatePickerDialog(

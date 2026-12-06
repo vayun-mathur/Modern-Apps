@@ -147,8 +147,8 @@ class MainPageChromeRealRepoTest {
                 val camera = rememberCameraState()
                 MainPageEffects(
                     camera = camera, selectedUserId = alice,
-                    selfUserId = Networking.userid, isShowingPresent = true,
-                    historicalPosition = null, userPositions = emptyMap(),
+                    selfUserId = Networking.userid,
+                    userPositions = emptyMap(),
                     selectedWaypointId = null, waypoints = emptyList(),
                     showGpsWarning = gps, onShowGpsWarning = { gps = it },
                 )

@@ -221,13 +221,12 @@ class MainPageNavigationRealRepoTest {
         assertTrue(rule.onAllNodesWithText("Home", substring = true).fetchSemanticsNodes().isNotEmpty())
     }
 
-    @Test fun personSheetInHistoryModeShowsScrubber() = runBlocking {
+    @Test fun personHistoryPageShowsScrubber() = runBlocking {
         seedFamily()
         val alice = repo.getAllUsers().first { it.name == "Alice" }
-        // PersonSheet resets to present on open; enter history explicitly.
-        rule.setContent { androidx.compose.runtime.CompositionLocalProvider(com.vayunmathur.library.util.LocalNavResultRegistry provides com.vayunmathur.library.util.NavResultRegistry()) { DynamicTheme { PersonSheet(stack(), vm, Platform(app), alice.id) } } }
-        rule.waitForIdle()
-        vm.mapState.setShowingPresent(false)
+        // History is its own screen: it renders the person's title and the
+        // scrubber over its own map, with no person-sheet state involved.
+        rule.setContent { androidx.compose.runtime.CompositionLocalProvider(com.vayunmathur.library.util.LocalNavResultRegistry provides com.vayunmathur.library.util.NavResultRegistry()) { DynamicTheme { PersonHistoryPage(stack(), vm, alice.id) } } }
         rule.waitForIdle()
         assertTrue(rule.onAllNodesWithText("Alice", substring = true).fetchSemanticsNodes().isNotEmpty())
     }

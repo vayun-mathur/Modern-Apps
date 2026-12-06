@@ -155,8 +155,6 @@ internal fun MainPageEffects(
     camera: CameraState,
     selectedUserId: Long?,
     selfUserId: Long,
-    isShowingPresent: Boolean,
-    historicalPosition: GeoPoint?,
     userPositions: Map<Long, LocationValue>,
     selectedWaypointId: Long?,
     waypoints: List<Waypoint>,
@@ -190,14 +188,11 @@ internal fun MainPageEffects(
         )
     }
 
-    // Map animation logic
-    LaunchedEffect(selectedUserId, isShowingPresent, historicalPosition) {
+    // The live map always shows the present: selecting a person centres on
+    // their latest fix. Historical positions belong to the history screen.
+    LaunchedEffect(selectedUserId) {
         if (selectedUserId != null) {
-    val targetPosition = if (isShowingPresent) {
-                userPositions[selectedUserId]?.coord?.toGeoPoint()
-            } else {
-                historicalPosition
-            }
+            val targetPosition = userPositions[selectedUserId]?.coord?.toGeoPoint()
             targetPosition?.let {
                 camera.animateTo(
                     camera.position.copy(

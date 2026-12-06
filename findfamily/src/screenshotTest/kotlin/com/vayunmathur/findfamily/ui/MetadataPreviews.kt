@@ -33,6 +33,9 @@ import com.vayunmathur.findfamily.platform.PersonUiState
 import com.vayunmathur.findfamily.platform.UwbSessionManager
 import com.vayunmathur.findfamily.platform.RangingSample
 import com.vayunmathur.library.ui.DynamicTheme
+import com.vayunmathur.library.ui.HistoryScrubberCard
+import com.vayunmathur.library.ui.HistoryStep
+import com.vayunmathur.library.ui.rememberHistoryScrubberState
 import androidx.compose.runtime.CompositionLocalProvider
 import com.vayunmathur.findfamily.Route
 import com.vayunmathur.findfamily.domain.FirstRunStage
@@ -223,7 +226,6 @@ class MetadataPreviews {
                     familyList = sampleFamilyList(),
                     selectedUserId = maya.id,
                     canFindNearby = true,
-                    isShowingPresent = true,
                 ),
                 familyActions = FamilyListActions.Noop,
                 actions = MainPageActions.Noop,
@@ -397,6 +399,41 @@ class MetadataPreviews {
         DynamicTheme(darkTheme = true) {
             MissingFeaturesDialog(
                 rememberNavBackStack<Route>(Route.MainPage, Route.MissingFeaturesDialog),
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "12-person-history-page", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview12PersonHistory() {
+        DynamicTheme(darkTheme = true) {
+            // Route.PersonHistory is a full screen with its own map: preview
+            // the real page layout over the static backdrop, with a scrubber
+            // frozen at the fixture instant.
+            PersonHistoryContent(
+                userName = maya.name,
+                onBack = {},
+                map = { StaticMapBackdrop() },
+                scrubber = {
+                    val state = rememberHistoryScrubberState(
+                        initialInstant = now,
+                        initialNowMode = false,
+                        disallowFuture = true,
+                    )
+                    HistoryScrubberCard(
+                        state = state,
+                        steps = listOf(
+                            HistoryStep("-5m", -300L),
+                            HistoryStep("-1m", -60L),
+                            HistoryStep("-10s", -10L),
+                            HistoryStep("+10s", 10L),
+                            HistoryStep("+1m", 60L),
+                            HistoryStep("+5m", 300L),
+                        ),
+                        onDateChipClick = {},
+                    )
+                },
             )
         }
     }

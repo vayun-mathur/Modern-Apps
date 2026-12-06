@@ -57,8 +57,8 @@ import kotlin.io.encoding.Base64
 import kotlin.math.abs
 import kotlin.math.cos
 
-/** Person selected on the map, with whether the present or a historical position is shown. */
-data class SelectedUser(val user: User, val isShowingPresent: Boolean, val historicalPosition: GeoPoint?)
+/** Person selected on the live map. */
+data class SelectedUser(val user: User)
 /** Waypoint selected on the map, with its range and move callback. */
 data class SelectedWaypoint(val waypoint: Waypoint, val range: Double, val onMoveWaypoint: (Coord) -> Unit)
 
@@ -162,18 +162,9 @@ fun MapView(
                         if (selectedUser != null && user.id != selectedUser.user.id) continue
                         val position = userPositions[user.id]?.coord?.toGeoPoint() ?: continue
                         MapMarker(position) {
-                            UserPicture(
-                                user,
-                                70.dp,
-                                selectedUser != null && !selectedUser.isShowingPresent
-                            ) {
+                            UserPicture(user, 70.dp) {
                                 onUserClick(user.id)
                             }
-                        }
-                    }
-                    if (selectedUser != null && !selectedUser.isShowingPresent && selectedUser.historicalPosition != null) {
-                        MapMarker(selectedUser.historicalPosition) {
-                            UserPicture(selectedUser.user, 70.dp)
                         }
                     }
                 }

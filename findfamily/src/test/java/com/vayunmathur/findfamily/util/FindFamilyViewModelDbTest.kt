@@ -110,10 +110,9 @@ class FindFamilyViewModelDbTest {
         assertEquals(alice, kotlinx.coroutines.runBlocking { repo.latestLocationByUser.first().keys.firstOrNull() })
         // History is keyed by the person-sheet route arg, passed explicitly.
         awaitTrue("location history") { kotlinx.coroutines.runBlocking { vm.locationHistory(alice).first().size == 1 } }
-        vm.mapState.setShowingPresent(false)
-        assertEquals(false, vm.isShowingPresent.value)
-        vm.mapState.onPersonOpened()
-        assertEquals(true, vm.isShowingPresent.value)
+        vm.mapState.setHistoricalPosition(com.vayunmathur.library.map.GeoPoint(1.0, 2.0))
+        vm.mapState.clearHistoricalPosition()
+        assertEquals(null, vm.historicalPosition.value)
         collectJob.cancel()
     }
 
@@ -168,11 +167,9 @@ class FindFamilyViewModelDbTest {
         vm.mapState.setWaypointCoord(Coord(5.0, 6.0))
         assertTrue(vm.mapState.saveCurrentWaypoint(0L))
         awaitTrue("waypoint created") { kotlinx.coroutines.runBlocking { repo.waypointStore.getAll().any { it.name == "Park" } } }
-        // Opening a person sheet resets history mode and drops any stale pin.
-        vm.mapState.setShowingPresent(false)
+        // Opening a person sheet drops any stale historical pin.
         vm.mapState.setHistoricalPosition(com.vayunmathur.library.map.GeoPoint(1.0, 2.0))
-        vm.mapState.onPersonOpened()
-        assertEquals(true, vm.isShowingPresent.value)
+        vm.mapState.clearHistoricalPosition()
         assertEquals(null, vm.historicalPosition.value)
         vm.refreshPermissions()
         // Permission flags must be readable (values depend on Robolectric grants).

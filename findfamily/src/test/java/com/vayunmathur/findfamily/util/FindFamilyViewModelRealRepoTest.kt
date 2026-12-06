@@ -155,17 +155,13 @@ class FindFamilyViewModelRealRepoTest {
         vm.mapState.setWaypointCoord(Coord(5.0, 6.0))
         assertTrue(vm.mapState.saveCurrentWaypoint(0L))
         await("waypoint created") { repo.waypointStore.getAll().any { it.name == "New Place" } }
-        vm.mapState.setShowingPresent(false)
-        assertFalse(vm.isShowingPresent.value)
         vm.mapState.setHistoricalPosition(com.vayunmathur.library.map.GeoPoint(1.0, 2.0))
         assertNotNull(vm.historicalPosition.value)
-        vm.mapState.setShowingPresent(true)
+        vm.mapState.clearHistoricalPosition()
         assertNull(vm.historicalPosition.value)
-        // Opening another person also drops the pin and returns to present.
-        vm.mapState.setShowingPresent(false)
+        // Opening another person also drops the pin.
         vm.mapState.setHistoricalPosition(com.vayunmathur.library.map.GeoPoint(3.0, 4.0))
-        vm.mapState.onPersonOpened()
-        assertTrue(vm.isShowingPresent.value)
+        vm.mapState.clearHistoricalPosition()
         assertNull(vm.historicalPosition.value)
     }
 

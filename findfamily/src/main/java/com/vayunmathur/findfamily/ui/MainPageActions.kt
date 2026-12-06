@@ -164,7 +164,7 @@ internal fun rememberMainPageActions(
     val familyActions = remember(ffViewModel, backStack, platform) {
         object : FamilyListActions by ffViewModel {
             override fun selectUser(userId: Long) {
-                ffViewModel.mapState.onPersonOpened()
+                ffViewModel.mapState.clearHistoricalPosition()
                 backStack.pushOrReplace(Route.PersonSheet(userId)) {
                     it is Route.PersonSheet || it is Route.WaypointSheet
                 }
@@ -201,7 +201,10 @@ internal fun rememberMainPageActions(
             val userId = (backStack.backStack.lastOrNull() as? Route.PersonSheet)?.userId ?: return
             backStack.add(Route.UwbRangingPage(userId))
         }
-        override fun showHistory() { ffViewModel.mapState.setShowingPresent(false) }
+        override fun showHistory() {
+            val userId = (backStack.backStack.lastOrNull() as? Route.PersonSheet)?.userId ?: return
+            backStack.add(Route.PersonHistory(userId))
+        }
     }
     return Pair(familyActions, mainActions)
 }

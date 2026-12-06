@@ -175,21 +175,10 @@ fun MainPage(
     val topRoute = backStack.backStack.lastOrNull()
     val selectedUserId = (topRoute as? Route.PersonSheet)?.userId
     val selectedWaypointId = (topRoute as? Route.WaypointSheet)?.waypointId
-    val isShowingPresent by ffViewModel.isShowingPresent.collectAsState()
-    val historicalPosition by ffViewModel.historicalPosition.collectAsState()
     var showGpsWarning by remember { mutableStateOf(false) }
     val usingGpsFallback by ffViewModel.usingGpsFallback.collectAsState()
 
     val waypointRange by ffViewModel.waypointRange.collectAsState()
-
-    // History mode = a contact is selected and we're viewing their past track.
-    val historyMode = selectedUserId != null && !isShowingPresent
-
-    // Back from history returns to the person's present location; back
-    // anywhere else pops the sheet destination off the stack (NavDisplay).
-    BackHandler(selectedUserId != null && historyMode) {
-        ffViewModel.mapState.setShowingPresent(true)
-    }
 
     val temporaryLinks by ffViewModel.temporaryLinks.collectAsState()
     val waypoints by ffViewModel.waypoints.collectAsState()
@@ -222,7 +211,6 @@ fun MainPage(
         selectedWaypointId = selectedWaypointId,
         canFindNearby = selectedUserId != null && selectedUserId != Networking.userid &&
             UwbSessionManager.isAvailable(context),
-        isShowingPresent = isShowingPresent,
         familyList = FamilyListUiState(
             connectedUsers = connectedUsers,
             awaitingRequestUsers = awaitingRequestUsers,
@@ -269,12 +257,10 @@ fun MainPage(
                 camera = camera,
                 selectedUserId = selectedUserId,
                 selectedUser = selectedUser,
-                isShowingPresent = isShowingPresent,
-                historicalPosition = historicalPosition,
                 selectedWaypointId = selectedWaypointId,
                 waypointRange = waypointRange,
                 onUserClick = { userId ->
-                    ffViewModel.mapState.onPersonOpened()
+                    ffViewModel.mapState.clearHistoricalPosition()
                     backStack.pushOrReplace(Route.PersonSheet(userId)) {
                         it is Route.PersonSheet || it is Route.WaypointSheet
                     }
@@ -295,8 +281,6 @@ fun MainPage(
         camera = camera,
         selectedUserId = selectedUserId,
         selfUserId = Networking.userid,
-        isShowingPresent = isShowingPresent,
-        historicalPosition = historicalPosition,
         userPositions = userPositions,
         selectedWaypointId = selectedWaypointId,
         waypoints = waypoints,

@@ -15,20 +15,18 @@ import kotlinx.coroutines.launch
  * Map-page UI state extracted from [FindFamilyViewModel] so the ViewModel
  * stays under the function cap.
  *
- * Owns present-vs-history display, the historical position, and the waypoint
- * editing form (name / range / coordinate, persisted through [repository] on
- * [scope]). Which person/place is selected is NOT held here: selection lives
- * in the navigation back stack (`Route.PersonSheet` / `Route.WaypointSheet`),
- * and call sites receive the selected id from the route. Only
- * [saveCurrentWaypoint] launches.
+ * Owns the historical position shown by the `Route.PersonHistory` screen
+ * and the waypoint editing form (name / range / coordinate, persisted
+ * through [repository] on [scope]). Which person/place is selected is NOT
+ * held here: selection lives in the navigation back stack
+ * (`Route.PersonSheet` / `Route.WaypointSheet`), history is its own route
+ * on that stack, and call sites receive the selected id from the route.
+ * Only [saveCurrentWaypoint] launches.
  */
 class MapPageState(
     private val scope: CoroutineScope,
     private val repository: FindFamilyRepository,
 ) {
-
-    private val _isShowingPresent = MutableStateFlow(true)
-    val isShowingPresent: StateFlow<Boolean> = _isShowingPresent.asStateFlow()
 
     private val _historicalPosition = MutableStateFlow<GeoPoint?>(null)
     val historicalPosition: StateFlow<GeoPoint?> = _historicalPosition.asStateFlow()
@@ -42,24 +40,18 @@ class MapPageState(
     private val _waypointCoord = MutableStateFlow(Coord(0.0, 0.0))
     val waypointCoord: StateFlow<Coord> = _waypointCoord.asStateFlow()
 
-    fun setShowingPresent(value: Boolean) {
-        _isShowingPresent.value = value
-        // Leaving history drops the historical pin with it, so it cannot linger as a
-        // ghost marker or a stale camera target once live tracking resumes.
-        if (value) _historicalPosition.value = null
-    }
     fun setHistoricalPosition(position: GeoPoint?) { _historicalPosition.value = position }
     fun setWaypointName(name: String) { _waypointName.value = name }
     fun setWaypointRange(range: String) { _waypointRange.value = range }
     fun setWaypointCoord(coord: Coord) { _waypointCoord.value = coord }
 
     /**
-     * Reset history state for a newly opened person sheet. Called when a
-     * `Route.PersonSheet` is pushed: the newly selected person starts in
-     * present mode with no historical pin of their own (GitHub #818).
+     * Drop any historical pin. Called when the history screen for a person
+     * is opened (so a pin scrubbed for someone else, or on an earlier
+     * visit, never masquerades as this person's) and when a person sheet
+     * is opened on the live map.
      */
-    fun onPersonOpened() {
-        _isShowingPresent.value = true
+    fun clearHistoricalPosition() {
         _historicalPosition.value = null
     }
 
