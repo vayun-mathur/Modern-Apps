@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.paramountplus name="Paramount+" version=1.0.2
+// @uniflix-plugin id=com.vayunmathur.uniflix.paramountplus name="Paramount+" version=1.0.3
 //
 // Paramount+ for UniFlix. Uses your own Paramount+ session: no credentials
 // are stored in this file and nothing is scraped from the official app.
@@ -375,12 +375,14 @@ function streamingUrl(c, args, contentId) {
         throw new Error("Paramount+ playback session failed: " +
             (j.message || j.errors || "sign in again in the addon settings"));
     }
-    var stream = j.streamingUrl || "";
+    // Topaz wire keys are snake_case (ls_session proved it on a live call).
+    var stream = j.streamingUrl || j.streaming_url || "";
     if (!stream) {
         throw new Error("Paramount+ returned no stream URL for content " + contentId +
-            ": " + String(r.text || "").slice(0, 200));
+            " (keys: " + Object.keys(j).join(",") + "): " +
+            String(r.text || "").slice(0, 200));
     }
-    var token = j.sessionToken || j.ls_session || j.lsSession || "";
+    var token = j.sessionToken || j.session_token || j.ls_session || j.lsSession || "";
     var licenseHeaders = {};
     var streamHeaders = {};
     if (token) {

@@ -65,7 +65,7 @@ class ParamountPlusPluginTest {
                     ]}}
                 """.trimIndent()
                 "irdeto-control/session-token.json" in url ->
-                    """{"success":true,"streamingUrl":"https://cdn.example/space-show.mpd","url":"https://lic.example/wv","ls_session":"tok-123"}"""
+                    """{"success":true,"streaming_url":"https://cdn.example/space-show.mpd","url":"https://lic.example/wv","ls_session":"tok-123"}"""
                 else -> return FetchResult(status = 404, bytes = ByteArray(0))
             }
             return FetchResult(status = 200, bytes = payload.toByteArray())
