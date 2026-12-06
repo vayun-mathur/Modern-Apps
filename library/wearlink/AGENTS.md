@@ -31,7 +31,7 @@ duplicated per app pair: each migrated protocol lives in
 `com.vayunmathur.library.wearlink.<app>` and is consumed by both the phone
 and wear app modules (which may not depend on each other). Golden-JSON
 tests stay in each app module and pin the shared code's wire format.
-Migrated: clock, launcher, calendar, weather, music, notes, maps, appstore, contacts, findfamily, todo, communicate, camera. Remaining pairs are listed in
+Migrated: clock, launcher, calendar, weather, music, notes, maps, appstore, contacts, findfamily, todo, communicate, camera, email, securemail. Remaining pairs are listed in
 `docs/structure/wear-protocol-pairs.tsv`.
 The contacts protocol (`contacts/WearContactsProtocol`) carries, additively,
 each contact's joined messenger platforms per action (call/message/video)
