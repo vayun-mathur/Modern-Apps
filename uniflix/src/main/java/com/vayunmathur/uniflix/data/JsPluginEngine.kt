@@ -112,6 +112,8 @@ private class WasmTable {
  * - `__uaesgcm_open(key, iv, aad, ctAndTag)` -> plaintext bytes (throws on auth failure)
  * - `__uaescbc_seal(key, iv, plaintext)` -> AES-CBC/PKCS5 ciphertext bytes
  * - `__urand(n)` -> n random bytes
+ * - `__usha256(bytes)` / `__uhmac_sha256(key, bytes)` -> digest/MAC bytes
+ * - `__udrm_widevine_keyrequest()` -> JSON {keyRequest, duid, securityLevel} from the platform Widevine CDM
  *
  * Byte arrays cross the boundary as `Uint8Array` (Kotlin `UByteArray`); inputs
  * also accept `Int8Array` (Kotlin `ByteArray`).
@@ -324,6 +326,24 @@ class JsPluginEngine(
             if (n < 0 || n > MAX_RANDOM_BYTES) error("__urand: byte count out of range")
             ByteArray(n).also { SecureRandom().nextBytes(it) }.asUByteArray()
         }
+        // Generic hashes/MAC for provider request signing (Bolt HMAC, PKCE,
+        // MSL entity auth). Byte arrays in, byte arrays out, like the rest.
+        qjs.function("__usha256") { args ->
+            java.security.MessageDigest.getInstance("SHA-256")
+                .digest(args.bytes(0, "__usha256")).asUByteArray()
+        }
+        qjs.function("__uhmac_sha256") { args ->
+            val mac = javax.crypto.Mac.getInstance("HmacSHA256")
+            mac.init(SecretKeySpec(args.bytes(0, "__uhmac_sha256"), "HmacSHA256"))
+            mac.doFinal(args.bytes(1, "__uhmac_sha256")).asUByteArray()
+        }
+        // Widevine CDM bridge for providers whose entity auth is a CDM
+        // challenge (Netflix MSL WidevineAppIdAuthData). Returns a JSON
+        // string {keyRequest, duid, securityLevel} (base64 fields); throws
+        // where the platform CDM is unavailable (e.g. unit tests).
+        qjs.function("__udrm_widevine_keyrequest") {
+            WidevineBridge.keyRequestJson()
+        }
     }
 
     private fun Array<Any?>.int(index: Int, what: String): Int =
@@ -355,3 +375,33 @@ private data class FetchResponse(
     val bytes: String,
     val headers: Map<String, String> = emptyMap(),
 )
+
+/** Platform Widevine CDM access for `__udrm_widevine_keyrequest`. */
+object WidevineBridge {
+    private val widevineUuid = java.util.UUID(-0x121074568629b532L, -0x5c37d8232ae2de13L)
+
+    fun keyRequestJson(): String {
+        val drm = android.media.MediaDrm(widevineUuid)
+        try {
+            val level = runCatching {
+                drm.getPropertyString("securityLevel")
+            }.getOrDefault("")
+            val systemId = runCatching {
+                drm.getPropertyByteArray("deviceUniqueId")
+            }.getOrDefault(ByteArray(0))
+            val sessionId = drm.openSession()
+            val keyRequest = try {
+                drm.getProvisionRequest().data
+            } catch (e: Exception) {
+                drm.getKeyRequest(sessionId, null, "", android.media.MediaDrm.KEY_TYPE_STREAMING, null).data
+            } finally {
+                runCatching { drm.closeSession(sessionId) }
+            }
+            val b64 = android.util.Base64.NO_WRAP
+            return """{"keyRequest":"${android.util.Base64.encodeToString(keyRequest, b64)}",""" +
+                """"duid":"${android.util.Base64.encodeToString(systemId, b64)}","securityLevel":"$level"}"""
+        } finally {
+            runCatching { drm.release() }
+        }
+    }
+}
