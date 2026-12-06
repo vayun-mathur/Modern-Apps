@@ -50,22 +50,28 @@ Every other watch app reaches the phone through `WearLinkClientNode`.
   the same way in the phone host's store.
 
 ## Watch faces
-- This app is a watch-face provider: five original faces
-  (`WatchFaceSpec`: Analog, Pilot, Concentric, Digital Bold, Modular)
-  are each a `WatchFaceService` (`service/WatchFaceRenderer.kt`,
-  shared `CanvasRenderer2`) declared in the manifest with
+- This app is a watch-face provider: 34 original faces
+  (`WatchFaceSpec`, one `WatchFaceService` per face in
+  `service/WatchFaceServices.kt`, shared `CanvasRenderer2` in
+  `service/WatchFaceRenderer.kt` plus `WatchFaceExtraRenderer` for
+  the later families) declared in the manifest with
   `BIND_WALLPAPER` + `android.service.wallpaper.WallpaperService` +
   the standard `WATCH_FACE` category, `@xml/watch_face` wallpaper
   meta-data and own vector previews (`res/drawable/face_*_preview`).
   The system picker therefore offers them from the Watch app; when
   one is the system selection, the watch launcher home shows it.
+  The 34 cover the full stock Create Watch Face (rwf) inventory as
+  original redraws, so no rwf face is missed once rwf is removed.
 - Faces are redraws written for this repo (own Canvas drawing from
   `domain/WatchFaceGeometry`, system fonts). No stock (Google) face
   code, fonts, images or previews are shipped; the stock-face
-  inventory and remaining backlog live in the local, gitignored
-  `analysis/rwf/INVENTORY.md`.
+  inventory lives in the local, gitignored `analysis/rwf/INVENTORY.md`.
+- Arts & Culture, Create and Stephen Curry are visual-only redraws:
+  static/parametric form with no live artwork feed, no generative
+  service, and no branding or likeness.
 - No complication slots or user styles yet; faces render clock-only
-  (Modular's rows are weekday/date/seconds from the clock itself).
+  (Modular's and Bold Utility's rows are weekday/date/seconds from
+  the clock itself).
 
 ## Verify (this module only)
 ```
