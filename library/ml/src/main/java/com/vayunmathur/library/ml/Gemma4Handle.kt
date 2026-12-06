@@ -123,7 +123,17 @@ class Gemma4Handle private constructor(internal val directory: File) : MlHandle(
      */
     internal fun encodePrompt(text: String): IntArray {
         if (handle == 0L) return IntArray(0)
-        return MlNative.encodeGemma4(handle, text, MARKERS) ?: IntArray(0)
+        return promptTokenCache.tokensFor(text)
+    }
+
+    /**
+     * Memoised [encodePrompt]: `positionsFor` and the `generate` that
+     * follows it render the identical prompt string, so the second
+     * tokenisation comes from here instead of re-running SentencePiece
+     * over the header and history on the way to the first token.
+     */
+    private val promptTokenCache = PromptTokenCache { text ->
+        if (handle == 0L) IntArray(0) else MlNative.encodeGemma4(handle, text, MARKERS) ?: IntArray(0)
     }
 
     /** Text for token ids, with byte pieces fused back into characters. */

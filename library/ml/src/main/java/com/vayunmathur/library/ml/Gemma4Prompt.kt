@@ -182,3 +182,47 @@ fun renderGemma4ToolResponse(name: String, value: String): String =
 internal const val GEMMA4_QUOTE = "<|\"|>"
 
 internal fun quotedGemma4(value: String): String = GEMMA4_QUOTE + value + GEMMA4_QUOTE
+
+/**
+ * Tiny memo over prompt tokenisation, so measuring a prompt and then
+ * generating from it does not pay the SentencePiece encode twice.
+ *
+ * A chat turn first calls `positionsFor` (which tokenises the whole
+ * rendered prompt) and then `generate` (which tokenises the identical
+ * string again). Tokenisation is pure - the same text always yields the
+ * same ids for a given tokenizer - so the second encode is wasted CPU on
+ * the critical path to the first token, growing with the header (~25k
+ * chars of system prompt + tool declarations) plus history.
+ *
+ * Bounded on purpose: at most [MAX_ENTRIES] entries and [MAX_CACHED_TOKENS]
+ * total ids, evicting least-recently-used. One rendered prompt is tens of
+ * KB of ids, so two entries cover the measure/generate pair (and a tool
+ * round's continuation variant) without becoming a second KV cache.
+ * Pure apart from the injected encode, so it is JVM-testable.
+ */
+internal class PromptTokenCache(
+    private val encode: (String) -> IntArray,
+) {
+    private val entries = object : LinkedHashMap<String, IntArray>(MAX_ENTRIES, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, IntArray>?): Boolean =
+            size > MAX_ENTRIES || values.sumOf { it.size } > MAX_CACHED_TOKENS
+    }
+
+    /** Token ids for [text], encoding (and caching) on a miss. */
+    @Synchronized
+    fun tokensFor(text: String): IntArray {
+        entries[text]?.let { return it }
+        val ids = encode(text)
+        if (ids.isNotEmpty() && ids.size <= MAX_CACHED_TOKENS) entries[text] = ids
+        return ids
+    }
+
+    /** Cached entry count, for tests. */
+    @Synchronized
+    fun size(): Int = entries.size
+
+    companion object {
+        const val MAX_ENTRIES = 2
+        const val MAX_CACHED_TOKENS = 32_768
+    }
+}
