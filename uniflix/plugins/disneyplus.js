@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.disneyplus name="Disney+" version=0.2.3
+// @uniflix-plugin id=com.vayunmathur.uniflix.disneyplus name="Disney+" version=0.2.4
 //
 // Disney+ for UniFlix. Sign in with only your Disney+ email + password in
 // the addon settings. Flow (reverse-engineered from com.disney.disneyplus
@@ -468,6 +468,11 @@ function resolve(args) {
     var mediaEp = endpoint(doc, "media", "mediaPayload");
     if (!mediaEp.href) throw new Error("Disney+ bootstrap config has no media endpoint; sign in again");
     var extras = ((doc.services || {}).media || {}).extras || {};
+    // Scenario pinned from the live bootstrap extras
+    // (playbackEncryptionDefault=ctr, mediaQualityDefault=regular ->
+    // ctr-regular, in the {scenario} slot of v7/playback/{scenario});
+    // that payload shape was accepted live (403 parental-controls,
+    // not a shape rejection) with an anonymous device token.
     var scenario = (extras.playbackEncryptionDefault || "ctr") + "-" + (extras.mediaQualityDefault || "regular");
     var mediaHref = fillTemplate(mediaEp.href, { scenario: scenario });
     // MediaPlaybackSelectionPayload has no contentIdentifier field: the
@@ -487,6 +492,14 @@ function resolve(args) {
         if (cm.base || cm.path) url = String(cm.base || "") + String(cm.path || "");
     }
     if (!url) throw new Error("Disney+ returned no stream URL for '" + title + "': " + JSON.stringify(payload).slice(0, 300));
+    // Licence: bootstrap drm.widevineLicense is POST
+    // widevine/v1/obtain-license with only Authorization and
+    // Content-Type endpoint headers. The app's own Widevine provider
+    // sends the raw CDM challenge bytes (no JSON wrapping; the
+    // signedRequest query form is only its provision path), which is
+    // exactly what Media3's default licence POST sends, so the
+    // player's own CDM session can query this URL directly with the
+    // headers below and no licence proxy is needed.
     var drmEp = endpoint(doc, "drm", "widevineLicense");
     var licenseHeaders = {};
     if (c.accessToken) licenseHeaders["Authorization"] = "Bearer " + c.accessToken;
@@ -495,7 +508,9 @@ function resolve(args) {
         licenseUrl: drmEp.href || "", drmScheme: "widevine", licenseHeaders: licenseHeaders, headers: {} };
     if (c._dirty) {
         out.session = { accessToken: c.accessToken || "", refreshToken: c.refreshToken || "",
-            expiresAt: String(c.expiresAt || ""), deviceAssertion: c.deviceAssertion || "" };
+            expiresAt: String(c.expiresAt || ""), deviceAssertion: c.deviceAssertion || "",
+            deviceId: c.deviceId || "", apiKey: c.apiKey || "", configJson: c.configJson || "",
+            region: c.region || "" };
     }
     return JSON.stringify(out);
 }
