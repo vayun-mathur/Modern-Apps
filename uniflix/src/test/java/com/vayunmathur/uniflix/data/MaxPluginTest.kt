@@ -899,6 +899,16 @@ class MaxPluginTest {
     } }
 
     @Test
+    fun non_string_config_values_are_treated_as_absent() { runBlocking {
+        val failure = assertFailsWith<IllegalStateException> {
+            provider("""{"accessToken":123,"refreshToken":true,"deviceId":{"id":1}}""", bridge())
+                .resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        }
+        assertTrue(failure.message!!.contains("Sign in to Max"), failure.message)
+        assertTrue(!failure.message!!.contains("TypeError"), failure.message!!)
+    } }
+
+    @Test
     fun arkose_required_is_terminal_error() { runBlocking {
         val b = object : NetworkBridge {
             override suspend fun fetch(

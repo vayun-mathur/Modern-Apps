@@ -19,13 +19,18 @@ function cfg(args) {
     var raw = {};
     try { raw = JSON.parse(args.config || "{}"); } catch (e) { raw = {}; }
     if (!isObj(raw)) raw = {};
+    // Only string values are usable session material: a migrated or
+    // corrupt config carrying a number/bool/object for a field is
+    // treated as if that field were absent, never coerced into a
+    // bearer token, device id or signing key.
+    function str(v) { return typeof v === "string" ? v : ""; }
     return {
-        username: raw.username || "", password: raw.password || "",
-        accessToken: raw.accessToken || "", refreshToken: raw.refreshToken || "",
-        deviceId: raw.deviceId || "", applicationSessionId: raw.applicationSessionId || "",
-        keyId: raw.keyId || "", hmacKey: raw.hmacKey || "", profileId: raw.profileId || "",
-        anonToken: raw.anonToken || "", homeMarket: raw.homeMarket || "",
-        tenant: raw.tenant || "", sessionState: raw.sessionState || "", fingerprintId: raw.fingerprintId || "",
+        username: str(raw.username), password: str(raw.password),
+        accessToken: str(raw.accessToken), refreshToken: str(raw.refreshToken),
+        deviceId: str(raw.deviceId), applicationSessionId: str(raw.applicationSessionId),
+        keyId: str(raw.keyId), hmacKey: str(raw.hmacKey), profileId: str(raw.profileId),
+        anonToken: str(raw.anonToken), homeMarket: str(raw.homeMarket),
+        tenant: str(raw.tenant), sessionState: str(raw.sessionState), fingerprintId: str(raw.fingerprintId),
     };
 }
 function utf8(s) { var o=[]; var t=unescape(encodeURIComponent(s)); for (var i=0;i<t.length;i++) o.push(t.charCodeAt(i)&0xff); return new Uint8Array(o); }
