@@ -108,6 +108,41 @@ fun reduceMediaState(
 /** Rotary step -> volume delta: one detent is one volume step, clamped by the caller to the stream range. */
 fun rotaryVolumeDelta(rotationSteps: Int): Int = rotationSteps.coerceIn(-5, 5)
 
+/**
+ * Bounded FIFO of watch transport ops that could not be sent yet
+ * (conduit client not bound, or the peer link not Connected). The
+ * watch bridge queues here instead of dropping the tap, and drains
+ * it on every conduit (re)connect; the oldest op is dropped past
+ * [MAX_PENDING_OPS] so a long disconnect cannot replay a stale burst.
+ * Pure and synchronized, so the bridge may offer from any thread.
+ */
+class MediaOpQueue(
+    private val maxPending: Int = MAX_PENDING_OPS,
+) {
+    private val pending = ArrayDeque<MediaControlOp>()
+
+    @Synchronized
+    fun offer(op: MediaControlOp) {
+        pending.addLast(op)
+        while (pending.size > maxPending) pending.removeFirst()
+    }
+
+    /** Remove and return every queued op in send order. */
+    @Synchronized
+    fun drain(): List<MediaControlOp> {
+        val ops = pending.toList()
+        pending.clear()
+        return ops
+    }
+
+    @Synchronized
+    fun size(): Int = pending.size
+
+    companion object {
+        const val MAX_PENDING_OPS = 16
+    }
+}
+
 /** Caps a session's text fields to watch size. */
 fun capMediaSession(session: MediaSessionSnapshot): MediaSessionSnapshot =
     session.copy(

@@ -27,9 +27,13 @@ permission grant.
 **Media controls (phone half):** `service/MediaNotificationListenerService`
 holds the user-granted notification-listener component that makes
 `service/MediaSessionBridge` a valid `MediaSessionManager.getActiveSessions`
-caller. The bridge snapshots active `MediaController`s, publishes
+caller. `service/ConduitService` starts the bridge with the conduit
+host (as the watch half does), so `mediacontrols` is registered
+whenever the host runs, not only while `MainActivity` or the listener
+is alive. The bridge snapshots active `MediaController`s, publishes
 `MediaControlsState` over the conduit (appId `mediacontrols`, shared
-types in `:library:wearlink` `mediacontrols/`), and applies watch
+types in `:library:wearlink` `mediacontrols/`), republishes on every
+conduit connect, and applies watch
 transport/seek/volume ops on the real controllers and `AudioManager`.
 The `Media` route (`ui/MediaControlsScreen`) shows grant state and
 sessions and offers the `ACTION_NOTIFICATION_LISTENER_SETTINGS`

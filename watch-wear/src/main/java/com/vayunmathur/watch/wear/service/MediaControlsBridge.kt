@@ -2,9 +2,11 @@ package com.vayunmathur.watch.wear.service
 
 import android.content.Context
 import com.vayunmathur.library.wearlink.WearLinkListener
+import com.vayunmathur.library.wearlink.WearLinkState
 import com.vayunmathur.library.wearlink.conduit.WearLinkClientNode
 import com.vayunmathur.library.wearlink.mediacontrols.MediaControlOp
 import com.vayunmathur.library.wearlink.mediacontrols.MediaControlsState
+import com.vayunmathur.library.wearlink.mediacontrols.MediaOpQueue
 import com.vayunmathur.library.wearlink.mediacontrols.WearMediaControlsProtocol
 import com.vayunmathur.watch.wear.platform.MediaControlsNotifier
 import kotlinx.coroutines.CoroutineScope
@@ -21,13 +23,23 @@ import kotlinx.serialization.encodeToString
  * Watch half of media controls: receives phone session snapshots over
  * the conduit (appId `mediacontrols`), keeps the ongoing notification
  * live, and sends transport ops back to the phone bridge.
+ *
+ * Ops tapped before the conduit client is bound or the peer link is
+ * Connected are queued in [pendingOps] and flushed on (re)connect
+ * instead of being dropped: the notification-action receiver starts
+ * this bridge and sends in the same call, which is exactly that cold
+ * race, and the activity sends as soon as it is tapped.
  */
 object MediaControlsBridge {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val _state = MutableStateFlow(MediaControlsState())
     val state: StateFlow<MediaControlsState> = _state.asStateFlow()
 
+    private val pendingOps = MediaOpQueue()
+
     @Volatile private var node: WearLinkClientNode? = null
+    @Volatile private var observingLink = false
+    @Volatile private var flushing = false
     @Volatile private var appContext: Context? = null
 
     private val listener = object : WearLinkListener {
@@ -43,18 +55,75 @@ object MediaControlsBridge {
 
     fun start(context: Context) {
         appContext = context.applicationContext
-        if (node == null) {
-            node = WearLinkClientNode(context.applicationContext, WearMediaControlsProtocol.APP_ID, listener).also { it.start() }
+        val client =
+            synchronized(this) {
+                node ?: WearLinkClientNode(context.applicationContext, WearMediaControlsProtocol.APP_ID, listener)
+                    .also { node = it }
+            }
+        // No-op while bound, retries a failed first bind (see the
+        // phone bridge): a dead node kept forever never registers
+        // mediacontrols, so snapshots are never delivered to it.
+        client.start()
+        observeLink(client)
+    }
+
+    private fun observeLink(client: WearLinkClientNode) {
+        synchronized(this) {
+            if (observingLink) return
+            observingLink = true
+        }
+        scope.launch {
+            var wasConnected = false
+            client.state.collect { linkState ->
+                val connected = linkState is WearLinkState.Connected
+                if (connected && !wasConnected) flushPending()
+                wasConnected = connected
+            }
         }
     }
 
     fun sendOp(op: MediaControlOp) {
+        // Queue first, then drain: a tap that arrives before the client
+        // is bound or the link is Connected stays in order behind any
+        // op already waiting instead of being dropped or overtaking it.
+        pendingOps.offer(op)
+        flushPending()
+    }
+
+    /** Send every queued op in order; ops that fail again stay queued for the next connect. */
+    private fun flushPending() {
+        synchronized(this) {
+            if (flushing) return
+            flushing = true
+        }
         scope.launch {
-            runCatching {
-                node?.sendMessage(
-                    WearMediaControlsProtocol.OP_PATH,
-                    WearMediaControlsProtocol.json.encodeToString(op).encodeToByteArray(),
-                )
+            try {
+                val client = node ?: return@launch
+                if (!client.isConnected) return@launch
+                while (true) {
+                    val ops = pendingOps.drain()
+                    if (ops.isEmpty()) break
+                    var failedAt = -1
+                    for ((index, op) in ops.withIndex()) {
+                        val sent =
+                            runCatching {
+                                client.sendMessage(
+                                    WearMediaControlsProtocol.OP_PATH,
+                                    WearMediaControlsProtocol.json.encodeToString(op).encodeToByteArray(),
+                                )
+                            }.getOrDefault(false)
+                        if (!sent) {
+                            failedAt = index
+                            break
+                        }
+                    }
+                    if (failedAt >= 0) {
+                        ops.drop(failedAt).forEach { pendingOps.offer(it) }
+                        break
+                    }
+                }
+            } finally {
+                synchronized(this@MediaControlsBridge) { flushing = false }
             }
         }
     }

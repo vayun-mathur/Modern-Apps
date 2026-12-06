@@ -9,6 +9,7 @@ import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.provider.Settings
 import com.vayunmathur.library.wearlink.WearLinkListener
+import com.vayunmathur.library.wearlink.WearLinkState
 import com.vayunmathur.library.wearlink.conduit.WearLinkClientNode
 import com.vayunmathur.library.wearlink.mediacontrols.MediaControlOp
 import com.vayunmathur.library.wearlink.mediacontrols.MediaControlsState
@@ -35,6 +36,10 @@ import kotlinx.serialization.encodeToString
  * be user-granted: without the grant `getActiveSessions` throws, the
  * state publishes `listenerGranted = false` and the UI offers the
  * system grant trampoline. No privileged permission is used.
+ *
+ * Started by the phone `ConduitService` (the conduit host this bridge
+ * is a client of), by `MainActivity` and by the listener's connect
+ * callback, and republishes its snapshot on every conduit connect.
  */
 object MediaSessionBridge {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -42,6 +47,8 @@ object MediaSessionBridge {
     val state: StateFlow<MediaControlsState> = _state.asStateFlow()
 
     @Volatile private var node: WearLinkClientNode? = null
+
+    @Volatile private var observingLink = false
 
     @Volatile private var appContext: Context? = null
     private var controllers: List<MediaController> = emptyList()
@@ -71,18 +78,51 @@ object MediaSessionBridge {
 
     fun start(context: Context) {
         appContext = context.applicationContext
-        if (node == null) {
-            node =
-                WearLinkClientNode(
+        val client =
+            synchronized(this) {
+                node ?: WearLinkClientNode(
                     context.applicationContext,
                     WearMediaControlsProtocol.APP_ID,
                     listener,
-                ).also { it.start() }
-        }
+                ).also { node = it }
+            }
+        // WearLinkClientNode.start() is a no-op while bound and retries
+        // a bind that failed (Watch app absent, service unavailable), so
+        // every bridge start re-offers it: keeping a dead first-attempt
+        // node forever left mediacontrols unregistered until process
+        // death, and the conduit host drops sends from unregistered
+        // clients.
+        client.start()
+        observeLink(client)
         runCatching {
             manager()?.addOnActiveSessionsChangedListener(sessionsListener, listenerComponent())
         }
         refresh()
+    }
+
+    /**
+     * Republish on every conduit (re)connect. The first publish from
+     * [start] races both the local Messenger bind (no conduit yet, the
+     * send is refused) and the RFCOMM link (the host caches the item
+     * locally but does not resend its cache to the peer on connect), so
+     * without this the watch kept the empty default state — no sessions,
+     * grant prompt forever — until a media session happened to change.
+     * Every other conduit publisher republishes on Connected the same
+     * way.
+     */
+    private fun observeLink(client: WearLinkClientNode) {
+        synchronized(this) {
+            if (observingLink) return
+            observingLink = true
+        }
+        scope.launch {
+            var wasConnected = false
+            client.state.collect { linkState ->
+                val connected = linkState is WearLinkState.Connected
+                if (connected && !wasConnected) refresh()
+                wasConnected = connected
+            }
+        }
     }
 
     fun refresh() {

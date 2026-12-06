@@ -34,6 +34,15 @@ class ConduitService : Service() {
     override fun onCreate() {
         super.onCreate()
         host = ConduitHost(applicationContext)
+        // The media bridge is a conduit client of this host (appId
+        // mediacontrols). Start it with the host, not only from the
+        // transient MainActivity or the notification listener: after
+        // install, reboot or process death the host runs (boot, other
+        // apps binding, the watch link) while neither of those has run,
+        // and an unregistered bridge can neither publish its snapshot
+        // (the host drops sends from unregistered clients) nor receive
+        // watch ops. The watch half starts its bridge the same way.
+        MediaSessionBridge.start(applicationContext)
         syncScheduler = ConduitSyncScheduler(applicationContext, scope)
         createChannel()
     }
