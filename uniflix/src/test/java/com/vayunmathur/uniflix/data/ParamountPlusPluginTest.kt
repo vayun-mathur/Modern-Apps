@@ -129,6 +129,17 @@ class ParamountPlusPluginTest {
     }
 
     @Test
+    fun non_string_config_values_are_treated_as_absent() { runBlocking {
+        // A numeric cookie / object deviceType must not be coerced into
+        // a Cookie header or a URL path segment; both read as absent.
+        val source = provider("""{"cookie":123,"deviceType":{"x":1}}""")
+            .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        assertEquals("https://cdn.example/space-show.mpd", source.streamUrl)
+        assertEquals(null, source.headers["Cookie"])
+    }
+    }
+
+    @Test
     fun login_failure_surfaces_the_server_error_code() { runBlocking {
         val failing = object : NetworkBridge {
             override suspend fun fetch(

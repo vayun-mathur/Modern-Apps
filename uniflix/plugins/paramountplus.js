@@ -30,14 +30,18 @@ function cfg(args) {
     var raw = {};
     try { raw = JSON.parse(args.config || "{}"); } catch (e) { raw = {}; }
     if (!isObj(raw)) raw = {};
+    // String-only, like the other maintained plugins' cfg(): a
+    // non-string config value (number, bool, object) is absent, never
+    // coerced into a Cookie header, a URL path segment, or a credential.
+    function s(v) { return typeof v === "string" ? v : ""; }
     return {
-        username: raw.username || "",
-        password: raw.password || "",
-        cookie: raw.cookie || "",
-        deviceId: raw.deviceId || "",
-        deviceType: raw.deviceType || "androidphone",
-        licenseUrl: raw.licenseUrl || "",
-        appVersion: raw.appVersion || "17.5.0",
+        username: s(raw.username),
+        password: s(raw.password),
+        cookie: s(raw.cookie),
+        deviceId: s(raw.deviceId),
+        deviceType: s(raw.deviceType) || "androidphone",
+        licenseUrl: s(raw.licenseUrl),
+        appVersion: s(raw.appVersion) || "17.5.0",
     };
 }
 
