@@ -346,10 +346,30 @@ function episodeContentId(c, showId, season, episode) {
     // The official app filters the section by season (seasonNum +
     // params=seasonNum=...) and pages with begin/rows; keep the client-side
     // season/episode check as a guard in case the server ignores the filter.
-    for (var s = 0; s < sectionIds.length; s++) {
+    // Paging budget, sized for the host's 30s engine limit: the fixed
+    // steps of a resolve cost ~6 requests, so 30 section pages (50 rows
+    // each) leaves ample headroom while making a lying itemCount, a
+    // server that ignores begin, or a many-section show terminate with
+    // a diagnostic instead of looping until the engine is killed.
+    var MAX_SECTION_PAGES = 30;
+    var MAX_PAGES_PER_SECTION = 15;
+    var MAX_SECTIONS = 20;
+    var pagesScanned = 0;
+    var sectionsToScan = Math.min(sectionIds.length, MAX_SECTIONS);
+    for (var s = 0; s < sectionsToScan; s++) {
         var begin = 0;
         var total = -1;
+        var pagesInSection = 0;
         while (total < 0 || begin < total) {
+            if (pagesScanned >= MAX_SECTION_PAGES || pagesInSection >= MAX_PAGES_PER_SECTION) {
+                throw new Error("Paramount+ episode scan exceeded its paging budget for show " +
+                    showId + " S" + season + "E" + episode + " (pages: " + pagesScanned +
+                    ", sections scanned: " + s + " of " + sectionIds.length +
+                    ", section " + sectionIds[s] + " itemCount: " + total +
+                    ", begin: " + begin + "); the server may be ignoring the season filter");
+            }
+            pagesScanned++;
+            pagesInSection++;
             var section = fetchJson(PPLUS_BASE + "/apps-api/v2.0/" + c.deviceType +
                 "/videos/section/" + sectionIds[s] + ".json?begin=" + begin +
                 "&rows=50&seasonNum=" + season + "&params=" +
@@ -377,6 +397,11 @@ function episodeContentId(c, showId, season, episode) {
             if (!items.length) break;
             begin += items.length;
         }
+    }
+    if (sectionIds.length > sectionsToScan) {
+        throw new Error("Paramount+ episode scan exceeded its section budget for show " +
+            showId + " S" + season + "E" + episode + " (sections: " + sectionIds.length +
+            ", scanned: " + sectionsToScan + ", pages: " + pagesScanned + ")");
     }
     return null;
 }

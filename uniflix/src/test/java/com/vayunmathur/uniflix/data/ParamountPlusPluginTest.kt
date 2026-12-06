@@ -62,11 +62,14 @@ class ParamountPlusPluginTest {
                     {"sectionItems":{"itemCount":51,"itemList":[
                       {"contentId":"ep-s2e3","seasonNum":"2","episodeNum":"3","title":"The Turn"}
                     ]}}
-                """.trimIndent() else """
-                    {"sectionItems":{"itemCount":51,"itemList":[
-                      {"contentId":"ep-s1e1","seasonNum":"1","episodeNum":"1","title":"Pilot"}
-                    ]}}
-                """.trimIndent()
+                """.trimIndent() else {
+                    // A full rows=50 page: begin advances by the returned
+                    // count, so the matching episode lands at begin=50.
+                    val fillers = (1..50).joinToString(",") { n ->
+                        """{"contentId":"ep-s1e$n","seasonNum":"1","episodeNum":"$n","title":"Episode $n"}"""
+                    }
+                    """{"sectionItems":{"itemCount":51,"itemList":[$fillers]}}"""
+                }
                 "irdeto-control/session-token.json" in url ->
                     """{"success":true,"streamingUrl":"https://cdn.example/space-show.mpd","url":"https://lic.example/wv","ls_session":"tok-123"}"""
                 else -> return FetchResult(status = 404, bytes = ByteArray(0))
@@ -639,6 +642,76 @@ class ParamountPlusPluginTest {
             .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
         assertEquals("https://cdn.example/space-show.mpd", source.streamUrl)
         assertTrue(cap.topazBodies.single().contains(""""contentId":"9001""""), cap.topazBodies.single())
+    }
+    }
+
+
+    @Test
+    fun huge_item_count_lie_stops_at_the_paging_budget() { runBlocking {
+        var sectionCalls = 0
+        val base = bridge()
+        val net = object : NetworkBridge {
+            override suspend fun fetch(
+                url: String,
+                method: String,
+                headers: Map<String, String>,
+                body: ByteArray?,
+            ): FetchResult {
+                if ("videos/section/" in url) {
+                    sectionCalls++
+                    val items = (1..50).joinToString(",") {
+                        """{"contentId":"ep-x$it","seasonNum":"1","episodeNum":"$it","title":"Other $it"}"""
+                    }
+                    return FetchResult(
+                        status = 200,
+                        bytes = """{"sectionItems":{"itemCount":100000,"itemList":[$items]}}""".toByteArray(),
+                    )
+                }
+                return base.fetch(url, method, headers, body)
+            }
+        }
+        val failure = assertFailsWith<IllegalStateException> {
+            providerOn(net, """{"cookie":"sess=1"}""")
+                .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        }
+        assertTrue(failure.message!!.contains("paging budget"), failure.message)
+        assertTrue(failure.message!!.contains("itemCount: 100000"), failure.message)
+        // 15 pages in the single section, never an unbounded loop.
+        assertEquals(15, sectionCalls)
+    }
+    }
+
+    @Test
+    fun many_sections_stop_at_the_total_page_budget() { runBlocking {
+        var sectionCalls = 0
+        val base = bridge()
+        val net = object : NetworkBridge {
+            override suspend fun fetch(
+                url: String,
+                method: String,
+                headers: Map<String, String>,
+                body: ByteArray?,
+            ): FetchResult = when {
+                "videos/config/" in url -> FetchResult(
+                    status = 200,
+                    bytes = """{"sectionIds":[1,2,3,4,5,6,7,8,9,10]}""".toByteArray(),
+                )
+                "videos/section/" in url -> {
+                    sectionCalls++
+                    FetchResult(
+                        status = 200,
+                        bytes = """{"sectionItems":{"itemCount":100000,"itemList":[{"contentId":"ep-x","seasonNum":"1","episodeNum":"1","title":"Other"}]}}""".toByteArray(),
+                    )
+                }
+                else -> base.fetch(url, method, headers, body)
+            }
+        }
+        val failure = assertFailsWith<IllegalStateException> {
+            providerOn(net, """{"cookie":"sess=1"}""")
+                .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        }
+        assertTrue(failure.message!!.contains("paging budget"), failure.message)
+        assertTrue(sectionCalls <= 30, "sectionCalls=$sectionCalls")
     }
     }
 
