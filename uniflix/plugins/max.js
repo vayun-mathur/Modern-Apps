@@ -24,16 +24,12 @@ function cfg(args) {
         deviceId: raw.deviceId || "", applicationSessionId: raw.applicationSessionId || "",
         keyId: raw.keyId || "", hmacKey: raw.hmacKey || "", profileId: raw.profileId || "",
         anonToken: raw.anonToken || "", homeMarket: raw.homeMarket || "",
+        tenant: raw.tenant || "", sessionState: raw.sessionState || "", fingerprintId: raw.fingerprintId || "",
     };
 }
 function utf8(s) { var o=[]; var t=unescape(encodeURIComponent(s)); for (var i=0;i<t.length;i++) o.push(t.charCodeAt(i)&0xff); return new Uint8Array(o); }
 function fetchRaw(url, method, headers, bodyText) {
     return JSON.parse(__ufetch(url, method, JSON.stringify(headers || {}), bodyText == null ? null : utf8(bodyText)));
-}
-function fetchJson(url, headers, method, bodyText) {
-    var r = fetchRaw(url, method || "GET", headers, bodyText == null ? null : bodyText);
-    if (!r.ok) throw new Error("Max request failed (" + r.status + ") for " + url.split("?")[0] + ": " + String(r.text || "").slice(0, 300));
-    try { return JSON.parse(r.text); } catch (e) { throw new Error("Max returned non-JSON for " + url.split("?")[0] + ": " + String(r.text || "").slice(0, 200)); }
 }
 function guid() { var b=__urand(16); function h(n){return ("0"+n.toString(16)).slice(-2);} var s=""; for (var i=0;i<b.length;i++) s+=h(b[i]); return s.slice(0,8)+"-"+s.slice(8,12)+"-"+s.slice(12,16)+"-"+s.slice(16,20)+"-"+s.slice(20); }
 function b64decode(str) {
@@ -125,8 +121,10 @@ function discoHeaders(c, extra) {
         "x-disco-params": "realm=bolt,bid=beam,features=ar,rr",
         "x-wbd-time-zone": "UTC",
         "x-device-info": "BEAM-Android/22.1.0 (Google/Pixel 9 Pro XL; ANDROID/17; " +
-            androidId.slice(0, 16) + "/b6746ddc-7bc7-471f-a16c-f6aaf0c34d26)"
+            androidId.slice(0, 16) + "/b6746ddc-7bc7-471f-a16c-f6aaf0c34d26)",
+        "x-fingerprint-id": ensureFingerprint(c)
     };
+    if (c.sessionState) h["x-wbd-session-state"] = c.sessionState;
     if (extra) for (var k in extra) h[k] = extra[k];
     return h;
 }
@@ -153,11 +151,14 @@ function bootstrap(c, forPath) {
     var tok = c.accessToken || c.anonToken || "";
     if (!tok) return;
     try {
-        var j = fetchJson(BOLT + "/session-context/headwaiter/v1/bootstrap",
-            discoHeaders(c, { "Authorization": "Bearer " + tok, "Content-Type": "application/json" }),
-            "POST", "{}");
+        var br = boltFetch(c, BOLT + "/session-context/headwaiter/v1/bootstrap",
+            "POST", discoHeaders(c, { "Authorization": "Bearer " + tok, "Content-Type": "application/json" }), "{}");
+        if (!br.ok) return;
+        var j = {}; try { j = JSON.parse(br.text || "{}"); } catch (e) { return; }
         var routing = j.routing || {};
-        if (routing.homeMarket) { c.homeMarket = String(routing.homeMarket); saveSession(c); }
+        if (routing.homeMarket) { c.homeMarket = String(routing.homeMarket); }
+        if (routing.tenant) { c.tenant = String(routing.tenant); }
+        if (routing.homeMarket || routing.tenant) saveSession(c);
     } catch (e) { /* routing falls back to any-any */ }
 }
 // The app's BoltJwtAuthorizationInterceptor fetches an anonymous Bolt
@@ -168,7 +169,9 @@ function ensureAnon(c) {
     ensureDevice(c);
     var exp = jwtExp(c.anonToken || "");
     if (c.anonToken && exp && exp - Math.floor(Date.now() / 1000) >= 60) return c.anonToken;
-    var j = fetchJson(BOLT + "/v2_token?realm=bolt", discoHeaders(c), "GET", null);
+    var ar = boltFetch(c, BOLT + "/v2_token?realm=bolt", "GET", discoHeaders(c), null);
+    if (!ar.ok) throw new Error("Max request failed (" + ar.status + ") for /v2_token: " + String(ar.text || "").slice(0, 300));
+    var j = {}; try { j = JSON.parse(ar.text || "{}"); } catch (e) { j = {}; }
     var tok = (((j.data || {}).attributes) || {}).token || "";
     if (!tok) throw new Error("Max sign-in failed: anonymous token missing: " + JSON.stringify(j).slice(0, 200));
     c.anonToken = tok;
@@ -178,9 +181,11 @@ function ensureAnon(c) {
 function labsKey(c) {
     var tok = c.accessToken || ensureAnon(c);
     bootstrap(c, "/login");
-    var j = fetchJson(BOLT + "/labs/api/v1/sessions/feature-flags/decisions",
-        discoHeaders(c, { "Authorization": "Bearer " + tok, "Content-Type": "application/json" }),
-        "POST", JSON.stringify({ projectId: LABS_PROJECT }));
+    var lr = boltFetch(c, BOLT + "/labs/api/v1/sessions/feature-flags/decisions",
+        "POST", discoHeaders(c, { "Authorization": "Bearer " + tok, "Content-Type": "application/json" }),
+        JSON.stringify({ projectId: LABS_PROJECT }));
+    if (!lr.ok) throw new Error("Max request failed (" + lr.status + ") for /labs: " + String(lr.text || "").slice(0, 300));
+    var j = {}; try { j = JSON.parse(lr.text || "{}"); } catch (e) { j = {}; }
     var flag = j["config-hmac"] || {};
     var conf = flag.config || {};
     if (typeof conf === "string") { try { conf = JSON.parse(conf); } catch (e) { conf = {}; } }
@@ -211,18 +216,44 @@ function hdrVal(r, name) {
     for (var k in h) if (String(k).toLowerCase() === want) return String(h[k] || "");
     return "";
 }
+// Beam's session-state interceptor (jo9) echoes the stored
+// x-wbd-session-state on every Beam request and replaces it with the
+// response's value; a second jo9 branch parses x-wbd-refresh on EVERY
+// response (not only token refresh): revoke-user/revoke-anon drop the
+// matching pair, bootstrap re-runs headwaiter, consents/ux only surface
+// app flows this plugin cannot run. Live probe (anon chain): every
+// response sets session-state and omitting it still succeeds, so echo is
+// fidelity, not a hard requirement.
+function noteResponse(c, r) {
+    var ss = hdrVal(r, "x-wbd-session-state");
+    if (ss && ss !== c.sessionState) { c.sessionState = ss; saveSession(c); }
+    var rf = hdrVal(r, "x-wbd-refresh").toLowerCase();
+    if (!rf) return;
+    if (rf.indexOf("revoke-user") >= 0) { c.accessToken = ""; c.refreshToken = ""; c._revoked = true; saveSession(c); }
+    if (rf.indexOf("revoke-anon") >= 0) { c.anonToken = ""; }
+    if (rf.indexOf("bootstrap") >= 0) { c.homeMarket = ""; c.tenant = ""; c._bootstrapTried = false; }
+}
+function boltFetch(c, url, method, headers, bodyText) {
+    var r = fetchRaw(url, method, headers, bodyText == null ? null : bodyText);
+    noteResponse(c, r);
+    return r;
+}
+function throwIfRevoked(c) {
+    if (c._revoked) throw new Error("Max session was revoked; sign in again in the addon settings");
+}
 function saveSession(c) {
     try {
         if (typeof __usaveconfig === "function") __usaveconfig(JSON.stringify({
             accessToken: c.accessToken || "", refreshToken: c.refreshToken || "",
             deviceId: c.deviceId || "", applicationSessionId: c.applicationSessionId || "",
             keyId: c.keyId || "", hmacKey: c.hmacKey || "", profileId: c.profileId || "",
-            anonToken: c.anonToken || "", homeMarket: c.homeMarket || "" }));
+            anonToken: c.anonToken || "", homeMarket: c.homeMarket || "",
+            tenant: c.tenant || "", sessionState: c.sessionState || "", fingerprintId: c.fingerprintId || "" }));
     } catch (e) { /* persistence is best-effort */ }
 }
 function refreshAccess(c) {
     if (!c.refreshToken) return false;
-    var rr2 = fetchRaw(boltUrl(c, "/refreshToken/exchange"), "POST",
+    var rr2 = boltFetch(c, boltUrl(c, "/refreshToken/exchange"), "POST",
         discoHeaders(c, { "Authorization": "Bearer " + c.refreshToken, "Content-Type": "application/json" }),
         JSON.stringify({ refreshToken: c.refreshToken }));
     var hdr = hdrVal(rr2, "x-wbd-refresh").toLowerCase();
@@ -250,7 +281,7 @@ function doLogin(config) {
         var headers = discoHeaders(c, { "Content-Type": "application/json", "x-gisdk-auth-token-req": "true" });
         if (c.anonToken || c.accessToken) headers["Authorization"] = "Bearer " + (c.accessToken || c.anonToken);
         var sig = signHeader(c, "POST", "/login", null, body); headers["x-disco-client-id"] = sig["x-disco-client-id"];
-        r = fetchRaw(boltUrl(c, "/login"), "POST", headers, body);
+        r = boltFetch(c, boltUrl(c, "/login"), "POST", headers, body);
         j = {}; try { j = JSON.parse(r.text || "{}"); } catch (e) { j = {}; }
         if (r.ok && !(j.errors && j.errors.length)) break;
         var code = ((j.errors || [])[0] || {}).code || "";
@@ -261,7 +292,7 @@ function doLogin(config) {
     var giToken = (((j.data || {}).attributes) || {}).token || "";
     if (!giToken) throw new Error("Max sign-in failed: no token in response: " + String(r.text || "").slice(0, 200));
     // Exchange GI token for Bolt JWT pair.
-    var r2 = fetchRaw(BOLT + "/v2_token?realm=bolt", "GET", discoHeaders(c, { "Authorization": "Bearer " + giToken }), null);
+    var r2 = boltFetch(c, BOLT + "/v2_token?realm=bolt", "GET", discoHeaders(c, { "Authorization": "Bearer " + giToken }), null);
     var j2 = {}; try { j2 = JSON.parse(r2.text || "{}"); } catch (e) { j2 = {}; }
     if (!r2.ok) throw boltError("Max token exchange failed", j2, r2.status);
     var pair = tokenPair(j2);
@@ -269,7 +300,8 @@ function doLogin(config) {
     c.accessToken = pair.access; c.refreshToken = pair.refresh;
     var session = { accessToken: pair.access, refreshToken: pair.refresh, deviceId: deviceId,
         applicationSessionId: c.applicationSessionId || guid(), keyId: c.keyId, hmacKey: c.hmacKey,
-        anonToken: c.anonToken || "", homeMarket: c.homeMarket || "" };
+        anonToken: c.anonToken || "", homeMarket: c.homeMarket || "", tenant: c.tenant || "",
+        sessionState: c.sessionState || "", fingerprintId: c.fingerprintId || "" };
     var pid = ensureProfile(c);
     if (pid) session.profileId = pid;
     return session;
@@ -278,8 +310,9 @@ function login(config) { return JSON.stringify(doLogin(config || {})); }
 
 function authHeaders(c) { return discoHeaders(c, { "Authorization": "Bearer " + c.accessToken, "Accept": "application/json" }); }
 function boltGet(c, path) {
-    var r = fetchRaw(boltUrl(c, path), "GET", authHeaders(c), null);
-    if (r.status === 401 && refreshAccess(c)) r = fetchRaw(boltUrl(c, path), "GET", authHeaders(c), null);
+    var r = boltFetch(c, boltUrl(c, path), "GET", authHeaders(c), null);
+    throwIfRevoked(c);
+    if (r.status === 401 && refreshAccess(c)) { r = boltFetch(c, boltUrl(c, path), "GET", authHeaders(c), null); throwIfRevoked(c); }
     if (!r.ok) { var j={}; try{j=JSON.parse(r.text||"{}");}catch(e){} throw boltError("Max request failed", j, r.status); }
     return JSON.parse(r.text);
 }
@@ -319,7 +352,7 @@ function ensureProfile(c) {
         var userId = list.userId || list.accountId || list.user_id || def.userId || jwtClaim(c.accessToken, ["sub", "userId", "user_id", "accountId", "id"]);
         if (userId) {
             try {
-                fetchRaw(boltUrl(c, "/users/me/profiles/switchProfile"), "POST",
+                boltFetch(c, boltUrl(c, "/users/me/profiles/switchProfile"), "POST",
                     discoHeaders(c, { "Authorization": "Bearer " + c.accessToken, "Content-Type": "application/json" }),
                     JSON.stringify({ userId: userId, selectedProfileId: String(def.id), profilePin: null }));
             } catch (e) { /* switch is best-effort; playback uses server selection */ }
@@ -491,11 +524,13 @@ function resolve(args) {
     };
     var playUrl = boltUrl(c, "/playback-orchestrator/any/playback-orchestrator/v1/playbackInfo");
     var playBody = JSON.stringify(payload);
-    var r = fetchRaw(playUrl, "POST",
+    var r = boltFetch(c, playUrl, "POST",
         discoHeaders(c, { "Authorization": "Bearer " + c.accessToken, "Content-Type": "application/json" }), playBody);
+    throwIfRevoked(c);
     if (r.status === 401 && refreshAccess(c)) {
-        r = fetchRaw(playUrl, "POST",
+        r = boltFetch(c, playUrl, "POST",
             discoHeaders(c, { "Authorization": "Bearer " + c.accessToken, "Content-Type": "application/json" }), playBody);
+        throwIfRevoked(c);
     }
     var j = {}; try { j = JSON.parse(r.text || "{}"); } catch (e) { j = {}; }
     if (!r.ok) throw boltError("Max playback failed", j, r.status);
@@ -513,7 +548,8 @@ function resolve(args) {
     var licenseUrl = (data.drm && data.drm.drmEnabled === false) ? "" : (wv.licenseUrl || "");
     return JSON.stringify({ streamUrl: streamUrl, title: label, licenseUrl: licenseUrl,
         drmScheme: "widevine", licenseHeaders: {}, headers: { "Authorization": "Bearer " + c.accessToken },
-        session: { accessToken: c.accessToken || "", refreshToken: c.refreshToken || "" } });
+        session: { accessToken: c.accessToken || "", refreshToken: c.refreshToken || "",
+            sessionState: c.sessionState || "", fingerprintId: c.fingerprintId || "" } });
 }
 function servers() { return JSON.stringify(["Max"]); }
 function alternates(args) { try { return JSON.stringify([JSON.parse(resolve(args))]); } catch (e) { return "[]"; } }

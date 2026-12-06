@@ -23,6 +23,7 @@ class MaxPluginTest {
         val loginHeaders = mutableListOf<Map<String, String>>()
         val labsHeaders = mutableListOf<Map<String, String>>()
         val loginUrls = mutableListOf<String>()
+        val profileUrls = mutableListOf<String>()
         override suspend fun fetch(
             url: String,
             method: String,
@@ -45,15 +46,24 @@ class MaxPluginTest {
                     """{"data":{"attributes":{"token":"access-tok"}},"included":[{"attributes":{"token":"refresh-tok"}}]}"""
                 "v2_token" in url ->
                     """{"data":{"attributes":{"anonymous":true,"realm":"bolt","token":"anon-tok"}}}"""
-                "profiles/selected" in url ->
+                "profiles/selected" in url -> {
+                    profileUrls += url
                     """{"id":"prof-1","profileName":"Main","isDefault":true}"""
+                }
                 "search/result" in url ->
                     """{"target":{"items":[{"id":"vid-1","name":"Space Show","videoType":"movie"}]}}"""
                 "playbackInfo" in url ->
                     """{"manifest":{"url":"https://cdn.example/max.mpd","format":"dash"},"drm":{"drmEnabled":true,"schemes":{"widevine":{"licenseUrl":"https://lic.example/wv"}}}}"""
                 else -> return FetchResult(status = 404, bytes = ByteArray(0))
             }
-            return FetchResult(status = 200, bytes = payload.toByteArray())
+            val respHeaders = when {
+                "session-context/headwaiter" in url -> mapOf("x-wbd-session-state" to listOf("state-boot"))
+                "feature-flags/decisions" in url -> mapOf("x-wbd-session-state" to listOf("state-labs"))
+                "v2_token" in url && headers["Authorization"] != "Bearer gi-tok" ->
+                    mapOf("x-wbd-session-state" to listOf("state-anon"), "x-wbd-refresh" to listOf("bootstrap"))
+                else -> emptyMap()
+            }
+            return FetchResult(status = 200, bytes = payload.toByteArray(), headers = respHeaders)
         }
     }
 
@@ -86,6 +96,17 @@ class MaxPluginTest {
         assertTrue(b.labsHeaders.single()["x-device-info"]!!.startsWith("BEAM-Android/22.1.0 (Google/Pixel 9 Pro XL; ANDROID/17; "), b.labsHeaders.single()["x-device-info"])
         // Bootstrap routing sent the login to the home-market host.
         assertTrue(b.loginUrls.single().startsWith("https://default.any-amer.prd.api.discomax.com/login"), b.loginUrls.single())
+        // Session-state from the anon/bootstrap/labs responses is echoed
+        // onward, and the persisted fingerprint GUID is on every request.
+        assertEquals("state-boot", b.labsHeaders.single()["x-wbd-session-state"])
+        assertEquals("state-labs", b.loginHeaders.single()["x-wbd-session-state"])
+        val fp = b.labsHeaders.single()["x-fingerprint-id"]!!
+        assertTrue(fp.length >= 32 && fp.all { it in '0'..'9' || it in 'a'..'f' || it == '-' }, fp)
+        assertEquals(fp, b.loginHeaders.single()["x-fingerprint-id"])
+        assertEquals(fp, session["fingerprintId"])
+        assertEquals("state-labs", session["sessionState"])
+        // /users routes to the bootstrap tenant host (beam-amer).
+        assertTrue(b.profileUrls.single().startsWith("https://default.beam-amer.prd.api.discomax.com/users/me/profiles/selected"), b.profileUrls.single())
         // Bolt signing header shape: <keyId>:<tsSeconds>:<hex, no leading zeros>.
         val sig = b.loginHeaders.single()["x-disco-client-id"]!!
         val parts = sig.split(":")
@@ -313,6 +334,68 @@ class MaxPluginTest {
         val source = provider("{\"accessToken\":\"$expired\",\"refreshToken\":\"refresh-tok\"}", b).resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
         assertEquals(1, refreshCalls)
         assertEquals("Bearer new-access", source.headers["Authorization"])
+    } }
+
+    @Test
+    fun refresh_signal_on_200_revokes_session() { runBlocking {
+        val b = object : NetworkBridge {
+            override suspend fun fetch(url: String, method: String, headers: Map<String, String>, body: ByteArray?): FetchResult = when {
+                "search/result" in url -> FetchResult(status = 200, bytes = """{"target":{"items":[{"id":"vid-1","name":"Space Show","videoType":"movie"}]}}""".toByteArray(), headers = mapOf("x-wbd-refresh" to listOf("consents, revoke-user")))
+                else -> FetchResult(status = 404, bytes = ByteArray(0))
+            }
+        }
+        val failure = assertFailsWith<IllegalStateException> {
+            provider("""{"accessToken":"access-tok","refreshToken":"refresh-tok"}""", b).resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        }
+        assertTrue(failure.message!!.contains("revoked"), failure.message)
+    } }
+
+    @Test
+    fun resolves_episode_from_second_collection_of_show() { runBlocking {
+        val b = object : NetworkBridge {
+            override suspend fun fetch(url: String, method: String, headers: Map<String, String>, body: ByteArray?): FetchResult {
+                val payload = when {
+                    "search/result" in url ->
+                        """{"target":{"items":[{"id":"pi-1","show":{"id":"show-1","name":"Space Show","showType":"series","routes":[{"id":"r-1","items":[{"collection":{"id":"col-1"}},{"collection":{"id":"col-2"}}]}]}}]}}"""
+                    "content/videos" in url -> """{"id":"show-1","videoType":"series"}"""
+                    "/cms/collections/col-1" in url ->
+                        """{"items":[{"id":"ci-1","video":{"id":"ep-2","name":"Other","episodeNumber":2,"season":{"seasonNumber":2}}}],"collectionMeta":{"pagination":{"itemsCurrentPage":1,"itemsTotalPages":1}}}"""
+                    "/cms/collections/col-2" in url ->
+                        """{"items":[{"id":"ci-2","video":{"id":"ep-9","name":"The Episode","episodeNumber":3,"season":{"seasonNumber":2},"edit":{"id":"edit-9"}}}],"collectionMeta":{"pagination":{"itemsCurrentPage":1,"itemsTotalPages":1}}}"""
+                    "playbackInfo" in url ->
+                        """{"manifest":{"url":"https://cdn.example/max.mpd","format":"dash"},"drm":{"drmEnabled":false}}"""
+                    else -> return FetchResult(status = 404, bytes = ByteArray(0))
+                }
+                return FetchResult(status = 200, bytes = payload.toByteArray())
+            }
+        }
+        val source = provider("""{"accessToken":"access-tok"}""", b)
+            .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        assertEquals("https://cdn.example/max.mpd", source.streamUrl)
+        assertEquals("The Episode", source.title)
+    } }
+
+    @Test
+    fun pin_locked_selected_profile_names_selected_profile() { runBlocking {
+        val b = object : NetworkBridge {
+            override suspend fun fetch(url: String, method: String, headers: Map<String, String>, body: ByteArray?): FetchResult {
+                val payload = when {
+                    "feature-flags/decisions" in url -> """{"config-hmac":{"config":{"id":"key-1","key":"c2VjcmV0"}}}"""
+                    "/login" in url && "v2_token" !in url -> """{"data":{"attributes":{"token":"gi-tok"}}}"""
+                    "v2_token" in url && headers["Authorization"] == "Bearer gi-tok" ->
+                        """{"data":{"attributes":{"token":"access-tok"}},"included":[{"attributes":{"token":"refresh-tok"}}]}"""
+                    "v2_token" in url -> """{"data":{"attributes":{"token":"anon-tok"}}}"""
+                    "profiles/selected" in url -> """{"id":"prof-9","profileName":"Locked","pinRestricted":true}"""
+                    else -> return FetchResult(status = 404, bytes = ByteArray(0))
+                }
+                return FetchResult(status = 200, bytes = payload.toByteArray())
+            }
+        }
+        val failure = assertFailsWith<IllegalStateException> {
+            provider("""{"username":"viewer@example.com","password":"secret"}""", b).login()
+        }
+        assertTrue(failure.message!!.contains("selected profile is PIN-locked"), failure.message)
+        assertTrue(!failure.message!!.contains("default profile"), failure.message)
     } }
 
     @Test
