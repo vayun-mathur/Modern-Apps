@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Leanback-row banner (320x180): a dark tile with a white storefront glyph. The launcher
-  icon (launcherIcon symbol="store") stays the phone adaptive icon; this is what TV rows show. -->
-<!-- 320x180 is the leanback banner size the launcher requests; this is a two-path tile, so rasterizing it would only add APK size. -->
+<!-- Leanback banner (320x180, xhdpi): App Store brand tile, solid brand background
+  with the app's launcher-icon symbol (Material Symbol "store", the same glyph as
+  @mipmap/ic_launcher) large and centred. Declared as android:banner on both the
+  application and the leanback activity, so activity-banner and application-banner
+  consumers load the same art. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     tools:ignore="VectorRaster"
@@ -10,16 +12,15 @@
     android:viewportWidth="320"
     android:viewportHeight="180">
     <path
-        android:fillColor="#FF1B1B1F"
+        android:fillColor="#FF3949AB"
         android:pathData="M0,0h320v180H0z" />
-    <!-- Storefront: awning + body, centered. -->
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M120,78 L200,78 L192,96 L128,96 Z" />
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M128,100h64v36h-64z" />
-    <path
-        android:fillColor="#FF1B1B1F"
-        android:pathData="M150,100h20v36h-20z" />
+    <group
+        android:scaleX="0.125"
+        android:scaleY="0.125"
+        android:translateX="100"
+        android:translateY="30">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M160,240L160,160L800,160L800,240L160,240ZM160,800L160,560L120,560L120,480L160,280L800,280L840,480L840,560L800,560L800,800L720,800L720,560L560,560L560,800L160,800ZM240,720L480,720L480,560L240,560L240,720ZM202,480L202,480L758,480L758,480L202,480ZM202,480L758,480L734,360L226,360L202,480Z" />
+    </group>
 </vector>
