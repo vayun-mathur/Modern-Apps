@@ -706,6 +706,25 @@ class MaxPluginTest {
     } }
 
     @Test
+    fun movie_wrapped_as_show_type_movie_resolves_as_movie() { runBlocking {
+        var playBody = ""
+        val b = object : NetworkBridge {
+            override suspend fun fetch(url: String, method: String, headers: Map<String, String>, body: ByteArray?): FetchResult {
+                val payload = when {
+                    "search/result" in url ->
+                        """{"target":{"items":[{"show":{"id":"movie-show-1","name":"Space Show","showType":"movie"}}]}}"""
+                    "playbackInfo" in url -> { playBody = body?.decodeToString() ?: ""; """{"manifest":{"url":"https://cdn.example/max.mpd","format":"dash"},"drm":{"drmEnabled":false}}""" }
+                    else -> return FetchResult(status = 404, bytes = ByteArray(0))
+                }
+                return FetchResult(status = 200, bytes = payload.toByteArray())
+            }
+        }
+        val source = provider("""{"accessToken":"access-tok"}""", b).resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        assertEquals("https://cdn.example/max.mpd", source.streamUrl)
+        assertTrue(playBody.contains("\"programId\":\"movie-show-1\""), playBody)
+    } }
+
+    @Test
     fun non_object_config_is_treated_as_empty() { runBlocking {
         val failure = assertFailsWith<IllegalStateException> {
             provider("null", bridge()).resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
