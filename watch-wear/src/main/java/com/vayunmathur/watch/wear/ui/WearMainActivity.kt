@@ -14,7 +14,6 @@ import androidx.compose.ui.Modifier
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Scaffold
 import com.vayunmathur.watch.wear.service.ConduitService
-import com.vayunmathur.watch.wear.service.WatchFacePushInstaller
 import com.vayunmathur.watch.wear.service.WatchFacesBridge
 
 /** Watch entry: starts the conduit service, then shows link status or the face list. */
@@ -24,7 +23,6 @@ class WearMainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         ConduitService.start(this)
         WatchFacesBridge.start(this)
-        WatchFacePushInstaller.start(this)
         val startOnFaces = intent.getBooleanExtra(EXTRA_SHOW_FACES, false)
         setContent {
             MaterialTheme {

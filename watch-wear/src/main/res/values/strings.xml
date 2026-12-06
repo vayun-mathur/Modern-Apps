@@ -55,11 +55,6 @@
     <string name="faces_none">No watch faces found</string>
     <string name="face_current">%1$s (current)</string>
     <string name="face_open_picker">Open face picker</string>
-    <string name="face_push_header">Push faces</string>
-    <string name="face_push_tap">Tap to push and set active</string>
-    <string name="face_push_installed">Pushed — tap to set active</string>
-    <string name="face_push_active">Active push face</string>
-    <string name="face_push_busy">Pushing…</string>
     <string name="face_description">Watch app watch face</string>
     <string name="face_picker_channel">Watch face picker</string>
     <string name="face_picker_notification_title">Watch face picker</string>

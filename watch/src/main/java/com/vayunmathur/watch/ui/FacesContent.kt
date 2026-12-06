@@ -20,6 +20,7 @@ import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.wearlink.watchfaces.PushFace
 import com.vayunmathur.library.wearlink.watchfaces.WatchFacesState
 import com.vayunmathur.watch.R
 
@@ -35,6 +36,8 @@ fun FacesContent(
     previewBitmap: (String) -> Bitmap?,
     onSelectFace: (String) -> Unit,
     onOpenPicker: () -> Unit,
+    pushFaces: List<PushFace> = emptyList(),
+    onPushFace: (PushFace) -> Unit = {},
 ) {
     AppScaffold(title = stringResource(R.string.watch_faces)) { padding ->
         Column(
@@ -78,6 +81,32 @@ fun FacesContent(
                 }
             }
             Button(onClick = onOpenPicker) { Text(stringResource(R.string.face_open_picker)) }
+            if (pushFaces.isNotEmpty()) {
+                Text(stringResource(R.string.face_add_header))
+                pushFaces.forEach { face ->
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            modifier = Modifier.padding(16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        ) {
+                            val bitmap = remember(face.previewClassName) { previewBitmap(face.previewClassName) }
+                            if (bitmap != null) {
+                                Image(
+                                    bitmap = bitmap.asImageBitmap(),
+                                    contentDescription = face.label,
+                                    modifier = Modifier.size(72.dp),
+                                )
+                            }
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(face.label)
+                                Button(onClick = { onPushFace(face) }) {
+                                    Text(stringResource(R.string.face_add_to_watch))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

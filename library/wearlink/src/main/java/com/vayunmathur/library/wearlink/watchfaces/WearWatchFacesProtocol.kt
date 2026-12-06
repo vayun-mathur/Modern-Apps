@@ -108,15 +108,30 @@ data class WatchFacesState(
     val selected: WatchFaceItem? get() = faces.firstOrNull { it.component == selectedComponent }
 }
 
+/**
+ * One Watch Face Push face the phone can ask the watch to add.
+ * The validated APK and its Push token ship inside the watch app;
+ * [previewClassName] keys the phone's bundled preview art.
+ */
+data class PushFace(
+    val slug: String,
+    val label: String,
+    val packageName: String,
+    val apkAsset: String,
+    val previewClassName: String,
+)
+
 /** Face commands (phone -> watch). */
 @Serializable
-enum class WatchFaceOpKind { SELECT_FACE, OPEN_PICKER }
+enum class WatchFaceOpKind { SELECT_FACE, OPEN_PICKER, PUSH_FACE }
 
 @Serializable
 data class WatchFaceOp(
     val kind: WatchFaceOpKind,
     /** Flattened component for [WatchFaceOpKind.SELECT_FACE]; empty opens the plain picker. */
     val component: String = "",
+    /** Face slug for [WatchFaceOpKind.PUSH_FACE] (see [PushFaces]); empty otherwise. */
+    val pushSlug: String = "",
 )
 
 /** Keep a decoded label/component inside the protocol caps. */
@@ -187,6 +202,7 @@ fun isKnownFaceOp(
 ): Boolean =
     when (op.kind) {
         WatchFaceOpKind.OPEN_PICKER -> true
+        WatchFaceOpKind.PUSH_FACE -> PushFaces.faces.any { it.slug == op.pushSlug }
         WatchFaceOpKind.SELECT_FACE ->
             op.component.isNotEmpty() && state.faces.any { it.component == op.component }
     }
