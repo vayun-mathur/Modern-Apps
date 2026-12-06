@@ -1,13 +1,19 @@
 package com.vayunmathur.communicate.ui
 import com.vayunmathur.library.wearlink.wearOpenOnPhoneItem
 import com.vayunmathur.library.ui.IconMobileArrowRight
+import com.vayunmathur.library.ui.IconChat
 import com.vayunmathur.library.ui.IconDelete
+import com.vayunmathur.library.ui.IconMarkRead
 import com.vayunmathur.library.wearlink.wearDeleteItem
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -20,6 +26,7 @@ import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Chip
+import androidx.wear.compose.material.LocalContentColor
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
@@ -51,7 +58,7 @@ fun WearThreadScreen(
     LaunchedEffect(threadKey) {
         WearLinkBridge.requestThreadPage(context, threadKey)
     }
-    WearThreadContent(thread = thread, cache = cache, onLoadOlder = { scope.launch { WearLinkBridge.requestThreadPage(context, threadKey, cache?.oldestTimestampMillis ?: 0L) } }, onReply = onReply, onMarkRead = { if (thread != null) store.queueMarkRead(thread) }, onBack = onBack)
+    WearThreadContent(thread = thread, cache = cache, onLoadOlder = { scope.launch { WearLinkBridge.requestThreadPage(context, threadKey, cache?.oldestTimestampMillis ?: 0L) } }, onReply = onReply, onMarkRead = { if (thread != null) store.queueMarkRead(thread) }, onDeleteThread = { if (thread != null) { store.queueDeleteThread(thread); onBack() } }, onBack = onBack)
 }
 
 /** Stateless thread behind [WearThreadScreen]: thread/cache are parameters for previews. */
@@ -62,8 +69,10 @@ internal fun WearThreadContent(
     onLoadOlder: () -> Unit,
     onReply: (String) -> Unit,
     onMarkRead: () -> Unit,
+    onDeleteThread: () -> Unit = {},
     onBack: () -> Unit,
 ) {
+    var confirmingDelete by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -143,6 +152,7 @@ internal fun WearThreadContent(
                 Chip(
                     onClick = { onReply(thread.key) },
                     label = { Text(stringResource(R.string.wear_reply), maxLines = 1) },
+                    icon = { IconChat(tint = LocalContentColor.current) },
                     colors = ChipDefaults.primaryChipColors(),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                 )
@@ -152,12 +162,47 @@ internal fun WearThreadContent(
                     Chip(
                         onClick = onMarkRead,
                         label = { Text(stringResource(R.string.wear_mark_read), maxLines = 1) },
+                        icon = { IconMarkRead(tint = LocalContentColor.current) },
                         colors = ChipDefaults.secondaryChipColors(),
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                     )
                 }
             }
         }
-        wearOpenOnPhoneItem(onClick = { scope.launch { WearLinkBridge.get(context).sendMessage("/communicate/open-on-phone", ByteArray(0)) } }, icon = { IconMobileArrowRight(tint = androidx.compose.ui.graphics.Color.White) })
+        wearOpenOnPhoneItem(
+            onClick = {
+                scope.launch {
+                    WearLinkBridge.get(context).sendMessage("/communicate/open-on-phone", ByteArray(0))
+                }
+            },
+            icon = { IconMobileArrowRight(tint = LocalContentColor.current) },
+        )
+        if (thread != null) {
+            if (confirmingDelete) {
+                item {
+                    Chip(
+                        onClick = onDeleteThread,
+                        label = { Text("Confirm delete", maxLines = 1) },
+                        icon = { IconDelete(tint = LocalContentColor.current) },
+                        colors = ChipDefaults.primaryChipColors(),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                    )
+                }
+                item {
+                    Chip(
+                        onClick = { confirmingDelete = false },
+                        label = { Text("Cancel", maxLines = 1) },
+                        colors = ChipDefaults.secondaryChipColors(),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                    )
+                }
+            } else {
+                wearDeleteItem(
+                    label = "Delete thread",
+                    onClick = { confirmingDelete = true },
+                    icon = { IconDelete(tint = LocalContentColor.current) },
+                )
+            }
+        }
     }
 }

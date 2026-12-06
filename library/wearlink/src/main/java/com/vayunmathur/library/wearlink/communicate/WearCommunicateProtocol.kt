@@ -233,7 +233,7 @@ data class WearIncomingCall(
 
 /** Watch-originated actions the phone executes. Archive/mute are absent: the phone UI offers neither. */
 @Serializable
-enum class WearOpKind { QuickReply, MarkRead, MarkVoicemailRead, DeclineCall }
+enum class WearOpKind { QuickReply, MarkRead, MarkVoicemailRead, DeclineCall, DeleteThread }
 
 /** One watch-originated action ([WearCommunicateProtocol.OP_PATH]). */
 @Serializable

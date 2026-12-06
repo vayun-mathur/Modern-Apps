@@ -50,6 +50,7 @@ internal interface WearOpHandler {
     suspend fun markRead(op: WearCommOp): Boolean
     suspend fun markVoicemailRead(op: WearCommOp): Boolean
     suspend fun declineCall(op: WearCommOp): Boolean
+    suspend fun deleteThread(op: WearCommOp): Boolean
 }
 
 /**
@@ -64,6 +65,7 @@ internal suspend fun applyWearCommOp(op: WearCommOp, handler: WearOpHandler): Bo
         WearOpKind.MarkRead -> op.threadKey.isNotBlank() && handler.markRead(op)
         WearOpKind.MarkVoicemailRead -> op.targetKey.isNotBlank() && handler.markVoicemailRead(op)
         WearOpKind.DeclineCall -> op.targetKey.isNotBlank() && handler.declineCall(op)
+        WearOpKind.DeleteThread -> op.threadKey.isNotBlank() && handler.deleteThread(op)
     }
 
 /**
@@ -145,6 +147,24 @@ class WearCommunicateSync private constructor(context: Context) {
                 .firstOrNull { wearVoicemailKey(it) == op.targetKey } ?: return false
             return CommunicateRepository.markVoicemailEntryRead(appContext, entry)
         }
+
+        override suspend fun deleteThread(op: WearCommOp): Boolean = runCatching {
+            val line = CommunicateLine.valueOf(op.line.name)
+            CommunicateRepository.deleteConversation(
+                appContext,
+                SmsThread(
+                    threadId = op.threadId,
+                    address = op.address,
+                    displayName = null,
+                    snippet = "",
+                    timestampMillis = 0L,
+                    unreadCount = 0,
+                    line = line,
+                    remoteId = op.remoteId,
+                    subscriptionId = op.subscriptionId,
+                ),
+            )
+        }.getOrDefault(false)
 
         override suspend fun declineCall(op: WearCommOp): Boolean {
             val call = InAppCallRegistry.state.value

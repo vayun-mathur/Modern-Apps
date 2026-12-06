@@ -36,6 +36,11 @@ class WearCommunicateOpTest {
             calls += "decline:${op.targetKey}"
             return true
         }
+
+        override suspend fun deleteThread(op: WearCommOp): Boolean {
+            calls += "delete:${op.threadKey}"
+            return true
+        }
     }
 
     @Test
@@ -99,6 +104,21 @@ class WearCommunicateOpTest {
             listOf("read:Signal:c1", "voicemail:Sim:9", "decline:WhatsApp:peer"),
             handler.calls,
         )
+    }
+
+    @Test
+    fun deleteThreadDispatchesAndNeedsThread() = runBlocking {
+        val handler = FakeHandler()
+        assertTrue(
+            applyWearCommOp(
+                WearCommOp(opId = "1", kind = WearOpKind.DeleteThread, threadKey = "Sim:3"),
+                handler,
+            ),
+        )
+        assertFalse(
+            applyWearCommOp(WearCommOp(opId = "2", kind = WearOpKind.DeleteThread), handler),
+        )
+        assertEquals(listOf("delete:Sim:3"), handler.calls)
     }
 
     @Test

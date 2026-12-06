@@ -153,6 +153,20 @@ class WearCommunicateStore private constructor(private val context: Context) {
         ),
     )
 
+    fun queueDeleteThread(thread: WearThread): WearCommOp = queue(
+        WearCommOp(
+            opId = UUID.randomUUID().toString(),
+            kind = WearOpKind.DeleteThread,
+            threadKey = thread.key,
+            line = thread.line,
+            threadId = thread.threadId,
+            remoteId = thread.remoteId,
+            address = thread.address,
+            subscriptionId = thread.subscriptionId,
+            participants = thread.participants,
+        ),
+    )
+
     fun queueMarkVoicemailRead(voicemail: WearVoicemail): WearCommOp = queue(
         WearCommOp(
             opId = UUID.randomUUID().toString(),
