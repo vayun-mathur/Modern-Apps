@@ -2,17 +2,25 @@ package com.vayunmathur.library.wearlink
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothServerSocket as BtServerSocket
 import android.bluetooth.BluetoothSocket as BtSocket
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.os.ParcelUuid
 import androidx.core.content.ContextCompat
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
-/**
+/*
  * RFCOMM transport over the platform Bluetooth stack, verified against the
  * local SDK (android-37): `BluetoothManager.adapter`,
  * `adapter.bondedDevices`, `device.createRfcommSocketToServiceRecord(uuid)`,
@@ -21,8 +29,10 @@ import java.util.UUID
  *
  * The Wear OS watch is already bonded to the phone by the system companion;
  * third-party apps cannot ride that system link, so this is our own RFCOMM
- * service on top of the same bond. No scanning: candidates come from the
- * bonded set, which is also why no BLUETOOTH_SCAN/location is ever needed.
+ * service on top of the same bond. The watch listens on the service record;
+ * the phone dials only a bonded device whose SDP record proves it offers
+ * the service (see hasService). No discovery scan is ever started, which
+ * is also why no BLUETOOTH_SCAN/location is ever needed.
  */
 /** Runtime-permission entry for hosting activities (API 31+ runtime model). */
 object WearLinkPermissions {
@@ -82,6 +92,58 @@ class AndroidBluetoothTransport(private val context: Context) : WearLinkTranspor
         return BtServerWrapper(server)
     }
 
+    /**
+     * SDP proof that [peer] offers [serviceUuid]: the cached SDP record
+     * first, then a live `fetchUuidsWithSdp` round waited out on the
+     * calling (IO) thread. False when permission is missing, the device is
+     * unknown, or SDP answers without the service.
+     */
+    @SuppressLint("MissingPermission") // guarded by hasConnectPermission() below
+    override fun hasService(peer: BondedPeer, serviceUuid: UUID): Boolean {
+        if (!hasConnectPermission()) return false
+        val device = runCatching { adapter?.getRemoteDevice(peer.address) }.getOrNull() ?: return false
+        if (cachedUuids(device)?.contains(serviceUuid) == true) return true
+        return fetchUuids(device, serviceUuid)
+    }
+
+    @SuppressLint("MissingPermission") // callers guard via hasService; runCatching handles refusal
+    private fun cachedUuids(device: BluetoothDevice): List<UUID>? =
+        runCatching { device.uuids?.map { it.uuid } }.getOrNull()
+
+    @SuppressLint("MissingPermission")
+    private fun fetchUuids(device: BluetoothDevice, serviceUuid: UUID): Boolean {
+        val latch = CountDownLatch(1)
+        val found = AtomicBoolean(false)
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(ctx: Context?, intent: Intent?) {
+                val safeIntent = intent ?: return
+                val foundDevice = safeIntent.getParcelableExtra<BluetoothDevice>(BluetoothDevice.EXTRA_DEVICE)
+                if (foundDevice?.address != device.address) return
+                @Suppress("DEPRECATION")
+                val parcelUuids: Array<ParcelUuid>? =
+                    safeIntent.getParcelableArrayExtra(BluetoothDevice.EXTRA_UUID) as? Array<ParcelUuid>
+                found.set(parcelUuids?.any { it.uuid == serviceUuid } == true)
+                latch.countDown()
+            }
+        }
+        return try {
+            ContextCompat.registerReceiver(
+                context, receiver, IntentFilter(BluetoothDevice.ACTION_UUID),
+                ContextCompat.RECEIVER_EXPORTED,
+            )
+            if (!device.fetchUuidsWithSdp()) {
+                cachedUuids(device)?.contains(serviceUuid) == true
+            } else {
+                latch.await(SDP_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+                found.get() || cachedUuids(device)?.contains(serviceUuid) == true
+            }
+        } catch (expected: Exception) {
+            cachedUuids(device)?.contains(serviceUuid) == true
+        } finally {
+            runCatching { context.unregisterReceiver(receiver) }
+        }
+    }
+
     private class BtSocketWrapper(
         private val socket: BtSocket,
         override val peerLabel: String,
@@ -101,5 +163,30 @@ class AndroidBluetoothTransport(private val context: Context) : WearLinkTranspor
         }
 
         override fun close() = runCatching { server.close() }.let { Unit }
+    }
+
+    companion object {
+        private const val SDP_TIMEOUT_MS = 5_000L
+    }
+}
+
+/** SharedPreferences-backed [PeerAddressCache] for the phone conduit host. */
+class SharedPrefsPeerAddressCache(context: Context) : PeerAddressCache {
+    private val prefs = context.applicationContext
+        .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    override fun get(): String? = prefs.getString(KEY_ADDRESS, null)
+
+    override fun put(address: String) {
+        prefs.edit().putString(KEY_ADDRESS, address).apply()
+    }
+
+    override fun clear() {
+        prefs.edit().remove(KEY_ADDRESS).apply()
+    }
+
+    companion object {
+        private const val PREFS_NAME = "wearlink_peer"
+        private const val KEY_ADDRESS = "paired_watch_address"
     }
 }

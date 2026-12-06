@@ -5,7 +5,9 @@
 - Gradle: :library:wearlink / dir: library/wearlink/
 - Package: `com.vayunmathur.library.wearlink` for the transport, plus one
   per-app protocol subpackage (e.g. `com.vayunmathur.library.wearlink.clock`)
-- Entry: `WearLinkNode.kt` (Android), `WearLinkProtocol.kt` (pure wire),
+- Entry: `WearLinkNode.kt` (Android, fixed `WearLinkRole` per device),
+  `WearLinkRoles.kt` (role policy, SDP-verified paired-watch selection,
+  proven-address cache), `WearLinkProtocol.kt` (pure wire),
   `conduit/WearLinkClientNode.kt` (Messenger client used by every app
   except the Watch apps)
 - Wear entry shell: `WearShellActivity.kt` — every wear companion's main
@@ -35,8 +37,16 @@
 
 ## Purpose
 First-party replacement for the proprietary Play-services Wearable Data
-Layer. RFCOMM over already-bonded Bluetooth, both sides listen + dial,
-cert-bound handshake. No Play services, no BLE scan/advertise, no location.
+Layer. RFCOMM over already-bonded Bluetooth with fixed asymmetric roles:
+the watch listens on the MAWL RFCOMM service UUID and never dials; the
+phone never listens for the conduit and dials only its paired watch — a
+bonded device whose SDP record offers the WearLink service UUID
+(`fetchUuidsWithSdp` on bonded devices), with the proven watch address
+cached and re-verified by SDP before reuse. Each side holds one
+connection and retries with the shared 1 s → 30 s exponential backoff.
+The cert-bound handshake carries the sender's role (initiator = phone,
+acceptor = watch) and rejects any other pairing. No Play services, no
+BLE scan/advertise, no location.
 
 Also hosts the shared phone<->wear wire protocols that were previously
 duplicated per app pair: each migrated protocol lives in
@@ -71,7 +81,8 @@ broadcast to, and unregistered open requests — the camera op included
 — are never queued for stale replay; `OpenOnPhoneManifestContractTest`
 pins every app's receiver, permission, package and send path), and
 `ConduitHost`/`ConduitRuntime` used by the two
-Watch apps' `ConduitService`s. Merged phone/watch pairs ship as
+Watch apps' `ConduitService`s (the phone host is created with
+`WearLinkRole.PHONE`, the watch host with `WearLinkRole.WATCH`). Merged phone/watch pairs ship as
 single APKs whose phone and watch experiences pick their side at
 runtime. This module declares no Bluetooth permissions; only the
 Watch apps (:watch, :watch:wear) do.

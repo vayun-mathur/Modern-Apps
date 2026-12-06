@@ -62,20 +62,23 @@ data class HelloMessage(
     val version: Int,
     val appId: String,
     val packageName: String,
-    /** Random per-process id; simultaneous-dial tie-break key. */
+    /** Random per-process id, kept for peer diagnostics. */
     val instanceId: String,
     val nonce: ByteArray,
     val token: String,
+    /** Sender's conduit role; the receiver requires its counterpart role. */
+    val role: WearLinkRole? = null,
 ) {
     fun encode(): ByteArray {
         val app = appId.encodeToByteArray()
         val pkg = packageName.encodeToByteArray()
         val inst = instanceId.encodeToByteArray()
         val tok = token.encodeToByteArray()
+        val rol = (role?.wire ?: "").encodeToByteArray()
         val out = java.io.ByteArrayOutputStream()
         out.write(version)
         writeField(out, app); writeField(out, pkg); writeField(out, inst)
-        writeField(out, nonce); writeField(out, tok)
+        writeField(out, nonce); writeField(out, tok); writeField(out, rol)
         return out.toByteArray()
     }
 
@@ -83,7 +86,7 @@ data class HelloMessage(
         if (other !is HelloMessage) return false
         return version == other.version && appId == other.appId &&
             packageName == other.packageName && instanceId == other.instanceId &&
-            nonce.contentEquals(other.nonce) && token == other.token
+            nonce.contentEquals(other.nonce) && token == other.token && role == other.role
     }
 
     override fun hashCode(): Int = appId.hashCode() * 31 + nonce.contentHashCode()
@@ -97,9 +100,13 @@ data class HelloMessage(
             val inst = readField(input) ?: return null
             val nonce = readField(input) ?: return null
             val tok = readField(input) ?: return null
+            // Trailing role field; absent in a pre-role hello, which the
+            // verifier then rejects wherever a role is required.
+            val rol = readField(input)
             HelloMessage(
                 version, app.decodeToString(), pkg.decodeToString(),
                 inst.decodeToString(), nonce, tok.decodeToString(),
+                rol?.decodeToString()?.let { WearLinkRole.fromWire(it) },
             )
         }.getOrNull()
 
@@ -125,7 +132,7 @@ data class HelloMessage(
     }
 }
 
-/** Pure handshake verification + simultaneous-dial tie-break. */
+/** Pure handshake verification. */
 object HandshakeVerifier {
     sealed interface Result {
         data class Accepted(val peer: HelloMessage) : Result
@@ -136,32 +143,30 @@ object HandshakeVerifier {
      * Verify a peer HELLO against our identity. [peerNonceForToken] is the
      * nonce *we* sent (for HELLO_ACK) or the peer's own nonce (for HELLO):
      * HELLO token binds the sender's nonce, ACK token binds both — here the
-     * caller supplies the nonce the token was computed over.
+     * caller supplies the nonce the token was computed over. When
+     * [expectedPeerRole] is given, the peer must declare exactly that role:
+     * the phone accepts only a watch, the watch only a phone.
      */
     fun verify(
         hello: HelloMessage,
         expectedAppId: String,
         ownCertHashHex: String,
         tokenNonce: ByteArray,
+        expectedPeerRole: WearLinkRole? = null,
     ): Result {
         if (hello.version != WearLinkProtocol.PROTOCOL_VERSION) {
             return Result.Rejected("protocol version ${hello.version}")
         }
         if (hello.appId != expectedAppId) return Result.Rejected("app mismatch")
+        if (expectedPeerRole != null && hello.role != expectedPeerRole) {
+            return Result.Rejected(
+                "role mismatch: expected $expectedPeerRole, got ${hello.role ?: "none"}",
+            )
+        }
         val expected = WearLinkHandshake.token(ownCertHashHex, tokenNonce, expectedAppId)
         val ok = MessageDigest.isEqual(
             expected.encodeToByteArray(), hello.token.encodeToByteArray(),
         )
         return if (ok) Result.Accepted(hello) else Result.Rejected("signing token mismatch")
     }
-
-    /**
-     * When both sides dialled at once there are two socket pairs. Keep the
-     * pair initiated by the smaller instanceId — both ends compute the same
-     * winner from the two instance ids they know (their own + the peer's).
-     */
-    fun keepInitiatedBySmallerInstance(
-        existingInitiatorInstance: String,
-        candidateInitiatorInstance: String,
-    ): Boolean = candidateInitiatorInstance < existingInitiatorInstance
 }

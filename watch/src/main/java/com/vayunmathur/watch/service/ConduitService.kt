@@ -10,6 +10,7 @@ import android.content.pm.ServiceInfo
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import com.vayunmathur.library.wearlink.WearLinkRole
 import com.vayunmathur.library.wearlink.conduit.ConduitHost
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -33,7 +34,7 @@ class ConduitService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        host = ConduitHost(applicationContext)
+        host = ConduitHost(applicationContext, WearLinkRole.PHONE)
         // The media bridge is a conduit client of this host (appId
         // mediacontrols). Start it with the host, not only from the
         // transient MainActivity or the notification listener: after

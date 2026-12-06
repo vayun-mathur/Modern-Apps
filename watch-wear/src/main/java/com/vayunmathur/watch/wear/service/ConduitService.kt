@@ -10,6 +10,7 @@ import android.content.pm.ServiceInfo
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import com.vayunmathur.library.wearlink.WearLinkRole
 import com.vayunmathur.library.wearlink.conduit.ConduitHost
 
 /**
@@ -29,7 +30,7 @@ class ConduitService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        host = ConduitHost(applicationContext)
+        host = ConduitHost(applicationContext, WearLinkRole.WATCH)
         MediaControlsBridge.start(applicationContext)
         createChannel()
     }

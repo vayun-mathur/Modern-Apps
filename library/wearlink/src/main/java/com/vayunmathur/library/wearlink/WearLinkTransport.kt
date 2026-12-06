@@ -40,4 +40,10 @@ interface WearLinkTransport {
 
     /** Blocking-accept RFCOMM server for [serviceUuid]. */
     fun listen(serviceUuid: UUID, serviceName: String): WearLinkServerSocket
+
+    /**
+     * True when SDP proves [peer] offers [serviceUuid]. The phone dials
+     * only peers that pass this proof; fakes answer from their fixture set.
+     */
+    fun hasService(peer: BondedPeer, serviceUuid: UUID): Boolean = false
 }

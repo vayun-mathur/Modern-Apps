@@ -14,9 +14,11 @@ import java.util.UUID
  * it up in the bonded set, so there is no scan and no advertisement (hence
  * no BLUETOOTH_SCAN/ADVERTISE and no location-permission workaround).
  *
- * Both sides run an accept loop on [SERVICE_UUID] and both sides dial bonded
- * devices, so either side can initiate. Simultaneous dials are resolved by
- * the handshake instance-id tie-break (see [WearLinkHandshake]).
+ * The watch listens on [SERVICE_UUID] and never dials. The phone dials
+ * only its paired watch: a bonded device whose SDP record offers
+ * [SERVICE_UUID]. The handshake carries each side's role (initiator is the
+ * phone, acceptor is the watch) and rejects any other pairing, so a phone
+ * can never connect to a phone, nor a watch to a watch.
  */
 object WearLinkProtocol {
     /** RFCOMM service record UUID ("MAWL" + v1). Fixed: changing it is a new protocol. */

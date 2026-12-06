@@ -15,7 +15,8 @@ shared dev/release signing: the WearLink handshake token and the
 `com.vayunmathur.watch.permissions.CONDUIT` signature permission both
 require the same signing certificate on both sides. It is the only
 watch app that holds Bluetooth permissions and the only one that owns
-a real `WearLinkNode` (appId `watch_conduit`, in
+a real `WearLinkNode` (appId `watch_conduit`, role `WATCH`: it listens
+on the WearLink service record and never dials, in
 `service/ConduitService` via `ConduitHost` in `:library:wearlink`).
 Every other watch app reaches the phone through `WearLinkClientNode`.
 

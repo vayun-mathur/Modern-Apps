@@ -13,7 +13,9 @@
 **Purpose:** Phone half of the Watch conduit — the sole phone<->watch
 messaging app on the phone. It is the only phone app that holds
 Bluetooth permissions and the only one that owns a real
-`WearLinkNode` (appId `watch_conduit`, in `service/ConduitService`
+`WearLinkNode` (appId `watch_conduit`, role `PHONE`: it dials its
+SDP-verified paired watch and never listens for the conduit, in
+`service/ConduitService`
 via `ConduitHost` in `:library:wearlink`). Every other app reaches
 the watch through `WearLinkClientNode` bound to this app's conduit
 service.

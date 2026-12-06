@@ -11,10 +11,12 @@ import android.os.Messenger
 import android.os.RemoteException
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.FileStreamSource
+import com.vayunmathur.library.wearlink.SharedPrefsPeerAddressCache
 import com.vayunmathur.library.wearlink.StreamHeader
 import com.vayunmathur.library.wearlink.StreamSink
 import com.vayunmathur.library.wearlink.WearLinkListener
 import com.vayunmathur.library.wearlink.WearLinkNode
+import com.vayunmathur.library.wearlink.WearLinkRole
 import com.vayunmathur.library.wearlink.WearLinkState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -28,7 +30,9 @@ import java.util.concurrent.atomic.AtomicLong
 /**
  * Android host behind each Watch app's thin `ConduitService`: owns the
  * single [WearLinkNode] (appId `watch_conduit`) plus a [ConduitRouter],
- * and speaks [ConduitProtocol] to local clients over Messenger.
+ * and speaks [ConduitProtocol] to local clients over Messenger. The host
+ * is created with this device's fixed [WearLinkRole]: the watch listens
+ * for the phone, the phone dials its paired watch.
  *
  * Trust: the service is bound under the signature permission, and on
  * register the host additionally verifies that the claimed caller
@@ -45,6 +49,7 @@ import java.util.concurrent.atomic.AtomicLong
  */
 class ConduitHost(
     private val context: Context,
+    private val role: WearLinkRole,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val streamIds = AtomicLong(1)
@@ -148,7 +153,13 @@ class ConduitHost(
             }
         }
 
-    private val node: WearLinkNode = WearLinkNode(context, ConduitProtocol.CONDUIT_APP_ID, peerListener)
+    private val node: WearLinkNode = WearLinkNode(
+        context,
+        ConduitProtocol.CONDUIT_APP_ID,
+        peerListener,
+        role,
+        peerCache = if (role == WearLinkRole.PHONE) SharedPrefsPeerAddressCache(context) else null,
+    )
 
     /** The link state of the single peer node, for the hosting service/UI. */
     val nodeState get() = node.state

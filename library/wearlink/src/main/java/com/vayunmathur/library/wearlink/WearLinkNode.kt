@@ -70,21 +70,25 @@ class FileStreamSource(private val file: File, override val sha256: String) : St
 }
 
 /**
- * One peer link for one app. Owns accept + dial loops (either side may
- * initiate), the handshake, framing, data-item reassembly, stream transfers
- * and reconnect/backoff. Listeners become app-lifecycle-bound: unlike the
- * old GMS WearableListenerService, nothing wakes a dead process when a
- * message arrives — sync resumes on next start() and state documents are
- * republished then. That is the honest cost of dropping Play services.
+ * One peer link for one app. The watch role owns the single accept loop and
+ * never dials; the phone role owns the single dial loop and never listens,
+ * dialling only its SDP-verified paired watch (see [PairedWatchSelector]).
+ * The node owns the handshake, framing, data-item reassembly, stream
+ * transfers and reconnect/backoff. Listeners become app-lifecycle-bound:
+ * unlike the old GMS WearableListenerService, nothing wakes a dead process
+ * when a message arrives — sync resumes on next start() and state documents
+ * are republished then. That is the honest cost of dropping Play services.
  */
 class WearLinkNode(
     context: Context,
     private val appId: String,
     private val listener: WearLinkListener,
+    val role: WearLinkRole,
     private val transport: WearLinkTransport = AndroidBluetoothTransport(context.applicationContext),
     private val certHashHex: String? = SigningTrust.localCertHashHex(context.applicationContext),
     private val packageName: String = context.applicationContext.packageName,
     parentScope: CoroutineScope? = null,
+    private val peerCache: PeerAddressCache? = null,
 ) {
     companion object {
         private const val TAG = "WearLink"
@@ -116,7 +120,6 @@ class WearLinkNode(
 
     private inner class Session(
         val socket: WearLinkSocket,
-        val initiatorInstance: String,
     ) {
         private val writeLock = Any()
 
@@ -153,8 +156,13 @@ class WearLinkNode(
             return
         }
         running = true
-        acceptJob = scope.launch { acceptLoop() }
-        connectJob = scope.launch { connectLoop() }
+        // Fixed roles: the watch only ever listens, the phone only ever dials.
+        if (WearLinkRolePolicy.listens(role)) {
+            acceptJob = scope.launch { acceptLoop() }
+        }
+        if (WearLinkRolePolicy.dials(role)) {
+            connectJob = scope.launch { connectLoop() }
+        }
     }
 
     fun stop() {
@@ -256,12 +264,16 @@ class WearLinkNode(
     // -- Connection loops ----------------------------------------------------
 
     private suspend fun acceptLoop() {
+        // Watch role only: one listener, retried with calm backoff. The
+        // watch never dials, scans or rotates across devices.
+        val backoff = WearLinkBackoff()
         while (running) {
             try {
                 val server = transport.listen(WearLinkProtocol.SERVICE_UUID, WearLinkProtocol.SERVICE_NAME)
                 try {
                     while (running) {
                         val socket = server.accept()
+                        backoff.reset()
                         scope.launch { handshakeAndAdopt(socket, isInitiator = false) }
                     }
                 } finally {
@@ -269,13 +281,17 @@ class WearLinkNode(
                 }
             } catch (expected: Exception) {
                 Log.status(TAG, "listen/accept failed: ${expected::class.simpleName}: ${expected.message}")
-                if (running) delay(1_000)
+                if (running) delay(backoff.nextDelayMillis())
             }
         }
     }
 
     private suspend fun connectLoop() {
+        // Phone role only: one held connection to the paired watch. The
+        // selector admits only SDP-verified bonded devices, so bonded
+        // phones, headsets and other watches are never dialled in rotation.
         val backoff = WearLinkBackoff()
+        val selector = PairedWatchSelector(transport, peerCache, WearLinkProtocol.SERVICE_UUID)
         while (running) {
             if (activeSession != null) {
                 backoff.reset()
@@ -284,7 +300,7 @@ class WearLinkNode(
             }
             // Snapshot: the dial loop iterates this while connects block, so
             // it must not alias a live transport-owned list.
-            val peers = ArrayList(transport.bondedPeers())
+            val peers = ArrayList(selector.selectPeers())
             if (peers.isEmpty()) {
                 _state.value = WearLinkState.NoBondedPeer
                 delay(backoff.nextDelayMillis())
@@ -298,10 +314,14 @@ class WearLinkNode(
                     val socket = transport.connect(peer, WearLinkProtocol.SERVICE_UUID)
                     connected = handshakeAndAdopt(socket, isInitiator = true)
                 }.onFailure { Log.status(TAG, "connect ${peer.label} failed: ${it.message}") }
-                if (connected) break
+                if (connected) {
+                    selector.onConnected(peer)
+                    break
+                }
+                selector.onConnectFailure(peer)
             }
             if (!connected && activeSession == null) {
-                _state.value = WearLinkState.Failed("no bonded peer runs $appId")
+                _state.value = WearLinkState.Failed("no paired watch runs $appId")
                 delay(backoff.nextDelayMillis())
             }
         }
@@ -309,14 +329,20 @@ class WearLinkNode(
 
     /** Run the handshake on [socket]; adopt if it wins. Returns adoption. */
     private fun handshakeAndAdopt(socket: WearLinkSocket, isInitiator: Boolean): Boolean {
+        if (!WearLinkRolePolicy.acceptsInitiation(role, isInitiator)) {
+            Log.status(TAG, "refusing ${if (isInitiator) "dial" else "accept"} in role $role")
+            runCatching { socket.close() }
+            return false
+        }
         val cert = certHashHex ?: run { socket.close(); return false }
+        val expectedPeerRole = WearLinkRolePolicy.expectedPeerRole(role)
         return try {
             val session: Session
             if (isInitiator) {
                 val nonce = WearLinkHandshake.newNonce()
                 val hello = HelloMessage(
                     WearLinkProtocol.PROTOCOL_VERSION, appId, packageName, instanceId,
-                    nonce, WearLinkHandshake.token(cert, nonce, appId),
+                    nonce, WearLinkHandshake.token(cert, nonce, appId), role,
                 )
                 FrameCodec.encode(WearLinkFrame(FrameType.HELLO, 0, "", hello.encode()), socket.output)
                 val ackFrame = FrameCodec.decode(socket.input)
@@ -324,18 +350,18 @@ class WearLinkNode(
                 val ack = HelloMessage.decode(ackFrame.body)
                     ?: throw java.io.IOException("bad hello ack")
                 val combined = nonce + ack.nonce
-                when (val result = HandshakeVerifier.verify(ack, appId, cert, combined)) {
+                when (val result = HandshakeVerifier.verify(ack, appId, cert, combined, expectedPeerRole)) {
                     is HandshakeVerifier.Result.Rejected ->
                         throw java.io.IOException("handshake rejected: ${result.reason}")
                     is HandshakeVerifier.Result.Accepted -> Unit
                 }
-                session = Session(socket, instanceId)
+                session = Session(socket)
             } else {
                 val helloFrame = FrameCodec.decode(socket.input)
                     ?: throw java.io.IOException("eof in handshake")
                 val hello = HelloMessage.decode(helloFrame.body)
                     ?: throw java.io.IOException("bad hello")
-                when (val result = HandshakeVerifier.verify(hello, appId, cert, hello.nonce)) {
+                when (val result = HandshakeVerifier.verify(hello, appId, cert, hello.nonce, expectedPeerRole)) {
                     is HandshakeVerifier.Result.Rejected ->
                         throw java.io.IOException("handshake rejected: ${result.reason}")
                     is HandshakeVerifier.Result.Accepted -> Unit
@@ -344,12 +370,12 @@ class WearLinkNode(
                 val ack = HelloMessage(
                     WearLinkProtocol.PROTOCOL_VERSION, appId, packageName, instanceId,
                     ackNonce,
-                    WearLinkHandshake.token(cert, hello.nonce + ackNonce, appId),
+                    WearLinkHandshake.token(cert, hello.nonce + ackNonce, appId), role,
                 )
                 FrameCodec.encode(
                     WearLinkFrame(FrameType.HELLO_ACK, 0, "", ack.encode()), socket.output,
                 )
-                session = Session(socket, hello.instanceId)
+                session = Session(socket)
             }
             adopt(session, socket.peerLabel)
         } catch (expected: Exception) {
@@ -361,16 +387,12 @@ class WearLinkNode(
 
     @Synchronized
     private fun adopt(session: Session, peerLabel: String): Boolean {
+        // One held connection: a second candidate never displaces the live
+        // session, so the link cannot flap between socket pairs.
         val existing = activeSession
         if (existing != null && existing.open) {
-            val keepCandidate = HandshakeVerifier.keepInitiatedBySmallerInstance(
-                existing.initiatorInstance, session.initiatorInstance,
-            )
-            if (!keepCandidate) {
-                session.close()
-                return false
-            }
-            existing.close()
+            session.close()
+            return false
         }
         activeSession = session
         _state.value = WearLinkState.Connected(peerLabel)

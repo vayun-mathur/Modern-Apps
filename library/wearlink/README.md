@@ -17,10 +17,14 @@ with no Play services anywhere.
   `createRfcommSocketToServiceRecord`, accept is
   `listenUsingRfcommWithServiceRecord` (both verified against the local
   android-37 SDK). Secure/bonded sockets only.
-- **Both sides listen and both sides dial**, so either side can initiate.
-  When both dial at once, the handshake's per-process instance ids break
-  the tie: the pair initiated by the smaller instance id survives, on both
-  ends, deterministically.
+- **Fixed asymmetric roles.** The watch listens on the service record
+  with one listener and never dials. The phone never listens for the
+  conduit; it dials only its paired watch — a bonded device whose SDP
+  record offers the service UUID (`fetchUuidsWithSdp` on the bonded
+  set) — caches the proven address, and re-verifies it by SDP before
+  reuse. No bonded device without the service is ever dialled, so the
+  link cannot rotate across phones, headsets or other watches. Each
+  side holds one connection; a second candidate never displaces it.
 - Why not BLE GATT as primary: a GATT design (watch = server advertising,
   phone = central) would need BLUETOOTH_ADVERTISE/SCAN, MTU negotiation
   and characteristic chunking — workable for messages, but APK-sized
@@ -33,7 +37,7 @@ with no Play services anywhere.
 
 | Data Layer | WearLink |
 |---|---|
-| CapabilityClient | Bonded-set candidates + HELLO handshake for `appId` (the old capability string, reused verbatim). `WearLinkState` replaces node reachability. |
+| CapabilityClient | SDP-verified bonded watch + HELLO handshake for `appId` (the old capability string, reused verbatim). `WearLinkState` replaces node reachability. |
 | MessageClient | `MESSAGE` frames: fire-and-forget, optional `MESSAGE_ACK`, or `RESPONSE`-correlated requests (ids + timeout + duplicate suppression). Same paths/payloads as before. |
 | DataClient (DataItem) | `DATA` frames: path-keyed document, generation + chunk index/count + total size + SHA-256; applied only when complete and verified. No 100 KB cap; replaces contacts' hand-rolled chunk paths and appstore/calendar's DataMap JSON. |
 | ChannelClient | `STREAM_OPEN/CHUNK/CLOSE` on the same session: total size + SHA-256 header, receiver `STREAM_ACK` carries its durable offset, sender seeks — **resumable** across reconnects when the sink kept its partial file. |
@@ -47,14 +51,18 @@ transport underneath them changed.
 `[u32 length][u8 type][u64 id][u16 path len][path][body]`, capped at
 64 KiB per frame, 256 KiB per message, 4 MiB per data item, 200 MiB per
 stream. Corrupt length/type fails the session closed. All IO runs on
-`Dispatchers.IO` inside `WearLinkNode`; reconnects back off 1 s → 30 s.
+`Dispatchers.IO` inside `WearLinkNode`; both the watch listener retry and
+the phone reconnect back off 1 s → 30 s (doubling, capped).
 Failure is surfaced through `WearLinkState` into each app's existing
 phone/watch sync states (no fake "synced").
 
 ## Trust
 
 Bonding proves the paired device and encrypts the link; it does not prove
-the peer *app*. The handshake also requires: equal `appId`, and a token
+the peer *app*. The handshake also requires: equal `appId`, the
+counterpart role (the phone initiates as `phone` and accepts only a
+`watch` HELLO_ACK; the watch accepts only a `phone` HELLO and answers as
+`watch`), and a token
 `SHA-256(signingCertHash ‖ peerNonce ‖ appId)` where each side derives the
 expected hash from its **own** PackageManager signing certificate
 (`GET_SIGNING_CERTIFICATES`). A differently-signed peer fails; the nonce
@@ -66,11 +74,13 @@ accessible to app code).
 
 ## Permissions
 
-Library manifest declares only `BLUETOOTH_CONNECT` (API 31+) plus
-`BLUETOOTH`/`BLUETOOTH_ADMIN` capped at API 30. No scan/advertise (we
-never scan or advertise), and no location permission or
-`neverForLocation` workaround. The hosting activity requests
-`BLUETOOTH_CONNECT` at runtime; until granted the node reports
+The library declares no Bluetooth permissions; only the two Watch apps
+(:watch on the phone, :watch:wear on the watch) declare
+`BLUETOOTH_CONNECT` (API 31+) plus `BLUETOOTH`/`BLUETOOTH_ADMIN` capped
+at API 30. No scan/advertise permission is held anywhere (neither side
+scans or advertises; the phone's SDP check runs over the bonded set),
+and no location permission or `neverForLocation` workaround is used.
+Until `BLUETOOTH_CONNECT` is granted the node reports
 `PermissionMissing` instead of crashing.
 
 ## What degrades vs GMS (honest)

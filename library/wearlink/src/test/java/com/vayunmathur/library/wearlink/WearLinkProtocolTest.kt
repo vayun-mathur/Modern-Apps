@@ -74,9 +74,33 @@ class WearLinkProtocolTest {
     }
 
     @Test
-    fun `simultaneous dial tie break is symmetric`() {
-        assertTrue(HandshakeVerifier.keepInitiatedBySmallerInstance("b", "a"))
-        assertFalse(HandshakeVerifier.keepInitiatedBySmallerInstance("a", "b"))
+    fun `handshake carries role and rejects mismatched roles`() {
+        val cert = WearLinkHandshake.certHashHex("cert-der".encodeToByteArray())
+        val nonce = ByteArray(WearLinkHandshake.NONCE_BYTES) { it.toByte() }
+        fun hello(role: WearLinkRole?) = HelloMessage(
+            WearLinkProtocol.PROTOCOL_VERSION, "watch_conduit",
+            "com.vayunmathur.watch", "phone-1", nonce,
+            WearLinkHandshake.token(cert, nonce, "watch_conduit"), role,
+        )
+        // Phone hello accepted where a phone is required, rejected as a watch.
+        assertTrue(
+            HandshakeVerifier.verify(
+                hello(WearLinkRole.PHONE), "watch_conduit", cert, nonce, WearLinkRole.PHONE,
+            ) is HandshakeVerifier.Result.Accepted,
+        )
+        assertTrue(
+            HandshakeVerifier.verify(
+                hello(WearLinkRole.WATCH), "watch_conduit", cert, nonce, WearLinkRole.PHONE,
+            ) is HandshakeVerifier.Result.Rejected,
+        )
+        // A pre-role hello carries no role and is rejected where one is required.
+        assertTrue(
+            HandshakeVerifier.verify(
+                hello(null), "watch_conduit", cert, nonce, WearLinkRole.PHONE,
+            ) is HandshakeVerifier.Result.Rejected,
+        )
+        // Role survives the binary round-trip.
+        assertEquals(hello(WearLinkRole.WATCH), HelloMessage.decode(hello(WearLinkRole.WATCH).encode()))
     }
 
     @Test
