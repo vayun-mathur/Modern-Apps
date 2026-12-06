@@ -18,11 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.foundation.pager.rememberPagerState
 import com.vayunmathur.health.data.Ingredient
 import com.vayunmathur.health.data.Recipe
 import com.vayunmathur.library.ui.AlertDialog
@@ -36,8 +32,6 @@ import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.ui.IconFire
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedTextField
-import com.vayunmathur.library.ui.PrimaryTabRow
-import com.vayunmathur.library.ui.Tab
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import androidx.compose.foundation.lazy.LazyColumn
@@ -53,7 +47,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.health.R
 import com.vayunmathur.health.Route
-import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.IconNavigation
+import com.vayunmathur.library.ui.PagerTab
+import com.vayunmathur.library.ui.TabStyle
+import com.vayunmathur.library.ui.TabbedPagerScaffold
+import com.vayunmathur.library.ui.TopAppBar
 import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.health.data.FoodDatabase
 import com.vayunmathur.health.data.FoodSearchAPI
@@ -62,23 +60,37 @@ import com.vayunmathur.library.util.NavBackStack
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
 
+/**
+ * Recipes and ingredients as two swipeable peer pages of this one
+ * destination: neither tab is a route, so the pager (tap or swipe) owns the
+ * selection, the lists come from the ViewModel, and the create action follows
+ * the settled page. Editor and dialog destinations still push as routes.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RecipeManagementPage(backStack: NavBackStack<Route>, viewModel: HealthViewModel) {
-    var selectedTab by remember { mutableIntStateOf(0) }
     val recipes by viewModel.allRecipes.collectAsState(emptyList())
     val ingredients by viewModel.allIngredients.collectAsState(emptyList())
+    val pagerState = rememberPagerState(pageCount = { 2 })
+    val currentPage = pagerState.currentPage
+    val recipesEmpty = recipes.isEmpty()
+    val ingredientsEmpty = ingredients.isEmpty()
+    val isListEmpty = if (currentPage == 0) recipesEmpty else ingredientsEmpty
 
-    val isListEmpty = if (selectedTab == 0) recipes.isEmpty() else ingredients.isEmpty()
-
-    AppScaffold(
-        title = stringResource(R.string.recipes),
-        backStack = backStack,
+    TabbedPagerScaffold(
+        pagerState = pagerState,
+        tabStyle = TabStyle.PrimaryTabRow,
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.recipes)) },
+                navigationIcon = { IconNavigation(backStack) },
+            )
+        },
         floatingActionButton = {
             if (!isListEmpty) {
-                FloatingActionButton(onClick = { 
-                    if (selectedTab == 0) {
-                        backStack.add(Route.RecipeEditor()) 
+                FloatingActionButton(onClick = {
+                    if (currentPage == 0) {
+                        backStack.add(Route.RecipeEditor())
                     } else {
                         backStack.add(Route.AddIngredientDialog)
                     }
@@ -87,49 +99,51 @@ fun RecipeManagementPage(backStack: NavBackStack<Route>, viewModel: HealthViewMo
                 }
             }
         },
-    ) { padding ->
-        Column(modifier = Modifier.padding(padding).fillMaxSize()) {
-            PrimaryTabRow(
-                selectedTabIndex = selectedTab,
-                contentColor = HealthColors.Nutrition,
-            ) {
-                Tab(selected = selectedTab == 0, onClick = { selectedTab = 0 }, selectedContentColor = HealthColors.Nutrition, text = { Text(stringResource(R.string.recipes)) })
-                Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }, selectedContentColor = HealthColors.Nutrition, text = { Text(stringResource(R.string.ingredients)) })
-            }
-
-            // Ingredient search depends on the bundled food database, so its
-            // first-run state belongs on the Ingredients tab.
-            if (selectedTab == 1) {
-                FoodDatabaseCard(viewModel, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
-            }
-
-            if (isListEmpty) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Button(onClick = {
-                        if (selectedTab == 0) {
-                            backStack.add(Route.RecipeEditor())
-                        } else {
-                            backStack.add(Route.AddIngredientDialog)
-                        }
-                    }) {
-                        IconAdd()
-                        Spacer(Modifier.width(8.dp))
-                        Text(if (selectedTab == 0) stringResource(R.string.create_your_first_recipe) else stringResource(R.string.add_your_first_ingredient))
-                    }
-                }
-            } else {
-                if (selectedTab == 0) {
-                    RecipesList(recipes, onDeleteRecipe = { viewModel.deleteRecipe(it) }) { recipeId -> backStack.add(Route.RecipeEditor(recipeId)) }
+        tabs = listOf(
+            PagerTab(stringResource(R.string.recipes)) {
+                if (recipesEmpty) {
+                    RecipeEmptyState(
+                        label = stringResource(R.string.create_your_first_recipe),
+                        onCreate = { backStack.add(Route.RecipeEditor()) },
+                    )
                 } else {
-                    IngredientsList(
-                        ingredients,
-                        onToggleIngredient = { viewModel.updateIngredient(it.copy(isRecipe = !it.isRecipe)) },
-                        onDeleteIngredient = { viewModel.deleteIngredient(it) },
-                    ) { ingredient ->
-                        backStack.add(Route.RenameIngredientDialog(ingredient.id))
+                    RecipesList(recipes, onDeleteRecipe = { viewModel.deleteRecipe(it) }) { recipeId ->
+                        backStack.add(Route.RecipeEditor(recipeId))
                     }
                 }
-            }
+            },
+            PagerTab(stringResource(R.string.ingredients)) {
+                Column(Modifier.fillMaxSize()) {
+                    // Ingredient search depends on the bundled food database, so its
+                    // first-run state belongs on the Ingredients page.
+                    FoodDatabaseCard(viewModel, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                    if (ingredientsEmpty) {
+                        RecipeEmptyState(
+                            label = stringResource(R.string.add_your_first_ingredient),
+                            onCreate = { backStack.add(Route.AddIngredientDialog) },
+                        )
+                    } else {
+                        IngredientsList(
+                            ingredients,
+                            onToggleIngredient = { viewModel.updateIngredient(it.copy(isRecipe = !it.isRecipe)) },
+                            onDeleteIngredient = { viewModel.deleteIngredient(it) },
+                        ) { ingredient ->
+                            backStack.add(Route.RenameIngredientDialog(ingredient.id))
+                        }
+                    }
+                }
+            },
+        ),
+    )
+}
+
+@Composable
+private fun RecipeEmptyState(label: String, onCreate: () -> Unit) {
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Button(onClick = onCreate) {
+            IconAdd()
+            Spacer(Modifier.width(8.dp))
+            Text(label)
         }
     }
 }

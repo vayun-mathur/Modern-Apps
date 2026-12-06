@@ -177,9 +177,16 @@ class ThresholdBatchTest {
             // holds other classes' ingredients, so this row can be
             // far down the lazy list and never compose until scrolled
             // to; a targeted run starts empty and finds it at once.
-            runCatching {
-                rule.onNode(androidx.compose.ui.test.hasScrollAction())
-                    .performScrollToNode(androidx.compose.ui.test.hasText("Toggle Beans", substring = true))
+            // The pager host and both page lists are scrollable, so scroll
+            // every candidate container; only the ingredients list can
+            // bring this row into composition.
+            val scrollCount = rule.onAllNodes(androidx.compose.ui.test.hasScrollAction())
+                .fetchSemanticsNodes().size
+            for (i in 0 until scrollCount) {
+                runCatching {
+                    rule.onAllNodes(androidx.compose.ui.test.hasScrollAction())[i]
+                        .performScrollToNode(androidx.compose.ui.test.hasText("Toggle Beans", substring = true))
+                }
             }
             found = rule.onAllNodesWithText("Toggle Beans", substring = true)
                 .fetchSemanticsNodes().isNotEmpty()

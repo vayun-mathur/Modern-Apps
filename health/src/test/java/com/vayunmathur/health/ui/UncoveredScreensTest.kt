@@ -3,11 +3,12 @@ package com.vayunmathur.health.ui
 import android.app.Application
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasScrollAction
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.room3.Room
@@ -143,7 +144,21 @@ class UncoveredScreensTest {
         val backStack = NavBackStack<Route>(arrayOf(Route.Today, Route.RecipeManagement))
         rule.setContent { RecipeManagementPage(backStack, vm()) }
         rule.waitForIdle()
-        rule.onNode(hasScrollAction()).performScrollToNode(hasText("Screen Salad"))
+        // Both pager pages (and the pager itself) are scrollable and the
+        // shared suite database can leave this row far down the lazy list,
+        // so scroll every container until the row composes.
+        val deadline = System.currentTimeMillis() + 60_000
+        var found = false
+        while (!found && System.currentTimeMillis() < deadline) {
+            val scrollCount = rule.onAllNodes(hasScrollAction()).fetchSemanticsNodes().size
+            for (i in 0 until scrollCount) {
+                runCatching {
+                    rule.onAllNodes(hasScrollAction())[i].performScrollToNode(hasText("Screen Salad"))
+                }
+            }
+            found = rule.onAllNodesWithText("Screen Salad").fetchSemanticsNodes().isNotEmpty()
+            if (!found) Thread.sleep(20)
+        }
         rule.onNodeWithText("Screen Salad").assertExists()
         rule.onNodeWithText("Ingredients").performClick()
         rule.waitForIdle()
