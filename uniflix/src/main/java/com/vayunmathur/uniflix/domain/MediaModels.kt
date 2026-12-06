@@ -63,6 +63,23 @@ data class VideoSource(
     val streamUrl: String,
     val title: String,
     val subtitles: List<SubtitleTrack> = emptyList(),
+    /** DRM licence terms when the stream is protected; null for clear streams. */
+    val drm: DrmInfo? = null,
+    /** Extra HTTP headers the player must send for the stream (e.g. session cookie). */
+    val headers: Map<String, String> = emptyMap(),
+)
+
+/**
+ * DRM licence terms for a protected stream. The licence is still acquired
+ * from the provider's licence server by the platform CDM (Widevine); this
+ * only carries where to ask and with what headers — it never bypasses it.
+ */
+@Serializable
+data class DrmInfo(
+    val licenseUrl: String,
+    /** DRM scheme: only `"widevine"` is playable today. */
+    val scheme: String = "widevine",
+    val headers: Map<String, String> = emptyMap(),
 )
 
 /** One subtitle track, fetched by the player from its own URL. */

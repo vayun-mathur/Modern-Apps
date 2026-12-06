@@ -27,6 +27,7 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.friendlyError
 import com.vayunmathur.library.util.AppMessages
+import com.vayunmathur.uniflix.domain.DrmInfo
 import com.vayunmathur.uniflix.domain.SubtitleTrack
 import com.vayunmathur.uniflix.domain.VideoSource
 import kotlinx.coroutines.delay
@@ -34,6 +35,22 @@ import kotlinx.coroutines.delay
 private const val TAG = "WatchPlayer"
 private const val POSITION_POLL_MS = 300L
 private const val RESOLUTION_MAX_WIDTH = 4096
+
+/**
+ * Media3 DRM configuration for [drm], or null when the stream is clear or
+ * the scheme is unsupported (only Widevine is playable). The licence request
+ * still goes to the provider's licence server; nothing is decrypted here.
+ */
+@OptIn(UnstableApi::class)
+internal fun drmConfiguration(drm: DrmInfo?): MediaItem.DrmConfiguration? {
+    if (drm == null || drm.licenseUrl.isBlank()) return null
+    if (!drm.scheme.equals("widevine", ignoreCase = true)) return null
+    return MediaItem.DrmConfiguration.Builder(C.WIDEVINE_UUID)
+        .setLicenseUri(drm.licenseUrl)
+        .setLicenseRequestHeaders(drm.headers)
+        .setMultiSession(true)
+        .build()
+}
 
 /** Best-effort MIME for a sidecar track from its URL; ExoPlayer sniffs the rest. */
 internal fun subtitleMime(url: String): String {
@@ -111,7 +128,13 @@ internal fun rememberWatchPlayerState(
             ExoPlayer.Builder(context)
                 .setMediaSourceFactory(
                     DefaultMediaSourceFactory(context)
-                        .setDataSourceFactory(DefaultHttpDataSource.Factory()),
+                        .setDataSourceFactory(
+                            DefaultHttpDataSource.Factory().apply {
+                                if (source.headers.isNotEmpty()) {
+                                    setDefaultRequestProperties(source.headers)
+                                }
+                            },
+                        ),
                 )
                 .build()
                 .apply {
@@ -125,6 +148,7 @@ internal fun rememberWatchPlayerState(
                         MediaItem.Builder()
                             .setUri(source.streamUrl)
                             .setSubtitleConfigurations(subtitleConfigs)
+                            .apply { drmConfiguration(source.drm)?.let { setDrmConfiguration(it) } }
                             .build(),
                         startPositionMs.coerceAtLeast(0L),
                     )

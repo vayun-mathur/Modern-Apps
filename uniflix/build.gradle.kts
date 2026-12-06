@@ -30,6 +30,7 @@ dependencies {
     implementation(project(":library:room"))
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.exoplayer.hls)
+    implementation(libs.androidx.media3.exoplayer.dash)
     implementation(libs.androidx.media3.ui.compose.material3)
     implementation(libs.androidx.datastore.preferences)
     // JS plugin runtime: QuickJS engine + pure-Java WASM host (Chicory).

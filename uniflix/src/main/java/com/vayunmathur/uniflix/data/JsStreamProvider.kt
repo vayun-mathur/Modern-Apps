@@ -1,5 +1,6 @@
 package com.vayunmathur.uniflix.data
 
+import com.vayunmathur.uniflix.domain.DrmInfo
 import com.vayunmathur.uniflix.domain.JsPluginManifest
 import com.vayunmathur.uniflix.domain.MediaType
 import com.vayunmathur.uniflix.domain.StreamProvider
@@ -23,6 +24,12 @@ private data class JsResolveResult(
     val streamUrl: String = "",
     val title: String = "",
     val subtitles: List<JsSubtitle> = emptyList(),
+    /** Licence URL for a DRM-protected stream; empty for clear streams. */
+    val licenseUrl: String = "",
+    val drmScheme: String = "widevine",
+    val licenseHeaders: Map<String, String> = emptyMap(),
+    /** Extra headers for the stream request itself (e.g. session cookie). */
+    val headers: Map<String, String> = emptyMap(),
 ) {
     fun toVideoSource(fallbackTitle: String): VideoSource? {
         if (streamUrl.isBlank()) return null
@@ -37,6 +44,16 @@ private data class JsResolveResult(
                     url = it.url,
                 )
             },
+            drm = if (licenseUrl.isBlank()) {
+                null
+            } else {
+                DrmInfo(
+                    licenseUrl = licenseUrl,
+                    scheme = drmScheme.ifBlank { "widevine" },
+                    headers = licenseHeaders,
+                )
+            },
+            headers = headers,
         )
     }
 }
