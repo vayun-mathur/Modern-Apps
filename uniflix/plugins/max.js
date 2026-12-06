@@ -237,7 +237,10 @@ function ensureProfile(c) {
         if (!def) def = profiles[0];
         if (!def || !def.id) return "";
         if (def.pinRestricted) throw new Error("Max sign-in failed: the default profile is PIN-locked; unlock it in the official Max app, then try again");
-        var userId = list.userId || def.userId || jwtClaim(c.accessToken, ["sub", "userId", "user_id", "id"]);
+        // ProfilesNet carries no account id, so the only in-app source is
+        // the access-token subject; keep response-field fallbacks for
+        // server variants that do embed one.
+        var userId = list.userId || list.accountId || list.user_id || def.userId || jwtClaim(c.accessToken, ["sub", "userId", "user_id", "accountId", "id"]);
         if (userId) {
             try {
                 fetchRaw(BOLT + "/users/me/profiles/switchProfile", "POST",
@@ -271,6 +274,7 @@ function norm(s){ return String(s||"").toLowerCase().replace(/[^a-z0-9]+/g," ").
 function searchMax(c, title, mediaType) {
     var q = encodeURIComponent(title);
     var res = boltGet(c, "/cms/routes/search/result?contentFilter[query]=" + q + "&include=default&decorators=" + DECORATORS);
+    // RouteNet serializes its PageNet under "data" (not "target").
     var target = res.target || ((res.data || {}).target) || res.data || res;
     var items = target.items || [];
     var want = norm(title);
@@ -281,7 +285,7 @@ function searchMax(c, title, mediaType) {
         if (!o || typeof o !== "object" || !o.id) return;
         var name = norm(o.name || o.originalName || "");
         if (!name) return;
-        var cand = { obj: o, isShow: !!isShow };
+        var cand = { obj: o, isShow: !!isShow, kind: isShow ? "show" : String(o.videoType || o.showType || "") };
         if (name === want) { if (!exact) exact = cand; }
         else if (!fuzzy && (name.indexOf(want) >= 0 || want.indexOf(name) >= 0)) fuzzy = cand;
     }
@@ -315,6 +319,9 @@ function episodeId(c, show, season, episode) {
         for (var k in o) walk(o[k], d+1);
     }
     walk(show, 0);
+    // ShowNet.routes -> RouteNet.data (PageNet) items carry the episode
+    // collection as PageItemNet.collection / CollectionNet entries.
+    walk((show.routes || []), 0);
     // The show's own video record names its collections when the search
     // tile did not carry them.
     try {
