@@ -47,24 +47,6 @@ class TvMetadataPreviews {
         }
     }
 
-    @PreviewTest
-    @Preview(name = "2-tv-settings", device = TV, group = "tv", showSystemUi = true)
-    @Composable
-    fun Preview2TvSettings() {
-        DynamicTheme(darkTheme = true) {
-            TvSettingsScreen(
-                state = tvState(),
-                onBack = {},
-                onShowLabelsChange = {},
-                onOpenSystemSettings = {},
-                onOpenNetworkSettings = {},
-                onRequestHomeRole = {},
-                onArmReorder = {},
-                onOpenAddMenu = {},
-            )
-        }
-    }
-
     private fun tvState() = TvHomeState(
         rowApps = listOf(
             "YouTube", "Netflix", "Prime Video", "Disney+", "Hulu", "Max",
@@ -85,6 +67,6 @@ class TvMetadataPreviews {
         ),
         isDefaultHome = true,
         loading = false,
-        editHintSeen = false,
+        systemSettingsAvailable = true,
     )
 }

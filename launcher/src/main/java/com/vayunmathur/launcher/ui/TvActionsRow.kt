@@ -36,10 +36,11 @@ import com.vayunmathur.library.ui.animatedFloat
 import com.vayunmathur.launcher.platform.TvHomeState
 
 /**
- * The More row: App Store, Add app, Reorder and Settings as first-class tiles
- * on the same six-column grid as Apps and Inputs, instead of a phone-style
- * glass button bar pinned to the bottom. The "Make default home" tile only
- * appears while this launcher is not the default home.
+ * The utility row: App Store, Add app, Reorder and Settings as first-class
+ * tiles on the same six-column grid as the app banners and inputs. Settings
+ * opens the TV's system settings and disables when none resolves. The
+ * "Make default home" tile only appears while this launcher is not the
+ * default home.
  */
 @Composable
 fun TvActionsRow(
@@ -73,7 +74,12 @@ fun TvActionsRow(
                 IconDragHandle(modifier = Modifier.size(30.dp), tint = Color.White)
             }
         }
-        TvActionTile(label = "Settings", onClick = onOpenSettings, modifier = Modifier.weight(1f)) {
+        TvActionTile(
+            label = "Settings",
+            onClick = onOpenSettings,
+            enabled = state.systemSettingsAvailable,
+            modifier = Modifier.weight(1f),
+        ) {
             IconSettings(modifier = Modifier.size(30.dp), tint = Color.White)
         }
         if (!state.isDefaultHome && !state.loading) {
@@ -94,6 +100,7 @@ private fun TvActionTile(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     icon: @Composable () -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -103,7 +110,7 @@ private fun TvActionTile(
         horizontalArrangement = Arrangement.Center,
         modifier = modifier
             .height(TvHomeDesign.ActionTileHeight)
-            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .graphicsLayer { scaleX = scale; scaleY = scale; alpha = if (enabled) 1f else 0.38f }
             .then(
                 if (focused) Modifier.shadow(14.dp, MaterialTheme.shapes.largeIncreased) else Modifier,
             )
@@ -127,7 +134,7 @@ private fun TvActionTile(
                 shape = MaterialTheme.shapes.largeIncreased,
             )
             .onFocusChanged { focused = it.isFocused }
-            .clickable(onClick = onClick)
+            .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 12.dp),
     ) {
         icon()

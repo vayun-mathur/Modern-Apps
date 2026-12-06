@@ -8,7 +8,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -43,10 +42,8 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
 /**
- * The header: date over a quiet "Home" label on the left, clock and network
- * on the right. The clock is generous (display style) but no longer a
- * 13%-of-panel headline competing with the banners; Down from the network
- * chip lands on the first Apps row, Up from that row returns here.
+ * The header: date on the left, clock and network on the right. Down from
+ * the network chip lands on the first app row, Up from that row returns here.
  */
 @Composable
 fun TvClockHeader(
@@ -57,22 +54,14 @@ fun TvClockHeader(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column {
-            val clock = rememberClock(1.seconds)
-            Text(
-                text = dateLabel(clock()),
-                style = MaterialTheme.typography.titleMedium,
-                color = Color(0xB8FFFFFF),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = "Home",
-                style = MaterialTheme.typography.headlineSmall,
-                color = Color.White,
-                maxLines = 1,
-            )
-        }
+        val dateClock = rememberClock(1.seconds)
+        Text(
+            text = dateLabel(dateClock()),
+            style = MaterialTheme.typography.titleMedium,
+            color = Color(0xB8FFFFFF),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(20.dp),

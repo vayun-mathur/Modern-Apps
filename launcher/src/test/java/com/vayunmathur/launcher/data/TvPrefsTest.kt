@@ -36,15 +36,11 @@ class TvPrefsTest {
         assertEquals(listOf("com.example.a", "com.example.b"), p.settings.first().appOrder)
     }
 
-    @Test fun focusAndDisplayRoundTrip() = runTest {
+    @Test fun focusRoundTrip() = runTest {
         val p = prefs()
         p.saveLastFocused("com.example.b")
-        p.saveShowLabels(false)
-        p.saveEditHintSeen()
         val s = p.settings.first()
         assertEquals("com.example.b", s.lastFocusedPackage)
-        assertEquals(false, s.showLabels)
-        assertEquals(true, s.editHintSeen)
     }
 
     @Test fun orderOverwrite() = runTest {

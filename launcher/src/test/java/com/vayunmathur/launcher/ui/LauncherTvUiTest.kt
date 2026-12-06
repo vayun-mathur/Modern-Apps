@@ -174,7 +174,7 @@ class LauncherTvUiTest {
     @Test fun actionsRowRendersStoreAndSettings() {
         rule.setContent {
             TvActionsRow(
-                state = TvHomeState(showAppStore = true, isDefaultHome = true),
+                state = TvHomeState(showAppStore = true, isDefaultHome = true, systemSettingsAvailable = true),
                 onOpenAppStore = {},
                 onOpenAddMenu = {},
                 onToggleReorder = {},
@@ -185,24 +185,6 @@ class LauncherTvUiTest {
         rule.onNodeWithText("App Store").assertIsDisplayed()
         rule.onNodeWithText("Settings").assertIsDisplayed()
         rule.onNodeWithText("Add app").assertIsDisplayed()
-    }
-
-    @Test fun settingsScreenRendersActions() {
-        rule.setContent {
-            TvSettingsScreen(
-                state = TvHomeState(isDefaultHome = true),
-                onBack = {},
-                onShowLabelsChange = {},
-                onOpenSystemSettings = {},
-                onOpenNetworkSettings = {},
-                onRequestHomeRole = {},
-                onArmReorder = {},
-                onOpenAddMenu = {},
-            )
-        }
-        // The settings list scrolls; existence, not on-screen visibility, is the point.
-        assertEquals(1, rule.onAllNodesWithText("TV settings").fetchSemanticsNodes().size)
-        assertEquals(1, rule.onAllNodesWithText("App labels").fetchSemanticsNodes().size)
     }
 
     @Test fun homeScreenRendersClockAndTiles() {

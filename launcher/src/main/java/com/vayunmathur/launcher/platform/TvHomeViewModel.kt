@@ -127,14 +127,14 @@ class TvHomeViewModel(app: Application) : AndroidViewModel(app) {
                 // (TvTile equality holds across rebuilds because TvArtCache returns the
                 // same Drawable instances for unchanged packages.) Prefs fields still
                 // sync when they alone changed, retaining that same instance.
+                val settingsAvailable = TvSystemSettings.canOpen(context.packageManager)
                 if (!coldLoad && tiles == current.rowApps &&
                     inputs == current.hdmiInputs && hasStore == current.showAppStore
                 ) {
                     _home.value = current.copy(
                         loading = false,
                         lastFocusedPackage = settings.lastFocusedPackage,
-                        showLabels = settings.showLabels,
-                        editHintSeen = settings.editHintSeen,
+                        systemSettingsAvailable = settingsAvailable,
                     )
                 } else {
                     _home.value = current.copy(
@@ -143,8 +143,7 @@ class TvHomeViewModel(app: Application) : AndroidViewModel(app) {
                         hdmiInputs = inputs,
                         loading = false,
                         lastFocusedPackage = settings.lastFocusedPackage,
-                        showLabels = settings.showLabels,
-                        editHintSeen = settings.editHintSeen,
+                        systemSettingsAvailable = settingsAvailable,
                     )
                 }
             }
@@ -178,21 +177,11 @@ class TvHomeViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(Dispatchers.IO) { prefs.saveLastFocused(pkg) }
     }
 
-    fun setShowLabels(show: Boolean) {
-        _home.value = _home.value.copy(showLabels = show)
-        viewModelScope.launch(Dispatchers.IO) { prefs.saveShowLabels(show) }
-    }
-
-    fun markEditHintSeen() {
-        if (_home.value.editHintSeen) return
-        _home.value = _home.value.copy(editHintSeen = true)
-        viewModelScope.launch(Dispatchers.IO) { prefs.saveEditHintSeen() }
-    }
-
-    /** Opens the system TV settings; the launcher's own settings live on TvRoute.Settings. */
+    /** Opens the TV's system settings; the launcher has no settings screen of its own. */
     fun openSettings() {
         val context = getApplication<Application>()
-        val intent = Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val intent = TvSystemSettings.intent(context.packageManager)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (runCatching { context.startActivity(intent) }.isFailure) {
             AppMessages.show("Could not open settings")
         }
@@ -214,7 +203,6 @@ class TvHomeViewModel(app: Application) : AndroidViewModel(app) {
     // --- edit mode ---
 
     fun openEditMenu(pkg: String) {
-        markEditHintSeen()
         _home.value = _home.value.copy(editingKey = pkg, movingKey = null)
     }
 
@@ -236,7 +224,6 @@ class TvHomeViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Arms reorder mode: OK on a main-row tile picks it up, arrows move it. */
     fun toggleReorder() {
-        markEditHintSeen()
         val armed = !_home.value.reorderArmed
         if (!armed && _home.value.movingKey != null) {
             // Disarming mid-hold drops the hold: restore the last persisted order quietly.

@@ -6,8 +6,9 @@ import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.NavBackStack
 
 /**
- * TV navigation: Home plus the launcher's own Settings. Phone `Navigation`
- * is untouched — the two graphs share only the activity, never a back stack.
+ * TV navigation: Home only — there is no launcher settings destination.
+ * Phone `Navigation` is untouched — the two graphs share only the activity,
+ * never a back stack.
  */
 @Composable
 fun TvNavigation(
@@ -16,11 +17,7 @@ fun TvNavigation(
 ) {
     MainNavigation(backStack) {
         entry<TvRoute.Home> {
-            TvHomePage(
-                viewModel = viewModel,
-                onOpenSettings = { backStack.add(TvRoute.Settings) },
-            )
+            TvHomePage(viewModel = viewModel)
         }
-        entry<TvRoute.Settings> { TvSettingsPage(viewModel, backStack) }
     }
 }

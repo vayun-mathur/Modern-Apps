@@ -165,7 +165,10 @@ class TvHomeViewModelRowTest {
         val v = vm()
         v.openSettings()
         val started = shadowOf(app).nextStartedActivity
-        assertEquals(android.provider.Settings.ACTION_SETTINGS, started?.action)
+        assertTrue(
+            started?.component?.packageName == "com.android.tv.settings" ||
+                started?.action == android.provider.Settings.ACTION_SETTINGS,
+        )
         v.openNetworkSettings()
         val network = shadowOf(app).nextStartedActivity
         assertTrue(

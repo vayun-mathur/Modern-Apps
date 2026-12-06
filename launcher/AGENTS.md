@@ -16,10 +16,10 @@ _Install: ./install launcher (dev by default). For a TV over Wi-Fi: `sh launcher
 - Workspace grid with drag/drop/reorder/folder-merge, drop-bar targets, page-edge dwell, widget resize frames (`ui/components/` drag system + `domain/` placement math)
 - App drawer with fast scroll + predictions; widget host incl. configurable providers (`platform/LauncherWidgetHost`)
 - Icon cache, app-change monitor, privilege-gated surfaces; settings pages
-- TV mode: art-forward home inside overscan padding — compact header (date/Home left, clock + focusable Wi-Fi chip right, top scrim over a dark gradient), titled rows on one six-column grid (Apps: every app as 16:9 banners, six per row, vertically scrolling past two rows; Inputs: HDMI chips, only when inputs exist; More: App Store/Add app/Reorder/Settings/Make-default-home as first-class tiles), captions under banners (always-on is a TV setting), leanback focus halo (1.06 scale + white-over-dark keyline; held tile 1.08 + primary keyline + MOVING badge), column-preserving no-wrap D-pad travel with focus restored to the last app, hold-OK/MENU edit menu plus single-OK pick-up/drop reorder with focus-chase and slot glide, first-run hint in the always-composed hint slot, own Settings route on the shared SettingsPage system (system/network settings are actions inside it), HOME role — DataStore order + focus/label/hint prefs, no Room/widget init
+- TV mode: art-forward home inside overscan padding — minimal header (date left, clock + focusable Wi-Fi chip right, top scrim over a dark gradient), unlabeled rows on one six-column grid (every app as 16:9 banners, six per row, vertically scrolling past two rows; HDMI chips, only when inputs exist; utility tiles App Store/Add app/Reorder/Settings/Make-default-home), captions under banners always on, leanback focus halo (1.06 scale + white-over-dark keyline; held tile 1.08 + primary keyline + MOVING badge), column-preserving no-wrap D-pad travel with focus restored to the last app, hold-OK/MENU edit menu plus single-OK pick-up/drop reorder with focus-chase and slot glide, no in-app settings and no title or hint text — the Settings tile opens the TV's system settings (`platform/TvSystemSettings`: Google TV `com.android.tv.settings/.MainSettings`, else `Settings.ACTION_SETTINGS`; tile disabled when neither resolves), HOME role — DataStore order + focus prefs, no Room/widget init
 - TV tile art loads activity banner (`PackageManager.getActivityBanner`) first, then application banner, then the app icon (`platform/TvApps.banner`); the tile image fills the whole 16:9 card. Every MA leanback app declares `android:banner` on both its `<application>` and its leanback activity with a Modern-Apps family banner PNG (shared #17191F background, per-app accent chip with its launcher-icon symbol, white app-name wordmark), so MA tiles show full-bleed brand art rather than a cropped phone icon. `platform/TvArtCache` keys art by package + installed (versionCode, lastUpdateTime) and `TvHomeViewModel` drops the changed package on package broadcasts (incl. `PACKAGE_REPLACED`), so an update install shows its new art without a launcher restart.
 **Architecture / data-flow:** `ui/` home/drawer/folder/settings → `platform/LauncherViewModel` (+ `LauncherUiContract`) → `data/LauncherRepository` over Room; `domain/` is pure grid math (occupancy, placement, reorder, folders, hotseat, pagination) — the single biggest pure-logic area in any app, testable without Compose. `ui/Tv*` → `platform/TvHomeViewModel` (+ `TvUiContract`) → `data/TvPrefs` (DataStore); `domain/TvRowOrder` is pure row-order math and `domain/TvFocusGrid` is pure D-pad focus/restore math. `MainActivity` routes by `UiModeManager`; neither mode initializes the other's stack.
-**Entry points + reading order:** `Route` → `MainActivity.kt` (UiMode branch) → phone `Navigation.kt` → `ui/HomeWorkspace.kt` → `platform/LauncherViewModel.kt` → `domain/GridPlacer.kt` + `domain/ReconcileUseCase.kt`; TV `TvRoute` (Home/Settings) → `ui/TvNavigation.kt` → `ui/TvHomeScreen.kt` / `ui/TvSettingsScreen.kt` → `platform/TvHomeViewModel.kt` → `domain/TvRowOrder.kt` + `domain/TvFocusGrid.kt`.## One APK, three form factors (phone + TV + watch)
+**Entry points + reading order:** `Route` → `MainActivity.kt` (UiMode branch) → phone `Navigation.kt` → `ui/HomeWorkspace.kt` → `platform/LauncherViewModel.kt` → `domain/GridPlacer.kt` + `domain/ReconcileUseCase.kt`; TV `TvRoute` (Home only) → `ui/TvNavigation.kt` → `ui/TvHomeScreen.kt` → `platform/TvHomeViewModel.kt` → `domain/TvRowOrder.kt` + `domain/TvFocusGrid.kt`.## One APK, three form factors (phone + TV + watch)
 This module is the single Launcher APK for phones, TVs and watches: same
 `applicationId = "com.vayunmathur.launcher"` and signing on all, as the
 WearLink handshake requires. The manifest deliberately declares no
@@ -117,7 +117,7 @@ neither runs on the wrong form factor.
 - Exempt from the raw-animation rule: built on `animateBounds`/`Animatable` — do NOT "migrate" its motion to library helpers. TV code under `tv/` keeps using `library.ui` helpers anyway — no regression just because the package is exempt.
 - Reconcile (installed-apps vs stored layout) runs on package changes — launcher bugs after installs live in `ReconcileUseCase` + `LauncherAppsMonitor`
 - Drag input math is in `domain/`, gesture plumbing in `ui/components/` — keep them separated
-- TV Back order: edit menu → cancel hold (quiet restore) → disarm reorder → no-op. TV hint slot is always composed (`TvReorderHint`) — never conditionally compose hints or the rows jump. TV focus: Left/Right never wrap inside Apps, Up/Down keep the column (`TvFocusGrid`), edges fall through to the header/Inputs/More rows on the same six-column grid, and focus restores to `TvPrefs.lastFocusedPackage`; never add a focusable outside the overscan padding (`TvHomeDesign`).
+- TV Back order: edit menu → cancel hold (quiet restore) → disarm reorder → no-op. TV focus: Left/Right never wrap inside the app banners, Up/Down keep the column (`TvFocusGrid`), edges fall through to the header/inputs/utility rows on the same six-column grid, and focus restores to `TvPrefs.lastFocusedPackage`; never add a focusable outside the overscan padding (`TvHomeDesign`).
 - Privileged boundary: Recents/Overview/taskbar need priv-app signature + START_TASKS_FROM_RECENTS/MOVE_TO_FOREGROUND-class APIs + IOverviewProxy; ROLE_HOME alone cannot draw them. `LauncherPrivilege.overviewProxyAvailable()` is the inert hook documenting that boundary (see LauncherPrivilege.kt).
 - One HOME filter carries MAIN+LAUNCHER+LEANBACK_LAUNCHER+HOME+DEFAULT together — split filters on one activity confuse resolver elections.
 
@@ -179,10 +179,10 @@ neither runs on the wrong form factor.
 - com/vayunmathur/launcher/sync/WearLinkBridge.kt — watch conduit client node; favorites receive into the store, watch-state publish
 
 ### TV mode (UiMode-routed, DataStore order, no Room/widgets)
-- com/vayunmathur/launcher/ui/TvRoute.kt — Home + Settings routes
+- com/vayunmathur/launcher/ui/TvRoute.kt — Home route only; no in-app settings
 - com/vayunmathur/launcher/ui/TvNavigation.kt
 - com/vayunmathur/launcher/ui/TvHomeDesign.kt — overscan/type/motion tokens for the 10-foot UI
-- com/vayunmathur/launcher/data/TvPrefs.kt — order, last-focused package, label + edit-hint prefs
+- com/vayunmathur/launcher/data/TvPrefs.kt — order and last-focused package
 - com/vayunmathur/launcher/domain/TvRowOrder.kt
 - com/vayunmathur/launcher/domain/TvFocusGrid.kt — column-preserving no-wrap focus + restore math
 - com/vayunmathur/launcher/domain/BoundedCache.kt — pure thread-safe LRU memo (backing for the TV raster cache in `ui/components/RememberRaster.kt`)
@@ -191,17 +191,16 @@ neither runs on the wrong form factor.
 - com/vayunmathur/launcher/platform/TvApps.kt
 - com/vayunmathur/launcher/platform/TvInputs.kt
 - com/vayunmathur/launcher/platform/TvHomeRole.kt
+- com/vayunmathur/launcher/platform/TvSystemSettings.kt — system-settings intent resolution (Google TV component, else generic action)
 - com/vayunmathur/launcher/platform/TvArtCache.kt
 - com/vayunmathur/launcher/ui/TvHomeScreen.kt
 - com/vayunmathur/launcher/ui/TvHomePage.kt
-- com/vayunmathur/launcher/ui/TvSettingsScreen.kt + TvSettingsPage.kt — own Settings route on SettingsPage
 - com/vayunmathur/launcher/ui/TvClockHeader.kt
 - com/vayunmathur/launcher/ui/TvAppGrid.kt
 - com/vayunmathur/launcher/ui/TvInputsRow.kt
 - com/vayunmathur/launcher/ui/TvActionsRow.kt
 - com/vayunmathur/launcher/ui/TvEditMenu.kt
 - com/vayunmathur/launcher/ui/components/TvBannerTile.kt
-- com/vayunmathur/launcher/ui/components/TvReorderHint.kt
 - TV listing screenshots are the `group = "tv"` previews in `src/screenshotTest/.../ui/TvMetadataPreviews.kt`, collected by `:launcher:metadata` into `metadata_data/photos/launcher/tv/`
 
 ### ui/ + ui/components/ — workspace, drawer, drag system

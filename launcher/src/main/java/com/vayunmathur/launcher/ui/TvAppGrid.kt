@@ -103,7 +103,7 @@ fun TvAppGrid(
                                     onEdit = { onOpenEditMenu(tile.packageName) },
                                     onMove = { step -> onMoveKey(tile.packageName, step) },
                                     onFocusTile = onFocusTile,
-                                    showLabel = state.showLabels,
+                                    showLabel = true,
                                     onNavigate = { rowDelta, colDelta ->
                                         val targetIndex = TvFocusGrid.target(
                                             current = globalIndex,
