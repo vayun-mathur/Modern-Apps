@@ -179,7 +179,7 @@ function ensureSession(c) {
         deviceModel: "Pixel 9 Pro XL",
         deviceVersion: "14",
         appVersion: c.appVersion,
-        deviceTypeIdentifier: c.deviceType,
+        ptvAppName: "ParamountPlus",
         drmCapabilities: "widevine",
         isClientDNT: false,
         usPrivacy: "1YNN",
