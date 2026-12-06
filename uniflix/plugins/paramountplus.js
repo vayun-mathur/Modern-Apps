@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.paramountplus name="Paramount+" version=1.5.0
+// @uniflix-plugin id=com.vayunmathur.uniflix.paramountplus name="Paramount+" version=1.6.0
 //
 // Paramount+ for UniFlix. Uses your own Paramount+ session: no credentials
 // are stored in this file and nothing is scraped from the official app.
@@ -103,17 +103,38 @@ function ua(c) {
     return "Dalvik/2.1.0 (Linux; U; Android 17; Pixel 9 Pro XL Build/CP4A.261105.040.A1) " +
         c.deviceType + "/" + c.appVersion;
 }
+function isObj(v) { return v !== null && typeof v === "object" && !(v instanceof Array); }
+function isArr(v) { return v instanceof Array; }
+function strField(v) {
+    if (typeof v === "string") return v;
+    if (typeof v === "number" && isFinite(v)) return String(v);
+    return "";
+}
+function parseBodyObject(text, label) {
+    var parsed = null;
+    try { parsed = JSON.parse(text || "{}"); } catch (e) { parsed = null; }
+    return isObj(parsed) ? parsed : null;
+}
 function fetchJson(url, headers) {
     var r = fetchRaw(url, "GET", headers, null);
+    var path = url.split("?")[0];
+    if (!r || typeof r !== "object") {
+        throw new Error("Paramount+ request for " + path + " returned no response object");
+    }
     if (!r.ok) {
         throw new Error("Paramount+ request failed (" + r.status + ") for " +
-            url.split("?")[0] + ": " + String(r.text || "").slice(0, 200));
+            path + ": " + String(r.text || "").slice(0, 200));
     }
-    try {
-        return JSON.parse(r.text);
-    } catch (e) {
-        throw new Error("Paramount+ returned non-JSON for " + url.split("?")[0] + ": " + String(r.text || "").slice(0, 200));
+    var parsed = null;
+    try { parsed = JSON.parse(r.text); } catch (e) {
+        throw new Error("Paramount+ returned non-JSON for " + path + ": " + String(r.text || "").slice(0, 200));
     }
+    if (!isObj(parsed)) {
+        throw new Error("Paramount+ returned malformed JSON for " + path +
+            ": expected an object, got " + (parsed === null ? "null" : typeof parsed) +
+            ": " + String(r.text || "").slice(0, 200));
+    }
+    return parsed;
 }
 
 // Extracts a Cookie header value from a login response's Set-Cookie headers.
@@ -159,8 +180,14 @@ function doLogin(config) {
             "User-Agent": ua(c),
         },
         form);
-    var j = {};
-    try { j = JSON.parse(r.text || "{}"); } catch (e) { j = {}; }
+    var j = parseBodyObject(r && r.text, "login") || {};
+    if (!r || !r.ok) {
+        // A transport/HTML failure carries no usable wire fields; surface it
+        // verbatim instead of degrading to "no session cookie returned".
+        throw new Error("Paramount+ sign-in failed (" + (r ? r.status : "no response") +
+            ") for /apps-api/v2.1/" + c.deviceType + "/auth/login.json: " +
+            String((r && r.text) || "").slice(0, 200));
+    }
     if (j.success === false) {
         // Wire shape is {success, maxLoginAttempts, errorCode} only (no message).
         if (j.maxLoginAttempts === true) {
@@ -237,7 +264,7 @@ function catalogTitle(args) {
     // TMDB proxy (the TMDB key stays on the server and never reaches this
     // plugin or the device config). Like the other maintained plugins,
     // this plugin never takes a TMDB key of its own.
-    if (args.title) return args.title;
+    if (args && args.title) return args.title;
     throw new Error("UniFlix could not load this title's catalog details; open the title page once and try again");
 }
 
@@ -279,11 +306,16 @@ function episodeContentId(c, showId, season, episode) {
     var uniqueName = "";
     var fallbackName = "";
     var menuTitles = [];
-    var menus = menu.showMenu || [];
+    if (!isArr(menu.showMenu)) {
+        throw new Error("Paramount+ show menu for show " + showId +
+            " has no showMenu list (keys: " + Object.keys(menu).join(",") + ")");
+    }
+    var menus = menu.showMenu;
     for (var i = 0; i < menus.length && !uniqueName; i++) {
-        var links = (menus[i] || {}).links || [];
+        var links = isObj(menus[i]) && isArr(menus[i].links) ? menus[i].links : [];
         for (var k = 0; k < links.length; k++) {
-            if (links[k].title) menuTitles.push(links[k].title);
+            if (!isObj(links[k])) continue;
+            if (links[k].title) menuTitles.push(String(links[k].title));
             if (!links[k].videoConfigUniqueName) continue;
             if (!fallbackName) fallbackName = links[k].videoConfigUniqueName;
             if (links[k].title === "Episodes") {
@@ -298,9 +330,18 @@ function episodeContentId(c, showId, season, episode) {
     }
     var config = fetchJson(PPLUS_BASE + "/apps-api/v2.0/" + c.deviceType +
         "/shows/" + showId + "/videos/config/" + uniqueName + ".json", pplusHeaders(c));
-    var sectionIds = config.sectionIds || [];
-    if (!sectionIds.length && config.results && config.results[0]) {
+    var sectionIds = isArr(config.sectionIds) ? config.sectionIds.filter(function (v) {
+        return v !== null && v !== undefined && String(v) !== "";
+    }) : [];
+    if (!sectionIds.length && isArr(config.results) && isObj(config.results[0]) &&
+        config.results[0].id !== null && config.results[0].id !== undefined) {
         sectionIds = [config.results[0].id];
+    }
+    if (!sectionIds.length) {
+        throw new Error("Paramount+ episode config for show " + showId +
+            " (" + uniqueName + ") has no sectionIds (keys: " +
+            Object.keys(config).join(",") + ", results: " +
+            (isArr(config.results) ? config.results.length : "absent") + ")");
     }
     // The official app filters the section by season (seasonNum +
     // params=seasonNum=...) and pages with begin/rows; keep the client-side
@@ -313,14 +354,24 @@ function episodeContentId(c, showId, season, episode) {
                 "/videos/section/" + sectionIds[s] + ".json?begin=" + begin +
                 "&rows=50&seasonNum=" + season + "&params=" +
                 encodeURIComponent("seasonNum=" + season), pplusHeaders(c));
-            var sItems = section.sectionItems || {};
-            var items = sItems.itemList || [];
-            if (total < 0) total = parseInt(sItems.itemCount, 10) || items.length;
+            var sItems = isObj(section.sectionItems) ? section.sectionItems : {};
+            if (!isArr(sItems.itemList)) {
+                throw new Error("Paramount+ episode section " + sectionIds[s] +
+                    " for show " + showId + " has no itemList (keys: " +
+                    Object.keys(section).join(",") + ", sectionItems keys: " +
+                    Object.keys(sItems).join(",") + ")");
+            }
+            var items = sItems.itemList;
+            if (total < 0) {
+                var parsedTotal = parseInt(sItems.itemCount, 10);
+                total = isFinite(parsedTotal) && parsedTotal >= 0 ? parsedTotal : items.length;
+            }
             for (var m = 0; m < items.length; m++) {
-                var it = items[m] || {};
+                var it = isObj(items[m]) ? items[m] : {};
+                var cid = strField(it.contentId);
                 if (parseInt(it.seasonNum, 10) === season &&
-                    parseInt(it.episodeNum, 10) === episode && it.contentId) {
-                    return { contentId: it.contentId, title: it.title || "" };
+                    parseInt(it.episodeNum, 10) === episode && cid) {
+                    return { contentId: cid, title: strField(it.title) };
                 }
             }
             if (!items.length) break;
@@ -332,25 +383,30 @@ function episodeContentId(c, showId, season, episode) {
 
 function pickContent(c, args, title) {
     var search = searchParamount(c, title);
-    var terms = search.terms || [];
+    if (!isArr(search.terms)) {
+        throw new Error("Paramount+ search for '" + title + "' returned no terms list (keys: " +
+            Object.keys(search).join(",") + ", success=" + search.success + ")");
+    }
+    var terms = search.terms;
     if (args.type === "series") {
-        var show = pickTerm(terms, title, "show");
-        if (!show || !(show.show_id || show.showId)) {
-            throw new Error("Paramount+ has no show match for '" + title + "'");
+        var show = pickTerm(terms, title, "show", args.year);
+        var showId = show ? strField(show.show_id !== undefined && show.show_id !== null ? show.show_id : show.showId) : "";
+        if (!showId) {
+            throw new Error("Paramount+ has no show match for '" + title + "' (terms: " + terms.length + ")");
         }
-        var ep = episodeContentId(c, show.show_id || show.showId, args.season, args.episode);
+        var ep = episodeContentId(c, showId, args.season, args.episode);
         if (!ep) {
             throw new Error("Paramount+ has no match for '" + title + "'" +
                 " S" + args.season + "E" + args.episode);
         }
         return ep;
     }
-    var movie = pickTerm(terms, title, "movie");
-    var movieId = movie && (movie.movie_content_id || movie.movieContentId);
+    var movie = pickTerm(terms, title, "movie", args.year);
+    var movieId = movie ? strField(movie.movie_content_id !== undefined && movie.movie_content_id !== null ? movie.movie_content_id : movie.movieContentId) : "";
     if (!movieId) {
-        throw new Error("Paramount+ has no match for '" + title + "'");
+        throw new Error("Paramount+ has no match for '" + title + "' (terms: " + terms.length + ")");
     }
-    return { contentId: movieId, title: movie.title || title };
+    return { contentId: movieId, title: strField(movie.title) || title };
 }
 
 // The app learns its public IP from /apps/user/ip.json and sends it as
@@ -362,7 +418,7 @@ function clientIp(c) {
         var j = fetchJson(PPLUS_BASE + "/apps/user/ip.json", pplusHeaders(c));
         // Live reply (anon probe 2026-12-06) is {success, ip, region};
         // the app's DTO only models {success, ip} and drops the rest.
-        return { ip: j.ip || "", region: j.region || "" };
+        return { ip: strField(j.ip), region: strField(j.region) };
     } catch (e) {
         return { ip: "", region: "" };
     }
@@ -480,8 +536,10 @@ function streamingUrl(c, args, contentId, canRelogin) {
     };
     if (c.cookie) headers["Cookie"] = c.cookie;
     var r = fetchRaw(url, "POST", headers, buildBody());
-    var j = {};
-    try { j = JSON.parse(r.text || "{}"); } catch (e) { j = {}; }
+    if (!r || typeof r !== "object") {
+        throw new Error("Paramount+ playback session failed: Topaz returned no response object for content " + contentId);
+    }
+    var j = parseBodyObject(r.text, "topaz") || {};
     // Wire reply (official serializer, sam.<clinit> in classes3.dex):
     // exactly {success, ls_session, url, streamingUrl, daiParams,
     // rulesMatched, ruleIds, invalidIp, isInVPN, message,
@@ -514,7 +572,7 @@ function streamingUrl(c, args, contentId, canRelogin) {
     // session-token vs anonymous-session-token by a login-state flag,
     // never by retrying the other verb. So no GET fallback here either.
     function streamOf(o) {
-        return o.streamingUrl || "";
+        return strField(o.streamingUrl);
     }
     function invalidIpOf(o) { return o.invalidIp === true || o.isInvalidIp === true; }
     function rulesMatchedOf(o) {
@@ -541,7 +599,10 @@ function streamingUrl(c, args, contentId, canRelogin) {
         if (fresh.deviceId) c.deviceId = fresh.deviceId;
         headers["Cookie"] = c.cookie;
         r = fetchRaw(url, "POST", headers, buildBody());
-        try { j = JSON.parse(r.text || "{}"); } catch (e) { j = {}; }
+        if (!r || typeof r !== "object") {
+            throw new Error("Paramount+ playback session failed: Topaz returned no response object for content " + contentId);
+        }
+        j = parseBodyObject(r.text, "topaz") || {};
         failed = j.success === false || !streamOf(j);
     }
     if (failed) {
@@ -568,7 +629,7 @@ function streamingUrl(c, args, contentId, canRelogin) {
             " (keys: " + Object.keys(j).join(",") + "): " +
             String(r.text || "").slice(0, 200));
     }
-    var token = j.ls_session || j.sessionToken || "";
+    var token = strField(j.ls_session) || strField(j.sessionToken);
     var licenseHeaders = {};
     var streamHeaders = {};
     if (token) {
@@ -578,7 +639,7 @@ function streamingUrl(c, args, contentId, canRelogin) {
     if (c.cookie) streamHeaders["Cookie"] = c.cookie;
     return {
         streamUrl: stream,
-        licenseUrl: j.url || c.licenseUrl || "",
+        licenseUrl: strField(j.url) || c.licenseUrl || "",
         licenseHeaders: licenseHeaders,
         headers: streamHeaders,
     };
@@ -606,7 +667,11 @@ function resolve(args) {
     var freshSession = ensureSession(c, args);
     var title = catalogTitle(args);
     var item = pickContent(c, args, title);
-    var contentId = item.contentId || item.movieContentId || item.episodeContentId;
+    var contentId = strField(item.contentId || item.movieContentId || item.episodeContentId);
+    if (!contentId) {
+        throw new Error("Paramount+ match for '" + title + "' carried no content id (keys: " +
+            Object.keys(item).join(",") + ")");
+    }
     var playback = streamingUrl(c, args, contentId, !freshSession);
     var label = item.title || item.videoTitle || item.episodeTitle || title;
     // No subtitles field: no pre-playback DTO the app reads carries

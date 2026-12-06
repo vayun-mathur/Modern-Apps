@@ -461,6 +461,187 @@ class ParamountPlusPluginTest {
     }
     }
 
+
+    /** Base bridge with one URL family replaced by [replacement]. */
+    private fun replacing(match: String, replacement: FetchResult): NetworkBridge {
+        val base = bridge()
+        return object : NetworkBridge {
+            override suspend fun fetch(
+                url: String,
+                method: String,
+                headers: Map<String, String>,
+                body: ByteArray?,
+            ): FetchResult = if (match in url) replacement else base.fetch(url, method, headers, body)
+        }
+    }
+
+    private fun providerOn(network: NetworkBridge, config: String) = JsStreamProvider(
+        manifest = JsPluginManifest.parse(pluginSource()),
+        displayName = "Paramount+",
+        configJson = config,
+        network = network,
+        titleFor = { _, _ -> "Space Show" to 2024 },
+    )
+
+
+    @Test
+    fun search_http_500_html_body_surfaces_verbatim() { runBlocking {
+        val net = replacing(
+            "contentsearch/search.json",
+            FetchResult(status = 500, bytes = "<html>Gateway ErrorMarker</html>".toByteArray()),
+        )
+        val failure = assertFailsWith<IllegalStateException> {
+            providerOn(net, """{"cookie":"sess=1"}""")
+                .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        }
+        assertTrue(failure.message!!.contains("500"), failure.message)
+        assertTrue(failure.message!!.contains("Gateway ErrorMarker"), failure.message)
+    }
+    }
+
+    @Test
+    fun search_null_json_body_is_a_malformed_diagnostic() { runBlocking {
+        val net = replacing(
+            "contentsearch/search.json",
+            FetchResult(status = 200, bytes = "null".toByteArray()),
+        )
+        val failure = assertFailsWith<IllegalStateException> {
+            providerOn(net, """{"cookie":"sess=1"}""")
+                .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        }
+        assertTrue(failure.message!!.contains("malformed JSON"), failure.message)
+    }
+    }
+
+    @Test
+    fun search_without_terms_list_is_a_diagnostic_not_a_type_error() { runBlocking {
+        val net = replacing(
+            "contentsearch/search.json",
+            FetchResult(status = 200, bytes = """{"success":true}""".toByteArray()),
+        )
+        val failure = assertFailsWith<IllegalStateException> {
+            providerOn(net, """{"cookie":"sess=1"}""")
+                .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        }
+        assertTrue(failure.message!!.contains("no terms list"), failure.message)
+    }
+    }
+
+    @Test
+    fun menu_without_show_menu_is_a_diagnostic() { runBlocking {
+        val net = replacing("menu.json", FetchResult(status = 200, bytes = "{}".toByteArray()))
+        val failure = assertFailsWith<IllegalStateException> {
+            providerOn(net, """{"cookie":"sess=1"}""")
+                .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        }
+        assertTrue(failure.message!!.contains("no showMenu"), failure.message)
+    }
+    }
+
+    @Test
+    fun config_without_section_ids_is_a_diagnostic() { runBlocking {
+        val net = replacing(
+            "videos/config/",
+            FetchResult(status = 200, bytes = """{"results":[]}""".toByteArray()),
+        )
+        val failure = assertFailsWith<IllegalStateException> {
+            providerOn(net, """{"cookie":"sess=1"}""")
+                .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        }
+        assertTrue(failure.message!!.contains("has no sectionIds"), failure.message)
+    }
+    }
+
+    @Test
+    fun section_without_item_list_is_a_diagnostic() { runBlocking {
+        val net = replacing(
+            "videos/section/",
+            FetchResult(status = 200, bytes = """{"sectionItems":{}}""".toByteArray()),
+        )
+        val failure = assertFailsWith<IllegalStateException> {
+            providerOn(net, """{"cookie":"sess=1"}""")
+                .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        }
+        assertTrue(failure.message!!.contains("has no itemList"), failure.message)
+    }
+    }
+
+    @Test
+    fun login_http_500_html_body_surfaces_verbatim() { runBlocking {
+        val net = replacing(
+            "auth/login.json",
+            FetchResult(status = 500, bytes = "<html>Login GatewayMarker</html>".toByteArray()),
+        )
+        val failure = assertFailsWith<IllegalStateException> {
+            providerOn(net, """{"username":"viewer@example.com","password":"secret"}""").login()
+        }
+        assertTrue(failure.message!!.contains("500"), failure.message)
+        assertTrue(failure.message!!.contains("Login GatewayMarker"), failure.message)
+    }
+    }
+
+    @Test
+    fun topaz_null_stream_fields_surface_diagnostic_flags() { runBlocking {
+        val (net, _) = capturing { call ->
+            if (call == 1) FetchResult(
+                status = 200,
+                bytes = """{"success":true,"streamingUrl":null,"ls_session":null,"url":null}""".toByteArray(),
+            ) else null
+        }
+        val failure = assertFailsWith<IllegalStateException> {
+            providerWith(net, """{"cookie":"sess=1"}""")
+                .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        }
+        assertTrue(failure.message!!.contains("hasStreamingUrl=false"), failure.message)
+    }
+    }
+
+    @Test
+    fun numeric_and_string_ids_resolve_and_content_id_is_sent_as_string() { runBlocking {
+        val base = bridge()
+        val net = object : NetworkBridge {
+            override suspend fun fetch(
+                url: String,
+                method: String,
+                headers: Map<String, String>,
+                body: ByteArray?,
+            ): FetchResult = when {
+                "contentsearch/search.json" in url -> FetchResult(
+                    status = 200,
+                    bytes = """{"terms":[{"term_type":"show","show_id":"42","title":"Space Show"}]}""".toByteArray(),
+                )
+                "videos/config/" in url -> FetchResult(
+                    status = 200,
+                    bytes = """{"sectionIds":["7"]}""".toByteArray(),
+                )
+                "videos/section/" in url -> FetchResult(
+                    status = 200,
+                    bytes = """{"sectionItems":{"itemCount":"1","itemList":[{"contentId":9001,"seasonNum":2,"episodeNum":3,"title":"The Turn"}]}}""".toByteArray(),
+                )
+                else -> base.fetch(url, method, headers, body)
+            }
+        }
+        val (counting, cap) = capturing { null }
+        val merged = object : NetworkBridge {
+            override suspend fun fetch(
+                url: String,
+                method: String,
+                headers: Map<String, String>,
+                body: ByteArray?,
+            ): FetchResult {
+                if ("irdeto-control/session-token.json" in url) return counting.fetch(url, method, headers, body)
+                return net.fetch(url, method, headers, body)
+            }
+        }
+        // capturing() wraps the standard bridge for Topaz; route the custom
+        // catalogue through net and let capturing record the Topaz body.
+        val source = providerOn(merged, """{"cookie":"sess=1"}""")
+            .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        assertEquals("https://cdn.example/space-show.mpd", source.streamUrl)
+        assertTrue(cap.topazBodies.single().contains(""""contentId":"9001""""), cap.topazBodies.single())
+    }
+    }
+
     @Test
     fun unmatched_episode_reports_the_title_and_episode() { runBlocking {
         val failure = assertFailsWith<IllegalStateException> {
