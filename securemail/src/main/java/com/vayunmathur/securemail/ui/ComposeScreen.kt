@@ -10,11 +10,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -125,12 +128,14 @@ fun ComposeScreen(
     }
     // Back saves the composition as a draft (handled by the caller); Discard drops it.
     BackHandler { onLeave(subject, body) }
-    // No top app bar by design; systemBarsPadding keeps the form clear of
-    // the status bar / camera cutout, imePadding keeps Send above the keyboard.
+    // No top app bar by design; one union keeps the form clear of the status
+    // bar / camera cutout and above the keyboard. Stacking systemBarsPadding
+    // and imePadding would add both bottoms (navigation bar + keyboard)
+    // when the keyboard is open, lifting the form a navigation-bar height
+    // too far — a visible keyboard already covers the navigation bar.
     DesktopMaxWidthContainer(
         Modifier.fillMaxSize()
-            .systemBarsPadding()
-            .imePadding(),
+            .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.ime)),
     ) {
         Column(
             modifier = Modifier
