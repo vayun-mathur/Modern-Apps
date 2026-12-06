@@ -150,7 +150,8 @@ private class WasmTable {
  *   securityLevel} from the platform Widevine CDM (streaming key request and provisioning
  *   request are distinct byte strings; `duid` is the device unique id, `sessionId` the
  *   opened CDM session — they are not interchangeable). The CDM session stays open in
- *   the host so a key response can be loaded into it.
+ *   the host so a key response can be loaded into it; any session a plugin
+ *   leaves open is closed by the host when the call ends.
  * - `__uwv_provide(sessionId, keyResponse)` / `__uwv_encrypt(sessionId, keyId, iv, plain)` /
  *   `__uwv_decrypt(sessionId, keyId, iv, cipher)` / `__uwv_sign(sessionId, keyId, data)` /
  *   `__uwv_verify(sessionId, keyId, data, signature)` / `__uwv_close(sessionId)` ->
@@ -200,12 +201,17 @@ class JsPluginEngine(
         val qjs = runCatching { QuickJs.create(Dispatchers.Default) }.getOrElse {
             error("'${manifest.name}' could not start JS runtime: ${it.message}")
         }
+        // CDM sessions opened via __udrm_widevine_keyrequest during this
+        // call (sessionId base64). The plugin should __uwv_close them, but
+        // a plugin that throws or forgets must not leak a CDM session per
+        // call on device, so any still tracked at call end are closed here.
+        val openCdmSessions = mutableSetOf<String>()
         try {
             qjs.evaluationTimeoutMillis = timeoutMs
             val wasm = WasmTable()
             defineFetch(qjs)
             defineWasm(qjs, wasm)
-            defineCrypto(qjs)
+            defineCrypto(qjs, openCdmSessions)
             defineSaveConfig(qjs)
             return withTimeout(timeoutMs) {
                 runCatching {
@@ -246,6 +252,12 @@ class JsPluginEngine(
             qjs.interruptEvaluation()
             throw IllegalStateException("'${manifest.name}' timed out after ${timeoutMs}ms", e)
         } finally {
+            for (sessionIdB64 in openCdmSessions.toList()) {
+                runCatching {
+                    widevineCrypto.closeSession(java.util.Base64.getDecoder().decode(sessionIdB64))
+                }
+            }
+            openCdmSessions.clear()
             runCatching { qjs.close() }
         }
     }
@@ -374,7 +386,7 @@ class JsPluginEngine(
         }
     }
 
-    private fun defineCrypto(qjs: QuickJs) {
+    private fun defineCrypto(qjs: QuickJs, openCdmSessions: MutableSet<String>) {
         // AES-CBC seal (encrypt) for provider access-token schemes that sign
         // requests by encrypting a timestamped token (PKCS5 padding).
         qjs.function("__uaescbc_seal") { args ->
@@ -419,7 +431,16 @@ class JsPluginEngine(
         // securityLevel} (base64 fields); throws where the platform CDM is
         // unavailable (e.g. unit tests without an injected fixture).
         qjs.function("__udrm_widevine_keyrequest") {
-            widevineKeyRequest()
+            val jsonText = widevineKeyRequest()
+            runCatching {
+                val sessionId = bridgeJson.parseToJsonElement(jsonText)
+                    .let { it as? kotlinx.serialization.json.JsonObject }
+                    ?.get("sessionId")
+                    ?.let { it as? kotlinx.serialization.json.JsonPrimitive }
+                    ?.content
+                if (!sessionId.isNullOrBlank()) openCdmSessions += sessionId
+            }
+            jsonText
         }
         qjs.function("__uwv_provide") { args ->
             widevineCrypto.provideKeyResponse(
@@ -452,7 +473,9 @@ class JsPluginEngine(
             )
         }
         qjs.function("__uwv_close") { args ->
-            widevineCrypto.closeSession(args.bytes(0, "__uwv_close"))
+            val sessionId = args.bytes(0, "__uwv_close")
+            widevineCrypto.closeSession(sessionId)
+            openCdmSessions -= java.util.Base64.getEncoder().encodeToString(sessionId)
             true
         }
     }

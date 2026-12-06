@@ -341,6 +341,67 @@ class JsPluginEngineTest {
     }
     }
 
+    private class RecordingWidevineCrypto : WidevineCrypto {
+        val closed = mutableListOf<ByteArray>()
+        override fun provideKeyResponse(sessionId: ByteArray, keyResponse: ByteArray) = Unit
+        override fun encrypt(sessionId: ByteArray, keyId: ByteArray, iv: ByteArray, plain: ByteArray) = plain
+        override fun decrypt(sessionId: ByteArray, keyId: ByteArray, iv: ByteArray, cipher: ByteArray) = cipher
+        override fun sign(sessionId: ByteArray, keyId: ByteArray, data: ByteArray) = ByteArray(0)
+        override fun verify(sessionId: ByteArray, keyId: ByteArray, data: ByteArray, signature: ByteArray) = true
+        override fun closeSession(sessionId: ByteArray) { closed += sessionId }
+    }
+
+    private val widevineFixtureJson =
+        """{"keyRequest":"AQID","provisionRequest":"BAY=","duid":"BAU=",""" +
+            """"sessionId":"c2Vzc2lvbg==","securityLevel":"L3"}"""
+
+    @Test
+    fun engine_closes_cdm_session_left_open_on_success() { runBlocking {
+        val crypto = RecordingWidevineCrypto()
+        val engine = JsPluginEngine(
+            manifest("function resolve(a){ __udrm_widevine_keyrequest(); return '{}'; }"),
+            stubBridge,
+            widevineKeyRequest = { widevineFixtureJson },
+            widevineCrypto = crypto,
+        )
+        engine.resolve("{}")
+        assertEquals(1, crypto.closed.size)
+        assertTrue(crypto.closed.single().contentEquals("session".toByteArray()))
+    }
+    }
+
+    @Test
+    fun engine_closes_cdm_session_left_open_on_plugin_error() { runBlocking {
+        val crypto = RecordingWidevineCrypto()
+        val engine = JsPluginEngine(
+            manifest("function resolve(a){ __udrm_widevine_keyrequest(); throw new Error('boom'); }"),
+            stubBridge,
+            widevineKeyRequest = { widevineFixtureJson },
+            widevineCrypto = crypto,
+        )
+        assertFailsWith<IllegalStateException> { engine.resolve("{}") }
+        assertEquals(1, crypto.closed.size)
+    }
+    }
+
+    @Test
+    fun engine_does_not_double_close_session_plugin_closed() { runBlocking {
+        val crypto = RecordingWidevineCrypto()
+        val engine = JsPluginEngine(
+            manifest(
+                "function b64d(s){ return new Uint8Array([115,101,115,115,105,111,110]); }" +
+                    "function resolve(a){ var w=JSON.parse(__udrm_widevine_keyrequest());" +
+                    " __uwv_close(b64d(w.sessionId)); return '{}'; }",
+            ),
+            stubBridge,
+            widevineKeyRequest = { widevineFixtureJson },
+            widevineCrypto = crypto,
+        )
+        engine.resolve("{}")
+        assertEquals(1, crypto.closed.size)
+    }
+    }
+
     @Test
     fun wasm_new_without_bytes_errors() { runBlocking {
         val engine = JsPluginEngine(
