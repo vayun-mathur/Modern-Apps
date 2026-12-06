@@ -153,11 +153,12 @@ interface PhoneCameraLauncher {
 /** Launches [MainActivity] as a new task top; the only phone-side launcher for the watch handoff. */
 class AndroidPhoneCameraLauncher(private val context: Context) : PhoneCameraLauncher {
     override fun launchCamera() {
-        val intent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-        }
-        runCatching { context.startActivity(intent) }
-            .onFailure { Log.status("WearCameraSync", "open-on-phone launch failed: ${it.message}") }
+        // Shared launcher: PendingIntent background-start hardening on
+        // Android 14+ lives there, not in a camera-local startActivity.
+        val launched =
+            com.vayunmathur.library.wearlink.conduit.OpenOnPhoneLauncher
+                .launch(context, MainActivity::class.java, "")
+        if (!launched) Log.status("WearCameraSync", "open-on-phone launch failed")
     }
 }
 

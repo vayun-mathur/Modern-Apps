@@ -134,6 +134,9 @@ class ConduitSyncScheduler(
         val intent =
             Intent(ConduitSync.ACTION).apply {
                 setPackage(packageName)
+                // Wake stopped (never-launched / force-stopped) apps too:
+                // without this flag the platform drops the broadcast.
+                addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES)
                 putExtra(ConduitSync.EXTRA_APP_ID, appId)
             }
         // Only receivers holding the signature permission may receive it.
