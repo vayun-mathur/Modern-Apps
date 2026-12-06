@@ -171,11 +171,33 @@ internal fun removeConfigKeys(configJson: String, keys: Set<String>): String {
 internal fun pluginErrorText(error: Throwable?, vararg secrets: String): String {
     var text = error?.message?.trim().orEmpty()
     if (text.isBlank()) text = "The addon failed without an error message."
-    for (secret in secrets) {
-        if (secret.isNotBlank()) text = text.replace(secret, "•••")
+    // Longest first so a short secret cannot partially unmask a longer one.
+    for (secret in secrets.filter { it.isNotBlank() }.sortedByDescending { it.length }) {
+        text = text.replace(secret, "•••")
     }
     return if (text.length > 280) text.take(277).trimEnd() + "…" else text
 }
+
+/**
+ * Session-secret values stored in [configJson] that a server reply could
+ * quote back into an error message (cookie values, access/refresh/master
+ * tokens, assertions, HMAC keys, API keys, passwords). [pluginErrorText]
+ * callers pass these alongside any freshly typed credentials so a quoted
+ * token never persists in `lastError` or a log line. Values under 4 chars
+ * are skipped: they would redact common substrings, not secrets. Keys are
+ * the session-key set plus any key whose name marks it secret-bearing, so
+ * plugin-specific session keys (e.g. Max's `anonToken`) are covered too.
+ */
+internal fun configSecretValues(configJson: String): List<String> = runCatching {
+    configJsonFormat.parseToJsonElement(configJson).jsonObject.entries.mapNotNull { (key, value) ->
+        val text = (value as? JsonPrimitive)?.content ?: return@mapNotNull null
+        val lower = key.lowercase()
+        val secretKey = key in ADDON_SESSION_KEYS || key == "password" ||
+            listOf("token", "cookie", "password", "secret", "assertion", "hmac", "apikey", "api_key", "session")
+                .any { it in lower }
+        if (secretKey && text.length >= 4) text else null
+    }
+}.getOrDefault(emptyList())
 
 /** One addon row in the manager: entity plus whether it is the default. */
 data class AddonRow(
@@ -431,10 +453,12 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
                 AppMessages.show("${row.entity.name} works ($detail)")
             }.onFailure {
                 val message = pluginErrorText(
-                    it, configString(row.entity.configJson, "password") ?: "",
+                    it, *configSecretValues(row.entity.configJson).toTypedArray(),
                 )
                 repository.setAddonError(row.entity.dbId, message)
-                Log.error(TAG, "Test plugin failed: ${it.message}", it)
+                // Redacted text only, no throwable: the raw message/stack
+                // can quote a server reply echoing a stored session secret.
+                Log.error(TAG, "Test plugin failed: $message")
                 AppMessages.show(message)
             }
         }
@@ -470,8 +494,10 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
     fun signInAddon(dbId: Long, username: String, password: String) {
         viewModelScope.launch {
             signingInDbId = dbId
+            var storedConfigJson = "{}"
             runCatching {
                 val entity = repository.addonById(dbId) ?: error("Addon not found")
+                storedConfigJson = entity.configJson
                 val withCredentials = mergeConfigJson(
                     entity.configJson,
                     mapOf("username" to username, "password" to password),
@@ -499,9 +525,13 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
             }.onFailure {
                 // Verbatim plugin/server text, persisted on the row badge
                 // (lastError) as well as shown, so it survives the message.
-                val message = pluginErrorText(it, username, password)
+                // Redact the typed credentials AND every session secret
+                // already stored in the config: a server reply quoting its
+                // own issued token/cookie back must not persist either.
+                val secrets = listOf(username, password) + configSecretValues(storedConfigJson)
+                val message = pluginErrorText(it, *secrets.toTypedArray())
                 repository.setAddonError(dbId, message)
-                Log.error(TAG, "Addon sign-in failed: ${it.message}", it)
+                Log.error(TAG, "Addon sign-in failed: $message")
                 AppMessages.show(message)
             }
             signingInDbId = null

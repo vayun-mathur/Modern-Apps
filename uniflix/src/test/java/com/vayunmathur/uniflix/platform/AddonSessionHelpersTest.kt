@@ -43,6 +43,31 @@ class AddonSessionHelpersTest {
         assertFalse(text.contains("hunter2"), text)
     }
 
+    @Test fun configSecretValues_collectsSessionSecretsButNotPlainOptions() {
+        val secrets = configSecretValues(
+            """{"username":"viewer@example.com","password":"hunter2","cookie":"sess=abc123",""" +
+                """"accessToken":"tok-1234","deviceAssertion":"assert-99","anonToken":"anon-77",""" +
+                """"viewableId":"42","region":"EU"}""",
+        )
+        assertTrue("hunter2" in secrets, secrets.toString())
+        assertTrue("sess=abc123" in secrets, secrets.toString())
+        assertTrue("tok-1234" in secrets, secrets.toString())
+        assertTrue("assert-99" in secrets, secrets.toString())
+        assertTrue("anon-77" in secrets, secrets.toString())
+        assertFalse("42" in secrets, secrets.toString())
+        assertFalse("EU" in secrets, secrets.toString())
+        assertFalse("viewer@example.com" in secrets, secrets.toString())
+    }
+
+    @Test fun pluginErrorText_redactsQuotedSessionTokenFromServerReply() {
+        val config = """{"cookie":"sess=abc123","accessToken":"tok-1234"}"""
+        val error = IllegalStateException("'Max' failed: HTTP 401 token tok-1234 rejected, cookie sess=abc123 stale")
+        val text = pluginErrorText(error, *configSecretValues(config).toTypedArray())
+        assertFalse(text.contains("tok-1234"), text)
+        assertFalse(text.contains("sess=abc123"), text)
+        assertTrue(text.contains("HTTP 401"), text)
+    }
+
     @Test fun pluginErrorText_capsLongServerBodiesAndHandlesBlank() {
         val long = pluginErrorText(IllegalStateException("x".repeat(500)))
         assertEquals(278, long.length)
