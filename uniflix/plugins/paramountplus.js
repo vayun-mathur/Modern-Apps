@@ -419,6 +419,24 @@ function streamingUrl(c, args, contentId, canRelogin) {
         var ipInfo = clientIp(c);
         if (ipInfo.ip) clientSettings.ipAddress = ipInfo.ip;
         if (ipInfo.region) clientSettings.clientRegion = ipInfo.region;
+        // Every other ClientSettings field (t83: vguid, subsession,
+        // session, build, imsUserId, referer, the GDPR/GPP/usPrivacy
+        // strings, atts, lat, ...) and the request's mopsData map are
+        // optional and filled in the app from a started platform
+        // session + profile/privacy state (yam/zam/vam in c9l.f, from
+        // c2o/xin). This plugin has none of that state, and the fields
+        // are omitted rather than fabricated: the gateway reaches its
+        // auth check without them (anon probe 2026-12-06, same `at`:
+        // Topaz v3.4 -> 200 isLoggedIn:false). The app's own session
+        // bootstrap, POST /apps-api/v3.1/{deviceType}/platform/
+        // start.json (StartApi, StartRequestParams/StartNetworkResponse
+        // {deviceId, session{id,jwt}, refreshInSec, location}), is NOT
+        // called here: on this plugin's host it is not served at all
+        // (anon probe 2026-12-06: start.json -> 404 for androidphone/
+        // android/androidtv, while search/login/Topaz on the same host
+        // answer), so the app must reach it on a different apiHost and
+        // a call from here would only add a guaranteed-404 request.
+        // Cookie-only playback is the flow verified live.
         return JSON.stringify({
             playbackInfoRequest: {
                 contentId: contentId,
