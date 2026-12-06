@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.disneyplus name="Disney+" version=0.2.5
+// @uniflix-plugin id=com.vayunmathur.uniflix.disneyplus name="Disney+" version=0.2.6
 //
 // Disney+ for UniFlix. Sign in with only your Disney+ email + password in
 // the addon settings. Flow (reverse-engineered from com.disney.disneyplus
@@ -82,6 +82,11 @@ function sha256bytes(msg) {
 
 // --- BAM bootstrap config (service href templates under services.<svc>.client.endpoints) ---
 function bootstrap(c) {
+    // Cache the parsed document on the call's config object: the bootstrap
+    // JSON is ~100 KB, and ensureSession()/resolve() ask for it repeatedly
+    // within one call. The fetch itself already happened only once (the
+    // raw text is kept in c.configJson); this avoids re-parsing it.
+    if (c._bootstrapDoc) return c._bootstrapDoc;
     var doc = null;
     if (c.configJson) { try { doc = JSON.parse(c.configJson); } catch (e) { doc = null; } }
     if (!doc) {
@@ -94,6 +99,7 @@ function bootstrap(c) {
     if (!doc.services || typeof doc.services !== "object" || Array.isArray(doc.services)) {
         throw new Error("Disney+ bootstrap config has no services object; sign in again");
     }
+    c._bootstrapDoc = doc;
     return doc;
 }
 function endpoint(doc, service, key) {
@@ -514,7 +520,7 @@ function findTitle(doc, c, title, kind) {
     if (cep.href) {
         var chref = fillTemplate(cep.href, { partner: "Disney", apiVersion: "v2", region: c.region || "US",
             kidsModeEnabled: "false", impliedMaturityRating: "185", appLanguage: "en-US",
-            queryType: "suggest", pageSize: "20", query: title });
+            queryType: "suggest", pageSize: "50", query: title });
         var cres = fetchJson(chref, edgeHeaders(c, cep));
         walkFind(cres, want, 0, found, kind); if (!found.value && found.fallback) found.value = found.fallback;
     }
@@ -527,7 +533,7 @@ function contentGet(doc, c, key, vars) {
     if (!ep.href) return null;
     var href = fillTemplate(ep.href, { apiVersion: "v2", region: c.region || "US",
         kidsModeEnabled: "false", impliedMaturityRating: "185", appLanguage: "en-US",
-        pageSize: vars.pageSize || "50", page: vars.page || "1", seasonId: vars.seasonId || "", seasonNumber: vars.seasonNumber || "", encodedSeriesId: vars.encodedSeriesId || "",
+        pageSize: vars.pageSize || "100", page: vars.page || "1", seasonId: vars.seasonId || "", seasonNumber: vars.seasonNumber || "", encodedSeriesId: vars.encodedSeriesId || "",
         encodedFamilyId: vars.encodedFamilyId || "", contentId: vars.contentId || "" });
     return fetchJson(href, edgeHeaders(c, ep));
 }
