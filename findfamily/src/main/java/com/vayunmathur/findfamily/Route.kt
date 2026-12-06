@@ -52,6 +52,10 @@ sealed interface Route: NavKey {
     data class UwbRangingPage(val userId: Long): Route
 
     @Serializable
+    /** Full-screen UWB precision finding of the owner's paired watch (device-only, never a member). */
+    data object DeviceFindWatch: Route
+
+    @Serializable
     /** Dialog for setting a no-show watch for the given person. */
     data class NoShowAlertDialog(val userId: Long): Route
 

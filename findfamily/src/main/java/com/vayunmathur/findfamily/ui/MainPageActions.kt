@@ -166,6 +166,8 @@ internal fun rememberMainPageActions(
     // it already implements; the ones needing the nav stack or the clipboard go here.
     // Selection actions push the sheet destinations: the back stack is the
     // single place selection lives.
+    val ringContext = LocalContext.current
+    val ringScope = rememberCoroutineScope()
     val familyActions = remember(ffViewModel, backStack, platform) {
         object : FamilyListActions by ffViewModel {
             override fun selectUser(userId: Long) {
@@ -184,6 +186,18 @@ internal fun rememberMainPageActions(
 
             override fun acceptRequest(userId: Long) {
                 backStack.add(Route.AddPersonDialog(userId))
+            }
+
+            override fun ringWatch() {
+                ringScope.launch { WearFindFamilySync.get(ringContext).ringWatch() }
+            }
+
+            override fun stopRinging() {
+                RingController.stop(ringContext)
+            }
+
+            override fun findWatch() {
+                backStack.add(com.vayunmathur.findfamily.Route.DeviceFindWatch)
             }
 
             override fun copyLink(link: TemporaryLink) {

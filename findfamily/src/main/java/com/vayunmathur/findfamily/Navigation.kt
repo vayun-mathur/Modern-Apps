@@ -10,6 +10,7 @@ import com.vayunmathur.findfamily.ui.FirstRunSheet
 import com.vayunmathur.findfamily.ui.MainPage
 import com.vayunmathur.findfamily.ui.PersonHistoryPage
 import com.vayunmathur.findfamily.ui.UwbRangingScreen
+import com.vayunmathur.findfamily.ui.DeviceFindScreen
 import com.vayunmathur.findfamily.ui.dialogs.AddLinkDialog
 import com.vayunmathur.findfamily.ui.dialogs.AddPersonDialog
 import com.vayunmathur.findfamily.ui.dialogs.AddTrackerDialog
@@ -141,6 +142,9 @@ fun Navigation(
         }
         entry<Route.UwbRangingPage> {
             UwbRangingScreen(backStack, ffViewModel, it.userId)
+        }
+        entry<Route.DeviceFindWatch> {
+            DeviceFindScreen(backStack)
         }
         entry<Route.NoShowAlertDialog>(metadata = DialogPage()) {
             val users by ffViewModel.users.collectAsState()

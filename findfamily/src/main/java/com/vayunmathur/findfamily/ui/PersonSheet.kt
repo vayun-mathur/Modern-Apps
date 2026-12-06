@@ -56,6 +56,10 @@ fun PersonSheet(
     val globalSharingEnabled by ffViewModel.globalSharingEnabled.collectAsState()
     val crowdFindingEnabled by ffViewModel.crowdFindingEnabled.collectAsState()
     val connectedUsers by ffViewModel.connectedUsers.collectAsState()
+    val watchLocationState by WatchDeviceLocationStore.get(LocalContext.current).latest.collectAsState()
+    val isRingingState by RingController.ringing.collectAsState()
+    val personScope = rememberCoroutineScope()
+    val personContext = LocalContext.current
 
     val requestPickContact = platform.requestPickContact { name, photo ->
         ffViewModel.updateContactNamePhoto(userId, name, photo)
@@ -77,6 +81,18 @@ fun PersonSheet(
     }
     val personActions = remember(ffViewModel, ensureLocationSharing, ensureNotifications) {
         object : PersonActions by ffViewModel {
+            override fun ringWatch() {
+                personScope.launch { WearFindFamilySync.get(personContext).ringWatch() }
+            }
+
+            override fun stopRinging() {
+                RingController.stop(personContext)
+            }
+
+            override fun findWatch() {
+                backStack.add(Route.DeviceFindWatch)
+            }
+
             override fun changeConnectedContact() = requestPickContact()
 
             override fun setUserSharing(user: com.vayunmathur.findfamily.data.User, enabled: Boolean) {
@@ -116,6 +132,8 @@ fun PersonSheet(
                             globalSharingEnabled,
                             crowdFindingEnabled,
                             connectedUsers,
+                            watchLocationState,
+                            isRingingState,
                         ),
                         personActions,
                         onShowNoShowAlert = { backStack.add(Route.NoShowAlertDialog(userId)) },

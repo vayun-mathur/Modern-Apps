@@ -66,6 +66,24 @@ location sharing never starts there.
   (`wear-findfamily-snapshot.json`); presentation helpers live in
   `domain/WearRelative.kt`; the watch sync side is
   `sync/WearLinkBridge.kt`.
+- Own-device companion features (device surfaces only, never member/person
+  surfaces): the paired watch is presented on the phone as "Your watch"
+  (device card in the family list and on the self sheet, plus a distinct
+  watch map marker), fed by the watch's conduit fix at
+  `/findfamily/watch-location` (`sync/WatchLocationPublisher`, cadence in
+  `domain/WatchLocationCadence`: first fix, then 5 min / 100 m / 15 min,
+  via app-open + `sync/WatchLocationWorker`). That fix is own-device
+  awareness only: the member location published to other members is
+  always the phone's position and the watch fix never enters it. Ring is
+  device-only: phone rings watch / watch rings phone as conduit messages
+  at `/findfamily/ring` (`platform/RingController`, alarm-stream ringtone
+  + vibration, 60 s TTL on receive and 60 s auto-stop, notification Stop).
+  UWB precision finding is device-only: "Find watch" (`Route.DeviceFindWatch`
+  -> `ui/DeviceFindScreen`) / watch "Find phone", session params exchanged
+  over `/findfamily/device-uwb` (`sync/DeviceUwbCoordinator`,
+  `platform/DeviceUwbFinder` seam over the API-36 `UwbController`;
+  distance always, azimuth arrow when present; unavailable pairs degrade
+  honestly). Person/member panels never offer ring or UWB finding.
 - Watch listing screenshots are the `group = "wear"` previews in
   `src/screenshotTest/.../ui/WearMetadataPreviews.kt`, collected by
   `:findfamily:metadata` into `metadata_data/photos/findfamily/wear/`;
@@ -94,6 +112,17 @@ location sharing never starts there.
 - com/vayunmathur/findfamily/domain/NoShowPolicy.kt
 - com/vayunmathur/findfamily/domain/MovementDetector.kt — sender moving/still state machine (acceleration + fix speed + displacement)
 - com/vayunmathur/findfamily/domain/ForcedFixPolicy.kt — when a "still" sender forces a one-off fix
+### device/ companion features (in sync/ + platform/ + domain/)
+- com/vayunmathur/findfamily/sync/WatchLocationPublisher.kt — watch-location acquisition (LocationManager, permission-gated, cadence-gated)
+- com/vayunmathur/findfamily/sync/WatchLocationWorker.kt — 15-min periodic watch-location publish (watch only)
+- com/vayunmathur/findfamily/data/WatchDeviceLocationStore.kt — phone-side latest watch-companion fix (local only)
+- com/vayunmathur/findfamily/platform/RingController.kt — ring audio seam (`RingAudioPlayer`) + Android alarm-stream player, auto-stop, Stop notification
+- com/vayunmathur/findfamily/platform/DeviceUwbFinder.kt — UWB capability/ranging seam (`DeviceUwbRanger`)
+- com/vayunmathur/findfamily/sync/DeviceUwbCoordinator.kt — conduit session-param exchange + local ranging collection
+- com/vayunmathur/findfamily/domain/WatchLocationCadence.kt — watch cadence + `RingPolicy`; `domain/DeviceUwbFinding.kt` — smoothing/stale state
+- com/vayunmathur/findfamily/ui/WatchDeviceCard.kt — "Your watch" device card (Ring/Find device actions only)
+- com/vayunmathur/findfamily/ui/DeviceFindScreen.kt — live UWB find view for the paired watch
+
 ### sync/ — wear companion (both sides in this APK)
 - com/vayunmathur/findfamily/sync/WearFindFamilySync.kt — phone conduit client node; all-people snapshot publish from decrypted Room state, watch-state receive, request-sync + op handling
 - com/vayunmathur/findfamily/sync/WearLinkBridge.kt — watch conduit client node; snapshot receive into `data/WearFindFamilyStore`, watch-state publish, stop-sharing/refresh/request-sync messages to the phone

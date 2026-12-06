@@ -39,6 +39,7 @@ import com.vayunmathur.library.ui.rememberHistoryScrubberState
 import androidx.compose.runtime.CompositionLocalProvider
 import com.vayunmathur.findfamily.Route
 import com.vayunmathur.findfamily.domain.FirstRunStage
+import com.vayunmathur.findfamily.domain.DeviceUwbState
 import com.vayunmathur.findfamily.ui.dialogs.AddLinkContent
 import com.vayunmathur.findfamily.ui.dialogs.AddPersonContent
 import com.vayunmathur.findfamily.ui.dialogs.AddTrackerContent
@@ -449,6 +450,15 @@ class MetadataPreviews {
                 actions = PersonActions.Noop,
                 onDismiss = {},
             )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "15-device-find-watch", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview15DeviceFindWatch() {
+        DynamicTheme(darkTheme = true) {
+            DeviceFindContent(state = DeviceUwbState.Ranging(2.5, 20.0), onBack = {})
         }
     }
 
