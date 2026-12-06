@@ -173,6 +173,56 @@ class MaxPluginTest {
     }
 
     @Test
+    fun v1_config_with_only_tokens_and_device_still_resolves() { runBlocking {
+        // A config written by v1.0.0 of the plugin carries only
+        // accessToken/refreshToken/deviceId: no keyId/hmacKey, no
+        // anonToken, no profile/market/session fields. A still-valid
+        // access token must resolve directly (no forced re-login, no
+        // labs/anon minting) and the stored device id must be reused.
+        var playBody = ""
+        var authCalls = 0
+        val b = object : NetworkBridge {
+            override suspend fun fetch(url: String, method: String, headers: Map<String, String>, body: ByteArray?): FetchResult {
+                val payload = when {
+                    "feature-flags/decisions" in url || "/login" in url || "v2_token" in url -> { authCalls++; return FetchResult(status = 500, bytes = ByteArray(0)) }
+                    "search/result" in url -> """{"target":{"items":[{"id":"vid-1","name":"Space Show","videoType":"movie"}]}}"""
+                    "playbackInfo" in url -> { playBody = body?.decodeToString() ?: ""; """{"manifest":{"url":"https://cdn.example/max.mpd","format":"dash"},"drm":{"drmEnabled":false}}""" }
+                    else -> return FetchResult(status = 404, bytes = ByteArray(0))
+                }
+                return FetchResult(status = 200, bytes = payload.toByteArray())
+            }
+        }
+        val source = provider(
+            """{"accessToken":"access-tok","refreshToken":"refresh-tok","deviceId":"dev-v1-1234"}""", b,
+        ).resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        assertEquals("https://cdn.example/max.mpd", source.streamUrl)
+        assertEquals(0, authCalls)
+        assertTrue(playBody.contains("\"deviceId\":\"dev-v1-1234\""), playBody)
+    }
+    }
+
+    @Test
+    fun v1_session_without_key_or_anon_relogs_in_via_labs() { runBlocking {
+        // Same v1-shaped stored session (only the three token/device
+        // fields, plus the credentials the viewer signs in with), but
+        // the access token is an expired JWT and the refresh exchange
+        // no longer yields a token. The re-login must take the labs
+        // path for the missing keyId/hmacKey and mint the missing
+        // anonymous token, in that order, then resolve.
+        fun b64url(s: String) = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(s.toByteArray())
+        val expired = "h." + b64url("""{"exp":1}""") + ".s"
+        val b = bridge()
+        val source = provider(
+            """{"username":"viewer@example.com","password":"secret","accessToken":"$expired","refreshToken":"refresh-tok","deviceId":"dev-v1-1234"}""",
+            b,
+        ).resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        assertEquals("https://cdn.example/max.mpd", source.streamUrl)
+        assertEquals(1, b.loginUrls.size)
+        assertEquals("Bearer anon-tok", b.labsHeaders.single()["Authorization"])
+    }
+    }
+
+    @Test
     fun resolves_movie_to_dash_and_widevine() { runBlocking {
         val source = provider("""{"accessToken":"access-tok"}""", bridge())
             .resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
