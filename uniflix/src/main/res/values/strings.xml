@@ -36,6 +36,8 @@
     <string name="no_addons_yet">No stream addons yet. Add one to enable playback.</string>
     <string name="add_addon">Add addon</string>
     <string name="import_js">Import .js</string>
+    <string name="no_file_picker">No file picker is available on this TV, so a .js plugin can\'t be imported here.</string>
+    <string name="update_js_hint">Re-importing the same .js file updates this plugin in place — settings and sign-in are kept.</string>
     <string name="addon_url_hint">Addon URL</string>
     <string name="addon_url_example">Paste the addon manifest URL, e.g. https://example.com/manifest.json</string>
     <string name="test">Test</string>

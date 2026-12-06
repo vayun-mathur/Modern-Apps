@@ -5,8 +5,10 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.vayunmathur.library.ui.friendlyError
+import com.vayunmathur.uniflix.R
 import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.EntryProviderScope
@@ -29,6 +31,7 @@ internal fun EntryProviderScope<TvRoute>.tvAddonDialogEntries(backStack: NavBack
 @Composable
 private fun TvAddAddonDialogHost(backStack: NavBackStack<TvRoute>) {
     val vm: AddonsViewModel = viewModel()
+    val noFilePickerMessage = stringResource(R.string.no_file_picker)
     val context = LocalContext.current
     val appContext = context.applicationContext
     val importLauncher = rememberLauncherForActivityResult(
@@ -58,6 +61,9 @@ private fun TvAddAddonDialogHost(backStack: NavBackStack<TvRoute>) {
             vm.addByUrl(url)
             backStack.pop()
         },
-        onImportJs = { importLauncher.launch(JS_MIME_TYPES) },
+        onImportJs = {
+            runCatching { importLauncher.launch(JS_MIME_TYPES) }
+                .onFailure { AppMessages.show(noFilePickerMessage) }
+        },
     )
 }

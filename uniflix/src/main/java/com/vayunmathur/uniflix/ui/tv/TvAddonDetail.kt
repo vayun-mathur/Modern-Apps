@@ -1,5 +1,8 @@
 package com.vayunmathur.uniflix.ui.tv
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,10 +17,12 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -34,7 +39,10 @@ import com.vayunmathur.library.tv.TvTextField
 import com.vayunmathur.library.tv.tvContentStart
 import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.ui.IconRefresh
+import com.vayunmathur.library.ui.IconUpload
 import com.vayunmathur.library.ui.R as UiR
+import com.vayunmathur.library.ui.friendlyError
+import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.uniflix.R
 import com.vayunmathur.uniflix.domain.AddonKind
@@ -43,6 +51,11 @@ import com.vayunmathur.uniflix.platform.configString
 import com.vayunmathur.uniflix.platform.isAddonSignedIn
 import com.vayunmathur.uniflix.platform.mergeConfigJson
 import com.vayunmathur.uniflix.platform.removeConfigKeys
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+private val JS_MIME_TYPES = arrayOf("text/javascript", "application/javascript", "text/plain")
 
 /**
  * TV per-addon detail: manifest identity, health, enable/default toggles, test
@@ -54,6 +67,27 @@ fun TvAddonDetailPage(backStack: NavBackStack<TvRoute>, addonDbId: Long) {
     val vm: AddonsViewModel = viewModel()
     val rows by vm.addons.collectAsState()
     val row = rows.firstOrNull { it.entity.dbId == addonDbId }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val noFilePickerMessage = stringResource(R.string.no_file_picker)
+    val updateLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri: Uri? ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            runCatching {
+                val source = withContext(Dispatchers.IO) {
+                    context.contentResolver.openInputStream(uri)?.bufferedReader()?.readText()
+                        ?: error("Could not read file")
+                }
+                vm.addJsPlugin(source)
+            }.onFailure { AppMessages.show(context.friendlyError(it)) }
+        }
+    }
+    val importJs: () -> Unit = {
+        runCatching { updateLauncher.launch(JS_MIME_TYPES) }
+            .onFailure { AppMessages.show(noFilePickerMessage) }
+    }
 
     val firstFocus = remember { FocusRequester() }
     TvInitialFocus(firstFocus, key = addonDbId)
@@ -171,6 +205,15 @@ fun TvAddonDetailPage(backStack: NavBackStack<TvRoute>, addonDbId: Long) {
                                 )
                             }
                         }
+                        TvButton(
+                            text = stringResource(R.string.import_js),
+                            onClick = importJs,
+                            icon = { IconUpload() },
+                        )
+                        TvListRow(
+                            headline = stringResource(R.string.update_js_hint),
+                            onClick = {}, enabled = false,
+                        )
                         if (entity.addonId.contains("netflix", ignoreCase = true)) {
                             TvTextField(
                                 value = viewableId,

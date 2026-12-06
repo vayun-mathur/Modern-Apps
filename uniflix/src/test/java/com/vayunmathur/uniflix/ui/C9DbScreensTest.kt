@@ -141,4 +141,25 @@ class C9DbScreensTest {
         rule.setContent { TvAddonDetailPage(stack, addonDbId = 1L) }
         rule.waitForIdle()
     }
+
+    @Test fun tvAddonDetail_jsShowsImportUpdate() {
+        val dbId = runBlocking {
+            val db = sharedDb(context)
+            db.addonDao().upsert(
+                AddonEntity(
+                    manifestUrl = "js:demo.js", baseUrl = "", addonId = "demo.js",
+                    name = "Demo JS", kind = "js", jsSource = "// demo",
+                )
+            )
+        }
+        val stack = NavBackStack<TvRoute>(arrayOf(TvRoute.Home))
+        rule.setContent { TvAddonDetailPage(stack, addonDbId = dbId) }
+        rule.waitUntil(5000) {
+            rule.onAllNodesWithText("Import .js").fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNodeWithText("Import .js").assertExists()
+        rule.onNodeWithText(
+            "Re-importing the same .js file updates this plugin in place — settings and sign-in are kept."
+        ).assertExists()
+    }
 }

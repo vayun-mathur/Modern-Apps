@@ -3,6 +3,8 @@ package com.vayunmathur.uniflix.ui.tv
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -17,6 +19,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.vayunmathur.library.tv.TvBadge
 import com.vayunmathur.library.tv.TvButton
@@ -78,7 +81,13 @@ fun TvAddonsTab(
             }
         }
     }
-    val importJs: () -> Unit = { importLauncher.launch(JS_MIME_TYPES) }
+    val noFilePicker = stringResource(R.string.no_file_picker)
+    val importJs: () -> Unit = {
+        // Some TVs ship no document picker: OpenDocument then has no
+        // activity to resolve to, so fail with an explanation, not a crash.
+        runCatching { importLauncher.launch(JS_MIME_TYPES) }
+            .onFailure { AppMessages.show(noFilePicker) }
+    }
 
     val firstFocus = remember { FocusRequester() }
     TvInitialFocus(firstFocus, key = rows.firstOrNull()?.entity?.dbId ?: "add")
@@ -95,13 +104,20 @@ fun TvAddonsTab(
         TvEmptyState(
             title = stringResource(R.string.no_addons_yet),
             action = {
-                TvButton(
-                    text = stringResource(R.string.add_addon),
-                    onClick = onAddAddon,
-                    modifier = Modifier.focusRequester(firstFocus),
-                    icon = { IconAdd() },
-                    primary = true,
-                )
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    TvButton(
+                        text = stringResource(R.string.add_addon),
+                        onClick = onAddAddon,
+                        modifier = Modifier.focusRequester(firstFocus),
+                        icon = { IconAdd() },
+                        primary = true,
+                    )
+                    TvButton(
+                        text = stringResource(R.string.import_js),
+                        onClick = importJs,
+                        icon = { IconUpload() },
+                    )
+                }
             },
         )
     } else {
