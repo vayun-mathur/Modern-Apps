@@ -57,6 +57,7 @@ class NetflixPluginTest {
         private val hmacKeyId: ByteArray,
     ) : WidevineCrypto {
         var provided = false
+        val closedSessions = mutableListOf<ByteArray>()
 
         override fun provideKeyResponse(sessionId: ByteArray, keyResponse: ByteArray) {
             val text = keyResponse.toString(Charsets.UTF_8)
@@ -88,7 +89,7 @@ class NetflixPluginTest {
         override fun verify(sessionId: ByteArray, keyId: ByteArray, data: ByteArray, signature: ByteArray): Boolean =
             sign(sessionId, keyId, data).contentEquals(signature)
 
-        override fun closeSession(sessionId: ByteArray) = Unit
+        override fun closeSession(sessionId: ByteArray) { closedSessions += sessionId.copyOf() }
     }
 
     private fun fakeCrypto() = FakeWidevineCrypto(encKey, hmacKey, encKeyId, hmacKeyId)
@@ -401,6 +402,84 @@ class NetflixPluginTest {
     }
 
     @Test
+    fun login_closes_cdm_session_on_success_and_on_error() { runBlocking {
+        val crypto = fakeCrypto()
+        val engine = JsPluginEngine(
+            manifest(), mslBridge(crypto, """{"result":[]}"""),
+            widevineKeyRequest = { widevineFixture }, widevineCrypto = crypto,
+        )
+        engine.login(loginConfig)
+        assertTrue(crypto.closedSessions.isNotEmpty(), "CDM session must be closed after login")
+        val crypto2 = fakeCrypto()
+        val failing = JsPluginEngine(
+            manifest(),
+            RecordingBridge { FetchResult(status = 500, bytes = "bad".toByteArray()) },
+            widevineKeyRequest = { widevineFixture }, widevineCrypto = crypto2,
+        )
+        assertFailsWith<IllegalStateException> { failing.login(loginConfig) }
+        assertTrue(crypto2.closedSessions.isNotEmpty(), "CDM session must be closed after failed login")
+    }
+    }
+
+    @Test
+    fun resolve_closes_cdm_sessions_on_success_missing_viewable_and_alternates() { runBlocking {
+        val crypto = fakeCrypto()
+        val provider = JsStreamProvider(
+            manifest = manifest(), displayName = "Netflix", configJson = loginConfig,
+            network = mslBridge(crypto, """{"result":[{"streamUrl":"https://cdn.example/n.mpd"}]}"""),
+            titleFor = { _, _ -> "Space Show" to 2024 },
+            widevineKeyRequest = { widevineFixture }, widevineCrypto = crypto,
+        )
+        provider.resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        assertTrue(crypto.closedSessions.isNotEmpty(), "resolve success must close CDM")
+        val crypto2 = fakeCrypto()
+        val noId = JsStreamProvider(
+            manifest = manifest(), displayName = "Netflix",
+            configJson = """{"username":"a@b.c","password":"pw","appKey":"dGVzdC1hcHAta2V5"}""",
+            network = mslBridge(crypto2, """{"result":[]}"""),
+            titleFor = { _, _ -> "Space Show" to 2024 },
+            widevineKeyRequest = { widevineFixture }, widevineCrypto = crypto2,
+        )
+        assertFailsWith<IllegalStateException> { noId.resolve(tmdbId = 42, mediaType = MediaType.MOVIE) }
+        assertTrue(crypto2.closedSessions.isNotEmpty(), "viewableId error must close CDM")
+        assertEquals(emptyList(), noId.alternates(tmdbId = 42, mediaType = MediaType.MOVIE))
+        assertTrue(crypto2.closedSessions.size >= 2, "alternates failure must also close CDM: ${crypto2.closedSessions.size}")
+    }
+    }
+
+    @Test
+    fun cdm_unavailable_is_named_on_login_and_on_playback_challenge() { runBlocking {
+        val engine = JsPluginEngine(
+            manifest(), mslBridge(fakeCrypto(), """{"result":[]}"""),
+            widevineKeyRequest = { throw IllegalStateException("Widevine CDM unavailable: no CDM on this device") },
+            widevineCrypto = fakeCrypto(),
+        )
+        val loginFailure = assertFailsWith<IllegalStateException> { engine.login(loginConfig) }
+        assertTrue(loginFailure.message!!.contains("Widevine CDM unavailable"), loginFailure.message)
+        // Playback challenge: first (MSL) key request succeeds, second fails.
+        var calls = 0
+        val crypto = fakeCrypto()
+        val provider = JsStreamProvider(
+            manifest = manifest(), displayName = "Netflix", configJson = loginConfig,
+            network = mslBridge(crypto, """{"result":[{"streamUrl":"https://cdn.example/n.mpd"}]}"""),
+            titleFor = { _, _ -> "Space Show" to 2024 },
+            widevineKeyRequest = {
+                calls++
+                if (calls > 1) throw IllegalStateException("Widevine CDM unavailable: no CDM on this device")
+                widevineFixture
+            },
+            widevineCrypto = crypto,
+        )
+        val failure = assertFailsWith<IllegalStateException> {
+            provider.resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        }
+        assertTrue(failure.message!!.contains("Widevine CDM unavailable"), failure.message)
+        assertTrue(failure.message!!.contains("playback challenge"), failure.message)
+        assertTrue(crypto.closedSessions.isNotEmpty(), "MSL session must close when playback CDM fails")
+    }
+    }
+
+    @Test
     fun resolves_without_viewable_id_names_the_missing_id() { runBlocking {
         val crypto = fakeCrypto()
         val bridge = mslBridge(crypto, """{"result":[]}""")
@@ -417,6 +496,12 @@ class NetflixPluginTest {
             provider.resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
         }
         assertTrue(failure.message!!.contains("viewableId"), failure.message)
+        // Guidance must name the Addon detail field exactly as labelled
+        // in the UI (phone + TV): "Netflix title ID (viewableId)".
+        assertTrue(
+            failure.message!!.contains("Netflix title ID (viewableId)"),
+            failure.message,
+        )
     }
     }
 
@@ -593,6 +678,217 @@ class NetflixPluginTest {
             provider.resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
         }
         assertTrue(failure.message!!.contains("master token expired"), failure.message)
+    }
+    }
+
+    private fun headerPlainOf(crypto: FakeWidevineCrypto, body: String): JsonObject {
+        val first = splitObjects(body).first()
+        return if (first.containsKey("entityauthdata")) {
+            json.parseToJsonElement(
+                unb64(first.getValue("headerdata").jsonPrimitive.content).toString(Charsets.UTF_8),
+            ).jsonObject
+        } else {
+            json.parseToJsonElement(
+                decryptEnvelope(
+                    crypto,
+                    first.getValue("headerdata").jsonPrimitive.content,
+                    first.getValue("signature").jsonPrimitive.content,
+                ).toString(Charsets.UTF_8),
+            ).jsonObject
+        }
+    }
+
+    private fun chunksOf(crypto: FakeWidevineCrypto, body: String): List<JsonObject> =
+        splitObjects(body).drop(1).map { chunk ->
+            json.parseToJsonElement(
+                decryptEnvelope(
+                    crypto,
+                    chunk.getValue("payload").jsonPrimitive.content,
+                    chunk.getValue("signature").jsonPrimitive.content,
+                ).toString(Charsets.UTF_8),
+            ).jsonObject
+        }
+
+    private fun assertEnvelopeShape(body: String, encrypted: Boolean) {
+        val first = splitObjects(body).first()
+        if (!encrypted) {
+            assertEquals(setOf("entityauthdata", "headerdata", "signature"), first.keys)
+            assertEquals("", first.getValue("signature").jsonPrimitive.content)
+            return
+        }
+        assertTrue(first.containsKey("mastertoken"), first.keys.toString())
+        val envelope = json.parseToJsonElement(
+            unb64(first.getValue("headerdata").jsonPrimitive.content).toString(Charsets.UTF_8),
+        ).jsonObject
+        assertEquals(setOf("keyid", "iv", "ciphertext", "sha256"), envelope.keys)
+        assertEquals("", envelope.getValue("keyid").jsonPrimitive.content)
+        assertEquals("AA==", envelope.getValue("sha256").jsonPrimitive.content)
+        assertEquals(16, unb64(envelope.getValue("iv").jsonPrimitive.content).size)
+    }
+
+    @Test
+    fun e2e_byte_shapes_sequence_and_message_ids_across_handshake_userauth_playback() { runBlocking {
+        val crypto = fakeCrypto()
+        val bridge = mslBridge(
+            crypto,
+            """{"result":[{"movieId":801001,"streamUrl":"https://cdn.example/netflix.mpd"}]}""",
+        )
+        val provider = JsStreamProvider(
+            manifest = manifest(), displayName = "Netflix", configJson = loginConfig,
+            network = bridge, titleFor = { _, _ -> "Space Show" to 2024 },
+            widevineKeyRequest = { widevineFixture }, widevineCrypto = crypto,
+        )
+        assertEquals(
+            "https://cdn.example/netflix.mpd",
+            provider.resolve(tmdbId = 42, mediaType = MediaType.MOVIE).streamUrl,
+        )
+        assertEquals(3, bridge.bodies.size)
+        assertEnvelopeShape(bridge.bodies[0], encrypted = false)
+        assertEnvelopeShape(bridge.bodies[1], encrypted = true)
+        assertEnvelopeShape(bridge.bodies[2], encrypted = true)
+        val ids = bridge.bodies.map { body ->
+            headerPlainOf(crypto, body).getValue("messageid").jsonPrimitive.content.toLong()
+        }
+        // One messageid per MSL message, incrementing by exactly one
+        // handshake -> userauth -> licensedManifest in a single session.
+        assertEquals(listOf(ids[0], ids[0] + 1, ids[0] + 2), ids)
+        bridge.bodies.forEachIndexed { index, body ->
+            val headerId = headerPlainOf(crypto, body).getValue("messageid").jsonPrimitive.content.toLong()
+            chunksOf(crypto, body).forEachIndexed { chunkIndex, chunk ->
+                assertEquals(headerId, chunk.getValue("messageid").jsonPrimitive.content.toLong())
+                assertEquals(chunkIndex + 1, chunk.getValue("sequencenumber").jsonPrimitive.content.toInt())
+            }
+            if (index > 0) {
+                assertTrue(chunksOf(crypto, body).isNotEmpty(), body)
+                assertEquals(
+                    "true",
+                    chunksOf(crypto, body).last().getValue("endofmsg").jsonPrimitive.content,
+                )
+            }
+        }
+        // Playback chunk carries the licensedManifest payload in one chunk.
+        val playbackData = chunksOf(crypto, bridge.bodies[2]).single()
+        val payloadText = unb64(playbackData.getValue("data").jsonPrimitive.content).toString(Charsets.UTF_8)
+        assertTrue(payloadText.contains("\"method\":\"licensedManifest\"") ||
+            payloadText.contains("\"url\":\"/licensedManifest\""), payloadText)
+        assertTrue(crypto.closedSessions.isNotEmpty())
+    }
+    }
+
+    @Test
+    fun e2e_large_viewable_id_chunks_payload_at_65536_with_ordered_sequence() { runBlocking {
+        val crypto = fakeCrypto()
+        val bigId = "8".repeat(70_000)
+        var seenChunkSeq: List<Int> = emptyList()
+        var seenEndFlags: List<Boolean> = emptyList()
+        val bridge = RecordingBridge { body ->
+            val objs = splitObjects(body)
+            val first = objs.first()
+            when {
+                first.containsKey("entityauthdata") -> ok(
+                    mslResponse(crypto, handshakeHeaderJson(), payloadJson = null, plaintextHeader = true),
+                )
+                else -> {
+                    val headerPlain = decryptEnvelope(
+                        crypto,
+                        first.getValue("headerdata").jsonPrimitive.content,
+                        first.getValue("signature").jsonPrimitive.content,
+                    ).toString(Charsets.UTF_8)
+                    if ("EMAIL_PASSWORD" in headerPlain) {
+                        ok(
+                            mslResponse(
+                                crypto,
+                                """{"useridtoken":{"tokendata":"dXQ=","signature":"c2ln"}}""",
+                                payloadJson = null, plaintextHeader = false,
+                            ),
+                        )
+                    } else {
+                        val chunks = chunksOf(crypto, body)
+                        seenChunkSeq = chunks.map {
+                            it.getValue("sequencenumber").jsonPrimitive.content.toInt()
+                        }
+                        seenEndFlags = chunks.map {
+                            it.getValue("endofmsg").jsonPrimitive.content.toBoolean()
+                        }
+                        val reassembled = chunks.sortedBy {
+                            it.getValue("sequencenumber").jsonPrimitive.content.toInt()
+                        }.joinToString("") { chunk ->
+                            unb64(chunk.getValue("data").jsonPrimitive.content).toString(Charsets.UTF_8)
+                        }
+                        assertTrue(reassembled.contains(bigId), "payload must carry the big viewableId")
+                        ok(
+                            mslResponse(
+                                crypto, "{}",
+                                payloadJson = """{"result":[{"streamUrl":"https://cdn.example/big.mpd"}]}""",
+                                plaintextHeader = false,
+                            ),
+                        )
+                    }
+                }
+            }
+        }
+        val provider = JsStreamProvider(
+            manifest = manifest(), displayName = "Netflix",
+            configJson = """{"username":"a@b.c","password":"pw","appKey":"dGVzdC1hcHAta2V5",""" +
+                """"viewableId":"$bigId"}""",
+            network = bridge, titleFor = { _, _ -> "Space Show" to 2024 },
+            widevineKeyRequest = { widevineFixture }, widevineCrypto = crypto,
+        )
+        assertEquals(
+            "https://cdn.example/big.mpd",
+            provider.resolve(tmdbId = 42, mediaType = MediaType.MOVIE).streamUrl,
+        )
+        assertTrue(seenChunkSeq.size >= 2, "payload over 65536 bytes must chunk: $seenChunkSeq")
+        assertEquals((1..seenChunkSeq.size).toList(), seenChunkSeq)
+        assertEquals(
+            List(seenEndFlags.size - 1) { false } + listOf(true), seenEndFlags,
+        )
+    }
+    }
+
+    @Test
+    fun encrypted_msl_errordata_on_playback_is_decrypted_then_surfaced() { runBlocking {
+        val crypto = fakeCrypto()
+        val errJson = """{"errorcode":"MSL_MASTERTOKEN_EXPIRED","errormsg":"master token expired mid-playback","internalcode":7}"""
+        val bridge = RecordingBridge { body ->
+            val objs = splitObjects(body)
+            val first = objs.first()
+            when {
+                first.containsKey("entityauthdata") -> ok(
+                    mslResponse(crypto, handshakeHeaderJson(), payloadJson = null, plaintextHeader = true),
+                )
+                else -> {
+                    val headerPlain = decryptEnvelope(
+                        crypto,
+                        first.getValue("headerdata").jsonPrimitive.content,
+                        first.getValue("signature").jsonPrimitive.content,
+                    ).toString(Charsets.UTF_8)
+                    if ("EMAIL_PASSWORD" in headerPlain) {
+                        ok(
+                            mslResponse(
+                                crypto,
+                                """{"useridtoken":{"tokendata":"dXQ=","signature":"c2ln"}}""",
+                                payloadJson = null, plaintextHeader = false,
+                            ),
+                        )
+                    } else {
+                        val (edata, esig) = encryptEnvelope(crypto, errJson.toByteArray())
+                        ok("""{"errordata":"$edata","signature":"$esig"}""")
+                    }
+                }
+            }
+        }
+        val provider = JsStreamProvider(
+            manifest = manifest(), displayName = "Netflix", configJson = loginConfig,
+            network = bridge, titleFor = { _, _ -> "Space Show" to 2024 },
+            widevineKeyRequest = { widevineFixture }, widevineCrypto = crypto,
+        )
+        val failure = assertFailsWith<IllegalStateException> {
+            provider.resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        }
+        assertTrue(failure.message!!.contains("MSL_MASTERTOKEN_EXPIRED"), failure.message)
+        assertTrue(failure.message!!.contains("master token expired"), failure.message)
+        assertTrue(crypto.closedSessions.isNotEmpty(), "encrypted error exit must close CDM")
     }
     }
 

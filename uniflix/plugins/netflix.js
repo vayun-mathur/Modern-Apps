@@ -283,6 +283,17 @@ function fetchRaw(url, method, headers, bodyText) {
 function widevine() {
     return JSON.parse(__udrm_widevine_keyrequest());
 }
+function closeWvSession(sessionId) {
+    if (!sessionId) return;
+    try { __uwv_close(b64decode(sessionId)); } catch (e) { /* host closes at call end */ }
+}
+function closeSession(c) {
+    if (!c || !c._wvSessionId) return;
+    var sid = c._wvSessionId;
+    c._wvSessionId = "";
+    if (doLogin._session === c) doLogin._session = null;
+    closeWvSession(sid);
+}
 
 // ESN sanitiser (o/hUW.java / o/C16349hUd.e): uppercase, keep
 // [A-Z0-9-=], replace every other character with '='.
@@ -616,8 +627,12 @@ function adoptKeyResponse(c, header) {
 }
 
 // Login = MSL handshake (entity auth) + user auth inside the session.
+// On any failure the CDM session opened here is closed; on success
+// ownership passes to the caller via doLogin._session (login()/resolve()
+// close it in their finally blocks, the host closes any remainder).
 function doLogin(config) {
     var c = cfg({ config: JSON.stringify(config || {}) });
+    try {
     if (!c.username || !c.password) throw new Error("Enter your Netflix email and password, then Sign in");
     var wv = widevine();
     c.securityLevel = wv.securityLevel || c.securityLevel;
@@ -653,8 +668,12 @@ function doLogin(config) {
     c._sessionDirty = true;
     doLogin._session = c;
     return out;
+    } catch (e) { closeSession(c); throw e; }
 }
-function login(config) { return JSON.stringify(doLogin(config || {})); }
+function login(config) {
+    try { return JSON.stringify(doLogin(config || {})); }
+    finally { if (doLogin._session) closeSession(doLogin._session); }
+}
 
 // Master token tokendata (o/pOA.java) is base64 JSON with
 // renewalwindow/expiration in SECONDS. A stored token alone is never
@@ -698,15 +717,21 @@ function extractStreamUrl(entry) {
 }
 
 function resolve(args) {
-    var c = ensureSession(cfg(args));
+    var c = null;
+    var playbackSessionId = "";
+    try {
+    c = ensureSession(cfg(args));
     var title = args.title || "";
     if (!title) throw new Error("UniFlix could not load this title's catalog details; open the title page once and try again");
     var viewableId = parseViewableId(c.viewableId || "") || parseViewableId(args.viewableId || "") || parseViewableId(title);
     if (!viewableId) {
-        throw new Error("Netflix title '" + title + "' needs its Netflix viewableId: set viewableId in the addon settings to its netflix.com/title/<id> URL or the bare numeric id (title search in the app is GraphQL over NetflixId cookies, not an MSL method, so it cannot be derived from the title inside this flow)");
+        throw new Error("Netflix title '" + title + "' needs its Netflix viewableId: set 'Netflix title ID (viewableId)' in the addon settings (the field labelled \"Netflix title ID (viewableId)\" on the Addon detail screen) to its netflix.com/title/<id> URL or the bare numeric id, then Save settings (title search in the app is GraphQL over NetflixId cookies, not an MSL method, so it cannot be derived from the title inside this flow)");
     }
     var wv = {};
-    try { wv = widevine(); } catch (e) { wv = {}; }
+    try { wv = widevine(); } catch (e) {
+        throw new Error("Netflix Widevine CDM unavailable for playback challenge: " + (e && e.message ? e.message : String(e)));
+    }
+    playbackSessionId = wv.sessionId || "";
     // Playback payload (o/kFZ.java + o/kFU.java): top level
     // { version: 2, url, languages, params: [ per-viewable ] }; each
     // per-viewable object is built by o/C24099kGr.java c() with
@@ -761,6 +786,13 @@ function resolve(args) {
         };
     }
     return JSON.stringify(resultOut);
+    } finally {
+        // Both CDM sessions opened in this call (the MSL crypto session
+        // and the playback-challenge session) die here on every exit:
+        // success, viewableId/licence/stream errors and MSL errors alike.
+        if (playbackSessionId) closeWvSession(playbackSessionId);
+        if (c) closeSession(c);
+    }
 }
 function servers() { return JSON.stringify(["Netflix"]); }
 function alternates(args) { try { return JSON.stringify([JSON.parse(resolve(args))]); } catch (e) { return "[]"; } }
