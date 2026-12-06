@@ -1,5 +1,9 @@
 package com.vayunmathur.openassistant.ui
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithText
@@ -8,6 +12,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.DynamicTheme
 import com.vayunmathur.openassistant.data.Memory
 import com.vayunmathur.openassistant.data.Message
@@ -125,6 +130,48 @@ class ChatUiComposeTest {
         composeRule.onNodeWithText("hi").assertIsDisplayed()
         composeRule.onNodeWithText("hello").assertIsDisplayed()
         assertTrue(actions.sent == 0)
+    }
+
+    @Test fun chatComposerRidesAboveImeWithoutDoubleSpacing() {
+        // Robolectric cannot raise a real keyboard (its window-inset
+        // dispatch drops the IME type — same limitation LibraryComposeTest
+        // documents), so the IME height is injected through ChatScreen's
+        // composerInsets seam: 0, then 300.dp. The composer must lift by
+        // that height exactly once, and the last bubble must stay just
+        // above it — the scaffold folds the bar (inset included) into
+        // the list's bottom padding, so a second IME claim in the list
+        // would open a second keyboard-height gap above the composer.
+        var imeInsets by mutableStateOf(WindowInsets(0.dp, 0.dp, 0.dp, 0.dp))
+        val state = ChatUiState(
+            title = "Keyboard",
+            messages = listOf(Message(1L, "latest message", "assistant", id = 9L)),
+        )
+        composeRule.setContent {
+            DynamicTheme {
+                ChatScreen(state = state, actions = ChatActions.Noop, composerInsets = imeInsets)
+            }
+        }
+        val composerBefore = composeRule.onNodeWithText("Message…")
+            .fetchSemanticsNode().boundsInRoot
+        composeRule.runOnIdle { imeInsets = WindowInsets(0.dp, 0.dp, 0.dp, 300.dp) }
+        composeRule.waitForIdle()
+        val composerAfter = composeRule.onNodeWithText("Message…")
+            .fetchSemanticsNode().boundsInRoot
+        val bubbleAfter = composeRule.onNodeWithText("latest message")
+            .fetchSemanticsNode().boundsInRoot
+        val lift = composerBefore.bottom - composerAfter.bottom
+        assertTrue(
+            lift > 200f,
+            "composer did not ride above IME: before=$composerBefore after=$composerAfter",
+        )
+        assertTrue(
+            bubbleAfter.bottom <= composerAfter.top + 1f,
+            "last bubble overlaps composer: bubble=$bubbleAfter composer=$composerAfter",
+        )
+        assertTrue(
+            composerAfter.top - bubbleAfter.bottom < lift,
+            "double IME spacing above composer: bubble=$bubbleAfter composer=$composerAfter",
+        )
     }
 
     @Test fun chatScreenNewConversationTitle() {

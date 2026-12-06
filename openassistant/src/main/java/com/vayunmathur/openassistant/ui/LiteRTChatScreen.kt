@@ -3,10 +3,12 @@ package com.vayunmathur.openassistant.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -44,6 +46,10 @@ fun ChatScreen(
     state: ChatUiState,
     actions: ChatActions,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    // The composer's bottom inset: navigationBars ∪ ime by default.
+    // A parameter only so tests can inject an IME height — Robolectric
+    // cannot raise a real keyboard (see ChatUiComposeTest).
+    composerInsets: WindowInsets = WindowInsets.navigationBars.union(WindowInsets.ime),
 ) {
     val listState = rememberLazyListState()
 
@@ -64,8 +70,16 @@ fun ChatScreen(
         navigationIcon = { if (state.showConversationsButton) IconButton({ actions.openConversations() }) { IconMenu() } },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
+            // The bottomBar slot sits outside the shared Scaffold
+            // wrapper's content, which consumes navigationBars ∪ ime
+            // for content only — so the composer must claim that union
+            // itself (the EditorBottomBar / BottomAppBar pattern), or
+            // it stays at the screen bottom behind the keyboard. Union,
+            // not sum: a visible keyboard already covers the nav bar.
+            // The scaffold measures this bar (inset included) into the
+            // content padding, so the message list lifts exactly once.
             ChatInput(
-                Modifier.padding(bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
+                Modifier.windowInsetsPadding(composerInsets),
                 inputText = state.inputText,
                 onTextChange = { actions.setInputText(it) },
                 selectedImageUris = state.attachments,
