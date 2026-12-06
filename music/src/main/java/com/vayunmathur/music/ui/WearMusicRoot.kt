@@ -25,6 +25,7 @@ import com.vayunmathur.library.wearlink.music.WearPageSnapshot
 import com.vayunmathur.library.wearlink.music.WearPlaybackState
 import com.vayunmathur.music.sync.WearLinkBridge
 import com.vayunmathur.library.ui.IconMobileArrowRight
+import com.vayunmathur.library.wearlink.wearOpenOnPhoneItem
 
 /** Root switch over [WearRoute]: every phone page has exactly one watch screen here. */
 @Composable
@@ -94,21 +95,14 @@ internal fun ScalingLazyListScope.wearNavItem(
 
 /** Bottom open-on-phone button used by every non-home music screen (system back pops). */
 internal fun ScalingLazyListScope.wearBackItem(onOpenOnPhone: () -> Unit) {
-    item {
-        androidx.wear.compose.material.Button(
-            onClick = onOpenOnPhone,
-            colors = androidx.wear.compose.material.ButtonDefaults.primaryButtonColors(),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-        ) {
-            androidx.compose.foundation.layout.Row(
-                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                com.vayunmathur.library.ui.IconMobileArrowRight(tint = androidx.compose.ui.graphics.Color.White)
-                Text("Open on phone", maxLines = 1, textAlign = TextAlign.Center)
-            }
-        }
-    }
+    wearOpenOnPhoneItem(
+        onClick = onOpenOnPhone,
+        icon = {
+            IconMobileArrowRight(
+                tint = androidx.wear.compose.material.LocalContentColor.current,
+            )
+        },
+    )
 }
 
 /**
