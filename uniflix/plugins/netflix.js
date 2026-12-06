@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.netflix name="Netflix" version=0.3.0
+// @uniflix-plugin id=com.vayunmathur.uniflix.netflix name="Netflix" version=0.3.1
 //
 // Netflix for UniFlix — experimental. Replays the official Android app's
 // own requests (com.netflix.mediaclient 9.95.0), as decompiled:
@@ -573,7 +573,10 @@ function mslSend(c, handshake, userAuth, payloadObj, routingPath, requestName) {
         if (chunkObj.endofmsg) sawEnd = true;
     }
     chunks.sort(function (a2, b2) { return (a2.sequencenumber || 0) - (b2.sequencenumber || 0); });
-    var payloadBytes = new Uint8Array(0);
+    // Collect chunk parts and concatenate once: appending with
+    // concatBytes per chunk copies the whole prefix every time (O(n^2)
+    // bytes copied for an n-chunk payload).
+    var payloadParts = [];
     for (var ci = 0; ci < chunks.length; ci++) {
         var co = chunks[ci];
         if (co.sequencenumber !== undefined && co.sequencenumber !== ci + 1) {
@@ -584,8 +587,9 @@ function mslSend(c, handshake, userAuth, payloadObj, routingPath, requestName) {
         else if (co.compressionalgo && co.compressionalgo !== "GZIP") {
             throw new Error("Netflix MSL payload chunk uses unsupported compressionalgo '" + co.compressionalgo + "'");
         }
-        payloadBytes = concatBytes([payloadBytes, dataBytes]);
+        payloadParts.push(dataBytes);
     }
+    var payloadBytes = concatBytes(payloadParts);
     if (chunks.length && !sawEnd) {
         throw new Error("Netflix MSL payload is truncated: no endofmsg chunk");
     }
