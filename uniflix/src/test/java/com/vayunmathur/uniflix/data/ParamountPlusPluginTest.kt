@@ -45,7 +45,6 @@ class ParamountPlusPluginTest {
                 )
             }
             val payload = when {
-                "api.themoviedb.org" in url -> """{"name":"Space Show"}"""
                 "contentsearch/search.json" in url -> """
                     {"terms":[
                       {"term_type":"show","show_id":42,"title":"Space Show"},
@@ -58,17 +57,18 @@ class ParamountPlusPluginTest {
                     ]}]}
                 """.trimIndent()
                 "videos/config/" in url -> """{"sectionIds":[7]}"""
-                "videos/section/" in url -> if ("begin=50" in url) """
-                    {"sectionItems":{"itemCount":51,"itemList":[
+                "videos/section/" in url -> if ("begin=100" in url) """
+                    {"sectionItems":{"itemCount":101,"itemList":[
                       {"contentId":"ep-s2e3","seasonNum":"2","episodeNum":"3","title":"The Turn"}
                     ]}}
                 """.trimIndent() else {
-                    // A full rows=50 page: begin advances by the returned
-                    // count, so the matching episode lands at begin=50.
-                    val fillers = (1..50).joinToString(",") { n ->
+                    // A full rows=100 page (the plugin's request size):
+                    // begin advances by the returned count, so the
+                    // matching episode lands at begin=100.
+                    val fillers = (1..100).joinToString(",") { n ->
                         """{"contentId":"ep-s1e$n","seasonNum":"1","episodeNum":"$n","title":"Episode $n"}"""
                     }
-                    """{"sectionItems":{"itemCount":51,"itemList":[$fillers]}}"""
+                    """{"sectionItems":{"itemCount":101,"itemList":[$fillers]}}"""
                 }
                 "irdeto-control/session-token.json" in url ->
                     """{"success":true,"streamingUrl":"https://cdn.example/space-show.mpd","url":"https://lic.example/wv","ls_session":"tok-123"}"""
@@ -91,7 +91,7 @@ class ParamountPlusPluginTest {
     @Test
     fun resolves_episode_by_tmdb_season_episode_to_stream_and_drm() { runBlocking {
         val source = provider(
-            """{"tmdbApiKey":"k","cookie":"sess=1","licenseUrl":"https://lic.example/wv"}""",
+            """{"cookie":"sess=1","licenseUrl":"https://lic.example/wv"}""",
         ).resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
         assertEquals("https://cdn.example/space-show.mpd", source.streamUrl)
         assertEquals("The Turn", source.title)
@@ -99,6 +99,37 @@ class ParamountPlusPluginTest {
         assertEquals("Bearer tok-123", source.drm?.headers?.get("Authorization"))
         assertEquals("widevine", source.drm?.scheme)
         assertEquals("sess=1", source.headers["Cookie"])
+    }
+    }
+
+    @Test
+    fun late_season_episode_resolves_with_the_season_filter() { runBlocking {
+        var sectionUrl = ""
+        val base = bridge()
+        val net = object : NetworkBridge {
+            override suspend fun fetch(
+                url: String,
+                method: String,
+                headers: Map<String, String>,
+                body: ByteArray?,
+            ): FetchResult {
+                if ("videos/section/" in url) {
+                    sectionUrl = url
+                    return FetchResult(
+                        status = 200,
+                        bytes = """{"sectionItems":{"itemCount":2,"itemList":[
+                          {"contentId":"ep-s12e4","seasonNum":12,"episodeNum":4,"title":"Before"},
+                          {"contentId":"ep-s12e5","seasonNum":12,"episodeNum":5,"title":"Late Turn"}
+                        ]}}""".toByteArray(),
+                    )
+                }
+                return base.fetch(url, method, headers, body)
+            }
+        }
+        val source = providerOn(net, """{"cookie":"sess=1"}""")
+            .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 12, episode = 5)
+        assertEquals("Late Turn", source.title)
+        assertTrue(sectionUrl.contains("seasonNum=12"), sectionUrl)
     }
     }
 
@@ -111,7 +142,7 @@ class ParamountPlusPluginTest {
 
     @Test
     fun resolve_signs_in_automatically_when_only_credentials_are_stored() { runBlocking {
-        val source = provider("""{"tmdbApiKey":"k","username":"viewer@example.com","password":"secret"}""")
+        val source = provider("""{"username":"viewer@example.com","password":"secret"}""")
             .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
         assertEquals("https://cdn.example/space-show.mpd", source.streamUrl)
         assertEquals("sess=abc123; uid=7", source.headers["Cookie"])
@@ -869,7 +900,7 @@ class ParamountPlusPluginTest {
     @Test
     fun unmatched_episode_reports_the_title_and_episode() { runBlocking {
         val failure = assertFailsWith<IllegalStateException> {
-            provider("""{"tmdbApiKey":"k"}""")
+            provider("""{"cookie":"sess=1"}""")
                 .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 9, episode = 9)
         }
         assertTrue(failure.message!!.contains("S9E9"), failure.message)

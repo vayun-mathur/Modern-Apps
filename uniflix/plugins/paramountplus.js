@@ -394,10 +394,11 @@ function episodeContentId(c, showId, season, episode) {
     // section pages a long season needs versus rows=50); keep the client-side
     // season/episode check as a guard in case the server ignores the filter.
     // Paging budget, sized for the host's 30s engine limit: the fixed
-    // steps of a resolve cost ~6 requests, so 30 section pages (50 rows
-    // each) leaves ample headroom while making a lying itemCount, a
-    // server that ignores begin, or a many-section show terminate with
-    // a diagnostic instead of looping until the engine is killed.
+    // steps of a resolve cost ~6 requests, so 30 section pages (100
+    // rows each, at most 15 pages in any one section and 20 sections)
+    // leaves ample headroom while making a lying itemCount, a server
+    // that ignores begin, or a many-section show terminate with a
+    // diagnostic instead of looping until the engine is killed.
     var MAX_SECTION_PAGES = 30;
     var MAX_PAGES_PER_SECTION = 15;
     var MAX_SECTIONS = 20;
@@ -722,10 +723,11 @@ function saveSession(c, originalCookie) {
     if (!c.cookie || c.cookie === originalCookie) return null;
     var session = { cookie: c.cookie };
     if (c.deviceId) session.deviceId = c.deviceId;
-    // Host supports this (JsStreamProvider.onSaveConfig -> JsPluginEngine
-    // __usaveconfig, and the resolve result's session field); the detail
-    // screen's provider does not wire onSaveConfig yet, so this is a
-    // no-op there until it does — the session field below is the same map.
+    // Every host caller wires this (JsStreamProvider.onSaveConfig ->
+    // JsPluginEngine __usaveconfig, supplied by AddonsViewModel and by
+    // RegistryFactory.AllInstalled in DetailViewModel), and the resolve
+    // result's session field below carries the same map for hosts that
+    // only read the result.
     try {
         if (typeof __usaveconfig === "function") {
             __usaveconfig(JSON.stringify(session));
