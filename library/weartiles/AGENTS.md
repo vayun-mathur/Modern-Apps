@@ -17,7 +17,7 @@ app's wear-side store (conduit-synced JSON in app-private storage) is the
 data source, exactly as phone widgets render from cache alone.
 
 ## How to use
-Each app declares one `widget/<App>TileService.kt` subclass of
+Each app declares one `service/<App>TileService.kt` subclass of
 `MaTileService` in its own module/manifest (tiles belong to each app like
 phone widgets do; the Watch conduit app owns no other app's tile):
 override `loadSnapshot()` (read the wear store, map to `TileSnapshot`),
