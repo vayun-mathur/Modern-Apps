@@ -1,6 +1,11 @@
 package com.vayunmathur.securemail
 
+import android.content.Intent
+import android.os.Bundle
+import com.vayunmathur.securemail.platform.FormFactor
 import com.vayunmathur.securemail.platform.IntentState
+import com.vayunmathur.securemail.sync.WearSecureMailSync
+import com.vayunmathur.securemail.ui.WearMainActivity
 
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
@@ -20,12 +25,26 @@ class MainActivity : MaFragmentActivity() {
 
     override val autoSetContent: Boolean = false
 
+    /** True on a watch, where this activity only forwards to [WearMainActivity] (no key unlock). */
+    private var routedToWear = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        routedToWear = FormFactor.isWatch(this)
+        super.onCreate(savedInstanceState)
+        if (routedToWear) {
+            startActivity(Intent(this, WearMainActivity::class.java))
+            finish()
+        }
+    }
+
     private val viewModel: MailViewModel by viewModels()
 
     override fun onCreateBeforeContent() {
+        if (routedToWear) return
         // mail.maemail.org is a pinned first-party host; WKD/VKS lookups for
         // arbitrary external domains ride the platform trust store instead.
         NetworkClient.init(this, TrustBundle.FIRST_PARTY)
+        WearSecureMailSync.get(this).start()
         handleIntent(intent)
         viewModel.unlockIfReady(
             activity = this,
@@ -42,6 +61,7 @@ class MainActivity : MaFragmentActivity() {
 
     @Composable
     override fun Content() {
+        if (routedToWear) return
         val route = IntentState.navigationRoute
         LaunchedEffect(route) { IntentState.navigationRoute = null }
         Navigation(viewModel, initialRoute = route)

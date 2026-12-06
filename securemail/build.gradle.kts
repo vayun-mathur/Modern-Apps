@@ -8,6 +8,11 @@ launcherIcon {
     symbol = "lock"
 }
 
+// Pixel Watch is armeabi-v7a (32-bit) only; the PGP native lib must ship armv7.
+nativeAbis {
+    armv7 = true
+}
+
 android {
     defaultConfig {
         applicationId = "com.vayunmathur.securemail"
@@ -41,4 +46,11 @@ dependencies {
     // Split out of :library:e2ee-p2p so non-mail apps don't link rPGP (#873);
     // securemail is the only consumer of the PGP surface.
     implementation(project(":library:e2ee-openpgp"))
+    // Merged phone+watch Wear OS experience (single APK, FormFactor routing).
+    implementation(project(":library:wearlink"))
+    implementation(project(":library:log"))
+    implementation(libs.androidx.wear.compose.material)
+    implementation(libs.androidx.wear.compose.foundation)
+    implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.serialization.json)
 }

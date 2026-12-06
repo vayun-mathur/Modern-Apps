@@ -5,8 +5,8 @@
 _Install: ./install securemail (dev by default)._
 - Gradle: :securemail / dir: securemail/
 - Package roots present: ui, data, domain, platform, network, service
-- Entry files: MainActivity.kt, Route.kt, Navigation.kt
-- Deps: :library:network, :library:biometric, :library:work, :library:room, :library:e2ee-openpgp
+- Entry files: MainActivity.kt (sole launcher; routes watches to WearMainActivity before the key gate), Route.kt, Navigation.kt, ui/WearMainActivity.kt
+- Deps: :library:network, :library:biometric, :library:work, :library:room, :library:e2ee-openpgp, :library:wearlink, :library:log, Wear Compose (material + foundation)
 - Metadata: metadata_data/securemail.md (present)
 - Rust: no (native PGP via :library:e2ee-openpgp) / screenshotTest: yes
 
@@ -55,6 +55,13 @@ _Install: ./install securemail (dev by default)._
 - com/vayunmathur/securemail/platform/BootReceiver.kt
 - com/vayunmathur/securemail/platform/IntentState.kt
 - com/vayunmathur/securemail/platform/crypto/KeyManager.kt — Keystore-wrapped PGP private key
+### Watch experience (ui/ + data/ + sync/ + platform/)
+- com/vayunmathur/securemail/ui/WearMainActivity.kt — watch entry (WearShellActivity, exported=false)
+- com/vayunmathur/securemail/ui/WearRoute.kt, WearInboxListScreen.kt, WearMessageScreen.kt
+- com/vayunmathur/securemail/data/WearSecureMailStore.kt — watch metadata snapshot + pending ops
+- com/vayunmathur/securemail/sync/WearSecureMailSync.kt — phone metadata publish + op apply
+- com/vayunmathur/securemail/sync/WearLinkBridge.kt, WearWatchStatePublisher.kt, ConduitSyncTriggerReceiver.kt
+- com/vayunmathur/securemail/platform/FormFactor.kt — watch detection (FEATURE_WATCH)
 ### service/ — live socket lifetime
 - com/vayunmathur/securemail/service/MailSocketService.kt
 ### ui/ — inbox, reader, composer, onboarding
@@ -69,9 +76,19 @@ _Install: ./install securemail (dev by default)._
 - com/vayunmathur/securemail/ui/dialogs/DeleteForeverDialog.kt
 - com/vayunmathur/securemail/ui/dialogs/MessageDetailsDialog.kt
 
+## One APK, two form factors (phone + watch)
+Single merged APK (same applicationId/signing; no watch uses-feature, touchscreen not-required, standalone=false; `nativeAbis { armv7 = true }` for the PGP native lib on 32-bit watches). `platform/FormFactor` reads `PackageManager.FEATURE_WATCH`: `MainActivity` forwards watches to `ui/WearMainActivity` before `NetworkClient.init` and before any biometric/PGP unlock; the watch never unwraps a key.
+
+## Wear sync + security call (Watch conduit client)
+Protocol in `:library:wearlink` at `com.vayunmathur.library.wearlink.securemail.WearSecureMailProtocol`. **Decrypted content never leaves the phone**: PGP keys/passphrase stay phone-side, so the snapshot (`/securemail/snapshot`, 30 messages, ≤90,000 bytes) carries envelope metadata only (sender capped, date, read state, folder, hasDecryptedBody/unencrypted flags) — no decrypted subject, body or preview exists on the wire type. Phone publish via `sync/WearSecureMailSync` (INBOX previews, no decryption performed); watch persists metadata in `data/WearSecureMailStore`. The only watch op is mark read/unread (`/securemail/op`, DAO `setRead`, no decryption needed), pending until reflected. Triggers: conduit Connected, watch request (`/securemail/request-sync`), `sync/ConduitSyncTriggerReceiver` (CONDUIT signature permission). Transport is `WearLinkClientNode` (appId `securemail`); only the Watch conduit app holds Bluetooth permission.
+
+## Watch experience
+`ui/WearMainActivity` (WearShellActivity) routes `ui/WearRoute` (Inbox / Message(id)): metadata inbox (sender/time, unread bold) and metadata detail (sender/date/folder, decrypted-on-phone note, Mark read/unread, Open on phone last via `/securemail/open-on-phone` — the phone is the only read/decrypt path). Watch screenshots are `group="wear"` previews in `src/screenshotTest/.../ui/WearMetadataPreviews.kt` via `:securemail:metadata`.
+
 ## Verify (this module only)
 ```
 ./gradlew :securemail:compileDevKotlin
-./gradlew :securemail:lint
+./gradlew :securemail:lint :securemail:lintVitalRelease :securemail:testDevUnitTest
 ./gradlew :securemail:checkMetadata
+./gradlew :securemail:metadata
 ```
