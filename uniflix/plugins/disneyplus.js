@@ -75,9 +75,18 @@ function sha256bytes(msg) {
 
 // --- BAM bootstrap config (service href templates under services.<svc>.client.endpoints) ---
 function bootstrap(c) {
-    if (c.configJson) { try { return JSON.parse(c.configJson); } catch (e) {} }
-    var doc = fetchJson(c.configUrl || BOOTSTRAP_URL, { "Accept": "application/json" });
-    c.configJson = JSON.stringify(doc);
+    var doc = null;
+    if (c.configJson) { try { doc = JSON.parse(c.configJson); } catch (e) { doc = null; } }
+    if (!doc) {
+        doc = fetchJson(c.configUrl || BOOTSTRAP_URL, { "Accept": "application/json" });
+        c.configJson = JSON.stringify(doc);
+    }
+    if (!doc || typeof doc !== "object" || Array.isArray(doc)) {
+        throw new Error("Disney+ bootstrap config is not a JSON object; sign in again");
+    }
+    if (!doc.services || typeof doc.services !== "object" || Array.isArray(doc.services)) {
+        throw new Error("Disney+ bootstrap config has no services object; sign in again");
+    }
     return doc;
 }
 function endpoint(doc, service, key) {
@@ -88,6 +97,11 @@ function endpoint(doc, service, key) {
 function fillTemplate(href, map) {
     var out = String(href || "");
     for (var k in map) out = out.split("{" + k + "}").join(enc(map[k]));
+    var unknown = out.match(/\{[^{}]+\}/g);
+    if (unknown && unknown.length) {
+        throw new Error("Disney+ bootstrap href has unknown placeholder(s) " +
+            unknown.join(", ") + " in " + String(href || "").split("?")[0]);
+    }
     return out;
 }
 function edgeHeaders(c, ep) {
@@ -368,9 +382,12 @@ function kindMatches(type, kind) {
     if (kind === "series") return ty.indexOf("series") >= 0;
     return ty.indexOf("video") >= 0 || ty.indexOf("movie") >= 0 || ty.indexOf("program") >= 0;
 }
+var WALK_MAX_NODES = 5000;
 function walkFind(o, want, depth, found, kind) {
-    if (!o || depth > 9 || found.value) return;
+    if (!o || depth > 9 || found.value || found.truncated) return;
     if (typeof o === "object") {
+        found.nodes = (found.nodes || 0) + 1;
+        if (found.nodes > WALK_MAX_NODES) { found.truncated = true; return; }
         var name = textOf(o);
         var id = o.id || o.contentId || o.encodedSeriesId || o.encodedFamilyId || ((o.contentIdentifier || {}).id) || "";
         if (id && name && String(name).toLowerCase() === want) {
@@ -456,7 +473,8 @@ function findTitle(doc, c, title, kind) {
         var cres = fetchJson(chref, edgeHeaders(c, cep));
         walkFind(cres, want, 0, found, kind); if (!found.value && found.fallback) found.value = found.fallback;
     }
-    if (!found.value) throw new Error("Disney+ has no match for '" + title + "'");
+    if (!found.value) throw new Error("Disney+ has no match for '" + title + "'" +
+        (found.truncated ? " (search response exceeded the " + WALK_MAX_NODES + "-node scan cap)" : ""));
     return found.value;
 }
 function contentGet(doc, c, key, vars) {
@@ -484,9 +502,11 @@ function pickEpisode(doc, c, series, seasonNum, episodeNum) {
     var seasonId = "";
     try {
         var byNum = contentGet(doc, c, "getDmcSeasonByNumber", { encodedSeriesId: series.id, seasonNumber: String(seasonNum) });
+        var byNumNodes = { n: 0 };
         (function walk(o, d) {
-            if (!o || d > 8 || seasonId) return;
+            if (!o || d > 8 || seasonId || byNumNodes.n > WALK_MAX_NODES) return;
             if (typeof o === "object") {
+                byNumNodes.n++;
                 if (o.seasonId || o.id) seasonId = String(o.seasonId || o.id);
                 for (var k in o) walk(o[k], d + 1);
             }
@@ -495,9 +515,11 @@ function pickEpisode(doc, c, series, seasonNum, episodeNum) {
     if (!seasonId) {
         var seasonsRes = contentGet(doc, c, "getDmcSeasons", { encodedSeriesId: series.id });
         var seasonIds = [];
+        var seasonNodes = { n: 0 };
         (function walk(o, d) {
-            if (!o || d > 8) return;
+            if (!o || d > 8 || seasonNodes.n > WALK_MAX_NODES) return;
             if (typeof o === "object") {
+                seasonNodes.n++;
                 var sid = o.seasonId || o.id || "";
                 var rawNum = o.seasonNumber !== undefined ? o.seasonNumber : (o.number !== undefined ? o.number :
                     ((o.visuals || {}).seasonNumber !== undefined ? o.visuals.seasonNumber : undefined));
@@ -511,9 +533,11 @@ function pickEpisode(doc, c, series, seasonNum, episodeNum) {
     }
     var epsRes = contentGet(doc, c, "getDmcEpisodes", { seasonId: seasonId || series.id, encodedSeriesId: series.id });
     var chosen = null, first = null;
+    var epNodes = { n: 0 };
     (function walk(o, d) {
-        if (!o || d > 9 || chosen) return;
+        if (!o || d > 9 || chosen || epNodes.n > WALK_MAX_NODES) return;
         if (typeof o === "object") {
+            epNodes.n++;
             var v = o.visuals || {};
             var id = o.id || o.contentId || o.mediaId || ((o.contentIdentifier || {}).id) || "";
             var nm = visualText(o.title) || o.name || visualText(v.title) || visualText(v.episodeTitle) || visualText(v.fullEpisodeTitle) || "";

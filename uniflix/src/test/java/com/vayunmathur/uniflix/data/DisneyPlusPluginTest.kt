@@ -5,6 +5,7 @@ import com.vayunmathur.uniflix.domain.MediaType
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 
@@ -18,7 +19,7 @@ class DisneyPlusPluginTest {
         return file.readText()
     }
 
-    private class StubBridge(var exploreMiss: Boolean = false, var mixedSiteHits: Boolean = false) : NetworkBridge {
+    private class StubBridge(var exploreMiss: Boolean = false, var mixedSiteHits: Boolean = false, var hugeExplore: Boolean = false) : NetworkBridge {
         val urls = mutableListOf<String>()
         val bodies = mutableListOf<String>()
         val headersSeen = mutableListOf<Map<String, String>>()
@@ -65,6 +66,10 @@ class DisneyPlusPluginTest {
                     """{"data":{"disneysearch":{"hits":[{"hit":{"type":"DmcSeries","contentId":"cid-series","encodedSeriesId":"enc-series","texts":[{"default":"Space Movie"}]}},{"hit":{"type":"DmcVideo","contentId":"cid-movie","encodedSeriesId":"enc-movie","texts":[{"default":"Space Movie"}]}}]}}}"""
                 "sitesearch" in url ->
                     """{"data":{"disneysearch":{"hits":[{"hit":{"type":"DmcSeries","contentId":"cid-9","encodedSeriesId":"enc-9","family":{"encodedFamilyId":"fam-9"}}}]}}}"""
+                "explore.example" in url && hugeExplore -> {
+                    val items = (1..6000).joinToString(",") { """{"id":"x-$it","title":"Other $it","type":"movie"}""" }
+                    """{"containers":[{"items":[$items,{"id":"mv-1","title":"Space Movie","type":"movie"}]}]}"""
+                }
                 "explore.example" in url ->
                     """{"containers":[{"items":[{"id":"mv-1","title":"Space Movie","type":"movie"},{"id":"sr-1","title":"Space Show","type":"series"}]}]}"""
                 "/seasons/" in url ->
@@ -170,6 +175,41 @@ class DisneyPlusPluginTest {
         assertEquals("https://cdn.example/disney.mpd", source.streamUrl)
         assertEquals("Second", source.title)
         assertTrue(bridge.bodies.any { "\"playbackId\":\"ep-22\"" in it }, bridge.bodies.toString())
+    }
+    }
+
+    @Test
+    fun bootstrap_without_services_is_named_error() { runBlocking {
+        val bridge = StubBridge()
+        val cfg = """{"accessToken":"dss-tok","expiresAt":9999999999999,"configJson":"{\"foo\":1}"}"""
+        val failure = assertFailsWith<IllegalStateException> {
+            provider(bridge, cfg).resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        }
+        assertTrue(failure.message!!.contains("bootstrap config has no services"), failure.message)
+    }
+    }
+
+    @Test
+    fun unknown_href_placeholder_is_named_error() { runBlocking {
+        val bridge = StubBridge()
+        val doc = """{"services":{"explore":{"client":{"endpoints":{"search":{"href":"https://explore.example/{version}/search"}}}},"media":{"client":{"endpoints":{"mediaPayload":{"href":"https://media.example/v7/playback/{scenario}/{bogus}"}}}},"drm":{"client":{"endpoints":{"widevineLicense":{"href":"https://lic.example/wv"}}}}}}"""
+        val cfgJson = """{"accessToken":"dss-tok","expiresAt":9999999999999,"configJson":"${doc.replace("\\", "\\\\").replace("\"", "\\\"")}"}"""
+        val failure = assertFailsWith<IllegalStateException> {
+            provider(bridge, cfgJson).resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        }
+        assertTrue(failure.message!!.contains("{bogus}"), failure.message)
+    }
+    }
+
+    @Test
+    fun huge_search_response_is_capped() { runBlocking {
+        val bridge = StubBridge(hugeExplore = true)
+        val doc = """{"services":{"explore":{"client":{"endpoints":{"search":{"href":"https://explore.example/{version}/search"}}}},"media":{"client":{"endpoints":{"mediaPayload":{"href":"https://media.example/v7/playback/{scenario}"}}}},"drm":{"client":{"endpoints":{"widevineLicense":{"href":"https://lic.example/wv"}}}}}}"""
+        val cfgJson = """{"accessToken":"dss-tok","expiresAt":9999999999999,"configJson":"${doc.replace("\\", "\\\\").replace("\"", "\\\"")}"}"""
+        val failure = assertFailsWith<IllegalStateException> {
+            provider(bridge, cfgJson).resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        }
+        assertTrue(failure.message!!.contains("scan cap"), failure.message)
     }
     }
 
