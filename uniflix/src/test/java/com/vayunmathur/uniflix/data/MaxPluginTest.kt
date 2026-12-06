@@ -5,6 +5,7 @@ import com.vayunmathur.uniflix.domain.MediaType
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 
@@ -35,6 +36,8 @@ class MaxPluginTest {
                 }
                 "v2_token" in url ->
                     """{"data":{"attributes":{"token":"access-tok"}},"included":[{"attributes":{"token":"refresh-tok"}}]}"""
+                "profiles/selected" in url ->
+                    """{"id":"prof-1","profileName":"Main","isDefault":true}"""
                 "search/result" in url ->
                     """{"target":{"items":[{"id":"vid-1","name":"Space Show","videoType":"movie"}]}}"""
                 "playbackInfo" in url ->
@@ -59,6 +62,7 @@ class MaxPluginTest {
         val session = provider("""{"username":"viewer@example.com","password":"secret"}""", b).login()
         assertEquals("access-tok", session["accessToken"])
         assertEquals("refresh-tok", session["refreshToken"])
+        assertEquals("prof-1", session["profileId"])
         // Bolt signing header shape: <keyId>:<tsSeconds>:<hex, no leading zeros>.
         val sig = b.loginHeaders.single()["x-disco-client-id"]!!
         val parts = sig.split(":")
@@ -75,6 +79,149 @@ class MaxPluginTest {
         assertEquals("https://cdn.example/max.mpd", source.streamUrl)
         assertEquals("https://lic.example/wv", source.drm?.licenseUrl)
         assertEquals("Bearer access-tok", source.headers["Authorization"])
+    }
+    }
+
+    @Test
+    fun sha256_and_hmac_match_known_vectors() { runBlocking {
+        // Reaches the plugin's pure-JS SHA-256/HMAC by overriding resolve()
+        // in a test-only suffix appended to the shipped source.
+        val probe = """
+            function resolve(a) {
+                function hx(b) { var s = ""; for (var i = 0; i < b.length; i++) { var h = b[i].toString(16); s += (h.length < 2 ? "0" : "") + h; } return s; }
+                var k1 = new Uint8Array(20); for (var i = 0; i < 20; i++) k1[i] = 0x0b;
+                var kLong = new Uint8Array(131); for (var j = 0; j < 131; j++) kLong[j] = 0xaa;
+                return JSON.stringify({
+                    empty: hx(sha256bytes(utf8(""))),
+                    abc: hx(sha256bytes(utf8("abc"))),
+                    c1: hx(hmacSha256(k1, utf8("Hi There"))),
+                    c2: hx(hmacSha256(utf8("Jefe"), utf8("what do ya want for nothing?"))),
+                    c6: hx(hmacSha256(kLong, utf8("Test Using Larger Than Block-Size Key - Hash Key First"))),
+                    nopad: hexNoPad(new Uint8Array([0, 0, 1, 255])),
+                    zero: hexNoPad(new Uint8Array([0, 0]))
+                });
+            }
+        """.trimIndent()
+        val stub = object : NetworkBridge {
+            override suspend fun fetch(
+                url: String,
+                method: String,
+                headers: Map<String, String>,
+                body: ByteArray?,
+            ): FetchResult = FetchResult(status = 200, bytes = "{}".toByteArray())
+        }
+        val engine = JsPluginEngine(JsPluginManifest.parse(pluginSource() + "\n" + probe), stub)
+        val out = engine.resolve("{}")
+        assertTrue(out.contains(""""empty":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855""""), out)
+        assertTrue(out.contains(""""abc":"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad""""), out)
+        // RFC 4231 HMAC-SHA-256 cases 1, 2 and 6 (case 6 exercises key > block size).
+        assertTrue(out.contains(""""c1":"b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7""""), out)
+        assertTrue(out.contains(""""c2":"5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843""""), out)
+        assertTrue(out.contains(""""c6":"60e431591ee0b67f0d8a26aacbf5b77f8e0bc6213728c5140546040f0ee37f54""""), out)
+        // BigInteger hex: leading zero bytes are stripped, all-zero is "0".
+        assertTrue(out.contains(""""nopad":"1ff""""), out)
+        assertTrue(out.contains(""""zero":"0""""), out)
+    }
+    }
+
+    @Test
+    fun resolves_series_episode_through_collection() { runBlocking {
+        val b = object : NetworkBridge {
+            override suspend fun fetch(
+                url: String,
+                method: String,
+                headers: Map<String, String>,
+                body: ByteArray?,
+            ): FetchResult {
+                val payload = when {
+                    "search/result" in url ->
+                        """{"target":{"items":[{"id":"pi-1","show":{"id":"show-1","name":"Space Show","showType":"series"}}]}}"""
+                    "content/videos" in url ->
+                        """{"id":"show-1","videoType":"series"}"""
+                    "/cms/collections/" in url ->
+                        """{"items":[{"id":"ci-1","video":{"id":"ep-9","name":"The Episode","episodeNumber":3,"season":{"seasonNumber":2},"edit":{"id":"edit-9"}}}],"collectionMeta":{"pagination":{"itemsCurrentPage":1,"itemsTotalPages":1,"itemsTotalResults":1}}}"""
+                    "playbackInfo" in url ->
+                        """{"manifest":[{"url":"https://cdn.example/max.m3u8","format":"hls"},{"url":"https://cdn.example/max.mpd","format":"dash"}],"drm":{"drmEnabled":false,"schemes":{"widevine":{"licenseUrl":null}}}}"""
+                    else -> return FetchResult(status = 404, bytes = ByteArray(0))
+                }
+                return FetchResult(status = 200, bytes = payload.toByteArray())
+            }
+        }
+        val source = provider("""{"accessToken":"access-tok"}""", b)
+            .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        // The DASH entry wins over the earlier HLS entry; clear stream has no DRM.
+        assertEquals("https://cdn.example/max.mpd", source.streamUrl)
+        assertEquals(null, source.drm)
+    }
+    }
+
+    @Test
+    fun refreshes_once_on_401_then_retries() { runBlocking {
+        var searchCalls = 0
+        var refreshCalls = 0
+        val b = object : NetworkBridge {
+            override suspend fun fetch(
+                url: String,
+                method: String,
+                headers: Map<String, String>,
+                body: ByteArray?,
+            ): FetchResult {
+                val payload = when {
+                    "refreshToken/exchange" in url -> {
+                        refreshCalls++
+                        """{"data":{"attributes":{"token":"new-access"}},"included":[{"attributes":{"token":"new-refresh"}}]}"""
+                    }
+                    "search/result" in url -> {
+                        searchCalls++
+                        if (searchCalls == 1) {
+                            return FetchResult(
+                                status = 401,
+                                bytes = """{"errors":[{"code":"unauthorized","detail":"expired"}]}""".toByteArray(),
+                            )
+                        }
+                        """{"target":{"items":[{"id":"vid-1","name":"Space Show","videoType":"movie"}]}}"""
+                    }
+                    "playbackInfo" in url ->
+                        """{"manifest":{"url":"https://cdn.example/max.mpd","format":"dash"},"drm":{"drmEnabled":false}}"""
+                    else -> return FetchResult(status = 404, bytes = ByteArray(0))
+                }
+                return FetchResult(status = 200, bytes = payload.toByteArray())
+            }
+        }
+        val source = provider("""{"accessToken":"old-access","refreshToken":"refresh-tok"}""", b)
+            .resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        assertEquals("https://cdn.example/max.mpd", source.streamUrl)
+        assertEquals(1, refreshCalls)
+        assertEquals(2, searchCalls)
+        assertEquals("Bearer new-access", source.headers["Authorization"])
+    }
+    }
+
+    @Test
+    fun arkose_required_is_terminal_error() { runBlocking {
+        val b = object : NetworkBridge {
+            override suspend fun fetch(
+                url: String,
+                method: String,
+                headers: Map<String, String>,
+                body: ByteArray?,
+            ): FetchResult {
+                val payload = when {
+                    "feature-flags/decisions" in url ->
+                        """{"config-hmac":{"config":{"id":"key-1","key":"c2VjcmV0"}}}"""
+                    "/login" in url -> return FetchResult(
+                        status = 400,
+                        bytes = """{"errors":[{"status":"400","code":"arkoseRequired","detail":"challenge required"}]}""".toByteArray(),
+                    )
+                    else -> return FetchResult(status = 404, bytes = ByteArray(0))
+                }
+                return FetchResult(status = 200, bytes = payload.toByteArray())
+            }
+        }
+        val failure = assertFailsWith<IllegalStateException> {
+            provider("""{"username":"viewer@example.com","password":"secret"}""", b).login()
+        }
+        assertTrue(failure.message!!.contains("arkoseRequired"), failure.message)
     }
     }
 }

@@ -20,7 +20,7 @@ function cfg(args) {
         username: raw.username || "", password: raw.password || "",
         accessToken: raw.accessToken || "", refreshToken: raw.refreshToken || "",
         deviceId: raw.deviceId || "", applicationSessionId: raw.applicationSessionId || "",
-        keyId: raw.keyId || "", hmacKey: raw.hmacKey || "",
+        keyId: raw.keyId || "", hmacKey: raw.hmacKey || "", profileId: raw.profileId || "",
     };
 }
 function utf8(s) { var o=[]; var t=unescape(encodeURIComponent(s)); for (var i=0;i<t.length;i++) o.push(t.charCodeAt(i)&0xff); return new Uint8Array(o); }
@@ -39,7 +39,24 @@ function b64decode(str) {
     for (var i=0;i<clean.length;i++){ var ch=clean[i]; if (ch==="=") break; var v=B.indexOf(ch); if (v<0) continue; acc=(acc<<6)|v; bits+=6; if (bits>=8){ bits-=8; o.push((acc>>bits)&0xff); } }
     return new Uint8Array(o);
 }
-function bytesToStr(bytes) { var s=""; for (var i=0;i<bytes.length;i++) s+=String.fromCharCode(bytes[i]); return s; }
+// Decode UTF-8 bytes to a JS string (malformed sequences become U+FFFD,
+// mirroring Java's String(bytes, UTF_8) used for the HMAC secret).
+function utf8Decode(bytes) {
+    var s="", i=0;
+    while (i < bytes.length) {
+        var b = bytes[i];
+        if (b < 0x80) { s += String.fromCharCode(b); i++; continue; }
+        var need = b >= 0xf0 ? 3 : (b >= 0xe0 ? 2 : (b >= 0xc0 ? 1 : 0));
+        if (!need || i + need >= bytes.length) { s += "�"; i++; continue; }
+        var cp = b & (need === 3 ? 0x07 : (need === 2 ? 0x0f : 0x1f)), ok = true;
+        for (var j=1;j<=need;j++){ var cb = bytes[i+j]; if ((cb & 0xc0) !== 0x80) { ok = false; break; } cp = (cp<<6)|(cb&0x3f); }
+        if (!ok) { s += "�"; i++; continue; }
+        i += need + 1;
+        if (cp > 0xffff) { cp -= 0x10000; s += String.fromCharCode(0xd800 + (cp>>10), 0xdc00 + (cp&0x3ff)); }
+        else s += String.fromCharCode(cp);
+    }
+    return s;
+}
 
 // --- Pure-JS SHA-256 + HMAC (Bolt signing) ---
 var K256=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
@@ -77,7 +94,9 @@ function signHeader(c, method, path, queryPairs, bodyStr) {
     var ts = String(Math.floor(Date.now()/1000));
     var p = path;
     if (queryPairs && queryPairs.length) p += "?" + queryPairs.map(function(kv){ return kv[0]+"="+kv[1]; }).join("&");
-    var secret = utf8(bytesToStr(b64decode(c.hmacKey)));
+    // Java: String(Base64.decode(key), UTF_8), then that string's UTF-8
+    // bytes are the HMAC key — decode-then-re-encode, no double-encoding.
+    var secret = utf8(utf8Decode(b64decode(c.hmacKey)));
     var sig = hexNoPad(hmacSha256(secret, utf8(ts+":"+method.toUpperCase()+":"+p+":"+(bodyStr||""))));
     return { "x-disco-client-id": c.keyId+":"+ts+":"+sig };
 }
@@ -96,20 +115,54 @@ function labsKey(c) {
     if (!conf.id || !conf.key) throw new Error("Max sign-in failed: labs config-hmac flag missing");
     c.keyId = conf.id; c.hmacKey = conf.key;
 }
+// Extract the Bolt JWT pair from a /v2_token or refresh response:
+// access = data.attributes.token; the refresh token lives in included[]
+// (prefer the entity the refreshToken relationship points at, then any
+// refresh-typed entity, then any other token value).
+function tokenPair(j2) {
+    var access = (((j2.data || {}).attributes) || {}).token || "";
+    var inc = j2.included || [];
+    var refresh = "";
+    var relId = (((((j2.data || {}).relationships || {}).refreshToken || {}).data) || {}).id || "";
+    if (relId) for (var i=0;i<inc.length;i++){ if ((inc[i]||{}).id === relId) refresh = (((inc[i]||{}).attributes)||{}).token || ""; }
+    if (!refresh) for (var i=0;i<inc.length;i++){ var ty=String((inc[i]||{}).type||"").toLowerCase(); var t=(((inc[i]||{}).attributes)||{}).token; if (t && t !== access && ty.indexOf("refresh") >= 0) refresh = t; }
+    if (!refresh) for (var i=0;i<inc.length;i++){ var t2=(((inc[i]||{}).attributes)||{}).token; if (t2 && t2 !== access) refresh = t2; }
+    return { access: access, refresh: refresh };
+}
+// One refresh exchange; mutates c with the new pair. Returns false when
+// the refresh produced no access token (caller keeps its 401 to report).
+function refreshAccess(c) {
+    if (!c.refreshToken) return false;
+    var rr2 = fetchRaw(BOLT + "/refreshToken/exchange", "POST",
+        { "Authorization": "Bearer " + c.refreshToken, "Content-Type": "application/json" },
+        JSON.stringify({ refreshToken: c.refreshToken }));
+    var hdr = String(((rr2.headers || {})["x-wbd-refresh"]) || "");
+    if (hdr.indexOf("revoke-user") >= 0) { c.accessToken = ""; c.refreshToken = ""; throw new Error("Max session was revoked; sign in again in the addon settings"); }
+    var jj = {}; try { jj = JSON.parse(rr2.text || "{}"); } catch (e) { jj = {}; }
+    var pair = tokenPair(jj);
+    if (!pair.access) return false;
+    c.accessToken = pair.access;
+    if (pair.refresh) c.refreshToken = pair.refresh;
+    return true;
+}
 function doLogin(config) {
     var c = cfg({ config: JSON.stringify(config || {}) });
     if (!c.username || !c.password) throw new Error("Enter your Max email and password, then Sign in");
     if (!c.keyId || !c.hmacKey) labsKey(c);
     var deviceId = c.deviceId || guid();
     var body = JSON.stringify({ credentials: { username: c.username, password: c.password } });
-    var headers = { "Content-Type": "application/json", "x-gisdk-auth-token-req": "true" };
-    var sig = signHeader(c, "POST", "/login", null, body); headers["x-disco-client-id"] = sig["x-disco-client-id"];
-    var r = fetchRaw(BOLT + "/login", "POST", headers, body);
-    var j = {}; try { j = JSON.parse(r.text || "{}"); } catch (e) { j = {}; }
-    if (!r.ok || (j.errors && j.errors.length)) {
+    var j = null, r = null;
+    // A stale Labs signing key surfaces as hmac.invalid.signature:
+    // re-fetch the key and retry the signed login exactly once.
+    for (var attempt=0; attempt<2; attempt++) {
+        var headers = { "Content-Type": "application/json", "x-gisdk-auth-token-req": "true" };
+        var sig = signHeader(c, "POST", "/login", null, body); headers["x-disco-client-id"] = sig["x-disco-client-id"];
+        r = fetchRaw(BOLT + "/login", "POST", headers, body);
+        j = {}; try { j = JSON.parse(r.text || "{}"); } catch (e) { j = {}; }
+        if (r.ok && !(j.errors && j.errors.length)) break;
         var code = ((j.errors || [])[0] || {}).code || "";
         if (code === "arkoseRequired") throw new Error("Max sign-in failed: arkoseRequired — Max asked for a security challenge this plugin cannot complete; sign in once in the official Max app, then try again");
-        if (code === "hmac.invalid.signature" || code === "invalidHmacSignature") { labsKey(c); throw new Error("Max sign-in failed: " + code + " (refreshed signing key; try Sign in again)"); }
+        if ((code === "hmac.invalid.signature" || code === "invalidHmacSignature") && attempt === 0) { labsKey(c); continue; }
         throw boltError("Max sign-in failed", j, r.status);
     }
     var giToken = (((j.data || {}).attributes) || {}).token || "";
@@ -118,31 +171,65 @@ function doLogin(config) {
     var r2 = fetchRaw(BOLT + "/v2_token?realm=bolt", "GET", { "Authorization": "Bearer " + giToken }, null);
     var j2 = {}; try { j2 = JSON.parse(r2.text || "{}"); } catch (e) { j2 = {}; }
     if (!r2.ok) throw boltError("Max token exchange failed", j2, r2.status);
-    var access = (((j2.data || {}).attributes) || {}).token || "";
-    var refresh = "";
-    var inc = j2.included || [];
-    for (var i=0;i<inc.length;i++){ var t=(((inc[i]||{}).attributes)||{}).token; if (t && t !== access) refresh = t; }
-    var rel = ((j2.data || {}).relationships || {}).refreshToken || {};
-    if (!refresh && rel.data && rel.data.id) { /* id only; included scan above is the value source */ }
-    if (!access) throw new Error("Max token exchange failed: no access token: " + String(r2.text || "").slice(0, 200));
-    return { accessToken: access, refreshToken: refresh, deviceId: deviceId,
+    var pair = tokenPair(j2);
+    if (!pair.access) throw new Error("Max token exchange failed: no access token: " + String(r2.text || "").slice(0, 200));
+    c.accessToken = pair.access; c.refreshToken = pair.refresh;
+    var session = { accessToken: pair.access, refreshToken: pair.refresh, deviceId: deviceId,
         applicationSessionId: c.applicationSessionId || guid(), keyId: c.keyId, hmacKey: c.hmacKey };
+    var pid = ensureProfile(c);
+    if (pid) session.profileId = pid;
+    return session;
 }
 function login(config) { return JSON.stringify(doLogin(config || {})); }
 
 function authHeaders(c) { return { "Authorization": "Bearer " + c.accessToken, "Accept": "application/json" }; }
 function boltGet(c, path) {
     var r = fetchRaw(BOLT + path, "GET", authHeaders(c), null);
-    if (r.status === 401 && c.refreshToken) {
-        var rr2 = fetchRaw(BOLT + "/refreshToken/exchange", "POST",
-            { "Authorization": "Bearer " + c.refreshToken, "Content-Type": "application/json" },
-            JSON.stringify({ refreshToken: c.refreshToken }));
-        var jj = {}; try { jj = JSON.parse(rr2.text || "{}"); } catch (e) { jj = {}; }
-        var na = (((jj.data || {}).attributes) || {}).token || "";
-        if (na) { c.accessToken = na; r = fetchRaw(BOLT + path, "GET", authHeaders(c), null); }
-    }
+    if (r.status === 401 && refreshAccess(c)) r = fetchRaw(BOLT + path, "GET", authHeaders(c), null);
     if (!r.ok) { var j={}; try{j=JSON.parse(r.text||"{}");}catch(e){} throw boltError("Max request failed", j, r.status); }
     return JSON.parse(r.text);
+}
+// Playback binds to the server-side selected profile (no profile id is
+// sent to PIR), so after login make sure the default profile is the
+// selected one. Best-effort: only a PIN-locked default is fatal, since
+// guessing PINs is never acceptable. Returns the active profile id.
+function jwtClaim(token, names) {
+    try {
+        var seg = String(token || "").split(".")[1] || "";
+        var claims = JSON.parse(utf8Decode(b64decode(seg.replace(/-/g, "+").replace(/_/g, "/"))));
+        for (var i=0;i<names.length;i++) if (claims[names[i]]) return String(claims[names[i]]);
+    } catch (e) { /* opaque token: no claim available */ }
+    return "";
+}
+function ensureProfile(c) {
+    try {
+        var sel = boltGet(c, "/users/me/profiles/selected");
+        var prof = sel.profile || ((sel.data || {}).profile) || sel.data || sel;
+        if (prof && prof.id) {
+            if (prof.pinRestricted) throw new Error("Max sign-in failed: the default profile is PIN-locked; unlock it in the official Max app, then try again");
+            return String(prof.id);
+        }
+    } catch (e) { if (String(e.message || "").indexOf("PIN-locked") >= 0) throw e; }
+    try {
+        var list = boltGet(c, "/users/me/profiles");
+        var profiles = list.profiles || ((list.data || {}).profiles) || [];
+        if (!profiles.length) return "";
+        var def = null;
+        for (var i=0;i<profiles.length;i++) if (profiles[i] && profiles[i].isDefault) { def = profiles[i]; break; }
+        if (!def) def = profiles[0];
+        if (!def || !def.id) return "";
+        if (def.pinRestricted) throw new Error("Max sign-in failed: the default profile is PIN-locked; unlock it in the official Max app, then try again");
+        var userId = list.userId || def.userId || jwtClaim(c.accessToken, ["sub", "userId", "user_id", "id"]);
+        if (userId) {
+            try {
+                fetchRaw(BOLT + "/users/me/profiles/switchProfile", "POST",
+                    { "Authorization": "Bearer " + c.accessToken, "Content-Type": "application/json" },
+                    JSON.stringify({ userId: userId, selectedProfileId: String(def.id), profilePin: null }));
+            } catch (e) { /* switch is best-effort; playback uses server selection */ }
+        }
+        return String(def.id);
+    } catch (e) { if (String(e.message || "").indexOf("PIN-locked") >= 0) throw e; }
+    return "";
 }
 function ensureSession(c) {
     if (c.accessToken) return c;
@@ -150,42 +237,80 @@ function ensureSession(c) {
     throw new Error("Sign in to Max in the addon settings first");
 }
 function norm(s){ return String(s||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim(); }
-function searchMax(c, title) {
+function searchMax(c, title, mediaType) {
     var q = encodeURIComponent(title);
     var res = boltGet(c, "/cms/routes/search/result?contentFilter[query]=" + q + "&include=default&decorators=" + DECORATORS);
-    var target = res.target || ((res.data || {}).target) || res;
+    var target = res.target || ((res.data || {}).target) || res.data || res;
     var items = target.items || [];
-    var want = norm(title); var best=null;
-    function consider(o) {
-        if (!o || typeof o !== "object") return;
+    var want = norm(title);
+    // Page items wrap the playable object (item.video / item.show); flat
+    // video/show tiles also occur. Collect candidates, exact name first.
+    var exact = null, fuzzy = null;
+    function consider(o, isShow) {
+        if (!o || typeof o !== "object" || !o.id) return;
         var name = norm(o.name || o.originalName || "");
-        if (!name || !o.id) return;
-        if (name === want) best = o;
-        else if (!best && (name.indexOf(want) >= 0 || want.indexOf(name) >= 0)) best = o;
+        if (!name) return;
+        var cand = { obj: o, isShow: !!isShow };
+        if (name === want) { if (!exact) exact = cand; }
+        else if (!fuzzy && (name.indexOf(want) >= 0 || want.indexOf(name) >= 0)) fuzzy = cand;
     }
-    function walk(o, d) { if (!o || d>6) return; if (typeof o==="object"){ consider(o); for (var k in o) walk(o[k], d+1); } }
+    function walk(o, d) {
+        if (!o || d > 6 || typeof o !== "object") return;
+        if (o.video) consider(o.video, false);
+        if (o.show) consider(o.show, true);
+        consider(o, o.showType !== undefined || o.numberOfSeasons !== undefined);
+        for (var k in o) { if (k !== "video" && k !== "show") walk(o[k], d+1); }
+    }
     for (var i=0;i<items.length;i++) walk(items[i], 0);
-    if (!best) throw new Error("Max has no match for '" + title + "'");
-    return best;
+    if (!exact && !fuzzy) { walk(res, 0); }
+    var pick = exact || fuzzy;
+    if (!pick) throw new Error("Max has no match for '" + title + "'");
+    // Prefer the kind the caller asked for when both matched.
+    var other = (pick === exact) ? fuzzy : exact;
+    if (other && mediaType === "series" && other.isShow && !pick.isShow) pick = other;
+    if (other && mediaType !== "series" && !other.isShow && pick.isShow) pick = other;
+    return pick.obj;
 }
 function episodeId(c, show, season, episode) {
-    // Collections are reached from the show's route/items; page them and
-    // filter season.seasonNumber / episodeNumber.
+    // Episodes are CMS collection items (CollectionItemNet wrappers around
+    // a VideoNet). Discover collection ids from the show, page them, and
+    // filter video.season.seasonNumber / video.episodeNumber.
     var collections = [];
-    function walk(o, d) { if (!o || d>5 || typeof o!=="object") return; if (o.id && (o.kind==="episodes" || o.items)) collections.push(o.id); for (var k in o) walk(o[k], d+1); }
+    function addId(id) { if (id && collections.indexOf(String(id)) < 0) collections.push(String(id)); }
+    function walk(o, d) {
+        if (!o || d > 5 || typeof o !== "object") return;
+        if (o.collection && o.collection.id) addId(o.collection.id);
+        if (o.id && (o.kind || o.items)) addId(o.id);
+        for (var k in o) walk(o[k], d+1);
+    }
     walk(show, 0);
-    if (show.id) collections.push(show.id);
+    // The show's own video record names its collections when the search
+    // tile did not carry them.
+    try {
+        var vid = boltGet(c, "/content/videos/" + show.id + "?decorators=viewingHistory,isFavorite&include=edit,season,show");
+        walk(vid.data || vid, 0);
+    } catch (e) { /* collection ids from the tile may suffice */ }
+    addId(show.id);
     for (var ci=0; ci<collections.length; ci++) {
+        var seen = {};
         for (var page=1; page<=20; page++) {
             var res = boltGet(c, "/cms/collections/" + collections[ci] + "?include=default&page[items.number]=" + page + "&page[items.size]=50&decorators=" + DECORATORS);
-            var items = res.items || ((res.data || {}).items) || [];
+            var root = res.data || res;
+            var items = root.items || [];
+            var fresh = 0;
             for (var i=0;i<items.length;i++) {
                 var it = items[i] || {};
-                var sn = parseInt(((it.season || {}).seasonNumber), 10);
-                var en = parseInt(it.episodeNumber, 10);
-                if (sn === season && en === episode && it.id) return { id: it.id, title: it.name || "", editId: ((it.edit || {}).id) || "" };
+                var v = it.video || it;
+                if (v.id && !seen[v.id]) { seen[v.id] = 1; fresh++; }
+                var sn = parseInt(((v.season || {}).seasonNumber), 10);
+                if (isNaN(sn)) sn = parseInt(v.seasonNumber, 10);
+                var en = parseInt(v.episodeNumber, 10);
+                if (sn === season && en === episode && v.id) return { id: v.id, title: v.name || "", editId: ((v.edit || {}).id) || "" };
             }
-            if (!items.length) break;
+            var pg = root.pagination || ((root.collectionMeta || {}).pagination) || ((root.meta || {}).pagination) || {};
+            var cur = parseInt(pg.itemsCurrentPage, 10), tot = parseInt(pg.itemsTotalPages, 10);
+            if (!items.length || !fresh) break;
+            if (!isNaN(cur) && !isNaN(tot) && cur >= tot) break;
         }
     }
     throw new Error("Max has no match for S" + season + "E" + episode);
@@ -194,7 +319,7 @@ function resolve(args) {
     var c = ensureSession(cfg(args));
     var title = args.title || "";
     if (!title) throw new Error("UniFlix could not load this title's catalog details; open the title page once and try again");
-    var hit = searchMax(c, title);
+    var hit = searchMax(c, title, args.type);
     var programId = hit.id, editId = ((hit.edit || {}).id) || "", label = hit.name || title;
     if (args.type === "series") { var ep = episodeId(c, hit, args.season, args.episode); programId = ep.id; editId = ep.editId || editId; label = ep.title || label; }
     var payload = {
@@ -203,20 +328,45 @@ function resolve(args) {
             browser: { name: "android", version: "" }, make: "Google", model: "Pixel 9 Pro XL",
             os: { name: "Android", version: "17" }, platform: "android", player: "uniflix" },
         editId: editId || null, firstPlay: true, gdpr: false,
-        capabilities: { media: { manifests: ["dash","hls"], drm: ["widevine"], codecs: ["h264","h265","aac"] } },
+        // DeviceMediaCapabilities shape (manifests/codecs/contentProtection/
+        // devicePlatform), mirroring a typical Android phone profile.
+        capabilities: {
+            manifests: { formats: { dash: {}, hls: {} } },
+            codecs: {
+                video: { decoders: [{ codec: "avc1", profiles: ["high"], maxLevel: "5.1",
+                    levelConstraints: { width: { min: 0, max: 3840 }, height: { min: 0, max: 2160 }, framerate: { min: 0, max: 60 } } }], hdrFormats: [] },
+                audio: { decoders: [{ codec: "mp4a", profiles: ["aac-lc"] }] }
+            },
+            contentProtection: { contentDecryptionModules: [{ drmKeySystem: "widevine", maxSecurityLevel: "L3" }] },
+            devicePlatform: {
+                network: { capabilities: { protocols: { http: { byteRangeRequests: true } } }, lastKnownStatus: { networkTransportType: "wifi" } },
+                videoSink: { capabilities: { colorGamuts: ["BT709"], hdrFormats: [] }, lastKnownStatus: { width: 3840, height: 2160 } }
+            }
+        },
         playbackSessionId: guid(), applicationSessionId: c.applicationSessionId || guid(),
         userPreferences: { videoQuality: null, uiLanguage: "en", audio: null, text: null },
         preload: false, programId: programId, playerInitialState: null,
         contentPlaylistId: null, playbackContext: null, advertisingInfo: null
     };
-    var r = fetchRaw(BOLT + "/playback-orchestrator/any/playback-orchestrator/v1/playbackInfo", "POST",
-        { "Authorization": "Bearer " + c.accessToken, "Content-Type": "application/json" }, JSON.stringify(payload));
+    var playUrl = BOLT + "/playback-orchestrator/any/playback-orchestrator/v1/playbackInfo";
+    var playBody = JSON.stringify(payload);
+    var r = fetchRaw(playUrl, "POST",
+        { "Authorization": "Bearer " + c.accessToken, "Content-Type": "application/json" }, playBody);
+    if (r.status === 401 && refreshAccess(c)) {
+        r = fetchRaw(playUrl, "POST",
+            { "Authorization": "Bearer " + c.accessToken, "Content-Type": "application/json" }, playBody);
+    }
     var j = {}; try { j = JSON.parse(r.text || "{}"); } catch (e) { j = {}; }
     if (!r.ok) throw boltError("Max playback failed", j, r.status);
     var data = j.data || j;
     var manifest = data.manifest || {};
-    var streamUrl = manifest.url || "";
-    if (Array.isArray(manifest)) { for (var i=0;i<manifest.length;i++){ if (manifest[i] && manifest[i].url) { streamUrl = manifest[i].url; break; } } }
+    // Manifest may be a single object or an array; prefer the DASH entry.
+    var streamUrl = "";
+    if (Array.isArray(manifest)) {
+        for (var i=0;i<manifest.length;i++){ var m = manifest[i] || {};
+            if (m.url && (String(m.format || m.type || "").toLowerCase().indexOf("dash") >= 0 || /\.mpd($|\?)/.test(m.url))) { streamUrl = m.url; break; } }
+        if (!streamUrl) for (var i=0;i<manifest.length;i++){ if (manifest[i] && manifest[i].url) { streamUrl = manifest[i].url; break; } }
+    } else streamUrl = manifest.url || "";
     if (!streamUrl) throw new Error("Max returned no stream URL: " + String(r.text || "").slice(0, 300));
     var wv = (((data.drm || {}).schemes || {}).widevine) || {};
     var licenseUrl = (data.drm && data.drm.drmEnabled === false) ? "" : (wv.licenseUrl || "");
