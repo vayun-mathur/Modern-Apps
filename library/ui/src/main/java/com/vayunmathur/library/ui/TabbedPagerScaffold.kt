@@ -64,6 +64,8 @@ enum class TabStyle {
  *
  * [leadingBottomBar] sits above the tab bar in [TabStyle.BottomNav] (music's
  * now-playing controls) and is the plain bottom bar in [TabStyle.PrimaryTabRow].
+ * [floatingActionButton] is forwarded to the host scaffold in every style, for
+ * pages whose primary action follows the selected page (health recipes).
  *
  * In [TabStyle.BottomNav] the tab bar itself is width-aware: on expanded
  * windows ([WindowWidthClass.Expanded] — large tablets, ChromeOS, desktop)
@@ -88,6 +90,7 @@ fun TabbedPagerScaffold(
     tabStyle: TabStyle = TabStyle.BottomNav,
     topBar: @Composable () -> Unit = {},
     leadingBottomBar: @Composable () -> Unit = {},
+    floatingActionButton: @Composable () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     val select: (Int) -> Unit = { index ->
@@ -101,6 +104,7 @@ fun TabbedPagerScaffold(
                     modifier = modifier,
                     topBar = topBar,
                     bottomBar = leadingBottomBar,
+                    floatingActionButton = floatingActionButton,
                 ) { padding ->
                     // Do not forward the top padding: inner pages own their top
                     // bar and consume the status-bar inset themselves, so
@@ -142,6 +146,7 @@ fun TabbedPagerScaffold(
                 Scaffold(
                     modifier = modifier,
                     topBar = topBar,
+                    floatingActionButton = floatingActionButton,
                     bottomBar = {
                         Column(Modifier.fillMaxWidth()) {
                             leadingBottomBar()
@@ -177,6 +182,7 @@ fun TabbedPagerScaffold(
 
         TabStyle.PrimaryTabRow -> Scaffold(
             modifier = modifier,
+            floatingActionButton = floatingActionButton,
             topBar = {
                 Column(Modifier.fillMaxWidth()) {
                     topBar()
