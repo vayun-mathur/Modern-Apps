@@ -108,11 +108,22 @@ class JsStreamProvider(
      * the previous behaviour (the values are simply dropped).
      */
     private val onSaveConfig: ((Map<String, String>) -> Unit)? = null,
+    /** Widevine fixtures for unit tests; production uses the platform CDM. */
+    private val widevineKeyRequest: (() -> String)? = null,
+    private val widevineCrypto: WidevineCrypto? = null,
 ) : StreamProvider() {
     override val name: String get() = displayName
     override val supports4k: Boolean = false
 
-    private fun engine() = JsPluginEngine(manifest, network, saveConfig = onSaveConfig)
+    private fun engine() = if (widevineKeyRequest != null || widevineCrypto != null) {
+        JsPluginEngine(
+            manifest, network, saveConfig = onSaveConfig,
+            widevineKeyRequest = widevineKeyRequest ?: { WidevineBridge.keyRequestJson() },
+            widevineCrypto = widevineCrypto ?: WidevineBridgeCrypto,
+        )
+    } else {
+        JsPluginEngine(manifest, network, saveConfig = onSaveConfig)
+    }
 
     /** A persistence failure must never lose an otherwise playable stream. */
     private fun persistSession(session: Map<String, String>) {

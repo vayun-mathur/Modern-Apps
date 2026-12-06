@@ -90,6 +90,23 @@ internal fun mergeHeaderValues(headers: Map<String, List<String>>): Map<String, 
     return merged.mapValues { (_, values) -> values.joinToString("\n") }
 }
 
+/**
+ * Widevine CDM crypto-session operations for MSL-style key exchange.
+ *
+ * After a CDM key request is answered with a key response, the CDM holds
+ * the session keys internally: the host can encrypt/decrypt/sign/verify
+ * through the platform CryptoSession, but the raw keys never cross into
+ * JS. Injectable so unit tests can substitute a software fake.
+ */
+interface WidevineCrypto {
+    fun provideKeyResponse(sessionId: ByteArray, keyResponse: ByteArray)
+    fun encrypt(sessionId: ByteArray, keyId: ByteArray, iv: ByteArray, plain: ByteArray): ByteArray
+    fun decrypt(sessionId: ByteArray, keyId: ByteArray, iv: ByteArray, cipher: ByteArray): ByteArray
+    fun sign(sessionId: ByteArray, keyId: ByteArray, data: ByteArray): ByteArray
+    fun verify(sessionId: ByteArray, keyId: ByteArray, data: ByteArray, signature: ByteArray): Boolean
+    fun closeSession(sessionId: ByteArray)
+}
+
 /** Live WASM instances for one engine invocation, keyed by small integer handles. */
 private class WasmTable {
     private var nextId = 1
@@ -132,7 +149,13 @@ private class WasmTable {
  * - `__udrm_widevine_keyrequest()` -> JSON {keyRequest, provisionRequest, duid, sessionId,
  *   securityLevel} from the platform Widevine CDM (streaming key request and provisioning
  *   request are distinct byte strings; `duid` is the device unique id, `sessionId` the
- *   opened CDM session — they are not interchangeable)
+ *   opened CDM session — they are not interchangeable). The CDM session stays open in
+ *   the host so a key response can be loaded into it.
+ * - `__uwv_provide(sessionId, keyResponse)` / `__uwv_encrypt(sessionId, keyId, iv, plain)` /
+ *   `__uwv_decrypt(sessionId, keyId, iv, cipher)` / `__uwv_sign(sessionId, keyId, data)` /
+ *   `__uwv_verify(sessionId, keyId, data, signature)` / `__uwv_close(sessionId)` ->
+ *   CDM CryptoSession operations (AES/CBC/PKCS5Padding + HmacSHA256, matching the
+ *   platform CDM's crypto session); session keys never leave the CDM
  * - `__usaveconfig(json)` -> persists refreshed session key-values via the
  *   engine's optional save callback (no-op when none was supplied)
  *
@@ -153,6 +176,8 @@ class JsPluginEngine(
     private val saveConfig: ((Map<String, String>) -> Unit)? = null,
     /** Widevine CDM bridge for `__udrm_widevine_keyrequest`; injectable so unit tests can supply a fixture. */
     private val widevineKeyRequest: () -> String = { WidevineBridge.keyRequestJson() },
+    /** CDM crypto-session bridge for `__uwv_*`; injectable so unit tests can supply a software fake. */
+    private val widevineCrypto: WidevineCrypto = WidevineBridgeCrypto,
 ) {
     /** Calls `resolve(args)`; returns the plugin's JSON string. */
     suspend fun resolve(argsJson: String): String = call("resolve", argsJson)
@@ -396,6 +421,40 @@ class JsPluginEngine(
         qjs.function("__udrm_widevine_keyrequest") {
             widevineKeyRequest()
         }
+        qjs.function("__uwv_provide") { args ->
+            widevineCrypto.provideKeyResponse(
+                args.bytes(0, "__uwv_provide"), args.bytes(1, "__uwv_provide"),
+            )
+            true
+        }
+        qjs.function("__uwv_encrypt") { args ->
+            widevineCrypto.encrypt(
+                args.bytes(0, "__uwv_encrypt"), args.bytes(1, "__uwv_encrypt"),
+                args.bytes(2, "__uwv_encrypt"), args.bytes(3, "__uwv_encrypt"),
+            ).asUByteArray()
+        }
+        qjs.function("__uwv_decrypt") { args ->
+            widevineCrypto.decrypt(
+                args.bytes(0, "__uwv_decrypt"), args.bytes(1, "__uwv_decrypt"),
+                args.bytes(2, "__uwv_decrypt"), args.bytes(3, "__uwv_decrypt"),
+            ).asUByteArray()
+        }
+        qjs.function("__uwv_sign") { args ->
+            widevineCrypto.sign(
+                args.bytes(0, "__uwv_sign"), args.bytes(1, "__uwv_sign"),
+                args.bytes(2, "__uwv_sign"),
+            ).asUByteArray()
+        }
+        qjs.function("__uwv_verify") { args ->
+            widevineCrypto.verify(
+                args.bytes(0, "__uwv_verify"), args.bytes(1, "__uwv_verify"),
+                args.bytes(2, "__uwv_verify"), args.bytes(3, "__uwv_verify"),
+            )
+        }
+        qjs.function("__uwv_close") { args ->
+            widevineCrypto.closeSession(args.bytes(0, "__uwv_close"))
+            true
+        }
     }
 
     private fun Array<Any?>.int(index: Int, what: String): Int =
@@ -453,6 +512,44 @@ object WidevineBridge {
     private val widevineUuid = java.util.UUID(-0x121074568629b532L, -0x5c37d8232ae2de13L)
     private val lock = Any()
 
+    private class Session(
+        val drm: android.media.MediaDrm,
+        val sessionId: ByteArray,
+    ) {
+        var crypto: android.media.MediaDrm.CryptoSession? = null
+    }
+
+    private val sessions = mutableMapOf<String, Session>()
+
+    private fun sessionKey(sessionId: ByteArray): String =
+        android.util.Base64.encodeToString(sessionId, android.util.Base64.NO_WRAP)
+
+    private fun session(sessionId: ByteArray): Session = synchronized(lock) {
+        sessions[sessionKey(sessionId)]
+            ?: throw IllegalStateException("Widevine CDM session is not open (key request first)")
+    }
+
+    internal fun cryptoSession(sessionId: ByteArray): android.media.MediaDrm.CryptoSession {
+        val session = session(sessionId)
+        return session.crypto ?: synchronized(lock) {
+            session.crypto ?: session.drm.getCryptoSession(
+                session.sessionId, "AES/CBC/PKCS5Padding", "HmacSHA256",
+            ).also { session.crypto = it }
+        }
+    }
+
+    internal fun provideKeyResponse(sessionId: ByteArray, keyResponse: ByteArray) {
+        val session = session(sessionId)
+        synchronized(lock) { session.drm.provideKeyResponse(session.sessionId, keyResponse) }
+    }
+
+    internal fun closeSession(sessionId: ByteArray) {
+        val session = synchronized(lock) { sessions.remove(sessionKey(sessionId)) } ?: return
+        runCatching { session.drm.closeSession(session.sessionId) }
+        @Suppress("DEPRECATION")
+        runCatching { session.drm.release() }
+    }
+
     fun keyRequestJson(): String = synchronized(lock) {
         val drm = runCatching { android.media.MediaDrm(widevineUuid) }.getOrElse {
             throw IllegalStateException("Widevine CDM unavailable: ${it.message}")
@@ -471,17 +568,17 @@ object WidevineBridge {
             // session id, so callers never substitute one for another.
             val provisionRequest = runCatching { drm.getProvisionRequest().data }
                 .getOrDefault(ByteArray(0))
-            val keyRequest = try {
-                runCatching {
-                    drm.getKeyRequest(
-                        sessionId, null, "", android.media.MediaDrm.KEY_TYPE_STREAMING, null,
-                    ).data
-                }.getOrElse {
-                    throw IllegalStateException("Widevine key request failed: ${it.message}")
-                }
-            } finally {
-                runCatching { drm.closeSession(sessionId) }
+            val keyRequest = runCatching {
+                drm.getKeyRequest(
+                    sessionId, null, "", android.media.MediaDrm.KEY_TYPE_STREAMING, null,
+                ).data
+            }.getOrElse {
+                throw IllegalStateException("Widevine key request failed: ${it.message}")
             }
+            // Keep the session open: a following __uwv_provide loads the
+            // key response into this session and __uwv_* crypto runs on
+            // it. The plugin closes it with __uwv_close.
+            sessions[sessionKey(sessionId)] = Session(drm, sessionId)
             val b64 = android.util.Base64.NO_WRAP
             bridgeJson.encodeToString(
                 WidevineResponse.serializer(),
@@ -493,9 +590,30 @@ object WidevineBridge {
                     securityLevel = level,
                 ),
             )
-        } finally {
+        } catch (e: Throwable) {
             @Suppress("DEPRECATION")
             runCatching { drm.release() }
+            throw e
         }
     }
+}
+
+/** Production [WidevineCrypto] over the sessions [WidevineBridge] keeps open. */
+object WidevineBridgeCrypto : WidevineCrypto {
+    override fun provideKeyResponse(sessionId: ByteArray, keyResponse: ByteArray) =
+        WidevineBridge.provideKeyResponse(sessionId, keyResponse)
+
+    override fun encrypt(sessionId: ByteArray, keyId: ByteArray, iv: ByteArray, plain: ByteArray): ByteArray =
+        WidevineBridge.cryptoSession(sessionId).encrypt(keyId, plain, iv)
+
+    override fun decrypt(sessionId: ByteArray, keyId: ByteArray, iv: ByteArray, cipher: ByteArray): ByteArray =
+        WidevineBridge.cryptoSession(sessionId).decrypt(keyId, cipher, iv)
+
+    override fun sign(sessionId: ByteArray, keyId: ByteArray, data: ByteArray): ByteArray =
+        WidevineBridge.cryptoSession(sessionId).sign(keyId, data)
+
+    override fun verify(sessionId: ByteArray, keyId: ByteArray, data: ByteArray, signature: ByteArray): Boolean =
+        WidevineBridge.cryptoSession(sessionId).verify(keyId, data, signature)
+
+    override fun closeSession(sessionId: ByteArray) = WidevineBridge.closeSession(sessionId)
 }
