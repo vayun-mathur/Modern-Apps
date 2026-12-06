@@ -2,6 +2,8 @@ package com.vayunmathur.todo.data
 
 import android.content.Context
 import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.weartiles.MaTileService
+import com.vayunmathur.todo.service.TodoTileService
 import com.vayunmathur.library.wearlink.todo.WearTodoCatalog
 import com.vayunmathur.library.wearlink.todo.WearTodoOp
 import com.vayunmathur.library.wearlink.todo.WearTodoOpKind
@@ -64,6 +66,7 @@ class WearTodoStore private constructor(private val context: Context) {
     fun setCatalog(catalog: WearTodoCatalog) {
         if (catalog.generatedAtMillis < _catalog.value.generatedAtMillis) return
         _catalog.value = catalog
+        MaTileService.requestUpdate(context, TodoTileService::class.java)
         persist(catalogFile, WearTodoProtocol.json.encodeToString(catalog))
         com.vayunmathur.todo.sync.WearLinkBridge.publishWatchState(context)
     }
@@ -73,6 +76,7 @@ class WearTodoStore private constructor(private val context: Context) {
         val existing = _pages.value[key]
         if (existing != null && page.generatedAtMillis < existing.generatedAtMillis) return
         _pages.value = _pages.value + (key to page)
+        MaTileService.requestUpdate(context, TodoTileService::class.java)
         persist(pagesFile, WearTodoProtocol.json.encodeToString(_pages.value))
         dropReflected(page)
         com.vayunmathur.todo.sync.WearLinkBridge.publishWatchState(context)

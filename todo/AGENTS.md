@@ -81,3 +81,4 @@ watch, and `notifications/BootReceiver` early-returns there.
 ./gradlew :todo:metadata   # regenerate listing screenshots after UI changes
 ```
 Relay changes: also `./gradlew :everysync:testDevUnitTest`.
+- Wear Tile: `service/TodoTileService` (a `MaTileService` in `:library:weartiles`) renders the default view's open count and top open task from `WearTodoStore`; the store requests a tile update on catalog/page changes, plus 15-minute freshness. Tap opens `WearMainActivity`.

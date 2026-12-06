@@ -34,6 +34,7 @@ dependencies {
     // sync/WearTodoSync publishes the phone catalog/pages, sync/WearLinkBridge
     // receives them on a watch. FormFactor picks the side at runtime.
     implementation(project(":library:wearlink"))
+    implementation(project(":library:weartiles"))
     // Watch experience (ui/Wear*): Wear Compose + the repo log facade the
     // watch data/sync code writes through.
     implementation(libs.androidx.wear.compose.material)
