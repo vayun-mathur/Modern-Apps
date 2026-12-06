@@ -99,6 +99,9 @@ class TvHomeViewModel(app: Application) : AndroidViewModel(app) {
                     showAppStore = hasStore,
                     hdmiInputs = inputs,
                     loading = false,
+                    lastFocusedPackage = settings.lastFocusedPackage,
+                    showLabels = settings.showLabels,
+                    editHintSeen = settings.editHintSeen,
                 )
             }
         }
@@ -124,6 +127,25 @@ class TvHomeViewModel(app: Application) : AndroidViewModel(app) {
         TvInputs.open(getApplication(), inputId)
     }
 
+    /** Records focus for the next HOME landing; a no-op repeat writes nothing. */
+    fun noteFocus(pkg: String) {
+        if (_home.value.lastFocusedPackage == pkg) return
+        _home.value = _home.value.copy(lastFocusedPackage = pkg)
+        viewModelScope.launch(Dispatchers.IO) { prefs.saveLastFocused(pkg) }
+    }
+
+    fun setShowLabels(show: Boolean) {
+        _home.value = _home.value.copy(showLabels = show)
+        viewModelScope.launch(Dispatchers.IO) { prefs.saveShowLabels(show) }
+    }
+
+    fun markEditHintSeen() {
+        if (_home.value.editHintSeen) return
+        _home.value = _home.value.copy(editHintSeen = true)
+        viewModelScope.launch(Dispatchers.IO) { prefs.saveEditHintSeen() }
+    }
+
+    /** Opens the system TV settings; the launcher's own settings live on TvRoute.Settings. */
     fun openSettings() {
         val context = getApplication<Application>()
         val intent = Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -148,6 +170,7 @@ class TvHomeViewModel(app: Application) : AndroidViewModel(app) {
     // --- edit mode ---
 
     fun openEditMenu(pkg: String) {
+        markEditHintSeen()
         _home.value = _home.value.copy(editingKey = pkg, movingKey = null)
     }
 
@@ -169,6 +192,7 @@ class TvHomeViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Arms reorder mode: OK on a main-row tile picks it up, arrows move it. */
     fun toggleReorder() {
+        markEditHintSeen()
         val armed = !_home.value.reorderArmed
         if (!armed && _home.value.movingKey != null) {
             // Disarming mid-hold drops the hold: restore the last persisted order quietly.

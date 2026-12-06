@@ -27,7 +27,13 @@ class TvReorderHintTest {
 
     @Test fun armedHintNamesOkBack() {
         rule.setContent { TvReorderHint(moving = false, armed = true) }
-        rule.onNodeWithText("OK picks up • Back done").assertIsDisplayed()
+        rule.onNodeWithText("OK picks up • Arrows move • OK drops • Back done").assertIsDisplayed()
+    }
+
+    @Test fun firstRunHintTeachesEdit() {
+        rule.setContent { TvReorderHint(moving = false, armed = false, editHintSeen = false) }
+        rule.onNodeWithText("OK opens • Hold OK or MENU for options • Reorder is in More")
+            .assertIsDisplayed()
     }
 
     @Test fun idleShowsNoHint() {

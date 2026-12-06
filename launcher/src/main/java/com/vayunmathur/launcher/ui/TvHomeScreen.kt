@@ -1,32 +1,40 @@
 package com.vayunmathur.launcher.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import androidx.activity.compose.BackHandler
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.launcher.ui.components.TvReorderHint
 
 /**
- * The TV home screen: clock header, app banner grid, bottom glass row, edit overlays.
+ * The TV home: an art-forward, full-bleed dark home inside overscan padding.
  *
- * Paints its own warm gradient like the tv-detox reference — a TV home never shows the
- * wallpaper behind it, so this screen is opaque by design.
+ * Structure, top to bottom — every row sits on the same six-column grid, so
+ * D-pad Up/Down keeps the column and Left/Right never wrap:
+ * 1. Header: date/Home on the left, clock and a focusable Wi-Fi chip right.
+ * 2. Hint slot (always composed): first-run/edit instructions, then quiet.
+ * 3. "Apps": every home app as 16:9 banners, six per row, scrolling
+ *    vertically when there are more than two rows — nothing is truncated.
+ * 4. "Inputs" (only when the TV reports HDMI inputs): wide input chips.
+ * 5. "More": App Store, Add app, Reorder/Done, Settings, and — while this
+ *    is not the default home — Make default home, as first-class tiles.
  *
- * No vertical scrolling by design: every slot is proportional, so the clock, two app rows
- * and the bottom row always fit one 1080p viewport with no up/down navigation. Rows beyond
- * the first two are not shown — the row holds what fits, like the reference.
+ * A subtle top scrim sits over the background gradient so the header stays
+ * readable; the banners carry the colour. The edit menu and add picker stay
+ * overlays here so D-pad focus never leaves this focus tree while editing.
+ * Back order is unchanged: edit menu → cancel hold → disarm reorder → no-op.
  */
 @Composable
 fun TvHomeScreen(
@@ -48,15 +56,11 @@ fun TvHomeScreen(
     onPickAddCandidate: (String) -> Unit,
     onUninstallOrInfo: (String) -> Unit,
     onRequestHomeRole: () -> Unit,
+    onFocusTile: (String) -> Unit = {},
 ) {
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(TvHomeBackground),
+        modifier = Modifier.fillMaxSize().background(TvHomeBackground),
     ) {
-        // A home screen has nothing to go back to: Back closes overlays, cancels a hold, or
-        // disarms reorder — and is otherwise a no-op (the tv-detox precedent). Order matters:
-        // most specific first.
         BackHandler(enabled = state.editingKey != null) { onCloseEditMenu() }
         BackHandler(enabled = state.editingKey == null && state.movingKey != null) {
             onCancelMove()
@@ -69,43 +73,55 @@ fun TvHomeScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 96.dp, vertical = 48.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
+                .verticalScroll(rememberScrollState())
+                .padding(
+                    horizontal = TvHomeDesign.OverscanHorizontal,
+                    vertical = TvHomeDesign.OverscanVertical,
+                ),
+            verticalArrangement = Arrangement.spacedBy(TvHomeDesign.RowGap),
         ) {
-            TvClockHeader(
-                onOpenNetworkSettings = onOpenNetworkSettings,
-            )
-            // Always composed at fixed height: hint swaps never move the grid.
+            TvClockHeader(onOpenNetworkSettings = onOpenNetworkSettings)
             TvReorderHint(
                 moving = state.movingKey != null,
                 armed = state.reorderArmed,
+                editHintSeen = state.editHintSeen,
             )
-            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            if (state.loading && state.rowApps.isEmpty()) {
+                Text(
+                    text = "Loading apps…",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Color(0xB8FFFFFF),
+                )
+            } else if (state.rowApps.isEmpty()) {
+                TvRowTitle(text = "Apps")
+                Text(
+                    text = "No apps yet. Add one from More below.",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Color(0xB8FFFFFF),
+                )
+            } else {
+                TvRowTitle(text = "Apps")
                 TvAppGrid(
                     state = state,
                     onPressTile = onPressTile,
                     onOpenEditMenu = onOpenEditMenu,
                     onMoveKey = onMoveKey,
+                    onFocusTile = onFocusTile,
                 )
             }
-            if (!state.loading) {
-                TvBottomRow(
-                    state = state,
-                    onOpenAppStore = onOpenAppStore,
-                    onOpenInput = onOpenInput,
-                    onOpenSettings = onOpenSettings,
-                    onToggleReorder = onToggleReorder,
-                )
+            if (state.hdmiInputs.isNotEmpty()) {
+                TvRowTitle(text = "Inputs")
+                TvInputsRow(inputs = state.hdmiInputs, onOpenInput = onOpenInput)
             }
-            if (!state.isDefaultHome && !state.loading) {
-                TextButton(onClick = onRequestHomeRole) {
-                    Text(
-                        text = "Set as default home screen",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = Color(0xA8FFFFFF),
-                    )
-                }
-            }
+            TvRowTitle(text = "More")
+            TvActionsRow(
+                state = state,
+                onOpenAppStore = onOpenAppStore,
+                onOpenAddMenu = { onOpenAddMenu(-1) },
+                onToggleReorder = onToggleReorder,
+                onOpenSettings = onOpenSettings,
+                onRequestHomeRole = onRequestHomeRole,
+            )
         }
         TvEditMenu(
             state = state,
@@ -120,12 +136,22 @@ fun TvHomeScreen(
     }
 }
 
-/** Static warm gradient drawn once by the background: no extra view, no animation. */
+@Composable
+private fun TvRowTitle(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleLarge,
+        color = Color.White,
+        modifier = Modifier.padding(top = 8.dp),
+    )
+}
+
+/** Dark Material background: near-black with a faint warm lift at the top. */
 private val TvHomeBackground = Brush.verticalGradient(
     colors = listOf(
-        Color(0xFF15100F),
-        Color(0xFF0A0809),
-        Color(0xFF050405),
+        Color(0xFF141318),
+        Color(0xFF0B0B0F),
+        Color(0xFF060607),
     ),
 )
 

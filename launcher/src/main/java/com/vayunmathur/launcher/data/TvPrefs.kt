@@ -1,16 +1,23 @@
 package com.vayunmathur.launcher.data
 
 import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-/** The persisted home-screen configuration: just the row order, like tv-detox's `apps`. */
+/** The persisted TV home configuration: row order, focus memory and TV-only display choices. */
 data class TvSettings(
     /** Saved top-row packages in order, or null when the row still follows the defaults. */
     val appOrder: List<String>? = null,
+    /** Package that last held focus on the Apps row, restored on the next HOME landing. */
+    val lastFocusedPackage: String? = null,
+    /** True when app captions show under every banner, not only under the focused one. */
+    val showLabels: Boolean = true,
+    /** True once the edit/reorder hint has been acted on, so the first-run hint retires. */
+    val editHintSeen: Boolean = false,
 )
 
 private val Context.tvDataStore by preferencesDataStore(name = "tvlauncher_config")
@@ -25,6 +32,9 @@ class TvPrefs(private val context: Context) {
                 ?.split(',')
                 ?.map { it.trim() }
                 ?.filter { it.isNotEmpty() },
+            lastFocusedPackage = p[KEY_LAST_FOCUSED]?.takeIf { it.isNotBlank() },
+            showLabels = p[KEY_SHOW_LABELS] ?: true,
+            editHintSeen = p[KEY_EDIT_HINT_SEEN] ?: false,
         )
     }
 
@@ -33,9 +43,23 @@ class TvPrefs(private val context: Context) {
         context.tvDataStore.edit { it[KEY_APPS] = order.joinToString(",") }
     }
 
+    suspend fun saveLastFocused(packageName: String) {
+        context.tvDataStore.edit { it[KEY_LAST_FOCUSED] = packageName }
+    }
+
+    suspend fun saveShowLabels(show: Boolean) {
+        context.tvDataStore.edit { it[KEY_SHOW_LABELS] = show }
+    }
+
+    suspend fun saveEditHintSeen() {
+        context.tvDataStore.edit { it[KEY_EDIT_HINT_SEEN] = true }
+    }
+
     /** Shared constants and helpers for TvPrefs. */
     companion object {
         private val KEY_APPS = stringPreferencesKey("apps")
+        private val KEY_LAST_FOCUSED = stringPreferencesKey("last_focused_package")
+        private val KEY_SHOW_LABELS = booleanPreferencesKey("show_labels")
+        private val KEY_EDIT_HINT_SEEN = booleanPreferencesKey("edit_hint_seen")
     }
 }
-

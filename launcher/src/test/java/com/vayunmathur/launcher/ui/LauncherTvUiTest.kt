@@ -18,7 +18,7 @@ import kotlin.test.assertEquals
 
 /**
  * Compose tests (Robolectric + createComposeRule) for the TV home screen:
- * [TvBannerTile] states and press handling, [TvAppGrid] rows, [TvBottomRow]
+ * [TvBannerTile] states and press handling, [TvAppGrid] rows, [TvInputsRow]/[TvActionsRow]
  * inputs/store tiles, and [TvHomeScreen] end to end.
  */
 @RunWith(AndroidJUnit4::class)
@@ -161,22 +161,48 @@ class LauncherTvUiTest {
         assertEquals("com.example.b", pressed)
     }
 
-    @Test fun bottomRowRendersInputsAndStore() {
+    @Test fun inputsRowRendersInputs() {
         rule.setContent {
-            TvBottomRow(
-                state = TvHomeState(
-                    showAppStore = true,
-                    hdmiInputs = listOf(
-                        TvHdmiInput("hdmi1", "HDMI 1"),
-                    ),
-                ),
-                onOpenAppStore = {},
+            TvInputsRow(
+                inputs = listOf(TvHdmiInput("hdmi1", "HDMI 1")),
                 onOpenInput = {},
-                onOpenSettings = {},
-                onToggleReorder = {},
             )
         }
         rule.onNodeWithText("HDMI 1").assertIsDisplayed()
+    }
+
+    @Test fun actionsRowRendersStoreAndSettings() {
+        rule.setContent {
+            TvActionsRow(
+                state = TvHomeState(showAppStore = true, isDefaultHome = true),
+                onOpenAppStore = {},
+                onOpenAddMenu = {},
+                onToggleReorder = {},
+                onOpenSettings = {},
+                onRequestHomeRole = {},
+            )
+        }
+        rule.onNodeWithText("App Store").assertIsDisplayed()
+        rule.onNodeWithText("Settings").assertIsDisplayed()
+        rule.onNodeWithText("Add app").assertIsDisplayed()
+    }
+
+    @Test fun settingsScreenRendersActions() {
+        rule.setContent {
+            TvSettingsScreen(
+                state = TvHomeState(isDefaultHome = true),
+                onBack = {},
+                onShowLabelsChange = {},
+                onOpenSystemSettings = {},
+                onOpenNetworkSettings = {},
+                onRequestHomeRole = {},
+                onArmReorder = {},
+                onOpenAddMenu = {},
+            )
+        }
+        // The settings list scrolls; existence, not on-screen visibility, is the point.
+        assertEquals(1, rule.onAllNodesWithText("TV settings").fetchSemanticsNodes().size)
+        assertEquals(1, rule.onAllNodesWithText("App labels").fetchSemanticsNodes().size)
     }
 
     @Test fun homeScreenRendersClockAndTiles() {

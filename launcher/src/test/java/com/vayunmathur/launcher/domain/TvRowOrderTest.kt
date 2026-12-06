@@ -38,10 +38,11 @@ class TvRowOrderTest {
     }
 
     @Test
-    fun topUpStopsAtOneFullRow() {
+    fun topUpIncludesEveryInstalledApp() {
         val many = (1..10).map { "com.example.app$it" } + installed
         val row = TvRowOrder.mergeOrder(null, many, defaults = emptyList())
-        assertEquals(TvRowOrder.PER_ROW, row.size)
+        // No one-row cap: the grid chunks into rows of PER_ROW and scrolls.
+        assertEquals(many.size, row.size)
     }
 
     @Test
@@ -102,9 +103,9 @@ class TvRowOrderTest {
     }
 
     @Test
-    fun hdmiSlotsLeaveRoomForStoreSettingsAdd() {
-        assertEquals(3, TvRowOrder.maxHdmiSlots(hasStore = true))
-        assertEquals(4, TvRowOrder.maxHdmiSlots(hasStore = false))
+    fun hdmiSlotsCapAtMaxInputs() {
+        assertEquals(TvRowOrder.MAX_INPUTS, TvRowOrder.maxHdmiSlots(hasStore = true))
+        assertEquals(TvRowOrder.MAX_INPUTS, TvRowOrder.maxHdmiSlots(hasStore = false))
     }
 }
 

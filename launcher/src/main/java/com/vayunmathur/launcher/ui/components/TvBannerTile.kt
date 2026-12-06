@@ -1,10 +1,11 @@
 package com.vayunmathur.launcher.ui.components
 
 import android.graphics.drawable.Drawable
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,19 +17,18 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -36,44 +36,39 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.core.graphics.drawable.toBitmap
 import com.vayunmathur.library.ui.IconApps
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.animatedFloat
 import com.vayunmathur.launcher.domain.TvRowOrder
 import com.vayunmathur.launcher.platform.TvTile
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import com.vayunmathur.launcher.ui.TvHomeDesign
 
-/** Space under each tile reserved for the focus caption. */
-val TvCaptionReserve = 28.dp
+/** Space under each tile reserved for the caption; always composed so focus never shifts layout. */
+val TvCaptionReserve = TvHomeDesign.CaptionReserve
 
 /**
- * One 16:9 banner tile.
+ * One 16:9 banner tile: art first, chrome only as state.
  *
- * Three states, each unmistakable from a sofa:
- * - idle: art only, no ring, no caption;
- * - focused: black outer outline + white inner ring at the tile's own corner radius,
- *   caption underneath. The black outline is what reads on white banners; the white ring
- *   is what reads on the dark background;
- * - held (being moved): like focused but the ring is the theme primary, plus a MOVING
- *   badge — and every *other* tile dims, so the held one is the only bright thing on
- *   screen.
+ * - idle: full-bleed activity banner art (or a large-icon fallback on a solid
+ *   surface colour, never a dark phone-style button); the caption shows at
+ *   reduced alpha when labels are on, so apps are identifiable without focus.
+ * - focused: the art lifts to [TvHomeDesign.FocusScale] inside its reserved
+ *   slot (neighbours do not move), with a white keyline over a dark outline —
+ *   the white reads on the dark background, the dark outline reads on white
+ *   banners — and the caption goes full white.
+ * - held (being moved): primary keyline at [TvHomeDesign.HeldScale], a MOVING
+ *   badge, and every other tile dims, so the held tile is the only bright one.
  *
- * Geometry never changes between states: the ring and badge are overlays and the caption
- * slot is always reserved, so focusing or picking up a tile cannot shift the list.
- *
- * OK handling is deliberately single-path: [clickable] → [onPress] → ViewModel `pressTile`
- * (pick up / drop / open depending on mode). There is no long-press: reorder mode already
- * disambiguates pick-up from open, and a hold would pick up on KeyDown then instantly drop
- * on the KeyUp click. The preview handler owns arrows, Back-passthrough and Menu only.
+ * OK opens (or picks up / drops while reordering); holding OK or pressing
+ * MENU opens the edit menu. Arrows while held move the tile; arrows while
+ * idle are consumed by [onNavigate] so focus never wraps to another row.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun TvBannerTile(
     tile: TvTile,
@@ -85,14 +80,25 @@ fun TvBannerTile(
     onPress: () -> Unit,
     onEdit: () -> Unit,
     onMove: (Int) -> Unit,
+    onFocusTile: (String) -> Unit = {},
+    onNavigate: (rowDelta: Int, colDelta: Int) -> Boolean = { _, _ -> false },
+    showLabel: Boolean = true,
 ) {
     var focused by remember { mutableStateOf(false) }
-    // No scale on focus: scaling changes painted bounds and pushes neighbours' captions.
-    // States read through an overlay ring + caption + dim instead. The art box has fixed
-    // geometry; the ring is a matchParentSize overlay, so gaining or losing focus cannot
-    // shift anything.
-    val ringOn = focused || moving
-
+    val scale = animatedFloat(
+        when {
+            moving -> TvHomeDesign.HeldScale
+            focused -> TvHomeDesign.FocusScale
+            else -> 1f
+        },
+    )
+    val captionAlpha = animatedFloat(
+        when {
+            focused || moving -> 1f
+            showLabel -> 0.72f
+            else -> 0f
+        },
+    )
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
@@ -103,53 +109,52 @@ fun TvBannerTile(
             modifier = Modifier
                 .width(tileWidth)
                 .height(artHeight)
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                }
+                .then(
+                    if (focused || moving) {
+                        Modifier.shadow(18.dp, MaterialTheme.shapes.largeIncreased)
+                    } else {
+                        Modifier
+                    },
+                )
                 .clip(MaterialTheme.shapes.largeIncreased)
                 .background(
-                    if (tile.banner != null) Color(0xFF1E1A1C) else Color(0x13FFFFFF),
+                    if (tile.banner != null) {
+                        Color(0xFF1E1A1C)
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainerHigh
+                    },
                 )
-                .alpha(animatedFloat(if (dimmed && !moving) 0.45f else 1f))
+                .alpha(animatedFloat(if (dimmed && !moving) TvHomeDesign.DimmedAlpha else 1f))
                 .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
-                .onFocusChanged { focused = it.isFocused }
-                // No separate focusable(): clickable() provides focus handling, and a
-                // standalone focusable() before it splits focus-grab and press into two OK
-                // pushes on a D-pad (first press focuses, second clicks).
-                .clickable(onClick = onPress)
+                .onFocusChanged {
+                    focused = it.isFocused
+                    if (it.isFocused) onFocusTile(tile.packageName)
+                }
+                .combinedClickable(onClick = onPress, onLongClick = onEdit)
                 .onPreviewKeyEvent { event ->
                     if (moving) {
                         if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                         when (event.key) {
-                            Key.DirectionLeft -> {
-                                onMove(-1)
-                                true
-                            }
-                            Key.DirectionRight -> {
-                                onMove(1)
-                                true
-                            }
-                            Key.DirectionUp -> {
-                                onMove(-TvRowOrder.PER_ROW)
-                                true
-                            }
-                            Key.DirectionDown -> {
-                                onMove(TvRowOrder.PER_ROW)
-                                true
-                            }
-                            // Back cancels the move; the screen's BackHandler owns it, so let
-                            // it through rather than swallowing it here.
+                            Key.DirectionLeft -> { onMove(-1); true }
+                            Key.DirectionRight -> { onMove(1); true }
+                            Key.DirectionUp -> { onMove(-TvRowOrder.PER_ROW); true }
+                            Key.DirectionDown -> { onMove(TvRowOrder.PER_ROW); true }
                             Key.Back -> false
-                            // Swallow the rest while moving so stray keys cannot open menus.
-                            // OK (Enter/DirectionCenter) is deliberately NOT handled here: the
-                            // click above is the single drop path.
                             Key.Menu -> true
                             else -> false
                         }
                     } else {
-                        if (event.type != KeyEventType.KeyUp) return@onPreviewKeyEvent false
+                        if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                         when (event.key) {
-                            Key.Menu -> {
-                                onEdit()
-                                true
-                            }
+                            Key.Menu -> { onEdit(); true }
+                            Key.DirectionLeft -> onNavigate(0, -1)
+                            Key.DirectionRight -> onNavigate(0, 1)
+                            Key.DirectionUp -> onNavigate(-1, 0)
+                            Key.DirectionDown -> onNavigate(1, 0)
                             else -> false
                         }
                     }
@@ -157,32 +162,19 @@ fun TvBannerTile(
             contentAlignment = Alignment.Center,
         ) {
             TvBannerArt(tile = tile)
-            // Focus ring as an overlay: black outer for white banners, white inner for the
-            // dark background, both at the tile's own corner radius. Overlays never affect
-            // measurement, so this cannot shift the list. Held tiles get the ring in the
-            // theme primary so held vs merely focused read differently at a glance.
-            if (ringOn) {
-                val ringColor = if (moving) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    Color.White
-                }
+            if (focused || moving) {
+                val ringColor = if (moving) MaterialTheme.colorScheme.primary else Color.White
                 Box(
                     modifier = Modifier
                         .matchParentSize()
-                        .padding(2.dp)
                         .border(3.dp, Color.Black, MaterialTheme.shapes.largeIncreased)
-                        .padding(2.dp)
+                        .padding(3.dp)
                         .border(3.dp, ringColor, MaterialTheme.shapes.largeIncreased),
                 )
             }
-            // Held badge: unmistakable "you are carrying this" marker, overlaid so it adds
-            // no geometry.
             if (moving) {
                 Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .padding(10.dp),
+                    modifier = Modifier.matchParentSize().padding(10.dp),
                     contentAlignment = Alignment.TopEnd,
                 ) {
                     Box(
@@ -199,8 +191,6 @@ fun TvBannerTile(
                 }
             }
         }
-        // Caption slot is always reserved; the label fades in rather than appearing, so
-        // focusing a tile never changes this tile's (or any neighbour's) measured height.
         Box(
             modifier = Modifier
                 .width(tileWidth)
@@ -210,12 +200,12 @@ fun TvBannerTile(
         ) {
             Text(
                 text = tile.label,
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.titleSmall,
                 color = Color.White,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.alpha(animatedFloat(if (focused || moving) 1f else 0f)),
+                modifier = Modifier.alpha(captionAlpha),
             )
         }
     }
@@ -231,48 +221,50 @@ private fun TvBannerArt(tile: TvTile) {
                 painter = BitmapPainter(bitmap),
                 contentDescription = tile.label,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().alpha(animatedFloat(1f)),
             )
         } else {
-            TvGlassIcon(tile = tile)
+            TvFallbackArt(tile = tile)
         }
     } else {
-        TvGlassIcon(tile = tile)
+        TvFallbackArt(tile = tile)
     }
 }
 
-
-/** Quiet glass tile for apps without TV banner art: icon above label. */
+/** Large-icon fallback for apps without banner art: icon and name fill the 16:9 slot. */
 @Composable
-private fun TvGlassIcon(tile: TvTile) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+private fun TvFallbackArt(tile: TvTile) {
+    androidx.compose.foundation.layout.BoxWithConstraints(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 6.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        val icon: Drawable? = tile.appIcon
-        if (icon != null) {
-            val bitmap = rememberRaster(icon, 128, 128)
+        // At TV density the 16:9 slot can be ~72dp tall: size the icon from the
+        // slot itself so icon + label always fit instead of clipping the label.
+        val iconSize = (maxHeight * 0.42f).coerceIn(24.dp, 72.dp)
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            val icon: Drawable? = tile.appIcon
+            val bitmap = icon?.let { rememberRaster(it, 128, 128) }
             if (bitmap != null) {
                 Image(
                     painter = BitmapPainter(bitmap),
                     contentDescription = tile.label,
-                    modifier = Modifier.size(64.dp),
+                    modifier = Modifier.size(iconSize),
                 )
             } else {
-                IconApps(modifier = Modifier.size(44.dp), tint = Color.White)
+                IconApps(modifier = Modifier.size(iconSize * 0.8f), tint = Color.White)
             }
-        } else {
-            IconApps(modifier = Modifier.size(44.dp), tint = Color.White)
+            Text(
+                text = tile.label,
+                style = MaterialTheme.typography.titleSmall,
+                color = Color.White,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 6.dp),
+            )
         }
-        Text(
-            text = tile.label,
-            style = MaterialTheme.typography.labelLarge,
-            color = Color(0xE0FFFFFF),
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 12.dp, start = 16.dp, end = 16.dp),
-        )
     }
 }
-

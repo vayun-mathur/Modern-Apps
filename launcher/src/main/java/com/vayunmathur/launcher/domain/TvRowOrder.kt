@@ -3,9 +3,9 @@ package com.vayunmathur.launcher.domain
 /**
  * Pure row-order math for the TV home screen: no Android, no Compose.
  *
- * Mirrors the tv-detox ordering rules: a saved list wins verbatim (minus packages that
- * disappeared); otherwise the built-in defaults lead and installed leanback apps top the row
- * up to one full row of [PER_ROW].
+ * Ordering rules: a saved list wins verbatim (minus packages that disappeared); otherwise
+ * the built-in defaults lead and every other installed leanback app follows, chunked by
+ * the UI into rows of [PER_ROW].
  */
 object TvRowOrder {
     const val PER_ROW = 6
@@ -51,11 +51,11 @@ object TvRowOrder {
         val wanted = saved ?: defaults
         val row = wanted.filter { it in present }.toMutableList()
         if (saved == null) {
-            // Top up with other TV apps on this TV, stopping at one full row. The Play Store
-            // never enters this way: it owns a bottom-row slot of its own (tv-detox's NOT_APPS
-            // skip in the top-up path).
+            // Top up with every other TV app on this box. The grid chunks the list into
+            // rows of PER_ROW and scrolls vertically, so no installed app is hidden by a
+            // one-row cap. The Play Store never enters this way: it owns an actions-row
+            // slot of its own.
             for (pkg in installed) {
-                if (row.size >= PER_ROW) break
                 if (pkg == PLAY_STORE || pkg !in present || pkg in row) continue
                 if (pkg in NEVER_TILES) continue
                 row.add(pkg)
@@ -85,11 +85,7 @@ object TvRowOrder {
         }
     }
 
-    /**
-     * How many HDMI tiles fit on the bottom row: the row holds [PER_ROW] with room always
-     * kept for Settings and Add, plus the Play Store when it is shown (tv-detox's `room`).
-     */
-    fun maxHdmiSlots(hasStore: Boolean): Int = (PER_ROW - 2 - if (hasStore) 1 else 0)
-        .coerceIn(0, MAX_INPUTS)
+    /** How many HDMI inputs to list; the Inputs row shows at most [MAX_INPUTS]. */
+    fun maxHdmiSlots(hasStore: Boolean): Int = MAX_INPUTS
 }
 

@@ -8,14 +8,14 @@ import androidx.compose.ui.platform.LocalContext
 import com.vayunmathur.launcher.platform.TvHomeViewModel
 
 /**
- * The stateful half of the TV home screen.
- *
- * Every `XxxPage` in this package does the same three things and nothing else: read the state
- * off the ViewModel, hand the stateless `XxxScreen` that state plus the actions, and wire
- * navigation (the :launcher HomePage split).
+ * The stateful half of the TV home screen: state and actions off the
+ * ViewModel, Settings navigation off the TV back stack.
  */
 @Composable
-fun TvHomePage(viewModel: TvHomeViewModel) {
+fun TvHomePage(
+    viewModel: TvHomeViewModel,
+    onOpenSettings: () -> Unit = {},
+) {
     val state by viewModel.home.collectAsState()
     val context = LocalContext.current
 
@@ -24,7 +24,7 @@ fun TvHomePage(viewModel: TvHomeViewModel) {
         onPressTile = viewModel::pressTile,
         onOpenAppStore = viewModel::openAppStore,
         onOpenInput = viewModel::openInput,
-        onOpenSettings = viewModel::openSettings,
+        onOpenSettings = onOpenSettings,
         onOpenNetworkSettings = viewModel::openNetworkSettings,
         onOpenEditMenu = viewModel::openEditMenu,
         onCloseEditMenu = viewModel::closeEditMenu,
@@ -37,9 +37,9 @@ fun TvHomePage(viewModel: TvHomeViewModel) {
         onOpenAddMenu = viewModel::openAddMenu,
         onPickAddCandidate = viewModel::pickAddCandidate,
         onUninstallOrInfo = viewModel::uninstallOrInfo,
+        onFocusTile = viewModel::noteFocus,
         onRequestHomeRole = remember(viewModel, context) {
             { viewModel.requestHomeRole(context as android.app.Activity) }
         },
     )
 }
-

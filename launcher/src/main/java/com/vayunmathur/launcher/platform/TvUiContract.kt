@@ -34,5 +34,11 @@ data class TvHomeState(
     val showAddMenu: Boolean = false,
     val isDefaultHome: Boolean = false,
     val loading: Boolean = true,
+    /** Package that last held focus, restored when HOME is shown again. */
+    val lastFocusedPackage: String? = null,
+    /** True when captions show under every banner, not only the focused one. */
+    val showLabels: Boolean = true,
+    /** True once the edit hint has been acted on; the first-run hint shows until then. */
+    val editHintSeen: Boolean = false,
 )
 
