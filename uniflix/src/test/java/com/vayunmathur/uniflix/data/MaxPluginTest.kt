@@ -57,12 +57,19 @@ class MaxPluginTest {
         }
     }
 
-    private fun provider(config: String, network: NetworkBridge) = JsStreamProvider(
+    private fun provider(
+        config: String,
+        network: NetworkBridge,
+        widevineKeyRequest: (() -> String)? = null,
+        widevineCrypto: WidevineCrypto? = null,
+    ) = JsStreamProvider(
         manifest = JsPluginManifest.parse(pluginSource()),
         displayName = "Max",
         configJson = config,
         network = network,
         titleFor = { _, _ -> "Space Show" to 2024 },
+        widevineKeyRequest = widevineKeyRequest,
+        widevineCrypto = widevineCrypto,
     )
 
     @Test
@@ -233,6 +240,39 @@ class MaxPluginTest {
         assertTrue(playBody.contains("\"maxSecurityLevel\":\"L1\""), playBody)
         assertTrue(playBody.contains("\"colorGamuts\":[\"standard\"]"), playBody)
         assertTrue(!playBody.contains("avc1") && !playBody.contains("BT709"), playBody)
+    } }
+
+    @Test
+    fun capabilities_use_host_widevine_security_level() { runBlocking {
+        var playBody = ""
+        var closedSession: ByteArray? = null
+        val crypto = object : WidevineCrypto {
+            override fun provideKeyResponse(sessionId: ByteArray, keyResponse: ByteArray) = Unit
+            override fun encrypt(sessionId: ByteArray, keyId: ByteArray, iv: ByteArray, plain: ByteArray) = plain
+            override fun decrypt(sessionId: ByteArray, keyId: ByteArray, iv: ByteArray, cipher: ByteArray) = cipher
+            override fun sign(sessionId: ByteArray, keyId: ByteArray, data: ByteArray) = data
+            override fun verify(sessionId: ByteArray, keyId: ByteArray, data: ByteArray, signature: ByteArray) = true
+            override fun closeSession(sessionId: ByteArray) { closedSession = sessionId }
+        }
+        val b = object : NetworkBridge {
+            override suspend fun fetch(url: String, method: String, headers: Map<String, String>, body: ByteArray?): FetchResult {
+                val payload = when {
+                    "search/result" in url -> """{"target":{"items":[{"id":"vid-1","name":"Space Show","videoType":"movie"}]}}"""
+                    "playbackInfo" in url -> { playBody = body?.decodeToString() ?: ""; """{"manifest":{"url":"https://cdn.example/max.mpd","format":"dash"},"drm":{"drmEnabled":false}}""" }
+                    else -> return FetchResult(status = 404, bytes = ByteArray(0))
+                }
+                return FetchResult(status = 200, bytes = payload.toByteArray())
+            }
+        }
+        provider(
+            """{"accessToken":"access-tok"}""", b,
+            widevineKeyRequest = { """{"keyRequest":"AA==","provisionRequest":"AA==","duid":"AA==","sessionId":"AQID","securityLevel":"L3"}""" },
+            widevineCrypto = crypto,
+        ).resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        // The CDM-reported level wins over the L1 fallback, and the CDM
+        // session the bridge opened is closed again.
+        assertTrue(playBody.contains("\"maxSecurityLevel\":\"L3\""), playBody)
+        assertEquals(listOf<Byte>(1, 2, 3), closedSession?.toList())
     } }
 
     @Test

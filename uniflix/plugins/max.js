@@ -429,6 +429,22 @@ function episodeId(c, show, season, episode) {
     }
     throw new Error("Max has no match for S" + season + "E" + episode);
 }
+// The phone's Widevine level, read from the host CDM bridge: the key
+// request reports the platform MediaDrm securityLevel (which is what
+// the app reads via MediaDrm.getPropertyString in g67.d). The bridge
+// keeps the CDM session open, so close it before returning. Falls
+// back to L1 (Pixel-class) where no CDM is available.
+function widevineLevel() {
+    try {
+        if (typeof __udrm_widevine_keyrequest !== "function") return "L1";
+        var wv = JSON.parse(__udrm_widevine_keyrequest());
+        var level = wv.securityLevel ? String(wv.securityLevel) : "";
+        try {
+            if (typeof __uwv_close === "function" && wv.sessionId) __uwv_close(b64decode(wv.sessionId));
+        } catch (e) { /* close is best-effort */ }
+        return level || "L1";
+    } catch (e) { return "L1"; }
+}
 function resolve(args) {
     var c = ensureSession(cfg(args));
     var title = args.title || "";
@@ -462,7 +478,7 @@ function resolve(args) {
                 ], hdrFormats: ["hdr10", "hlg"] },
                 audio: { decoders: [{ codec: "aac", profiles: ["lc", "he", "hev2", "xhe"] }, { codec: "eac3", profiles: ["atmos"] }] }
             },
-            contentProtection: { contentDecryptionModules: [{ drmKeySystem: "widevine", maxSecurityLevel: "L1" }] },
+            contentProtection: { contentDecryptionModules: [{ drmKeySystem: "widevine", maxSecurityLevel: widevineLevel() }] },
             devicePlatform: {
                 network: { capabilities: { protocols: { http: { byteRangeRequests: true } } }, lastKnownStatus: { networkTransportType: "wifi" } },
                 videoSink: { capabilities: { colorGamuts: ["standard"], hdrFormats: ["hdr10", "hlg"] }, lastKnownStatus: { width: 1344, height: 2992 } }
