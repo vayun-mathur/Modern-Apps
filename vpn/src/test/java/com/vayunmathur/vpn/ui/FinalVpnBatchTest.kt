@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.onRoot
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.library.ui.DynamicTheme
+import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.vpn.Route
 import com.vayunmathur.vpn.data.AppUsageSummary
 import com.vayunmathur.vpn.platform.VpnViewModel
@@ -60,7 +61,8 @@ class FinalVpnBatchTest {
         var requested = 0
         rule.setContent {
             DynamicTheme {
-                LoggingContent(
+                LoggingSiblingHost(
+                    backStack = NavBackStack(arrayOf(Route.LoggingTopApps)),
                     topApps = listOf(AppUsageSummary("com.a", "A", 10, 1)),
                     domainsByCount = emptyList(), domainsByBytes = emptyList(),
                     onDeleteAllLogsRequest = { requested++ },

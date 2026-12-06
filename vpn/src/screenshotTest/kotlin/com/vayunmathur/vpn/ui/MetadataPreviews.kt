@@ -36,7 +36,7 @@ private const val EXPANDED = "spec:width=1280dp,height=800dp,dpi=240"
  * Store listing images for `:vpn`. See `common-conventions-preview-metadata`.
  *
  * The pages take `(backStack, VpnViewModel)`, so the two screens shown here were split into
- * stateless [ConfigListContent] and [LoggingContent]. Navigation stays in the page: a
+ * stateless [ConfigListContent] and the leaderboard contents. Navigation stays in the page: a
  * `NavBackStack` is not state the previews can meaningfully fake.
  *
  * Each preview needs @PreviewTest as well as @Preview: @Preview alone renders in Studio but
@@ -112,20 +112,27 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "2-top-apps", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "2-logging-top-apps", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview2TopApps() {
         ChromePreview(selectedTab = 1)
     }
 
     @PreviewTest
-    @Preview(name = "3-top-domains", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "3-logging-top-domains", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview3TopDomains() {
         ChromePreview(selectedTab = 1, loggingTab = 2)
     }
 
-    @PreviewTest
+        @PreviewTest
+    @Preview(name = "13-logging-most-visited", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview13LoggingMostVisited() {
+        ChromePreview(selectedTab = 1, loggingTab = 1)
+    }
+
+@PreviewTest
     @Preview(name = "4-expanded", device = EXPANDED, group = "large-tablet", showSystemUi = true)
     @Composable
     // CHROME EXEMPT: pushed traffic-detail route renders with no tab chrome on device.
@@ -133,7 +140,7 @@ class MetadataPreviews {
         DynamicTheme(darkTheme = true) {
             // Expanded windows keep the tunnel list visible while the traffic
             // detail opens beside it instead of covering it. ConfigDetailPage
-            // reads its ViewModel internally, so the previewable LoggingContent
+            // reads its ViewModel internally, so the previewable leaderboard content
             // stands in as the detail pane.
             Row(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(1f).fillMaxHeight()) {
@@ -144,11 +151,7 @@ class MetadataPreviews {
                     )
                 }
                 Box(Modifier.weight(0.6f).fillMaxHeight()) {
-                    LoggingContent(
-                        topApps = topApps,
-                        domainsByCount = domainsByCount,
-                        domainsByBytes = domainsByBytes,
-                    )
+                    TopAppsLeaderboard(topApps = topApps)
                 }
             }
         }
@@ -290,24 +293,21 @@ class MetadataPreviews {
     private fun ChromePreview(selectedTab: Int, loggingTab: Int = 0) {
         DynamicTheme(darkTheme = true) {
             val startRoute: Route = when (selectedTab) {
-                1 -> Route.Logging(loggingTab)
+                1 -> LOGGING_SIBLINGS[loggingTab]
                 2 -> Route.Settings
                 else -> Route.Tunnels
             }
             val backStack = NavBackStack(arrayOf(startRoute))
             val tabs = listOf<RouteTab<Route>>(
                 RouteTab(Route.Tunnels, "Tunnels") { IconDashboard() },
-                RouteTab(Route.Logging(loggingTab), "Logging") { IconHistory() },
+                RouteTab(LOGGING_SIBLINGS[loggingTab], "Logging") { IconHistory() },
                 RouteTab(Route.Settings, "Settings") { IconSettings() },
             )
             TabbedPagerScaffold(backStack = backStack, tabs = tabs) { route ->
                 when (route) {
-                    is Route.Logging -> LoggingContent(
-                        topApps = topApps,
-                        domainsByCount = domainsByCount,
-                        domainsByBytes = domainsByBytes,
-                        initialTab = loggingTab,
-                    )
+                    Route.LoggingMostVisited -> MostVisitedLeaderboard(domainsByCount)
+                    Route.LoggingTopDomains -> TopDomainsLeaderboard(domainsByBytes)
+                    is Route.Logging -> TopAppsLeaderboard(topApps)
                     Route.Settings -> SettingsPage(backStack = backStack)
                     else -> ConfigListContent(
                         configs = tunnels,

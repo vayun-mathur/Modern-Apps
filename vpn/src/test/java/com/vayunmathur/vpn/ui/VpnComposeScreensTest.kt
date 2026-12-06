@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.library.ui.DynamicTheme
+import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.rememberNavBackStack
 import com.vayunmathur.vpn.Route
 import com.vayunmathur.vpn.data.AppUsageSummary
@@ -90,7 +91,8 @@ class VpnComposeScreensTest {
         var deleteAll = 0
         rule.setContent {
             DynamicTheme {
-                LoggingContent(
+                LoggingSiblingHost(
+                    backStack = NavBackStack(arrayOf(Route.LoggingTopApps)),
                     topApps = listOf(AppUsageSummary("com.a", "App A", 2048, 3), AppUsageSummary(null, "", 1024, 1)),
                     domainsByCount = listOf(DomainCountSummary("a.com", 7)),
                     domainsByBytes = listOf(DomainBytesSummary("b.com", 1048576)),
@@ -110,7 +112,7 @@ class VpnComposeScreensTest {
     }
 
     @Test fun loggingEmptyStates() {
-        rule.setContent { DynamicTheme { LoggingContent(emptyList(), emptyList(), emptyList(), initialTab = 1) } }
+        rule.setContent { DynamicTheme { LoggingSiblingHost(NavBackStack(arrayOf(Route.LoggingMostVisited)), emptyList(), emptyList(), emptyList()) } }
         rule.onNodeWithText("No domains yet — connect the VPN and browse").assertIsDisplayed()
     }
 

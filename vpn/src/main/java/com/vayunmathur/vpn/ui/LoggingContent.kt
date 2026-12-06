@@ -14,8 +14,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
@@ -25,119 +23,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vayunmathur.library.ui.Card
-import com.vayunmathur.library.ui.IconButton
-import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.ui.LinearProgressIndicator
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.PagerTab
-import com.vayunmathur.library.ui.TabStyle
-import com.vayunmathur.library.ui.TabbedPagerScaffold
-import com.vayunmathur.library.ui.TopAppBar
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.vpn.data.AppUsageSummary
-import com.vayunmathur.vpn.data.DomainBytesSummary
-import com.vayunmathur.vpn.data.DomainCountSummary
 
-private val TABS = listOf("Top apps", "Most visited", "Top domains by data")
+/** Ordered labels of the Logging sibling routes, in swipe order. */
+internal val LOGGING_TABS = listOf("Top apps", "Most visited", "Top domains by data")
 
-/**
- * The traffic leaderboards, with no ViewModel reference so they can be rendered from a
- * `@Preview` — see `src/screenshotTest`, which is where the store listing images come from.
- */
-@Composable
-fun LoggingContent(
-    topApps: List<AppUsageSummary>,
-    domainsByCount: List<DomainCountSummary>,
-    domainsByBytes: List<DomainBytesSummary>,
-    onDeleteAllLogsRequest: () -> Unit = {},
-    /**
-     * Which leaderboard to open on. The app always starts on the first; previews set it so a
-     * given tab can be captured without driving the UI to get there.
-     */
-    initialTab: Int = 0,
-    /** Notified when the in-screen leaderboard tab changes, so the host can mirror it. */
-    onTabChange: (Int) -> Unit = {},
-) {
-    // In-screen sub-tabs of the Logging destination: the pager state is
-    // saveable so the chosen leaderboard survives rotation/process
-    // recreation; these are not routed destinations.
-    val pagerState = rememberPagerState(
-        initialPage = initialTab.coerceIn(0, TABS.lastIndex),
-        pageCount = { TABS.size },
-    )
-    // Mirror settled-page changes to the host (it stores the tab in the
-    // Logging route), and follow a host-driven tab change (deep link /
-    // restore) onto the pager. Both directions guard on equality, so the
-    // mirror -> route -> mirror round trip settles instead of looping.
-    LaunchedEffect(pagerState.currentPage) { onTabChange(pagerState.currentPage) }
-    LaunchedEffect(initialTab) {
-        val target = initialTab.coerceIn(0, TABS.lastIndex)
-        if (pagerState.currentPage != target) pagerState.animateScrollToPage(target)
-    }
-
-    TabbedPagerScaffold(
-        pagerState = pagerState,
-        tabStyle = TabStyle.PrimaryTabRow,
-        topBar = {
-            TopAppBar(
-                title = {},
-                actions = {
-                    IconButton(onClick = onDeleteAllLogsRequest) {
-                        IconDelete()
-                    }
-                },
-            )
-        },
-        tabs = listOf(
-            PagerTab(TABS[0]) {
-                Leaderboard(
-                    entries = topApps.map {
-                        LeaderboardEntry(
-                            key = it.packageName ?: it.appLabel,
-                            title = it.appLabel.ifBlank { it.packageName ?: "Unknown" },
-                            subtitle = it.packageName,
-                            value = formatBytes(it.totalBytes),
-                            weight = it.totalBytes,
-                        )
-                    },
-                    emptyText = "No traffic yet — connect the VPN and browse",
-                )
-            },
-            PagerTab(TABS[1]) {
-                Leaderboard(
-                    entries = domainsByCount.map {
-                        LeaderboardEntry(
-                            key = it.domain,
-                            title = it.domain,
-                            subtitle = null,
-                            value = "${it.totalCount} req",
-                            weight = it.totalCount,
-                            monospaceTitle = true,
-                        )
-                    },
-                    emptyText = "No domains yet — connect the VPN and browse",
-                )
-            },
-            PagerTab(TABS[2]) {
-                Leaderboard(
-                    entries = domainsByBytes.map {
-                        LeaderboardEntry(
-                            key = it.domain,
-                            title = it.domain,
-                            subtitle = null,
-                            value = formatBytes(it.totalBytes),
-                            weight = it.totalBytes,
-                            monospaceTitle = true,
-                        )
-                    },
-                    emptyText = "No domains yet — connect the VPN and browse",
-                )
-            },
-        ),
-    )
-}
-
-private data class LeaderboardEntry(
+internal data class LeaderboardEntry(
     val key: String,
     val title: String,
     val subtitle: String?,
@@ -147,7 +40,7 @@ private data class LeaderboardEntry(
 )
 
 @Composable
-private fun Leaderboard(entries: List<LeaderboardEntry>, emptyText: String) {
+internal fun Leaderboard(entries: List<LeaderboardEntry>, emptyText: String) {
     if (entries.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(emptyText, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)

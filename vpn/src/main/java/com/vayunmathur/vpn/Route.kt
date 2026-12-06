@@ -11,13 +11,25 @@ sealed interface Route : NavKey {
     data object Tunnels : Route
 
     /**
-     * The Logging tab: a sibling destination switched with `backStack.reset`.
-     * [tab] is the in-screen leaderboard tab the Logging screen last showed, so
-     * leaving and returning to Logging restores it; the sub-tabs themselves stay
-     * in-screen state of the Logging destination (see `LoggingContent`).
+     * Legacy Logging selector kept for deep links / restored stacks saved
+     * before the leaderboards became routes. It never stays on the stack:
+     * the Logging entry resolves [tab] to the sibling route below
+     * (`siblingRouteForIndex`) and replaces itself with it.
      */
     @Serializable
     data class Logging(val tab: Int = 0) : Route
+
+    /** The Top apps leaderboard sibling route (order 0 of the Logging group). */
+    @Serializable
+    data object LoggingTopApps : Route
+
+    /** The Most visited leaderboard sibling route (order 1 of the Logging group). */
+    @Serializable
+    data object LoggingMostVisited : Route
+
+    /** The Top domains by data leaderboard sibling route (order 2 of the Logging group). */
+    @Serializable
+    data object LoggingTopDomains : Route
 
     /** The Settings tab: a sibling destination switched with `backStack.reset`. */
     @Serializable

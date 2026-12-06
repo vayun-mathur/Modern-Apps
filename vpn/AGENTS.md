@@ -54,8 +54,9 @@ _Install: ./install vpn (dev by default)._
 - com/vayunmathur/vpn/ui/ConfigListContent.kt
 - com/vayunmathur/vpn/ui/ConfigDetailPage.kt
 - com/vayunmathur/vpn/ui/BypassListPage.kt
-- com/vayunmathur/vpn/ui/LoggingPage.kt
-- com/vayunmathur/vpn/ui/LoggingContent.kt
+- com/vayunmathur/vpn/ui/LoggingPage.kt — Top apps sibling route + `LOGGING_SIBLINGS` order
+- com/vayunmathur/vpn/ui/LoggingMostVisitedPage.kt, LoggingTopDomainsPage.kt, LoggingRedirectPage.kt — Most visited / Top domains sibling routes; legacy `Route.Logging(tab)` deep-link redirect
+- com/vayunmathur/vpn/ui/LoggingContent.kt — shared leaderboard rows; per-kind contents in TopAppsLeaderboard.kt / MostVisitedLeaderboard.kt / TopDomainsLeaderboard.kt
 - com/vayunmathur/vpn/ui/SettingsPage.kt
 - com/vayunmathur/vpn/ui/GeoPickerPage.kt
 - com/vayunmathur/vpn/ui/GeoCountryPage.kt

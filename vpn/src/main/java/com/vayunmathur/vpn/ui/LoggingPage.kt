@@ -3,25 +3,16 @@ package com.vayunmathur.vpn.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import com.vayunmathur.vpn.Route
 import com.vayunmathur.vpn.platform.VpnViewModel
 
-@Composable
-fun LoggingPage(
-    vm: VpnViewModel,
-    initialTab: Int = 0,
-    onTabChange: (Int) -> Unit = {},
-    onDeleteAllLogsRequest: () -> Unit = {},
-) {
-    val topApps by vm.topAppsFlow.collectAsState()
-    val domainsByCount by vm.domainsByCountFlow.collectAsState()
-    val domainsByBytes by vm.domainsByBytesFlow.collectAsState()
+/** The Logging sibling routes, in swipe order. */
+internal val LOGGING_SIBLINGS: List<Route> =
+    listOf(Route.LoggingTopApps, Route.LoggingMostVisited, Route.LoggingTopDomains)
 
-    LoggingContent(
-        topApps = topApps,
-        domainsByCount = domainsByCount,
-        domainsByBytes = domainsByBytes,
-        onDeleteAllLogsRequest = onDeleteAllLogsRequest,
-        initialTab = initialTab,
-        onTabChange = onTabChange,
-    )
+/** Top apps sibling route: its own destination, collecting only its flow. */
+@Composable
+fun LoggingTopAppsPage(vm: VpnViewModel) {
+    val topApps by vm.topAppsFlow.collectAsState()
+    TopAppsLeaderboard(topApps)
 }
