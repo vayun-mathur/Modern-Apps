@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.paramountplus name="Paramount+" version=1.4.0
+// @uniflix-plugin id=com.vayunmathur.uniflix.paramountplus name="Paramount+" version=1.5.0
 //
 // Paramount+ for UniFlix. Uses your own Paramount+ session: no credentials
 // are stored in this file and nothing is scraped from the official app.
@@ -430,10 +430,27 @@ function streamingUrl(c, args, contentId, canRelogin) {
                 drmLevel: ["L1"],
                 download: false,
                 debug: false,
+                // packageCode/addOns/aBTestId omitted: packageCode and
+                // addOns are the account's plan/add-on state (zam, from
+                // xin), aBTestId is null in c9l.f.
             },
             clientSettings: clientSettings,
             supplemental: {
                 bundle: "com.cbs.ott",
+                // The app's standalone, non-kids values (ygl order in
+                // c9l.f): coppa is oam.isCoppa as "1"/"0", the three
+                // continuousPlay* flags and endCard are the content's
+                // isContinuousPlay (c2o.l(), contPlayState) as "1"/"0"
+                // and "true"/"false". A fresh single-title resolve is
+                // neither kids nor continuous-play, so "0"/"false" is
+                // what the app itself sends for it. recommended
+                // (related-show ids) and callSignId (live call sign)
+                // stay omitted: no such state exists for this resolve.
+                coppa: "0",
+                continuousPlay: "0",
+                continuousPlaySession: "0",
+                continuousPlayPreroll: "0",
+                endCard: "false",
                 platformType: "mobile",
             },
         });
@@ -448,25 +465,38 @@ function streamingUrl(c, args, contentId, canRelogin) {
     var j = {};
     try { j = JSON.parse(r.text || "{}"); } catch (e) { j = {}; }
     // Wire reply (official serializer, sam.<clinit> in classes3.dex):
-    // {success, ls_session, url, streamingUrl, daiParams, rulesMatched,
-    // ruleIds, invalidIp, isInVPN, message, freewheelParams, pauseAds,
-    // clid3, documentId}. The GET flow's DrmSessionNetworkResponse uses
-    // the same ls_session/invalidIp/rulesMatched names and adds
-    // prerollStreamingUrls/postrollStreamingUrls lists. Accept the
-    // Kotlin property spellings (sessionToken/isInvalidIp/
-    // areRulesMatched) too, in case a gateway variant emits those.
+    // exactly {success, ls_session, url, streamingUrl, daiParams,
+    // rulesMatched, ruleIds, invalidIp, isInVPN, message,
+    // freewheelParams, pauseAds, clid3, documentId} — no
+    // preroll/postroll fields at all. prerollStreamingUrls/
+    // postrollStreamingUrls exist only on the separate GET flow's
+    // DrmSessionNetworkResponse (ac6), where c9l.i keeps them apart
+    // from streamingUrl; a preroll is an ad, not the content, so it
+    // must never be returned as the stream. Accept the Kotlin property
+    // spellings (sessionToken/isInvalidIp/areRulesMatched) too, in
+    // case a gateway variant emits those.
+    // pauseAds/clid3 are AdSlot{url} and, with documentId +
+    // freewheelParams, form the player's TopazAdConfiguration (nam in
+    // c9l.f): pause-ad and CLID3 linear-tracking URLs, not playable
+    // content or a licence — ignored here except in diagnostics.
+    // daiParams {daiCmsId, dai-excl, dai-aor, dai-sr} (aq4) likewise
+    // never rewrites streamingUrl in the app: c9l.f carries it as
+    // zp4 into the player, which sets it as DAI ad parameters /
+    // analytics on an already-chosen URI (zgi, MediaDataHolder.l).
+    // The stitcher service is a different, unrelated endpoint —
+    // GET /apps-api/v4.0/{deviceType}/streaming-url.json (v8l) ->
+    // StitcherStreamingUrlDto{isSuccess, stitcherPaths[{type,path}]},
+    // joined to a config-supplied stitcher base (pref_stitcher_base_
+    // url, c9l.j/p) — it takes no daiParams and does not post-process
+    // a Topaz reply; on this host it 404s anonymously (2026-12-06),
+    // as does platform/start above. streamingUrl below is final.
     // The official app does NOT fall back POST->GET on failure: c9l.e
     // (GET) and c9l.f (POST) are separate entry points chosen upfront
     // by the isTopazVodEnabled flag (jb6.c), and inside POST it chooses
     // session-token vs anonymous-session-token by a login-state flag,
     // never by retrying the other verb. So no GET fallback here either.
     function streamOf(o) {
-        if (o.streamingUrl) return o.streamingUrl;
-        var pre = o.prerollStreamingUrls || [];
-        if (pre.length) return pre[0];
-        var post = o.postrollStreamingUrls || [];
-        if (post.length) return post[0];
-        return "";
+        return o.streamingUrl || "";
     }
     function invalidIpOf(o) { return o.invalidIp === true || o.isInvalidIp === true; }
     function rulesMatchedOf(o) {
@@ -507,6 +537,8 @@ function streamingUrl(c, args, contentId, canRelogin) {
             ", invalidIp=" + invalidIpOf(j) + ", isInVPN=" + j.isInVPN +
             ", rulesMatched=" + rulesMatchedOf(j) +
             ", hasDaiParams=" + !!j.daiParams +
+            ", hasPauseAds=" + !!(j.pauseAds && j.pauseAds.url) +
+            ", hasClid3=" + !!(j.clid3 && j.clid3.url) +
             ", hasStreamingUrl=" + !!streamOf(j) +
             ", hasLicenseUrl=" + !!j.url + ", keys: " +
             Object.keys(j).join(",") + "]: " +
@@ -559,6 +591,14 @@ function resolve(args) {
     var contentId = item.contentId || item.movieContentId || item.episodeContentId;
     var playback = streamingUrl(c, args, contentId, !freshSession);
     var label = item.title || item.videoTitle || item.episodeTitle || title;
+    // No subtitles field: no pre-playback DTO the app reads carries
+    // captions — VideoDataNetworkResponse (ovn: pid/contentId/.../
+    // streamingUrl/liveStreamingUrl/daistreamKey, no caption field),
+    // ContinuousPlayVideoDataNetworkResponse (l94) and the Topaz/
+    // config DTOs have none. In the app, captions arrive with the
+    // manifest itself (Avia caption tracks / side-loaded captionUris
+    // parsed from it), so the player's manifest parsing is the only
+    // caption source here too.
     var result = {
         streamUrl: playback.streamUrl,
         title: label,

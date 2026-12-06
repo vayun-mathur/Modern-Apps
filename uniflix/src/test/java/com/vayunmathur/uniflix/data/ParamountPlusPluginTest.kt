@@ -388,18 +388,57 @@ class ParamountPlusPluginTest {
     }
 
     @Test
-    fun topaz_variant_with_session_token_and_preroll_url_resolves() { runBlocking {
+    fun topaz_variant_with_session_token_spelling_resolves() { runBlocking {
         val (net, _) = capturing { call ->
             if (call == 1) FetchResult(
                 status = 200,
-                bytes = """{"success":true,"sessionToken":"tok-alt","url":"https://lic.example/wv","prerollStreamingUrls":["https://cdn.example/pre.mpd"]}"""
+                bytes = """{"success":true,"sessionToken":"tok-alt","url":"https://lic.example/wv","streamingUrl":"https://cdn.example/main.mpd"}"""
                     .toByteArray(),
             ) else null
         }
         val source = providerWith(net, """{"cookie":"sess=1"}""")
             .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
-        assertEquals("https://cdn.example/pre.mpd", source.streamUrl)
+        assertEquals("https://cdn.example/main.mpd", source.streamUrl)
         assertEquals("Bearer tok-alt", source.drm?.headers?.get("Authorization"))
+    }
+    }
+
+    @Test
+    fun preroll_only_post_reply_is_not_returned_as_the_stream() { runBlocking {
+        // The POST serializer (sam) has no preroll/postroll fields; those
+        // lists belong to the GET flow, and a preroll is an ad, not the
+        // content — it must never stand in for streamingUrl.
+        val (net, _) = capturing { call ->
+            if (call == 1) FetchResult(
+                status = 200,
+                bytes = """{"success":true,"url":"https://lic.example/wv","prerollStreamingUrls":["https://cdn.example/pre.mpd"]}"""
+                    .toByteArray(),
+            ) else null
+        }
+        val failure = assertFailsWith<IllegalStateException> {
+            providerWith(net, """{"cookie":"sess=1"}""")
+                .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        }
+        assertTrue(failure.message!!.contains("hasStreamingUrl=false"), failure.message)
+    }
+    }
+
+    @Test
+    fun supplemental_sends_standalone_values_and_omits_session_state() { runBlocking {
+        val (net, cap) = capturing { null }
+        providerWith(net, """{"cookie":"sess=1"}""")
+            .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        val body = cap.topazBodies.single()
+        assertTrue(body.contains(""""coppa":"0""""), body)
+        assertTrue(body.contains(""""continuousPlay":"0""""), body)
+        assertTrue(body.contains(""""continuousPlaySession":"0""""), body)
+        assertTrue(body.contains(""""continuousPlayPreroll":"0""""), body)
+        assertTrue(body.contains(""""endCard":"false""""), body)
+        assertTrue("vguid" !in body, body)
+        assertTrue("subsession" !in body, body)
+        assertTrue("mopsData" !in body, body)
+        assertTrue("callSignId" !in body, body)
+        assertTrue("recommended" !in body, body)
     }
     }
 
