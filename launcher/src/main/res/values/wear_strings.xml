@@ -4,6 +4,8 @@
     <string name="wear_recent">Recent</string>
     <string name="wear_our_apps">Our apps</string>
     <string name="wear_all_apps">All apps</string>
+    <string name="wear_quick_actions">Quick actions</string>
+    <string name="wear_flashlight">Flashlight</string>
     <string name="wear_settings">Settings</string>
     <string name="wear_search_apps">Search apps</string>
     <string name="wear_no_apps">No launchable apps found on this watch yet.</string>

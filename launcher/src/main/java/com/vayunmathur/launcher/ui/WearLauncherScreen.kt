@@ -2,6 +2,8 @@ package com.vayunmathur.launcher.ui
 
 import android.graphics.drawable.Drawable
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -51,6 +53,7 @@ fun WearLauncherScreen(
     WearLauncherContent(
         sections = sections,
         installedEmpty = installed.isEmpty(),
+        onOpenFlashlight = { runCatching { context.startActivity(InstalledApps.flashlightIntent(context)) } },
         onLaunch = { app ->
             val intent = InstalledApps.launchIntent(context, app) ?: return@WearLauncherContent
             store.recordLaunch(app.packageName)
@@ -69,6 +72,7 @@ fun WearLauncherScreen(
 internal fun WearLauncherContent(
     sections: com.vayunmathur.launcher.domain.WearLauncherSections,
     installedEmpty: Boolean,
+    onOpenFlashlight: () -> Unit,
     onLaunch: (WatchApp) -> Unit,
     onOpenAllApps: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -91,6 +95,15 @@ internal fun WearLauncherContent(
                 style = MaterialTheme.typography.caption2,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+            )
+        }
+        item { WearSectionHeader(stringResource(R.string.wear_quick_actions)) }
+        item {
+            Chip(
+                onClick = onOpenFlashlight,
+                label = { Text(stringResource(R.string.wear_flashlight), maxLines = 1) },
+                colors = ChipDefaults.primaryChipColors(),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
             )
         }
         if (installedEmpty) {
@@ -172,13 +185,18 @@ internal fun WearSectionHeader(text: String) {
 
 /** One launchable app row with its on-device icon (loaded from PackageManager). */
 @Composable
-internal fun WearAppChip(app: WatchApp, onClick: () -> Unit) {
+internal fun WearAppChip(app: WatchApp, onLongClick: (() -> Unit)? = null, onClick: () -> Unit) {
     val context = LocalContext.current
     val icon by produceState<Drawable?>(initialValue = null, app.packageName) {
         value = withContext(Dispatchers.IO) {
             runCatching { context.packageManager.getApplicationIcon(app.packageName) }.getOrNull()
         }
     }
+    androidx.compose.foundation.layout.Box(
+        if (onLongClick != null) Modifier.pointerInput(app.packageName) {
+            detectTapGestures(onLongPress = { onLongClick() })
+        } else Modifier,
+    ) {
     Chip(
         onClick = onClick,
         label = { Text(app.label, maxLines = 1) },
@@ -194,4 +212,5 @@ internal fun WearAppChip(app: WatchApp, onClick: () -> Unit) {
         colors = ChipDefaults.secondaryChipColors(),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
     )
+    }
 }

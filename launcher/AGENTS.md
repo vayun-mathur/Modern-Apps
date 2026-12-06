@@ -42,13 +42,25 @@ neither runs on the wrong form factor.
 ## Watch experience (in this module)
 - `ui/WearMainActivity` (`exported=false`, no
   launcher/HOME filter of its own) routes `ui/WearRoute` over home
-  (synced favorites, watch-local recents, companion shortcuts) /
-  all-apps drawer with local filter / settings rows that open only
-  system intents resolving on the watch.
-- On stock Wear OS this is not the system HOME: the watch home is a
-  privileged system component with no public `CATEGORY_HOME` election
-  or `ROLE_HOME` grant for third-party apps, so the watch experience
-  never claims HOME (phone/TV HOME in `MainActivity` is unchanged).
+  (synced favorites, watch-local recents, companion shortcuts,
+  quick actions) / all-apps drawer with local filter and long-press
+  app-info / settings rows that open only system intents resolving
+  on the watch. The Quick actions row's Flashlight cell launches
+  `ui/WearFlashlightActivity` by explicit component intent in this
+  APK (our own screen torch: max brightness, double-tap white/red,
+  camera torch only when `FEATURE_CAMERA_FLASH` exists); the stock
+  Google flashlight package is hidden in our drawer. Analysis:
+  `analysis/wear-launcher-spec.md` (gitignored).
+- HOME on watch: `MainActivity`'s single filter already carries
+  `HOME + DEFAULT`, so this APK is HOME-resolvable on a watch and
+  forwards to `WearMainActivity`. On stock Wear OS there is still
+  no third-party HOME election: sysui (`SysUiActivity`,
+  `MAIN+HOME+HOME_MAIN`) is the privileged default and `ROLE_HOME`
+  holder, with no user picker or grant for third parties, so the
+  watch experience is selectable only where the OS offers a default-
+  home choice (it cannot be forced by code) and never claims the
+  watch-face home, QS/notifications shades or tiles, which stay
+  system. Phone/TV HOME in `MainActivity` is unchanged.
 - Watch state persists in `data/WearLauncherStore`
   (`wear-launcher-favorites.json` / `wear-launcher-recents.json`);
   installed apps are enumerated by `platform/InstalledApps`, sections
@@ -118,8 +130,9 @@ neither runs on the wrong form factor.
 ### Watch experience (ui/ + data/ + domain/ + platform/ + sync/)
 - com/vayunmathur/launcher/ui/WearMainActivity.kt — watch entry (exported=false)
 - com/vayunmathur/launcher/ui/WearRoute.kt, WearLauncherScreen.kt, WearAllAppsScreen.kt, WearSettingsScreen.kt
+- com/vayunmathur/launcher/ui/WearFlashlightActivity.kt + WearFlashlightScreen.kt — our own watch flashlight (drawer hardcoded cell target)
 - com/vayunmathur/launcher/data/WearLauncherStore.kt
-- com/vayunmathur/launcher/domain/WearLauncherModel.kt
+- com/vayunmathur/launcher/domain/WearLauncherModel.kt + WearFlashlight.kt (flashlight modes)
 - com/vayunmathur/launcher/sync/WearLauncherSync.kt — phone conduit client node; favorites publish, watch-state receive, request-sync handling
 - com/vayunmathur/launcher/sync/WearLinkBridge.kt — watch conduit client node; favorites receive into the store, watch-state publish
 

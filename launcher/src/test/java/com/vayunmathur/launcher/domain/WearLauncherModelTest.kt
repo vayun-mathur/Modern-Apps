@@ -8,6 +8,23 @@ import kotlin.test.assertTrue
 
 class WearLauncherModelTest {
 
+    @Test
+    fun flashlightModeDoubleTapToggles() {
+        assertEquals(WearFlashlightMode.RED, toggleWearFlashlightMode(WearFlashlightMode.WHITE))
+        assertEquals(WearFlashlightMode.WHITE, toggleWearFlashlightMode(WearFlashlightMode.RED))
+    }
+
+    @Test
+    fun stockFlashlightHiddenInOurDrawer() {
+        val sections = buildWearLauncherSections(
+            installed = listOf(app(STOCK_FLASHLIGHT_PACKAGE, "Flashlight"), app("com.example.alpha", "alpha")),
+            snapshot = WearFavoritesSnapshot(0L, emptyList()),
+            recents = emptyList(),
+            ownPackageName = "com.vayunmathur.launcher",
+        )
+        assertEquals(listOf("com.example.alpha"), sections.all.map { it.packageName })
+    }
+
     private fun app(pkg: String, label: String, cls: String = "$pkg.Main") =
         WatchApp(pkg, cls, label)
 

@@ -47,6 +47,7 @@ fun WearAllAppsScreen(store: WearLauncherStore, onBack: () -> Unit) {
     }
     WearAllAppsContent(
         all = all,
+        onAppInfo = { app -> runCatching { context.startActivity(InstalledApps.appDetailsIntent(app)) } },
         onLaunch = { app ->
             val intent = InstalledApps.launchIntent(context, app) ?: return@WearAllAppsContent
             store.recordLaunch(app.packageName)
@@ -63,6 +64,7 @@ fun WearAllAppsScreen(store: WearLauncherStore, onBack: () -> Unit) {
 @Composable
 internal fun WearAllAppsContent(
     all: List<WatchApp>,
+    onAppInfo: (WatchApp) -> Unit = {},
     onLaunch: (WatchApp) -> Unit,
     onBack: () -> Unit,
 ) {
@@ -106,7 +108,7 @@ internal fun WearAllAppsContent(
             }
         } else {
             items(filtered, key = { it.packageName }) { app ->
-                WearAppChip(app) { onLaunch(app) }
+                WearAppChip(app, onLongClick = { onAppInfo(app) }) { onLaunch(app) }
             }
         }
     }

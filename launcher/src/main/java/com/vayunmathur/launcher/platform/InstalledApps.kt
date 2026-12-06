@@ -58,6 +58,18 @@ object InstalledApps {
 
     fun settingsIntent(target: WearSettingsTarget): Intent = Intent(target.action)
 
+    /** Our own flashlight, by explicit component in this APK (the drawer hardcoded cell). */
+    fun flashlightIntent(context: Context): Intent =
+        Intent(Intent.ACTION_MAIN)
+            .setComponent(ComponentName(context.packageName, "com.vayunmathur.launcher.ui.WearFlashlightActivity"))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+    /** App-info screen for [app] (offers uninstall for user apps) — the drawer's long-press action. */
+    fun appDetailsIntent(app: WatchApp): Intent =
+        Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+            .setData(android.net.Uri.parse("package:" + app.packageName))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
     /** Generic system-settings fallback entry point. */
     fun systemSettingsIntent(): Intent = Intent(Settings.ACTION_SETTINGS)
 }

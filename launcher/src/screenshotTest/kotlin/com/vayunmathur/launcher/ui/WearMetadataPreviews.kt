@@ -37,11 +37,19 @@ class WearMetadataPreviews {
             WearLauncherContent(
                 sections = WearLauncherSections(favorites = fixtureApps.take(2), recents = fixtureApps.drop(2), companions = fixtureApps, all = fixtureApps),
                 installedEmpty = false,
+                onOpenFlashlight = {},
                 onLaunch = {},
                 onOpenAllApps = {},
                 onOpenSettings = {},
             )
         }
+    }
+
+    @PreviewTest
+    @Preview(name = "4-flashlight-round", device = ROUND, group = "wear")
+    @Composable
+    fun Preview4FlashlightRound() {
+        RoundPreview { WearFlashlightScreen() }
     }
 
     @PreviewTest

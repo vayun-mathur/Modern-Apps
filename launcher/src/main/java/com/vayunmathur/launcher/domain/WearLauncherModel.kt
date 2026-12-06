@@ -32,6 +32,9 @@ val WEAR_COMPANIONS: List<WearCompanion> = listOf(
 
 const val MAX_RECENTS = 6
 
+/** Stock Google flashlight: hidden in our drawer, replaced by our own flashlight cell. */
+const val STOCK_FLASHLIGHT_PACKAGE = "com.google.android.clockwork.flashlight"
+
 /** The watch home's sections, all derived from installed apps + synced favorites. */
 data class WearLauncherSections(
     /** Synced phone favorites that are installed on the watch, in phone rank order. */
@@ -66,6 +69,7 @@ fun buildWearLauncherSections(
     val sorted = installed
         .filter { it.packageName.isNotBlank() && it.className.isNotBlank() }
         .filter { it.packageName != ownPackageName }
+        .filter { it.packageName != STOCK_FLASHLIGHT_PACKAGE }
         .sortedWith(compareBy({ it.label.lowercase() }, { it.packageName }, { it.className }))
     // The drawer shows one row per package; favorites may name any component.
     val apps = sorted.distinctBy { it.packageName }

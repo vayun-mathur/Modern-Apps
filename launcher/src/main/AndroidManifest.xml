@@ -113,6 +113,14 @@
             </intent-filter>
         </activity>
 
+        <!-- Our own watch flashlight: the wear drawer's hardcoded cell launches
+             it by explicit component intent in this APK. Not exported: only our
+             drawer (same app) opens it. -->
+        <activity
+            android:name=".ui.WearFlashlightActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Launcher" />
+
         <!-- Watch experience is paired with the phone app, not standalone. -->
         <meta-data
             android:name="com.google.android.wearable.standalone"
