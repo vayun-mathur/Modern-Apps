@@ -86,6 +86,7 @@ private suspend fun YouPipeViewModel.loadVideoContent(
         }
 
         launchAiAnalysis(videoID, streams.subtitles, streams.segments, data.duration, data.title)
+        fetchDeArrowThumbnailsForVideos(listOf(videoID) + related.map { it.videoID })
         scoreClickbaitForVideos(related)
         cacheRelatedVideos(videoID, related)
     }

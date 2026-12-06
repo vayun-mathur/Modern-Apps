@@ -53,6 +53,7 @@ fun SubscriptionVideosPage(
     val history by youPipeViewModel.historyVideos.collectAsState()
     val clickbaitEnabled by youPipeViewModel.clickbaitEnabled.collectAsState()
     val clickbaitCache by youPipeViewModel.clickbaitCache.collectAsState()
+    val deArrowThumbs by youPipeViewModel.deArrowThumbnailCache.collectAsState()
     val clickbaitHide by youPipeViewModel.clickbaitHide.collectAsState()
     val progressById = remember(history) { history.associate { it.id to it.progress } }
     val context = LocalContext.current
@@ -61,7 +62,7 @@ fun SubscriptionVideosPage(
     // rather than on every recomposition.
     val rows = remember(videos, clickbaitEnabled, clickbaitCache, clickbaitHide, progressById) {
         videos.filterNot { video ->
-            clickbaitHide && com.vayunmathur.youpipe.domain.ClickbaitAnalyzer.isLikelyClickbait(video.name)
+            clickbaitHide && youPipeViewModel.isClickbaitTitleLikely(video.name)
         }.map { video ->
             val clickbait = if (clickbaitEnabled) clickbaitCache[video.videoID] else null
             val watched = progressById[video.videoID] ?: 0L
@@ -70,9 +71,8 @@ fun SubscriptionVideosPage(
                 videoInfo = video,
                 showAuthor = true,
                 percentWatched = watchedPercent(watched, video.duration),
-                clickbaitLikely = clickbait?.let {
-                it.score >= com.vayunmathur.youpipe.domain.ClickbaitAnalyzer.LIKELY_THRESHOLD
-            } ?: false,
+                clickbaitLikely = clickbait?.let { youPipeViewModel.isClickbaitScoreLikely(it.score) } ?: false,
+            deArrowThumbnailURL = if (clickbaitEnabled) deArrowThumbs[video.videoID] else null,
             )
         }
     }

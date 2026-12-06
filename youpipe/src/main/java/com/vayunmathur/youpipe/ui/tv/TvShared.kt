@@ -63,6 +63,7 @@ internal fun rememberTvVideoRows(
     val context = LocalContext.current
     val clickbaitEnabled by ypvm.clickbaitEnabled.collectAsState()
     val clickbaitCache by ypvm.clickbaitCache.collectAsState()
+    val deArrowThumbs by ypvm.deArrowThumbnailCache.collectAsState()
     return remember(videos, clickbaitEnabled, clickbaitCache, historyProgressMsById, showAuthor, reasonsById) {
         videos.map { video ->
             val clickbait = if (clickbaitEnabled) clickbaitCache[video.videoID] else null
@@ -77,9 +78,8 @@ internal fun rememberTvVideoRows(
                 } else {
                     0f
                 },
-                clickbaitLikely = clickbait?.let {
-                it.score >= com.vayunmathur.youpipe.domain.ClickbaitAnalyzer.LIKELY_THRESHOLD
-            } ?: false,
+                clickbaitLikely = clickbait?.let { ypvm.isClickbaitScoreLikely(it.score) } ?: false,
+                deArrowThumbnailURL = if (clickbaitEnabled) deArrowThumbs[video.videoID] else null,
             )
             TvVideoRow(row, video)
         }

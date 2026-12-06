@@ -81,6 +81,7 @@ fun SearchPage(
     val history by youPipeViewModel.historyVideos.collectAsState()
     val clickbaitEnabled by youPipeViewModel.clickbaitEnabled.collectAsState()
     val clickbaitCache by youPipeViewModel.clickbaitCache.collectAsState()
+    val deArrowThumbs by youPipeViewModel.deArrowThumbnailCache.collectAsState()
     val progressById = remember(history) { history.associate { it.id to it.progress } }
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -98,9 +99,8 @@ fun SearchPage(
             showAuthor = true,
             reason = reason,
             percentWatched = watchedPercent(watched, video.duration),
-            clickbaitLikely = clickbait?.let {
-                it.score >= com.vayunmathur.youpipe.domain.ClickbaitAnalyzer.LIKELY_THRESHOLD
-            } ?: false,
+            clickbaitLikely = clickbait?.let { youPipeViewModel.isClickbaitScoreLikely(it.score) } ?: false,
+            deArrowThumbnailURL = if (clickbaitEnabled) deArrowThumbs[video.videoID] else null,
         )
     }
 

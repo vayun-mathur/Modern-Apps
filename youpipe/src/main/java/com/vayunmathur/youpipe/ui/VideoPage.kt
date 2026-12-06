@@ -100,17 +100,17 @@ fun VideoPage(
 
     val clickbaitEnabled by ypvm.clickbaitEnabled.collectAsState()
     val clickbaitCache by ypvm.clickbaitCache.collectAsState()
+    val deArrowThumbs by ypvm.deArrowThumbnailCache.collectAsState()
     var showOriginalTitle by remember(videoID) { mutableStateOf(false) }
     val honestTitle = videoState.clickbait?.honestTitle
-    val likelyClickbait = (videoState.clickbait?.score ?: 0f) >=
-        com.vayunmathur.youpipe.domain.ClickbaitAnalyzer.LIKELY_THRESHOLD
+    val likelyClickbait = ypvm.isClickbaitScoreLikely(videoState.clickbait?.score ?: 0f)
     val useHonestTitle = clickbaitEnabled && likelyClickbait && honestTitle != null && !showOriginalTitle
 
     val videoData = videoState.data?.let { data ->
         data.copy(
             title = if (useHonestTitle) honestTitle else data.title,
             thumbnailURL = if (clickbaitEnabled && likelyClickbait) {
-                videoState.representativeFrame?.previewUrl ?: data.thumbnailURL
+                deArrowThumbs[videoID] ?: videoState.representativeFrame?.previewUrl ?: data.thumbnailURL
             } else {
                 data.thumbnailURL
             }
@@ -256,8 +256,8 @@ fun VideoPage(
                     videoInfo = related,
                     showAuthor = true,
                     percentWatched = watchedPercent(watched, related.duration),
-                    clickbaitLikely = (relatedClickbait?.score ?: 0f) >=
-                        com.vayunmathur.youpipe.domain.ClickbaitAnalyzer.LIKELY_THRESHOLD,
+                    clickbaitLikely = ypvm.isClickbaitScoreLikely(relatedClickbait?.score ?: 0f),
+                    deArrowThumbnailURL = if (clickbaitEnabled) deArrowThumbs[related.videoID] else null,
                 )
             },
             videoStreams = videoStreams,

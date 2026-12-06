@@ -371,6 +371,7 @@ class YouPipeViewModel(
                 }
                 _searchResults.value = results
                 scoreClickbaitForVideos(results.filterIsInstance<VideoInfo>())
+                fetchDeArrowThumbnailsForVideos(results.filterIsInstance<VideoInfo>().map { it.videoID })
                 _suggestions.value = emptyList()
             } catch (e: org.schabi.newpipe.extractor.exceptions.ExtractionException) {
                 Log.error(TAG, "Search error", e)
@@ -408,6 +409,7 @@ class YouPipeViewModel(
                     _channelState.update { it.copy(videos = it.videos + video) }
                 }
                 scoreClickbaitForVideos(channelVideos)
+                fetchDeArrowThumbnailsForVideos(channelVideos.map { it.videoID })
             } catch (e: org.schabi.newpipe.extractor.exceptions.ExtractionException) {
                 Log.error(TAG, "Channel load error", e)
             } catch (e: java.io.IOException) {
@@ -462,6 +464,21 @@ class YouPipeViewModel(
 
     /** Per-video clickbait scores for feed rows; scored locally from titles, never fetched. */
     val clickbaitCache: StateFlow<Map<Long, ClickbaitResult>> = clickbaitCacheMutable.asStateFlow()
+
+    internal val deArrowThumbnailCacheMutable = MutableStateFlow<Map<Long, String?>>(emptyMap())
+
+    /** Per-video DeArrow thumbnail URLs for rows and watch pages (titles stay AI-generated). */
+    val deArrowThumbnailCache: StateFlow<Map<Long, String?>> = deArrowThumbnailCacheMutable.asStateFlow()
+
+    /** Whether [score] clears the trained clickbait threshold. */
+    fun isClickbaitScoreLikely(score: Float): Boolean =
+        aiModels()?.let { score >= it.clickbaitThreshold() } ?: false
+
+    /** Whether [title] scores as likely clickbait under the trained model. */
+    fun isClickbaitTitleLikely(title: String): Boolean =
+        aiModels()?.let {
+            com.vayunmathur.youpipe.domain.ClickbaitAnalyzer.isLikelyClickbait(it, title)
+        } ?: false
 
     // ===================== Settings: imports/exports =====================
 

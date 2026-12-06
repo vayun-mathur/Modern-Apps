@@ -153,3 +153,69 @@ suspend fun getChannelInfoFromURL(url: String): ChannelInfo = coroutineScope {
         ex.getAvatars().firstOrNull()?.url ?: "",
     )
 }
+
+/** Immutable value describing de arrow thumbnail. */
+@kotlinx.serialization.Serializable
+data class DeArrowThumbnail(
+    val timestamp: Double? = null,
+    val original: Boolean,
+    val votes: Int,
+    val locked: Boolean,
+    @kotlinx.serialization.SerialName("UUID") val uuid: String,
+)
+
+/** Immutable value describing de arrow branding (thumbnails only; titles are generated on device). */
+@kotlinx.serialization.Serializable
+data class DeArrowBranding(
+    val thumbnails: List<DeArrowThumbnail>,
+    val randomTime: Double,
+    val videoDuration: Double? = null,
+)
+
+/**
+ * DeArrow thumbnail frames are self-hosted on the same origin as before
+ * (see location_share_server `handlers/dearrow.rs`), with fallback proxy
+ * to dearrow-thumb.ajay.app. Titles are NOT taken from DeArrow: they are
+ * generated on device by the trained title models.
+ *
+ * `internal var` (not const) so tests can point it at a closed port to
+ * exercise the best-effort fallbacks; production keeps the default below.
+ */
+internal var DEARROW_MIRROR = "https://api.maproj.org"
+internal var DEARROW_THUMB_MIRROR = "https://api.maproj.org/api/dearrow/thumbnail"
+internal var DEARROW_STATIC = "${com.vayunmathur.library.network.StaticMirror.BASE}/sb/v1"
+
+private const val DEARROW_SHARD_PREFIX_HEX = 4
+
+internal fun deArrowShardPrefix(videoId: String): String =
+    java.security.MessageDigest.getInstance("SHA-256").digest(videoId.toByteArray(Charsets.UTF_8))
+        .joinToString("") { "%02x".format(it) }
+        .take(DEARROW_SHARD_PREFIX_HEX)
+
+/** [videoId]'s branding out of a branding shard; absent = no branding. */
+internal fun deArrowBrandingFromShard(body: String, videoId: String): DeArrowBranding =
+    kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+        .decodeFromString<Map<String, DeArrowBranding>>(body)[videoId]
+        ?: DeArrowBranding(thumbnails = emptyList(), randomTime = 0.0)
+
+suspend fun getDeArrowBranding(videoId: Long): DeArrowBranding? {
+    val idString = decodeVideoID(videoId)
+    return try {
+        com.vayunmathur.library.network.StaticMirror
+            .getStatic("$DEARROW_STATIC/branding/${deArrowShardPrefix(idString)}.json")?.text
+            ?.let { runCatching { deArrowBrandingFromShard(it, idString) }.getOrNull() }
+            ?: com.vayunmathur.library.network.NetworkClient
+                .getJson<DeArrowBranding>("$DEARROW_MIRROR/api/branding?videoID=$idString")
+    } catch (_: Exception) {
+        // Best-effort enrichment: thumbnails are optional, playback works without them.
+        null
+    }
+}
+
+fun DeArrowBranding.trustedThumbnailUrl(videoId: Long): String? {
+    val thumb = thumbnails.firstOrNull() ?: return null
+    if (thumb.original) return null
+    if (!thumb.locked && thumb.votes < 0) return null
+    val timestamp = thumb.timestamp ?: return null
+    return "$DEARROW_THUMB_MIRROR?videoID=${decodeVideoID(videoId)}&time=$timestamp"
+}

@@ -74,10 +74,11 @@ fun videoRowState(
     reason: String? = null,
     percentWatched: Float = 0f,
     clickbaitLikely: Boolean = false,
+    deArrowThumbnailURL: String? = null,
 ): VideoRowState = VideoRowState(
     videoID = videoInfo.videoID,
     title = videoInfo.name.decodeHtml(),
-    thumbnailURL = videoInfo.thumbnailURL,
+    thumbnailURL = deArrowThumbnailURL ?: videoInfo.thumbnailURL,
     author = videoInfo.author.decodeHtml().takeIf { showAuthor },
     stats = if (videoInfo.isPaid || videoInfo.views < 0) {
         context.getString(
@@ -96,7 +97,7 @@ fun videoRowState(
     // The thumbnail bar weights its two segments by this fraction and by
     // `1f - this`; an out-of-range caller value would pin or invert it.
     percentWatched = percentWatched.coerceIn(0f, 1f),
-    representativeThumbnail = false,
+    representativeThumbnail = deArrowThumbnailURL != null,
     clickbaitLikely = clickbaitLikely,
 )
 

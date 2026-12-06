@@ -71,13 +71,13 @@ fun TvVideoPage(
     TvVideoDownloadedEffect(downloadedVideo, ypvm)
     val clickbaitEnabled by ypvm.clickbaitEnabled.collectAsState()
     val aiState by ypvm.videoState.collectAsState()
-    val likelyClickbait = clickbaitEnabled &&
-        (aiState.clickbait?.score ?: 0f) >= com.vayunmathur.youpipe.domain.ClickbaitAnalyzer.LIKELY_THRESHOLD
-    val deArrowData = null
+    val likelyClickbait = clickbaitEnabled && ypvm.isClickbaitScoreLikely(aiState.clickbait?.score ?: 0f)
+    val deArrowThumbs by ypvm.deArrowThumbnailCache.collectAsState()
+    val deArrowThumb = if (clickbaitEnabled) deArrowThumbs[videoID] else null
     val videoData = videoState.data?.let { data ->
         data.copy(
             title = if (likelyClickbait) aiState.clickbait?.honestTitle ?: data.title else data.title,
-            thumbnailURL = if (likelyClickbait) aiState.representativeFrame?.previewUrl ?: data.thumbnailURL else data.thumbnailURL,
+            thumbnailURL = if (likelyClickbait) deArrowThumb ?: aiState.representativeFrame?.previewUrl ?: data.thumbnailURL else data.thumbnailURL,
         )
     }
     val videoStreams = videoState.videoStreams

@@ -19,7 +19,7 @@ object VttParser {
         val cues = mutableListOf<TranscriptCue>()
         val lines = vtt.replace("\r\n", "\n").split("\n")
         var index = 0
-        var previousText: String? = null
+        var previousLine: String? = null
         while (index < lines.size) {
             val match = timingLine.find(lines[index])
             if (match == null) {
@@ -35,20 +35,16 @@ object VttParser {
                 textLines += lines[index]
                 index++
             }
-            val raw = textLines.joinToString(" ")
-                .replace(tag, " ")
-                .replace(Regex("""\s+"""), " ")
-                .trim()
-            if (raw.isBlank() || endMs <= startMs) continue
-            // Rolling captions: drop the prefix this cue shares with the last one.
-            val text = if (previousText != null && raw.startsWith(previousText)) {
-                raw.removePrefix(previousText).trim()
-            } else {
-                raw
-            }
-            previousText = raw
-            if (text.isBlank()) continue
-            cues += TranscriptCue(startMs, endMs, text)
+            // Rolling captions repeat the previous line inside the next cue;
+            // keep only lines this cue actually adds.
+            val cleaned = textLines
+                .map { it.replace(tag, " ").replace(Regex("""\s+"""), " ").trim() }
+                .filter { it.isNotBlank() }
+            if (cleaned.isEmpty() || endMs <= startMs) continue
+            val fresh = cleaned.filter { it != previousLine }
+            previousLine = cleaned.last()
+            if (fresh.isEmpty()) continue
+            cues += TranscriptCue(startMs, endMs, fresh.joinToString(" "))
         }
         return cues
     }

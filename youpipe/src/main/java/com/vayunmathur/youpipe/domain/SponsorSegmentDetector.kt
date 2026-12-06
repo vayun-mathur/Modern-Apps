@@ -1,34 +1,25 @@
 package com.vayunmathur.youpipe.domain
 
 /**
- * Labels sponsor-like ranges in a timed transcript with [TinyTextClassifier].
+ * Labels sponsor-like ranges in a timed transcript with the [TrainedModels]
+ * segment classifier.
  *
  * The transcript is grouped into windows of about [WINDOW_MS] (whole cues, so
  * boundaries always land on caption boundaries), each window is classified,
- * and windows whose best category clears its threshold are merged into
- * [AiSegment]s. Positional gates keep the classifier honest: an intro can
- * only open a video and an outro can only close one, wherever the words
- * appear. Segments shorter than [MIN_SEGMENT_MS] are dropped as noise.
+ * and windows whose best category clears its trained threshold are merged
+ * into [AiSegment]s. Positional gates keep the classifier honest: an intro
+ * can only open a video and an outro can only close one, wherever the words
+ * appear. Short categories (intro/outro/interaction) may fire on a single
+ * window; sponsor/self-promo reads must span at least [LONG_SEGMENT_MS].
  *
- * Pure and deterministic: same cues in, same segments out.
+ * Pure and deterministic: same cues and weights in, same segments out.
  */
 object SponsorSegmentDetector {
 
-    const val WINDOW_MS = 20_000L
-    const val MIN_SEGMENT_MS = 4_000L
+    const val WINDOW_MS = 10_000L
+    const val MIN_SEGMENT_MS = 8_000L
+    const val LONG_SEGMENT_MS = 18_000L
     const val MERGE_GAP_MS = 3_000L
-
-    /** Minimum classifier probability for a window to take a category. */
-    val THRESHOLDS: Map<String, Float> = mapOf(
-        AiCategories.SPONSOR to 0.55f,
-        AiCategories.SELFPROMO to 0.60f,
-        AiCategories.INTERACTION to 0.60f,
-        AiCategories.INTRO to 0.55f,
-        AiCategories.OUTRO to 0.55f,
-        AiCategories.PREVIEW to 0.65f,
-        AiCategories.MUSIC_OFFTOPIC to 0.70f,
-        AiCategories.FILLER to 0.75f,
-    )
 
     /** Immutable value describing window; carries startMs, endMs, text. */
     internal data class Window(val startMs: Long, val endMs: Long, val text: String)
@@ -57,22 +48,13 @@ object SponsorSegmentDetector {
         return result
     }
 
-    /** Low-information speech: few distinct words, heavy repetition. */
-    internal fun fillerProbability(text: String): Float {
-        val tokens = TinyTextClassifier.tokenize(text)
-        if (tokens.size < 12) return 0f
-        val uniqueRatio = tokens.toSet().size.toFloat() / tokens.size
-        // Content speech sits near 0.6+ unique; filler loops drop far below.
-        return ((0.45f - uniqueRatio) * 3f).coerceIn(0f, 1f)
-    }
-
-    fun detect(cues: List<TranscriptCue>, durationMs: Long): List<AiSegment> {
+    fun detect(models: TrainedModels, cues: List<TranscriptCue>, durationMs: Long): List<AiSegment> {
         if (cues.isEmpty() || durationMs <= 0) return emptyList()
         val labeled = mutableListOf<AiSegment>()
         for (window in windows(cues)) {
-            val scores = TinyTextClassifier.classify(window.text).toMutableMap()
-            // Filler has no lexicon; it is scored structurally instead.
-            scores[AiCategories.FILLER] = fillerProbability(window.text)
+            val scores = AiCategories.ALL.associateWith { category ->
+                models.segmentProbability(category, window.text)
+            }.toMutableMap()
             // Positional gates: intros open, outros close. The same words in
             // the middle of a video are content, not a segment.
             if (window.startMs > durationMs / 10 && window.startMs > 90_000) {
@@ -82,8 +64,7 @@ object SponsorSegmentDetector {
                 scores.remove(AiCategories.OUTRO)
             }
             val (category, probability) = scores.maxByOrNull { it.value } ?: continue
-            val threshold = THRESHOLDS[category] ?: continue
-            if (probability < threshold) continue
+            if (probability < models.segmentThreshold(category)) continue
             labeled += AiSegment(category, window.startMs, window.endMs, probability)
         }
         return mergeAndSnap(labeled, cues)
@@ -92,7 +73,7 @@ object SponsorSegmentDetector {
     /**
      * Merges adjacent same-category segments separated by less than
      * [MERGE_GAP_MS], snaps every boundary to the nearest cue edge, and drops
-     * segments shorter than [MIN_SEGMENT_MS]. Confidence of a merged segment
+     * segments below their category minimum. Confidence of a merged segment
      * is the duration-weighted mean of its parts.
      */
     internal fun mergeAndSnap(segments: List<AiSegment>, cues: List<TranscriptCue>): List<AiSegment> {
@@ -123,7 +104,14 @@ object SponsorSegmentDetector {
         }
         return merged
             .map { it.copy(startMs = snap(it.startMs), endMs = snap(it.endMs)) }
-            .filter { it.endMs - it.startMs >= MIN_SEGMENT_MS }
+            .filter {
+                val minimum = if (it.category == AiCategories.SPONSOR || it.category == AiCategories.SELFPROMO) {
+                    LONG_SEGMENT_MS
+                } else {
+                    MIN_SEGMENT_MS
+                }
+                it.endMs - it.startMs >= minimum
+            }
             .sortedBy { it.startMs }
     }
 

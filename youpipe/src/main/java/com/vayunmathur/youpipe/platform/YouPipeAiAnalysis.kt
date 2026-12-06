@@ -1,14 +1,21 @@
 package com.vayunmathur.youpipe.platform
 
+import android.app.Application
 import androidx.lifecycle.viewModelScope
 import com.vayunmathur.library.util.DataStoreUtils
 import com.vayunmathur.youpipe.data.AiLabelCache
+import com.vayunmathur.youpipe.domain.AiCategories
 import com.vayunmathur.youpipe.domain.ClickbaitAnalyzer
+import com.vayunmathur.youpipe.domain.ClickbaitResult
 import com.vayunmathur.youpipe.domain.FramePicker
 import com.vayunmathur.youpipe.domain.SegmentAction
 import com.vayunmathur.youpipe.domain.SponsorSegmentDetector
+import com.vayunmathur.youpipe.domain.TitleGenerator
+import com.vayunmathur.youpipe.domain.TrainedModels
 import com.vayunmathur.youpipe.domain.TranscriptCue
 import com.vayunmathur.youpipe.network.TranscriptFetcher
+import com.vayunmathur.youpipe.network.getDeArrowBranding
+import com.vayunmathur.youpipe.network.trustedThumbnailUrl
 import com.vayunmathur.youpipe.ui.SubtitleTrack
 import com.vayunmathur.youpipe.ui.VideoChapter
 import kotlinx.coroutines.Dispatchers
@@ -17,22 +24,39 @@ import kotlinx.coroutines.launch
 
 /**
  * On-device AI analysis for one playing video: transcript → sponsor
- * segments, clickbait score, honest-title candidate and representative
- * frame. Everything runs locally (tiny hashed n-gram classifier in
- * `domain/`); the only network step is fetching the caption file the
- * extractor already resolved. Results are cached per hashed video id in
- * [AiLabelCache] and published into [YouPipeViewModel.VideoState].
+ * segments, clickbait score, generated title and representative frame,
+ * all scored by the trained [TrainedModels] bundled in assets. The only
+ * network steps are fetching the caption file the extractor already
+ * resolved and (separately) DeArrow thumbnail frames. Results are cached
+ * per hashed video id in [AiLabelCache] and published into
+ * [YouPipeViewModel.VideoState].
  *
  * Fallback honesty: a video without captions gets chapter-title analysis
- * only (intro/outro/preview by chapter name, honest title from the first
- * content chapter) and [YouPipeViewModel.VideoState.hasTranscript] stays
- * false so the UI can say why no sponsor skips are available.
+ * only (no sponsor reads are claimed) and
+ * [YouPipeViewModel.VideoState.hasTranscript] stays false so the UI can
+ * say why no sponsor skips are available. A missing/corrupt model asset
+ * disables analysis entirely rather than guessing.
  */
 
 internal val aiLabelCacheByVm = java.util.WeakHashMap<YouPipeViewModel, AiLabelCache>()
+internal val aiModelsByVm = java.util.WeakHashMap<YouPipeViewModel, TrainedModels?>()
 
 internal fun YouPipeViewModel.aiLabelCache(): AiLabelCache =
     aiLabelCacheByVm.getOrPut(this) { AiLabelCache(getApplication()) }
+
+/** The bundled trained models, loaded once per ViewModel; null when the asset is unusable. */
+fun YouPipeViewModel.aiModels(): TrainedModels? {
+    if (aiModelsByVm.containsKey(this)) return aiModelsByVm[this]
+    val models = try {
+        getApplication<Application>().assets.open("youpipe_ai.bin").use { stream ->
+            TrainedModels.parse(stream.readBytes())
+        }
+    } catch (_: Exception) {
+        null
+    }
+    aiModelsByVm[this] = models
+    return models
+}
 
 /** Launches (or reuses) the AI analysis for [videoID]; safe to call on every video load. */
 fun YouPipeViewModel.launchAiAnalysis(
@@ -43,6 +67,7 @@ fun YouPipeViewModel.launchAiAnalysis(
     title: String,
 ) {
     viewModelScope.launch(Dispatchers.Default) {
+        val models = aiModels()
         val cached = aiLabelCache().read(videoID)
         if (cached != null) {
             videoStateMutable.update {
@@ -56,6 +81,10 @@ fun YouPipeViewModel.launchAiAnalysis(
             }
             return@launch
         }
+        if (models == null) {
+            videoStateMutable.update { it.copy(aiAnalyzed = true) }
+            return@launch
+        }
         val durationMs = durationSeconds * 1000
         val cues = if (aiSponsorEnabledNow()) {
             TranscriptFetcher.fetchTranscript(subtitles)
@@ -65,30 +94,32 @@ fun YouPipeViewModel.launchAiAnalysis(
         val chapterPairs = chapters.map { it.time to it.title }
         val chapterPreviews = chapters.map { it.time to it.previewURL }
         val labels = if (cues != null) {
-            val segments = SponsorSegmentDetector.detect(cues, durationMs)
+            val segments = SponsorSegmentDetector.detect(models, cues, durationMs)
+            val generated = TitleGenerator.generate(models, title, chapterPairs, cues, segments, durationMs)
             AiLabelCache.AiLabels(
                 segments = segments,
-                clickbait = com.vayunmathur.youpipe.domain.ClickbaitResult(
-                    score = ClickbaitAnalyzer.scoreTitle(title),
-                    honestTitle = ClickbaitAnalyzer.honestTitle(chapterPairs, cues, segments, durationMs),
+                clickbait = ClickbaitResult(
+                    score = ClickbaitAnalyzer.scoreTitle(models, title),
+                    honestTitle = generated
+                        ?: ClickbaitAnalyzer.honestTitle(models, chapterPairs, cues, segments, durationMs),
                 ),
                 frame = FramePicker.pick(chapterPairs, chapterPreviews, segments, durationMs),
                 hasTranscript = true,
             )
         } else {
             // No captions: chapters are the only timed text available. Their
-            // titles still identify intros/outros/previews and still yield an
-            // honest title and a real frame, but no sponsor reads are claimed.
+            // titles still yield a generated/honest title and a real frame,
+            // but no sponsor reads are claimed.
             val pseudoCues = chapters.map {
                 TranscriptCue(it.time.toLong(), it.time.toLong() + 5_000, it.title)
             }
-            val segments = SponsorSegmentDetector.detect(pseudoCues, durationMs)
-                .filter { it.category != com.vayunmathur.youpipe.domain.AiCategories.SPONSOR }
+            val segments = SponsorSegmentDetector.detect(models, pseudoCues, durationMs)
+                .filter { it.category != AiCategories.SPONSOR }
             AiLabelCache.AiLabels(
                 segments = segments,
-                clickbait = com.vayunmathur.youpipe.domain.ClickbaitResult(
-                    score = ClickbaitAnalyzer.scoreTitle(title),
-                    honestTitle = ClickbaitAnalyzer.honestTitle(chapterPairs, emptyList(), segments, durationMs),
+                clickbait = ClickbaitResult(
+                    score = ClickbaitAnalyzer.scoreTitle(models, title),
+                    honestTitle = ClickbaitAnalyzer.honestTitle(models, chapterPairs, emptyList(), segments, durationMs),
                 ),
                 frame = FramePicker.pick(chapterPairs, chapterPreviews, segments, durationMs),
                 hasTranscript = false,
@@ -110,16 +141,15 @@ fun YouPipeViewModel.launchAiAnalysis(
 private suspend fun YouPipeViewModel.aiSponsorEnabledNow(): Boolean =
     DataStoreUtils.getInstance(getApplication()).getBooleanAwait("ai_sponsor_enabled", true)
 
-/** Scores feed titles locally (no network, no transcript) for clickbait labels. */
+/** Scores feed titles locally with the trained clickbait model (no network, no transcript). */
 fun YouPipeViewModel.scoreClickbaitForVideos(videos: List<com.vayunmathur.youpipe.ui.VideoInfo>) {
     if (!clickbaitEnabledNow()) return
+    val models = aiModels() ?: return
     val fresh = videos.filter { it.videoID !in clickbaitCacheMutable.value }
     if (fresh.isEmpty()) return
     clickbaitCacheMutable.update { cache ->
         cache + fresh.associate { video ->
-            video.videoID to com.vayunmathur.youpipe.domain.ClickbaitResult(
-                score = ClickbaitAnalyzer.scoreTitle(video.name),
-            )
+            video.videoID to ClickbaitResult(score = ClickbaitAnalyzer.scoreTitle(models, video.name))
         }
     }
 }
@@ -129,14 +159,14 @@ internal fun YouPipeViewModel.clickbaitEnabledNow(): Boolean =
 
 /** Default per-category playback actions for a fresh install. */
 fun defaultSegmentActions(): Map<String, SegmentAction> = mapOf(
-    com.vayunmathur.youpipe.domain.AiCategories.SPONSOR to SegmentAction.SKIP,
-    com.vayunmathur.youpipe.domain.AiCategories.SELFPROMO to SegmentAction.SKIP,
-    com.vayunmathur.youpipe.domain.AiCategories.INTERACTION to SegmentAction.NOTIFY,
-    com.vayunmathur.youpipe.domain.AiCategories.INTRO to SegmentAction.NOTIFY,
-    com.vayunmathur.youpipe.domain.AiCategories.OUTRO to SegmentAction.NOTIFY,
-    com.vayunmathur.youpipe.domain.AiCategories.PREVIEW to SegmentAction.NOTIFY,
-    com.vayunmathur.youpipe.domain.AiCategories.MUSIC_OFFTOPIC to SegmentAction.OFF,
-    com.vayunmathur.youpipe.domain.AiCategories.FILLER to SegmentAction.OFF,
+    AiCategories.SPONSOR to SegmentAction.SKIP,
+    AiCategories.SELFPROMO to SegmentAction.SKIP,
+    AiCategories.INTERACTION to SegmentAction.NOTIFY,
+    AiCategories.INTRO to SegmentAction.NOTIFY,
+    AiCategories.OUTRO to SegmentAction.NOTIFY,
+    AiCategories.PREVIEW to SegmentAction.NOTIFY,
+    AiCategories.MUSIC_OFFTOPIC to SegmentAction.OFF,
+    AiCategories.FILLER to SegmentAction.OFF,
 )
 
 internal fun parseSegmentAction(raw: String?): SegmentAction = when (raw) {
@@ -149,4 +179,16 @@ internal fun SegmentAction.storageValue(): String = when (this) {
     SegmentAction.SKIP -> "skip"
     SegmentAction.NOTIFY -> "notify"
     SegmentAction.OFF -> "off"
+}
+
+/** Fetches DeArrow thumbnail URLs (community frames) for feed/watch display. */
+fun YouPipeViewModel.fetchDeArrowThumbnailsForVideos(videoIds: List<Long>) {
+    val fresh = videoIds.filter { it !in deArrowThumbnailCacheMutable.value }
+    if (fresh.isEmpty()) return
+    fresh.forEach { id ->
+        viewModelScope.launch(Dispatchers.IO) {
+            val url = getDeArrowBranding(id)?.trustedThumbnailUrl(id)
+            deArrowThumbnailCacheMutable.update { it + (id to url) }
+        }
+    }
 }

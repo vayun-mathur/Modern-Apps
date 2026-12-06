@@ -15,7 +15,7 @@ _Install: ./install youpipe (dev by default)._
 **Purpose:** An ad-free Material 3 YouTube client (NewPipe extractor lineage) with subscriptions, history, downloads, and recommendations. Requires internet.
 **Key features:**
 - Subscription feed with categories, auto-refresh (`SubscriptionFetchTask`), watch history + resume, playlists, and Watch Later
-- Video playback via Media3/ExoPlayer with SABR streaming, on-device AI sponsor-skip and clickbait filtering (tiny hashed n-gram classifier over caption text in `domain/`; no SponsorBlock/DeArrow servers), chapters, background audio, and Picture-in-Picture
+- Video playback via Media3/ExoPlayer with SABR streaming, on-device AI sponsor-skip, clickbait filtering and generated titles (trained tiny hashed n-gram models over caption text in `domain/`, weights in `assets/youpipe_ai.bin`; no SponsorBlock server, DeArrow thumbnails only), chapters, background audio, and Picture-in-Picture
 - Offline downloads (`DownloadManager`/`DownloadWorker`) with import/export, plus Cast-to-TV via `:sdk:cast`
 - Local recommendations engine with tunable interests/keywords and impression tracking
 **Architecture / data-flow:** Tabbed-pager `ui/` (`Main` tabs + `VideoPage`/`ChannelPage`/dialog routes) over `platform/YouPipeViewModel` → `data/` Room (`SubscriptionDatabase`, repository + per-entity stores) fed by `SubscriptionFetchTask` and the Rust InnerTube extractor (`rustNativeLib youpipe_extractor`) bridged via `nativeext/YouPipeNative` + `network/Extractor.kt`; playback runs through `platform/PlaybackService` + the `network/sabr/` session stack. `onCreateBeforeContent` touches the VM so its hourly task arms, then resolves the launch backstack (share-target → watch link → persisted default page).
@@ -59,11 +59,13 @@ _Install: ./install youpipe (dev by default)._
 - com/vayunmathur/youpipe/network/NativeExtractor.kt
 - com/vayunmathur/youpipe/network/MyDownloader.kt
 - com/vayunmathur/youpipe/network/TranscriptFetcher.kt — fetches the extractor's timed-caption (WebVTT) track via `NetworkClient`; the transcript never leaves the device
+- DeArrow thumbnails (only) still come from `network/Extractor.kt` `getDeArrowBranding`/`trustedThumbnailUrl` (static shards, then the self-hosted mirror); DeArrow titles are not used — titles are generated on device
 ### domain/ — recommendations + on-device AI (pure, no Android)
 - com/vayunmathur/youpipe/domain/Recommender.kt
 - com/vayunmathur/youpipe/domain/AiModels.kt — `TranscriptCue`, `AiSegment`, `ClickbaitResult`, `RepresentativeFrame`, `AiCategories`, `SegmentAction`
 - com/vayunmathur/youpipe/domain/VttParser.kt — WebVTT timed-caption parsing (rolling-caption dedupe)
-- com/vayunmathur/youpipe/domain/TinyTextClassifier.kt — hashed uni/bi-gram linear classifier; lexicon-initialized per-category weights (kilobytes, no runtime/download)
+- com/vayunmathur/youpipe/domain/TrainedModels.kt — trained hashed uni/bi-gram logistic models loaded from `assets/youpipe_ai.bin` (164 KB): per-category segment weights + clickbait (trained offline in `analysis/ai-train/train_models.py` on SponsorBlock-labeled caption windows and the Chakrabarty headline corpus), title ranker and keyphrase log-odds (DeArrow title pairs); feature hashing/tokenization matches the trainer exactly
+- com/vayunmathur/youpipe/domain/TitleGenerator.kt — generated titles: transcript keyphrases/chapter/sentence candidates composed and picked by the trained title ranker (no language model)
 - com/vayunmathur/youpipe/domain/SponsorSegmentDetector.kt — ~20 s windows, per-category thresholds, intro/outro positional gates, merge + snap to cue edges, skip/notify/off decision
 - com/vayunmathur/youpipe/domain/ClickbaitAnalyzer.kt — title-style clickbait score; honest title = first content chapter title or first content sentence (never generated)
 - com/vayunmathur/youpipe/domain/FramePicker.kt — representative frame = extractor chapter preview at the midpoint of the longest content range
