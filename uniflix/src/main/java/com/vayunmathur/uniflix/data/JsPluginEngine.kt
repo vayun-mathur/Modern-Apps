@@ -129,7 +129,10 @@ private class WasmTable {
  * - `__uaescbc_seal(key, iv, plaintext)` -> AES-CBC/PKCS5 ciphertext bytes
  * - `__urand(n)` -> n random bytes
  * - `__usha256(bytes)` / `__uhmac_sha256(key, bytes)` -> digest/MAC bytes
- * - `__udrm_widevine_keyrequest()` -> JSON {keyRequest, duid, securityLevel} from the platform Widevine CDM
+ * - `__udrm_widevine_keyrequest()` -> JSON {keyRequest, provisionRequest, duid, sessionId,
+ *   securityLevel} from the platform Widevine CDM (streaming key request and provisioning
+ *   request are distinct byte strings; `duid` is the device unique id, `sessionId` the
+ *   opened CDM session — they are not interchangeable)
  * - `__usaveconfig(json)` -> persists refreshed session key-values via the
  *   engine's optional save callback (no-op when none was supplied)
  *
@@ -148,6 +151,8 @@ class JsPluginEngine(
     private val bridgeTimeoutMs: Long = timeoutMs,
     /** Receives `__usaveconfig` maps so a refreshed session survives this call. */
     private val saveConfig: ((Map<String, String>) -> Unit)? = null,
+    /** Widevine CDM bridge for `__udrm_widevine_keyrequest`; injectable so unit tests can supply a fixture. */
+    private val widevineKeyRequest: () -> String = { WidevineBridge.keyRequestJson() },
 ) {
     /** Calls `resolve(args)`; returns the plugin's JSON string. */
     suspend fun resolve(argsJson: String): String = call("resolve", argsJson)
@@ -385,10 +390,11 @@ class JsPluginEngine(
         }
         // Widevine CDM bridge for providers whose entity auth is a CDM
         // challenge (Netflix MSL WidevineAppIdAuthData). Returns a JSON
-        // string {keyRequest, duid, securityLevel} (base64 fields); throws
-        // where the platform CDM is unavailable (e.g. unit tests).
+        // string {keyRequest, provisionRequest, duid, sessionId,
+        // securityLevel} (base64 fields); throws where the platform CDM is
+        // unavailable (e.g. unit tests without an injected fixture).
         qjs.function("__udrm_widevine_keyrequest") {
-            WidevineBridge.keyRequestJson()
+            widevineKeyRequest()
         }
     }
 
@@ -425,7 +431,9 @@ private data class FetchResponse(
 @kotlinx.serialization.Serializable
 private data class WidevineResponse(
     val keyRequest: String,
+    val provisionRequest: String,
     val duid: String,
+    val sessionId: String,
     val securityLevel: String,
 )
 
@@ -457,6 +465,12 @@ object WidevineBridge {
             val sessionId = runCatching { drm.openSession() }.getOrElse {
                 throw IllegalStateException("Widevine CDM unavailable: ${it.message}")
             }
+            // A provisioning request and a streaming key request are
+            // different CDM byte strings (provisioning proves the device;
+            // a key request asks for content keys). Return both, plus the
+            // session id, so callers never substitute one for another.
+            val provisionRequest = runCatching { drm.getProvisionRequest().data }
+                .getOrDefault(ByteArray(0))
             val keyRequest = try {
                 runCatching {
                     drm.getKeyRequest(
@@ -473,7 +487,9 @@ object WidevineBridge {
                 WidevineResponse.serializer(),
                 WidevineResponse(
                     keyRequest = android.util.Base64.encodeToString(keyRequest, b64),
+                    provisionRequest = android.util.Base64.encodeToString(provisionRequest, b64),
                     duid = android.util.Base64.encodeToString(systemId, b64),
+                    sessionId = android.util.Base64.encodeToString(sessionId, b64),
                     securityLevel = level,
                 ),
             )
