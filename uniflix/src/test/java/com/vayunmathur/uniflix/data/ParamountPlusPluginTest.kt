@@ -58,10 +58,13 @@ class ParamountPlusPluginTest {
                     ]}]}
                 """.trimIndent()
                 "videos/config/" in url -> """{"sectionIds":[7]}"""
-                "videos/section/" in url -> """
-                    {"sectionItems":{"itemList":[
-                      {"contentId":"ep-s1e1","seasonNum":"1","episodeNum":"1","title":"Pilot"},
+                "videos/section/" in url -> if ("begin=50" in url) """
+                    {"sectionItems":{"itemCount":51,"itemList":[
                       {"contentId":"ep-s2e3","seasonNum":"2","episodeNum":"3","title":"The Turn"}
+                    ]}}
+                """.trimIndent() else """
+                    {"sectionItems":{"itemCount":51,"itemList":[
+                      {"contentId":"ep-s1e1","seasonNum":"1","episodeNum":"1","title":"Pilot"}
                     ]}}
                 """.trimIndent()
                 "irdeto-control/session-token.json" in url ->

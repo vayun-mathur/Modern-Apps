@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.paramountplus name="Paramount+" version=1.0.3
+// @uniflix-plugin id=com.vayunmathur.uniflix.paramountplus name="Paramount+" version=1.1.0
 //
 // Paramount+ for UniFlix. Uses your own Paramount+ session: no credentials
 // are stored in this file and nothing is scraped from the official app.
@@ -19,7 +19,8 @@
 //   TMDB id -> app-supplied title
 //   -> GET /apps-api/v3.0/{deviceType}/contentsearch/search.json?term=
 //      -> show_id / movie_content_id; episodes via the show's Episodes
-//         section (menu -> videos/config -> videos/section?seasonNum=)
+//         section (menu -> videos/config -> videos/section?begin=&rows=,
+//         paged to the section's itemCount)
 //   -> POST /apps-api/v3.4/{deviceType}/irdeto-control/session-token.json
 //      (TopazSessionRequest) -> streamingUrl for the player.
 
@@ -32,6 +33,9 @@ function cfg(args) {
     return {
         tmdbApiKey: raw.tmdbApiKey || "",
         cookie: raw.cookie || "",
+        username: raw.username || "",
+        password: raw.password || "",
+        deviceId: raw.deviceId || "",
         deviceType: raw.deviceType || "androidphone",
         licenseUrl: raw.licenseUrl || "",
         appVersion: raw.appVersion || "17.5.0",
@@ -95,9 +99,12 @@ function fetchRaw(url, method, headers, bodyText) {
     return JSON.parse(__ufetch(withAt(url), method, JSON.stringify(headers || {}), body));
 }
 
-// Exact User-Agent the official app sends (its UA interceptor appends
-// "<deviceTypeName>/<appVersion>" to the system Dalvik agent string).
-var APP_UA = "Dalvik/2.1.0 (Linux; U; Android 17; Pixel 9 Pro XL Build/CP4A.261105.040.A1) androidphone/17.5.0";
+// User-Agent in the official app's shape: its UA interceptor appends
+// "<deviceType>/<appVersion>" to the system Dalvik agent string.
+function ua(c) {
+    return "Dalvik/2.1.0 (Linux; U; Android 17; Pixel 9 Pro XL Build/CP4A.261105.040.A1) " +
+        c.deviceType + "/" + c.appVersion;
+}
 function fetchJson(url, headers) {
     var r = fetchRaw(url, "GET", headers, null);
     if (!r.ok) {
@@ -141,15 +148,16 @@ function doLogin(config) {
     // The endpoint the API gateway actually serves (verified live):
     // form login at /apps-api/v2.1/{deviceType}/auth/login.json. Bad
     // credentials come back as {success:false, errorCode:INVALID_CREDENTIALS}.
+    var devId = c.deviceId || deviceId();
     var form = "j_username=" + encodeURIComponent(username) +
         "&j_password=" + encodeURIComponent(password) +
-        "&deviceId=" + encodeURIComponent(deviceId());
+        "&deviceId=" + encodeURIComponent(devId);
     var r = fetchRaw(PPLUS_BASE + "/apps-api/v2.1/" + c.deviceType + "/auth/login.json",
         "POST",
         {
             "Content-Type": "application/x-www-form-urlencoded",
             "Accept": "application/json",
-            "User-Agent": APP_UA,
+            "User-Agent": ua(c),
         },
         form);
     var j = {};
@@ -161,7 +169,7 @@ function doLogin(config) {
     if (!cookie) {
         throw new Error("Paramount+ sign-in failed (" + r.status + "): no session cookie returned");
     }
-    return { cookie: cookie };
+    return { cookie: cookie, deviceId: devId };
 }
 
 // Plugin-contract login: returns the session details as a JSON string for
@@ -183,7 +191,7 @@ function sessionCookie(c, args) {
 }
 
 function pplusHeaders(c) {
-    var h = { "Accept": "application/json", "User-Agent": APP_UA };
+    var h = { "Accept": "application/json", "User-Agent": ua(c) };
     if (c.cookie) h["Cookie"] = c.cookie;
     return h;
 }
@@ -249,34 +257,50 @@ function pickTerm(terms, title, kind) {
 function episodeContentId(c, showId, season, episode) {
     var menu = fetchJson(PPLUS_BASE + "/apps-api/v3.0/" + c.deviceType +
         "/shows/" + showId + "/menu.json", pplusHeaders(c));
-    var uniqueName = "SHOW_LANDING_EPISODES";
+    var uniqueName = "";
+    var fallbackName = "";
     var menus = menu.showMenu || [];
-    for (var i = 0; i < menus.length; i++) {
+    for (var i = 0; i < menus.length && !uniqueName; i++) {
         var links = (menus[i] || {}).links || [];
         for (var k = 0; k < links.length; k++) {
-            if (links[k].videoConfigUniqueName) {
+            if (!links[k].videoConfigUniqueName) continue;
+            if (!fallbackName) fallbackName = links[k].videoConfigUniqueName;
+            if (links[k].title === "Episodes") {
                 uniqueName = links[k].videoConfigUniqueName;
-                if (links[k].title === "Episodes") break;
+                break;
             }
         }
     }
+    if (!uniqueName) uniqueName = fallbackName || "SHOW_LANDING_EPISODES";
     var config = fetchJson(PPLUS_BASE + "/apps-api/v2.0/" + c.deviceType +
         "/shows/" + showId + "/videos/config/" + uniqueName + ".json", pplusHeaders(c));
     var sectionIds = config.sectionIds || [];
     if (!sectionIds.length && config.results && config.results[0]) {
         sectionIds = [config.results[0].id];
     }
+    // The section feed ignores season/sort params: items come back
+    // episode-number-major across ALL seasons, 50 per page, paged with
+    // begin= (the app's own section call uses begin/rows). Page until the
+    // episode is found or the section (itemCount) is exhausted.
     for (var s = 0; s < sectionIds.length; s++) {
-        var section = fetchJson(PPLUS_BASE + "/apps-api/v2.0/" + c.deviceType +
-            "/videos/section/" + sectionIds[s] + ".json?seasonNum=" + season +
-            "&rows=100", pplusHeaders(c));
-        var items = (section.sectionItems || {}).itemList || [];
-        for (var m = 0; m < items.length; m++) {
-            var it = items[m] || {};
-            if (parseInt(it.seasonNum, 10) === season &&
-                parseInt(it.episodeNum, 10) === episode && it.contentId) {
-                return { contentId: it.contentId, title: it.title || "" };
+        var begin = 0;
+        var total = -1;
+        while (total < 0 || begin < total) {
+            var section = fetchJson(PPLUS_BASE + "/apps-api/v2.0/" + c.deviceType +
+                "/videos/section/" + sectionIds[s] + ".json?begin=" + begin +
+                "&rows=50", pplusHeaders(c));
+            var sItems = section.sectionItems || {};
+            var items = sItems.itemList || [];
+            if (total < 0) total = parseInt(sItems.itemCount, 10) || items.length;
+            for (var m = 0; m < items.length; m++) {
+                var it = items[m] || {};
+                if (parseInt(it.seasonNum, 10) === season &&
+                    parseInt(it.episodeNum, 10) === episode && it.contentId) {
+                    return { contentId: it.contentId, title: it.title || "" };
+                }
             }
+            if (!items.length) break;
+            begin += items.length;
         }
     }
     return null;
@@ -350,8 +374,8 @@ function streamingUrl(c, args, contentId) {
         },
         clientSettings: {
             ipAddress: ipInfo.ip,
-            deviceId: deviceId(),
-            userAgent: APP_UA,
+            deviceId: c.deviceId || deviceId(),
+            userAgent: ua(c),
             deviceLanguage: "en-US",
             selectedLanguage: "en-US",
             domain: "paramountplus.com",
@@ -365,12 +389,21 @@ function streamingUrl(c, args, contentId) {
     var headers = {
         "Content-Type": "application/json",
         "Accept": "application/json",
-        "User-Agent": APP_UA,
+        "User-Agent": ua(c),
     };
     if (c.cookie) headers["Cookie"] = c.cookie;
     var r = fetchRaw(url, "POST", headers, body);
     var j = {};
     try { j = JSON.parse(r.text || "{}"); } catch (e) { j = {}; }
+    // Stored cookie expired: re-sign-in once with the saved credentials.
+    if (j.isLoggedIn === false && c.username && c.password) {
+        var fresh = doLogin({ username: c.username, password: c.password,
+            deviceType: c.deviceType, appVersion: c.appVersion, deviceId: c.deviceId });
+        c.cookie = fresh.cookie;
+        headers["Cookie"] = c.cookie;
+        r = fetchRaw(url, "POST", headers, body);
+        try { j = JSON.parse(r.text || "{}"); } catch (e) { j = {}; }
+    }
     if (j.isLoggedIn === false || j.success === false) {
         throw new Error("Paramount+ playback session failed: " +
             (j.message || j.errors || "sign in again in the addon settings"));
@@ -403,9 +436,6 @@ function resolve(args) {
     c.cookie = sessionCookie(c, args);
     var title = tmdbTitle(c, args);
     var item = pickContent(c, args, title);
-    if (item.isContentLocked && !c.cookie) {
-        throw new Error("This Paramount+ title needs a subscription: set cookie in the plugin settings");
-    }
     var contentId = item.contentId || item.movieContentId || item.episodeContentId;
     var playback = streamingUrl(c, args, contentId);
     var label = item.title || item.videoTitle || item.episodeTitle || title;

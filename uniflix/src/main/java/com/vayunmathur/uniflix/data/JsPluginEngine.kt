@@ -24,7 +24,7 @@ import javax.crypto.spec.SecretKeySpec
  * hard-bounds time spent executing JavaScript; the [withTimeout] below is a
  * backstop for it, and socket timeouts in [NetworkClientBridge] bound network.
  */
-private const val ENGINE_TIMEOUT_MS = 15_000L
+private const val ENGINE_TIMEOUT_MS = 30_000L
 private const val MAX_RANDOM_BYTES = 1024
 private const val BRIDGE_CONNECT_TIMEOUT_MS = 10_000L
 private const val BRIDGE_READ_TIMEOUT_MS = 15_000L
