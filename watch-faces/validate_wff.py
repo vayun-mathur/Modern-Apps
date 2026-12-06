@@ -39,8 +39,10 @@ for slug in modules:
     if preview is None or preview.get("value") != "@drawable/preview":
         problems.append(f"{slug}: watch_face_info.xml Preview must be @drawable/preview")
     drawables = os.path.join(mod, "src/main/res/drawable")
-    if not os.path.exists(os.path.join(drawables, "preview.xml")):
-        problems.append(f"{slug}: missing drawable/preview.xml")
+    # Bitmap, not vector: the face-selection UI casts the preview
+    # Icon to BitmapDrawable and crashes on vector drawables.
+    if not os.path.exists(os.path.join(drawables, "preview.png")):
+        problems.append(f"{slug}: missing drawable/preview.png")
     text = open(wf).read()
     for hand in ('resource="hour_hand"', 'resource="minute_hand"', 'resource="second_hand"'):
         if hand in text:

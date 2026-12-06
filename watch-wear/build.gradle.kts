@@ -29,6 +29,12 @@ android {
                 abiFilters.add("armeabi-v7a")
             }
         }
+        // The Compose screenshot plugin compiles against the debug
+        // variant; repo libraries only ship dev/release, so a debug
+        // consumer falls back to dev (host renders only, no APK).
+        getByName("debug") {
+            matchingFallbacks += listOf("dev", "release")
+        }
     }
     sourceSets {
         // Watch Face Push APKs + validation tokens, built and validated

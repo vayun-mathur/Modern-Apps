@@ -115,6 +115,90 @@ def hand_png(w, h, color):
            + chunk(b"IDAT", zlib.compress(raw))
            + chunk(b"IEND", b""))
     return png
+def _font(size, bold=True):
+    from PIL import ImageFont
+    names = [
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold
+        else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/google-droid-sans-fonts/DroidSans-Bold.ttf" if bold
+        else "/usr/share/fonts/google-droid-sans-fonts/DroidSans.ttf",
+    ]
+    for n in names:
+        if os.path.exists(n):
+            return ImageFont.truetype(n, size)
+    return ImageFont.load_default()
+
+def _rgba(color):
+    return tuple(int(color[i:i + 2], 16) for i in (1, 3, 5, 7))
+
+def _center_text(draw, xy, text, font, fill):
+    box = draw.textbbox((0, 0), text, font=font)
+    draw.text((xy[0] - (box[2] - box[0]) / 2 - box[0], xy[1] - (box[3] - box[1]) / 2 - box[1]),
+              text, font=font, fill=fill)
+
+def _hand(draw, cx, cy, deg, length, width, fill):
+    a = math.radians(deg - 90)
+    draw.line([cx, cy, cx + length * math.cos(a), cy + length * math.sin(a)], fill=fill, width=width)
+
+def preview_png(slug, is_digital, accent):
+    # Bitmap preview (res/drawable/preview.png). It must be a bitmap,
+    # not a vector: the Wear OS face-selection UI loads the preview
+    # as an Icon and casts it to BitmapDrawable, crashing on vectors.
+    # Renders the face at PREVIEW_TIME 10:08:32, Sun 06.
+    from PIL import Image, ImageDraw
+    img = Image.new("RGBA", (450, 450), (0, 0, 0, 255))
+    d = ImageDraw.Draw(img)
+    acc, white, gray = _rgba(accent), (255, 255, 255, 255), (189, 193, 198, 255)
+    cx = cy = 225
+    if slug == "concentric":
+        for r, frac, col in [(186, 0.84, white), (153, 0.14, acc), (121, 0.53, (128, 134, 139, 255))]:
+            d.arc([cx - r, cy - r, cx + r, cy + r], -90, 270, fill=(66, 66, 66, 255), width=12)
+            d.arc([cx - r, cy - r, cx + r, cy + r], -90, -90 + 360 * frac, fill=col, width=12)
+        _center_text(d, (cx, cy - 10), "10:08", _font(76), white)
+        _center_text(d, (cx, cy + 62), "Sun 06", _font(26, False), gray)
+    elif is_digital:
+        if slug in ("reveal", "corsa"):
+            d.arc([18, 18, 432, 432], -90, -90 + 360 * 0.14, fill=acc, width=18)
+        _center_text(d, (cx, 165), "10:08", _font(104), white)
+        if slug in ("digital_bold", "bold_utility", "modular"):
+            _center_text(d, (cx, 292), ":32", _font(42), acc)
+        _center_text(d, (cx, 352), "Sun 06", _font(30, False), gray)
+    else:
+        for m in range(60):
+            major = m % 5 == 0
+            a = math.radians(m * 6 - 90)
+            r1, r2 = 216 - (27 if major else 13), 216
+            d.line([cx + r1 * math.cos(a), cy + r1 * math.sin(a),
+                    cx + r2 * math.cos(a), cy + r2 * math.sin(a)],
+                   fill=white, width=5 if major else 2)
+        if slug in ("analog_arcs", "active", "curry"):
+            d.arc([18, 18, 432, 432], -90, 212, fill=white, width=10)
+            d.arc([50, 50, 400, 400], -90, 140, fill=acc, width=10)
+        if slug in ("pilot", "pilot_bold"):
+            for label, hour in [("12", 0), ("3", 3), ("6", 6), ("9", 9)]:
+                a = math.radians(hour * 30 - 90)
+                _center_text(d, (cx + 140 * math.cos(a), cy + 140 * math.sin(a)), label, _font(52), white)
+            d.ellipse([205, 35, 245, 75], fill=acc)
+        elif slug in ("analog_bold", "field", "large_scale"):
+            for h in range(1, 13):
+                a = math.radians((h % 12) * 30 - 90)
+                _center_text(d, (cx + 145 * math.cos(a), cy + 145 * math.sin(a)), str(h),
+                             _font(54 if slug == "large_scale" else 34), white)
+        elif slug in ("adventure", "expedition"):
+            for label, hour in [("N", 0), ("E", 3), ("S", 6), ("W", 9)]:
+                a = math.radians(hour * 30 - 90)
+                _center_text(d, (cx + 150 * math.cos(a), cy + 150 * math.sin(a)), label, _font(36), white)
+        _hand(d, cx, cy, 304, 95, 14, white)
+        _hand(d, cx, cy, 51, 140, 10, white)
+        _hand(d, cx, cy, 192, 155, 5, acc)
+        d.ellipse([219, 219, 231, 231], fill=acc)
+        if slug not in ("pilot", "pilot_bold"):
+            _center_text(d, (cx, 340), "Sun 06", _font(26, False), gray)
+    import io
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return buf.getvalue()
+
 def write(path, content):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     if isinstance(content, bytes):
@@ -254,9 +338,11 @@ if (missingReleaseSigningProperties.isNotEmpty()) {
         write(os.path.join(mod, "src/main/res/xml/watch_face_info.xml"),
               '<?xml version="1.0" encoding="utf-8"?>\n<WatchFaceInfo>\n    <Preview value="@drawable/preview" />\n    <Category value="CATEGORY_EMPTY" />\n    <Editable value="false" />\n</WatchFaceInfo>\n')
         write(os.path.join(mod, "src/main/res/raw/watchface.xml"), watchface(slug, is_digital, accent))
-        src = os.path.join(SRC_PREVIEWS, f"face_{slug}_preview.xml"); dst = os.path.join(mod, "src/main/res/drawable/preview.xml")
-        os.makedirs(os.path.dirname(dst), exist_ok=True)
-        if os.path.exists(src): shutil.copyfile(src, dst)
+        # Bitmap preview: the face-selection UI casts the preview
+        # Icon to BitmapDrawable and crashes on vector drawables.
+        write(os.path.join(mod, "src/main/res/drawable/preview.png"), preview_png(slug, is_digital, accent))
+        stale_preview = os.path.join(mod, "src/main/res/drawable/preview.xml")
+        if os.path.exists(stale_preview): os.remove(stale_preview)
         if not is_digital:
             for name, w, h, c in [("hour_hand", 20, 190, "#FFFFFFFF"), ("minute_hand", 16, 220, "#FFFFFFFF"), ("second_hand", 8, 245, accent)]:
                 write(os.path.join(mod, f"src/main/res/drawable/{name}.png"), hand_png(w, h, c))
