@@ -529,6 +529,10 @@ function resolve(args) {
             contentProtection: { contentDecryptionModules: [{ drmKeySystem: "widevine", maxSecurityLevel: widevineLevel() }] },
             devicePlatform: {
                 network: { capabilities: { protocols: { http: { byteRangeRequests: true } } }, lastKnownStatus: { networkTransportType: "wifi" } },
+                // Static Pixel-class sink claim: hdr10/hlg are advertised
+                // regardless of the actual panel (the app derives these
+                // from the device profile, not a runtime display probe);
+                // a non-HDR panel simply never selects those renditions.
                 videoSink: { capabilities: { colorGamuts: ["standard"], hdrFormats: ["hdr10", "hlg"] }, lastKnownStatus: { width: 1344, height: 2992 } }
             }
         },

@@ -260,6 +260,7 @@ class MaxPluginTest {
         assertTrue(playBody.contains("\"codec\":\"aac\""), playBody)
         assertTrue(playBody.contains("\"maxSecurityLevel\":\"L1\""), playBody)
         assertTrue(playBody.contains("\"colorGamuts\":[\"standard\"]"), playBody)
+        assertTrue(playBody.contains("\"hdrFormats\":[\"hdr10\",\"hlg\"]"), playBody)
         assertTrue(!playBody.contains("avc1") && !playBody.contains("BT709"), playBody)
     } }
 
