@@ -333,7 +333,10 @@ function entityAuth(c, wv) {
     var appid = c.appId || "com.netflix.mediaclient";
     var appkeyversion = parseInt(c.appKeyVersion || "1", 10);
     if (!c.appKey) {
-        throw new Error("Netflix app key is not configured: set the addon config keys appId, appKeyVersion and appKey (base64, exact case) from a live trace; WidevineAppIdAuthData.apphmac needs them and the APK keeps them behind runtime string decryption (o/pLY.java)");
+        // Kept short on purpose: the host caps sign-in errors at 280
+        // chars (pluginErrorText), and a longer named-keys message was
+        // truncated mid-key, hiding exactly what to add.
+        throw new Error("Netflix app key is not configured: add appId, appKeyVersion and appKey (base64, from a live trace) in Advanced settings (JSON), then Save settings; the APK does not ship them.");
     }
     var toSign = concatBytes([
         utf8(devtype), b64decode(keyrequest), b64decode(duid),
@@ -729,7 +732,9 @@ function resolve(args) {
     if (!title) throw new Error("UniFlix could not load this title's catalog details; open the title page once and try again");
     var viewableId = parseViewableId(c.viewableId || "") || parseViewableId(args.viewableId || "") || parseViewableId(title);
     if (!viewableId) {
-        throw new Error("Netflix title '" + title + "' needs its Netflix viewableId: set 'Netflix title ID (viewableId)' in the addon settings (the field labelled \"Netflix title ID (viewableId)\" on the Addon detail screen) to its netflix.com/title/<id> URL or the bare numeric id, then Save settings (title search in the app is GraphQL over NetflixId cookies, not an MSL method, so it cannot be derived from the title inside this flow)");
+        // Short on purpose (280-char host error cap; the title is not
+        // embedded, so a long catalog title cannot push the keys out).
+        throw new Error("Netflix viewableId missing: set Netflix title ID (viewableId) on the Addon detail screen to its netflix.com/title/<id> URL or bare id, then Save settings");
     }
     var wv = {};
     try { wv = widevine(); } catch (e) {
@@ -771,7 +776,7 @@ function resolve(args) {
         entry = result;
     }
     if (entry && entry.licenseResponseBase64) {
-        throw new Error("Netflix returned licence bytes (licenseResponseBase64) inside the MSL response for '" + title + "'; those bytes are bound to the CDM session that issued the challenge and cannot be handed to UniFlix's player session, so this title cannot be played from a JS plugin yet");
+        throw new Error("Netflix returned licence bytes (licenseResponseBase64) bound to the CDM session that issued the challenge; UniFlix's player uses its own session, so no playable stream URL is available for this title");
     }
     var streamUrl = extractStreamUrl(entry) || extractStreamUrl(j);
     if (!streamUrl) {

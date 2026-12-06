@@ -2,6 +2,7 @@ package com.vayunmathur.uniflix.data
 
 import com.vayunmathur.uniflix.domain.JsPluginManifest
 import com.vayunmathur.uniflix.domain.MediaType
+import com.vayunmathur.uniflix.platform.pluginErrorText
 import java.io.File
 import java.util.Base64
 import javax.crypto.Cipher
@@ -328,6 +329,53 @@ class NetflixPluginTest {
         // the case cfg() reads them (appId / appKeyVersion / appKey).
         assertTrue(failure.message!!.contains("appId, appKeyVersion and appKey"), failure.message)
         assertTrue(bridge.bodies.isEmpty())
+    }
+    }
+
+    @Test
+    fun first_run_sign_in_without_app_key_fits_error_cap_with_all_keys_and_no_secrets() { runBlocking {
+        // Exactly the first-run path: detail screen Sign in with typed
+        // credentials and empty app-key config, surfaced through
+        // pluginErrorText (280-char cap, credentials as secrets).
+        val provider = JsStreamProvider(
+            manifest = manifest(),
+            displayName = "Netflix",
+            configJson = """{"username":"viewer@example.com","password":"hunter2-secret"}""",
+            network = mslBridge(fakeCrypto(), """{"result":[]}"""),
+            widevineKeyRequest = { widevineFixture }, widevineCrypto = fakeCrypto(),
+        )
+        val failure = assertFailsWith<IllegalStateException> { provider.login() }
+        val text = pluginErrorText(failure, "viewer@example.com", "hunter2-secret")
+        assertTrue(text.length <= 280, "capped error must fit, was ${text.length}: $text")
+        assertTrue(!text.endsWith("…"), "error must not be truncated mid-key: $text")
+        for (key in listOf("appId", "appKeyVersion", "appKey")) {
+            assertTrue(text.contains(key), "missing $key in: $text")
+        }
+        assertTrue(text.contains("Advanced settings (JSON)"), text)
+        assertTrue(text.contains("Save settings"), text)
+        assertTrue(!text.contains("viewer@example.com"), text)
+        assertTrue(!text.contains("hunter2-secret"), text)
+    }
+    }
+
+    @Test
+    fun resolve_without_viewable_id_error_also_fits_the_cap() { runBlocking {
+        val provider = JsStreamProvider(
+            manifest = manifest(),
+            displayName = "Netflix",
+            configJson = """{"username":"a@b.c","password":"pw","appKey":"dGVzdC1hcHAta2V5"}""",
+            network = mslBridge(fakeCrypto(), """{"result":[]}"""),
+            titleFor = { _, _ -> "Space Show" to 2024 },
+            widevineKeyRequest = { widevineFixture }, widevineCrypto = fakeCrypto(),
+        )
+        val failure = assertFailsWith<IllegalStateException> {
+            provider.resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        }
+        val text = pluginErrorText(failure, "a@b.c", "pw")
+        assertTrue(text.length <= 280, "was ${text.length}: $text")
+        assertTrue(!text.endsWith("…"), text)
+        assertTrue(text.contains("Netflix title ID (viewableId)"), text)
+        assertTrue(text.contains("Save settings"), text)
     }
     }
 

@@ -331,12 +331,20 @@ class JsPluginEngine(
             return IllegalStateException("'${manifest.name}' timed out after ${timeoutMs}ms")
         }
         if (cause is QuickJsException) {
-            val location = listOfNotNull(cause.fileName, cause.lineNumber?.let { ":$it" })
-                .joinToString("").ifBlank { null }
-            val detail = listOfNotNull(cause.message, location?.let { "at $it" }).joinToString(" ")
+            // QuickJsException.message carries the JS stack frames after
+            // the first line ("Error: ...\n    at fn (file:line)\n ...").
+            // That stack is internal noise in the user-facing error
+            // badge: it pushes every plugin error past the 280-char
+            // pluginErrorText cap, so the cap then truncates the actual
+            // message (e.g. mid config-key). Keep only the thrown
+            // message's first line.
+            val detail = cause.message?.lineSequence()?.firstOrNull()?.trim()
+                .orEmpty().ifBlank { "error" }
             return IllegalStateException("'${manifest.name}' error: $detail")
         }
-        return IllegalStateException("'${manifest.name}' error: ${cause.message}")
+        return IllegalStateException(
+            "'${manifest.name}' error: ${cause.message?.lineSequence()?.firstOrNull()?.trim()}",
+        )
     }
 
     private fun mapError(message: String): Throwable =
