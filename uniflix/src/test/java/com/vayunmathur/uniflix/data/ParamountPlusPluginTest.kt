@@ -29,16 +29,10 @@ class ParamountPlusPluginTest {
             headers: Map<String, String>,
             body: ByteArray?,
         ): FetchResult {
-            if ("platform/start.json" in url) {
+            if ("auth/login.json" in url) {
                 return FetchResult(
                     status = 200,
-                    bytes = """{"session":{"id":"s1","jwt":"jwt-abc"}}""".toByteArray(),
-                )
-            }
-            if ("identity/v1/login" in url) {
-                return FetchResult(
-                    status = 200,
-                    bytes = """{"result":"ok"}""".toByteArray(),
+                    bytes = """{"success":true}""".toByteArray(),
                     headers = mapOf(
                         "set-cookie" to listOf("sess=abc123; Path=/; HttpOnly", "uid=7; Path=/"),
                     ),
@@ -47,12 +41,13 @@ class ParamountPlusPluginTest {
             val payload = when {
                 "api.themoviedb.org" in url -> """{"name":"Space Show"}"""
                 "vod/search.json" in url -> """
-                    {"success":true,"episodes":[
-                      {"contentId":"ep-s1e1","seriesTitle":"Space Show","seasonNumber":1,"episodeNumber":1,"videoTitle":"Pilot"},
-                      {"contentId":"ep-s2e3","seriesTitle":"Space Show","seasonNumber":2,"episodeNumber":3,"videoTitle":"The Turn"}
+                    {"terms":[
+                      {"contentId":"ep-s1e1","parentSeriesName":"Space Show","seasonNumber":1,"episodeNumber":1,"title":"Pilot"},
+                      {"contentId":"ep-s2e3","parentSeriesName":"Space Show","seasonNumber":2,"episodeNumber":3,"title":"The Turn"}
                     ]}
                 """.trimIndent()
-                "streaming-url.json" in url -> """{"streamingUrl":"https://cdn.example/space-show.mpd"}"""
+                "irdeto-control/session-token.json" in url ->
+                    """{"success":true,"streamingUrl":"https://cdn.example/space-show.mpd","url":"https://lic.example/wv"}"""
                 else -> return FetchResult(status = 404, bytes = ByteArray(0))
             }
             return FetchResult(status = 200, bytes = payload.toByteArray())

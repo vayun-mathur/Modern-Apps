@@ -6,28 +6,21 @@
 // Easiest setup: in the addon's detail screen, type your Paramount+ email
 // and password and tap Sign in. The app stores them (encrypted, on-device),
 // the plugin exchanges them for a session cookie at
-// POST /apps-api/identity/v1/login, and the app saves that cookie (plus any
-// licence details the login returns) back into the config. Playback then
-// uses the saved cookie, re-signing-in automatically when none is stored.
+// POST /apps-api/v2.1/{deviceType}/auth/login.json, and the app saves that
+// cookie back into the config. Playback then uses the saved cookie,
+// re-signing-in automatically when none is stored.
 //
 // That is the only input: username + password. The app passes the catalog
 // title to resolve() itself, fetched through its keyless TMDB proxy (the
 // TMDB key stays on the server), and device/license defaults are internal.
 //
-// Manual config (per-addon config JSON) still works:
-//   { "username": "<Paramount+ email>", "password": "<password>" }
-// - username/password (or a cookie) are required for subscription (locked)
-//   content. Without them only free/unlocked items can resolve.
-// - licenseUrl is optional: set it when a title's stream is a Widevine DASH
-//   manifest and you have the licence endpoint for your session. Clear
-//   streams need none.
-//
-// Flow (from the official Android app, com.cbs.app 17.5.0):
-//   TMDB id -> title -> GET /apps-api/v3.0/{deviceType}/vod/search.json
-//   -> contentId (episodes carry season/episode numbers directly)
-//   -> GET /apps-api/v4.0/{deviceType}/streaming-url.json (fallback:
-//      GET /apps-api/v2.0/{deviceType}/video/cid/{contentId}.json)
-//   -> streamUrl (+ licence fields when configured).
+// Flow (reverse-engineered from com.cbs.app 17.5.0 and verified live):
+//   every request: ?at=<AES-256-CBC(millis|appSecret)> (see atToken below)
+//   TMDB id -> app-supplied title
+//   -> GET /apps-api/v3.0/{deviceType}/vod/search.json?term=&start=0&rows=40
+//      -> terms[] with contentId + season/episode numbers
+//   -> POST /apps-api/v3.4/{deviceType}/irdeto-control/session-token.json
+//      (TopazSessionRequest) -> streamingUrl for the player.
 
 var PPLUS_BASE = "https://www.paramountplus.com";
 var TMDB_BASE = "https://api.themoviedb.org/3";
@@ -51,15 +44,59 @@ function utf8Bytes(s) {
     return new Uint8Array(out);
 }
 
-function fetchRaw(url, method, headers, bodyText) {
-    var body = bodyText == null ? null : utf8Bytes(bodyText);
-    return JSON.parse(__ufetch(url, method, JSON.stringify(headers || {}), body));
+// --- Access token (`at`), exactly as the official app builds it --------
+// Its OkHttp AccessTokenInterceptor appends ?at=<token> to EVERY apps-api
+// request; without it the API rejects the call (empty 400). Token:
+//   plaintext = "<current epoch millis>|6cba3247567fb390"  (the app secret)
+//   AES-256-CBC/PKCS5 encrypt with the app's hardcoded key + random IV
+//   bytes = [0x00, 0x10] + IV + ciphertext, base64, URL-encoded.
+var AT_KEY_HEX = "302a6a0d70a7e9b967f91d39fef3e387816e3095925ae4537bce96063311f9c5";
+var AT_SECRET = "6cba3247567fb390";
+var B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+function hexBytes(hex) {
+    var out = [];
+    for (var i = 0; i < hex.length; i += 2) out.push(parseInt(hex.slice(i, i + 2), 16));
+    return new Uint8Array(out);
 }
 
-var APP_UA = "Dalvik/2.1.0 (Linux; U; Android 14; Pixel 9 Pro XL) ParamountPlus/17.5.0";
-// Session established by platform/start.json for this plugin call.
-var SESSION = { jwt: "", cookie: "" };
+function b64Encode(bytes) {
+    var out = "";
+    for (var i = 0; i < bytes.length; i += 3) {
+        var a = bytes[i];
+        var b = i + 1 < bytes.length ? bytes[i + 1] : 0;
+        var c = i + 2 < bytes.length ? bytes[i + 2] : 0;
+        out += B64[a >> 2] + B64[((a & 3) << 4) | (b >> 4)];
+        out += i + 1 < bytes.length ? B64[((b & 15) << 2) | (c >> 6)] : "=";
+        out += i + 2 < bytes.length ? B64[c & 63] : "=";
+    }
+    return out;
+}
 
+function atToken() {
+    var iv = __urand(16);
+    var plain = utf8Bytes(String(Date.now()) + "|" + AT_SECRET);
+    var ct = __uaescbc_seal(hexBytes(AT_KEY_HEX), iv, plain);
+    var all = [0, 16];
+    for (var i = 0; i < iv.length; i++) all.push(iv[i]);
+    for (var k = 0; k < ct.length; k++) all.push(ct[k]);
+    return b64Encode(new Uint8Array(all));
+}
+
+function withAt(url) {
+    if (url.indexOf(PPLUS_BASE) !== 0) return url;
+    var sep = url.indexOf("?") >= 0 ? "&" : "?";
+    return url + sep + "at=" + encodeURIComponent(atToken());
+}
+
+function fetchRaw(url, method, headers, bodyText) {
+    var body = bodyText == null ? null : utf8Bytes(bodyText);
+    return JSON.parse(__ufetch(withAt(url), method, JSON.stringify(headers || {}), body));
+}
+
+// Exact User-Agent the official app sends (its UA interceptor appends
+// "<deviceTypeName>/<appVersion>" to the system Dalvik agent string).
+var APP_UA = "Dalvik/2.1.0 (Linux; U; Android 17; Pixel 9 Pro XL Build/CP4A.261105.040.A1) androidphone/17.5.0";
 function fetchJson(url, headers) {
     var r = fetchRaw(url, "GET", headers, null);
     if (!r.ok) {
@@ -100,43 +137,28 @@ function doLogin(config) {
     if (!username || !password) {
         throw new Error("Enter your Paramount+ email and password, then Sign in");
     }
-    ensureSession(c);
-    var url = PPLUS_BASE + "/apps-api/identity/v1/login";
-    var loginHeaders = {
-        "Content-Type": "application/json",
-        "Accept": "application/json",
-        "User-Agent": APP_UA,
-    };
-    if (SESSION.jwt) loginHeaders["Authorization"] = "Bearer " + SESSION.jwt;
-    if (SESSION.cookie) loginHeaders["Cookie"] = SESSION.cookie;
-    var r = fetchRaw(url, "POST", loginHeaders,
-        JSON.stringify({ email: username, password: password }));
-    if (!r.ok) {
-        // Legacy form login used by the app as a fallback.
-        var form = "j_username=" + encodeURIComponent(username) +
-            "&j_password=" + encodeURIComponent(password) +
-            "&deviceId=uniflix";
-        r = fetchRaw(PPLUS_BASE + "/apps-api/v2.1/" + c.deviceType + "/auth/login.json",
-            "POST",
-            {
-                "Content-Type": "application/x-www-form-urlencoded",
-                "Accept": "application/json",
-                "User-Agent": APP_UA,
-            },
-            form);
+    // The endpoint the API gateway actually serves (verified live):
+    // form login at /apps-api/v2.1/{deviceType}/auth/login.json. Bad
+    // credentials come back as {success:false, errorCode:INVALID_CREDENTIALS}.
+    var form = "j_username=" + encodeURIComponent(username) +
+        "&j_password=" + encodeURIComponent(password) +
+        "&deviceId=" + encodeURIComponent(deviceId());
+    var r = fetchRaw(PPLUS_BASE + "/apps-api/v2.1/" + c.deviceType + "/auth/login.json",
+        "POST",
+        {
+            "Content-Type": "application/x-www-form-urlencoded",
+            "Accept": "application/json",
+            "User-Agent": APP_UA,
+        },
+        form);
+    var j = {};
+    try { j = JSON.parse(r.text || "{}"); } catch (e) { j = {}; }
+    if (j.success === false) {
+        throw new Error("Paramount+ sign-in failed: " + (j.message || j.errorCode || "check email and password"));
     }
-    var cookie = cookieFromResponse(r);
+    var cookie = cookieFromResponse(r) || j.cookie || j.sessionCookie || "";
     if (!cookie) {
-        // Some deployments return the session in the JSON body instead.
-        try {
-            var j = JSON.parse(r.text || "{}");
-            cookie = j.cookie || j.sessionCookie || "";
-            var out = { cookie: cookie };
-            if (j.licenseUrl) out.licenseUrl = j.licenseUrl;
-            if (j.licenseAcquisitionUrl) out.licenseUrl = j.licenseAcquisitionUrl;
-            if (cookie) return out;
-        } catch (e) { /* fall through to the error below */ }
-        throw new Error("Paramount+ sign-in failed (" + r.status + "): check email and password");
+        throw new Error("Paramount+ sign-in failed (" + r.status + "): no session cookie returned");
     }
     return { cookie: cookie };
 }
@@ -161,42 +183,18 @@ function sessionCookie(c, args) {
 
 function pplusHeaders(c) {
     var h = { "Accept": "application/json", "User-Agent": APP_UA };
-    var cookie = c.cookie || SESSION.cookie;
-    if (cookie) h["Cookie"] = cookie;
-    if (SESSION.jwt) h["Authorization"] = "Bearer " + SESSION.jwt;
+    if (c.cookie) h["Cookie"] = c.cookie;
     return h;
 }
 
-// Establishes the anonymous app session the official app creates at
-// launch (POST platform/start.json -> session {id, jwt} + cookies).
-// Every later apps-api call carries that JWT. No-ops once established.
-function ensureSession(c) {
-    if (SESSION.jwt) return;
-    var url = PPLUS_BASE + "/apps-api/v3.1/" + c.deviceType + "/platform/start.json";
-    var body = JSON.stringify({
-        deviceId: "uniflix",
-        deviceMake: "Google",
-        deviceModel: "Pixel 9 Pro XL",
-        deviceVersion: "14",
-        appVersion: c.appVersion,
-        ptvAppName: "ParamountPlus",
-        drmCapabilities: "widevine",
-        isClientDNT: false,
-        usPrivacy: "1YNN",
-        updateType: "initial",
-    });
-    var r = fetchRaw(url, "POST",
-        { "Content-Type": "application/json", "Accept": "application/json", "User-Agent": APP_UA },
-        body);
-    if (!r.ok) {
-        throw new Error("Paramount+ session start failed (" + r.status + "): " +
-            String(r.text || "").slice(0, 200));
-    }
-    SESSION.cookie = cookieFromResponse(r);
-    try {
-        var j = JSON.parse(r.text || "{}");
-        SESSION.jwt = (j.session && j.session.jwt) || j.jwt || "";
-    } catch (e) { SESSION.jwt = ""; }
+// A random device GUID for this session, in the shape the app persists.
+function deviceId() {
+    var b = __urand(16);
+    function hex(n) { return ("0" + n.toString(16)).slice(-2); }
+    var s = "";
+    for (var i = 0; i < b.length; i++) s += hex(b[i]);
+    return s.slice(0, 8) + "-" + s.slice(8, 12) + "-" + s.slice(12, 16) + "-" +
+        s.slice(16, 20) + "-" + s.slice(20);
 }
 
 function normTitle(s) {
@@ -221,18 +219,18 @@ function tmdbTitle(c, args) {
 }
 
 function searchParamount(c, title) {
+    // The app's VOD search takes `term` (not `query`) plus start/rows.
     var url = PPLUS_BASE + "/apps-api/v3.0/" + c.deviceType +
-        "/vod/search.json?query=" + encodeURIComponent(title);
+        "/vod/search.json?term=" + encodeURIComponent(title) + "&start=0&rows=40";
     return fetchJson(url, pplusHeaders(c));
 }
 
-// Episodes are the reliable shape: each carries contentId plus
-// season/episode numbers. Movies may appear under other keys depending on
-// the backend version, so accept any list that carries a contentId.
+// Verified live shape: {"terms":[{title, parentSeriesName, contentId,
+// seasonNumber, episodeNumber, ...}]}. Older/other keys are accepted too.
 function candidates(searchJson) {
     var out = [];
-    var lists = [searchJson.episodes, searchJson.movies, searchJson.shows,
-        searchJson.results, searchJson.items];
+    var lists = [searchJson.terms, searchJson.episodes, searchJson.movies,
+        searchJson.shows, searchJson.results, searchJson.items];
     for (var i = 0; i < lists.length; i++) {
         var list = lists[i];
         if (!list) continue;
@@ -250,7 +248,7 @@ function pickContent(c, args, title) {
     var want = normTitle(title);
     for (var i = 0; i < found.length; i++) {
         var it = found[i];
-        var series = normTitle(it.seriesTitle || it.showTitle || it.title || "");
+        var series = normTitle(it.parentSeriesName || it.seriesTitle || it.showTitle || it.title || "");
         if (args.type === "series") {
             if (it.seasonNumber === args.season && it.episodeNumber === args.episode &&
                 (series === want || series.indexOf(want) >= 0 || want.indexOf(series) >= 0)) {
@@ -283,29 +281,60 @@ function firstStreamUrl(j) {
     return "";
 }
 
+// Playback via the Topaz (Irdeto) session service, as in the official app:
+// POST /apps-api/v3.4/{deviceType}/irdeto-control/session-token.json with a
+// TopazSessionRequest; the response carries streamingUrl + sessionToken.
+// Returns {streamUrl, licenseUrl} (licenseUrl may be empty for clear HLS).
 function streamingUrl(c, args, contentId) {
-    var type = args.type === "series" ? "episode" : "movie";
-    var url = PPLUS_BASE + "/apps-api/v4.0/" + c.deviceType + "/streaming-url.json" +
-        "?appName=ParamountPlus&appVersion=" + encodeURIComponent(c.appVersion) +
-        "&contentId=" + encodeURIComponent(contentId) +
-        "&contentType=" + type + "&drmLevel=widevine&streamType=vod";
-    var direct = "";
-    try {
-        direct = firstStreamUrl(fetchJson(url, pplusHeaders(c)));
-    } catch (e) {
-        direct = "";
+    var url = PPLUS_BASE + "/apps-api/v3.4/" + c.deviceType +
+        "/irdeto-control/session-token.json";
+    var body = JSON.stringify({
+        playbackInfoRequest: {
+            contentId: contentId,
+            platform: c.deviceType,
+            version: c.appVersion,
+            model: "Pixel 9 Pro XL",
+            firmwareVersion: "17",
+            drmLevel: ["widevine:L1"],
+            videoSupport: ["h264", "h265"],
+            audioSupport: ["aac"],
+        },
+        clientSettings: {
+            deviceId: deviceId(),
+            userAgent: APP_UA,
+            deviceLanguage: "en-US",
+            selectedLanguage: "en-US",
+            domain: "paramountplus.com",
+            clientRegion: "US",
+        },
+        supplemental: {
+            platformType: c.deviceType,
+            streamType: "vod",
+        },
+    });
+    var headers = {
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+        "User-Agent": APP_UA,
+    };
+    if (c.cookie) headers["Cookie"] = c.cookie;
+    var r = fetchRaw(url, "POST", headers, body);
+    var j = {};
+    try { j = JSON.parse(r.text || "{}"); } catch (e) { j = {}; }
+    if (j.isLoggedIn === false || j.success === false) {
+        throw new Error("Paramount+ playback session failed: " +
+            (j.message || j.errors || "sign in again in the addon settings"));
     }
-    if (direct) return direct;
-    var cidUrl = PPLUS_BASE + "/apps-api/v2.0/" + c.deviceType +
-        "/video/cid/" + encodeURIComponent(contentId) + ".json";
-    var fallback = firstStreamUrl(fetchJson(cidUrl, pplusHeaders(c)));
-    if (fallback) return fallback;
-    throw new Error("Paramount+ returned no stream URL for content " + contentId);
+    var stream = j.streamingUrl || firstStreamUrl(j);
+    if (!stream) {
+        throw new Error("Paramount+ returned no stream URL for content " + contentId +
+            ": " + String(r.text || "").slice(0, 200));
+    }
+    return { streamUrl: stream, licenseUrl: j.url || c.licenseUrl || "" };
 }
 
 function resolve(args) {
     var c = cfg(args);
-    ensureSession(c);
     c.cookie = sessionCookie(c, args);
     var title = tmdbTitle(c, args);
     var item = pickContent(c, args, title);
@@ -313,14 +342,14 @@ function resolve(args) {
         throw new Error("This Paramount+ title needs a subscription: set cookie in the plugin settings");
     }
     var contentId = item.contentId || item.movieContentId || item.episodeContentId;
-    var stream = streamingUrl(c, args, contentId);
+    var playback = streamingUrl(c, args, contentId);
     var headers = {};
     if (c.cookie) headers["Cookie"] = c.cookie;
-    var label = item.videoTitle || item.episodeTitle || title;
+    var label = item.title || item.videoTitle || item.episodeTitle || title;
     return JSON.stringify({
-        streamUrl: stream,
+        streamUrl: playback.streamUrl,
         title: label,
-        licenseUrl: c.licenseUrl,
+        licenseUrl: playback.licenseUrl,
         headers: headers,
     });
 }

@@ -110,6 +110,7 @@ private class WasmTable {
  * - `__uwasm_new(bytes)` / `__uwasm_alloc(handle, size)` / `__uwasm_write(handle, ptr, data)` /
  *   `__uwasm_read(handle, ptr, len)` / `__uwasm_call(handle, name, argsJson)` / `__uwasm_free(handle, ptr, size)`
  * - `__uaesgcm_open(key, iv, aad, ctAndTag)` -> plaintext bytes (throws on auth failure)
+ * - `__uaescbc_seal(key, iv, plaintext)` -> AES-CBC/PKCS5 ciphertext bytes
  * - `__urand(n)` -> n random bytes
  *
  * Byte arrays cross the boundary as `Uint8Array` (Kotlin `UByteArray`); inputs
@@ -298,6 +299,16 @@ class JsPluginEngine(
     }
 
     private fun defineCrypto(qjs: QuickJs) {
+        // AES-CBC seal (encrypt) for provider access-token schemes that sign
+        // requests by encrypting a timestamped token (PKCS5 padding).
+        qjs.function("__uaescbc_seal") { args ->
+            val key = args.bytes(0, "__uaescbc_seal")
+            val iv = args.bytes(1, "__uaescbc_seal")
+            val plain = args.bytes(2, "__uaescbc_seal")
+            val cipher = Cipher.getInstance("AES/CBC/PKCS5Padding")
+            cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key, "AES"), javax.crypto.spec.IvParameterSpec(iv))
+            cipher.doFinal(plain).asUByteArray()
+        }
         qjs.function("__uaesgcm_open") { args ->
             val key = args.bytes(0, "__uaesgcm_open")
             val iv = args.bytes(1, "__uaesgcm_open")
