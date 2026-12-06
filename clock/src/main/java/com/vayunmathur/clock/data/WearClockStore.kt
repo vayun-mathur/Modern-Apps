@@ -7,7 +7,9 @@ import com.vayunmathur.clock.domain.WatchStopwatch
 import com.vayunmathur.clock.domain.WatchTimer
 import com.vayunmathur.library.wearlink.clock.WearClockProtocol
 import com.vayunmathur.library.wearlink.clock.WearClockSnapshot
+import com.vayunmathur.clock.service.ClockTileService
 import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.weartiles.MaTileService
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -57,6 +59,7 @@ class WearClockStore private constructor(private val context: Context) {
     /** Replace the phone snapshot (WearLink data item); arming is reconciled by the bridge. */
     fun setSnapshot(snapshot: WearClockSnapshot) {
         update { it.copy(snapshot = snapshot) }
+        MaTileService.requestUpdate(context, ClockTileService::class.java)
     }
 
     /** Record the outcome of reconciling the snapshot against AlarmManager. */

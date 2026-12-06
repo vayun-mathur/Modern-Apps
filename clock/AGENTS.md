@@ -122,3 +122,4 @@ same way — `platform/BootReceiver` (phone) and
 ./gradlew :clock:lint
 ./gradlew :clock:checkMetadata
 ```
+- Wear Tile: `service/ClockTileService` (a `MaTileService` in `:library:weartiles`) renders the next enabled alarm (or the time with `No alarms`) from `WearClockStore`; the store requests a tile update on every new snapshot, plus 15-minute freshness. Tap opens `WearMainActivity`.

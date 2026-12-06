@@ -30,6 +30,7 @@ dependencies {
     // sync/WearClockSync publishes the phone snapshot, sync/WearLinkBridge
     // receives it on a watch. FormFactor picks the side at runtime.
     implementation(project(":library:wearlink"))
+    implementation(project(":library:weartiles"))
     // Watch experience (ui/Wear*): Wear Compose + the repo log facade the
     // watch platform/sync code writes through.
     implementation(libs.androidx.wear.compose.material)
