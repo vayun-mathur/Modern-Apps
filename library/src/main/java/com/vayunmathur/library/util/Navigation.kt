@@ -48,11 +48,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
@@ -474,7 +478,18 @@ fun <T : NavKey> MainNavigation(
     backStack: NavBackStack<T>,
     bottomBar: @Composable () -> Unit = {},
     containerColor: Color = Color.Unspecified,
-    /** True when [bottomBar] itself claims IME/navigation insets (e.g. [BottomNavBar]). */
+    /**
+     * True when [bottomBar] itself claims IME/navigation insets (e.g. [BottomNavBar]).
+     *
+     * A rendered bottom bar is now detected automatically (see [NavHostChrome]):
+     * when the slot measures a non-zero height, the NavDisplay area consumes
+     * `navigationBars ∪ ime` so a hosted screen's scaffold does not pad for
+     * the same keyboard a second time. Pass this explicitly only for a bar
+     * that claims insets without being measured (or to force consumption
+     * before its first layout). A slot that renders nothing (a bar hidden
+     * on detail routes) consumes nothing, so those screens keep their own
+     * scaffold IME handling.
+     */
     bottomBarOwnsInsets: Boolean = false,
     entryProvider: EntryProviderScope<T>.() -> Unit,
 ) {
@@ -527,6 +542,15 @@ fun <T : NavKey> MainNavigation(
     )
 }
 
+/**
+ * Whether the NavDisplay area must consume `navigationBars ∪ ime` because
+ * the host bottom bar already claims them: explicitly flagged by the caller,
+ * or the bar slot measured a rendered bar (see [NavHostChrome]). A hidden
+ * bar (zero height on this route) consumes nothing.
+ */
+internal fun navDisplayConsumesInsets(bottomBarOwnsInsets: Boolean, bottomBarHeightPx: Int): Boolean =
+    bottomBarOwnsInsets || bottomBarHeightPx > 0
+
 // Resolved rather than left to Scaffold's own default, which is `contentColorFor(container)`.
 // That has no answer for a colour outside the scheme and falls back to LocalContentColor -
 // which is plain black unless something upstream set it. A transparent container is exactly
@@ -575,6 +599,20 @@ private fun <T : NavKey> NavHostChrome(
     bottomBar: @Composable () -> Unit,
     bottomBarOwnsInsets: Boolean = false,
 ) {
+    // Measured height of the bottom-bar slot. BottomNavBar (and every other
+    // bar apps pass here) claims `navigationBars ∪ ime` itself via its own
+    // windowInsets, so a slot that renders anything has already lifted the
+    // whole Column by a keyboard height. Consuming the same insets for the
+    // NavDisplay area (below) is what stops a hosted screen's inner Scaffold
+    // from padding its content bottom by that keyboard a second time — the
+    // double lift behind "the screen moves too far up when the keyboard
+    // opens" in every bottom-bar app that did not pass
+    // bottomBarOwnsInsets = true (calculator, taxi, chess, logicgate,
+    // securemail; health had the flag by hand). A slot that renders nothing
+    // on this route (chess/logicgate/securemail hide the bar on detail
+    // routes) measures zero and consumes nothing, so a detail screen's own
+    // scaffold/composer IME handling keeps working there.
+    var bottomBarHeightPx by remember { mutableIntStateOf(0) }
     Box(
         Modifier
             .fillMaxSize()
@@ -608,11 +646,13 @@ private fun <T : NavKey> NavHostChrome(
                         // again — that duplicate was a keyboard-height blank
                         // above the bar that clipped picker/search content
                         // (health CatalogPickerPage and every sibling
-                        // chooser). Dialog windows are separate windows and
-                        // keep their own insets.
+                        // chooser). This is automatic whenever the bar
+                        // slot renders (measured above), not only when the
+                        // caller passed bottomBarOwnsInsets. Dialog windows
+                        // are separate windows and keep their own insets.
                         NavDisplay(
                             modifier = Modifier.weight(1f).then(
-                                if (bottomBarOwnsInsets) {
+                                if (navDisplayConsumesInsets(bottomBarOwnsInsets, bottomBarHeightPx)) {
                                     Modifier.consumeWindowInsets(
                                         WindowInsets.navigationBars.union(WindowInsets.ime),
                                     )
@@ -636,7 +676,9 @@ private fun <T : NavKey> NavHostChrome(
                                 }.result!!
                             }
                         )
-                        bottomBar()
+                        Box(Modifier.onSizeChanged { bottomBarHeightPx = it.height }) {
+                            bottomBar()
+                        }
                     }
                 }
             }

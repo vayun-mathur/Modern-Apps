@@ -93,6 +93,41 @@ class LibraryComposeTest {
         assertEquals(0, imeBottom)
     }
 
+    @Test fun navDisplayConsumesInsetsOnlyWhenBarOwnsOrRenders() {
+        // The keyboard must be consumed exactly once: by the host bottom bar
+        // when one renders (it claims navigationBars ∪ ime itself), never
+        // also by the hosted screen's scaffold, and not at all on routes
+        // where the bar is hidden (those screens own their IME handling).
+        assertTrue(navDisplayConsumesInsets(bottomBarOwnsInsets = true, bottomBarHeightPx = 0))
+        assertTrue(navDisplayConsumesInsets(bottomBarOwnsInsets = false, bottomBarHeightPx = 64))
+        assertFalse(navDisplayConsumesInsets(bottomBarOwnsInsets = false, bottomBarHeightPx = 0))
+    }
+
+    @Test fun mainNavigationConditionalBottomBarRendersPerRoute() {
+        // Bars that hide on detail routes (chess/logicgate/securemail) must
+        // not break those routes: with no bar measured, NavDisplay consumes
+        // nothing and the detail screen renders at full area.
+        val stack = NavBackStack(arrayOf(Screen("home")))
+        rule.setContent {
+            MaterialTheme {
+                MainNavigation(
+                    backStack = stack,
+                    bottomBar = {
+                        if (stack.last().route == "home") Text("TabBar")
+                    },
+                ) {
+                    entry<Screen> { Text("Screen ${it.route}") }
+                }
+            }
+        }
+        rule.onNodeWithText("Screen home").assertIsDisplayed()
+        rule.onNodeWithText("TabBar").assertIsDisplayed()
+        rule.runOnIdle { stack.add(Screen("detail")) }
+        rule.waitForIdle()
+        rule.onNodeWithText("Screen detail").assertIsDisplayed()
+        rule.onNodeWithText("TabBar").assertDoesNotExist()
+    }
+
     @Test fun mainNavigationTransparentContainer() {
         val stack = NavBackStack(arrayOf(Screen("only")))
         rule.setContent {
