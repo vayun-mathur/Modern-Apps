@@ -59,8 +59,15 @@ object WearLinkBridge {
             listener,
         )
         scope.launch {
+            var wasConnected = false
             created.state.collect { linkState ->
-                store.setConnected(linkState is WearLinkState.Connected)
+                val connected = linkState is WearLinkState.Connected
+                if (connected && !wasConnected) {
+                    // Ask for a fresh region on (re)connect: not a user
+                    // action, just the data path that feeds the map.
+                    runCatching { created.sendMessage(WearMapsProtocol.REQUEST_REGION_PATH, ByteArray(0)) }
+                }
+                wasConnected = connected
             }
         }
         created.start()

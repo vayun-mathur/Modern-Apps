@@ -3,13 +3,10 @@ package com.vayunmathur.maps.domain
 import com.vayunmathur.library.wearlink.maps.WearLineKind
 import com.vayunmathur.library.wearlink.maps.WearMapLine
 import com.vayunmathur.library.wearlink.maps.WearMapSnapshot
-import com.vayunmathur.library.wearlink.maps.WearMapsProtocol
 import com.vayunmathur.library.wearlink.maps.WearRouteState
-import com.vayunmathur.library.wearlink.maps.WearSavedPlace
 import com.vayunmathur.library.wearlink.maps.wearDequantize
 import com.vayunmathur.library.wearlink.maps.wearMetersEast
 import com.vayunmathur.library.wearlink.maps.wearMetersNorth
-import kotlin.math.sqrt
 
 /**
  * Pure north-up projection for the watch Canvas renderer.
@@ -79,13 +76,6 @@ fun wearRoutePointInSnapshot(
     return (originEast + wearDequantize(dxUnits)) to (originNorth + wearDequantize(dyUnits))
 }
 
-/** Distance (m) between an E7 position and a saved place, for the glance list. */
-fun wearDistanceM(fromLatE7: Int, fromLonE7: Int, to: WearSavedPlace): Double {
-    val dx = wearMetersEast(fromLatE7 / 1e7, fromLonE7 / 1e7, to.lonE7 / 1e7)
-    val dy = wearMetersNorth(fromLatE7 / 1e7, to.latE7 / 1e7)
-    return sqrt(dx * dx + dy * dy)
-}
-
 /** Route overlay lifecycle: an inactive state clears the overlay; an active one replaces it. */
 fun wearApplyRouteState(current: WearRouteState?, incoming: WearRouteState): WearRouteState? =
     if (incoming.active) incoming else null
@@ -99,7 +89,3 @@ fun wearApplyRouteState(current: WearRouteState?, incoming: WearRouteState): Wea
  */
 fun wearBasemapLines(snapshot: WearMapSnapshot): List<WearMapLine> =
     snapshot.lines.filter { it.kind != WearLineKind.ROUTE }
-
-/** Stale when the snapshot is older than the protocol window; no snapshot is always stale. */
-fun wearIsStale(snapshot: WearMapSnapshot?, nowMillis: Long): Boolean =
-    snapshot == null || nowMillis - snapshot.generatedAtMillis > WearMapsProtocol.STALE_AFTER_MS

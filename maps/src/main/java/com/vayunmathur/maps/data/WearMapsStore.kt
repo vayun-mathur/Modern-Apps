@@ -16,8 +16,7 @@ import kotlinx.serialization.encodeToString
 /**
  * The watch's local truth: the last region snapshot, route overlay and
  * position, persisted as JSON in app-private storage so the map renders
- * fully offline (phone absent, process cold-started) — labelled stale,
- * never as live data. An inactive [WearRouteState] clears the overlay
+ * fully offline (phone absent, process cold-started). An inactive [WearRouteState] clears the overlay
  * and is not kept.
  */
 class WearMapsStore private constructor(private val context: Context) {
@@ -47,14 +46,6 @@ class WearMapsStore private constructor(private val context: Context) {
 
     private val _position = MutableStateFlow(loadPosition())
     val position: StateFlow<WearPosition?> = _position.asStateFlow()
-
-    private val _connected = MutableStateFlow(false)
-    /** Last known WearLink session state, for offline honesty in the UI. */
-    val connected: StateFlow<Boolean> = _connected.asStateFlow()
-
-    fun setConnected(connected: Boolean) {
-        _connected.value = connected
-    }
 
     fun setSnapshot(snapshot: WearMapSnapshot) {
         _snapshot.value = snapshot

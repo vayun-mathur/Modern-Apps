@@ -107,14 +107,6 @@ class WearMapsProtocolTest {
     }
 
     @Test
-    fun staleAfterWindowAndWhenMissing() {
-        val snapshot = WearMapSnapshot(generatedAtMillis = 1_000L)
-        assertFalse(wearIsStale(snapshot, 1_000L + WearMapsProtocol.STALE_AFTER_MS))
-        assertTrue(wearIsStale(snapshot, 1_001L + WearMapsProtocol.STALE_AFTER_MS))
-        assertTrue(wearIsStale(null, 0L))
-    }
-
-    @Test
     fun routeOverlayLifecycle() {
         val active = WearRouteState(active = true, destinationName = "Work", nextText = "Turn left")
         val applied = wearApplyRouteState(null, active)
@@ -144,10 +136,4 @@ class WearMapsProtocolTest {
         assertEquals(listOf(road, building), wearBasemapLines(snapshot))
     }
 
-    @Test
-    fun savedDistanceUsesUserPosition() {
-        val home = WearSavedPlace("Home", latE7 = 0, lonE7 = (0.01 * 1e7).toInt()) // ~1.1 km east
-        val distance = wearDistanceM(0, 0, home)
-        assertTrue(distance in 1_000.0..1_200.0, "distance=$distance")
-    }
 }
