@@ -630,6 +630,122 @@ class LiveProbeTest {
         assertTrue(boot.transportError != null || boot.status != null)
     }
 
+    // ---------- Round-3 proven anonymous chains (graceful when egress is blocked) ----------
+
+    @Test
+    fun max_anonToken_thenLabs_shape() {
+        requireLive()
+        val anon = http("$bolt/v2_token?realm=bolt", headers = mapOf("Accept" to "application/json"))
+        val anonObj = parseJson(anon.text).asObj()
+        val anonToken = anonObj["data"].asObj()["attributes"].asObj()["token"]
+        record(
+            "max",
+            "GET /v2_token?realm=bolt (anonymous) -> labs chain",
+            outcomeOf(anon),
+            "keys=${keyShape(anonObj)} anonTokenPresent=${anonToken != null} excerpt=${anon.text.take(200)}",
+        )
+        if (anon.transportError != null || anonToken == null) {
+            record("max", "labs 200 shape assertion", "SKIPPED", "egress blocked or no anon token; not evidence about the endpoint")
+            return
+        }
+        val labs = http(
+            "$bolt/labs/api/v1/sessions/feature-flags/decisions",
+            method = "POST",
+            headers = mapOf(
+                "Authorization" to "Bearer $anonToken",
+                "Content-Type" to "application/json",
+                "x-disco-params" to "realm=bolt,bid=beam,features=ar,rr",
+            ),
+            body = """{"projectId":"$labsProject"}""",
+        )
+        val labsObj = parseJson(labs.text).asObj()
+        record(
+            "max",
+            "POST labs decisions with anon token (200 shape)",
+            outcomeOf(labs),
+            "keys=${keyShape(labsObj)} excerpt=${labs.text.take(240)}",
+        )
+        if (labs.transportError != null) {
+            record("max", "labs 200 shape assertion", "SKIPPED", "transport error on labs call")
+            return
+        }
+        if (labs.status == 200) {
+            assertTrue(
+                labsObj.containsKey("config-hmac") || labsObj.isNotEmpty(),
+                "labs 200 shape: ${labs.text.take(240)}",
+            )
+        }
+    }
+
+    @Test
+    fun disney_enUS_siteConfig_dataNonNull() {
+        requireLive()
+        fun pct(s: String): String = URLEncoder.encode(s, "UTF-8").replace("+", "%20")
+        val siteQuery = pct(
+            "query getSiteConfig(\$input: GetSiteConfigInput!) { getSiteConfig(input: \$input) " +
+                "{ security { reCAPTCHA { enabled siteKey } } } }",
+        )
+        val siteVars = pct("""{"input":{"countryCode":"US"}}""")
+        val siteUrl = "https://login.disney.com/api/graphql/?query=$siteQuery&variables=$siteVars"
+        val site = http(
+            siteUrl,
+            headers = mapOf(
+                "Content-Type" to "application/json",
+                "x-apollo-operation-name" to "getSiteConfig",
+                "x-disney-identity-client-id" to "DTCI-DPLUS-PHONE-G.AND",
+                "x-disney-identity-language-preference" to "en-US",
+            ),
+        )
+        val siteObj = parseJson(site.text).asObj()
+        record(
+            "disney",
+            "GET login site-config en-US (data non-null chain)",
+            outcomeOf(site),
+            "keys=${keyShape(siteObj)} dataPresent=${siteObj["data"] != null} excerpt=${site.text.take(240)}",
+        )
+        if (site.transportError != null) {
+            record("disney", "site-config data assertion", "SKIPPED", "egress blocked; not evidence about the endpoint")
+            return
+        }
+        if (site.status == 200) {
+            assertTrue(siteObj["data"] != null, "en-US site-config data was null: ${site.text.take(240)}")
+        }
+    }
+
+    @Test
+    fun paramount_topaz_post_v34_authShape() {
+        requireLive()
+        val headers = mapOf(
+            "Content-Type" to "application/json",
+            "Accept" to "application/json",
+            "User-Agent" to pplusUa,
+        )
+        val body =
+            """{"playbackInfoRequest":{"contentId":"61456549","platform":"androidphone",""" +
+                """"version":"17.5.0","model":"Pixel 9 Pro XL","firmwareVersion":"17",""" +
+                """"drmLevel":["widevine:L1"],"videoSupport":["h264","h265"],"audioSupport":["aac"]},""" +
+                """"clientSettings":{"deviceId":"00000000-0000-0000-0000-000000000000",""" +
+                """"userAgent":"$pplusUa","deviceLanguage":"en-US","selectedLanguage":"en-US",""" +
+                """"domain":"paramountplus.com"},"supplemental":{"platformType":"androidphone","streamType":"vod"}}"""
+        val url = "$pplusBase/apps-api/v3.4/androidphone/irdeto-control/session-token.json"
+        val r = http(withAt(url), "POST", headers, body)
+        val j = parseJson(r.text).asObj()
+        record(
+            "paramount",
+            "POST v3.4 Topaz session-token (auth shape, anonymous with at)",
+            outcomeOf(r),
+            "keys=${keyShape(j)} success=${j["success"]} excerpt=${r.text.take(300)}",
+        )
+        if (r.transportError != null) {
+            record("paramount", "Topaz v3.4 shape assertion", "SKIPPED", "egress blocked; not evidence about the endpoint")
+            return
+        }
+        assertTrue(r.status != null)
+        if (r.status in 200..499) {
+            assertTrue(j.isNotEmpty() || r.text.isNotBlank(), "Topaz v3.4 returned an empty body")
+        }
+    }
+
     // ---------- Netflix ----------
 
     @Test
