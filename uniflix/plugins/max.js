@@ -111,6 +111,14 @@ function ensureDevice(c) { if (!c.deviceId) c.deviceId = guid(); return c.device
 // missing" / "disco_device_info format is invalid"). x-device-info is
 // the interceptor's detailed user-agent string: app/version, device,
 // platform/os, android-id and the Beam device-group id (eqf).
+function ensureFingerprint(c) {
+    // x-fingerprint-id is the app's persisted INSTALLATION_ID (mtc store):
+    // generated once (in the app as <base36-ts>.<uuid>.<hash-of-android-id>),
+    // then sent on every Beam request. The plugin has no android-id, so it
+    // persists its own GUID in the same role; the server treats it as opaque.
+    if (!c.fingerprintId) { c.fingerprintId = guid(); saveSession(c); }
+    return c.fingerprintId;
+}
 function discoHeaders(c, extra) {
     ensureDevice(c);
     var androidId = String(c.deviceId).replace(/[^0-9a-f]/gi, "").toLowerCase();
