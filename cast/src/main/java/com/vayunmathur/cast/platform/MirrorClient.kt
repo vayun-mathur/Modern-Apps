@@ -28,6 +28,7 @@ import com.vayunmathur.cast.protocol.ProtocolBase64
 import com.vayunmathur.cast.protocol.SealedSecret
 import com.vayunmathur.cast.protocol.SecretSealing
 import com.vayunmathur.cast.protocol.SessionKeys
+import com.vayunmathur.cast.protocol.SessionTimeouts
 import com.vayunmathur.cast.protocol.StreamConfig
 import com.vayunmathur.cast.protocol.StreamConstants
 import com.vayunmathur.cast.protocol.StreamReady
@@ -185,6 +186,7 @@ class MirrorClient(
      * [HandshakeOutcome.Paired] when a remembered device key was enough.
      */
     fun begin(): HandshakeOutcome {
+        socket.setReadTimeoutMs(SessionTimeouts.HANDSHAKE_STEP_MS)
         val hello = socket.send(
             Hello(
                 senderName = senderName,
@@ -286,6 +288,7 @@ class MirrorClient(
      * again.
      */
     fun enterCode(code: String): HandshakeOutcome {
+        socket.setReadTimeoutMs(SessionTimeouts.HANDSHAKE_STEP_MS)
         if (!PairCode.isWellFormed(code)) {
             // Refused here rather than on the wire: a typo must not spend one of three attempts.
             return HandshakeOutcome.NeedsCode(attemptsLeft = -1, codeChanged = false)
@@ -372,10 +375,15 @@ class MirrorClient(
             return watched?.let { streamReadyOutcome(it, config, sessionKeys, videoCodec) }
                 ?: HandshakeOutcome.Failed(ClientFailure.StreamRefused)
         }
-        socket.send(config) ?: return HandshakeOutcome.Failed(ClientFailure.StreamRefused)
-        val ready = socket.receive()?.message as? StreamReady
-            ?: return HandshakeOutcome.Failed(ClientFailure.StreamRefused)
-        return streamReadyOutcome(ready, config, sessionKeys, videoCodec)
+        socket.setReadTimeoutMs(SessionTimeouts.CONFIGURE_MS)
+        try {
+            socket.send(config) ?: return HandshakeOutcome.Failed(ClientFailure.StreamRefused)
+            val ready = socket.receive()?.message as? StreamReady
+                ?: return HandshakeOutcome.Failed(ClientFailure.StreamRefused)
+            return streamReadyOutcome(ready, config, sessionKeys, videoCodec)
+        } finally {
+            socket.setReadTimeoutMs(SessionTimeouts.IDLE_READ_MS)
+        }
     }
 
     private fun streamReadyOutcome(
@@ -503,8 +511,13 @@ class MirrorClient(
             pendingContentReady = null
             answered ?: return ContentOutcome.Refused("the TV did not answer")
         } else {
-            socket.receive()?.message as? ContentReady
-                ?: return ContentOutcome.Refused("the TV did not answer")
+            socket.setReadTimeoutMs(SessionTimeouts.CONFIGURE_MS)
+            try {
+                socket.receive()?.message as? ContentReady
+                    ?: return ContentOutcome.Refused("the TV did not answer")
+            } finally {
+                socket.setReadTimeoutMs(SessionTimeouts.IDLE_READ_MS)
+            }
         }
         if (!ready.accepted) {
             Log.status(TAG, "the TV refused a content session: ${ready.detail}")
@@ -641,6 +654,7 @@ class MirrorClient(
         onCommand: ((PlaybackCommand) -> Unit)? = null,
         onState: ((PlaybackState) -> Unit)? = null,
     ): String? {
+        socket.setReadTimeoutMs(SessionTimeouts.IDLE_READ_MS)
         watchActive = true
         try {
             return awaitEndLoop(onCommand, onState)

@@ -13,7 +13,7 @@ import java.net.SocketTimeoutException
 
 private const val TAG = "ControlSocket"
 
-private const val CONNECT_TIMEOUT_MS = 8_000
+private const val CONNECT_TIMEOUT_MS = 5_000
 
 /**
  * How long a read may block before the TV is treated as gone.
@@ -62,6 +62,7 @@ class ControlSocket(private val host: String, private val port: Int) {
             // Nagle would hold a small control frame back waiting for more to send, adding a round
             // trip of latency to every step of a handshake made entirely of small frames.
             plain.tcpNoDelay = true
+            plain.keepAlive = true
             plain.soTimeout = READ_TIMEOUT_MS
             input = DataInputStream(plain.inputStream.buffered())
             output = DataOutputStream(plain.outputStream.buffered())
@@ -86,12 +87,22 @@ class ControlSocket(private val host: String, private val port: Int) {
      * that with `IllegalStateException` made it look like a programming error and, because the
      * handshake path has nothing to catch such a thing, took the whole process with it.
      */
+    /** Bound the next reads (handshake/configure steps); restore with [READ_TIMEOUT_MS]. */
+    fun setReadTimeoutMs(ms: Int) {
+        runCatching { socket?.soTimeout = ms }
+    }
+
     fun send(message: ControlMessage): ByteArray? {
         val stream = output ?: return null
         val body = codec.encode(message)
         return try {
-            stream.write(ControlFraming.encode(body))
-            stream.flush()
+            // Synchronised like the receiver's ControlChannel: several writers
+            // (ping, codec config, playback, teardown) share this one stream,
+            // and interleaved encodes would corrupt a frame and the cipher nonce.
+            synchronized(stream) {
+                stream.write(ControlFraming.encode(body))
+                stream.flush()
+            }
             body
         } catch (e: IOException) {
             // The peer hung up first: a write into that socket answers with a
@@ -126,7 +137,7 @@ class ControlSocket(private val host: String, private val port: Int) {
     private fun readFrameBody(stream: DataInputStream): ByteArray? = try {
         ControlFraming.read(stream)
     } catch (e: SocketTimeoutException) {
-        Log.status(TAG, "no control frame for ${READ_TIMEOUT_MS}ms; treating the TV as gone", e)
+        Log.status(TAG, "no control frame within the read timeout; treating the TV as gone", e)
         null
     } catch (e: IOException) {
         Log.status(TAG, "the TV closed the control channel", e)

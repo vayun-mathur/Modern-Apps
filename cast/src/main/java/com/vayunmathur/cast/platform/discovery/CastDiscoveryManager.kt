@@ -1,8 +1,11 @@
 package com.vayunmathur.cast.platform.discovery
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
+import android.os.SystemClock
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.cast.domain.CastDevice
 import com.vayunmathur.cast.protocol.MACAST_SERVICE_TYPE
@@ -25,6 +28,12 @@ private const val TXT_PROTOCOL_VERSION = "pv"
 /** The receiver's own stable id. Stable across renames, unlike the instance name. */
 private const val TXT_ID = "id"
 
+/** A resolve that has not answered in this long is abandoned and may be retried. */
+internal const val RESOLVE_TIMEOUT_MS = 10_000L
+
+/** A device not re-resolved in this long is stale (TV slept, left, or changed IP silently). */
+internal const val DEVICE_STALE_MS = 45_000L
+
 /**
  * mDNS discovery of MA Cast receivers on the LAN.
  *
@@ -34,11 +43,23 @@ private const val TXT_ID = "id"
  * callbacks land on several threads, and above all [localNetworkBlocked] - on Android 16 a missing
  * `ACCESS_LOCAL_NETWORK` grant makes `discoverServices` throw `SecurityException`, and that is
  * otherwise indistinguishable from an empty network.
+ *
+ * Reliability bounds: resolves are de-duplicated while one is in flight for the same
+ * instance (a receiver re-announces often, and each duplicate resolve leaked a listener),
+ * a pending resolve expires after [RESOLVE_TIMEOUT_MS] so it can be retried, devices not
+ * re-resolved within [DEVICE_STALE_MS] are evicted (a TV that sleeps or changes IP without
+ * a clean `onServiceLost` otherwise lingers forever), and a default-network change clears
+ * the list and restarts the browse on the new network.
  */
 class CastDiscoveryManager(context: Context) {
 
+    private val appContext: Context = context.applicationContext
+
     private val nsdManager: NsdManager? =
-        context.getSystemService(Context.NSD_SERVICE) as? NsdManager
+        appContext.getSystemService(Context.NSD_SERVICE) as? NsdManager
+
+    /** Monotonic clock for stale/resolve bookkeeping; replaced in tests. */
+    internal var clock: () -> Long = { SystemClock.elapsedRealtime() }
 
     private val _devices = MutableStateFlow<List<CastDevice>>(emptyList())
     val devices: StateFlow<List<CastDevice>> = _devices.asStateFlow()
@@ -46,6 +67,12 @@ class CastDiscoveryManager(context: Context) {
     /** True when the platform refused the browse, not when the network is simply empty. */
     private val _localNetworkBlocked = MutableStateFlow(false)
     val localNetworkBlocked: StateFlow<Boolean> = _localNetworkBlocked.asStateFlow()
+
+    private val resolveLock = Any()
+    private val pendingResolves = HashMap<String, Long>()
+    private val lastSeen = HashMap<String, Long>()
+
+    internal val pendingResolveCount: Int get() = synchronized(resolveLock) { pendingResolves.size }
 
     /**
      * Browse [MACAST_SERVICE_TYPE] and emit each resolved receiver.
@@ -59,37 +86,52 @@ class CastDiscoveryManager(context: Context) {
             close()
             return@callbackFlow
         }
-        val listener = object : NsdManager.DiscoveryListener {
+        pruneStale()
+        // The listener is this collection's own, never a field of the manager: the
+        // Cast screen, the Quick Settings tile and the remote-display provider
+        // collect this flow concurrently from the one shared manager, so a
+        // shared field would let one collection's cancellation stop (and leak)
+        // another collection's browse.
+        var listener: NsdManager.DiscoveryListener? = null
+        fun newListener(): NsdManager.DiscoveryListener = object : NsdManager.DiscoveryListener {
             override fun onDiscoveryStarted(serviceType: String) {
                 _localNetworkBlocked.value = false
             }
 
             override fun onServiceFound(service: NsdServiceInfo) {
+                val instance = service.serviceName ?: return
+                if (!claimResolve(instance)) return
                 try {
                     manager.resolveService(service, object : NsdManager.ResolveListener {
                         override fun onResolveFailed(info: NsdServiceInfo, errorCode: Int) {
+                            releaseResolve(info.serviceName)
                             Log.status(TAG, "resolve failed for ${info.serviceName}: $errorCode")
                         }
 
                         override fun onServiceResolved(info: NsdServiceInfo) {
+                            releaseResolve(info.serviceName)
                             val device = toCastDevice(info) ?: return
+                            noteSeen(device)
                             trySend(device)
-                            // update, not value =: resolve callbacks arrive on several threads
-                            // and a read-modify-write would drop devices found at once.
-                            _devices.update { merge(it, device) }
+                            _devices.update { merge(prune(it), device) }
                         }
                     })
                 } catch (e: SecurityException) {
+                    releaseResolve(instance)
                     Log.status(TAG, "resolveService threw for ${service.serviceName}", e)
                 } catch (e: IllegalArgumentException) {
+                    releaseResolve(instance)
                     Log.status(TAG, "resolveService threw for ${service.serviceName}", e)
                 }
             }
 
             override fun onServiceLost(service: NsdServiceInfo) {
-                // Only the instance name is available here, so match on it rather than on the
-                // UUID; the two are one-to-one for the lifetime of a registration.
                 val name = service.serviceName ?: return
+                synchronized(resolveLock) {
+                    pendingResolves.remove(name)
+                    val lost = _devices.value.firstOrNull { it.instanceName == name }
+                    if (lost != null) lastSeen.remove(lost.id)
+                }
                 _devices.update { devices -> devices.filterNot { it.instanceName == name } }
             }
 
@@ -104,35 +146,102 @@ class CastDiscoveryManager(context: Context) {
                 Log.status(TAG, "stopDiscovery failed: $errorCode")
             }
         }
-        // The listener is this collection's own, never a field of the manager: the
-        // Cast screen, the Quick Settings tile and the remote-display provider
-        // collect this flow concurrently from the one shared manager, so a
-        // shared field would let one collection's cancellation stop (and leak)
-        // another collection's browse.
-        try {
-            manager.discoverServices(MACAST_SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, listener)
-        } catch (e: SecurityException) {
-            // Android 16+ Local Network Protections. Nothing is wrong with the request; the
-            // OS blocks mDNS outright until ACCESS_LOCAL_NETWORK is granted.
-            Log.error(TAG, "mDNS browse blocked - ACCESS_LOCAL_NETWORK not granted", e)
-            _localNetworkBlocked.value = true
-            close()
-            return@callbackFlow
-        } catch (e: IllegalArgumentException) {
-            Log.status(TAG, "discoverServices threw", e)
-            close(e)
-            return@callbackFlow
+        fun startBrowse(): Boolean {
+            val fresh = newListener()
+            listener = fresh
+            return try {
+                manager.discoverServices(MACAST_SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, fresh)
+                true
+            } catch (e: SecurityException) {
+                Log.error(TAG, "mDNS browse blocked - ACCESS_LOCAL_NETWORK not granted", e)
+                _localNetworkBlocked.value = true
+                close()
+                false
+            } catch (e: IllegalArgumentException) {
+                Log.status(TAG, "discoverServices threw", e)
+                close(e)
+                false
+            }
         }
+        if (!startBrowse()) return@callbackFlow
+        // A Wi-Fi change leaves the browse bound to the old network and every entry
+        // stale: drop the list and browse again on the new default network.
+        val connectivity = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+        val networkCallback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) = restart()
+            override fun onLost(network: Network) = restart()
+            private fun restart() {
+                clear()
+                runCatching { listener?.let { manager.stopServiceDiscovery(it) } }
+                if (!isClosedForSend) startBrowse()
+            }
+        }
+        runCatching { connectivity?.registerDefaultNetworkCallback(networkCallback) }
+            .onFailure { Log.status(TAG, "could not watch for network changes", it) }
         awaitClose {
+            runCatching { connectivity?.unregisterNetworkCallback(networkCallback) }
             try {
-                manager.stopServiceDiscovery(listener)
+                listener?.let { manager.stopServiceDiscovery(it) }
             } catch (_: IllegalArgumentException) {
             } catch (_: SecurityException) {
             }
         }
     }
 
+    /** True when this instance has no live resolve and the caller should start one. */
+    private fun claimResolve(instance: String): Boolean = synchronized(resolveLock) {
+        val now = clock()
+        // Expire abandoned resolves so a lost callback cannot block re-resolution forever.
+        pendingResolves.entries.removeAll { now - it.value > RESOLVE_TIMEOUT_MS }
+        if (instance in pendingResolves) {
+            false
+        } else {
+            pendingResolves[instance] = now
+            true
+        }
+    }
+
+    private fun releaseResolve(instance: String?) {
+        if (instance == null) return
+        synchronized(resolveLock) { pendingResolves.remove(instance) }
+    }
+
+    private fun noteSeen(device: CastDevice) {
+        synchronized(resolveLock) { lastSeen[device.id] = clock() }
+    }
+
+    /** Drop devices not re-resolved within [DEVICE_STALE_MS]; returns the survivors. */
+    internal fun pruneStale(now: Long = clock()): List<CastDevice> {
+        val survivors: List<CastDevice>
+        synchronized(resolveLock) {
+            survivors = _devices.value.filter { device ->
+                val seen = lastSeen[device.id]
+                seen == null || now - seen <= DEVICE_STALE_MS
+            }
+            if (survivors.size != _devices.value.size) {
+                val kept = survivors.map { it.id }.toSet()
+                lastSeen.keys.removeAll { it !in kept }
+            }
+        }
+        if (survivors.size != _devices.value.size) _devices.value = survivors
+        return survivors
+    }
+
+    private fun prune(current: List<CastDevice>): List<CastDevice> {
+        val now = clock()
+        return synchronized(resolveLock) {
+            current.filter { device ->
+                val seen = lastSeen[device.id]
+                seen == null || now - seen <= DEVICE_STALE_MS
+            }
+        }
+    }
+
     fun clear() {
+        synchronized(resolveLock) {
+            pendingResolves.clear()
+            lastSeen.clear()
+        }
         _devices.value = emptyList()
     }
 
@@ -141,13 +250,6 @@ class CastDiscoveryManager(context: Context) {
             .getOrNull()
             ?.takeIf { it.isNotBlank() }
 
-    /**
-     * Turn a resolved record into a [CastDevice], or null when it is not usable.
-     *
-     * A host and a port are both mandatory - the receiver binds an ephemeral control port, so unlike
-     * Cast's fixed 8009 there is no sensible default to fall back to. The name has one, because a TV
-     * with an odd TXT record is still castable.
-     */
     private fun toCastDevice(info: NsdServiceInfo): CastDevice? {
         val host = info.host?.hostAddress ?: return null
         val instance = info.serviceName ?: return null
@@ -162,12 +264,6 @@ class CastDiscoveryManager(context: Context) {
         )
     }
 
-    /**
-     * Replace by [CastDevice.id] rather than append.
-     *
-     * A receiver re-announces itself whenever its record changes, and every announcement
-     * resolves, so appending would show the same TV three times.
-     */
     private fun merge(current: List<CastDevice>, device: CastDevice): List<CastDevice> {
         val index = current.indexOfFirst { it.id == device.id }
         if (index < 0) return current + device

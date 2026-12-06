@@ -40,6 +40,7 @@ class CastUdpTransport(private val host: String, private val port: Int) {
             // effort: the kernel clamps to its own maximum, so the granted size is read back and
             // logged.
             runCatching { setOption(StandardSocketOptions.SO_SNDBUF, SEND_BUFFER_BYTES) }
+            runCatching { setOption(StandardSocketOptions.SO_RCVBUF, RECEIVE_BUFFER_BYTES) }
             connect(InetSocketAddress(host, port))
         }
         val granted = runCatching { channel?.getOption(StandardSocketOptions.SO_SNDBUF) }.getOrNull()
@@ -159,6 +160,7 @@ class CastUdpTransport(private val host: String, private val port: Int) {
 
         /** Room for one native-resolution IDR burst, so a frame is not lost to its own size. */
         const val SEND_BUFFER_BYTES = 2 * 1024 * 1024
+        const val RECEIVE_BUFFER_BYTES = 256 * 1024
 
         /** One unreachable reply can precede the receiver binding; a run of them cannot. */
         const val UNREACHABLE_THRESHOLD = 30

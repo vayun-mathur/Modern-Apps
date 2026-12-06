@@ -57,6 +57,9 @@ object CastController {
     internal var client: MirrorClient? = null
     internal var watchJob: Job? = null
 
+    /** The in-flight [connect] attempt, so leaving/backing out can cancel it. */
+    internal var connectJob: Job? = null
+
     /** The client [watchJob] is reading for, so a restarted session does not spawn a second reader. */
     internal var watchClient: MirrorClient? = null
 

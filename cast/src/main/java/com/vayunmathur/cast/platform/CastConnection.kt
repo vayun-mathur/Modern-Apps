@@ -11,10 +11,16 @@ import com.vayunmathur.cast.network.ControlSocket
 import com.vayunmathur.cast.platform.mirror.MirrorConsentActivity
 import com.vayunmathur.cast.platform.mirror.MirrorPreferences
 import com.vayunmathur.cast.protocol.PROTOCOL_VERSION
+import com.vayunmathur.cast.protocol.SessionTimeouts
+import com.vayunmathur.cast.protocol.backoffDelayMs
 import com.vayunmathur.cast.service.CastService
 import com.vayunmathur.library.ui.ExternalIntents
 import com.vayunmathur.library.util.AppMessages
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import java.io.IOException
@@ -38,7 +44,8 @@ fun CastController.connect(context: Context, device: CastDevice, thenMirror: Boo
     if (deviceMutable.value?.id == device.id && live) return
     val appContext = context.applicationContext
     pendingMirror = thenMirror
-    scope.launch {
+    connectJob?.cancel()
+    connectJob = scope.launch {
         teardown()
         deviceMutable.value = device
         isConnectingMutable.value = true
@@ -51,27 +58,50 @@ fun CastController.connect(context: Context, device: CastDevice, thenMirror: Boo
             return@launch
         }
 
-        val newSocket = ControlSocket(device.host, device.port)
-        try {
-            newSocket.connect()
-        } catch (e: IOException) {
-            failConnect(appContext, device, e)
-            return@launch
-        } catch (e: IllegalArgumentException) {
-            failConnect(appContext, device, e)
-            return@launch
-        } catch (e: SecurityException) {
-            failConnect(appContext, device, e)
+        // Bounded retries with exponential backoff: a TV that has just woken
+        // often refuses the first connect, but hammering it helps nobody.
+        // Cancellation (disconnect / tapping another TV) closes the socket
+        // via teardown and abandons the backoff delay at once.
+        var newSocket: ControlSocket? = null
+        var lastError: Exception? = null
+        for (attempt in 1..SessionTimeouts.CONNECT_ATTEMPTS) {
+            if (!currentCoroutineContext().isActive) return@launch
+            val candidate = ControlSocket(device.host, device.port)
+            // Published before connecting so teardown can close it and
+            // unblock a connect parked in the kernel.
+            socket = candidate
+            try {
+                candidate.connect()
+                newSocket = candidate
+                break
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: IOException) {
+                lastError = e
+            } catch (e: IllegalArgumentException) {
+                lastError = e
+            } catch (e: SecurityException) {
+                lastError = e
+            }
+            runCatching { candidate.close() }
+            if (socket === candidate) socket = null
+            if (attempt < SessionTimeouts.CONNECT_ATTEMPTS) {
+                delay(backoffDelayMs(attempt))
+            }
+        }
+        val connectedSocket = newSocket ?: run {
+            if (!currentCoroutineContext().isActive) return@launch
+            failConnect(appContext, device, lastError ?: IOException("unreachable"))
             return@launch
         }
-        socket = newSocket
+        socket = connectedSocket
         // Whatever the user last tapped is the tile's target from now on.
         MirrorPreferences.setTarget(appContext, device)
 
         val senderId = MirrorPreferences.senderId(appContext)
         val storedKey = MirrorPreferences.deviceKey(appContext, device.id)
         val newClient = MirrorClient(
-            socket = newSocket,
+            socket = connectedSocket,
             senderId = senderId,
             storedDeviceKey = storedKey,
         )
@@ -80,7 +110,12 @@ fun CastController.connect(context: Context, device: CastDevice, thenMirror: Boo
         // notification behind.
         CastService.start(appContext)
 
-        when (val outcome = mutex.withLock { newClient.begin() }) {
+        if (!currentCoroutineContext().isActive) return@launch
+        val outcome = mutex.withLock { newClient.begin() }
+        // Cancelled while parked in the handshake read: whoever cancelled
+        // owns the teardown, so do not publish a failure over their idle.
+        if (!currentCoroutineContext().isActive) return@launch
+        when (outcome) {
             is HandshakeOutcome.Paired -> {
                 onPaired(appContext, device, newClient, outcome.deviceKey, thenMirror)
             }
@@ -162,9 +197,18 @@ internal suspend fun CastController.onPaired(
 /** Say goodbye, close the channel and drop the session. */
 fun CastController.disconnect(context: Context) {
     val appContext = context.applicationContext
+    connectJob?.cancel()
+    connectJob = null
     scope.launch {
-        client?.let { mutex.withLock { it.sayGoodbye("user disconnected") } }
-        teardown()
+        // While connecting, a handshake may hold the mutex parked in a read:
+        // teardown closes the socket first, which is what unblocks it.
+        // Once paired, say goodbye first so the TV drops to idle at once.
+        if (isConnectingMutable.value) {
+            teardown()
+        } else {
+            client?.let { mutex.withLock { it.sayGoodbye("user disconnected") } }
+            teardown()
+        }
         CastService.stop(appContext)
     }
 }

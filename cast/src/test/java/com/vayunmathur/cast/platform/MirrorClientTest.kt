@@ -83,6 +83,23 @@ class MirrorClientTest {
     }
 
     @Test
+    fun `a TV that never answers stream config fails within the configure bound`() {
+        val tv = FakeTv(answerStream = false)
+        try {
+            val client = pairedClient(tv)
+            val started = System.currentTimeMillis()
+            val outcome = client.configureStream(
+                640, 480, 30f, 1_000_000, VideoCodec.Hevc, audio = true, video = true,
+            )
+            val elapsed = System.currentTimeMillis() - started
+            assertEquals(HandshakeOutcome.Failed(ClientFailure.StreamRefused), outcome)
+            assertTrue(elapsed < 20_000L, "configure took ${elapsed}ms; the bound is not working")
+        } finally {
+            tv.close()
+        }
+    }
+
+    @Test
     fun `remembered device key pairs without a code`() {
         val key = ByteArray(32) { (it + 5).toByte() }
         val tv = FakeTv(codeRequired = false, rememberedKey = key)

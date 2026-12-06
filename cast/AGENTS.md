@@ -22,6 +22,7 @@ _Install: ./install cast (dev by default)._
 - Encoder support varies by device (`mirror/EncoderSupport`) — capability checks before assuming codecs
 - Screen-capture consent is one-shot per session (`MirrorConsentActivity`); losing it mid-mirror kills the stream
 - Keep `:cast:protocol` untouched from here — wire changes need sender + TV receiver updated together
+- Discovery resolves are de-duplicated per instance, expire after 10 s, devices stale after 45 s are evicted, and a default-network change restarts the browse; connects retry 3 times with capped exponential backoff, are cancellable via `disconnect`, handshake steps time out at 10 s and stream configuration at 5 s, and the RTCP loop drops a mirror after 45 s without feedback
 
 ## Key files
 ### Root — entry + navigation

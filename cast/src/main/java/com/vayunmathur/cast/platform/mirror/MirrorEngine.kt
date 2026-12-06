@@ -9,7 +9,9 @@ import com.vayunmathur.cast.platform.remotedisplay.CastSystemDisplay
 import com.vayunmathur.cast.network.CastUdpTransport
 import com.vayunmathur.cast.protocol.NegotiatedStream
 import com.vayunmathur.cast.protocol.Negotiation
+import com.vayunmathur.cast.protocol.HeartbeatWatchdog
 import com.vayunmathur.cast.protocol.ReceiverFeedback
+import com.vayunmathur.cast.protocol.SessionTimeouts
 import com.vayunmathur.cast.protocol.Rtcp
 import com.vayunmathur.cast.protocol.StreamKind
 import com.vayunmathur.cast.protocol.StreamingSession
@@ -477,16 +479,32 @@ class MirrorEngine(
     private fun startRtcp(udp: CastUdpTransport) {
         rtcpJob = scope.launch {
             val state = RtcpLoopState()
+            val watchdog = HeartbeatWatchdog(SessionTimeouts.HEARTBEAT_TIMEOUT_MS)
+            watchdog.arm(System.currentTimeMillis())
             while (isActive) {
                 val now = System.currentTimeMillis()
                 state.maybeSendReports(now, udp)
                 state.maybeLogStats(now, udp)
+                val before = feedbackPackets + unmatchedPackets
                 drainFeedback(udp)
+                if (feedbackPackets + unmatchedPackets != before) watchdog.note(now)
                 // A receiver whose port has gone unreachable is not coming back, and spinning at it
                 // forever hides the failure from the user behind a notification that says
                 // "Mirroring your screen".
                 if (udp.receiverGone) {
                     Log.status(TAG, "the receiver stopped listening; ending the mirror")
+                    onStopped(MirrorStopReason.ReceiverGone)
+                    return@launch
+                }
+                // Half-dead peer: UDP sends succeed (no ICMP) but no feedback
+                // has arrived for a heartbeat lifetime. Fail fast instead of
+                // mirroring into the void until the control read expires.
+                // Only once frames have actually flowed, so a slow start is safe.
+                if (!watchdog.isAlive(now) && senders.values.any { it.stats.packets > 0 }) {
+                    Log.status(
+                        TAG,
+                        "no RTCP feedback for ${watchdog.silenceMs(now)}ms; ending the mirror",
+                    )
                     onStopped(MirrorStopReason.ReceiverGone)
                     return@launch
                 }
