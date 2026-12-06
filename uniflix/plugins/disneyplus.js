@@ -60,26 +60,7 @@ function fetchJson(url, headers, method, bodyText) {
     try { return JSON.parse(r.text); } catch (e) { throw new Error("Disney+ returned non-JSON for " + url.split("?")[0] + ": " + String(r.text || "").slice(0, 200)); }
 }
 function guid() { var b=__urand(16); function h(n){return ("0"+n.toString(16)).slice(-2);} var s=""; for (var i=0;i<b.length;i++) s+=h(b[i]); return s.slice(0,8)+"-"+s.slice(8,12)+"-"+s.slice(12,16)+"-"+s.slice(16,20)+"-"+s.slice(20); }
-function b64url(bytes) { var B="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"; var o=""; for (var i=0;i<bytes.length;i+=3){ var a=bytes[i],b=i+1<bytes.length?bytes[i+1]:0,c=i+2<bytes.length?bytes[i+2]:0; o+=B[a>>2]+B[((a&3)<<4)|(b>>4)]; o+=i+1<bytes.length?B[((b&15)<<2)|(c>>6)]:"="; o+=i+2<bytes.length?B[c&63]:"="; } return o.replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); }
 function enc(s) { return encodeURIComponent(String(s)); }
-
-// --- Pure-JS SHA-256 (any PoW / InvisibleChallenge solving) ---
-var K256=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
-function rr(x,n){ return (x>>>n)|(x<<(32-n)); }
-function sha256bytes(msg) {
-    var h=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
-    var l=msg.length; var tot=((l+9+63)>>6)<<6; var m=new Uint8Array(tot); m.set(msg); m[l]=0x80;
-    var bitLen=l*8; var dv=new DataView(m.buffer); dv.setUint32(tot-4, bitLen>>>0); dv.setUint32(tot-8, Math.floor(bitLen/4294967296));
-    var w=new Uint32Array(64);
-    for (var off=0; off<tot; off+=64) {
-        for (var i=0;i<16;i++) w[i]=dv.getUint32(off+i*4);
-        for (var t=16;t<64;t++){ var s0=rr(w[t-15],7)^rr(w[t-15],18)^(w[t-15]>>>3); var s1=rr(w[t-2],17)^rr(w[t-2],19)^(w[t-2]>>>10); w[t]=(w[t-16]+s0+w[t-7]+s1)|0; }
-        var a=h[0],b=h[1],c=h[2],d=h[3],e=h[4],f=h[5],g=h[6],hh=h[7];
-        for (var t2=0;t2<64;t2++){ var S1=rr(e,6)^rr(e,11)^rr(e,25); var ch=(e&f)^(~e&g); var temp1=(hh+S1+ch+K256[t2]+w[t2])|0; var S0=rr(a,2)^rr(a,13)^rr(a,22); var mj=(a&b)^(a&c)^(b&c); var temp2=(S0+mj)|0; hh=g;g=f;f=e;e=(d+temp1)|0;d=c;c=b;b=a;a=(temp1+temp2)|0; }
-        h[0]=(h[0]+a)|0;h[1]=(h[1]+b)|0;h[2]=(h[2]+c)|0;h[3]=(h[3]+d)|0;h[4]=(h[4]+e)|0;h[5]=(h[5]+f)|0;h[6]=(h[6]+g)|0;h[7]=(h[7]+hh)|0;
-    }
-    var out=new Uint8Array(32); var od=new DataView(out.buffer); for (var j=0;j<8;j++) od.setUint32(j*4, h[j]>>>0); return out;
-}
 
 // --- BAM bootstrap config (service href templates under services.<svc>.client.endpoints) ---
 function bootstrap(c) {
@@ -267,16 +248,17 @@ function doLogin(config) {
     var c = cfg({ config: JSON.stringify(config || {}) });
     if (!c.username || !c.password) throw new Error("Enter your Disney+ email and password, then Sign in");
     var doc = bootstrap(c);
-    // Site config (GET, as in the app): note reCAPTCHA state; attempt login regardless.
+    // Site config (GET, as in the app); attempt login regardless.
     try {
         var q = enc(SITE_CONFIG_QUERY), v = enc(JSON.stringify({ input: { countryCode: "US" } }));
-        var site = fetchJson(LOGIN_BASE + "/api/graphql/?query=" + q + "&variables=" + v,
+        fetchJson(LOGIN_BASE + "/api/graphql/?query=" + q + "&variables=" + v,
             { "Content-Type": "application/json", "x-apollo-operation-name": "getSiteConfig",
               "correlation-id": guid(), "conversation-id": guid(),
               "x-disney-identity-client-id": IDENTITY_CLIENT_ID,
               "x-disney-identity-language-preference": "en-US" });
-        var rc = (((site.data || {}).getSiteConfig || {}).security || {}).reCAPTCHA || {};
-        if (rc.enabled) { /* server may still accept this client; real failure surfaces below */ }
+        // Advisory only: a reCAPTCHA-enabled site config does not by
+        // itself fail sign-in; the login call below surfaces the real
+        // server verdict (mapped by loginErrorMessage).
     } catch (e) { /* advisory only */ }
     // MyDisney device registration: server-issued assertion.
     var reg = identityGraphql(REGISTER_IDENTITY_MUTATION, { input: {
