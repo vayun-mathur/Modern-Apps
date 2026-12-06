@@ -3,38 +3,49 @@ package com.vayunmathur.watch.wear.platform
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import com.vayunmathur.library.wearlink.watchfaces.PickerCandidate
 import com.vayunmathur.library.wearlink.watchfaces.WearWatchFacesProtocol
 import com.vayunmathur.library.wearlink.watchfaces.pickerCandidates
 
 /**
- * Opens the system watch-face picker for one face, on the watch.
+ * Opens the stock system watch-face picker for one face, on the watch.
  *
  * There is no public API by which a third-party app sets the current
- * face, so this never tries: it hands the requested component to the
- * documented live-wallpaper change surface
- * ([WearWatchFacesProtocol.ACTION_CHANGE_LIVE_WALLPAPER] with the
- * flattened component as the live-wallpaper extra), which Wear OS
- * routes to its system face picker/preview, and the user confirms the
- * switch there. When that surface does not resolve on this build it
- * falls back to the plain live-wallpaper chooser. Only candidates that
- * actually resolve are started; when none does, the caller falls back
- * to the Watch app's own face list (whose taps retry this opener), so
- * the flow never fires an intent into a disabled or absent component —
- * in particular it never targets the stock Create Watch Face (rwf)
- * editor, whose disabled state is the suspected cause of the hanging
- * system "Add new" entry.
+ * face, so this never tries: it fires an explicit-component
+ * [WearWatchFacesProtocol.ACTION_CHANGE_LIVE_WALLPAPER] intent
+ * addressed to the sysui all-faces picker
+ * ([WearWatchFacesProtocol.SYSTEM_PICKER_COMPONENT], the stock
+ * `WatchFacePickerAllFacesActivity` that is the default handler for
+ * that action on Wear OS), carrying the requested face as the
+ * [WearWatchFacesProtocol.EXTRA_LIVE_WALLPAPER_COMPONENT] extra
+ * (a [ComponentName], for preselection). The user therefore lands in
+ * the same scrollable all-faces list the stock flow opens — every
+ * installed face, this app's included — and confirms the switch
+ * there. An implicit `ACTION_CHANGE_LIVE_WALLPAPER` is never fired:
+ * on-device it resolves to a per-face editor (the Photos watch-face
+ * editor was observed), whose list holds none of the enumerated
+ * faces. When the explicit sysui picker does not resolve on this
+ * build, the fallback is the plain live-wallpaper chooser. Only
+ * candidates that actually resolve are started; when none does, the
+ * caller falls back to the Watch app's own face list (whose taps
+ * retry this opener), so the flow never fires an intent into a
+ * disabled or absent component — in particular it never targets the
+ * stock Create Watch Face (rwf) editor, whose disabled state is the
+ * suspected cause of the hanging system "Add new" entry.
  */
 object FacePickerOpener {
 
-    /** Intent for one picker [candidate] action, with its component extra when it carries one. */
-    fun intentFor(action: String, componentExtra: String?): Intent =
-        Intent(action).apply {
-            if (componentExtra != null) {
-                putExtra(
-                    WearWatchFacesProtocol.EXTRA_LIVE_WALLPAPER_COMPONENT,
-                    ComponentName.unflattenFromString(componentExtra),
-                )
-            }
+    /** Intent for one picker [candidate]: explicit component first, then its extra. */
+    fun intentFor(candidate: PickerCandidate): Intent =
+        Intent(candidate.action).apply {
+            candidate.explicitComponent
+                ?.let { ComponentName.unflattenFromString(it) }
+                ?.let { component = it }
+            candidate.componentExtra
+                ?.let { ComponentName.unflattenFromString(it) }
+                ?.let {
+                    putExtra(WearWatchFacesProtocol.EXTRA_LIVE_WALLPAPER_COMPONENT, it)
+                }
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
 
@@ -47,7 +58,7 @@ object FacePickerOpener {
     fun open(context: Context, component: String): Boolean {
         val pm = context.packageManager
         for (candidate in pickerCandidates(component)) {
-            val intent = intentFor(candidate.action, candidate.componentExtra)
+            val intent = intentFor(candidate)
             val resolves = runCatching { pm.resolveActivity(intent, 0) }.getOrNull() != null
             if (!resolves) continue
             if (runCatching { context.startActivity(intent) }.isSuccess) return true

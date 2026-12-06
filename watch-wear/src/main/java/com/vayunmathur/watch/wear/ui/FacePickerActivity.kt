@@ -16,8 +16,9 @@ import com.vayunmathur.watch.wear.platform.FacePickerRequest
  * from the conduit callback). It tries the ordered system candidates
  * for the requested component; when none resolves on this build it
  * opens the Watch app's own face list instead, whose taps retry the
- * same opener. It never targets a specific third-party editor
- * component, so a disabled provider cannot be waited on here.
+ * same opener. It targets only the stock sysui all-faces picker
+ * component (never a specific third-party editor component), so a
+ * disabled provider cannot be waited on here.
  */
 class FacePickerActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

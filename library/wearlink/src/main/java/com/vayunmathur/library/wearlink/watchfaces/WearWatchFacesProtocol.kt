@@ -20,11 +20,19 @@ import kotlinx.serialization.json.Json
  *    as a conduit data item;
  *  - the phone renders the catalogue (its own faces with preview art
  *    from its own bundled resources) and sends a select request back;
- *  - the watch opens the system live-wallpaper/picker surface for
- *    exactly that component (`ACTION_CHANGE_LIVE_WALLPAPER` with
- *    `EXTRA_LIVE_WALLPAPER_COMPONENT`, falling back to the plain
- *    live-wallpaper chooser, then to an in-app face list), where the
- *    user confirms the switch in system UI on the watch. Delivery from
+ *  - the watch opens the stock system face picker for exactly that
+ *    component: an explicit-component
+ *    `ACTION_CHANGE_LIVE_WALLPAPER` intent addressed to the sysui
+ *    all-faces picker (`WatchFacePickerAllFacesActivity`, the default
+ *    handler for that action on Wear OS) carrying the requested face
+ *    as `EXTRA_LIVE_WALLPAPER_COMPONENT`, so the user lands in the
+ *    scrollable list of every installed face and confirms the switch
+ *    there. An implicit `ACTION_CHANGE_LIVE_WALLPAPER` must never be
+ *    fired: on-device it resolves to a per-face editor (for example
+ *    the Photos watch-face editor), whose list contains none of the
+ *    enumerated faces. When the explicit sysui picker does not
+ *    resolve, the fallback is the plain live-wallpaper chooser, then
+ *    an in-app face list. Delivery from
  *    the watch conduit callback uses a background-activity-launch-safe
  *    pending intent (with a tappable notification fallback): a direct
  *    activity start from that callback is refused by the platform
@@ -58,6 +66,18 @@ object WearWatchFacesProtocol {
 
     /** Extra carrying the flattened face component on [ACTION_CHANGE_LIVE_WALLPAPER]. */
     const val EXTRA_LIVE_WALLPAPER_COMPONENT = "android.service.wallpaper.extra.LIVE_WALLPAPER_COMPONENT"
+
+    /** Package of the stock Wear OS system UI that owns the all-faces picker. */
+    const val SYSTEM_PICKER_PACKAGE = "com.google.android.wearable.sysui"
+
+    /** Stock all-faces picker activity (the default `CHANGE_LIVE_WALLPAPER` handler on Wear OS). */
+    const val SYSTEM_PICKER_ACTIVITY =
+        "com.google.android.clockwork.sysui.mainui.module.watchfacepicker2.WatchFacePickerAllFacesActivity"
+
+    /** Flattened [SYSTEM_PICKER_PACKAGE]/[SYSTEM_PICKER_ACTIVITY] component. */
+    const val SYSTEM_PICKER_COMPONENT =
+        "com.google.android.wearable.sysui/" +
+            "com.google.android.clockwork.sysui.mainui.module.watchfacepicker2.WatchFacePickerAllFacesActivity"
 
     val json: Json = Json { ignoreUnknownKeys = true }
 }
@@ -129,21 +149,33 @@ data class PickerCandidate(
     val action: String,
     /** Flattened component to carry as the live-wallpaper extra, or null for the plain chooser. */
     val componentExtra: String?,
+    /** Flattened component the intent itself is addressed to, or null for an implicit intent. */
+    val explicitComponent: String? = null,
 )
 
 /**
  * Ordered picker candidates for a face, most specific first. The
- * opener must only start a candidate that actually resolves on the
- * device; when none resolves the fallback is the app's own face list,
- * never a fabricated editor intent (no public watch-face editor
- * action exists for third parties to target a specific face with).
+ * first candidate is always the explicit-component intent to the
+ * stock sysui all-faces picker (with the requested face, when any,
+ * as the live-wallpaper component extra for preselection); an
+ * implicit `ACTION_CHANGE_LIVE_WALLPAPER` is never a candidate,
+ * because it resolves to a per-face editor rather than the all-faces
+ * list. The opener must only start a candidate that actually
+ * resolves on the device; when none resolves the fallback is the
+ * app's own face list, never a fabricated editor intent (no public
+ * watch-face editor action exists for third parties to target a
+ * specific face with).
  */
 fun pickerCandidates(component: String): List<PickerCandidate> {
     val target = capWatchFaceText(component, WearWatchFacesProtocol.MAX_COMPONENT_CHARS)
     return buildList {
-        if (target.isNotEmpty()) {
-            add(PickerCandidate(WearWatchFacesProtocol.ACTION_CHANGE_LIVE_WALLPAPER, target))
-        }
+        add(
+            PickerCandidate(
+                WearWatchFacesProtocol.ACTION_CHANGE_LIVE_WALLPAPER,
+                target.takeIf { it.isNotEmpty() },
+                explicitComponent = WearWatchFacesProtocol.SYSTEM_PICKER_COMPONENT,
+            ),
+        )
         add(PickerCandidate(WearWatchFacesProtocol.ACTION_LIVE_WALLPAPER_CHOOSER, null))
     }
 }

@@ -54,10 +54,29 @@ class WearWatchFacesProtocolTest {
         val candidates = pickerCandidates(own.component)
         assertEquals(WearWatchFacesProtocol.ACTION_CHANGE_LIVE_WALLPAPER, candidates.first().action)
         assertEquals(own.component, candidates.first().componentExtra)
+        // First candidate is addressed explicitly to the stock sysui
+        // all-faces picker; an implicit CHANGE_LIVE_WALLPAPER (which
+        // resolves to a per-face editor) is never offered.
+        assertEquals(WearWatchFacesProtocol.SYSTEM_PICKER_COMPONENT, candidates.first().explicitComponent)
+        assertEquals(
+            "com.google.android.wearable.sysui/" +
+                "com.google.android.clockwork.sysui.mainui.module.watchfacepicker2.WatchFacePickerAllFacesActivity",
+            WearWatchFacesProtocol.SYSTEM_PICKER_COMPONENT,
+        )
+        assertTrue(
+            candidates.none {
+                it.action == WearWatchFacesProtocol.ACTION_CHANGE_LIVE_WALLPAPER && it.explicitComponent == null
+            },
+        )
         assertEquals(WearWatchFacesProtocol.ACTION_LIVE_WALLPAPER_CHOOSER, candidates.last().action)
         assertNull(candidates.last().componentExtra)
-        // Plain picker request: no component extra is fabricated.
-        assertEquals(1, pickerCandidates("").size)
+        assertNull(candidates.last().explicitComponent)
+        // Plain picker request: no component extra is fabricated, but
+        // the explicit sysui picker is still the first candidate.
+        val plain = pickerCandidates("")
+        assertEquals(2, plain.size)
+        assertEquals(WearWatchFacesProtocol.SYSTEM_PICKER_COMPONENT, plain.first().explicitComponent)
+        assertNull(plain.first().componentExtra)
     }
 
     @Test

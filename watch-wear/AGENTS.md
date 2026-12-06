@@ -78,12 +78,18 @@ Every other watch app reaches the phone through `WearLinkClientNode`.
   never waited on), matches the current face only from an
   opportunistic secure/global hint, publishes the catalogue to the
   phone (appId `watchfaces`), and validates select requests against
-  that catalogue. `platform/FacePickerOpener` opens the system picker
-  for a requested face with the documented live-wallpaper change
-  action carrying the flattened component, falling back to the plain
+  that catalogue. `platform/FacePickerOpener` opens the stock system
+  picker for a requested face with an explicit-component
+  live-wallpaper change intent addressed to the sysui all-faces
+  picker (`WatchFacePickerAllFacesActivity` in
+  `com.google.android.wearable.sysui`, the default handler for that
+  action), carrying the requested face as the live-wallpaper
+  component extra for preselection, falling back to the plain
   live-wallpaper chooser and then to the in-app face list
   (`ui/WatchFacesContent`, `WearRoute.Faces`, via
   `ui/FacePickerActivity`); the user confirms the switch in system UI.
+  An implicit live-wallpaper change intent is never fired: it
+  resolves to a per-face editor instead of the all-faces list.
   Phone-initiated requests reach `ui/FacePickerActivity` through
   `platform/FacePickerRequest` (a pending intent with the API 34+
   background-activity-start opt-ins, falling back to a tappable
