@@ -400,6 +400,181 @@ class MaxPluginTest {
     } }
 
     @Test
+    fun malformed_search_bodies_are_named_errors() { runBlocking {
+        val cases = listOf(
+            Triple(200, "null", "unexpected response shape"),
+            Triple(200, "[]", "unexpected response shape"),
+            Triple(200, "{not json", "invalid JSON response"),
+            Triple(500, "<html>upstream exploded</html>", "upstream exploded"),
+        )
+        for ((status, payload, expect) in cases) {
+            val b = object : NetworkBridge {
+                override suspend fun fetch(url: String, method: String, headers: Map<String, String>, body: ByteArray?): FetchResult =
+                    if ("search/result" in url) FetchResult(status = status, bytes = payload.toByteArray())
+                    else FetchResult(status = 404, bytes = ByteArray(0))
+            }
+            val failure = assertFailsWith<IllegalStateException> {
+                provider("""{"accessToken":"access-tok"}""", b).resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+            }
+            assertTrue(failure.message!!.contains(expect), failure.message)
+            assertTrue(!failure.message!!.contains("TypeError"), failure.message!!)
+        }
+    } }
+
+    @Test
+    fun token_exchange_without_included_has_no_refresh() { runBlocking {
+        val b = object : NetworkBridge {
+            override suspend fun fetch(url: String, method: String, headers: Map<String, String>, body: ByteArray?): FetchResult {
+                val payload = when {
+                    "feature-flags/decisions" in url -> """{"config-hmac":{"config":{"id":"key-1","key":"c2VjcmV0"}}}"""
+                    "/login" in url && "v2_token" !in url -> """{"data":{"attributes":{"token":"gi-tok"}}}"""
+                    "v2_token" in url && headers["Authorization"] == "Bearer gi-tok" ->
+                        """{"data":{"attributes":{"token":"access-tok"}}}"""
+                    "v2_token" in url -> """{"data":{"attributes":{"token":"anon-tok"}}}"""
+                    "profiles/selected" in url -> """{"id":"prof-1","isDefault":true}"""
+                    else -> return FetchResult(status = 404, bytes = ByteArray(0))
+                }
+                return FetchResult(status = 200, bytes = payload.toByteArray())
+            }
+        }
+        val session = provider("""{"username":"viewer@example.com","password":"secret"}""", b).login()
+        assertEquals("access-tok", session["accessToken"])
+        assertEquals("", session["refreshToken"])
+    } }
+
+    @Test
+    fun search_401_without_refresh_token_is_named_expired_once() { runBlocking {
+        var searchCalls = 0
+        val b = object : NetworkBridge {
+            override suspend fun fetch(url: String, method: String, headers: Map<String, String>, body: ByteArray?): FetchResult {
+                if ("search/result" in url) {
+                    searchCalls++
+                    return FetchResult(status = 401, bytes = """{"errors":[{"code":"unauthorized","detail":"token expired verbatim"}]}""".toByteArray())
+                }
+                return FetchResult(status = 404, bytes = ByteArray(0))
+            }
+        }
+        val failure = assertFailsWith<IllegalStateException> {
+            provider("""{"accessToken":"old-access"}""", b).resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        }
+        assertTrue(failure.message!!.contains("session expired"), failure.message)
+        assertTrue(failure.message!!.contains("token expired verbatim"), failure.message)
+        assertEquals(1, searchCalls)
+    } }
+
+    @Test
+    fun second_401_in_same_resolve_does_not_refresh_again() { runBlocking {
+        var refreshCalls = 0
+        val b = object : NetworkBridge {
+            override suspend fun fetch(url: String, method: String, headers: Map<String, String>, body: ByteArray?): FetchResult {
+                val payload = when {
+                    "refreshToken/exchange" in url -> {
+                        refreshCalls++
+                        """{"data":{"attributes":{"token":"new-access"}},"included":[{"attributes":{"token":"new-refresh"}}]}"""
+                    }
+                    "search/result" in url -> {
+                        if (headers["Authorization"] != "Bearer new-access") {
+                            return FetchResult(status = 401, bytes = """{"errors":[{"detail":"expired"}]}""".toByteArray())
+                        }
+                        """{"target":{"items":[{"id":"vid-1","name":"Space Show","videoType":"movie"}]}}"""
+                    }
+                    "playbackInfo" in url ->
+                        return FetchResult(status = 401, bytes = """{"errors":[{"detail":"playback token rejected"}]}""".toByteArray())
+                    else -> return FetchResult(status = 404, bytes = ByteArray(0))
+                }
+                return FetchResult(status = 200, bytes = payload.toByteArray())
+            }
+        }
+        val failure = assertFailsWith<IllegalStateException> {
+            provider("""{"accessToken":"old-access","refreshToken":"refresh-tok"}""", b).resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        }
+        assertTrue(failure.message!!.contains("session expired"), failure.message)
+        assertEquals(1, refreshCalls)
+    } }
+
+    @Test
+    fun labs_401_mints_fresh_anon_and_retries_once() { runBlocking {
+        var anonCalls = 0
+        var labsCalls = 0
+        val b = object : NetworkBridge {
+            override suspend fun fetch(url: String, method: String, headers: Map<String, String>, body: ByteArray?): FetchResult {
+                val payload = when {
+                    "feature-flags/decisions" in url -> {
+                        labsCalls++
+                        if (labsCalls == 1) return FetchResult(status = 401, bytes = """{"errors":[{"detail":"anon expired"}]}""".toByteArray())
+                        """{"config-hmac":{"config":{"id":"key-1","key":"c2VjcmV0"}}}"""
+                    }
+                    "/login" in url && "v2_token" !in url -> """{"data":{"attributes":{"token":"gi-tok"}}}"""
+                    "v2_token" in url && headers["Authorization"] == "Bearer gi-tok" ->
+                        """{"data":{"attributes":{"token":"access-tok"}},"included":[{"attributes":{"token":"refresh-tok"}}]}"""
+                    "v2_token" in url -> { anonCalls++; """{"data":{"attributes":{"token":"anon-$anonCalls"}}}""" }
+                    "profiles/selected" in url -> """{"id":"prof-1","isDefault":true}"""
+                    else -> return FetchResult(status = 404, bytes = ByteArray(0))
+                }
+                return FetchResult(status = 200, bytes = payload.toByteArray())
+            }
+        }
+        val session = provider("""{"username":"viewer@example.com","password":"secret"}""", b).login()
+        assertEquals("access-tok", session["accessToken"])
+        assertEquals(2, labsCalls)
+        assertEquals(2, anonCalls)
+    } }
+
+    @Test
+    fun profile_switch_failure_does_not_claim_profile() { runBlocking {
+        val b = object : NetworkBridge {
+            override suspend fun fetch(url: String, method: String, headers: Map<String, String>, body: ByteArray?): FetchResult {
+                val payload = when {
+                    "feature-flags/decisions" in url -> """{"config-hmac":{"config":{"id":"key-1","key":"c2VjcmV0"}}}"""
+                    "/login" in url && "v2_token" !in url -> """{"data":{"attributes":{"token":"gi-tok"}}}"""
+                    "v2_token" in url && headers["Authorization"] == "Bearer gi-tok" ->
+                        """{"data":{"attributes":{"token":"access-tok"}},"included":[{"attributes":{"token":"refresh-tok"}}]}"""
+                    "v2_token" in url -> """{"data":{"attributes":{"token":"anon-tok"}}}"""
+                    "profiles/selected" in url -> return FetchResult(status = 404, bytes = ByteArray(0))
+                    "switchProfile" in url ->
+                        return FetchResult(status = 500, bytes = """{"errors":[{"detail":"switch exploded"}]}""".toByteArray())
+                    "profiles" in url -> """{"userId":"user-1","profiles":[{"id":"prof-2","isDefault":true}]}"""
+                    else -> return FetchResult(status = 404, bytes = ByteArray(0))
+                }
+                return FetchResult(status = 200, bytes = payload.toByteArray())
+            }
+        }
+        val session = provider("""{"username":"viewer@example.com","password":"secret"}""", b).login()
+        assertEquals(null, session["profileId"])
+    } }
+
+    @Test
+    fun revoke_on_playback_response_is_named() { runBlocking {
+        val b = object : NetworkBridge {
+            override suspend fun fetch(url: String, method: String, headers: Map<String, String>, body: ByteArray?): FetchResult = when {
+                "search/result" in url -> FetchResult(status = 200, bytes = """{"target":{"items":[{"id":"vid-1","name":"Space Show","videoType":"movie"}]}}""".toByteArray())
+                "playbackInfo" in url -> FetchResult(
+                    status = 200,
+                    bytes = """{"manifest":{"url":"https://cdn.example/max.mpd","format":"dash"},"drm":{"drmEnabled":false}}""".toByteArray(),
+                    headers = mapOf("x-wbd-refresh" to listOf("revoke-user")),
+                )
+                else -> FetchResult(status = 404, bytes = ByteArray(0))
+            }
+        }
+        val failure = assertFailsWith<IllegalStateException> {
+            provider("""{"accessToken":"access-tok","refreshToken":"refresh-tok"}""", b).resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        }
+        assertTrue(failure.message!!.contains("revoked"), failure.message)
+    } }
+
+    @Test
+    fun expired_token_without_refresh_relogs_in_once() { runBlocking {
+        fun b64url(s: String) = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(s.toByteArray())
+        val expired = "h." + b64url("""{"exp":1}""") + ".s"
+        val b = bridge()
+        val source = provider(
+            """{"username":"viewer@example.com","password":"secret","accessToken":"$expired"}""", b,
+        ).resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        assertEquals("https://cdn.example/max.mpd", source.streamUrl)
+        assertEquals(1, b.loginUrls.size)
+    } }
+
+    @Test
     fun arkose_required_is_terminal_error() { runBlocking {
         val b = object : NetworkBridge {
             override suspend fun fetch(

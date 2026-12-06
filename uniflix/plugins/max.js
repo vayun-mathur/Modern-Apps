@@ -28,8 +28,32 @@ function cfg(args) {
     };
 }
 function utf8(s) { var o=[]; var t=unescape(encodeURIComponent(s)); for (var i=0;i<t.length;i++) o.push(t.charCodeAt(i)&0xff); return new Uint8Array(o); }
+function isObj(x) { return !!x && typeof x === "object" && !Array.isArray(x); }
+function asArr(x) { return Array.isArray(x) ? x : []; }
+function snippet(text) { return String(text == null ? "" : text).slice(0, 300); }
+// Parse a Bolt/CMS body that must be a JSON object. Malformed or
+// non-object bodies (a 200 carrying "null", an array, or an HTML error
+// page) become a named diagnostic with the body verbatim, never a raw
+// SyntaxError/TypeError from property access on null.
+function parseObj(text, what) {
+    var j = null;
+    try { j = JSON.parse(text || "{}"); } catch (e) {
+        throw new Error("Max " + what + " failed: invalid JSON response: " + snippet(text));
+    }
+    if (!isObj(j)) throw new Error("Max " + what + " failed: unexpected response shape: " + snippet(text));
+    return j;
+}
+// Best-effort parse for error paths: {} when the body is not an object,
+// so boltError can fall back to the verbatim body snippet.
+function softObj(text) { try { var j = JSON.parse(text || "{}"); return isObj(j) ? j : {}; } catch (e) { return {}; } }
 function fetchRaw(url, method, headers, bodyText) {
-    return JSON.parse(__ufetch(url, method, JSON.stringify(headers || {}), bodyText == null ? null : utf8(bodyText)));
+    var raw = __ufetch(url, method, JSON.stringify(headers || {}), bodyText == null ? null : utf8(bodyText));
+    var r = null;
+    try { r = JSON.parse(raw); } catch (e) {
+        throw new Error("Max request failed: invalid host response for " + url + ": " + snippet(raw));
+    }
+    if (!isObj(r)) throw new Error("Max request failed: invalid host response for " + url + ": " + snippet(raw));
+    return r;
 }
 function guid() { var b=__urand(16); function h(n){return ("0"+n.toString(16)).slice(-2);} var s=""; for (var i=0;i<b.length;i++) s+=h(b[i]); return s.slice(0,8)+"-"+s.slice(8,12)+"-"+s.slice(12,16)+"-"+s.slice(16,20)+"-"+s.slice(20); }
 function b64decode(str) {
@@ -100,10 +124,21 @@ function signHeader(c, method, path, queryPairs, bodyStr) {
     return { "x-disco-client-id": c.keyId+":"+ts+":"+sig };
 }
 
-function boltError(prefix, j, status) {
-    var errs = (j && j.errors) || [];
-    if (errs.length) { var e=errs[0]||{}; return new Error(prefix + ": " + (e.detail || e.code || e.status || status)); }
-    return new Error(prefix + " (" + status + ")");
+function boltError(prefix, j, status, r) {
+    var errs = isObj(j) ? j.errors : null;
+    if (Array.isArray(errs) && errs.length) {
+        var e = isObj(errs[0]) ? errs[0] : {};
+        var detail = e.detail || e.title || (typeof errs[0] === "string" ? errs[0] : "") || e.code || e.status || status;
+        return new Error(prefix + ": " + detail);
+    }
+    if (typeof errs === "string" && errs) return new Error(prefix + ": " + errs);
+    if (isObj(errs) && (errs.detail || errs.code)) return new Error(prefix + ": " + (errs.detail || errs.code));
+    var body = r ? snippet(r.text) : "";
+    return new Error(prefix + " (" + status + ")" + (body ? ": " + body : ""));
+}
+function sessionExpiredError(prefix, j, status, r) {
+    var base = boltError(prefix, j, status, r).message;
+    return new Error("Max session expired; sign in again in the addon settings (" + base + ")");
 }
 function ensureDevice(c) { if (!c.deviceId) c.deviceId = guid(); return c.deviceId; }
 // Headers the app's BoltHeadersInterceptor (o23/mn9) puts on every Beam
@@ -167,8 +202,8 @@ function bootstrap(c, forPath) {
         var br = boltFetch(c, BOLT + "/session-context/headwaiter/v1/bootstrap",
             "POST", discoHeaders(c, { "Authorization": "Bearer " + tok, "Content-Type": "application/json" }), "{}");
         if (!br.ok) return;
-        var j = {}; try { j = JSON.parse(br.text || "{}"); } catch (e) { return; }
-        var routing = j.routing || {};
+        var j = null; try { j = parseObj(br.text, "bootstrap"); } catch (e) { return; }
+        var routing = isObj(j.routing) ? j.routing : {};
         if (routing.homeMarket) { c.homeMarket = String(routing.homeMarket); }
         if (routing.tenant) { c.tenant = String(routing.tenant); }
         if (routing.homeMarket || routing.tenant) saveSession(c);
@@ -183,24 +218,30 @@ function ensureAnon(c) {
     var exp = jwtExp(c.anonToken || "");
     if (c.anonToken && exp && exp - Math.floor(Date.now() / 1000) >= 60) return c.anonToken;
     var ar = boltFetch(c, BOLT + "/v2_token?realm=bolt", "GET", discoHeaders(c), null);
-    if (!ar.ok) throw new Error("Max request failed (" + ar.status + ") for /v2_token: " + String(ar.text || "").slice(0, 300));
-    var j = {}; try { j = JSON.parse(ar.text || "{}"); } catch (e) { j = {}; }
-    var tok = (((j.data || {}).attributes) || {}).token || "";
+    if (!ar.ok) throw boltError("Max request failed for /v2_token", softObj(ar.text), ar.status, ar);
+    var j = parseObj(ar.text, "sign-in");
+    var tok = (((isObj(j.data) ? j.data : {}).attributes) || {}).token || "";
     if (!tok) throw new Error("Max sign-in failed: anonymous token missing: " + JSON.stringify(j).slice(0, 200));
     c.anonToken = tok;
     saveSession(c);
     return tok;
 }
-function labsKey(c) {
+function labsKey(c, anonRetried) {
     var tok = c.accessToken || ensureAnon(c);
     bootstrap(c, "/login");
     var lr = boltFetch(c, BOLT + "/labs/api/v1/sessions/feature-flags/decisions",
         "POST", discoHeaders(c, { "Authorization": "Bearer " + tok, "Content-Type": "application/json" }),
         JSON.stringify({ projectId: LABS_PROJECT }));
-    if (!lr.ok) throw new Error("Max request failed (" + lr.status + ") for /labs: " + String(lr.text || "").slice(0, 300));
-    var j = {}; try { j = JSON.parse(lr.text || "{}"); } catch (e) { j = {}; }
-    var flag = j["config-hmac"] || {};
-    var conf = flag.config || {};
+    // An anon (or stale access) token can expire between ensureAnon and
+    // labs mid-login: drop it, mint one fresh anonymous token, retry once.
+    if (lr.status === 401 && !anonRetried) {
+        c.anonToken = ""; if (tok === c.accessToken) c.accessToken = "";
+        return labsKey(c, true);
+    }
+    if (!lr.ok) throw boltError("Max request failed for /labs", softObj(lr.text), lr.status, lr);
+    var j = parseObj(lr.text, "sign-in");
+    var flag = isObj(j["config-hmac"]) ? j["config-hmac"] : {};
+    var conf = isObj(flag.config) ? flag.config : (flag.config || {});
     if (typeof conf === "string") { try { conf = JSON.parse(conf); } catch (e) { conf = {}; } }
     if (!conf.id || !conf.key) throw new Error("Max sign-in failed: labs config-hmac flag missing");
     c.keyId = conf.id; c.hmacKey = conf.key;
@@ -210,10 +251,14 @@ function labsKey(c) {
 // (prefer the entity the refreshToken relationship points at, then any
 // refresh-typed entity, then any other token value).
 function tokenPair(j2) {
-    var access = (((j2.data || {}).attributes) || {}).token || "";
-    var inc = j2.included || [];
+    if (!isObj(j2)) return { access: "", refresh: "" };
+    var data = isObj(j2.data) ? j2.data : {};
+    var access = ((data.attributes || {}).token) || "";
+    // Token responses without included[] are valid: refresh stays empty
+    // and callers must treat that as "no refresh available", not crash.
+    var inc = asArr(j2.included);
     var refresh = "";
-    var rel = (((j2.data || {}).relationships || {}).refreshToken || {}).data || {};
+    var rel = (((data.relationships || {}).refreshToken || {}).data || {});
     var relId = rel.id || "";
     if (relId) for (var i=0;i<inc.length;i++){ if ((inc[i]||{}).id === relId) refresh = (((inc[i]||{}).attributes)||{}).token || ""; }
     if (!refresh) for (var i=0;i<inc.length;i++){ var ty=String((inc[i]||{}).type||"").toLowerCase(); var t=(((inc[i]||{}).attributes)||{}).token; if (t && t !== access && ty.indexOf("refresh") >= 0) refresh = t; }
@@ -248,6 +293,12 @@ function noteResponse(c, r) {
 }
 function boltFetch(c, url, method, headers, bodyText) {
     var r = fetchRaw(url, method, headers, bodyText == null ? null : bodyText);
+    if (!isObj(r)) throw new Error("Max request failed: empty host response for " + url);
+    if (typeof r.status !== "number") r.status = parseInt(r.status, 10) || 0;
+    if (typeof r.ok !== "boolean") r.ok = r.status >= 200 && r.status < 300;
+    if (r.text == null) r.text = "";
+    else if (typeof r.text !== "string") r.text = String(r.text);
+    if (!isObj(r.headers)) r.headers = {};
     noteResponse(c, r);
     return r;
 }
@@ -265,14 +316,20 @@ function saveSession(c) {
     } catch (e) { /* persistence is best-effort */ }
 }
 function refreshAccess(c) {
+    // At most one refresh exchange per resolve/login call (c is rebuilt
+    // from args on every call): a server that keeps 401-ing a freshly
+    // refreshed token must end in the caller's named error, never in a
+    // stale-token refresh loop.
+    if (c._refreshAttempts >= 1) return false;
     if (!c.refreshToken) return false;
+    c._refreshAttempts = (c._refreshAttempts || 0) + 1;
     var rr2 = boltFetch(c, boltUrl(c, "/refreshToken/exchange"), "POST",
         discoHeaders(c, { "Authorization": "Bearer " + c.refreshToken, "Content-Type": "application/json" }),
         JSON.stringify({ refreshToken: c.refreshToken }));
     var hdr = hdrVal(rr2, "x-wbd-refresh").toLowerCase();
     if (hdr.indexOf("revoke-user") >= 0) { c.accessToken = ""; c.refreshToken = ""; throw new Error("Max session was revoked; sign in again in the addon settings"); }
     if (hdr.indexOf("revoke-anon") >= 0 && !c.refreshToken) { c.accessToken = ""; }
-    var jj = {}; try { jj = JSON.parse(rr2.text || "{}"); } catch (e) { jj = {}; }
+    var jj = softObj(rr2.text);
     var pair = tokenPair(jj);
     if (!pair.access) return false;
     c.accessToken = pair.access;
@@ -282,6 +339,10 @@ function refreshAccess(c) {
 }
 function doLogin(config) {
     var c = cfg({ config: JSON.stringify(config || {}) });
+    // One credential login per call (ensureSession caps re-login at one
+    // per resolve): re-login is the fallback for a dead session, never a
+    // retry loop inside resolve.
+    c._loginAttempts = 1;
     if (!c.username || !c.password) throw new Error("Enter your Max email and password, then Sign in");
     ensureDevice(c);
     if (!c.keyId || !c.hmacKey) labsKey(c);
@@ -295,19 +356,20 @@ function doLogin(config) {
         if (c.anonToken || c.accessToken) headers["Authorization"] = "Bearer " + (c.accessToken || c.anonToken);
         var sig = signHeader(c, "POST", "/login", null, body); headers["x-disco-client-id"] = sig["x-disco-client-id"];
         r = boltFetch(c, boltUrl(c, "/login"), "POST", headers, body);
-        j = {}; try { j = JSON.parse(r.text || "{}"); } catch (e) { j = {}; }
-        if (r.ok && !(j.errors && j.errors.length)) break;
-        var code = ((j.errors || [])[0] || {}).code || "";
+        j = softObj(r.text);
+        if (r.ok && !(Array.isArray(j.errors) && j.errors.length)) break;
+        var code = ((Array.isArray(j.errors) ? j.errors : [])[0] || {}).code || "";
         if (code === "arkoseRequired" || code === "arkose.required") throw new Error("Max sign-in failed: arkoseRequired — Max asked for a security challenge this plugin cannot complete; sign in once in the official Max app, then try again");
         if ((code === "hmac.invalid.signature" || code === "invalidHmacSignature") && attempt === 0) { labsKey(c); continue; }
-        throw boltError("Max sign-in failed", j, r.status);
+        throw boltError("Max sign-in failed", j, r.status, r);
     }
-    var giToken = (((j.data || {}).attributes) || {}).token || "";
-    if (!giToken) throw new Error("Max sign-in failed: no token in response: " + String(r.text || "").slice(0, 200));
+    if (r.ok) j = parseObj(r.text, "sign-in");
+    var giToken = (((isObj(j.data) ? j.data : {}).attributes) || {}).token || "";
+    if (!giToken) throw new Error("Max sign-in failed: no token in response: " + snippet(r.text).slice(0, 200));
     // Exchange GI token for Bolt JWT pair.
     var r2 = boltFetch(c, BOLT + "/v2_token?realm=bolt", "GET", discoHeaders(c, { "Authorization": "Bearer " + giToken }), null);
-    var j2 = {}; try { j2 = JSON.parse(r2.text || "{}"); } catch (e) { j2 = {}; }
-    if (!r2.ok) throw boltError("Max token exchange failed", j2, r2.status);
+    if (!r2.ok) throw boltError("Max token exchange failed", softObj(r2.text), r2.status, r2);
+    var j2 = parseObj(r2.text, "token exchange");
     var pair = tokenPair(j2);
     if (!pair.access) throw new Error("Max token exchange failed: no access token: " + String(r2.text || "").slice(0, 200));
     c.accessToken = pair.access; c.refreshToken = pair.refresh;
@@ -325,9 +387,18 @@ function authHeaders(c) { return discoHeaders(c, { "Authorization": "Bearer " + 
 function boltGet(c, path) {
     var r = boltFetch(c, boltUrl(c, path), "GET", authHeaders(c), null);
     throwIfRevoked(c);
-    if (r.status === 401 && refreshAccess(c)) { r = boltFetch(c, boltUrl(c, path), "GET", authHeaders(c), null); throwIfRevoked(c); }
-    if (!r.ok) { var j={}; try{j=JSON.parse(r.text||"{}");}catch(e){} throw boltError("Max request failed", j, r.status); }
-    return JSON.parse(r.text);
+    if (r.status === 401) {
+        if (!refreshAccess(c)) throw sessionExpiredError("Max request failed", softObj(r.text), r.status, r);
+        r = boltFetch(c, boltUrl(c, path), "GET", authHeaders(c), null);
+        throwIfRevoked(c);
+        if (r.status === 401) throw sessionExpiredError("Max request failed", softObj(r.text), r.status, r);
+    }
+    if (!r.ok) throw boltError("Max request failed", softObj(r.text), r.status, r);
+    return parseObj(r.text, "request");
+}
+function isFatalSessionError(e) {
+    var m = String((e && e.message) || "");
+    return m.indexOf("PIN-locked") >= 0 || m.indexOf("revoked") >= 0 || m.indexOf("session expired") >= 0;
 }
 // Playback binds to the server-side selected profile (no profile id is
 // sent to PIR), so after login make sure the default profile is the
@@ -344,20 +415,20 @@ function jwtClaim(token, names) {
 function ensureProfile(c) {
     try {
         var sel = boltGet(c, "/users/me/profiles/selected");
-        var prof = sel.profile || ((sel.data || {}).profile) || sel.data || sel;
-        if (prof && prof.id) {
+        var prof = sel.profile || ((isObj(sel.data) ? sel.data : {}).profile) || sel.data || sel;
+        if (isObj(prof) && prof.id) {
             if (prof.pinRestricted) throw new Error("Max sign-in failed: the selected profile is PIN-locked; unlock it in the official Max app, then try again");
             return String(prof.id);
         }
-    } catch (e) { if (String(e.message || "").indexOf("PIN-locked") >= 0) throw e; }
+    } catch (e) { if (isFatalSessionError(e)) throw e; }
     try {
         var list = boltGet(c, "/users/me/profiles");
-        var profiles = list.profiles || ((list.data || {}).profiles) || [];
+        var profiles = asArr(list.profiles || ((isObj(list.data) ? list.data : {}).profiles) || (Array.isArray(list.data) ? list.data : []));
         if (!profiles.length) return "";
         var def = null;
-        for (var i=0;i<profiles.length;i++) if (profiles[i] && profiles[i].isDefault) { def = profiles[i]; break; }
+        for (var i=0;i<profiles.length;i++) if (isObj(profiles[i]) && profiles[i].isDefault) { def = profiles[i]; break; }
         if (!def) def = profiles[0];
-        if (!def || !def.id) return "";
+        if (!isObj(def) || !def.id) return "";
         if (def.pinRestricted) throw new Error("Max sign-in failed: the default profile is PIN-locked; unlock it in the official Max app, then try again");
         // ProfilesNet carries no account id, so the only in-app source is
         // the access-token subject; keep response-field fallbacks for
@@ -365,13 +436,18 @@ function ensureProfile(c) {
         var userId = list.userId || list.accountId || list.user_id || def.userId || jwtClaim(c.accessToken, ["sub", "userId", "user_id", "accountId", "id"]);
         if (userId) {
             try {
-                boltFetch(c, boltUrl(c, "/users/me/profiles/switchProfile"), "POST",
+                var sr = boltFetch(c, boltUrl(c, "/users/me/profiles/switchProfile"), "POST",
                     discoHeaders(c, { "Authorization": "Bearer " + c.accessToken, "Content-Type": "application/json" }),
                     JSON.stringify({ userId: userId, selectedProfileId: String(def.id), profilePin: null }));
-            } catch (e) { /* switch is best-effort; playback uses server selection */ }
+                throwIfRevoked(c);
+                // A failed switch leaves the server-side selection unknown:
+                // do not persist the default's id as if it were selected.
+                // Playback still binds to whatever the server has selected.
+                if (!sr.ok) return "";
+            } catch (e) { if (isFatalSessionError(e)) throw e; return ""; }
         }
         return String(def.id);
-    } catch (e) { if (String(e.message || "").indexOf("PIN-locked") >= 0) throw e; }
+    } catch (e) { if (isFatalSessionError(e)) throw e; }
     return "";
 }
 function jwtExp(token) {
@@ -384,12 +460,25 @@ function jwtExp(token) {
 function ensureSession(c) {
     if (c.accessToken) {
         var exp = jwtExp(c.accessToken);
-        if (exp && exp - Math.floor(Date.now()/1000) < 60 && c.refreshToken) {
-            try { refreshAccess(c); } catch (e) { if (String(e.message||"").indexOf("revoked") >= 0) throw e; }
+        if (exp && exp - Math.floor(Date.now()/1000) < 60) {
+            // Proactively refresh an expiring token once. On failure (or
+            // with no refresh token) drop the stale access token so the
+            // flow falls through to the single re-login / named error
+            // below instead of sending a known-dead token downstream.
+            var refreshed = false;
+            if (c.refreshToken) {
+                try { refreshed = refreshAccess(c); } catch (e) { if (String(e.message||"").indexOf("revoked") >= 0) throw e; }
+            }
+            if (!refreshed) c.accessToken = "";
         }
         if (c.accessToken) return c;
     }
-    if (c.username && c.password) { var s = doLogin(c); for (var k in s) c[k]=s[k]; saveSession(c); return c; }
+    if (c.username && c.password) {
+        if (c._loginAttempts >= 1) throw new Error("Max sign-in failed: login already attempted in this request; sign in again in the addon settings");
+        c._loginAttempts = (c._loginAttempts || 0) + 1;
+        var s = doLogin(c); for (var k in s) c[k]=s[k]; saveSession(c); return c;
+    }
+    if (c.refreshToken) throw new Error("Max session expired; sign in again in the addon settings");
     throw new Error("Sign in to Max in the addon settings first");
 }
 function norm(s){ return String(s||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim(); }
@@ -547,15 +636,17 @@ function resolve(args) {
     var r = boltFetch(c, playUrl, "POST",
         discoHeaders(c, { "Authorization": "Bearer " + c.accessToken, "Content-Type": "application/json" }), playBody);
     throwIfRevoked(c);
-    if (r.status === 401 && refreshAccess(c)) {
+    if (r.status === 401) {
+        if (!refreshAccess(c)) throw sessionExpiredError("Max playback failed", softObj(r.text), r.status, r);
         r = boltFetch(c, playUrl, "POST",
             discoHeaders(c, { "Authorization": "Bearer " + c.accessToken, "Content-Type": "application/json" }), playBody);
         throwIfRevoked(c);
+        if (r.status === 401) throw sessionExpiredError("Max playback failed", softObj(r.text), r.status, r);
     }
-    var j = {}; try { j = JSON.parse(r.text || "{}"); } catch (e) { j = {}; }
-    if (!r.ok) throw boltError("Max playback failed", j, r.status);
-    var data = j.data || j;
-    var manifest = data.manifest || {};
+    if (!r.ok) throw boltError("Max playback failed", softObj(r.text), r.status, r);
+    var j = parseObj(r.text, "playback");
+    var data = isObj(j.data) ? j.data : j;
+    var manifest = (isObj(data) ? data.manifest : null) || {};
     // Manifest may be a single object or an array; prefer the DASH entry.
     var streamUrl = "";
     if (Array.isArray(manifest)) {
