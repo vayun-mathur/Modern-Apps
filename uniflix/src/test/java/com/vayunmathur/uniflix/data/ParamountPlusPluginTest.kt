@@ -715,6 +715,96 @@ class ParamountPlusPluginTest {
     }
     }
 
+
+    @Test
+    fun exact_title_beats_an_earlier_substring_term() { runBlocking {
+        val base = bridge()
+        val net = object : NetworkBridge {
+            override suspend fun fetch(
+                url: String,
+                method: String,
+                headers: Map<String, String>,
+                body: ByteArray?,
+            ): FetchResult = when {
+                "contentsearch/search.json" in url -> FetchResult(
+                    status = 200,
+                    bytes = """{"terms":[
+                      {"term_type":"movie","movie_content_id":"mv-extra","title":"Space Show Extra"},
+                      {"term_type":"movie","movie_content_id":"mv-exact","title":"Space Show"}
+                    ]}""".toByteArray(),
+                )
+                "irdeto-control/session-token.json" in url -> FetchResult(
+                    status = 200,
+                    bytes = """{"success":true,"streamingUrl":"https://cdn.example/exact.mpd","url":"https://lic.example/wv","ls_session":"tok"}""".toByteArray(),
+                )
+                else -> base.fetch(url, method, headers, body)
+            }
+        }
+        val source = providerOn(net, """{"cookie":"sess=1"}""")
+            .resolve(tmdbId = 42, mediaType = MediaType.MOVIE, season = 0, episode = 0)
+        assertEquals("https://cdn.example/exact.mpd", source.streamUrl)
+    }
+    }
+
+    @Test
+    fun subtitle_variant_matches_its_base_title_for_movies() { runBlocking {
+        // Only the ": The Movie" variant exists; the catalog title is the base.
+        val source = provider("""{"cookie":"sess=1"}""")
+            .resolve(tmdbId = 42, mediaType = MediaType.MOVIE, season = 0, episode = 0)
+        assertEquals("https://cdn.example/space-show.mpd", source.streamUrl)
+        assertEquals("Space Show: The Movie", source.title)
+    }
+    }
+
+    @Test
+    fun year_disambiguates_same_title_terms() { runBlocking {
+        val base = bridge()
+        val net = object : NetworkBridge {
+            override suspend fun fetch(
+                url: String,
+                method: String,
+                headers: Map<String, String>,
+                body: ByteArray?,
+            ): FetchResult = when {
+                "contentsearch/search.json" in url -> FetchResult(
+                    status = 200,
+                    bytes = """{"terms":[
+                      {"term_type":"show","show_id":41,"title":"Space Show","year":1999},
+                      {"term_type":"show","show_id":42,"title":"Space Show","releaseYear":"2024"}
+                    ]}""".toByteArray(),
+                )
+                // The 1999 show has no matching episode; picking it fails.
+                "shows/41/menu.json" in url -> FetchResult(
+                    status = 200,
+                    bytes = """{"showMenu":[]}""".toByteArray(),
+                )
+                else -> base.fetch(url, method, headers, body)
+            }
+        }
+        // Host catalog year is 2024, so show 42 must win despite coming second.
+        val source = providerOn(net, """{"cookie":"sess=1"}""")
+            .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        assertEquals("The Turn", source.title)
+    }
+    }
+
+    @Test
+    fun empty_title_terms_never_match_by_substring() { runBlocking {
+        val net = replacing(
+            "contentsearch/search.json",
+            FetchResult(
+                status = 200,
+                bytes = """{"terms":[{"term_type":"movie","movie_content_id":"mv-blank","title":""}]}""".toByteArray(),
+            ),
+        )
+        val failure = assertFailsWith<IllegalStateException> {
+            providerOn(net, """{"cookie":"sess=1"}""")
+                .resolve(tmdbId = 42, mediaType = MediaType.MOVIE, season = 0, episode = 0)
+        }
+        assertTrue(failure.message!!.contains("has no match"), failure.message)
+    }
+    }
+
     @Test
     fun unmatched_episode_reports_the_title_and_episode() { runBlocking {
         val failure = assertFailsWith<IllegalStateException> {

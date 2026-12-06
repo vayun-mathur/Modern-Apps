@@ -283,17 +283,61 @@ function searchParamount(c, title) {
     return fetchJson(url, pplusHeaders(c));
 }
 
+function termYear(it) {
+    // The verified ContentTermNetworkResponse DTO (f74) carries no
+    // year/date key at all, and its movieAssets/showAssets are only
+    // artwork file paths, so a year can only come from extra keys a
+    // live reply carries beyond the DTO. Read every plausible one;
+    // absence is normal and simply leaves the year unused.
+    var keys = ["year", "releaseYear", "release_year", "premiereYear",
+        "showPremiereDate", "showPremiereDateStr", "premiereDate",
+        "releaseDate", "release_date", "firstAvailableDate", "airDate", "date"];
+    for (var i = 0; i < keys.length; i++) {
+        var v = it[keys[i]];
+        if (v === null || v === undefined) continue;
+        var m = String(v).match(/(19|20)[0-9]{2}/);
+        if (m) return parseInt(m[0], 10);
+    }
+    var inTitle = String(it.title || "").match(/\((19|20)[0-9]{2}\)/);
+    return inTitle ? parseInt(inTitle[0].slice(1, 5), 10) : 0;
+}
+function baseTitleNorm(raw) {
+    var cut = String(raw || "").split(":")[0];
+    return normTitle(cut);
+}
 // Best title match among content-search terms of the wanted kind
-// ("show" for series, "movie" for movies).
-function pickTerm(terms, title, kind) {
+// ("show" for series, "movie" for movies). Exact matches across ALL
+// terms outrank subtitle/base variants ("Space Show: The Movie" for
+// "Space Show"), which outrank substrings; within a class a term
+// whose year matches args.year outranks one with no year, which
+// outranks a conflicting year.
+function pickTerm(terms, title, kind, year) {
     var want = normTitle(title);
+    if (!want || !isArr(terms)) return null;
+    var wantBase = baseTitleNorm(title);
+    var wantYear = parseInt(year, 10) || 0;
     var best = null;
+    var bestKey = null;
     for (var i = 0; i < terms.length; i++) {
-        var it = terms[i] || {};
-        if ((it.term_type || it.termType || "") !== kind) continue;
+        var it = isObj(terms[i]) ? terms[i] : {};
+        if (strField(it.term_type || it.termType) !== kind) continue;
         var name = normTitle(it.title || "");
-        if (name === want) return it;
-        if (!best && (name.indexOf(want) >= 0 || want.indexOf(name) >= 0)) best = it;
+        if (!name) continue;
+        var category = -1;
+        if (name === want) category = 0;
+        else if (baseTitleNorm(it.title) === want || name === wantBase) category = 1;
+        else if (name.length >= 3 && (name.indexOf(want) >= 0 || want.indexOf(name) >= 0)) category = 2;
+        if (category < 0) continue;
+        var ty = termYear(it);
+        var yearRank = !wantYear || !ty ? 1 : (ty === wantYear ? 0 : 2);
+        var key = [category, yearRank, Math.abs(name.length - want.length), i];
+        if (!bestKey || key[0] < bestKey[0] ||
+            (key[0] === bestKey[0] && (key[1] < bestKey[1] ||
+             (key[1] === bestKey[1] && (key[2] < bestKey[2] ||
+              (key[2] === bestKey[2] && key[3] < bestKey[3])))))) {
+            best = it;
+            bestKey = key;
+        }
     }
     return best;
 }
