@@ -40,16 +40,6 @@ fun WearContactListScreen(
     Scaffold(timeText = { TimeText() }) {
         ScalingLazyColumn(state = listState) {
             item {
-                Text(
-                    text = statusLine(snapshot),
-                    style = MaterialTheme.typography.caption2,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 4.dp),
-                )
-            }
-            item {
                 BasicTextField(
                     value = query,
                     onValueChange = onQueryChange,
@@ -105,14 +95,5 @@ fun WearContactListScreen(
                 )
             }
         }
-    }
-}
-
-private fun statusLine(snapshot: WearSnapshot): String {
-    val manifest = snapshot.manifest ?: return "${snapshot.contacts.size} contacts on watch"
-    return if (manifest.truncated) {
-        "${manifest.includedContacts} of ${manifest.totalContacts} contacts (watch limit)"
-    } else {
-        "${manifest.includedContacts} contacts on watch"
     }
 }
