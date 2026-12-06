@@ -38,6 +38,7 @@ import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.uniflix.R
 import com.vayunmathur.uniflix.domain.AddonKind
 import com.vayunmathur.uniflix.platform.AddonRow
+import com.vayunmathur.uniflix.platform.isAddonSignedIn
 import com.vayunmathur.uniflix.platform.AddonsViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -143,6 +144,9 @@ internal fun TvAddonCard(
             if (!entity.enabled) TvBadge(text = stringResource(R.string.disabled))
             if (entity.lastError != null) TvBadge(text = stringResource(R.string.error_badge))
             if (entity.kind == AddonKind.JS) TvBadge(text = stringResource(R.string.js_plugin))
+            if (entity.kind == AddonKind.JS && isAddonSignedIn(entity.configJson)) {
+                TvBadge(text = stringResource(R.string.signed_in))
+            }
         },
     )
 }

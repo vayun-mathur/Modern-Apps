@@ -35,7 +35,12 @@ import com.vayunmathur.library.ui.IconRefresh
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.uniflix.R
+import com.vayunmathur.uniflix.domain.AddonKind
 import com.vayunmathur.uniflix.platform.AddonsViewModel
+import com.vayunmathur.uniflix.platform.configString
+import com.vayunmathur.uniflix.platform.isAddonSignedIn
+import com.vayunmathur.uniflix.platform.mergeConfigJson
+import com.vayunmathur.uniflix.platform.removeConfigKeys
 
 /**
  * TV per-addon detail: manifest identity, health, enable/default toggles, test
@@ -109,6 +114,82 @@ fun TvAddonDetailPage(backStack: NavBackStack<TvRoute>, addonDbId: Long) {
                             if (row.isDefault) vm.clearDefault() else vm.setDefault(row)
                         },
                     )
+                }
+                if (entity.kind == AddonKind.JS) {
+                    val signedIn = isAddonSignedIn(entity.configJson)
+                    var username by remember(entity.configJson) {
+                        mutableStateOf(configString(entity.configJson, "username") ?: "")
+                    }
+                    var password by remember(entity.dbId) { mutableStateOf("") }
+                    var viewableId by remember(entity.configJson) {
+                        mutableStateOf(configString(entity.configJson, "viewableId") ?: "")
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TvListRow(
+                            headline = stringResource(R.string.account),
+                            onClick = {}, enabled = false,
+                            supporting = stringResource(
+                                if (signedIn) R.string.signed_in else R.string.not_signed_in,
+                            ),
+                        )
+                        TvTextField(
+                            value = username,
+                            onValueChange = { username = it },
+                            placeholder = stringResource(R.string.username_or_email),
+                            modifier = Modifier.fillMaxWidth(),
+                            imeAction = ImeAction.Next,
+                        )
+                        TvTextField(
+                            value = password,
+                            onValueChange = { password = it },
+                            placeholder = stringResource(R.string.password),
+                            modifier = Modifier.fillMaxWidth(),
+                            imeAction = ImeAction.Done,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            TvButton(
+                                text = stringResource(
+                                    if (vm.signingInDbId == entity.dbId) {
+                                        R.string.signing_in
+                                    } else {
+                                        R.string.sign_in
+                                    },
+                                ),
+                                onClick = { vm.signInAddon(entity.dbId, username, password) },
+                                enabled = vm.signingInDbId != entity.dbId &&
+                                    username.isNotBlank() && password.isNotBlank(),
+                                primary = true,
+                            )
+                            if (signedIn) {
+                                TvButton(
+                                    text = stringResource(R.string.sign_out),
+                                    onClick = { vm.signOutAddon(entity.dbId) },
+                                )
+                            }
+                        }
+                        if (entity.addonId.contains("netflix", ignoreCase = true)) {
+                            TvTextField(
+                                value = viewableId,
+                                onValueChange = { newValue ->
+                                    viewableId = newValue
+                                    configDraft = if (newValue.isBlank()) {
+                                        removeConfigKeys(configDraft, setOf("viewableId"))
+                                    } else {
+                                        mergeConfigJson(
+                                            configDraft, mapOf("viewableId" to newValue.trim()),
+                                        )
+                                    }
+                                },
+                                placeholder = stringResource(R.string.netflix_title_id),
+                                modifier = Modifier.fillMaxWidth(),
+                                imeAction = ImeAction.Done,
+                            )
+                            TvListRow(
+                                headline = stringResource(R.string.netflix_title_id_hint),
+                                onClick = {}, enabled = false,
+                            )
+                        }
+                    }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     TvButton(

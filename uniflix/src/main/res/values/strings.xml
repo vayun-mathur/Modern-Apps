@@ -53,6 +53,16 @@
     <string name="addon_settings">Addon settings (JSON)</string>
     <string name="save_settings">Save settings</string>
     <string name="addon_not_found">Addon not found.</string>
+    <string name="signed_in">Signed in</string>
+    <string name="not_signed_in">Not signed in</string>
+    <string name="sign_in">Sign in</string>
+    <string name="signing_in">Signing in…</string>
+    <string name="sign_out">Sign out</string>
+    <string name="account">Account</string>
+    <string name="username_or_email">Username or email</string>
+    <string name="password">Password</string>
+    <string name="netflix_title_id">Netflix title ID (viewableId)</string>
+    <string name="netflix_title_id_hint">Number in the title\'s netflix.com/title link; required for Netflix playback</string>
     <string name="server">Server</string>
     <string name="auto">Auto</string>
     <string name="search_hint">Search movies and shows</string>
