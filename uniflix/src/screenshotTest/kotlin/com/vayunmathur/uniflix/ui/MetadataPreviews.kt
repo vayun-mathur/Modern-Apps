@@ -291,6 +291,33 @@ class MetadataPreviews {
     }
 
     @PreviewTest
+    @Preview(name = "13-addon-detail-js-signed-in", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview13AddonDetailJsSignedIn() {
+        DynamicTheme(darkTheme = true) {
+            AddonDetailContent(
+                row = AddonRow(
+                    entity = AddonEntity(
+                        dbId = 3,
+                        manifestUrl = "js:com.vayunmathur.uniflix.netflix",
+                        baseUrl = "",
+                        addonId = "com.vayunmathur.uniflix.netflix",
+                        name = "Netflix",
+                        version = "0.3.0",
+                        enabled = true,
+                        priority = 0,
+                        kind = "js",
+                        configJson = """{"username":"viewer@example.com","masterToken":"fixture-session","viewableId":"80000001"}""",
+                        updatedAt = 0L,
+                    ),
+                    isDefault = false,
+                ),
+                onBack = {},
+            )
+        }
+    }
+
+    @PreviewTest
     @Preview(name = "12-add-addon-dialog", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview12AddAddonDialog() {

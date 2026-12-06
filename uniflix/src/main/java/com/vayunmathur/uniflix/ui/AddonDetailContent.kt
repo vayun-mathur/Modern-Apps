@@ -26,6 +26,9 @@ import com.vayunmathur.library.ui.Text
 import com.vayunmathur.uniflix.domain.AddonKind
 import com.vayunmathur.uniflix.platform.AddonRow
 import com.vayunmathur.uniflix.platform.configString
+import com.vayunmathur.uniflix.platform.isAddonSignedIn
+import com.vayunmathur.uniflix.platform.mergeConfigJson
+import com.vayunmathur.uniflix.platform.removeConfigKeys
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 
 /**
@@ -44,6 +47,8 @@ fun AddonDetailContent(
     onSaveConfig: (Long, String) -> Unit = { _, _ -> },
     onRemove: (AddonRow) -> Unit = {},
     onSignIn: (Long, String, String) -> Unit = { _, _, _ -> },
+    onSignOut: (Long) -> Unit = {},
+    signingIn: Boolean = false,
 ) {
     AppScaffold(
         title = row?.entity?.name ?: "Addon",
@@ -93,10 +98,12 @@ fun AddonDetailContent(
                         mutableStateOf(configString(entity.configJson, "username") ?: "")
                     }
                     var password by remember(entity.dbId) { mutableStateOf("") }
-                    val signedIn = configString(entity.configJson, "cookie") != null
+                    val signedIn = isAddonSignedIn(entity.configJson)
                     Text("Account", style = MaterialTheme.typography.titleMedium)
                     if (signedIn) {
                         Text("Signed in — session saved on this device.")
+                    } else {
+                        Text("Not signed in.")
                     }
                     OutlinedTextField(
                         value = username,
@@ -115,13 +122,49 @@ fun AddonDetailContent(
                     )
                     Button(
                         onClick = { onSignIn(entity.dbId, username, password) },
-                        enabled = username.isNotBlank() && password.isNotBlank(),
-                    ) { Text("Sign in") }
+                        enabled = !signingIn && username.isNotBlank() && password.isNotBlank(),
+                    ) { Text(if (signingIn) "Signing in…" else "Sign in") }
+                    if (signedIn) {
+                        OutlinedButton(onClick = { onSignOut(entity.dbId) }) { Text("Sign out") }
+                        Text(
+                            "Sign out clears the saved session on this device. " +
+                                "Your username and password stay saved, so signing back in needs no re-typing.",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
                     Text(
                         "Your password is stored only in this app's encrypted on-device settings, " +
                             "and is used to sign in and refresh the session.",
                         style = MaterialTheme.typography.bodySmall,
                     )
+                    if (entity.addonId.contains("netflix", ignoreCase = true)) {
+                        var viewableId by remember(entity.configJson) {
+                            mutableStateOf(configString(entity.configJson, "viewableId") ?: "")
+                        }
+                        Text("Netflix playback", style = MaterialTheme.typography.titleMedium)
+                        OutlinedTextField(
+                            value = viewableId,
+                            onValueChange = { newValue ->
+                                viewableId = newValue
+                                configDraft = if (newValue.isBlank()) {
+                                    removeConfigKeys(configDraft, setOf("viewableId"))
+                                } else {
+                                    mergeConfigJson(
+                                        configDraft, mapOf("viewableId" to newValue.trim()),
+                                    )
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            label = { Text("Netflix title ID (viewableId)") },
+                        )
+                        Text(
+                            "Required for Netflix playback: the number in the title's " +
+                                "netflix.com/title/<id> link. Save it with Save settings below. " +
+                                "Netflix may also need appKey, appId and appKeyVersion in the JSON below.",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
                 }
                 Text(
                     if (entity.kind == AddonKind.JS) {
@@ -131,6 +174,14 @@ fun AddonDetailContent(
                     },
                     style = MaterialTheme.typography.titleMedium,
                 )
+                if (entity.kind == AddonKind.JS) {
+                    Text(
+                        "Session keys are saved automatically when you sign in. Optional keys: " +
+                            "Netflix appKey / appId / appKeyVersion, Paramount+ deviceType / " +
+                            "appVersion / licenseUrl, Disney+ region / configUrl, Max profileId.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
                 OutlinedTextField(
                     value = configDraft,
                     onValueChange = { configDraft = it },

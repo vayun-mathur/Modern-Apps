@@ -3,6 +3,7 @@ package com.vayunmathur.uniflix.ui
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performClick
 import com.vayunmathur.library.ui.DynamicTheme
 import com.vayunmathur.uniflix.data.AddonEntity
@@ -88,5 +89,46 @@ class UniflixCardsComposeTest {
         composeRule.onNodeWithText("Details").performClick()
         assertEquals(1, details)
         assertEquals(0, toggles)
+    }
+
+    @Test fun addonCardShowsSignedInForJsSessionAndErrorBadge() {
+        val entity = AddonEntity(
+            dbId = 5, manifestUrl = "js:com.vayunmathur.uniflix.max",
+            baseUrl = "", addonId = "com.vayunmathur.uniflix.max", name = "Max",
+            version = "1.0.0", enabled = true, kind = "js",
+            configJson = """{"username":"u@example.com","accessToken":"tok"}""",
+            lastError = "HTTP 401 Invalid username or password")
+        composeRule.setContent {
+            DynamicTheme {
+                AddonCard(
+                    row = AddonRow(entity = entity, isDefault = false),
+                    onToggle = {}, onSetDefault = {}, onClearDefault = {},
+                    onMoveUp = {}, onMoveDown = {}, onRemove = {},
+                    onRefresh = {}, onOpenDetail = {})
+            }
+        }
+        composeRule.onNodeWithText("Signed in").assertIsDisplayed()
+        composeRule.onNodeWithText("HTTP 401 Invalid username or password").assertIsDisplayed()
+    }
+
+    @Test fun addonDetailShowsSignedInSignOutAndNetflixViewableId() {
+        val entity = AddonEntity(
+            dbId = 6, manifestUrl = "js:com.vayunmathur.uniflix.netflix",
+            baseUrl = "", addonId = "com.vayunmathur.uniflix.netflix", name = "Netflix",
+            version = "0.3.0", enabled = true, kind = "js",
+            configJson = """{"username":"u@example.com","masterToken":"tok","viewableId":"80000001"}""")
+        var signedOut = 0L
+        composeRule.setContent {
+            DynamicTheme {
+                AddonDetailContent(
+                    row = AddonRow(entity = entity, isDefault = false),
+                    onBack = {},
+                    onSignOut = { signedOut = it })
+            }
+        }
+        composeRule.onNodeWithText("Signed in — session saved on this device.").assertIsDisplayed()
+        composeRule.onNodeWithText("Netflix title ID (viewableId)").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Sign out").performScrollTo().performClick()
+        assertEquals(6L, signedOut)
     }
 }

@@ -22,7 +22,9 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Switch
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
+import com.vayunmathur.uniflix.domain.AddonKind
 import com.vayunmathur.uniflix.platform.AddonRow
+import com.vayunmathur.uniflix.platform.isAddonSignedIn
 
 /** One installed addon: identity, toggles, ordering, health, and actions. */
 @Composable
@@ -49,6 +51,12 @@ fun AddonCard(
                     Text(entity.name, style = MaterialTheme.typography.titleMedium)
                     if (entity.version.isNotBlank()) {
                         Text("v${entity.version}", style = MaterialTheme.typography.bodySmall)
+                    }
+                    if (entity.kind == AddonKind.JS) {
+                        Text(
+                            if (isAddonSignedIn(entity.configJson)) "Signed in" else "Not signed in",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
                     }
                 }
                 IconButton(onClick = { if (row.isDefault) onClearDefault() else onSetDefault() }) {
