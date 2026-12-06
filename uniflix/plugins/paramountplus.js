@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.paramountplus name="Paramount+" version=1.2.1
+// @uniflix-plugin id=com.vayunmathur.uniflix.paramountplus name="Paramount+" version=1.2.2
 //
 // Paramount+ for UniFlix. Uses your own Paramount+ session: no credentials
 // are stored in this file and nothing is scraped from the official app.
@@ -157,6 +157,7 @@ function doLogin(config) {
         {
             "Content-Type": "application/x-www-form-urlencoded",
             "Accept": "application/json",
+            "Cache-Control": "max-age=0",
             "User-Agent": ua(c),
         },
         form);
@@ -170,7 +171,10 @@ function doLogin(config) {
         }
         throw new Error("Paramount+ sign-in failed: " + (j.errorCode || "check email and password"));
     }
-    var cookie = cookieFromResponse(r) || j.cookie || j.sessionCookie || "";
+    // The login body carries no cookie on the wire ({success,
+    // maxLoginAttempts, errorCode} only); the session arrives solely as
+    // Set-Cookie response headers.
+    var cookie = cookieFromResponse(r);
     if (!cookie) {
         throw new Error("Paramount+ sign-in failed (" + r.status + "): no session cookie returned");
     }
@@ -183,16 +187,26 @@ function login(config) {
     return JSON.stringify(doLogin(config || {}));
 }
 
-// A cookie for this resolve: the stored one, or a fresh sign-in.
-function sessionCookie(c, args) {
-    if (c.cookie) return c.cookie;
+// Ensures c has a cookie for this resolve: the stored one, or a fresh
+// sign-in. Returns true when the cookie was minted by that sign-in (a
+// just-minted cookie cannot be "expired", so callers must not re-sign-in
+// on its behalf). The sign-in's deviceId is kept on c so the login and
+// the playback session present the same device.
+function ensureSession(c, args) {
+    if (c.cookie) return false;
     if (args && args.config) {
         try {
             var raw = JSON.parse(args.config || "{}");
-            if (raw.username && raw.password) return doLogin(raw).cookie || "";
+            if (raw.username && raw.password) {
+                if (!c.deviceId && raw.deviceId) c.deviceId = raw.deviceId;
+                var session = doLogin(raw);
+                c.cookie = session.cookie || "";
+                if (session.deviceId) c.deviceId = session.deviceId;
+                return !!c.cookie;
+            }
         } catch (e) { /* surfaces via the locked-content error below */ }
     }
-    return "";
+    return false;
 }
 
 function pplusHeaders(c) {
@@ -233,6 +247,10 @@ function tmdbTitle(c, args) {
 }
 
 function searchParamount(c, title) {
+    // The official template is /apps-api/{apiVersion}/{deviceType}{content}/
+    // contentsearch/search.json where {content} is "/content" only when a
+    // server-side feature flag is on and "" otherwise; the empty form is
+    // what this plugin sends (verified live).
     // The app's content search (verified live): returns shows and movies,
     // NOT episodes. Keys are snake_case on the wire.
     // -> {"terms":[{term_type:"show", show_id, title} |
@@ -337,18 +355,6 @@ function pickContent(c, args, title) {
     return { contentId: movieId, title: movie.title || title };
 }
 
-function firstStreamUrl(j) {
-    if (!j) return "";
-    if (j.streamingUrl) return j.streamingUrl;
-    if (j.url) return j.url;
-    var paths = j.stitcherPaths || j.paths || [];
-    for (var i = 0; i < paths.length; i++) {
-        var p = paths[i] || {};
-        if (p.url || p.path || p.streamingUrl) return p.url || p.path || p.streamingUrl;
-    }
-    return "";
-}
-
 // The app learns its public IP from /apps/user/ip.json and sends it as
 // clientSettings.ipAddress; without it Topaz replies invalidIp. The wire
 // reply is {success, ip} only — there is no region field, so clientRegion
@@ -367,52 +373,70 @@ function clientIp(c) {
 // TopazSessionRequest; the response carries streamingUrl, the Widevine
 // licence url, and a session token sent as Bearer auth for licence (and
 // stream) requests. Returns {streamUrl, licenseUrl, licenseHeaders, headers}.
-function streamingUrl(c, args, contentId) {
+function streamingUrl(c, args, contentId, canRelogin) {
     var url = PPLUS_BASE + "/apps-api/v3.4/" + c.deviceType +
         "/irdeto-control/session-token.json";
-    var body = JSON.stringify({
-        playbackInfoRequest: {
-            contentId: contentId,
-            platform: c.deviceType,
-            version: c.appVersion,
-            model: "Pixel 9 Pro XL",
-            firmwareVersion: "17",
-            drmLevel: ["widevine:L1"],
-            videoSupport: ["h264", "h265"],
-            audioSupport: ["aac"],
-        },
-        clientSettings: {
-            ipAddress: clientIp(c),
-            deviceId: c.deviceId || deviceId(),
+    // One deviceId for the whole resolve: the sign-in and the playback
+    // session must present the same device, so pin it before either call
+    // (a fresh random id per call made a just-minted cookie look foreign).
+    if (!c.deviceId) c.deviceId = deviceId();
+    function buildBody() {
+        var clientSettings = {
+            deviceId: c.deviceId,
             userAgent: ua(c),
             deviceLanguage: "en-US",
             selectedLanguage: "en-US",
             domain: "paramountplus.com",
-        },
-        supplemental: {
-            platformType: c.deviceType,
-            streamType: "vod",
-        },
-    });
+        };
+        // ipAddress is optional on the wire; an empty string is not the
+        // same as absent and can read as an invalid IP, so omit it when
+        // the IP lookup failed instead of sending "".
+        var ip = clientIp(c);
+        if (ip) clientSettings.ipAddress = ip;
+        return JSON.stringify({
+            playbackInfoRequest: {
+                contentId: contentId,
+                platform: c.deviceType,
+                version: c.appVersion,
+                model: "Pixel 9 Pro XL",
+                firmwareVersion: "17",
+                drmLevel: ["widevine:L1"],
+                videoSupport: ["h264", "h265"],
+                audioSupport: ["aac"],
+            },
+            clientSettings: clientSettings,
+            supplemental: {
+                platformType: c.deviceType,
+                streamType: "vod",
+            },
+        });
+    }
     var headers = {
         "Content-Type": "application/json",
         "Accept": "application/json",
         "User-Agent": ua(c),
     };
     if (c.cookie) headers["Cookie"] = c.cookie;
-    var r = fetchRaw(url, "POST", headers, body);
+    var r = fetchRaw(url, "POST", headers, buildBody());
     var j = {};
     try { j = JSON.parse(r.text || "{}"); } catch (e) { j = {}; }
     // Wire reply: {success, ls_session, url, streamingUrl, invalidIp,
-    // isInVPN, rulesMatched, message}. A failed/geo-blocked session with a
-    // stored cookie means it expired: re-sign-in once and retry.
+    // isInVPN, rulesMatched, message}. Only an auth-shaped failure of a
+    // stored cookie (success:false with no geo/rule flags) can mean the
+    // cookie expired: re-sign-in once and retry with a rebuilt body.
+    // Geo/rule failures and failures of a cookie minted seconds ago in
+    // this same resolve are not fixed by signing in again, and a spare
+    // sign-in only burns the account's login attempts.
     var failed = j.success === false || !j.streamingUrl;
-    if (failed && c.username && c.password) {
+    var authShaped = j.success === false && j.invalidIp !== true &&
+        j.isInVPN !== true && j.rulesMatched !== false;
+    if (failed && authShaped && canRelogin && c.username && c.password) {
         var fresh = doLogin({ username: c.username, password: c.password,
             deviceType: c.deviceType, appVersion: c.appVersion, deviceId: c.deviceId });
         c.cookie = fresh.cookie;
+        if (fresh.deviceId) c.deviceId = fresh.deviceId;
         headers["Cookie"] = c.cookie;
-        r = fetchRaw(url, "POST", headers, body);
+        r = fetchRaw(url, "POST", headers, buildBody());
         try { j = JSON.parse(r.text || "{}"); } catch (e) { j = {}; }
         failed = j.success === false || !j.streamingUrl;
     }
@@ -451,11 +475,11 @@ function streamingUrl(c, args, contentId) {
 
 function resolve(args) {
     var c = cfg(args);
-    c.cookie = sessionCookie(c, args);
+    var freshSession = ensureSession(c, args);
     var title = tmdbTitle(c, args);
     var item = pickContent(c, args, title);
     var contentId = item.contentId || item.movieContentId || item.episodeContentId;
-    var playback = streamingUrl(c, args, contentId);
+    var playback = streamingUrl(c, args, contentId, !freshSession);
     var label = item.title || item.videoTitle || item.episodeTitle || title;
     return JSON.stringify({
         streamUrl: playback.streamUrl,

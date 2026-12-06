@@ -187,6 +187,155 @@ class ParamountPlusPluginTest {
     }
     }
 
+    /** Wraps the base bridge, counting logins and capturing Topaz calls. */
+    private fun capturing(
+        topaz: (call: Int) -> FetchResult?,
+    ): Pair<NetworkBridge, Captures> {
+        val captures = Captures()
+        val base = bridge()
+        val bridge = object : NetworkBridge {
+            override suspend fun fetch(
+                url: String,
+                method: String,
+                headers: Map<String, String>,
+                body: ByteArray?,
+            ): FetchResult {
+                if ("auth/login.json" in url) {
+                    captures.logins++
+                    captures.loginBodies += body?.toString(Charsets.UTF_8).orEmpty()
+                }
+                if ("irdeto-control/session-token.json" in url) {
+                    captures.topazBodies += body?.toString(Charsets.UTF_8).orEmpty()
+                    captures.topazCookies += headers["Cookie"].orEmpty()
+                    topaz(captures.topazBodies.size)?.let { return it }
+                }
+                return base.fetch(url, method, headers, body)
+            }
+        }
+        return bridge to captures
+    }
+
+    private class Captures {
+        var logins = 0
+        val loginBodies = mutableListOf<String>()
+        val topazBodies = mutableListOf<String>()
+        val topazCookies = mutableListOf<String>()
+    }
+
+    private fun providerWith(network: NetworkBridge, config: String) = JsStreamProvider(
+        manifest = JsPluginManifest.parse(pluginSource()),
+        displayName = "Paramount+",
+        configJson = config,
+        network = network,
+        titleFor = { _, _ -> "Space Show" to 2024 },
+    )
+
+    @Test
+    fun geo_failure_surfaces_message_verbatim_without_relogin() { runBlocking {
+        val (net, cap) = capturing { call ->
+            if (call == 1) FetchResult(
+                status = 200,
+                bytes = """{"success":false,"invalidIp":true,"isInVPN":false,"rulesMatched":true,"message":"Not available in your region"}"""
+                    .toByteArray(),
+            ) else null
+        }
+        val failure = assertFailsWith<IllegalStateException> {
+            providerWith(net, """{"cookie":"sess=1","username":"viewer@example.com","password":"secret"}""")
+                .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        }
+        assertTrue(failure.message!!.contains("Not available in your region"), failure.message)
+        assertEquals(0, cap.logins)
+        assertEquals(1, cap.topazBodies.size)
+    }
+    }
+
+    @Test
+    fun fresh_signin_failure_does_not_sign_in_a_second_time() { runBlocking {
+        val (net, cap) = capturing { call ->
+            if (call == 1) FetchResult(
+                status = 200,
+                bytes = """{"success":false,"message":"session rejected"}""".toByteArray(),
+            ) else null
+        }
+        val failure = assertFailsWith<IllegalStateException> {
+            providerWith(net, """{"username":"viewer@example.com","password":"secret"}""")
+                .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        }
+        assertTrue(failure.message!!.contains("session rejected"), failure.message)
+        // One lazy sign-in for the resolve; a just-minted cookie cannot be
+        // expired, so Topaz must not trigger a second one.
+        assertEquals(1, cap.logins)
+        assertEquals(1, cap.topazBodies.size)
+    }
+    }
+
+    @Test
+    fun signin_and_playback_present_the_same_device_id() { runBlocking {
+        val (net, cap) = capturing { null }
+        providerWith(net, """{"username":"viewer@example.com","password":"secret"}""")
+            .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        val loginDevice = Regex("deviceId=([^&]+)").find(cap.loginBodies.single())!!.groupValues[1]
+        assertTrue(loginDevice.isNotEmpty())
+        assertTrue(
+            cap.topazBodies.single().contains(""""deviceId":"$loginDevice""""),
+            cap.topazBodies.single(),
+        )
+    }
+    }
+
+    @Test
+    fun expired_cookie_retry_reuses_the_same_device_and_fresh_cookie() { runBlocking {
+        val (net, cap) = capturing { call ->
+            if (call == 1) FetchResult(
+                status = 200,
+                bytes = """{"success":false,"message":"session expired"}""".toByteArray(),
+            ) else null
+        }
+        val source = providerWith(
+            net,
+            """{"cookie":"sess=stale","deviceId":"dev-fixed","username":"viewer@example.com","password":"secret"}""",
+        ).resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        assertEquals("https://cdn.example/space-show.mpd", source.streamUrl)
+        assertEquals(1, cap.logins)
+        assertEquals(2, cap.topazBodies.size)
+        assertTrue(cap.topazBodies.all { """"deviceId":"dev-fixed"""" in it }, cap.topazBodies.toString())
+        assertEquals("sess=stale", cap.topazCookies[0])
+        assertEquals("sess=abc123; uid=7", cap.topazCookies[1])
+    }
+    }
+
+    @Test
+    fun failed_ip_lookup_omits_ip_address_instead_of_sending_empty() { runBlocking {
+        val base = bridge()
+        val noIp = object : NetworkBridge {
+            override suspend fun fetch(
+                url: String,
+                method: String,
+                headers: Map<String, String>,
+                body: ByteArray?,
+            ): FetchResult {
+                if ("apps/user/ip.json" in url) return FetchResult(status = 503, bytes = ByteArray(0))
+                return base.fetch(url, method, headers, body)
+            }
+        }
+        val (net, cap) = capturing { null }
+        val merged = object : NetworkBridge {
+            override suspend fun fetch(
+                url: String,
+                method: String,
+                headers: Map<String, String>,
+                body: ByteArray?,
+            ): FetchResult {
+                if ("apps/user/ip.json" in url) return noIp.fetch(url, method, headers, body)
+                return net.fetch(url, method, headers, body)
+            }
+        }
+        providerWith(merged, """{"cookie":"sess=1"}""")
+            .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        assertTrue("ipAddress" !in cap.topazBodies.single(), cap.topazBodies.single())
+    }
+    }
+
     @Test
     fun unmatched_episode_reports_the_title_and_episode() { runBlocking {
         val failure = assertFailsWith<IllegalStateException> {
