@@ -1,0 +1,137 @@
+package com.vayunmathur.uniflix.ui
+
+import androidx.annotation.OptIn
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.HttpDataSource
+import com.vayunmathur.uniflix.domain.DrmInfo
+
+/**
+ * Headers for a Widevine licence request: the stream's own session headers
+ * (e.g. a provider Bearer token) with the licence-specific headers on top.
+ * Providers split auth between the two maps inconsistently (Max puts its
+ * Bearer only on the media request, Paramount on both, Disney only on the
+ * licence), and Media3's licence callback otherwise inherits none of the
+ * media request's headers, so both maps must reach the licence server.
+ * Licence headers win on a case-insensitive name clash.
+ */
+internal fun licenseRequestHeaders(
+    drm: DrmInfo?,
+    mediaHeaders: Map<String, String>,
+): Map<String, String> {
+    if (drm == null) return emptyMap()
+    val merged = linkedMapOf<String, String>()
+    for ((name, value) in mediaHeaders) {
+        if (name.isNotBlank() && value.isNotBlank()) merged[name.trim()] = value
+    }
+    for ((name, value) in drm.headers) {
+        if (name.isBlank() || value.isBlank()) continue
+        val key = name.trim()
+        merged.keys.firstOrNull { it.equals(key, ignoreCase = true) }?.let { merged.remove(it) }
+        merged[key] = value
+    }
+    return merged
+}
+
+/**
+ * Media3 DRM configuration for [drm], or null when the stream is clear or
+ * the scheme is unsupported (only Widevine is playable). The licence request
+ * still goes to the provider's licence server; nothing is decrypted here.
+ */
+@OptIn(UnstableApi::class)
+internal fun drmConfiguration(
+    drm: DrmInfo?,
+    mediaHeaders: Map<String, String> = emptyMap(),
+): MediaItem.DrmConfiguration? {
+    if (drm == null) return null
+    val licenseUrl = drm.licenseUrl.trim()
+    if (licenseUrl.isBlank()) return null
+    if (!drm.scheme.trim().equals("widevine", ignoreCase = true)) return null
+    return MediaItem.DrmConfiguration.Builder(C.WIDEVINE_UUID)
+        .setLicenseUri(licenseUrl)
+        .setLicenseRequestHeaders(licenseRequestHeaders(drm, mediaHeaders))
+        .setMultiSession(true)
+        .build()
+}
+
+/**
+ * Explicit adaptive-stream MIME type for [url], or null to let Media3 infer
+ * it. Inference keys off the URL path suffix, which signed CDN URLs do not
+ * always carry (extensionless manifest paths), so a recognised suffix is
+ * pinned explicitly; anything else is left to Media3 rather than guessed.
+ */
+internal fun streamMimeType(url: String): String? {
+    val path = url.substringBefore('?').substringBefore('#').trim().lowercase()
+        .trimEnd('/')
+    return when {
+        path.endsWith(".mpd") -> MimeTypes.APPLICATION_MPD
+        path.endsWith(".m3u8") -> MimeTypes.APPLICATION_M3U8
+        path.endsWith(".ism") || path.endsWith(".ism/manifest") -> MimeTypes.APPLICATION_SS
+        else -> null
+    }
+}
+
+/** HTTP status buried in a playback failure's cause chain, if any. */
+private fun playbackHttpStatus(error: androidx.media3.common.PlaybackException): Int? {
+    var cause: Throwable? = error
+    repeat(8) {
+        val current = cause ?: return null
+        if (current is HttpDataSource.InvalidResponseCodeException) return current.responseCode
+        cause = current.cause
+    }
+    return null
+}
+
+/**
+ * Actionable player-error text for [error]. Media3's own messages (and the
+ * generic friendly mapping, which cannot see an HTTP status on a
+ * `InvalidResponseCodeException`) leave a licence 401 or a manifest 403 as
+ * unexplained noise, so the status and the DRM/media distinction are mapped
+ * here instead. No exception text is echoed.
+ */
+internal fun playbackErrorText(error: androidx.media3.common.PlaybackException): String {
+    val httpStatus = playbackHttpStatus(error)
+    val isDrm = error.errorCode in 6000..6999 ||
+        generateSequence<Throwable>(error) { it.cause }.take(8)
+            .any { it.javaClass.name.contains("Drm") || it.javaClass.name.contains("MediaDrm") }
+    return playbackErrorText(error.errorCode, httpStatus, isDrm)
+}
+
+/** Maps a classified playback failure (Media3 error code + buried HTTP status) to text. */
+internal fun playbackErrorText(errorCode: Int, httpStatus: Int?, isDrm: Boolean): String {
+    return when {
+        isDrm && httpStatus != null ->
+            "This provider rejected the playback licence (HTTP $httpStatus). " +
+                "Your sign-in may have expired \u2014 sign in again from Addons, then retry."
+        isDrm ->
+            "Could not obtain a playback licence from this provider. " +
+                "Sign in again from Addons, then retry."
+        httpStatus == 401 || httpStatus == 403 ->
+            "This provider rejected the stream (HTTP $httpStatus). " +
+                "Your sign-in may have expired \u2014 sign in again from Addons, then retry."
+        httpStatus == 404 -> "This provider no longer offers this stream (HTTP 404). Try another server."
+        httpStatus == 429 -> "This provider is rate-limiting playback (HTTP 429). Wait a moment, then retry."
+        httpStatus in 500..599 -> "This provider's streaming server failed (HTTP $httpStatus). Try again later."
+        errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED ||
+            errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED ->
+            "This provider returned a stream format this player cannot read."
+        errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT ||
+            errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_TIMEOUT ->
+            "The stream timed out. Check your connection, then retry."
+        errorCode in 2000..2999 -> "The stream could not be loaded. Check your connection, then retry."
+        else -> "Playback failed. Try another server, or sign in again from Addons and retry."
+    }
+}
+
+/** Best-effort MIME for a sidecar track from its URL; ExoPlayer sniffs the rest. */
+internal fun subtitleMime(url: String): String {
+    val lower = url.substringBefore('?').lowercase()
+    return when {
+        lower.endsWith(".srt") -> MimeTypes.APPLICATION_SUBRIP
+        lower.endsWith(".ttml") || lower.endsWith(".dfxp") -> MimeTypes.APPLICATION_TTML
+        else -> MimeTypes.TEXT_VTT
+    }
+}
+

@@ -15,7 +15,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.net.toUri
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
-import androidx.media3.common.MimeTypes
 import androidx.media3.common.Player
 import androidx.media3.common.Tracks
 import androidx.media3.common.text.Cue
@@ -23,11 +22,10 @@ import androidx.media3.common.text.CueGroup
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.drm.DefaultDrmSessionManagerProvider
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.library.ui.friendlyError
 import com.vayunmathur.library.util.AppMessages
-import com.vayunmathur.uniflix.domain.DrmInfo
 import com.vayunmathur.uniflix.domain.SubtitleTrack
 import com.vayunmathur.uniflix.domain.VideoSource
 import kotlinx.coroutines.delay
@@ -37,38 +35,12 @@ private const val POSITION_POLL_MS = 300L
 private const val RESOLUTION_MAX_WIDTH = 4096
 
 /**
- * Media3 DRM configuration for [drm], or null when the stream is clear or
- * the scheme is unsupported (only Widevine is playable). The licence request
- * still goes to the provider's licence server; nothing is decrypted here.
- */
-@OptIn(UnstableApi::class)
-internal fun drmConfiguration(drm: DrmInfo?): MediaItem.DrmConfiguration? {
-    if (drm == null || drm.licenseUrl.isBlank()) return null
-    if (!drm.scheme.equals("widevine", ignoreCase = true)) return null
-    return MediaItem.DrmConfiguration.Builder(C.WIDEVINE_UUID)
-        .setLicenseUri(drm.licenseUrl)
-        .setLicenseRequestHeaders(drm.headers)
-        .setMultiSession(true)
-        .build()
-}
-
-/** Best-effort MIME for a sidecar track from its URL; ExoPlayer sniffs the rest. */
-internal fun subtitleMime(url: String): String {
-    val lower = url.substringBefore('?').lowercase()
-    return when {
-        lower.endsWith(".srt") -> MimeTypes.APPLICATION_SUBRIP
-        lower.endsWith(".ttml") || lower.endsWith(".dfxp") -> MimeTypes.APPLICATION_TTML
-        else -> MimeTypes.TEXT_VTT
-    }
-}
-
-/**
  * Playback-owned state for [WatchScreen]: the ExoPlayer lifecycle, transport
  * snapshots, cues, available rendition heights and the last player error.
  *
- * The player is rebuilt only when the stream URL changes (or [ticket] bumps
- * for retry); every per-player snapshot is keyed the same way so a rebuild
- * never shows the previous stream's position, cues or error.
+ * The player is rebuilt only when the resolved source changes (or [ticket]
+ * bumps for retry); every per-player snapshot is keyed the same way so a
+ * rebuild never shows the previous stream's position, cues or error.
  */
 internal class WatchPlayerState(
     val player: ExoPlayer?,
@@ -119,20 +91,30 @@ internal fun rememberWatchPlayerState(
     onRelease: (positionMs: Long, durationMs: Long) -> Unit,
 ): WatchPlayerState {
     val context = LocalContext.current
-    val url = source?.streamUrl
 
-    val player = remember(url, ticket) {
+    // Keyed on the whole source, not just its URL: a re-resolve can return
+    // the same URL with fresh session headers or licence terms, and a
+    // URL-keyed player would keep streaming with the stale ones.
+    val player = remember(source, ticket) {
         if (source == null) {
             null
         } else {
+            val httpFactory = DefaultHttpDataSource.Factory().apply {
+                if (source.headers.isNotEmpty()) {
+                    setDefaultRequestProperties(source.headers)
+                }
+            }
             ExoPlayer.Builder(context)
                 .setMediaSourceFactory(
                     DefaultMediaSourceFactory(context)
-                        .setDataSourceFactory(
-                            DefaultHttpDataSource.Factory().apply {
-                                if (source.headers.isNotEmpty()) {
-                                    setDefaultRequestProperties(source.headers)
-                                }
+                        .setDataSourceFactory(httpFactory)
+                        // Licence requests must share the media factory:
+                        // Media3 otherwise builds a bare HTTP factory for
+                        // the DRM callback and the stream's session headers
+                        // never reach the licence server.
+                        .setDrmSessionManagerProvider(
+                            DefaultDrmSessionManagerProvider().apply {
+                                setDrmHttpDataSourceFactory(httpFactory)
                             },
                         ),
                 )
@@ -147,8 +129,12 @@ internal fun rememberWatchPlayerState(
                     setMediaItem(
                         MediaItem.Builder()
                             .setUri(source.streamUrl)
+                            .apply { streamMimeType(source.streamUrl)?.let { setMimeType(it) } }
                             .setSubtitleConfigurations(subtitleConfigs)
-                            .apply { drmConfiguration(source.drm)?.let { setDrmConfiguration(it) } }
+                            .apply {
+                                drmConfiguration(source.drm, source.headers)
+                                    ?.let { setDrmConfiguration(it) }
+                            }
                             .build(),
                         startPositionMs.coerceAtLeast(0L),
                     )
@@ -168,15 +154,15 @@ internal fun rememberWatchPlayerState(
         }
     }
 
-    val positionState = remember(url, ticket) { mutableLongStateOf(0L) }
-    val bufferedState = remember(url, ticket) { mutableLongStateOf(0L) }
-    val durationState = remember(url, ticket) { mutableLongStateOf(0L) }
-    val playingState = remember(url, ticket) { mutableStateOf(true) }
-    val bufferingState = remember(url, ticket) { mutableStateOf(true) }
+    val positionState = remember(source, ticket) { mutableLongStateOf(0L) }
+    val bufferedState = remember(source, ticket) { mutableLongStateOf(0L) }
+    val durationState = remember(source, ticket) { mutableLongStateOf(0L) }
+    val playingState = remember(source, ticket) { mutableStateOf(true) }
+    val bufferingState = remember(source, ticket) { mutableStateOf(true) }
     val draggingState = remember { mutableStateOf(false) }
-    val cuesState = remember(url, ticket) { mutableStateOf(emptyList<Cue>()) }
-    val heightsState = remember(url, ticket) { mutableStateOf(emptyList<Int>()) }
-    val errorState = remember(url, ticket) { mutableStateOf<String?>(null) }
+    val cuesState = remember(source, ticket) { mutableStateOf(emptyList<Cue>()) }
+    val heightsState = remember(source, ticket) { mutableStateOf(emptyList<Int>()) }
+    val errorState = remember(source, ticket) { mutableStateOf<String?>(null) }
 
     DisposableEffect(player) {
         if (player == null) return@DisposableEffect onDispose {}
@@ -195,8 +181,9 @@ internal fun rememberWatchPlayerState(
 
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
                 Log.error(TAG, "Playback error: ${error.message}", error)
-                AppMessages.show("Playback failed: ${context.friendlyError(error)}")
-                errorState.value = context.friendlyError(error)
+                val text = playbackErrorText(error)
+                AppMessages.show(text)
+                errorState.value = text
             }
 
             override fun onTracksChanged(tracks: Tracks) {
