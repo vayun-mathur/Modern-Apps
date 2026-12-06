@@ -45,6 +45,7 @@
 ### util/ — navigation, intents, messenger, storage, games glue
 - com/vayunmathur/library/util/Navigation.kt — `NavKey` + `MainNavigation` + `rememberNavBackStack`
 - com/vayunmathur/library/util/NavigationBottomBar.kt
+- com/vayunmathur/library/util/SiblingRoutes.kt — ordered sibling-route groups: adjacent/replace navigation (`navigateToSibling*`) so swipe/tab switches never grow the back stack; index/deep-link resolution for legacy selectors
 - com/vayunmathur/library/util/NavigationMotion.kt
 - com/vayunmathur/library/util/NavigationResults.kt
 - com/vayunmathur/library/util/AssistantIntent.kt

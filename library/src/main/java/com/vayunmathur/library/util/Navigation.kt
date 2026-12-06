@@ -462,6 +462,11 @@ fun Modifier.sharedContent(key: Any): Modifier {
  * opaque `colorScheme.background`. Pass [Color.Transparent] when something behind the
  * activity window has to show through - the launcher needs the wallpaper visible, and an
  * opaque scaffold paints over it.
+ *
+ * Host chrome stays still: [bottomBar] is rendered beside the `NavDisplay`, never inside
+ * it, so route transitions (including sibling switches driven by
+ * `SwipeRouteHost`/`swipeBetweenRoutes` in `:library:ui`) animate only the content above
+ * it. The bar is composed once; a switch updates its selected item, nothing else.
  */
 @OptIn(ExperimentalMaterial3AdaptiveApi::class, ExperimentalSharedTransitionApi::class)
 @Composable
