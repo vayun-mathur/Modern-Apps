@@ -6,6 +6,7 @@ import com.vayunmathur.library.wearlink.contacts.WearActionPolicy
 import com.vayunmathur.library.wearlink.contacts.WearContact
 import com.vayunmathur.library.wearlink.contacts.WearContactPlatforms
 import com.vayunmathur.library.wearlink.contacts.WearContactSearch
+import com.vayunmathur.library.wearlink.contacts.WearDeleteContactRequest
 import com.vayunmathur.library.wearlink.contacts.WearHandoffRequest
 import com.vayunmathur.library.wearlink.contacts.WearContactsChunk
 import com.vayunmathur.library.wearlink.contacts.WearContactsManifest
@@ -38,6 +39,15 @@ class WearContactsProtocolTest {
         assertEquals("/contacts/snapshot/chunk/3", WearContactsProtocol.chunkPath(3))
         assertEquals(3, WearContactsProtocol.chunkIndexFromPath("/contacts/snapshot/chunk/3"))
         assertNull(WearContactsProtocol.chunkIndexFromPath(WearContactsProtocol.MANIFEST_PATH))
+    }
+
+    @Test
+    fun `delete request wire json is stable`() {
+        assertEquals("/contacts/delete", WearContactsProtocol.DELETE_PATH)
+        assertEquals(
+            "{\"contactId\":42}",
+            WearContactsProtocol.json.encodeToString(WearDeleteContactRequest(42L)),
+        )
     }
 
     @Test

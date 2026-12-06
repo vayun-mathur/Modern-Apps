@@ -15,6 +15,7 @@ import com.vayunmathur.contacts.ui.placePlatformCall
 import com.vayunmathur.library.wearlink.contacts.WearContactPlatforms
 import com.vayunmathur.library.wearlink.contacts.WearContactsManifest
 import com.vayunmathur.library.wearlink.contacts.WearContactsProtocol
+import com.vayunmathur.library.wearlink.contacts.WearDeleteContactRequest
 import com.vayunmathur.library.wearlink.contacts.WearHandoffRequest
 import com.vayunmathur.library.wearlink.contacts.WearPresence
 import com.vayunmathur.library.wearlink.contacts.WearPresencePolicy
@@ -140,6 +141,7 @@ class WearContactsSync(
             when (path) {
                 WearContactsProtocol.REQUEST_SNAPSHOT_PATH -> republish()
                 WearContactsProtocol.HANDOFF_PATH -> handleHandoff(body)
+                WearContactsProtocol.DELETE_PATH -> handleDelete(body)
             }
         }
     }
@@ -228,6 +230,21 @@ class WearContactsSync(
         scope.launch(Dispatchers.IO) {
             runCatching { publishWearContacts(loadWearContacts(context)) }
                 .onFailure { Log.status(TAG, "republish failed: ${it.message}") }
+        }
+    }
+
+    /** Watch asked to delete a contact: delete it from the phone's provider book, then republish. */
+    private fun handleDelete(data: ByteArray) {
+        val request = runCatching {
+            WearContactsProtocol.json.decodeFromString<WearDeleteContactRequest>(data.decodeToString())
+        }.getOrNull() ?: return
+        if (request.contactId == 0L) return
+        scope.launch(Dispatchers.IO) {
+            runCatching {
+                val contact = Contact.getContact(context, request.contactId)
+                if (contact != null) Contact.delete(context, contact)
+            }.onFailure { Log.status(TAG, "watch delete failed: ${it.message}") }
+            republish()
         }
     }
 

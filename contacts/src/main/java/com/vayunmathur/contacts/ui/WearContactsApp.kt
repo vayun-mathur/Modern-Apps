@@ -37,7 +37,10 @@ fun WearContactsApp(
         is WearRoute.ContactDetail -> {
             val contact = snapshot.contacts.firstOrNull { it.id == route.contactId }
             if (contact != null) {
-                WearContactDetailScreen(contact, capabilities)
+                WearContactDetailScreen(
+                    contact, capabilities,
+                    onDeleted = { navigate(WearRoute.ContactList) },
+                )
             } else {
                 // Contact left the snapshot (deleted/resynced): never a blank screen.
                 ScalingLazyColumn {

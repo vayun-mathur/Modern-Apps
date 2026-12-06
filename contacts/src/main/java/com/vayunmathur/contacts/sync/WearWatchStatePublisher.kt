@@ -3,6 +3,7 @@ package com.vayunmathur.contacts.sync
 import android.content.Context
 import com.vayunmathur.contacts.data.WearSnapshot
 import com.vayunmathur.library.wearlink.contacts.WearContactsProtocol
+import com.vayunmathur.library.wearlink.contacts.WearDeleteContactRequest
 import com.vayunmathur.library.wearlink.contacts.WearHandoffRequest
 import com.vayunmathur.library.wearlink.contacts.WearWatchState
 import com.vayunmathur.library.log.Log
@@ -30,6 +31,16 @@ object WearWatchStatePublisher {
     /** Ask the phone to republish the snapshot (e.g. first launch with an empty book). */
     suspend fun requestSnapshot(context: Context) {
         sendToPhone(context, WearContactsProtocol.REQUEST_SNAPSHOT_PATH, byteArrayOf())
+    }
+
+    /** Ask the phone to delete this contact (the phone owns the provider book). */
+    suspend fun requestDelete(context: Context, contactId: Long) {
+        sendToPhone(
+            context,
+            WearContactsProtocol.DELETE_PATH,
+            WearContactsProtocol.json.encodeToString(WearDeleteContactRequest(contactId))
+                .encodeToByteArray(),
+        )
     }
 
     /** Ask the phone to start a call/message this watch cannot start itself. */

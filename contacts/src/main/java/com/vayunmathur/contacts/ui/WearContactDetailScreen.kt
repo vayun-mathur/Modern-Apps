@@ -9,7 +9,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -20,13 +24,20 @@ import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
+import androidx.wear.compose.material.LocalContentColor
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.Text
 import androidx.wear.compose.material.TimeText
 import com.vayunmathur.contacts.platform.PackageUtils
 import com.vayunmathur.contacts.platform.WearDeviceCapabilities
+import com.vayunmathur.library.ui.IconCall
+import com.vayunmathur.library.ui.IconDelete
+import com.vayunmathur.library.ui.IconMail
 import com.vayunmathur.library.ui.IconMobileArrowRight
+import com.vayunmathur.library.ui.IconSms
+import com.vayunmathur.library.ui.IconVideoCamera
+import com.vayunmathur.library.wearlink.wearDeleteItem
 import com.vayunmathur.library.wearlink.wearOpenOnPhoneItem
 import com.vayunmathur.contacts.sync.WearLinkBridge
 import com.vayunmathur.contacts.sync.WearWatchStatePublisher
@@ -49,7 +60,9 @@ import kotlinx.coroutines.launch
 fun WearContactDetailScreen(
     contact: WearContact,
     capabilities: WearDeviceCapabilities,
+    onDeleted: () -> Unit = {},
 ) {
+    var confirmingDelete by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val actions = WearActionPolicy.actionsFor(
@@ -99,7 +112,6 @@ fun WearContactDetailScreen(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
                 )
             }
-            wearOpenOnPhoneItem(onClick = { scope.launch { WearLinkBridge.get(context).sendMessage("/contacts/open-on-phone", ByteArray(0)) } }, icon = { IconMobileArrowRight(tint = androidx.compose.ui.graphics.Color.White) })
             items(actions) { option ->
                 Chip(
                     onClick = {
@@ -110,11 +122,63 @@ fun WearContactDetailScreen(
                         }
                     },
                     label = { Text(actionLabel(option), maxLines = 1) },
+                    icon = { actionIcon(option) },
                     colors = ChipDefaults.primaryChipColors(),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                 )
             }
+            wearOpenOnPhoneItem(
+                onClick = {
+                    scope.launch {
+                        WearLinkBridge.get(context)
+                            .sendMessage("/contacts/open-on-phone", ByteArray(0))
+                    }
+                },
+                icon = { IconMobileArrowRight(tint = LocalContentColor.current) },
+            )
+            if (confirmingDelete) {
+                item {
+                    Chip(
+                        onClick = {
+                            scope.launch {
+                                WearWatchStatePublisher.requestDelete(context, contact.id)
+                            }
+                            onDeleted()
+                        },
+                        label = { Text("Confirm delete", maxLines = 1) },
+                        icon = { IconDelete(tint = LocalContentColor.current) },
+                        colors = ChipDefaults.primaryChipColors(),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                    )
+                }
+                item {
+                    Chip(
+                        onClick = { confirmingDelete = false },
+                        label = { Text("Cancel", maxLines = 1) },
+                        colors = ChipDefaults.secondaryChipColors(),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                    )
+                }
+            } else {
+                wearDeleteItem(
+                    label = "Delete contact",
+                    onClick = { confirmingDelete = true },
+                    icon = { IconDelete(tint = LocalContentColor.current) },
+                )
+            }
         }
+    }
+}
+
+/** Leading glyph for one comm action; tinted with the chip's content color by the caller seam. */
+@Composable
+private fun actionIcon(option: WearActionOption) {
+    val tint = LocalContentColor.current
+    when (option.action) {
+        WearAction.CALL_ON_WATCH, WearAction.CALL_VIA_PHONE -> IconCall(tint = tint)
+        WearAction.MESSAGE_ON_WATCH, WearAction.MESSAGE_VIA_PHONE -> IconSms(tint = tint)
+        WearAction.VIDEO_ON_WATCH, WearAction.VIDEO_VIA_PHONE -> IconVideoCamera(tint = tint)
+        WearAction.EMAIL_ON_WATCH, WearAction.EMAIL_VIA_PHONE -> IconMail(tint = tint)
     }
 }
 

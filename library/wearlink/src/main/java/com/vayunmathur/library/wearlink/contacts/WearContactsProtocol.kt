@@ -50,6 +50,9 @@ object WearContactsProtocol {
     /** Message path (watch -> phone): start this call/message on the phone. */
     const val HANDOFF_PATH = "/contacts/handoff"
 
+    /** Message path (watch -> phone): delete this contact on the phone. */
+    const val DELETE_PATH = "/contacts/delete"
+
     /** Hard cap on contacts ever sent to the watch. */
     const val MAX_CONTACTS = 1_000
 
@@ -157,6 +160,13 @@ data class WearWatchState(
     val contactCount: Int = 0,
     val generation: Long = 0L,
     val receivedAtMillis: Long = 0L,
+)
+
+/** A contact the watch asks the phone to delete ([WearContactsProtocol.DELETE_PATH]). */
+@Serializable
+data class WearDeleteContactRequest(
+    /** Snapshot contact id (the phone's provider contact id). */
+    val contactId: Long = 0L,
 )
 
 /** A call/message/video/email the watch asks the phone to start. */
