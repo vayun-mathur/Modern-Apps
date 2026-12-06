@@ -826,6 +826,39 @@ class MaxPluginTest {
     } }
 
     @Test
+    fun bootstrap_refresh_signal_persists_cleared_market() { runBlocking {
+        // An x-wbd-refresh: bootstrap response must clear the stored
+        // home market durably; an in-memory clear alone is reloaded
+        // from the stored config on the next call and never takes
+        // effect.
+        val saves = mutableListOf<Map<String, String>>()
+        val b = object : NetworkBridge {
+            override suspend fun fetch(url: String, method: String, headers: Map<String, String>, body: ByteArray?): FetchResult = when {
+                "search/result" in url -> FetchResult(
+                    status = 200,
+                    bytes = """{"target":{"items":[{"id":"vid-1","name":"Space Show","videoType":"movie"}]}}""".toByteArray(),
+                    headers = mapOf("x-wbd-refresh" to listOf("bootstrap")),
+                )
+                "playbackInfo" in url -> FetchResult(
+                    status = 200,
+                    bytes = """{"manifest":{"url":"https://cdn.example/max.mpd","format":"dash"},"drm":{"drmEnabled":false}}""".toByteArray(),
+                )
+                else -> FetchResult(status = 404, bytes = ByteArray(0))
+            }
+        }
+        val p = JsStreamProvider(
+            manifest = JsPluginManifest.parse(pluginSource()),
+            displayName = "Max",
+            configJson = """{"accessToken":"access-tok","homeMarket":"amer","tenant":"beam"}""",
+            network = b,
+            titleFor = { _, _ -> "Space Show" to 2024 },
+            onSaveConfig = { saves += it },
+        )
+        p.resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        assertTrue(saves.any { it["homeMarket"] == "" && it["tenant"] == "" }, saves.toString())
+    } }
+
+    @Test
     fun expired_token_without_refresh_relogs_in_once() { runBlocking {
         fun b64url(s: String) = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(s.toByteArray())
         val expired = "h." + b64url("""{"exp":1}""") + ".s"

@@ -291,8 +291,12 @@ function noteResponse(c, r) {
     var rf = hdrVal(r, "x-wbd-refresh").toLowerCase();
     if (!rf) return;
     if (rf.indexOf("revoke-user") >= 0) { c.accessToken = ""; c.refreshToken = ""; c._revoked = true; saveSession(c); }
-    if (rf.indexOf("revoke-anon") >= 0) { c.anonToken = ""; }
-    if (rf.indexOf("bootstrap") >= 0) { c.homeMarket = ""; c.tenant = ""; c._bootstrapTried = false; }
+    // Persist the anon/market clears too: without a save the next
+    // call reloads the revoked anonymous token and the stale
+    // home market from the stored config, and the bootstrap
+    // signal is lost across calls.
+    if (rf.indexOf("revoke-anon") >= 0) { c.anonToken = ""; saveSession(c); }
+    if (rf.indexOf("bootstrap") >= 0) { c.homeMarket = ""; c.tenant = ""; c._bootstrapTried = false; saveSession(c); }
 }
 function boltFetch(c, url, method, headers, bodyText) {
     // fetchRaw already guarantees an object host response.
