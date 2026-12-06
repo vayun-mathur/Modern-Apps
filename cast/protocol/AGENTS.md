@@ -38,6 +38,7 @@
 - com/vayunmathur/cast/protocol/Rtcp.kt
 - com/vayunmathur/cast/protocol/MediaProxy.kt
 - com/vayunmathur/cast/protocol/CodecNegotiation.kt
+- com/vayunmathur/cast/protocol/SessionReliability.kt — bounded backoff, heartbeat watchdog, shared session timeouts
 
 ## Verify (this module only)
 ```
