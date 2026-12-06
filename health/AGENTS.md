@@ -23,6 +23,7 @@ _Install: ./install health (dev by default)._
 - `util/` is NOT a closed package root — don't add more files there
 - Medical data is dual-homed (Room + Health Connect) — writes must update both or they diverge
 - Dose reminders need the boot path re-armed like clock alarms; sound runs through a foreground service
+- Watch install is 32-bit: the same APK installs on the Pixel Watch 5 (armeabi-v7a only) for the Wear Health Services passive listener, and `health/build.gradle.kts` carries `nativeAbis { armv7 = true }` for it; there is no Wear UI in this module — the watch-resident surface is `WatchPassiveListenerService` plus the Today-page toggle
 
 ## Key files
 ### Root — entry
