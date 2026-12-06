@@ -363,6 +363,47 @@ class ParamountPlusPluginTest {
     }
 
     @Test
+    fun topaz_body_matches_official_serializer_shape() { runBlocking {
+        // Dexdump of c9l.f (classes3.dex): platform is the Conviva app
+        // name, version is "<platform> <appVersion>", drm/drmLevel split
+        // "widevine:L1", video/audio support are omitted, and the
+        // supplemental platform type is "mobile" with bundle com.cbs.ott.
+        val (net, cap) = capturing { null }
+        providerWith(net, """{"cookie":"sess=1"}""")
+            .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        val body = cap.topazBodies.single()
+        assertTrue(body.contains(""""platform":"PP_AndroidApp""""), body)
+        assertTrue(body.contains(""""version":"PP_AndroidApp 17.5.0""""), body)
+        assertTrue(body.contains(""""drm":"widevine""""), body)
+        assertTrue(body.contains(""""drmLevel":["L1"]"""), body)
+        assertTrue(body.contains(""""download":false"""), body)
+        assertTrue("videoSupport" !in body, body)
+        assertTrue("audioSupport" !in body, body)
+        assertTrue(body.contains(""""platformType":"mobile""""), body)
+        assertTrue(body.contains(""""bundle":"com.cbs.ott""""), body)
+        assertTrue("streamType" !in body, body)
+        assertTrue(body.contains(""""userAgent":"Paramount+/17.5.0 (com.cbs.app; build:420001043; Android SDK 37; mobile; Pixel 9 Pro XL)""""), body)
+        assertTrue(""""domain":""" !in body, body)
+    }
+    }
+
+    @Test
+    fun topaz_variant_with_session_token_and_preroll_url_resolves() { runBlocking {
+        val (net, _) = capturing { call ->
+            if (call == 1) FetchResult(
+                status = 200,
+                bytes = """{"success":true,"sessionToken":"tok-alt","url":"https://lic.example/wv","prerollStreamingUrls":["https://cdn.example/pre.mpd"]}"""
+                    .toByteArray(),
+            ) else null
+        }
+        val source = providerWith(net, """{"cookie":"sess=1"}""")
+            .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        assertEquals("https://cdn.example/pre.mpd", source.streamUrl)
+        assertEquals("Bearer tok-alt", source.drm?.headers?.get("Authorization"))
+    }
+    }
+
+    @Test
     fun refreshed_cookie_is_reported_for_config_persistence() { runBlocking {
         val (net, cap) = capturing { call ->
             if (call == 1) FetchResult(

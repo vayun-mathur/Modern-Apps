@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.paramountplus name="Paramount+" version=1.3.0
+// @uniflix-plugin id=com.vayunmathur.uniflix.paramountplus name="Paramount+" version=1.4.0
 //
 // Paramount+ for UniFlix. Uses your own Paramount+ session: no credentials
 // are stored in this file and nothing is scraped from the official app.
@@ -171,7 +171,12 @@ function doLogin(config) {
     }
     // The login body carries no cookie on the wire ({success,
     // maxLoginAttempts, errorCode} only); the session arrives solely as
-    // Set-Cookie response headers.
+    // Set-Cookie response headers. The official API client persists
+    // them with JavaNetCookieJar over a CookieManager(ACCEPT_ALL,
+    // CookieStore) (rp4 cases 33/42 in classes.dex), i.e. it keeps
+    // every Set-Cookie pair with no name whitelist — collecting all
+    // pairs here matches; the real cookie names remain knowable only
+    // from an actual sign-in response.
     var cookie = cookieFromResponse(r);
     if (!cookie) {
         throw new Error("Paramount+ sign-in failed (" + r.status + "): no session cookie returned (headers: " + Object.keys(r.headers || {}).join(",") + ", body: " + String(r.text || "").slice(0, 200) + ")");
@@ -384,12 +389,29 @@ function streamingUrl(c, args, contentId, canRelogin) {
     // (a fresh random id per call made a just-minted cookie look foreign).
     if (!c.deviceId) c.deviceId = deviceId();
     function buildBody() {
+        // Body shape recovered from the official serializers + the
+        // jadx-skipped c9l.f construction (dexdump, 561 insns, classes3.dex):
+        // PlaybackInfoRequest.platform is the Conviva app name
+        // ("PP_AndroidApp" for US Paramount+, f2o/xlg.D), version is
+        // "<platform> <appVersion>" (ik3.f), model/firmwareVersion are
+        // Build.MODEL / Build.VERSION.RELEASE, drm is the part of
+        // AviaDeviceCapabilities' "widevine:<level>" before the colon and
+        // drmLevel the part after it (tpe.w + ram), videoSupport/
+        // audioSupport are null (omitted), download/debug are false.
+        // ClientSettings.userAgent is ik3.h, not the HTTP Dalvik agent:
+        // "<app label>/<appVersion> (com.cbs.app; build:420001043;
+        // Android SDK <sdk>; mobile; <model>)" (app label "Paramount+"
+        // from @string/app_name_release in base.apk). Its domain is null
+        // (omitted), and deviceId there is an advertising-id-shaped GUID,
+        // which our random GUID matches in shape. Supplemental's
+        // platformType is ik3.g ("mobile"/"tablet"/"tv"->"ctv"), bundle
+        // is "com.cbs.ott" (ram), and streamType is null (omitted).
         var clientSettings = {
             deviceId: c.deviceId,
-            userAgent: ua(c),
+            userAgent: "Paramount+/" + c.appVersion +
+                " (com.cbs.app; build:420001043; Android SDK 37; mobile; Pixel 9 Pro XL)",
             deviceLanguage: "en-US",
             selectedLanguage: "en-US",
-            domain: "paramountplus.com",
         };
         // ipAddress is optional on the wire; an empty string is not the
         // same as absent and can read as an invalid IP, so omit it when
@@ -400,18 +422,19 @@ function streamingUrl(c, args, contentId, canRelogin) {
         return JSON.stringify({
             playbackInfoRequest: {
                 contentId: contentId,
-                platform: c.deviceType,
-                version: c.appVersion,
+                platform: "PP_AndroidApp",
+                version: "PP_AndroidApp " + c.appVersion,
                 model: "Pixel 9 Pro XL",
                 firmwareVersion: "17",
-                drmLevel: ["widevine:L1"],
-                videoSupport: ["h264", "h265"],
-                audioSupport: ["aac"],
+                drm: "widevine",
+                drmLevel: ["L1"],
+                download: false,
+                debug: false,
             },
             clientSettings: clientSettings,
             supplemental: {
-                platformType: c.deviceType,
-                streamType: "vod",
+                bundle: "com.cbs.ott",
+                platformType: "mobile",
             },
         });
     }
@@ -424,19 +447,45 @@ function streamingUrl(c, args, contentId, canRelogin) {
     var r = fetchRaw(url, "POST", headers, buildBody());
     var j = {};
     try { j = JSON.parse(r.text || "{}"); } catch (e) { j = {}; }
-    // Wire reply: {success, ls_session, url, streamingUrl, invalidIp,
-    // isInVPN, rulesMatched, message}. Only an auth-shaped failure of a
-    // stored cookie (success:false with no geo/rule flags) can mean the
-    // cookie expired: re-sign-in once and retry with a rebuilt body.
-    // Geo/rule failures and failures of a cookie minted seconds ago in
-    // this same resolve are not fixed by signing in again, and a spare
-    // sign-in only burns the account's login attempts.
-    var failed = j.success === false || !j.streamingUrl;
-    var authShaped = j.success === false && j.invalidIp !== true &&
-        j.isInVPN !== true && j.rulesMatched !== false &&
+    // Wire reply (official serializer, sam.<clinit> in classes3.dex):
+    // {success, ls_session, url, streamingUrl, daiParams, rulesMatched,
+    // ruleIds, invalidIp, isInVPN, message, freewheelParams, pauseAds,
+    // clid3, documentId}. The GET flow's DrmSessionNetworkResponse uses
+    // the same ls_session/invalidIp/rulesMatched names and adds
+    // prerollStreamingUrls/postrollStreamingUrls lists. Accept the
+    // Kotlin property spellings (sessionToken/isInvalidIp/
+    // areRulesMatched) too, in case a gateway variant emits those.
+    // The official app does NOT fall back POST->GET on failure: c9l.e
+    // (GET) and c9l.f (POST) are separate entry points chosen upfront
+    // by the isTopazVodEnabled flag (jb6.c), and inside POST it chooses
+    // session-token vs anonymous-session-token by a login-state flag,
+    // never by retrying the other verb. So no GET fallback here either.
+    function streamOf(o) {
+        if (o.streamingUrl) return o.streamingUrl;
+        var pre = o.prerollStreamingUrls || [];
+        if (pre.length) return pre[0];
+        var post = o.postrollStreamingUrls || [];
+        if (post.length) return post[0];
+        return "";
+    }
+    function invalidIpOf(o) { return o.invalidIp === true || o.isInvalidIp === true; }
+    function rulesMatchedOf(o) {
+        if (typeof o.rulesMatched === "boolean") return o.rulesMatched;
+        if (typeof o.areRulesMatched === "boolean") return o.areRulesMatched;
+        return undefined;
+    }
+    // Only an auth-shaped failure of a stored cookie (success:false
+    // with no geo/rule flags) can mean the cookie expired: re-sign-in
+    // once and retry with a rebuilt body. Geo/rule failures and
+    // failures of a cookie minted seconds ago in this same resolve are
+    // not fixed by signing in again, and a spare sign-in only burns
+    // the account's login attempts.
+    var failed = j.success === false || !streamOf(j);
+    var authShaped = j.success === false && !invalidIpOf(j) &&
+        j.isInVPN !== true && rulesMatchedOf(j) !== false &&
         // v3.4's anonymous/auth reply also carries isLoggedIn/errors.
         (j.isLoggedIn === false || typeof j.errors === "string" ||
-         j.invalidIp === undefined);
+         (j.invalidIp === undefined && j.isInvalidIp === undefined));
     if (failed && authShaped && canRelogin && c.username && c.password) {
         var fresh = doLogin({ username: c.username, password: c.password,
             deviceType: c.deviceType, appVersion: c.appVersion, deviceId: c.deviceId });
@@ -445,7 +494,7 @@ function streamingUrl(c, args, contentId, canRelogin) {
         headers["Cookie"] = c.cookie;
         r = fetchRaw(url, "POST", headers, buildBody());
         try { j = JSON.parse(r.text || "{}"); } catch (e) { j = {}; }
-        failed = j.success === false || !j.streamingUrl;
+        failed = j.success === false || !streamOf(j);
     }
     if (failed) {
         // Surface the server reply verbatim: the wire flags explain the
@@ -455,21 +504,21 @@ function streamingUrl(c, args, contentId, canRelogin) {
             " [status " + r.status + ", topaz=" + TOPAZ_VERSION +
             ", contentId=" + contentId + ", success=" + j.success +
             ", isLoggedIn=" + j.isLoggedIn +
-            ", invalidIp=" + j.invalidIp + ", isInVPN=" + j.isInVPN +
-            ", rulesMatched=" + j.rulesMatched +
+            ", invalidIp=" + invalidIpOf(j) + ", isInVPN=" + j.isInVPN +
+            ", rulesMatched=" + rulesMatchedOf(j) +
             ", hasDaiParams=" + !!j.daiParams +
-            ", hasStreamingUrl=" + !!j.streamingUrl +
+            ", hasStreamingUrl=" + !!streamOf(j) +
             ", hasLicenseUrl=" + !!j.url + ", keys: " +
             Object.keys(j).join(",") + "]: " +
             String(r.text || "").slice(0, 300));
     }
-    var stream = j.streamingUrl || "";
+    var stream = streamOf(j);
     if (!stream) {
         throw new Error("Paramount+ returned no stream URL for content " + contentId +
             " (keys: " + Object.keys(j).join(",") + "): " +
             String(r.text || "").slice(0, 200));
     }
-    var token = j.ls_session || "";
+    var token = j.ls_session || j.sessionToken || "";
     var licenseHeaders = {};
     var streamHeaders = {};
     if (token) {
