@@ -5,6 +5,8 @@ Features:
 - Search the catalog, keep a watchlist and custom lists
 - Resume playback where you left off
 - Install stream addons by URL and manage them in-app
-- Import JavaScript stream plugins (.js)
+- Import JavaScript stream plugins (.js); maintained plugins for
+  Max, Disney+ and Paramount+ sign in with your own account, while
+  the experimental Netflix plugin cannot play titles yet
 
 Requires internet

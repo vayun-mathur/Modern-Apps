@@ -2,7 +2,7 @@
 
 > Scoped supplement. Global rules in root `AGENTS.md` apply. Stay inside `uniflix/` + allowed shared modules. Do not root-scan.
 
-_Install: ./install uniflix (dev by default)._
+_Install: ./install 9 uniflix (release by default)._
 - TV banner: `android:banner="@drawable/tv_banner"` on the application and on `ui.tv.TvMainActivity` (Modern-Apps banner family PNGs in `drawable-xhdpi`/`drawable-xxhdpi`: shared #17191F background, amber accent chip with the dark `movie` launcher-icon symbol, white "Uniflix" wordmark); phone icons are unchanged.
 - Gradle: :uniflix / dir: uniflix/
 - Package roots present: ui, data, domain, platform

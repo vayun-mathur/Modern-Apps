@@ -52,15 +52,45 @@ Every maintained plugin follows the same contract, which the host
   install carries). Credentials and returned session values are stored
   only in the app's encrypted on-device database.
 - Host security bounds every plugin runs under: fetches are HTTPS-only
-  to public hosts (no loopback/private/link-local targets), bodies and
-  responses are capped at 8 MiB, a call is killed after 30 s, CDM
-  sessions are closed when the call returns, and session saves cannot
+  to public hosts (no loopback/private/link-local/CGNAT targets, and
+  `localhost`/`.local`/`.internal`/`.home.arpa` names are rejected; a
+  public hostname that resolves to a private address is not blocked),
+  bodies and responses are capped at 8 MiB, a call is killed after 30 s,
+  CDM sessions are closed when the call returns, and session saves cannot
   overwrite the stored username/password. A server reply that quotes a
   stored cookie or token back has that value redacted before the error
   is shown, persisted, or logged. Installing a plugin is a trust
   decision: the plugin sees its own addon's credentials by design.
+- Host bindings (capabilities only, no provider logic): `__ufetch`,
+  `__uwasm_embedded`/`__uwasm_new`/`__uwasm_alloc`/`__uwasm_write`/
+  `__uwasm_read`/`__uwasm_call`/`__uwasm_free` (max 8 live instances,
+  8 MiB per module/allocation), `__uaesgcm_open`, `__uaescbc_seal`,
+  `__urand`, `__usha256`, `__uhmac_sha256`,
+  `__udrm_widevine_keyrequest` (streaming key request only, never a
+  provision request; max 4 open CDM sessions per call), the CDM
+  CryptoSession family `__uwv_provide`/`__uwv_encrypt`/`__uwv_decrypt`/
+  `__uwv_sign`/`__uwv_verify`/`__uwv_close` (session keys never leave
+  the CDM), and `__usaveconfig(json)`.
+- Session persistence: `__usaveconfig(json)` during a call, or a
+  string-valued `session` field on the `resolve()` result, is forwarded
+  to `AddonConfigSaver` — a per-addon serialised read-merge-write into
+  the encrypted Room config (stored config re-read at write time, blank
+  keys dropped, saves for a deleted addon dropped, bounded to 64
+  entries / 128-char keys / 256K-char values, never overwriting
+  `username`/`password`, no config value logged). Merely mutating the
+  in-memory config copy inside `resolve()` does not persist.
+- Resolution budget: `PluginRegistry` resolves the default addon first,
+  then priority fallbacks, under one overall 60 s budget for the whole
+  Detail resolve (each JS call is itself capped at 30 s); addons not
+  reached inside the budget are reported as timed out, not tried.
+- Sign-in UX: JS addon detail screens (phone and TV) offer
+  username/password + Sign in, show a signed-in state derived from the
+  saved session keys, and offer Sign out, which clears only those
+  session keys (credentials and user-set options are kept). Netflix
+  addons additionally get a labelled `viewableId` field on both detail
+  screens, persisted by the same Save settings action.
 
-## max.js — Max (version 1.0.1)
+## max.js — Max (version 1.0.0)
 
 Import `max.js`, type your Max email and password in its detail screen,
 and tap **Sign in**. The plugin fetches the Bolt HMAC key from the labs
@@ -106,7 +136,12 @@ plays via the MSL `licensedManifest` playback call. MSL headers and
 payload chunks after the handshake are encrypted and signed through
 the CDM crypto session (`__uwv_*`); the session keys never leave the
 CDM. It returns the stream URL with an empty `licenseUrl`: no separate
-licence URL is handed to the player. If a step is rejected, the
+licence URL is handed to the player, so Netflix titles cannot actually
+play in UniFlix yet — the `licensedManifest` response's licence bytes
+are bound to the CDM session that issued the challenge, which the host
+closes before `resolve()` returns, and the player can only query a
+licence URL with its own CDM session. Treat this plugin as
+sign-in/MSL experimentation, not playback. If a step is rejected, the
 server's response text is surfaced verbatim (status + body excerpt).
 
 Two config values cannot be derived inside the flow: `appKey` /
@@ -119,7 +154,7 @@ settings alongside the email/password.
 Session keys returned by `login()`: `esn`, `masterToken`,
 `userIdToken`, `securityLevel`.
 
-## paramountplus.js — Paramount+ (version 1.5.1)
+## paramountplus.js — Paramount+ (version 1.6.1)
 
 Import `paramountplus.js`, type your Paramount+ email and password in
 its detail screen, and tap **Sign in**. Credentials and the returned
