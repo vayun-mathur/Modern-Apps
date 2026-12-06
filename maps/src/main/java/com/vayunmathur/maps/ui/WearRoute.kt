@@ -1,13 +1,7 @@
 package com.vayunmathur.maps.ui
 
-/** Watch navigation destinations mirroring the phone IA: map home, route detail, saved glance. */
+/** Watch navigation destinations: the rendered map home only. */
 sealed interface WearRoute {
-    /** The rendered map (home). */
+    /** The rendered map (home, and the only watch screen). */
     data object Map : WearRoute
-
-    /** Maneuver list for the phone's active route. */
-    data object RouteDetail : WearRoute
-
-    /** Saved places glance (name + distance; the phone has no Home/Work). */
-    data object Saved : WearRoute
 }
