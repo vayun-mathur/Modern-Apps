@@ -6,6 +6,7 @@
 - Package roots present: ui, platform, service
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
 - Deps: :library:wearlink
+- Face previews: `res/drawable/face_*_preview` (identical copies of the watch provider's own preview vectors, for the phone face list)
 - Metadata: metadata_data/watch.md (present)
 - Rust: no / screenshotTest: yes
 
@@ -52,6 +53,18 @@ registering, and `service/ConduitSyncWorker`'s 15-minute WorkManager
 period. Manifest receivers wake apps that have never run since
 install/reboot. Absent apps are tolerated; the intent carries only
 the appId.
+**Watch faces (phone side):** The `Faces` route (`ui/FacesScreen` →
+`ui/FacesContent`) renders the face catalogue the watch publishes over
+the conduit (appId `watchfaces`, shared types in `:library:wearlink`
+`watchfaces/`): every installed face's label/component, our 34 faces
+with preview art decoded from this app's own bundled copies of the
+provider preview vectors (`platform/FacePreviews`, keyed by service
+simple class name), and the watch's hint-matched current face when it
+identifies one (unidentified means no badge, never a guess). Tapping a
+face sends a select request via `service/WatchFacesBridge`; the watch
+opens its system picker at that face and the user confirms the switch
+there. No public Wear OS API lets a third-party app set the current
+face, so this app never claims to set it.
 **Entry points + reading order:** `Route` (`Status`) → `MainActivity.kt`
 → `Navigation.kt` → `ui/WatchStatusScreen.kt`; service side:
 `service/ConduitService.kt` → `:library:wearlink` conduit package.
@@ -78,6 +91,9 @@ the appId.
 - com/vayunmathur/watch/ui/WatchStatusScreen.kt
 - com/vayunmathur/watch/ui/MediaControlsScreen.kt
 - com/vayunmathur/watch/ui/MediaControlsContent.kt
+- com/vayunmathur/watch/ui/FacesScreen.kt + FacesContent.kt — face catalogue; taps send select requests
+- com/vayunmathur/watch/service/WatchFacesBridge.kt — watchfaces conduit client (catalogue in, select ops out)
+- com/vayunmathur/watch/platform/FacePreviews.kt — own-face preview resource map + bitmap decoding
 
 ## Verify (this module only)
 ```

@@ -1,0 +1,89 @@
+package com.vayunmathur.watch.service
+
+import android.content.Context
+import com.vayunmathur.library.wearlink.WearLinkListener
+import com.vayunmathur.library.wearlink.conduit.WearLinkClientNode
+import com.vayunmathur.library.wearlink.watchfaces.WatchFaceOp
+import com.vayunmathur.library.wearlink.watchfaces.WatchFaceOpKind
+import com.vayunmathur.library.wearlink.watchfaces.WatchFacesState
+import com.vayunmathur.library.wearlink.watchfaces.WearWatchFacesProtocol
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
+
+/**
+ * Phone half of face selection: receives the watch's published face
+ * catalogue (appId `watchfaces`) and sends select requests back.
+ *
+ * This bridge cannot set the watch's face — no public Wear OS API
+ * lets a third-party app do that. A select request asks the watch to
+ * open its system picker at the requested face, where the user
+ * confirms the switch on the watch; the catalogue's selected entry is
+ * only the watch's hint-matched current face and stays unidentified
+ * when the watch has no hint.
+ */
+object WatchFacesBridge {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val _state = MutableStateFlow(WatchFacesState())
+    val state: StateFlow<WatchFacesState> = _state.asStateFlow()
+
+    @Volatile private var node: WearLinkClientNode? = null
+
+    private val listener =
+        object : WearLinkListener {
+            override fun onData(
+                path: String,
+                body: ByteArray,
+            ) {
+                if (path != WearWatchFacesProtocol.STATE_PATH) return
+                runCatching {
+                    _state.value = WearWatchFacesProtocol.json.decodeFromString<WatchFacesState>(body.decodeToString())
+                }
+            }
+        }
+
+    fun start(context: Context) {
+        val client =
+            synchronized(this) {
+                node ?: WearLinkClientNode(context.applicationContext, WearWatchFacesProtocol.APP_ID, listener)
+                    .also { node = it }
+            }
+        client.start()
+    }
+
+    /** Ask the watch to open its system picker at [component] for the user to confirm there. */
+    fun selectFace(component: String) {
+        scope.launch {
+            runCatching {
+                node?.sendMessage(
+                    WearWatchFacesProtocol.OP_PATH,
+                    WearWatchFacesProtocol.json
+                        .encodeToString(
+                            WatchFaceOp(WatchFaceOpKind.SELECT_FACE, component),
+                        ).encodeToByteArray(),
+                )
+            }
+        }
+    }
+
+    /** Ask the watch to open its plain system face picker. */
+    fun openPicker() {
+        scope.launch {
+            runCatching {
+                node?.sendMessage(
+                    WearWatchFacesProtocol.OP_PATH,
+                    WearWatchFacesProtocol.json
+                        .encodeToString(
+                            WatchFaceOp(WatchFaceOpKind.OPEN_PICKER),
+                        ).encodeToByteArray(),
+                )
+            }
+        }
+    }
+}

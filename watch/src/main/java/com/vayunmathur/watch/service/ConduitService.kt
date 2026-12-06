@@ -44,6 +44,7 @@ class ConduitService : Service() {
         // (the host drops sends from unregistered clients) nor receive
         // watch ops. The watch half starts its bridge the same way.
         MediaSessionBridge.start(applicationContext)
+        WatchFacesBridge.start(applicationContext)
         syncScheduler = ConduitSyncScheduler(applicationContext, scope)
         createChannel()
         // Start the loops on creation, not only on a start command: a

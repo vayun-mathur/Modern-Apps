@@ -9,6 +9,8 @@ import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
 import com.vayunmathur.library.wearlink.conduit.ConduitSnapshot
 import com.vayunmathur.library.wearlink.mediacontrols.MediaControlsState
 import com.vayunmathur.library.wearlink.mediacontrols.MediaSessionSnapshot
+import com.vayunmathur.library.wearlink.watchfaces.WatchFaceItem
+import com.vayunmathur.library.wearlink.watchfaces.WatchFacesState
 
 private const val PHONE = "spec:width=411dp,height=891dp,dpi=420"
 
@@ -61,6 +63,40 @@ class MetadataPreviews {
                         maxVolume = 15,
                     ),
                 onGrantListener = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "3-faces", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview3Faces() {
+        DynamicTheme(darkTheme = true) {
+            FacesContent(
+                state =
+                    WatchFacesState(
+                        faces =
+                            listOf(
+                                WatchFaceItem(
+                                    component = "com.vayunmathur.watch/.AnalogWatchFaceService",
+                                    packageName = "com.vayunmathur.watch",
+                                    className = "com.vayunmathur.watch.wear.service.AnalogWatchFaceService",
+                                    label = "Watch Analog",
+                                    isOwn = true,
+                                ),
+                                WatchFaceItem(
+                                    component = "com.vayunmathur.watch/.ModularWatchFaceService",
+                                    packageName = "com.vayunmathur.watch",
+                                    className = "com.vayunmathur.watch.wear.service.ModularWatchFaceService",
+                                    label = "Watch Modular",
+                                    isOwn = true,
+                                ),
+                            ),
+                        selectedComponent = "com.vayunmathur.watch/.AnalogWatchFaceService",
+                    ),
+                previewBitmap = { null },
+                onSelectFace = {},
+                onOpenPicker = {},
             )
         }
     }

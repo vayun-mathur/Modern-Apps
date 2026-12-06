@@ -24,6 +24,7 @@ fun WatchStatusContent(
     snapshot: ConduitSnapshot,
     onGrantPermission: () -> Unit,
     onOpenMedia: () -> Unit = {},
+    onOpenFaces: () -> Unit = {},
 ) {
     AppScaffold(title = stringResource(R.string.app_name)) { padding ->
         Column(
@@ -51,6 +52,7 @@ fun WatchStatusContent(
                 }
             }
             Button(onClick = onOpenMedia) { Text(stringResource(R.string.media_controls)) }
+            Button(onClick = onOpenFaces) { Text(stringResource(R.string.watch_faces)) }
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(
                     modifier = Modifier.padding(16.dp),

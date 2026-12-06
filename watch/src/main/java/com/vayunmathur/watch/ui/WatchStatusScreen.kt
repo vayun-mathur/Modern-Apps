@@ -10,7 +10,13 @@ import com.vayunmathur.library.wearlink.conduit.ConduitRuntime
 fun WatchStatusScreen(
     onGrantPermission: () -> Unit,
     onOpenMedia: () -> Unit = {},
+    onOpenFaces: () -> Unit = {},
 ) {
     val snapshot by ConduitRuntime.state.collectAsState()
-    WatchStatusContent(snapshot = snapshot, onGrantPermission = onGrantPermission, onOpenMedia = onOpenMedia)
+    WatchStatusContent(
+        snapshot = snapshot,
+        onGrantPermission = onGrantPermission,
+        onOpenMedia = onOpenMedia,
+        onOpenFaces = onOpenFaces,
+    )
 }

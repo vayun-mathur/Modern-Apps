@@ -13,4 +13,8 @@ sealed interface Route : NavKey {
     /** Media controls: notification-listener grant plus bridged sessions. */
     @Serializable
     data object Media : Route
+
+    /** Watch faces: catalogue from the watch; tapping a face opens its system picker on the watch. */
+    @Serializable
+    data object Faces : Route
 }

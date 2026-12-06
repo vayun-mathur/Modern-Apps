@@ -9,4 +9,9 @@ class RouteTest {
     fun `status route is a nav key`() {
         assertTrue(Route.Status is NavKey)
     }
+
+    @Test
+    fun `faces route is a nav key`() {
+        assertTrue(Route.Faces is NavKey)
+    }
 }

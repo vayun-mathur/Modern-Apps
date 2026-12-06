@@ -14,4 +14,11 @@
     <string name="media_playing">Playing</string>
     <string name="media_paused">Paused</string>
     <string name="media_volume">Volume %1$d of %2$d</string>
+    <string name="watch_faces">Watch faces</string>
+    <string name="faces_intro">Tap a face to open it in the picker on your watch, then confirm the switch there.</string>
+    <string name="faces_none">No faces from your watch yet. Open the Watch app on your watch and check again.</string>
+    <string name="face_current">Current face</string>
+    <string name="face_use">Use this face</string>
+    <string name="face_open_picker">Open face picker on watch</string>
+    <string name="face_confirm_on_watch">Confirm the switch in the picker on your watch</string>
 </resources>
