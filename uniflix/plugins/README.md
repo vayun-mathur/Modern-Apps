@@ -51,6 +51,14 @@ Every maintained plugin follows the same contract, which the host
   official app's published `at`-token key/secret that every official
   install carries). Credentials and returned session values are stored
   only in the app's encrypted on-device database.
+- Host security bounds every plugin runs under: fetches are HTTPS-only
+  to public hosts (no loopback/private/link-local targets), bodies and
+  responses are capped at 8 MiB, a call is killed after 30 s, CDM
+  sessions are closed when the call returns, and session saves cannot
+  overwrite the stored username/password. A server reply that quotes a
+  stored cookie or token back has that value redacted before the error
+  is shown, persisted, or logged. Installing a plugin is a trust
+  decision: the plugin sees its own addon's credentials by design.
 
 ## max.js — Max (version 1.0.1)
 
