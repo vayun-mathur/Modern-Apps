@@ -202,9 +202,11 @@ class CalculatorTab {
      * Enter ([evaluate]); this method never assigns.
      */
     fun insertVariable(name: String) {
-        val lower = name.lowercase()
-        if (lower !in Expression.assignableVariableNames) return
-        append(lower)
+        // Variable names are lowercase-only: only an exact assignable
+        // lowercase letter is inserted, never an uppercase spelling folded
+        // to lowercase (an uppercase letter is a unit symbol).
+        if (name !in Expression.assignableVariableNames) return
+        append(name)
     }
 
     /** Re-derive [preview], [unitOptions] and [selectedUnit] from the current [input]. */
@@ -215,7 +217,7 @@ class CalculatorTab {
         val match = ASSIGNMENT_REGEX.matchEntire(text.trim()) ?: return null
         val name = match.groupValues[1]
         if (!Expression.isVariableNameAvailable(name)) throw ExpressionError("Cannot assign to '$name'")
-        return name.lowercase()
+        return name
     }
 
     /** Evaluate one history line, returning its value and the variable it assigns to, if any. */
@@ -228,7 +230,11 @@ class CalculatorTab {
         val match = ASSIGNMENT_REGEX.matchEntire(text.trim())
         if (match != null && ignoreProhibitedAssignment) {
             val name = match.groupValues[1]
-            if (name.lowercase() in Expression.prohibitedSingleLetterVariableNames) {
+            // A single-letter assignment that cannot be a variable now
+            // (a lowercase-prohibited letter, or any uppercase spelling)
+            // is ignored on re-evaluation; multi-letter unavailable names
+            // keep the honest rejection.
+            if (name.length == 1 && !Expression.isVariableNameAvailable(name)) {
                 val quantity =
                     Expression
                         .parse(match.groupValues[2], vars.keys)

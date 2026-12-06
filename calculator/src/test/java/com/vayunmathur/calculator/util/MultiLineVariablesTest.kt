@@ -105,7 +105,7 @@ class MultiLineVariablesTest {
 
     @Test
     fun dropupSelectionRejectsReservedAndNonAssignableNames() {
-        for (name in listOf("e", "m", "g", "x", "a", "b", "pi", "ans", "sin", "log", "radius", "")) {
+        for (name in listOf("e", "m", "g", "x", "c", "k", "l", "s", "A", "D", "pi", "ans", "sin", "log", "radius", "")) {
             val tab = CalculatorTab()
             tab.insertVariable(name)
             assertEquals("", tab.input, name)
@@ -238,7 +238,7 @@ class MultiLineVariablesTest {
 
     @Test
     fun reservedOrUnknownNamesDoNotEvaluate() {
-        for (src in listOf("e=5", "m=5", "g=5", "x=5", "a=5", "pi=3", "sin=1", "ans=1", "d+1")) {
+        for (src in listOf("e=5", "m=5", "g=5", "x=5", "c=5", "k=5", "l=5", "s=5", "t=5", "h=5", "A=5", "D=5", "pi=3", "sin=1", "ans=1", "d+1")) {
             val tab = CalculatorTab()
             tab.updateInput(src)
             tab.evaluate()
@@ -268,5 +268,48 @@ class MultiLineVariablesTest {
         tab.clear()
         tab.updateInput("d+1")
         assertEquals("6", tab.preview)
+    }
+
+    @Test
+    fun capitalOnlyLettersAssignAndReadBack() {
+        for (name in listOf("a", "b", "f", "j", "n", "v", "w")) {
+            val tab = CalculatorTab()
+            tab.updateInput("$name=5")
+            tab.evaluate()
+            assertEquals("5", tab.uiState.variables[name], name)
+            tab.updateInput("$name*2")
+            tab.evaluate()
+            assertEquals(10.0, tab.lastAnswer, 0.0, name)
+        }
+    }
+
+    @Test
+    fun lowercaseReservedLettersStillCannotBeAssigned() {
+        for (name in listOf("c", "e", "g", "h", "k", "l", "m", "s", "t", "x")) {
+            val tab = CalculatorTab()
+            tab.updateInput("$name=5")
+            tab.evaluate()
+            assertTrue(tab.history.isEmpty(), name)
+            assertEquals("$name=5", tab.input, name)
+            assertTrue(tab.uiState.variables.isEmpty(), name)
+        }
+    }
+
+    @Test
+    fun uppercaseUnitExpressionsAreNotEatenAsVariables() {
+        val tab = CalculatorTab()
+        tab.updateInput("a=5")
+        tab.evaluate()
+        assertEquals("5", tab.uiState.variables["a"])
+        // `2A` is two amperes (base value 2), not 2*a = 10.
+        tab.updateInput("2A")
+        tab.evaluate()
+        assertEquals(2.0, tab.lastAnswer, 0.0)
+        // `2M` has no single-letter token: it is not eaten as 2*m either.
+        val fresh = CalculatorTab()
+        fresh.updateInput("2M")
+        fresh.evaluate()
+        assertTrue(fresh.history.isEmpty())
+        assertEquals("2M", fresh.input)
     }
 }

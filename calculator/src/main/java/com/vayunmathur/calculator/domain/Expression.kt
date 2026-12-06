@@ -118,10 +118,12 @@ class Expression private constructor(
     /** Parses expression text into an [Expression]. */
     companion object {
         /**
-         * Parses [input]. Identifiers in [knownVariables] (matched case-insensitively)
-         * become named-variable references resolved from the map passed at evaluation
-         * time; any other unknown identifier still fails, so graph expressions and
-         * other callers that pass no names keep their current error behaviour.
+         * Parses [input]. Identifiers in [knownVariables] (matched case-sensitively:
+         * variable names are lowercase-only, so an uppercase letter is never a
+         * variable reference) become named-variable references resolved from the map
+         * passed at evaluation time; any other unknown identifier still fails, so graph
+         * expressions and other callers that pass no names keep their current error
+         * behaviour.
          */
         fun parse(
             input: String,
@@ -130,7 +132,7 @@ class Expression private constructor(
             Expression(
                 Parser(
                     input,
-                    knownVariables.map { it.lowercase() }.filter { isVariableNameAvailable(it) }.toSet(),
+                    knownVariables.filter { isVariableNameAvailable(it) }.toSet(),
                 ).parse(),
             )
 
@@ -139,14 +141,17 @@ class Expression private constructor(
          * from the engine's own reserved meanings — not an invented list:
          * `e` (Euler's constant in [Parser.parseIdentifier]), `x`/`t` (the
          * free variable, also `theta`), plus every single-letter token or
-         * alias in [UnitRegistry.parseTokens] (the parser's unit table,
-         * matched case-insensitively because variable lookup lowercases
-         * names: `A`/`a` ampere, `B`/`b` byte, `C`/`c` coulomb and the
-         * Celsius alias, `F`/`f` farad, `g` gram, `h` hour, `J`/`j` joule,
-         * `K`/`k` kelvin, `L`/`l` litre, `m` metre, `N`/`n` newton, `s`
-         * second, `V`/`v` volt, `W`/`w` watt). A prohibited letter keeps
-         * its original meaning everywhere; it is never shadowed by a
-         * variable, in the calculator tab or anywhere else.
+         * alias in [UnitRegistry.parseTokens] whose exact spelling is
+         * lowercase (the parser's unit table is case-sensitive and variable
+         * names are lowercase-only, so only a lowercase unit spelling can
+         * collide with a variable: `c` Celsius alias, `g` gram, `h` hour,
+         * `k` kelvin alias, `l` litre alias, `m` metre, `s` second). A
+         * letter whose only reserved spelling is capital (`A` ampere, `B`
+         * byte, `F` farad, `J` joule, `N` newton, `V` volt, `W` watt) stays
+         * assignable in lowercase because `a` and `A` are different symbols:
+         * the lowercase letter is a variable, the capital is the unit. A
+         * prohibited letter keeps its original meaning everywhere; it is
+         * never shadowed by a variable, in the calculator tab or anywhere else.
          */
         val prohibitedSingleLetterVariableNames: Set<String> =
             buildSet {
@@ -154,7 +159,7 @@ class Expression private constructor(
                 add("t")
                 add("x")
                 for (key in UnitRegistry.parseTokens.keys) {
-                    if (key.length == 1) add(key.lowercase())
+                    if (key.length == 1 && key[0] in 'a'..'z') add(key)
                 }
             }
 
@@ -168,20 +173,24 @@ class Expression private constructor(
 
         /**
          * Whether [name] may be assigned as a calculator variable: a plain
-         * identifier that is not reserved — a prohibited single letter
-         * (see [prohibitedSingleLetterVariableNames]), the multi-letter
+         * lowercase identifier that is not reserved — a prohibited single
+         * letter (see [prohibitedSingleLetterVariableNames]), the multi-letter
          * constants (`pi`/`tau`/`phi`/`theta`), `ans`, a function name, or
-         * a multi-letter unit token. Any other single letter is allowed.
+         * a multi-letter unit token. Variable names are lowercase-only: any
+         * uppercase letter makes [name] unavailable, because an uppercase
+         * letter in an expression is a unit symbol (or constant/function
+         * spelling), never a variable. Any other lowercase single letter
+         * is allowed.
          */
         fun isVariableNameAvailable(name: String): Boolean {
             if (name.isEmpty() || !name.first().isLetter() && name.first() != '_') return false
             if (!name.all { it.isLetterOrDigit() || it == '_' }) return false
-            val lower = name.lowercase()
-            if (lower in prohibitedSingleLetterVariableNames) return false
-            if (lower in setOf("theta", "ans", "pi", "tau", "phi")) return false
-            if (lower in TRIG_FUNCTIONS || lower in HYPERBOLIC_FUNCTIONS) return false
-            if (lower in SINGLE_ARG_FUNCTIONS || lower in PAIR_FUNCTIONS) return false
-            if (lower in setOf("abs", "log", "max", "min")) return false
+            if (name != name.lowercase()) return false
+            if (name in prohibitedSingleLetterVariableNames) return false
+            if (name in setOf("theta", "ans", "pi", "tau", "phi")) return false
+            if (name in TRIG_FUNCTIONS || name in HYPERBOLIC_FUNCTIONS) return false
+            if (name in SINGLE_ARG_FUNCTIONS || name in PAIR_FUNCTIONS) return false
+            if (name in setOf("abs", "log", "max", "min")) return false
             if (name.length == 1) return true
             return name !in UnitRegistry.parseTokens
         }
@@ -607,13 +616,18 @@ class Expression private constructor(
             val raw = src.substring(start, pos)
             val name = raw.lowercase()
             // A known (assignable) variable wins over other single-word
-            // meanings in variable position. Only the calculator tab ever
-            // passes known variables, and only names it has actually
-            // assigned; [parse] filters prohibited single letters out of
-            // the known set, so `e`/`x`/`t` and unit spellings such as
-            // `g`/`m` always keep their original meaning, and
-            // graph/widget/intent parses (no known variables) are unchanged.
-            if (name in knownVariables && peek() != '(') return NamedVar(name)
+            // meanings in variable position, matched case-sensitively:
+            // variable names are lowercase-only, so only an exactly
+            // lowercase spelling can be a variable reference and an
+            // uppercase letter always keeps its unit/constant meaning
+            // (`a` the variable vs `A` ampere, even when `a` is assigned).
+            // Only the calculator tab ever passes known variables, and
+            // only names it has actually assigned; [parse] filters
+            // prohibited single letters out of the known set, so `e`/`x`/`t`
+            // and lowercase unit spellings such as `g`/`m` always keep their
+            // original meaning, and graph/widget/intent parses (no known
+            // variables) are unchanged.
+            if (raw in knownVariables && peek() != '(') return NamedVar(raw)
             return when (name) {
                 "x", "t", "theta" -> Var
                 "ans" -> Ans
@@ -621,7 +635,7 @@ class Expression private constructor(
                 "tau" -> Num(TAU_FACTOR * PI)
                 "e" -> Num(E)
                 "phi" -> Num((1 + sqrt(PHI_RADICAND)) / 2)
-                else -> if (name in knownVariables && peek() != '(') NamedVar(name) else parseFunctionOrUnit(raw, name)
+                else -> if (raw in knownVariables && peek() != '(') NamedVar(raw) else parseFunctionOrUnit(raw, name)
             }
         }
 
