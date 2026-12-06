@@ -29,6 +29,7 @@ var PPLUS_BASE = "https://www.paramountplus.com";
 function cfg(args) {
     var raw = {};
     try { raw = JSON.parse(args.config || "{}"); } catch (e) { raw = {}; }
+    if (!isObj(raw)) raw = {};
     return {
         username: raw.username || "",
         password: raw.password || "",
@@ -678,7 +679,7 @@ function streamingUrl(c, args, contentId, canRelogin) {
         // Surface the server reply verbatim: the wire flags explain the
         // failure (invalidIp/isInVPN/rulesMatched) when message is empty.
         throw new Error("Paramount+ playback session failed: " +
-            (j.message || j.errors || "sign in again in the addon settings") +
+            (strField(j.message) || strField(j.errors) || "sign in again in the addon settings") +
             " [status " + r.status + ", topaz=" + TOPAZ_VERSION +
             ", contentId=" + contentId + ", success=" + j.success +
             ", isLoggedIn=" + j.isLoggedIn +

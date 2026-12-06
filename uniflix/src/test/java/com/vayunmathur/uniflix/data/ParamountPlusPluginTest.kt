@@ -805,6 +805,54 @@ class ParamountPlusPluginTest {
     }
     }
 
+
+    @Test
+    fun topaz_http_500_html_body_surfaces_verbatim_without_relogin() { runBlocking {
+        val (net, cap) = capturing { call ->
+            if (call == 1) FetchResult(
+                status = 500,
+                bytes = "<html>Topaz DownMarker</html>".toByteArray(),
+            ) else null
+        }
+        val failure = assertFailsWith<IllegalStateException> {
+            providerWith(net, """{"cookie":"sess=1","username":"viewer@example.com","password":"secret"}""")
+                .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        }
+        assertTrue(failure.message!!.contains("500"), failure.message)
+        assertTrue(failure.message!!.contains("Topaz DownMarker"), failure.message)
+        assertEquals(0, cap.logins)
+    }
+    }
+
+    @Test
+    fun menu_http_500_surfaces_status_and_body() { runBlocking {
+        val net = replacing(
+            "menu.json",
+            FetchResult(status = 500, bytes = "<html>Menu DownMarker</html>".toByteArray()),
+        )
+        val failure = assertFailsWith<IllegalStateException> {
+            providerOn(net, """{"cookie":"sess=1"}""")
+                .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        }
+        assertTrue(failure.message!!.contains("500"), failure.message)
+        assertTrue(failure.message!!.contains("Menu DownMarker"), failure.message)
+    }
+    }
+
+    @Test
+    fun empty_terms_list_reports_no_match_with_the_count() { runBlocking {
+        val net = replacing(
+            "contentsearch/search.json",
+            FetchResult(status = 200, bytes = """{"terms":[]}""".toByteArray()),
+        )
+        val failure = assertFailsWith<IllegalStateException> {
+            providerOn(net, """{"cookie":"sess=1"}""")
+                .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        }
+        assertTrue(failure.message!!.contains("terms: 0"), failure.message)
+    }
+    }
+
     @Test
     fun unmatched_episode_reports_the_title_and_episode() { runBlocking {
         val failure = assertFailsWith<IllegalStateException> {
