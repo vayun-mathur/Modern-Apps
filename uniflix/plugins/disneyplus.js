@@ -34,6 +34,7 @@ function cfg(args) {
     return {
         username: raw.username || "", password: raw.password || "",
         accessToken: raw.accessToken || "", refreshToken: raw.refreshToken || "",
+        profileId: raw.profileId || "",
         deviceId: raw.deviceId || "", deviceAssertion: raw.deviceAssertion || "",
         apiKey: raw.apiKey || DSS_API_KEY, configJson: raw.configJson || "",
         configUrl: raw.configUrl || "", region: raw.region || "",
@@ -132,6 +133,46 @@ function dssGraphql(c, doc, epKey, query, opName, variables) {
     var href = ep.href || "https://disney.api.edge.bamgrid.com/graph/v1/device/graphql";
     return fetchJson(href, edgeHeaders(c, ep), "POST",
         JSON.stringify({ query: query, operationName: opName, variables: variables }));
+}
+// --- Profile selection (orchestration GraphQL, post-login) ---
+// The app picks a profile after sign-in: its session subject is
+// sessionId={sdkSessionIdSubject}{profileIdSubject}, and media calls
+// with an account token that has no active profile fail with 403
+// "Profile not present" (probed anonymously at shape level). The
+// selection step proven from the app strings is the orchestration
+// switchProfile mutation (SwitchProfileInput{profileId, entryPin?})
+// against the orchestration "query" endpoint, after a `me` account
+// query that exposes activeProfile/profiles with isDefault flags.
+// With only a device token this fails at auth, which is expected;
+// the login session is still usable for the calls that accept it.
+var ME_QUERY = "query me { me { account { activeProfile { id } profiles { id attributes { isDefault } } } } }";
+var SWITCH_PROFILE_MUTATION = "mutation switchProfile($input: SwitchProfileInput!, $includeIdentity: Boolean!, $includeAccountConsentToken: Boolean!, $includeSubscriber: Boolean!) { switchProfile(switchProfile: $input) { account { activeProfile { id } } activeSession { sessionId } } }";
+function orchGraphql(c, doc, query, opName, variables) {
+    var ep = endpoint(doc, "orchestration", "query");
+    var href = ep.href || "https://disney.api.edge.bamgrid.com/v1/public/graphql";
+    return fetchJson(href, edgeHeaders(c, ep), "POST",
+        JSON.stringify({ query: query, operationName: opName, variables: variables }));
+}
+function selectProfile(c, doc) {
+    if (c.profileId) return;
+    var me = orchGraphql(c, doc, ME_QUERY, "me", {});
+    var account = (((me.data || {}).me || {}).account) || {};
+    var active = (account.activeProfile || {}).id || "";
+    if (active) { c.profileId = String(active); return; }
+    var profiles = account.profiles || [];
+    var chosen = null;
+    for (var i = 0; i < profiles.length; i++) {
+        if ((profiles[i].attributes || {}).isDefault) { chosen = profiles[i]; break; }
+        if (!chosen) chosen = profiles[i];
+    }
+    if (!chosen || !chosen.id) return;
+    var sw = orchGraphql(c, doc, SWITCH_PROFILE_MUTATION, "switchProfile", {
+        input: { profileId: String(chosen.id) },
+        includeIdentity: false, includeAccountConsentToken: false, includeSubscriber: false });
+    var tok = sdkToken(sw);
+    if (tok && tok.accessToken) { c.accessToken = tok.accessToken; c.refreshToken = tok.refreshToken || c.refreshToken; c.expiresAt = expiryFrom(tok); }
+    var nowActive = ((((sw.data || {}).switchProfile || {}).account || {}).activeProfile || {}).id || chosen.id;
+    c.profileId = String(nowActive);
 }
 function expiryFrom(tok, fallbackSec) {
     var sec = parseInt((tok && (tok.expiresIn || tok.expires_in)) || fallbackSec || 3600, 10);
@@ -242,8 +283,15 @@ function doLogin(config) {
         } catch (e) { /* device token from registration still usable */ }
     }
     if (!access) access = subject;
+    // Profile selection: with an account token, activate the default
+    // profile so later media calls carry a profile subject. Anonymous
+    // or device-only sessions fail here at auth and continue without
+    // one (their media calls surface the server error verbatim).
+    c.accessToken = access; c.refreshToken = refresh || oneId.refresh_token || ""; c.expiresAt = expiresAt;
+    try { selectProfile(c, doc); access = c.accessToken; refresh = c.refreshToken; expiresAt = c.expiresAt; } catch (e) { /* no active profile available */ }
     var sess = (((dssReg.extensions || {}).sdk || {}).session) || {};
     return { accessToken: access, refreshToken: refresh || oneId.refresh_token || "",
+        profileId: c.profileId || "",
         deviceId: ((sess.device || {}).id) || deviceId, deviceAssertion: dssAssertion,
         apiKey: c.apiKey, configJson: c.configJson,
         region: ((sess.location || {}).countryCode) || c.region || "",
@@ -255,6 +303,7 @@ function saveSession(c) {
     try {
         if (typeof __usaveconfig === "function") {
             __usaveconfig(JSON.stringify({ accessToken: c.accessToken || "", refreshToken: c.refreshToken || "",
+                profileId: c.profileId || "",
                 deviceId: c.deviceId || "", deviceAssertion: c.deviceAssertion || "", apiKey: c.apiKey || "",
                 configJson: c.configJson || "", region: c.region || "", expiresAt: c.expiresAt || "" }));
         }
@@ -545,6 +594,7 @@ function resolve(args) {
         licenseUrl: drmEp.href || "", drmScheme: "widevine", licenseHeaders: licenseHeaders, headers: {} };
     if (c._dirty) {
         out.session = { accessToken: c.accessToken || "", refreshToken: c.refreshToken || "",
+            profileId: c.profileId || "",
             expiresAt: String(c.expiresAt || ""), deviceAssertion: c.deviceAssertion || "",
             deviceId: c.deviceId || "", apiKey: c.apiKey || "", configJson: c.configJson || "",
             region: c.region || "" };

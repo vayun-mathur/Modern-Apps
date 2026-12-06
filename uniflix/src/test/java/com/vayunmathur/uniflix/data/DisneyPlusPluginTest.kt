@@ -35,7 +35,7 @@ class DisneyPlusPluginTest {
             val payload = when {
                 "client-sdk-configs" in url ->
                     """{"commonValues":{"platformId":"android"},"services":{""" +
-                        """"orchestration":{"client":{"endpoints":{"registerDevice":{"href":"https://orch.example/device/graphql","method":"POST","headers":{"Authorization":"Bearer {apiKey}"}},"exchangeDeviceGrantForAccessToken":{"href":"https://orch.example/device/graphql","method":"POST","headers":{"Authorization":"Bearer {apiKey}"}},"refreshToken":{"href":"https://orch.example/device/graphql","method":"POST","headers":{"Authorization":"Bearer {apiKey}"}}}}},""" +
+                        """"orchestration":{"client":{"endpoints":{"registerDevice":{"href":"https://orch.example/device/graphql","method":"POST","headers":{"Authorization":"Bearer {apiKey}"}},"exchangeDeviceGrantForAccessToken":{"href":"https://orch.example/device/graphql","method":"POST","headers":{"Authorization":"Bearer {apiKey}"}},"refreshToken":{"href":"https://orch.example/device/graphql","method":"POST","headers":{"Authorization":"Bearer {apiKey}"}},"query":{"href":"https://orch.example/public/graphql","method":"POST","headers":{"Authorization":"Bearer {accessToken}"}}}}},""" +
                         """"token":{"client":{"endpoints":{"exchange":{"href":"https://token.example/token","method":"POST"}}}},""" +
                         """"explore":{"client":{"endpoints":{"search":{"href":"https://explore.example/{version}/search","method":"GET","headers":{"Authorization":"Bearer {accessToken}"}}}}},""" +
                         """"content":{"client":{"endpoints":{"getSiteSearch":{"href":"https://content.example/sitesearch/{query}","method":"GET"},"getSearchResults":{"href":"https://content.example/svc/search/{partner}/version/{apiVersion}/region/{region}/audience/k-{kidsModeEnabled},l-true/maturity/{impliedMaturityRating}/language/{appLanguage}/queryType/{queryType}/pageSize/{pageSize}/query/{query}","method":"GET"},"getDmcSeasons":{"href":"https://content.example/seasons/{encodedSeriesId}","method":"GET"},"getDmcSeasonByNumber":{"href":"https://content.example/season-by-number/{encodedSeriesId}/{seasonNumber}","method":"GET"},"getDmcEpisodes":{"href":"https://content.example/episodes/{seasonId}","method":"GET"}}}},""" +
@@ -45,6 +45,10 @@ class DisneyPlusPluginTest {
                     """{"data":{"getSiteConfig":{"security":{"reCAPTCHA":{"enabled":false}}}}}"""
                 "registerIdentityDevice" in text ->
                     """{"data":{"registerIdentityDevice":{"identityDevice":{"deviceId":"dev-1"},"grant":{"grantType":"device","assertion":"assert-1"}}}}"""
+                "switchProfile" in text ->
+                    """{"data":{"switchProfile":{"account":{"activeProfile":{"id":"prof-1"}},"activeSession":{"sessionId":"sess-1"}}}}"""
+                "query me" in text ->
+                    """{"data":{"me":{"account":{"activeProfile":null,"profiles":[{"id":"prof-2","attributes":{"isDefault":false}},{"id":"prof-1","attributes":{"isDefault":true}}]}}}}"""
                 "token.example" in url ->
                     """{"access_token":"acct-tok","refresh_token":"acct-refresh","expires_in":3600,"token_type":"bearer"}"""
                 "exchangeDeviceGrantForAccessToken" in text ->
@@ -92,6 +96,10 @@ class DisneyPlusPluginTest {
         assertEquals("acct-tok", session["accessToken"])
         assertEquals("dev-1", session["deviceId"])
         assertEquals("dss-assert", session["deviceAssertion"])
+        // Profile selection: no active profile in the account stub, so
+        // the default profile is switched and its id stored.
+        assertEquals("prof-1", session["profileId"])
+        assertTrue(bridge.bodies.any { "\"profileId\":\"prof-1\"" in it && "switchProfile" in it }, bridge.bodies.toString())
         // Bootstrap must be the verified live URL shape (v7.0 config, DSS client id, google/handset/prod).
         assertTrue(bridge.urls.any { it == "https://client-sdk-configs.bamgrid.com/bam-sdk/v7.0/disney-svod-3d9324fc/android/v27.0.0/google/handset/prod.json" }, bridge.urls.toString())
         // DSS exchange input is exactly {deviceGrant: assertion}.
