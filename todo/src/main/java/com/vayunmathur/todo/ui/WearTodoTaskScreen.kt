@@ -5,7 +5,10 @@ import com.vayunmathur.library.ui.IconMobileArrowRight
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.launch
+import com.vayunmathur.library.ui.IconCheck
 import com.vayunmathur.library.ui.IconDelete
+import com.vayunmathur.library.ui.IconEdit
+import com.vayunmathur.library.ui.IconSnooze
 import com.vayunmathur.library.wearlink.wearDeleteItem
 
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,6 +24,7 @@ import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Chip
+import androidx.wear.compose.material.LocalContentColor
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
@@ -166,6 +170,7 @@ internal fun WearTodoTaskContent(
                             maxLines = 1,
                         )
                     },
+                    icon = { IconCheck(tint = LocalContentColor.current) },
                     colors = ChipDefaults.primaryChipColors(),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                 )
@@ -174,6 +179,7 @@ internal fun WearTodoTaskContent(
                 Chip(
                     onClick = { onSnooze(task.syncId, false) },
                     label = { Text(stringResource(R.string.wear_snooze_hour), maxLines = 1) },
+                    icon = { IconSnooze(tint = LocalContentColor.current) },
                     colors = ChipDefaults.secondaryChipColors(),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                 )
@@ -184,6 +190,7 @@ internal fun WearTodoTaskContent(
                     label = {
                         Text(stringResource(R.string.wear_snooze_tomorrow), maxLines = 1)
                     },
+                    icon = { IconSnooze(tint = LocalContentColor.current) },
                     colors = ChipDefaults.secondaryChipColors(),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                 )
@@ -192,14 +199,15 @@ internal fun WearTodoTaskContent(
                 Chip(
                     onClick = { onEdit(task.syncId) },
                     label = { Text(stringResource(R.string.wear_edit), maxLines = 1) },
+                    icon = { IconEdit(tint = LocalContentColor.current) },
                     colors = ChipDefaults.secondaryChipColors(),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                 )
             }
         }
-        wearOpenOnPhoneItem(onClick = { scope.launch { WearLinkBridge.get(context).sendMessage("/todo/open-on-phone", ByteArray(0)) } }, icon = { IconMobileArrowRight(tint = androidx.compose.ui.graphics.Color.White) })
+        wearOpenOnPhoneItem(onClick = { scope.launch { WearLinkBridge.get(context).sendMessage("/todo/open-on-phone", ByteArray(0)) } }, icon = { IconMobileArrowRight(tint = LocalContentColor.current) })
         if (task != null) {
-            wearDeleteItem(label = "Delete task", onClick = { onConfirmDelete(task.syncId) }, icon = { IconDelete(tint = androidx.compose.ui.graphics.Color.White) })
+            wearDeleteItem(label = "Delete task", onClick = { onConfirmDelete(task.syncId) }, icon = { IconDelete(tint = LocalContentColor.current) })
         }
     }
 }
