@@ -161,7 +161,7 @@ fun TvBannerTile(
                 },
             contentAlignment = Alignment.Center,
         ) {
-            TvBannerArt(tile = tile)
+            TvBannerArt(tile = tile, widthDp = tileWidth, heightDp = artHeight)
             if (focused || moving) {
                 val ringColor = if (moving) MaterialTheme.colorScheme.primary else Color.White
                 Box(
@@ -212,13 +212,22 @@ fun TvBannerTile(
 }
 
 @Composable
-private fun TvBannerArt(tile: TvTile) {
+private fun TvBannerArt(tile: TvTile, widthDp: Dp, heightDp: Dp) {
     val banner = tile.banner
     if (banner != null) {
-        val bitmap = rememberRaster(banner, 320, 180)
+        // Rasterise at the tile's exact on-screen size (previously a fixed 320x180dp,
+        // density-multiplied regardless of the real tile), memoised per
+        // package+version+install stamp, consistent with TvArtCache's stamp.
+        val bitmap = rememberRaster(
+            banner,
+            widthDp.value.toInt().coerceAtLeast(1),
+            heightDp.value.toInt().coerceAtLeast(1),
+            cacheKey = "${tile.packageName}:${tile.versionCode}:${tile.lastUpdateTime}:banner",
+        )
         if (bitmap != null) {
+            val painter = remember(bitmap) { BitmapPainter(bitmap) }
             Image(
-                painter = BitmapPainter(bitmap),
+                painter = painter,
                 contentDescription = tile.label,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize().alpha(animatedFloat(1f)),
@@ -246,10 +255,21 @@ private fun TvFallbackArt(tile: TvTile) {
             verticalArrangement = Arrangement.Center,
         ) {
             val icon: Drawable? = tile.appIcon
-            val bitmap = icon?.let { rememberRaster(it, 128, 128) }
+            // Rasterise at the exact displayed size (previously a fixed 128dp),
+            // memoised per package+version+install stamp.
+            val iconDp = iconSize.value.toInt().coerceAtLeast(1)
+            val bitmap = icon?.let {
+                rememberRaster(
+                    it,
+                    iconDp,
+                    iconDp,
+                    cacheKey = "${tile.packageName}:${tile.versionCode}:${tile.lastUpdateTime}:icon",
+                )
+            }
             if (bitmap != null) {
+                val painter = remember(bitmap) { BitmapPainter(bitmap) }
                 Image(
-                    painter = BitmapPainter(bitmap),
+                    painter = painter,
                     contentDescription = tile.label,
                     modifier = Modifier.size(iconSize),
                 )

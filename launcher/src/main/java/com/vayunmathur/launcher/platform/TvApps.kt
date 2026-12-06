@@ -58,6 +58,16 @@ object TvApps {
         runCatching { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() }
             .getOrNull() ?: pkg
 
+    fun versionCode(pm: PackageManager, pkg: String): Long = runCatching {
+        pm.getPackageInfo(pkg, 0).longVersionCode
+    }.getOrDefault(0L)
+
+    /** (versionCode, lastUpdateTime) of the installed package; (0, 0) when uninstalled. */
+    fun installStamp(pm: PackageManager, pkg: String): Pair<Long, Long> = runCatching {
+        val info = pm.getPackageInfo(pkg, 0)
+        info.longVersionCode to info.lastUpdateTime
+    }.getOrDefault(0L to 0L)
+
     fun isUserInstalled(pm: PackageManager, pkg: String): Boolean = runCatching {
         val info = pm.getApplicationInfo(pkg, 0)
         (info.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM) == 0

@@ -109,15 +109,22 @@ private fun TvActionTile(
             )
             .clip(MaterialTheme.shapes.largeIncreased)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .then(
-                if (focused) {
-                    Modifier
-                        .border(3.dp, Color.Black, MaterialTheme.shapes.largeIncreased)
-                        .padding(3.dp)
-                        .border(3.dp, Color.White, MaterialTheme.shapes.largeIncreased)
-                } else {
-                    Modifier.border(1.dp, Color(0x22FFFFFF), MaterialTheme.shapes.largeIncreased)
-                },
+            // Constant geometry in both states: the focused ring's 3dp + 3dp padding +
+            // 3dp layers are always present (transparent when unfocused, only the faint
+            // 1dp edge shows), so gaining focus never remeasures this tile or its row
+            // neighbours — previously the focused-only padding(3.dp) shrank the content
+            // box on every D-pad move across the row.
+            .border(1.dp, Color(0x22FFFFFF), MaterialTheme.shapes.largeIncreased)
+            .border(
+                width = 3.dp,
+                color = if (focused) Color.Black else Color.Transparent,
+                shape = MaterialTheme.shapes.largeIncreased,
+            )
+            .padding(3.dp)
+            .border(
+                width = 3.dp,
+                color = if (focused) Color.White else Color.Transparent,
+                shape = MaterialTheme.shapes.largeIncreased,
             )
             .onFocusChanged { focused = it.isFocused }
             .clickable(onClick = onClick)

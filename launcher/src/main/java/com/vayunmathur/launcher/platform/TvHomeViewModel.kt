@@ -13,6 +13,9 @@ import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.launcher.data.TvPrefs
 import com.vayunmathur.launcher.domain.TvRowOrder
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -77,21 +80,39 @@ class TvHomeViewModel(app: Application) : AndroidViewModel(app) {
                 // Don't clobber an in-progress move: the order on screen is newer than
                 // DataStore until finishMove persists it.
                 if (_home.value.movingKey != null) return@withLock
-                _home.value = _home.value.copy(loading = true)
+                // Only the cold load shows `loading`: MainActivity calls this on every
+                // onResume, and setting loading with tiles already on screen uncomposes
+                // the bottom row (layout jump) and re-emits a fresh tile list that
+                // recomposes the whole grid and re-requests first-tile focus on every
+                // HOME return.
+                val coldLoad = _home.value.rowApps.isEmpty()
+                if (coldLoad) _home.value = _home.value.copy(loading = true)
                 val settings = withContext(Dispatchers.IO) { prefs.settings.first() }
                 val entries = withContext(Dispatchers.IO) { TvApps.installed(context, context.packageName) }
                 val row = TvRowOrder.mergeOrder(settings.appOrder, entries.map { it.packageName })
                 val byPkg = entries.associateBy { it.packageName }
+                // Tiles load in parallel, banner and icon concurrently per tile:
+                // sequentially awaiting banner+icon per tile made cold art time the
+                // sum of ~2 binder/decode round-trips per app.
                 val tiles = withContext(Dispatchers.IO) {
-                    row.mapNotNull { pkg ->
-                        val entry = byPkg[pkg] ?: return@mapNotNull null
-                        TvTile(
-                            packageName = pkg,
-                            label = entry.label,
-                            banner = artCache.banner(pkg),
-                            appIcon = artCache.icon(pkg),
-                            userInstalled = TvApps.isUserInstalled(context.packageManager, pkg),
-                        )
+                    coroutineScope {
+                        row.map { pkg ->
+                            async {
+                                val entry = byPkg[pkg] ?: return@async null
+                                val stamp = TvApps.installStamp(context.packageManager, pkg)
+                                val banner = async { artCache.banner(pkg) }
+                                val icon = async { artCache.icon(pkg) }
+                                TvTile(
+                                    packageName = pkg,
+                                    label = entry.label,
+                                    banner = banner.await(),
+                                    appIcon = icon.await(),
+                                    userInstalled = TvApps.isUserInstalled(context.packageManager, pkg),
+                                    versionCode = stamp.first,
+                                    lastUpdateTime = stamp.second,
+                                )
+                            }
+                        }.awaitAll().filterNotNull()
                     }
                 }
                 val hasStore = byPkg.containsKey(APP_STORE) &&
@@ -100,15 +121,32 @@ class TvHomeViewModel(app: Application) : AndroidViewModel(app) {
                     TvInputs.list(context, TvRowOrder.maxHdmiSlots(hasStore))
                 }
                 lastPersistedOrder = row
-                _home.value = _home.value.copy(
-                    rowApps = tiles,
-                    showAppStore = hasStore,
-                    hdmiInputs = inputs,
-                    loading = false,
-                    lastFocusedPackage = settings.lastFocusedPackage,
-                    showLabels = settings.showLabels,
-                    editHintSeen = settings.editHintSeen,
-                )
+                val current = _home.value
+                // A resume with nothing changed keeps the exact same list instance, so
+                // the grid does not recompose and focus stays where the user left it.
+                // (TvTile equality holds across rebuilds because TvArtCache returns the
+                // same Drawable instances for unchanged packages.) Prefs fields still
+                // sync when they alone changed, retaining that same instance.
+                if (!coldLoad && tiles == current.rowApps &&
+                    inputs == current.hdmiInputs && hasStore == current.showAppStore
+                ) {
+                    _home.value = current.copy(
+                        loading = false,
+                        lastFocusedPackage = settings.lastFocusedPackage,
+                        showLabels = settings.showLabels,
+                        editHintSeen = settings.editHintSeen,
+                    )
+                } else {
+                    _home.value = current.copy(
+                        rowApps = tiles,
+                        showAppStore = hasStore,
+                        hdmiInputs = inputs,
+                        loading = false,
+                        lastFocusedPackage = settings.lastFocusedPackage,
+                        showLabels = settings.showLabels,
+                        editHintSeen = settings.editHintSeen,
+                    )
+                }
             }
         }
     }

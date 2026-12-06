@@ -104,12 +104,19 @@ class MainActivity : MaActivity(), ActivityBridge {
     override fun onCreateBeforeContent() {
         if (routedToWear) return
         tvMode = isTvMode()
-        viewModel.bridge = this
-        // Wear favorites sync over the Watch conduit client (phone hotseat
-        // -> watch launcher; no Bluetooth prompt here — prompting is the
-        // Watch app's job). No-op state when there is no watch: absence is
-        // normal, never an error.
-        if (!tvMode) com.vayunmathur.launcher.sync.WearLauncherSync.get(this).start()
+        // TV mode must not touch the phone stack: merely reading `viewModel` here creates
+        // LauncherViewModel, whose init opens the Room/SQLCipher layout store, starts the
+        // PackageManager apps monitor and allocates the widget host — seconds of cold-start
+        // work on a TV box for surfaces the TV UI never shows (neither mode initializes
+        // the other's stack).
+        if (!tvMode) {
+            viewModel.bridge = this
+            // Wear favorites sync over the Watch conduit client (phone hotseat
+            // -> watch launcher; no Bluetooth prompt here — prompting is the
+            // Watch app's job). No-op state when there is no watch: absence is
+            // normal, never an error.
+            com.vayunmathur.launcher.sync.WearLauncherSync.get(this).start()
+        }
     }
 
     @Composable
@@ -184,7 +191,9 @@ class MainActivity : MaActivity(), ActivityBridge {
     }
 
     override fun onDestroy() {
-        if (!routedToWear) viewModel.bridge = null
+        // Guarded like onCreateBeforeContent: reading `viewModel` in TV mode would create
+        // the phone ViewModel just to null a bridge it never had.
+        if (!routedToWear && !tvMode) viewModel.bridge = null
         super.onDestroy()
     }
 

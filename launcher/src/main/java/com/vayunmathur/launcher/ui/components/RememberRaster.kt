@@ -1,63 +1,49 @@
 package com.vayunmathur.launcher.ui.components
+
 import android.graphics.drawable.Drawable
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.painter.BitmapPainter
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
-import com.vayunmathur.library.ui.IconApps
-import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.animatedFloat
-import com.vayunmathur.launcher.domain.TvRowOrder
-import com.vayunmathur.launcher.platform.TvTile
+import com.vayunmathur.launcher.domain.BoundedCache
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Rasterises a drawable off-main; null while loading or on failure (caller shows fallback). */
+/**
+ * Process-wide raster memo: a package rebuild (or a tile leaving and re-entering
+ * composition) must not re-rasterise art that is already decoded at the same size.
+ * Keyed by the caller's stable [rememberRaster] cache key (package + version + kind)
+ * plus the exact pixel size, so an app update or a different tile size never serves
+ * a stale raster. Bounded: the TV grid holds at most 12 banners + 12 fallback icons.
+ */
+internal object TvRasterCache {
+    val bitmaps = BoundedCache<String, ImageBitmap>(maxEntries = 48)
+}
+
+/**
+ * Rasterises a drawable off-main at exactly [widthDp] x [heightDp] (the caller's
+ * on-screen size, so no oversized decode is scaled down again at draw time); null
+ * while loading or on failure (caller shows fallback). Pass a stable [cacheKey]
+ * (e.g. package + versionCode + lastUpdateTime + art kind) to share the raster
+ * across recompositions and rebuilds via [TvRasterCache]; without one the raster
+ * is per-call-site only.
+ */
 @Composable
-fun rememberRaster(drawable: Drawable, width: Int, height: Int): ImageBitmap? {
+fun rememberRaster(drawable: Drawable, widthDp: Int, heightDp: Int, cacheKey: String? = null): ImageBitmap? {
     val density = LocalDensity.current.density
-    val w = (width * density).toInt().coerceAtLeast(1)
-    val h = (height * density).toInt().coerceAtLeast(1)
-    val bitmap by produceState<ImageBitmap?>(initialValue = null, drawable, w, h) {
-        value = withContext(Dispatchers.Default) {
-            runCatching { drawable.toBitmap(width = w, height = h).asImageBitmap() }.getOrNull()
+    val w = (widthDp * density).toInt().coerceAtLeast(1)
+    val h = (heightDp * density).toInt().coerceAtLeast(1)
+    val memoKey = cacheKey?.let { "$it@${w}x$h" }
+    val bitmap by produceState<ImageBitmap?>(initialValue = memoKey?.let { TvRasterCache.bitmaps.get(it) }, drawable, w, h, memoKey) {
+        if (value == null) {
+            value = withContext(Dispatchers.Default) {
+                runCatching { drawable.toBitmap(width = w, height = h).asImageBitmap() }.getOrNull()
+            }
+            val decoded = value
+            if (decoded != null && memoKey != null) TvRasterCache.bitmaps.put(memoKey, decoded)
         }
     }
     return bitmap

@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -18,7 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.unit.dp
-import com.vayunmathur.library.ui.animatedDp
+import com.vayunmathur.library.ui.animatedOffsetX
 import com.vayunmathur.launcher.domain.TvFocusGrid
 import com.vayunmathur.launcher.domain.TvRowOrder
 import com.vayunmathur.launcher.platform.TvHomeState
@@ -82,14 +81,15 @@ fun TvAppGrid(
                         .height(artH + TvHomeDesign.CaptionReserve),
                 ) {
                     for ((indexInRow, tile) in row.withIndex()) {
-                        val targetX = animatedDp(pitch * indexInRow)
                         val globalIndex = rowIndex * TvRowOrder.PER_ROW + indexInRow
                         key(tile.packageName) {
                             Box(
                                 modifier = Modifier
                                     .width(tileW)
                                     .height(artH + TvHomeDesign.CaptionReserve)
-                                    .offset(x = targetX),
+                                    // Placement-phase glide: a move frame re-runs only
+                                    // layout placement, never this tile's composition.
+                                    .animatedOffsetX(pitch * indexInRow),
                             ) {
                                 val held = movingKey == tile.packageName
                                 TvBannerTile(

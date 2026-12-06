@@ -120,15 +120,20 @@ private fun TvNetworkTile(
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .clip(MaterialTheme.shapes.largeIncreased)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .then(
-                if (focused) {
-                    Modifier
-                        .border(3.dp, Color.Black, MaterialTheme.shapes.largeIncreased)
-                        .padding(3.dp)
-                        .border(3.dp, Color.White, MaterialTheme.shapes.largeIncreased)
-                } else {
-                    Modifier.border(1.dp, Color(0x22FFFFFF), MaterialTheme.shapes.largeIncreased)
-                },
+            // Constant geometry in both states (see TvActionsRow): the ring layers are
+            // always present, transparent when unfocused, so focus never remeasures
+            // this chip or shifts its content.
+            .border(1.dp, Color(0x22FFFFFF), MaterialTheme.shapes.largeIncreased)
+            .border(
+                width = 3.dp,
+                color = if (focused) Color.Black else Color.Transparent,
+                shape = MaterialTheme.shapes.largeIncreased,
+            )
+            .padding(3.dp)
+            .border(
+                width = 3.dp,
+                color = if (focused) Color.White else Color.Transparent,
+                shape = MaterialTheme.shapes.largeIncreased,
             )
             .onFocusChanged { focused = it.isFocused }
             .clickable(onClick = onOpenNetworkSettings)

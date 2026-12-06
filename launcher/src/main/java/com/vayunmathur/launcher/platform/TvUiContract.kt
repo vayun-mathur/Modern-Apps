@@ -9,6 +9,13 @@ data class TvTile(
     val banner: Drawable?,
     val appIcon: Drawable?,
     val userInstalled: Boolean,
+    /** Installed version, carried so bitmap memos can key on package+version. */
+    val versionCode: Long = 0L,
+    /**
+     * Install update time, carried alongside [versionCode] so bitmap memos invalidate on
+     * same-versionCode reinstalls too — the same stamp [TvArtCache] keys its Drawables on.
+     */
+    val lastUpdateTime: Long = 0L,
 )
 
 /** Stateless home-screen state, collected from [TvHomeViewModel]. */

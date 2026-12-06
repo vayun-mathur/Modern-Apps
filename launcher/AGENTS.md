@@ -185,6 +185,7 @@ neither runs on the wrong form factor.
 - com/vayunmathur/launcher/data/TvPrefs.kt — order, last-focused package, label + edit-hint prefs
 - com/vayunmathur/launcher/domain/TvRowOrder.kt
 - com/vayunmathur/launcher/domain/TvFocusGrid.kt — column-preserving no-wrap focus + restore math
+- com/vayunmathur/launcher/domain/BoundedCache.kt — pure thread-safe LRU memo (backing for the TV raster cache in `ui/components/RememberRaster.kt`)
 - com/vayunmathur/launcher/platform/TvHomeViewModel.kt
 - com/vayunmathur/launcher/platform/TvUiContract.kt
 - com/vayunmathur/launcher/platform/TvApps.kt
