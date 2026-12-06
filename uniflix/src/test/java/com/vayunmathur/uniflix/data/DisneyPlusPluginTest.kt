@@ -18,7 +18,7 @@ class DisneyPlusPluginTest {
         return file.readText()
     }
 
-    private class StubBridge(var exploreMiss: Boolean = false) : NetworkBridge {
+    private class StubBridge(var exploreMiss: Boolean = false, var mixedSiteHits: Boolean = false) : NetworkBridge {
         val urls = mutableListOf<String>()
         val bodies = mutableListOf<String>()
         val headersSeen = mutableListOf<Map<String, String>>()
@@ -57,6 +57,8 @@ class DisneyPlusPluginTest {
                     """{"data":{"login":{"tokens":{"idToken":"id-tok"},"oneIDToken":{"access_token":"one-tok","refresh_token":"one-refresh","ttl":3600}}}}"""
                 "explore.example" in url && exploreMiss ->
                     """{"containers":[{"items":[]}]}"""
+                "sitesearch" in url && mixedSiteHits ->
+                    """{"data":{"disneysearch":{"hits":[{"hit":{"type":"DmcSeries","contentId":"cid-series","encodedSeriesId":"enc-series","texts":[{"text":"Space Movie"}]}},{"hit":{"type":"DmcVideo","contentId":"cid-movie","encodedSeriesId":"enc-movie","texts":[{"text":"Space Movie"}]}}]}}}"""
                 "sitesearch" in url ->
                     """{"data":{"disneysearch":{"hits":[{"hit":{"type":"DmcSeries","contentId":"cid-9","encodedSeriesId":"enc-9","family":{"encodedFamilyId":"fam-9"}}}]}}}"""
                 "explore.example" in url ->
@@ -148,6 +150,16 @@ class DisneyPlusPluginTest {
         assertEquals("https://cdn.example/disney.mpd", source.streamUrl)
         assertEquals("Second", source.title)
         assertTrue(bridge.bodies.any { "\"playbackId\":\"ep-22\"" in it }, bridge.bodies.toString())
+    }
+    }
+
+    @Test
+    fun site_search_prefers_kind_matching_hit() { runBlocking {
+        val bridge = StubBridge(exploreMiss = true, mixedSiteHits = true)
+        val source = provider(bridge, """{"accessToken":"dss-tok","expiresAt":9999999999999}""")
+            .resolve(tmdbId = 45, mediaType = MediaType.MOVIE)
+        assertEquals("https://cdn.example/disney.mpd", source.streamUrl)
+        assertTrue(bridge.bodies.any { "\"playbackId\":\"cid-movie\"" in it }, bridge.bodies.toString())
     }
     }
 }

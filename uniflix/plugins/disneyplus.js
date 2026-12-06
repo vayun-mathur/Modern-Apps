@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.disneyplus name="Disney+" version=0.2.1
+// @uniflix-plugin id=com.vayunmathur.uniflix.disneyplus name="Disney+" version=0.2.2
 //
 // Disney+ for UniFlix. Sign in with only your Disney+ email + password in
 // the addon settings. Flow (reverse-engineered from com.disney.disneyplus
@@ -286,16 +286,37 @@ function ensureSession(c, args) {
 }
 
 // --- Content: config-templated search + series enumeration ---
-function walkFind(o, want, depth, found) {
+function textOf(o) {
+    if (!o) return "";
+    if (typeof o === "string") return o;
+    var texts = o.texts || ((o.visuals || {}).texts) || [];
+    for (var i = 0; i < texts.length; i++) {
+        var tx = texts[i];
+        if (typeof tx === "string" && tx) return tx;
+        var s = (tx && (tx.text || tx.title || tx.name || tx.defaultValue || tx.value)) || "";
+        if (s) return String(s);
+    }
+    var v = o.visuals || {};
+    return String(o.title || o.name || o.displayName || v.title || v.name || v.episodeTitle || "");
+}
+function kindMatches(type, kind) {
+    if (!kind || !type) return true;
+    var ty = String(type).toLowerCase();
+    if (kind === "series") return ty.indexOf("series") >= 0;
+    return ty.indexOf("video") >= 0 || ty.indexOf("movie") >= 0 || ty.indexOf("program") >= 0;
+}
+function walkFind(o, want, depth, found, kind) {
     if (!o || depth > 9 || found.value) return;
     if (typeof o === "object") {
-        var name = o.title || o.name || o.displayName || "";
+        var name = textOf(o);
         var id = o.id || o.contentId || o.encodedSeriesId || o.encodedFamilyId || ((o.contentIdentifier || {}).id) || "";
         if (id && name && String(name).toLowerCase() === want) {
-            found.value = { id: String(id), playbackId: String(o.mediaId || o.contentId || id),
-                title: String(name), type: o.type || "" }; return;
+            var hit = { id: String(id), playbackId: String(o.mediaId || o.contentId || id),
+                title: String(name), type: o.type || "" };
+            if (kindMatches(hit.type, kind)) found.value = hit; else if (!found.fallback) found.fallback = hit;
+            if (found.value) return;
         }
-        for (var k in o) walkFind(o[k], want, depth + 1, found);
+        for (var k in o) walkFind(o[k], want, depth + 1, found, kind);
     }
 }
 function findTitle(doc, c, title, kind) {
@@ -309,7 +330,17 @@ function findTitle(doc, c, title, kind) {
         try {
             var href = fillTemplate(ep.href, { version: "v1.0" });
             var res = fetchJson(href + "?variables=" + enc(JSON.stringify({ queryText: title })), edgeHeaders(c, ep));
-            walkFind(res, want, 0, found);
+            walkFind(res, want, 0, found, kind); if (!found.value && found.fallback) found.value = found.fallback;
+            if (!found.value) {
+                // Second shape: context + region/locale/contentClass
+                // variables plus exploreParams. Anonymous device tokens
+                // still get 400 invalid-request for every shape probed
+                // (see loop notes); an account token may accept this one.
+                var res2 = fetchJson(href + "?context=" + enc("search") + "&variables=" +
+                    enc(JSON.stringify({ queryText: title, region: c.region || "US", locale: "en-US", contentClass: "full" })) +
+                    "&exploreParams=" + enc(JSON.stringify({ region: c.region || "US", locale: "en-US" })), edgeHeaders(c, ep));
+                walkFind(res2, want, 0, found, kind); if (!found.value && found.fallback) found.value = found.fallback;
+            }
         } catch (e) { /* try content search below */ }
     }
     if (found.value) return found.value;
@@ -322,14 +353,27 @@ function findTitle(doc, c, title, kind) {
             var shref = fillTemplate(sep.href, { partner: "Disney", apiVersion: "v2", region: c.region || "US",
                 kidsModeEnabled: "false", impliedMaturityRating: "185", appLanguage: "en-US", query: title });
             var sres = fetchJson(shref, edgeHeaders(c, sep));
-            walkFind(sres, want, 0, found);
+            walkFind(sres, want, 0, found, kind); if (!found.value && found.fallback) found.value = found.fallback;
             if (!found.value) {
                 var hits = (((sres.data || {}).disneysearch || {}).hits) || [];
-                if (hits.length && hits[0].hit) {
-                    var hit = hits[0].hit;
-                    var hid = hit.encodedSeriesId || ((hit.family || {}).encodedFamilyId) || hit.contentId || "";
-                    if (hid) found.value = { id: String(hid), playbackId: String(hit.contentId || hid),
-                        title: title, type: hit.type || "" };
+                // Anonymous hits carry no title text (texts is empty and
+                // there is no title/name field, probed live), so title
+                // matching is only possible with an account token, where
+                // texts is populated. Anonymously, and as a last resort,
+                // prefer the first hit whose type matches the requested
+                // kind (DmcSeries for series, DmcVideo for movies) over
+                // blindly taking hits[0].
+                var chosen = null, firstHit = null;
+                for (var hi = 0; hi < hits.length; hi++) {
+                    var hh = hits[hi].hit || hits[hi];
+                    if (!firstHit) firstHit = hh;
+                    if (kindMatches(hh.type || "", kind)) { chosen = hh; break; }
+                }
+                chosen = chosen || firstHit;
+                if (chosen) {
+                    var hid2 = chosen.encodedSeriesId || ((chosen.family || {}).encodedFamilyId) || chosen.contentId || "";
+                    if (hid2) found.value = { id: String(hid2), playbackId: String(chosen.contentId || hid2),
+                        title: textOf(chosen) || title, type: chosen.type || "" };
                 }
             }
         } catch (e) { /* try suggest search below */ }
@@ -342,7 +386,7 @@ function findTitle(doc, c, title, kind) {
             kidsModeEnabled: "false", impliedMaturityRating: "185", appLanguage: "en-US",
             queryType: "suggest", pageSize: "20", query: title });
         var cres = fetchJson(chref, edgeHeaders(c, cep));
-        walkFind(cres, want, 0, found);
+        walkFind(cres, want, 0, found, kind); if (!found.value && found.fallback) found.value = found.fallback;
     }
     if (!found.value) throw new Error("Disney+ has no match for '" + title + "'");
     return found.value;
