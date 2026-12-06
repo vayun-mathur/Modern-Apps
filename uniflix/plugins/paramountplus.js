@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.paramountplus name="Paramount+" version=1.6.0
+// @uniflix-plugin id=com.vayunmathur.uniflix.paramountplus name="Paramount+" version=1.6.1
 //
 // Paramount+ for UniFlix. Uses your own Paramount+ session: no credentials
 // are stored in this file and nothing is scraped from the official app.
@@ -389,7 +389,8 @@ function episodeContentId(c, showId, season, episode) {
             (isArr(config.results) ? config.results.length : "absent") + ")");
     }
     // The official app filters the section by season (seasonNum +
-    // params=seasonNum=...) and pages with begin/rows; keep the client-side
+    // params=seasonNum=...) and pages with begin/rows=100 (halves the
+    // section pages a long season needs versus rows=50); keep the client-side
     // season/episode check as a guard in case the server ignores the filter.
     // Paging budget, sized for the host's 30s engine limit: the fixed
     // steps of a resolve cost ~6 requests, so 30 section pages (50 rows
@@ -417,7 +418,7 @@ function episodeContentId(c, showId, season, episode) {
             pagesInSection++;
             var section = fetchJson(PPLUS_BASE + "/apps-api/v2.0/" + c.deviceType +
                 "/videos/section/" + sectionIds[s] + ".json?begin=" + begin +
-                "&rows=50&seasonNum=" + season + "&params=" +
+                "&rows=100&seasonNum=" + season + "&params=" +
                 encodeURIComponent("seasonNum=" + season), pplusHeaders(c));
             var sItems = isObj(section.sectionItems) ? section.sectionItems : {};
             if (!isArr(sItems.itemList)) {
@@ -514,6 +515,10 @@ function streamingUrl(c, args, contentId, canRelogin) {
     // session must present the same device, so pin it before either call
     // (a fresh random id per call made a just-minted cookie look foreign).
     if (!c.deviceId) c.deviceId = deviceId();
+    // The IP lookup is one fetch per buildBody(); a Topaz retry rebuilds
+    // the body, so cache the lookup for this streamingUrl() call.
+    var cachedIp = null;
+    function ipOnce() { if (!cachedIp) cachedIp = clientIp(c); return cachedIp; }
     function buildBody() {
         // Body shape recovered from the official serializers + the
         // jadx-skipped c9l.f construction (dexdump, 561 insns, classes3.dex):
@@ -542,7 +547,7 @@ function streamingUrl(c, args, contentId, canRelogin) {
         // ipAddress is optional on the wire; an empty string is not the
         // same as absent and can read as an invalid IP, so omit it when
         // the IP lookup failed instead of sending "".
-        var ipInfo = clientIp(c);
+        var ipInfo = ipOnce();
         if (ipInfo.ip) clientSettings.ipAddress = ipInfo.ip;
         if (ipInfo.region) clientSettings.clientRegion = ipInfo.region;
         // Every other ClientSettings field (t83: vguid, subsession,

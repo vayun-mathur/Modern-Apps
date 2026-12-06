@@ -52,7 +52,7 @@ Every maintained plugin follows the same contract, which the host
   install carries). Credentials and returned session values are stored
   only in the app's encrypted on-device database.
 
-## max.js — Max (version 1.0.0)
+## max.js — Max (version 1.0.1)
 
 Import `max.js`, type your Max email and password in its detail screen,
 and tap **Sign in**. The plugin fetches the Bolt HMAC key from the labs
@@ -70,7 +70,7 @@ an interactive challenge.
 Session keys returned by `login()`: `accessToken`, `refreshToken`,
 `deviceId`, `applicationSessionId`, `keyId`, `hmacKey`.
 
-## disneyplus.js — Disney+ (version 0.1.1)
+## disneyplus.js — Disney+ (version 0.2.6)
 
 Import `disneyplus.js`, type your Disney+ email and password, and tap
 **Sign in**. The plugin fetches the BAM bootstrap config, registers the
@@ -87,7 +87,7 @@ Session keys returned by `login()`: `accessToken`, `refreshToken`,
 `deviceId`, `deviceAssertion`, `apiKey`, `configJson`, `expiresAt`
 (millisecond epoch, stored as a string, like every login value).
 
-## netflix.js — Netflix (version 0.3.0, experimental)
+## netflix.js — Netflix (version 0.3.1, experimental)
 
 Import `netflix.js`, type your Netflix email and password, and tap
 **Sign in**. The plugin builds an ESN, performs Widevine entity
@@ -111,7 +111,7 @@ settings alongside the email/password.
 Session keys returned by `login()`: `esn`, `masterToken`,
 `userIdToken`, `securityLevel`.
 
-## paramountplus.js — Paramount+ (version 1.2.2)
+## paramountplus.js — Paramount+ (version 1.5.1)
 
 Import `paramountplus.js`, type your Paramount+ email and password in
 its detail screen, and tap **Sign in**. Credentials and the returned
