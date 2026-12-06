@@ -117,6 +117,62 @@ class MaxPluginTest {
     }
 
     @Test
+    fun end_to_end_resolve_runs_full_sequence_in_order() { runBlocking {
+        // One fresh resolve from credentials only, through the real
+        // plugin, with every network step captured in call order. This
+        // pins the whole happy path (anon token -> bootstrap -> labs ->
+        // login -> token exchange -> profiles -> search -> playback)
+        // so a redundant or misordered step shows up as a list diff.
+        val calls = mutableListOf<String>()
+        val b = object : NetworkBridge {
+            override suspend fun fetch(
+                url: String,
+                method: String,
+                headers: Map<String, String>,
+                body: ByteArray?,
+            ): FetchResult {
+                val label = when {
+                    "session-context/headwaiter" in url -> "bootstrap"
+                    "feature-flags/decisions" in url -> "labs"
+                    "v2_token" in url && headers["Authorization"] == "Bearer gi-tok" -> "v2_token"
+                    "v2_token" in url -> "anon-token"
+                    "/login" in url -> "login"
+                    "profiles" in url -> "profiles"
+                    "search/result" in url -> "search"
+                    "playbackInfo" in url -> "playback"
+                    else -> "other:$url"
+                }
+                calls += label
+                val payload = when (label) {
+                    "bootstrap" -> """{"routing":{"homeMarket":"amer","tenant":"beam"}}"""
+                    "labs" -> """{"config-hmac":{"config":{"id":"key-1","key":"c2VjcmV0"}}}"""
+                    "login" -> """{"data":{"attributes":{"token":"gi-tok"}}}"""
+                    "v2_token" ->
+                        """{"data":{"attributes":{"token":"access-tok"}},"included":[{"attributes":{"token":"refresh-tok"}}]}"""
+                    "anon-token" -> """{"data":{"attributes":{"token":"anon-tok"}}}"""
+                    "profiles" -> """{"id":"prof-1","profileName":"Main","isDefault":true}"""
+                    "search" ->
+                        """{"target":{"items":[{"id":"vid-1","name":"Space Show","videoType":"movie"}]}}"""
+                    "playback" ->
+                        """{"manifest":{"url":"https://cdn.example/max.mpd","format":"dash"},"drm":{"drmEnabled":true,"schemes":{"widevine":{"licenseUrl":"https://lic.example/wv"}}}}"""
+                    else -> return FetchResult(status = 404, bytes = ByteArray(0))
+                }
+                return FetchResult(status = 200, bytes = payload.toByteArray())
+            }
+        }
+        val source = provider("""{"username":"viewer@example.com","password":"secret"}""", b)
+            .resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        assertEquals(
+            listOf("anon-token", "bootstrap", "labs", "login", "v2_token", "profiles", "search", "playback"),
+            calls,
+        )
+        assertEquals("https://cdn.example/max.mpd", source.streamUrl)
+        assertEquals("https://lic.example/wv", source.drm?.licenseUrl)
+        assertEquals("Bearer access-tok", source.headers["Authorization"])
+    }
+    }
+
+    @Test
     fun resolves_movie_to_dash_and_widevine() { runBlocking {
         val source = provider("""{"accessToken":"access-tok"}""", bridge())
             .resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
