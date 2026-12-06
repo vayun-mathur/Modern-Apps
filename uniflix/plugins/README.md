@@ -125,7 +125,7 @@ Session keys returned by `login()`: `accessToken`, `refreshToken`,
 `deviceId`, `deviceAssertion`, `apiKey`, `configJson`, `expiresAt`
 (millisecond epoch, stored as a string, like every login value).
 
-## netflix.js — Netflix (version 0.3.1, experimental)
+## netflix.js — Netflix (version 0.3.2, experimental)
 
 Import `netflix.js`, type your Netflix email and password, and tap
 **Sign in**. The plugin builds an ESN, performs Widevine entity
@@ -148,8 +148,9 @@ Two config values cannot be derived inside the flow: `appKey` /
 `appId` / `appKeyVersion` (the Widevine app-id HMAC triple, kept
 behind runtime string decryption in the official app) and
 `viewableId` (the Netflix title id; the app's title search is GraphQL
-over NetflixId cookies, not an MSL method). Set them in the addon
-settings alongside the email/password.
+over NetflixId cookies, not an MSL method). Set the app-key triple
+in Advanced settings (JSON) on the Addon detail screen and Save
+settings; set `viewableId` in the Netflix title ID field there.
 
 Session keys returned by `login()`: `esn`, `masterToken`,
 `userIdToken`, `securityLevel`.

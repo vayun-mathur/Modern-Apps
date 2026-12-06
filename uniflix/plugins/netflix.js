@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.netflix name="Netflix" version=0.3.1
+// @uniflix-plugin id=com.vayunmathur.uniflix.netflix name="Netflix" version=0.3.2
 //
 // Netflix for UniFlix — experimental. Replays the official Android app's
 // own requests (com.netflix.mediaclient 9.95.0), as decompiled:
@@ -37,39 +37,34 @@
 //  * Header timestamps are SECONDS and message ids increment per
 //    message (o/C34720pOw.java sending constructor).
 //
-// Sign in with only your Netflix email + password in the addon settings.
+// First run (current blockers, in the order a user hits them):
+//  1. Sign in needs more than email + password: add appId,
+//     appKeyVersion and appKey (base64) to Advanced settings (JSON)
+//     on the Addon detail screen and Save settings first (blocker 1
+//     below); without them Sign in fails naming those exact keys.
+//  2. Playback also needs viewableId set in the Netflix title ID
+//     field on the same screen (blocker 2 below).
+//  3. Even a successful licensedManifest call is playable only when
+//     it returns a stream URL; licence bytes alone cannot be used
+//     (blocker 3 below).
 // If a step is rejected, the server's response text is surfaced verbatim.
 //
 // Known limits:
-//  * The app id, app key version and HMAC app key used for
-//    WidevineAppIdAuthData.apphmac live in o/pLY.java behind DexGuard
-//    runtime string decryption (the p()/r() decryptors in o/pLY.java
-//    resolve their strings reflectively through o/C10431ebG.java, and
-//    pLY.a()/b()/c() delegate to the injected o/hOi config); they are
-//    not statically recoverable from the APK by string extraction.
-//    Offline audit (round 3): pLY.a() -> hOi.e() (appid), pLY.b() ->
-//    hOi.d() (appkeyversion), pLY.c() -> a(hOi.b()) (HMAC SecretKey,
-//    a(String) is the DexGuard-skipped derivation in pLY). No class in
-//    any of the six base-APK dexes implements Lo/hOi;, and the
-//    decrypted p()/r() strings are only reflective-dispatch / VM
-//    program text, so the triple is not APK-resident data and cannot
-//    be hardcoded like other plugins' app-public constants. Its
-//    provider is supplied outside the base+arm64-split APKs (injected
-//    config), with no anonymously fetchable endpoint identified in
-//    the decompile. Round 4 extended the hunt to the extracted
-//    resources/assets of both APKs: the arm64 split carries only
-//    native libraries (no dex, no assets), META-INF/services lists
-//    only o.cDC/o.cDK, the only properties are msl-core /
-//    msl-leaf-keys-common (no app keys), no assets file mentions
-//    hOi/appkey, the manifest carries no Firebase Remote Config
-//    defaults, and dex-level strings show only the Lo/hOi; type
-//    reference — so the triple is not in any shipped file and no
-//    config endpoint is named anywhere it could be fetched from.
-//    Supply them via the addon config keys appId /
-//    appKeyVersion / appKey (base64) once captured from a live trace;
-//    apphmac itself is HMAC-SHA256 (o/C34677pNg.java) over the raw
-//    concatenation devtype || keyrequest || duid || appid ||
-//    appkeyversion (o/pNA.java serialisation, no separators).
+//  * Blocker 1 — app-key triple: the app id, app key version and
+//    HMAC app key used for WidevineAppIdAuthData.apphmac live in
+//    o/pLY.java behind DexGuard runtime string decryption (pLY.a()
+//    -> hOi.e() appid, pLY.b() -> hOi.d() appkeyversion, pLY.c() ->
+//    a(hOi.b()) HMAC SecretKey, via the injected o/hOi config). No
+//    class in any of the six base-APK dexes implements Lo/hOi;, no
+//    shipped asset/properties/manifest entry names it, and no
+//    anonymously fetchable config endpoint is identified in the
+//    decompile, so the triple is not APK-resident and cannot be
+//    hardcoded like other plugins' app-public constants. Supply it
+//    via the addon config keys appId / appKeyVersion / appKey
+//    (base64) once captured from a live trace; apphmac itself is
+//    HMAC-SHA256 (o/C34677pNg.java) over the raw concatenation
+//    devtype || keyrequest || duid || appid || appkeyversion
+//    (o/pNA.java serialisation, no separators).
 //  * Proxy ESN: the app's server-assigned proxy ESN does not ride any
 //    MSL response. It comes from a separate non-MSL "getProxyEsn"
 //    request (o/jWG.java, result.esn, keyed by the master token's
@@ -78,7 +73,7 @@
 //    Zuul/websocket traffic, not on MSL messages. Entity auth here
 //    uses the device ESN (o/C16375hVe.java), so this flow neither
 //    needs nor adopts a proxy ESN.
-//  * Title -> Netflix viewableId: the app's title search is GraphQL
+//  * Blocker 2 — title -> Netflix viewableId: the app's title search is GraphQL
 //    (Irma/Pinot, TitleSearchResult in o/C27193lkl.java) over NetflixId
 //    cookies, and its falcor pathEvaluator lives on
 //    /nq/aui/endpoint/^1.0.0-mobile/pathEvaluator (o/C25149klC.java),
@@ -88,7 +83,7 @@
 //    numeric id, or a full netflix.com/title/<id> URL (all parsed by
 //    parseViewableId); licensedManifest params carry it as viewableId
 //    (o/kFZ.java).
-//  * Licence bytes arrive INSIDE the MSL response as
+//  * Blocker 3 — licence bytes arrive INSIDE the MSL response as
 //    licenseResponseBase64 (o/C24089kGh.java) and are bound to the CDM
 //    session that produced challenges.primary[0].challengeBase64.
 //    UniFlix's player creates its own CDM session after resolve()
@@ -478,7 +473,7 @@ function mslErrorText(c, respEnvelope, handshake) {
     return JSON.stringify(respEnvelope).slice(0, 300);
 }
 
-// Send one MSL message and return { header, payloadText, raw } with the
+// Send one MSL message and return { header, payloadText } with the
 // response header decrypted and payload chunks reassembled.
 function mslSend(c, handshake, userAuth, payloadObj, routingPath, requestName) {
     var headers = {
@@ -547,12 +542,10 @@ function mslSend(c, handshake, userAuth, payloadObj, routingPath, requestName) {
     }
     // Handshake: adopt the key exchange before decrypting the header.
     var respHeaderPlain;
-    var keyResp = null;
     if (handshake) {
         // Identity entity-auth context: headerdata is plaintext JSON
         // carrying keyresponsedata (see parseHandshakeHeader).
         respHeaderPlain = parseHandshakeHeader(c, respEnvelope);
-        keyResp = respHeaderPlain.keyresponsedata || null;
     } else {
         respHeaderPlain = JSON.parse(utf8Decode(decryptEnvelope(c, respEnvelope.headerdata, respEnvelope.signature)));
     }
@@ -611,7 +604,7 @@ function mslSend(c, handshake, userAuth, payloadObj, routingPath, requestName) {
         throw new Error("Netflix MSL payload is truncated: no endofmsg chunk");
     }
     var payloadText = utf8Decode(payloadBytes);
-    return { header: respHeaderPlain, payloadText: payloadText, keyresponsedata: keyResp, raw: r };
+    return { header: respHeaderPlain, payloadText: payloadText };
 }
 
 // Handshake response headers use the entity-auth crypto context, not
