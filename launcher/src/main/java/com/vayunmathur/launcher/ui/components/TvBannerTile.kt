@@ -8,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -230,7 +231,7 @@ private fun TvBannerArt(tile: TvTile) {
                 painter = BitmapPainter(bitmap),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.width(320.dp),
+                modifier = Modifier.fillMaxSize(),
             )
         } else {
             TvGlassIcon(tile = tile)
