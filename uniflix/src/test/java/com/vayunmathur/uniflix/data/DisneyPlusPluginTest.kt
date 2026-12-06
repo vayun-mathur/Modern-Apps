@@ -18,7 +18,7 @@ class DisneyPlusPluginTest {
         return file.readText()
     }
 
-    private class StubBridge : NetworkBridge {
+    private class StubBridge(var exploreMiss: Boolean = false) : NetworkBridge {
         val urls = mutableListOf<String>()
         val bodies = mutableListOf<String>()
         override suspend fun fetch(
@@ -34,17 +34,17 @@ class DisneyPlusPluginTest {
                 "client-sdk-configs" in url ->
                     """{"commonValues":{"platformId":"android"},"services":{""" +
                         """"orchestration":{"client":{"endpoints":{"registerDevice":{"href":"https://orch.example/device/graphql","method":"POST","headers":{"Authorization":"Bearer {apiKey}"}},"exchangeDeviceGrantForAccessToken":{"href":"https://orch.example/device/graphql","method":"POST","headers":{"Authorization":"Bearer {apiKey}"}},"refreshToken":{"href":"https://orch.example/device/graphql","method":"POST","headers":{"Authorization":"Bearer {apiKey}"}}}}},""" +
-                        """"federatedGraph":{"client":{"endpoints":{"query":{"href":"https://login.example/api/graphql","method":"POST"}}}},""" +
+                        """"token":{"client":{"endpoints":{"exchange":{"href":"https://token.example/token","method":"POST"}}}},""" +
                         """"explore":{"client":{"endpoints":{"search":{"href":"https://explore.example/{version}/search","method":"GET","headers":{"Authorization":"Bearer {accessToken}"}}}}},""" +
-                        """"content":{"client":{"endpoints":{"getSearchResults":{"href":"https://content.example/svc/search/{partner}/version/{apiVersion}/region/{region}/audience/k-{kidsModeEnabled},l-true/maturity/{impliedMaturityRating}/language/{appLanguage}/queryType/{queryType}/pageSize/{pageSize}/query/{query}","method":"GET"},"getDmcSeasons":{"href":"https://content.example/seasons/{encodedSeriesId}","method":"GET"},"getDmcEpisodes":{"href":"https://content.example/episodes/{seasonId}","method":"GET"}}}},""" +
+                        """"content":{"client":{"endpoints":{"getSiteSearch":{"href":"https://content.example/sitesearch/{query}","method":"GET"},"getSearchResults":{"href":"https://content.example/svc/search/{partner}/version/{apiVersion}/region/{region}/audience/k-{kidsModeEnabled},l-true/maturity/{impliedMaturityRating}/language/{appLanguage}/queryType/{queryType}/pageSize/{pageSize}/query/{query}","method":"GET"},"getDmcSeasons":{"href":"https://content.example/seasons/{encodedSeriesId}","method":"GET"},"getDmcEpisodes":{"href":"https://content.example/episodes/{seasonId}","method":"GET"}}}},""" +
                         """"media":{"client":{"endpoints":{"mediaPayload":{"href":"https://media.example/v7/playback/{scenario}","method":"POST"}}},"extras":{"playbackEncryptionDefault":"ctr","mediaQualityDefault":"regular"}},""" +
                         """"drm":{"client":{"endpoints":{"widevineLicense":{"href":"https://lic.example/wv","method":"POST"}}}}}}"""
                 "getSiteConfig" in url ->
                     """{"data":{"getSiteConfig":{"security":{"reCAPTCHA":{"enabled":false}}}}}"""
                 "registerIdentityDevice" in text ->
                     """{"data":{"registerIdentityDevice":{"identityDevice":{"deviceId":"dev-1"},"grant":{"grantType":"device","assertion":"assert-1"}}}}"""
-                "oidcTokenExchange" in text ->
-                    """{"data":{"oidcTokenExchange":{"token":{"accessToken":"acct-tok","refreshToken":"acct-refresh","expiresIn":3600}}}}"""
+                "token.example" in url ->
+                    """{"access_token":"acct-tok","refresh_token":"acct-refresh","expires_in":3600,"token_type":"bearer"}"""
                 "exchangeDeviceGrantForAccessToken" in text ->
                     """{"data":{"exchangeDeviceGrantForAccessToken":{"accepted":true}},"extensions":{"sdk":{"token":{"accessToken":"dss-tok","refreshToken":"dss-refresh","expiresIn":3600}}}}"""
                 "\"operationName\":\"registerDevice\"" in text ->
@@ -53,6 +53,10 @@ class DisneyPlusPluginTest {
                     """{"data":{"refreshToken":{"activeSession":{"sessionId":"s-1"}}},"extensions":{"sdk":{"token":{"accessToken":"refreshed-tok","expiresIn":3600}}}}"""
                 "mutation login" in text ->
                     """{"data":{"login":{"tokens":{"idToken":"id-tok"},"oneIDToken":{"access_token":"one-tok","refresh_token":"one-refresh","ttl":3600}}}}"""
+                "explore.example" in url && exploreMiss ->
+                    """{"containers":[{"items":[]}]}"""
+                "sitesearch" in url ->
+                    """{"data":{"disneysearch":{"hits":[{"hit":{"type":"DmcSeries","contentId":"cid-9","encodedSeriesId":"enc-9","family":{"encodedFamilyId":"fam-9"}}}]}}}"""
                 "explore.example" in url ->
                     """{"containers":[{"items":[{"id":"mv-1","title":"Space Movie","type":"movie"},{"id":"sr-1","title":"Space Show","type":"series"}]}]}"""
                 "/seasons/" in url ->
@@ -109,6 +113,20 @@ class DisneyPlusPluginTest {
         assertEquals("Bearer dss-tok", source.drm?.headers?.get("Authorization"))
         // Media URL carries the ctr-regular scenario from bootstrap extras.
         assertTrue(bridge.urls.any { it == "https://media.example/v7/playback/ctr-regular" }, bridge.urls.toString())
+        // Explore search uses the verified variables serialization (no context param).
+        assertTrue(bridge.urls.any { it.startsWith("https://explore.example/v1.0/search?variables=") && "context=" !in it }, bridge.urls.toString())
+        // Playback selection carries the content id as playbackId, with no contentIdentifier field.
+        assertTrue(bridge.bodies.any { "\"playbackId\":\"mv-1\"" in it && "contentIdentifier" !in it }, bridge.bodies.toString())
+    }
+    }
+
+    @Test
+    fun site_search_fallback_uses_top_hit_ids() { runBlocking {
+        val bridge = StubBridge(exploreMiss = true)
+        val source = provider(bridge, """{"accessToken":"dss-tok","expiresAt":9999999999999}""")
+            .resolve(tmdbId = 44, mediaType = MediaType.MOVIE)
+        assertEquals("https://cdn.example/disney.mpd", source.streamUrl)
+        assertTrue(bridge.bodies.any { "\"playbackId\":\"cid-9\"" in it }, bridge.bodies.toString())
     }
     }
 
@@ -119,7 +137,7 @@ class DisneyPlusPluginTest {
             .resolve(tmdbId = 43, mediaType = MediaType.TV, season = 2, episode = 2)
         assertEquals("https://cdn.example/disney.mpd", source.streamUrl)
         assertEquals("Second", source.title)
-        assertTrue(bridge.bodies.any { "\"id\":\"ep-22\"" in it }, bridge.bodies.toString())
+        assertTrue(bridge.bodies.any { "\"playbackId\":\"ep-22\"" in it }, bridge.bodies.toString())
     }
     }
 }

@@ -4,8 +4,10 @@
 // the addon settings. Flow (reverse-engineered from com.disney.disneyplus
 // 26.22.0; bootstrap + DSS device flow verified live anonymously):
 // BAM bootstrap config -> MyDisney site-config/device-registration/password
-// login -> DSS device-grant exchange (+ federated oidcTokenExchange attempt)
-// -> config-templated content/media calls -> DASH + Widevine licence for
+// login -> DSS device-grant exchange + edge token-service exchange of the
+// login oneIDToken (the federated oidcTokenExchange GraphQL operation is
+// not present on the login GraphQL schema, probed live) -> config-templated
+// content/media calls -> DASH + Widevine licence for
 // the platform CDM (DRM honoured, not bypassed).
 //
 // The app's authorize->code->token PKCE leg cannot be driven here: the host
@@ -125,7 +127,6 @@ var LOGIN_MUTATION = "mutation login($input: LoginInput!) {\n  login(input: $inp
 var DSS_REGISTER = "mutation registerDevice($registerDevice: RegisterDeviceInput!) { registerDevice(registerDevice: $registerDevice) { __typename } }";
 var DSS_EXCHANGE = "mutation exchangeDeviceGrantForAccessToken($exchangeDeviceGrantForAccessToken: ExchangeDeviceGrantForAccessTokenInput!) { exchangeDeviceGrantForAccessToken(exchangeDeviceGrantForAccessToken: $exchangeDeviceGrantForAccessToken) { accepted } }";
 var DSS_REFRESH = "mutation refreshToken($refreshToken: RefreshTokenInput!) { refreshToken(refreshToken: $refreshToken) { activeSession { sessionId } } }";
-var OIDC_EXCHANGE = "mutation oidcTokenExchange($input: OIDCTokenExchangeInput!) { oidcTokenExchange(input: $input) { token { accessToken issuedTokenType tokenType expiresIn refreshToken refreshExpiresIn idToken } } }";
 function dssGraphql(c, doc, epKey, query, opName, variables) {
     var ep = endpoint(doc, "orchestration", epKey);
     var href = ep.href || "https://disney.api.edge.bamgrid.com/graph/v1/device/graphql";
@@ -134,7 +135,28 @@ function dssGraphql(c, doc, epKey, query, opName, variables) {
 }
 function expiryFrom(tok, fallbackSec) {
     var sec = parseInt((tok && (tok.expiresIn || tok.expires_in)) || fallbackSec || 3600, 10);
-    return String(Date.now() + Math.max(60, sec - 60) * 1000);
+    // Token is "needs refresh" in the last 10% of its life (app Token rule):
+    // store the refresh deadline, not the hard expiry.
+    var usable = sec - Math.max(60, Math.floor(sec * 0.1));
+    return String(Date.now() + Math.max(60, usable) * 1000);
+}
+function formEncode(map) {
+    var parts = [];
+    for (var k in map) parts.push(enc(k) + "=" + enc(map[k]));
+    return parts.join("&");
+}
+// Edge token service (bootstrap services.token.exchange): the verified
+// token-exchange path. GraphQL oidcTokenExchange is not on the login schema.
+function tokenServiceExchange(c, doc, subject, subjectType) {
+    var ep = endpoint(doc, "token", "exchange");
+    var href = ep.href || "https://disney.api.edge.bamgrid.com/token";
+    var headers = { "Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json",
+        "Authorization": "Bearer " + c.apiKey };
+    var r = fetchRaw(href, "POST", headers, formEncode({
+        grant_type: "urn:ietf:params:oauth:grant-type:token-exchange",
+        subject_token: subject, subject_token_type: subjectType, scope: "openid streaming" }));
+    if (!r.ok) throw new Error("Disney+ token exchange failed (" + r.status + "): " + String(r.text || "").slice(0, 200));
+    return JSON.parse(r.text);
 }
 function doLogin(config) {
     var c = cfg({ config: JSON.stringify(config || {}) });
@@ -165,7 +187,14 @@ function doLogin(config) {
     // Password login (verbatim mutation).
     var loginRes = identityGraphql(LOGIN_MUTATION, { input: { loginValue: c.username, password: c.password, metadata: null } });
     if (loginRes.errors && loginRes.errors.length) {
-        throw new Error("Disney+ sign-in failed: " + JSON.stringify(loginRes.errors).slice(0, 300));
+        var errText = JSON.stringify(loginRes.errors).slice(0, 300);
+        // Live site-config has reCAPTCHA enabled; a token cannot be minted in
+        // a plugin. The server checks credentials first (probed), so only
+        // surface this when the server itself names the challenge.
+        if (/recaptcha|captcha/i.test(errText)) {
+            throw new Error("Disney+ asked for a reCAPTCHA check — this plugin cannot complete that sign-in: " + errText);
+        }
+        throw new Error("Disney+ sign-in failed: " + errText);
     }
     var loginData = ((loginRes.data || {}).login) || {};
     var oneId = loginData.oneIDToken || {};
@@ -191,25 +220,26 @@ function doLogin(config) {
             if (et && et.accessToken) { access = et.accessToken; refresh = et.refreshToken || refresh; expiresAt = expiryFrom(et); }
         } catch (e) { /* device token from registration still usable */ }
     }
-    // Federated OIDC exchange: upgrade to an account token when accepted.
+    // Edge token-service exchange: upgrade the login oneIDToken (a JWT) to a
+    // streaming access token when accepted (shape probed live anonymously).
     var subject = oneId.access_token || idToken;
     if (subject) {
         try {
-            var fedEp = endpoint(doc, "federatedGraph", "query");
-            var fedHref = fedEp.href ? (fedEp.href.endsWith("/") ? fedEp.href : fedEp.href + "/") : (LOGIN_BASE + "/api/graphql/");
-            var fedHeaders = { "Content-Type": "application/json; charset=utf-8", "Accept": "application/json",
-                "Authorization": "Bearer " + subject, "X-Disney-Identity-Client-Id": IDENTITY_CLIENT_ID };
-            var oidc = fetchJson(fedHref, fedHeaders, "POST", JSON.stringify({ query: OIDC_EXCHANGE,
-                variables: { input: { subjectToken: subject, subjectTokenType: "urn:ietf:params:oauth:token-type:jwt",
-                    requestedTokenType: "urn:ietf:params:oauth:token-type:access_token",
-                    clientId: DSS_CLIENT_ID, targetClientId: IDENTITY_CLIENT_ID } } }));
-            var ot = (((oidc.data || {}).oidcTokenExchange || {}).token) || sdkToken(oidc);
-            if (ot && (ot.accessToken || ot.access_token)) {
-                access = ot.accessToken || ot.access_token;
-                refresh = ot.refreshToken || ot.refresh_token || refresh;
+            var ot = tokenServiceExchange(c, doc, subject, "urn:ietf:params:oauth:token-type:jwt");
+            if (ot && (ot.access_token || ot.accessToken)) {
+                access = ot.access_token || ot.accessToken;
+                refresh = ot.refresh_token || ot.refreshToken || refresh;
                 expiresAt = expiryFrom(ot);
             }
         } catch (e) { /* fall back to the device token + stored subject */ }
+    }
+    // Device-grant exchange via the same token service as a fallback when
+    // the GraphQL exchange above did not yield a token.
+    if (!access && dssAssertion) {
+        try {
+            var dt = tokenServiceExchange(c, doc, dssAssertion, "urn:bamtech:params:oauth:token-type:device");
+            if (dt && dt.access_token) { access = dt.access_token; refresh = dt.refresh_token || refresh; expiresAt = expiryFrom(dt); }
+        } catch (e) { /* device token from registration still usable */ }
     }
     if (!access) access = subject;
     var sess = (((dssReg.extensions || {}).sdk || {}).session) || {};
@@ -221,6 +251,15 @@ function doLogin(config) {
 }
 function login(config) { return JSON.stringify(doLogin(config || {})); }
 
+function saveSession(c) {
+    try {
+        if (typeof __usaveconfig === "function") {
+            __usaveconfig(JSON.stringify({ accessToken: c.accessToken || "", refreshToken: c.refreshToken || "",
+                deviceId: c.deviceId || "", deviceAssertion: c.deviceAssertion || "", apiKey: c.apiKey || "",
+                configJson: c.configJson || "", region: c.region || "", expiresAt: c.expiresAt || "" }));
+        }
+    } catch (e) { /* host without persistence: resolve result session field still applies */ }
+}
 function ensureSession(c, args) {
     if (c.accessToken && Number(c.expiresAt) > Date.now()) return c;
     if (c.refreshToken) {
@@ -228,7 +267,7 @@ function ensureSession(c, args) {
             var doc = bootstrap(c);
             var r = dssGraphql(c, doc, "refreshToken", DSS_REFRESH, "refreshToken", { refreshToken: { refreshToken: c.refreshToken } });
             var tok = sdkToken(r);
-            if (tok && tok.accessToken) { c.accessToken = tok.accessToken; c.refreshToken = tok.refreshToken || c.refreshToken; c.expiresAt = expiryFrom(tok); return c; }
+            if (tok && tok.accessToken) { c.accessToken = tok.accessToken; c.refreshToken = tok.refreshToken || c.refreshToken; c.expiresAt = expiryFrom(tok); c._dirty = true; saveSession(c); return c; }
         } catch (e) { /* fall through */ }
         // Recoverable invalid-grant: re-exchange the stored device grant.
         if (c.deviceAssertion) {
@@ -237,11 +276,11 @@ function ensureSession(c, args) {
                 var exch = dssGraphql(c, doc2, "exchangeDeviceGrantForAccessToken", DSS_EXCHANGE, "exchangeDeviceGrantForAccessToken",
                     { exchangeDeviceGrantForAccessToken: { deviceGrant: c.deviceAssertion } });
                 var et = sdkToken(exch);
-                if (et && et.accessToken) { c.accessToken = et.accessToken; c.refreshToken = et.refreshToken || c.refreshToken; c.expiresAt = expiryFrom(et); return c; }
+                if (et && et.accessToken) { c.accessToken = et.accessToken; c.refreshToken = et.refreshToken || c.refreshToken; c.expiresAt = expiryFrom(et); c._dirty = true; saveSession(c); return c; }
             } catch (e) { /* fall through to full login */ }
         }
     }
-    if (c.username && c.password) { var s = doLogin(c); for (var k in s) c[k] = s[k]; return c; }
+    if (c.username && c.password) { var s = doLogin(c); for (var k in s) c[k] = s[k]; c._dirty = true; saveSession(c); return c; }
     if (c.accessToken) return c;
     throw new Error("Sign in to Disney+ in the addon settings first");
 }
@@ -356,8 +395,13 @@ function resolve(args) {
     var licenseHeaders = {};
     if (c.accessToken) licenseHeaders["Authorization"] = "Bearer " + c.accessToken;
     if (c.apiKey) licenseHeaders["x-dss-client-api-key"] = c.apiKey;
-    return JSON.stringify({ streamUrl: url, title: item.title || title,
-        licenseUrl: drmEp.href || "", drmScheme: "widevine", licenseHeaders: licenseHeaders, headers: {} });
+    var out = { streamUrl: url, title: item.title || title,
+        licenseUrl: drmEp.href || "", drmScheme: "widevine", licenseHeaders: licenseHeaders, headers: {} };
+    if (c._dirty) {
+        out.session = { accessToken: c.accessToken || "", refreshToken: c.refreshToken || "",
+            expiresAt: String(c.expiresAt || ""), deviceAssertion: c.deviceAssertion || "" };
+    }
+    return JSON.stringify(out);
 }
 function servers() { return JSON.stringify(["Disney+"]); }
 function alternates(args) { try { return JSON.stringify([JSON.parse(resolve(args))]); } catch (e) { return "[]"; } }
