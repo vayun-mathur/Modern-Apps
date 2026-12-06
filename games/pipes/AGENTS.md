@@ -24,7 +24,7 @@ _Install: ./install games/pipes (dev by default)._
 ### data/ + domain/ — levels + generation
 - com/vayunmathur/games/pipes/data/PipeModels.kt
 - com/vayunmathur/games/pipes/data/CompletedLevelsRepository.kt
-- com/vayunmathur/games/pipes/domain/LevelGenerator.kt
+- com/vayunmathur/games/pipes/domain/LevelGenerator.kt — carve-cover generator with `PipesDifficulty` tiers (CASUAL/STANDARD/EXPERT shaping flow length, turn rate and flow count), seeded split points, solver-verified UNIQUE boards, and `PipesLevelMetrics`/`generateSeeded` for deterministic generation
 - com/vayunmathur/games/pipes/domain/NumberlinkSolver.kt
 - com/vayunmathur/games/pipes/domain/DailyLevels.kt
 ### platform/ — ViewModel + achievements

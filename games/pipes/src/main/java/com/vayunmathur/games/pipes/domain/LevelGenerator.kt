@@ -8,6 +8,33 @@ import java.util.Locale
 import kotlin.math.roundToInt
 import kotlin.random.Random
 
+/** Difficulty tiers for generated boards: structure, not just size, separates them. */
+enum class PipesDifficulty(
+    val earlyStopProb: Float,
+    val minTurnRate: Double,
+    val flowScale: Double,
+) {
+    CASUAL(earlyStopProb = 0.20f, minTurnRate = 0.08, flowScale = 1.0),
+    STANDARD(earlyStopProb = 0.25f, minTurnRate = 0.15, flowScale = 1.0),
+    EXPERT(earlyStopProb = 0.12f, minTurnRate = 0.22, flowScale = 0.8),
+}
+
+/** Structural facts about a generated board's (unique) solution. */
+data class PipesLevelMetrics(
+    val flowCount: Int,
+    val flowLengths: List<Int>,
+    val totalTurns: Int,
+    val turnRate: Double,
+    val minFlowLength: Int,
+    val maxFlowLength: Int,
+)
+
+/** A generated level together with the metrics of the carve that solves it. */
+data class GeneratedPipesLevel(
+    val level: LevelData,
+    val metrics: PipesLevelMetrics,
+)
+
 /**
  * Builds levels by carving a board into pipe paths and keeping only their endpoints.
  *
@@ -45,32 +72,132 @@ object LevelGenerator {
         renderPositions: Map<CellPos, com.vayunmathur.games.pipes.data.RenderPos>? = null,
         portals: Map<CellPos, CellPos> = emptyMap(),
         grid: String = "square",
-    ): LevelData? {
+        difficulty: PipesDifficulty = PipesDifficulty.STANDARD,
+    ): LevelData? =
+        generateWithMetrics(
+            cells,
+            adjacency,
+            maxFlows,
+            seed,
+            id,
+            earlyStopProb,
+            bridges,
+            renderPositions,
+            portals,
+            grid,
+            difficulty,
+        )?.level
+
+    /** Seeded rectangular board for [difficulty]; same seed always yields the same level. */
+    fun generateSeeded(
+        rows: Int,
+        cols: Int,
+        difficulty: PipesDifficulty,
+        seed: Long,
+        id: String,
+    ): GeneratedPipesLevel? {
+        val cells = rectangularCells(rows, cols)
+        val adjacency = computeAdjacency(cells)
+        val maxFlows = (flowCeiling(cells) * difficulty.flowScale).roundToInt().coerceAtLeast(3)
+        return generateWithMetrics(
+            cells,
+            adjacency,
+            maxFlows,
+            seed,
+            id,
+            difficulty.earlyStopProb,
+            difficulty = difficulty,
+        )
+    }
+
+    /** Like [generateLevel] but also returns the solution metrics used for difficulty shaping. */
+    fun generateWithMetrics(
+        cells: Set<CellPos>,
+        adjacency: Map<CellPos, List<CellPos>>,
+        maxFlows: Int,
+        seed: Long,
+        id: String,
+        earlyStopProb: Float = 0.25f,
+        bridges: Set<CellPos> = emptySet(),
+        renderPositions: Map<CellPos, com.vayunmathur.games.pipes.data.RenderPos>? = null,
+        portals: Map<CellPos, CellPos> = emptyMap(),
+        grid: String = "square",
+        difficulty: PipesDifficulty = PipesDifficulty.STANDARD,
+    ): GeneratedPipesLevel? {
         val rows = cells.maxOf { it.row } + 1
         val cols = cells.maxOf { it.col } + 1
 
         for (attempt in 0 until 50) {
-            val carved = carveCover(cells, adjacency, Random(seed + attempt), earlyStopProb) ?: continue
-            val paths = splitUntilUniquelySolvable(carved, cells, maxFlows, adjacency) ?: continue
+            val random = Random(seed + attempt)
+            val carved = carveCover(cells, adjacency, random, earlyStopProb) ?: continue
+            // Difficulty shaping: winding paths (turns) are what make a board fun to trace;
+            // near-straight carves are rejected before paying for the uniqueness proof.
+            if (turnRate(carved) < difficulty.minTurnRate) continue
+            // A carve already breaking the short-pair floor cannot be repaired by splitting
+            // (splitting only ever makes paths shorter); regenerate instead.
+            if (shortPairViolation(carved)) continue
+            val paths = splitUntilUniquelySolvable(carved, cells, maxFlows, adjacency, random) ?: continue
             val endpoints =
                 paths.mapIndexed { index, path ->
                     EndpointPair(index, listOf(path.first(), path.last()))
                 }
-            return LevelData(
-                id = id,
-                rows = rows,
-                cols = cols,
-                cells = cells,
-                adjacency = adjacency,
-                renderPositions = renderPositions,
-                endpoints = endpoints,
-                bridges = bridges,
-                optimalMoves = endpoints.size,
-                portals = portals,
-                grid = grid,
-            )
+            val level =
+                LevelData(
+                    id = id,
+                    rows = rows,
+                    cols = cols,
+                    cells = cells,
+                    adjacency = adjacency,
+                    renderPositions = renderPositions,
+                    endpoints = endpoints,
+                    bridges = bridges,
+                    optimalMoves = endpoints.size,
+                    portals = portals,
+                    grid = grid,
+                )
+            return GeneratedPipesLevel(level, metricsOf(paths))
         }
         return null
+    }
+
+    /** Turns (direction changes) per step over all paths; straight runs score near zero. */
+    private fun turnRate(paths: List<List<CellPos>>): Double {
+        var turns = 0
+        var steps = 0
+        for (path in paths) {
+            steps += (path.size - 1).coerceAtLeast(0)
+            for (i in 1 until path.size - 1) {
+                val dr1 = path[i].row - path[i - 1].row
+                val dc1 = path[i].col - path[i - 1].col
+                val dr2 = path[i + 1].row - path[i].row
+                val dc2 = path[i + 1].col - path[i].col
+                if (dr1 != dr2 || dc1 != dc2) turns++
+            }
+        }
+        return if (steps == 0) 0.0 else turns.toDouble() / steps
+    }
+
+    private fun metricsOf(paths: List<List<CellPos>>): PipesLevelMetrics {
+        val lengths = paths.map { it.size }
+        var turns = 0
+        for (path in paths) {
+            for (i in 1 until path.size - 1) {
+                if (path[i].row - path[i - 1].row != path[i + 1].row - path[i].row ||
+                    path[i].col - path[i - 1].col != path[i + 1].col - path[i].col
+                ) {
+                    turns++
+                }
+            }
+        }
+        val steps = lengths.sumOf { (it - 1).coerceAtLeast(0) }
+        return PipesLevelMetrics(
+            flowCount = paths.size,
+            flowLengths = lengths,
+            totalTurns = turns,
+            turnRate = if (steps == 0) 0.0 else turns.toDouble() / steps,
+            minFlowLength = lengths.minOrNull() ?: 0,
+            maxFlowLength = lengths.maxOrNull() ?: 0,
+        )
     }
 
     /**
@@ -88,6 +215,7 @@ object LevelGenerator {
         cells: Set<CellPos>,
         maxFlows: Int,
         adjacency: Map<CellPos, List<CellPos>> = computeAdjacency(cells),
+        random: Random = Random(0),
     ): List<List<CellPos>>? {
         // Custom topologies (hex degree-6, wrap long-range edges, bridges, portals) are out of
         // scope for NumberlinkSolver, which assumes the 4-neighbour grid. Only gate square boards
@@ -109,7 +237,7 @@ object LevelGenerator {
                 // NONE is impossible (the carve is a solution) and UNDECIDED means the search gave
                 // up, so in both cases splitting further is the only way forward.
             }
-            paths = splitLongestFlow(paths) ?: return null
+            paths = splitLongestFlow(paths, random) ?: return null
         }
         return null
     }
@@ -118,16 +246,25 @@ object LevelGenerator {
      * Halves the longest flow, or null if none is long enough to leave both halves above the
      * [shortPairViolation] floor.
      */
-    private fun splitLongestFlow(paths: List<List<CellPos>>): List<List<CellPos>>? {
+    private fun splitLongestFlow(
+        paths: List<List<CellPos>>,
+        random: Random = Random(0),
+    ): List<List<CellPos>>? {
         val index =
             paths.indices
                 .filter { paths[it].size >= 2 * MIN_SPLIT_LENGTH }
                 .maxByOrNull { paths[it].size }
                 ?: return null
         val path = paths[index]
-        val half = path.size / 2
+        // Split in the middle third (seeded) rather than always at the exact half, so the
+        // pinned midpoint does not become a predictable landmark on every board.
+        val lo = MIN_SPLIT_LENGTH
+        val hi = path.size - MIN_SPLIT_LENGTH
+        val midLo = lo + (hi - lo) / 3
+        val midHi = hi - (hi - lo) / 3
+        val cut = if (midHi > midLo) midLo + random.nextInt(midHi - midLo + 1) else path.size / 2
         return paths.subList(0, index) +
-            listOf(path.subList(0, half), path.subList(half, path.size)) +
+            listOf(path.subList(0, cut), path.subList(cut, path.size)) +
             paths.subList(index + 1, paths.size)
     }
 
@@ -170,10 +307,10 @@ object LevelGenerator {
                         } ?: break
                     path.add(next)
                     remaining.remove(next)
-                    if (path.size >= 3 && random.nextFloat() < earlyStopProb) break
+                    if (path.size >= 5 && random.nextFloat() < earlyStopProb) break
                 }
 
-                if (path.size >= 2) {
+                if (path.size >= 4) {
                     chosen = path
                     unmarked = remaining
                     break
