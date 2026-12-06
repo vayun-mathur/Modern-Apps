@@ -2,39 +2,63 @@ package com.vayunmathur.launcher.ui
 
 import android.graphics.drawable.Drawable
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
-import androidx.wear.compose.material.Chip
-import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import com.vayunmathur.launcher.R
 import com.vayunmathur.launcher.data.WearLauncherStore
 import com.vayunmathur.launcher.domain.WatchApp
+import com.vayunmathur.launcher.domain.WearDrawerCell
+import com.vayunmathur.launcher.domain.WearLauncherSpec
+import com.vayunmathur.launcher.domain.buildWearDrawerCells
 import com.vayunmathur.launcher.domain.buildWearLauncherSections
+import com.vayunmathur.launcher.domain.chunkWearDrawerRows
 import com.vayunmathur.launcher.platform.InstalledApps
+import com.vayunmathur.library.ui.IconFlashlight
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Round home: favorites, recents, our-apps shortcuts, then drawer/settings entries. */
+/**
+ * Stock-identical watch app drawer: the stock Pixel Watch global launcher
+ * is a single ScalingLazyColumn whose first item is the centered "Apps"
+ * header (bottom margin 12dp, column top padding 13% of screen height),
+ * followed by rows of 3 circular icon cells (48dp icons, 52dp at sw204dp+,
+ * 6dp item margins, no text labels; the label is the content description).
+ * Crown/rotary scrolling, scaling and edge fade come from ScalingLazyColumn,
+ * exactly as in stock. Favorites/recents/settings remain reachable: favorite
+ * and recent apps keep their stock drawer cells (they are installed apps),
+ * and the Settings cell at the end of the grid opens our settings rows.
+ */
 @Composable
 fun WearLauncherScreen(
     store: WearLauncherStore,
@@ -43,15 +67,14 @@ fun WearLauncherScreen(
 ) {
     val context = LocalContext.current
     val snapshot by store.snapshot.collectAsState()
-    val recents by store.recents.collectAsState()
     val installed by produceState(initialValue = emptyList<WatchApp>(), context) {
         value = withContext(Dispatchers.IO) { InstalledApps.load(context) }
     }
-    val sections = remember(installed, snapshot, recents) {
-        buildWearLauncherSections(installed, snapshot, recents, context.packageName)
+    val sections = remember(installed, snapshot) {
+        buildWearLauncherSections(installed, snapshot, emptyList(), context.packageName)
     }
     WearLauncherContent(
-        sections = sections,
+        apps = sections.all,
         installedEmpty = installed.isEmpty(),
         onOpenFlashlight = { runCatching { context.startActivity(InstalledApps.flashlightIntent(context)) } },
         onLaunch = { app ->
@@ -59,51 +82,46 @@ fun WearLauncherScreen(
             store.recordLaunch(app.packageName)
             runCatching { context.startActivity(intent) }
         },
-        onOpenAllApps = onOpenAllApps,
+        onAppInfo = { app -> runCatching { context.startActivity(InstalledApps.appDetailsIntent(app)) } },
         onOpenSettings = onOpenSettings,
     )
 }
 
 /**
- * Stateless launcher home behind [WearLauncherScreen]: sections are a parameter, so
- * Compose previews (src/screenshotTest) render literal fixtures with no store/PackageManager.
+ * Stateless stock drawer behind [WearLauncherScreen]: the app list is a
+ * parameter, so Compose previews render literal fixtures with no
+ * store/PackageManager. Geometry comes only from [WearLauncherSpec].
  */
 @Composable
 internal fun WearLauncherContent(
-    sections: com.vayunmathur.launcher.domain.WearLauncherSections,
+    apps: List<WatchApp>,
     installedEmpty: Boolean,
     onOpenFlashlight: () -> Unit,
     onLaunch: (WatchApp) -> Unit,
-    onOpenAllApps: () -> Unit,
-    onOpenSettings: () -> Unit,
+    onAppInfo: (WatchApp) -> Unit = {},
+    onOpenSettings: () -> Unit = {},
 ) {
+    val configuration = LocalConfiguration.current
+    val iconSize = WearLauncherSpec.gridIconSizeDp(configuration.screenWidthDp).dp
+    val margin = WearLauncherSpec.GRID_ITEM_MARGIN_DP.dp
+    val cells = remember(apps) { buildWearDrawerCells(apps) }
+    val rows = remember(cells) { chunkWearDrawerRows(cells) }
     val listState = rememberScalingLazyListState()
-    fun launch(app: WatchApp) = onLaunch(app)
+    val flashlightLabel = stringResource(R.string.wear_flashlight)
 
-    ScalingLazyColumn(state = listState) {
+    ScalingLazyColumn(
+        state = listState,
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+            top = WearLauncherSpec.topPaddingDp(configuration.screenHeightDp).dp,
+        ),
+    ) {
         item {
             Text(
-                stringResource(R.string.app_name),
+                stringResource(R.string.wear_all_apps_header),
                 style = MaterialTheme.typography.title3,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-            )
-        }
-        item {
-            Text(
-                stringResource(R.string.wear_not_home_note),
-                style = MaterialTheme.typography.caption2,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-            )
-        }
-        item { WearSectionHeader(stringResource(R.string.wear_quick_actions)) }
-        item {
-            Chip(
-                onClick = onOpenFlashlight,
-                label = { Text(stringResource(R.string.wear_flashlight), maxLines = 1) },
-                colors = ChipDefaults.primaryChipColors(),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                modifier = Modifier.fillMaxWidth()
+                    .padding(bottom = WearLauncherSpec.HEADER_BOTTOM_MARGIN_DP.dp),
             )
         }
         if (installedEmpty) {
@@ -116,101 +134,102 @@ internal fun WearLauncherContent(
                 )
             }
         } else {
-            if (sections.favorites.isNotEmpty()) {
-                item { WearSectionHeader(stringResource(R.string.wear_favorites)) }
-                items(sections.favorites, key = { "fav:${it.packageName}" }) { app ->
-                    WearAppChip(app) { launch(app) }
-                }
-            } else {
-                item {
-                    Text(
-                        stringResource(R.string.wear_no_favorites),
-                        style = MaterialTheme.typography.body2,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-                    )
-                }
-            }
-            sections.missingFavorites.forEach { favorite ->
-                item(key = "missing:${favorite.packageName}") {
-                    Text(
-                        stringResource(R.string.wear_missing_favorite, favorite.label.ifBlank { favorite.packageName }),
-                        style = MaterialTheme.typography.caption2,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
-                    )
-                }
-            }
-            if (sections.recents.isNotEmpty()) {
-                item { WearSectionHeader(stringResource(R.string.wear_recent)) }
-                items(sections.recents, key = { "recent:${it.packageName}" }) { app ->
-                    WearAppChip(app) { launch(app) }
+            items(rows, key = { row -> row.joinToString(":") { it.cellKey() } }) { row ->
+                Row(
+                    horizontalArrangement = Arrangement.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    row.forEach { cell ->
+                        Box(modifier = Modifier.padding(horizontal = margin, vertical = margin)) {
+                            when (cell) {
+                                is WearDrawerCell.AppCell -> WearGridCell(
+                                    app = cell.app,
+                                    iconSize = iconSize,
+                                    onClick = { onLaunch(cell.app) },
+                                    onLongClick = { onAppInfo(cell.app) },
+                                )
+                                WearDrawerCell.FlashlightCell -> WearFlashlightCell(
+                                    label = flashlightLabel,
+                                    iconSize = iconSize,
+                                    onClick = onOpenFlashlight,
+                                )
+                            }
+                        }
+                    }
                 }
             }
-            if (sections.companions.isNotEmpty()) {
-                item { WearSectionHeader(stringResource(R.string.wear_our_apps)) }
-                items(sections.companions, key = { "ours:${it.packageName}" }) { app ->
-                    WearAppChip(app) { launch(app) }
-                }
+            item {
+                WearSettingsCell(onClick = onOpenSettings)
             }
-        }
-        item {
-            Chip(
-                onClick = onOpenAllApps,
-                label = { Text(stringResource(R.string.wear_all_apps), maxLines = 1) },
-                colors = ChipDefaults.primaryChipColors(),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-            )
-        }
-        item {
-            Chip(
-                onClick = onOpenSettings,
-                label = { Text(stringResource(R.string.wear_settings), maxLines = 1) },
-                colors = ChipDefaults.secondaryChipColors(),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-            )
         }
     }
 }
 
-@Composable
-internal fun WearSectionHeader(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.caption1,
-        textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-    )
+private fun WearDrawerCell.cellKey(): String = when (this) {
+    is WearDrawerCell.AppCell -> "app:${app.packageName}"
+    WearDrawerCell.FlashlightCell -> "flashlight"
 }
 
-/** One launchable app row with its on-device icon (loaded from PackageManager). */
+/** One stock grid cell: circular icon button, label only as content description. */
 @Composable
-internal fun WearAppChip(app: WatchApp, onLongClick: (() -> Unit)? = null, onClick: () -> Unit) {
+internal fun WearGridCell(
+    app: WatchApp,
+    iconSize: androidx.compose.ui.unit.Dp,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+) {
     val context = LocalContext.current
     val icon by produceState<Drawable?>(initialValue = null, app.packageName) {
         value = withContext(Dispatchers.IO) {
             runCatching { context.packageManager.getApplicationIcon(app.packageName) }.getOrNull()
         }
     }
-    androidx.compose.foundation.layout.Box(
-        if (onLongClick != null) Modifier.pointerInput(app.packageName) {
-            detectTapGestures(onLongPress = { onLongClick() })
-        } else Modifier,
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(iconSize)
+            .clip(CircleShape)
+            .background(MaterialTheme.colors.surface)
+            .semantics { contentDescription = app.label }
+            .pointerInput(app.packageName) {
+                detectTapGestures(onTap = { onClick() }, onLongPress = { onLongClick() })
+            },
     ) {
-    Chip(
-        onClick = onClick,
-        label = { Text(app.label, maxLines = 1) },
-        icon = {
-            icon?.let { drawable ->
-                Image(
-                    bitmap = drawable.toBitmap(48, 48).asImageBitmap(),
-                    contentDescription = null,
-                    modifier = Modifier.size(24.dp),
-                )
-            }
-        },
-        colors = ChipDefaults.secondaryChipColors(),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-    )
+        icon?.let { drawable ->
+            Image(
+                bitmap = drawable.toBitmap(96, 96).asImageBitmap(),
+                contentDescription = null,
+                modifier = Modifier.size(iconSize),
+            )
+        }
     }
+}
+
+/** Our flashlight in the stock Flashlight grid slot (own component target). */
+@Composable
+internal fun WearFlashlightCell(label: String, iconSize: androidx.compose.ui.unit.Dp, onClick: () -> Unit) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(iconSize)
+            .clip(CircleShape)
+            .background(MaterialTheme.colors.surface)
+            .semantics { contentDescription = label }
+            .pointerInput(label) { detectTapGestures(onTap = { onClick() }) },
+    ) {
+        IconFlashlight(tint = Color.White)
+    }
+}
+
+/** Trailing settings entry, styled as a stock list-mode chip row. */
+@Composable
+internal fun WearSettingsCell(onClick: () -> Unit) {
+    Text(
+        stringResource(R.string.wear_settings),
+        style = MaterialTheme.typography.button,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .pointerInput(Unit) { detectTapGestures(onTap = { onClick() }) },
+    )
 }

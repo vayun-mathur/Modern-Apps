@@ -35,11 +35,10 @@ class WearMetadataPreviews {
     fun Preview1HomeRound() {
         RoundPreview {
             WearLauncherContent(
-                sections = WearLauncherSections(favorites = fixtureApps.take(2), recents = fixtureApps.drop(2), companions = fixtureApps, all = fixtureApps),
+                apps = fixtureApps,
                 installedEmpty = false,
                 onOpenFlashlight = {},
                 onLaunch = {},
-                onOpenAllApps = {},
                 onOpenSettings = {},
             )
         }
@@ -56,7 +55,9 @@ class WearMetadataPreviews {
     @Preview(name = "2-all-apps-round", device = ROUND, group = "wear")
     @Composable
     fun Preview2AllAppsRound() {
-        RoundPreview { WearAllAppsContent(all = fixtureApps, onLaunch = {}, onBack = {}) }
+        RoundPreview {
+            WearLauncherContent(apps = fixtureApps, installedEmpty = false, onOpenFlashlight = {}, onLaunch = {}, onOpenSettings = {})
+        }
     }
 
     @PreviewTest

@@ -37,6 +37,7 @@ class WearMainActivity : ComponentActivity() {
                     WearRoute.AllApps -> WearAllAppsScreen(
                         store = store,
                         onBack = { route = WearRoute.Home },
+                        onOpenSettings = { route = WearRoute.Settings },
                     )
                     WearRoute.Settings -> WearSettingsScreen(
                         onBack = { route = WearRoute.Home },

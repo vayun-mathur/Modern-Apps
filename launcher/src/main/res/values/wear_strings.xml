@@ -4,6 +4,7 @@
     <string name="wear_recent">Recent</string>
     <string name="wear_our_apps">Our apps</string>
     <string name="wear_all_apps">All apps</string>
+    <string name="wear_all_apps_header">Apps</string>
     <string name="wear_quick_actions">Quick actions</string>
     <string name="wear_flashlight">Flashlight</string>
     <string name="wear_settings">Settings</string>

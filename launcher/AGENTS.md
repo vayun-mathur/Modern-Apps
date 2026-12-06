@@ -45,11 +45,17 @@ neither runs on the wrong form factor.
   (synced favorites, watch-local recents, companion shortcuts,
   quick actions) / all-apps drawer with local filter and long-press
   app-info / settings rows that open only system intents resolving
-  on the watch. The Quick actions row's Flashlight cell launches
-  `ui/WearFlashlightActivity` by explicit component intent in this
-  APK (our own screen torch: max brightness, double-tap white/red,
-  camera torch only when `FEATURE_CAMERA_FLASH` exists); the stock
-  Google flashlight package is hidden in our drawer. Analysis:
+  on the watch. The watch drawer replicates the stock Pixel Watch
+  global launcher geometry in `domain/WearLauncherSpec` (3-column
+  grid, 48dp circular icon cells — 52dp at sw204dp+ — 6dp margins,
+  no text labels, "Apps" header with 12dp bottom margin, column top
+  padding 13% of screen height, ScalingLazyColumn crown scrolling
+  with scaling/edge fade); the Flashlight grid cell sits at its
+  alphabetical stock slot and launches `ui/WearFlashlightActivity`
+  by explicit component intent in this APK (our own screen torch:
+  max brightness, double-tap white/red, camera torch only when
+  `FEATURE_CAMERA_FLASH` exists); the stock Google flashlight
+  package is hidden in our drawer. Analysis:
   `analysis/wear-launcher-spec.md` (gitignored).
 - HOME on watch: `MainActivity`'s single filter already carries
   `HOME + DEFAULT`, so this APK is HOME-resolvable on a watch and
@@ -133,7 +139,7 @@ neither runs on the wrong form factor.
 - com/vayunmathur/launcher/ui/WearRoute.kt, WearLauncherScreen.kt, WearAllAppsScreen.kt, WearSettingsScreen.kt
 - com/vayunmathur/launcher/ui/WearFlashlightActivity.kt + WearFlashlightScreen.kt — our own watch flashlight (drawer hardcoded cell target)
 - com/vayunmathur/launcher/data/WearLauncherStore.kt
-- com/vayunmathur/launcher/domain/WearLauncherModel.kt + WearFlashlight.kt (flashlight modes)
+- com/vayunmathur/launcher/domain/WearLauncherModel.kt + WearLauncherSpec.kt (stock drawer geometry/cells) + WearFlashlight.kt (flashlight modes)
 - com/vayunmathur/launcher/sync/WearLauncherSync.kt — phone conduit client node; favorites publish, watch-state receive, request-sync handling
 - com/vayunmathur/launcher/sync/WearLinkBridge.kt — watch conduit client node; favorites receive into the store, watch-state publish
 
