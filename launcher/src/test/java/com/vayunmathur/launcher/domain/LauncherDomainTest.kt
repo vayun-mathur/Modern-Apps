@@ -945,3 +945,12 @@ class FastScrollTest {
         assertEquals(0.875f, FastScroll.fractionOf(9, sections = 4))
     }
 }
+
+class NewAppsTest {
+    @Test fun `unseen returns only new in order`() {
+        assertEquals(listOf("c"), NewApps.unseen(setOf("a", "b"), listOf("a", "b", "c", "c")))
+    }
+    @Test fun `unseen empty when known covers all`() {
+        assertTrue(NewApps.unseen(setOf("a"), listOf("a")).isEmpty())
+    }
+}

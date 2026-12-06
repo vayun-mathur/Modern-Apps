@@ -123,6 +123,14 @@ fun SettingsContent(
                 )
             }
 
+            SettingsSwitchRow(
+                title = "Add apps to Home screen",
+                supportingText = "Newly installed apps are added to the home screen",
+                checked = state.addAppsToHome,
+                onCheckedChange = actions::setAddAppsToHome,
+                leadingContent = { IconApps() },
+            )
+
             SettingsDivider()
 
             SettingsSection(title = stringResource(R.string.settings_app_drawer)) {
@@ -132,6 +140,12 @@ fun SettingsContent(
                     checked = state.drawerListLayout,
                     onCheckedChange = actions::setDrawerListLayout,
                     leadingContent = { IconList() },
+                )
+                SettingsSwitchRow(
+                    title = "Two-line labels",
+                    supportingText = "App names in the drawer may use two lines",
+                    checked = state.drawerTwoLineLabels,
+                    onCheckedChange = actions::setDrawerTwoLineLabels,
                 )
             }
         }

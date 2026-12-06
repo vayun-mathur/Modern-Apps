@@ -166,6 +166,17 @@ internal fun LauncherViewModel.setDrawerListLayoutImpl(list: Boolean) {
     viewModelScope.launch { ds.setBoolean(KEY_DRAWER_LIST_LAYOUT, list) }
 }
 
+internal fun LauncherViewModel.setDrawerTwoLineLabelsImpl(twoLine: Boolean) {
+    settingsState.value = settingsState.value.copy(drawerTwoLineLabels = twoLine)
+    drawerState.value = drawerState.value.copy(twoLineLabels = twoLine)
+    viewModelScope.launch { ds.setBoolean(KEY_DRAWER_TWO_LINE, twoLine) }
+}
+
+internal fun LauncherViewModel.setAddAppsToHomeImpl(enabled: Boolean) {
+    settingsState.value = settingsState.value.copy(addAppsToHome = enabled)
+    viewModelScope.launch { ds.setBoolean(KEY_ADD_APPS_TO_HOME, enabled) }
+}
+
 internal fun LauncherViewModel.pickWallpaperImpl() {
     bridge?.pickWallpaper()
 }

@@ -80,6 +80,7 @@ internal fun DrawerCell(
             // A row whose name sits beside the icon would otherwise carry it twice. The name is
             // always drawn in list mode: an unlabelled list of icons is just a narrow grid.
             showLabel = state.showLabels && !listLayout,
+            labelMaxLines = if (state.twoLineLabels && !listLayout) 2 else 1,
         )
     }
     val badgedIcon = @Composable {

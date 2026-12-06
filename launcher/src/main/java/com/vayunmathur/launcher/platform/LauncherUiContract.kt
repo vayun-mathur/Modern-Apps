@@ -217,6 +217,8 @@ data class DrawerUiState(
      * tiles. Bigger targets and left-aligned names, which is what makes the list easier to read.
      */
     val listLayout: Boolean = false,
+    /** GrapheneOS `pref_enable_two_line_toggle` (default off): drawer grid labels may wrap to two lines. */
+    val twoLineLabels: Boolean = false,
     /**
      * Whether the work profile is paused, or null when this build cannot pause it.
      *
@@ -360,6 +362,9 @@ data class SettingsUiState(
     val showLabels: Boolean = true,
     val iconScale: Float = 1f,
     val drawerListLayout: Boolean = false,
+    val drawerTwoLineLabels: Boolean = false,
+    /** GrapheneOS `pref_add_icon_to_home` (default on). */
+    val addAppsToHome: Boolean = true,
     val isDefaultHome: Boolean = false,
 )
 
@@ -373,6 +378,8 @@ interface SettingsActions {
 
     /** Switches the app drawer between the tile grid and one app per row. */
     fun setDrawerListLayout(list: Boolean) {}
+    fun setDrawerTwoLineLabels(twoLine: Boolean) {}
+    fun setAddAppsToHome(enabled: Boolean) {}
     fun pickWallpaper() {}
     fun requestDefaultHome() {}
 

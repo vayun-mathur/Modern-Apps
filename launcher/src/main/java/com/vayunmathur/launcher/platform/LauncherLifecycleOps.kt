@@ -69,6 +69,23 @@ internal fun LauncherViewModel.onAppsChangedImpl(stale: PackageKey?) {
     refreshWorkProfileImpl()
     seedIfEmptyImpl()
     reconcileNowImpl()
+    addNewAppsToHomeImpl()
+}
+
+/** GrapheneOS `pref_add_icon_to_home`: place activities first seen after the seen-set was built. */
+internal fun LauncherViewModel.addNewAppsToHomeImpl() {
+    viewModelScope.launch {
+        val apps = appsMonitor.apps.value
+        if (apps.isEmpty()) return@launch
+        val current = apps.map { it.key.componentName.flattenToString() + "|" + it.profileSerial }
+        val known = ds.getStringSetAwait(KEY_KNOWN_APPS)
+        if (known.isEmpty()) { current.forEach { ds.addStringToSetIfAbsent(KEY_KNOWN_APPS, it) }; return@launch }
+        val unseen = com.vayunmathur.launcher.domain.NewApps.unseen(known, current)
+        current.forEach { ds.addStringToSetIfAbsent(KEY_KNOWN_APPS, it) }
+        if (!settingsState.value.addAppsToHome || unseen.isEmpty()) return@launch
+        val placed = repository.getAll().mapNotNull { e -> e.className?.let { e.packageName + "/" + it + "|" + e.profileSerial } }.toSet()
+        apps.filter { app -> (app.key.componentName.flattenToString() + "|" + app.profileSerial) in unseen && (app.componentName.packageName + "/" + app.componentName.className + "|" + app.profileSerial) !in placed }.forEach { repository.addToFirstVacantCell(homeState.value.grid, entityForAppImpl(it)) }
+    }
 }
 
 /**
@@ -95,6 +112,8 @@ internal fun LauncherViewModel.loadPreferencesImpl() {
     val showLabels = ds.getBoolean(KEY_SHOW_LABELS, true)
     val iconScale = (ds.getDouble(KEY_ICON_SCALE) ?: 1.0).toFloat()
     val drawerListLayout = ds.getBoolean(KEY_DRAWER_LIST_LAYOUT, false)
+    val drawerTwoLine = ds.getBoolean(KEY_DRAWER_TWO_LINE, false)
+    val addAppsToHome = ds.getBoolean(KEY_ADD_APPS_TO_HOME, true)
 
     settingsState.value = SettingsUiState(
         columns = columns,
@@ -103,6 +122,8 @@ internal fun LauncherViewModel.loadPreferencesImpl() {
         showLabels = showLabels,
         iconScale = iconScale,
         drawerListLayout = drawerListLayout,
+        drawerTwoLineLabels = drawerTwoLine,
+        addAppsToHome = addAppsToHome,
     )
     homeState.value = homeState.value.copy(
         grid = GridSpec(columns, rows, hotseat),
@@ -113,6 +134,7 @@ internal fun LauncherViewModel.loadPreferencesImpl() {
         showLabels = showLabels,
         iconScale = iconScale,
         listLayout = drawerListLayout,
+        twoLineLabels = drawerTwoLine,
     )
 }
 

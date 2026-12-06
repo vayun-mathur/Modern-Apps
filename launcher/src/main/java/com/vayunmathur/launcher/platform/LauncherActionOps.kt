@@ -131,6 +131,8 @@ internal object LauncherSettingsOpsHolder : SettingsActions {
     override fun setShowLabels(show: Boolean) = vm().setShowLabelsImpl(show)
     override fun setIconScale(scale: Float) = vm().setIconScaleImpl(scale)
     override fun setDrawerListLayout(list: Boolean) = vm().setDrawerListLayoutImpl(list)
+    override fun setDrawerTwoLineLabels(twoLine: Boolean) = vm().setDrawerTwoLineLabelsImpl(twoLine)
+    override fun setAddAppsToHome(enabled: Boolean) = vm().setAddAppsToHomeImpl(enabled)
     override fun pickWallpaper() = vm().pickWallpaperImpl()
     override fun requestDefaultHome() = vm().requestDefaultHomeImpl()
 }

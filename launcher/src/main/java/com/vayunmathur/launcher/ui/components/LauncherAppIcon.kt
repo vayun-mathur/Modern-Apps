@@ -70,6 +70,7 @@ fun LauncherAppIcon(
     scale: Float = 1f,
     showLabel: Boolean = true,
     dimmed: Boolean = false,
+    labelMaxLines: Int = 1,
 ) {
     val loader = LocalIconLoader.current
     val bitmap by produceState<ImageBitmap?>(initialValue = null, key, loader) {
@@ -82,6 +83,7 @@ fun LauncherAppIcon(
         modifier = modifier,
         showLabel = showLabel,
         dimmed = dimmed,
+        labelMaxLines = labelMaxLines,
     ) {
         LauncherIconImage(bitmap, label, scale)
     }
@@ -119,6 +121,7 @@ internal fun LauncherIconCell(
     modifier: Modifier,
     showLabel: Boolean,
     dimmed: Boolean,
+    labelMaxLines: Int = 1,
     icon: @Composable () -> Unit,
 ) {
     val density = LocalDensity.current
@@ -138,7 +141,7 @@ internal fun LauncherIconCell(
                 // `onSurface` text is illegible over a light one - which is most photographs.
                 style = MaterialTheme.typography.labelSmall.copy(shadow = labelShadow(density)),
                 color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
+                maxLines = labelMaxLines,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 2.dp, start = 2.dp, end = 2.dp),

@@ -114,6 +114,7 @@ neither runs on the wrong form factor.
 - com/vayunmathur/launcher/domain/ReorderDwell.kt
 - com/vayunmathur/launcher/domain/FastScroll.kt
 - com/vayunmathur/launcher/domain/WidgetResize.kt
+- com/vayunmathur/launcher/domain/NewApps.kt
 ### platform/ — ViewModel, monitor, widgets, bridge
 - com/vayunmathur/launcher/platform/LauncherViewModel.kt
 - com/vayunmathur/launcher/platform/LauncherUiContract.kt
