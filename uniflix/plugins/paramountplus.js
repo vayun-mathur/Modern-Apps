@@ -56,10 +56,15 @@ function fetchRaw(url, method, headers, bodyText) {
     return JSON.parse(__ufetch(url, method, JSON.stringify(headers || {}), body));
 }
 
+var APP_UA = "Dalvik/2.1.0 (Linux; U; Android 14; Pixel 9 Pro XL) ParamountPlus/17.5.0";
+// Session established by platform/start.json for this plugin call.
+var SESSION = { jwt: "", cookie: "" };
+
 function fetchJson(url, headers) {
     var r = fetchRaw(url, "GET", headers, null);
     if (!r.ok) {
-        throw new Error("Paramount+ request failed (" + r.status + ") for " + url.split("?")[0]);
+        throw new Error("Paramount+ request failed (" + r.status + ") for " +
+            url.split("?")[0] + ": " + String(r.text || "").slice(0, 200));
     }
     try {
         return JSON.parse(r.text);
@@ -95,9 +100,16 @@ function doLogin(config) {
     if (!username || !password) {
         throw new Error("Enter your Paramount+ email and password, then Sign in");
     }
+    ensureSession(c);
     var url = PPLUS_BASE + "/apps-api/identity/v1/login";
-    var r = fetchRaw(url, "POST",
-        { "Content-Type": "application/json", "Accept": "application/json" },
+    var loginHeaders = {
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+        "User-Agent": APP_UA,
+    };
+    if (SESSION.jwt) loginHeaders["Authorization"] = "Bearer " + SESSION.jwt;
+    if (SESSION.cookie) loginHeaders["Cookie"] = SESSION.cookie;
+    var r = fetchRaw(url, "POST", loginHeaders,
         JSON.stringify({ email: username, password: password }));
     if (!r.ok) {
         // Legacy form login used by the app as a fallback.
@@ -106,7 +118,11 @@ function doLogin(config) {
             "&deviceId=uniflix";
         r = fetchRaw(PPLUS_BASE + "/apps-api/v2.1/" + c.deviceType + "/auth/login.json",
             "POST",
-            { "Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json" },
+            {
+                "Content-Type": "application/x-www-form-urlencoded",
+                "Accept": "application/json",
+                "User-Agent": APP_UA,
+            },
             form);
     }
     var cookie = cookieFromResponse(r);
@@ -144,9 +160,43 @@ function sessionCookie(c, args) {
 }
 
 function pplusHeaders(c) {
-    var h = { "Accept": "application/json" };
-    if (c.cookie) h["Cookie"] = c.cookie;
+    var h = { "Accept": "application/json", "User-Agent": APP_UA };
+    var cookie = c.cookie || SESSION.cookie;
+    if (cookie) h["Cookie"] = cookie;
+    if (SESSION.jwt) h["Authorization"] = "Bearer " + SESSION.jwt;
     return h;
+}
+
+// Establishes the anonymous app session the official app creates at
+// launch (POST platform/start.json -> session {id, jwt} + cookies).
+// Every later apps-api call carries that JWT. No-ops once established.
+function ensureSession(c) {
+    if (SESSION.jwt) return;
+    var url = PPLUS_BASE + "/apps-api/v3.1/" + c.deviceType + "/platform/start.json";
+    var body = JSON.stringify({
+        deviceId: "uniflix",
+        deviceMake: "Google",
+        deviceModel: "Pixel 9 Pro XL",
+        deviceVersion: "14",
+        appVersion: c.appVersion,
+        deviceTypeIdentifier: c.deviceType,
+        drmCapabilities: "widevine",
+        isClientDNT: false,
+        usPrivacy: "1YNN",
+        updateType: "initial",
+    });
+    var r = fetchRaw(url, "POST",
+        { "Content-Type": "application/json", "Accept": "application/json", "User-Agent": APP_UA },
+        body);
+    if (!r.ok) {
+        throw new Error("Paramount+ session start failed (" + r.status + "): " +
+            String(r.text || "").slice(0, 200));
+    }
+    SESSION.cookie = cookieFromResponse(r);
+    try {
+        var j = JSON.parse(r.text || "{}");
+        SESSION.jwt = (j.session && j.session.jwt) || j.jwt || "";
+    } catch (e) { SESSION.jwt = ""; }
 }
 
 function normTitle(s) {
@@ -255,6 +305,7 @@ function streamingUrl(c, args, contentId) {
 
 function resolve(args) {
     var c = cfg(args);
+    ensureSession(c);
     c.cookie = sessionCookie(c, args);
     var title = tmdbTitle(c, args);
     var item = pickContent(c, args, title);

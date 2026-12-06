@@ -29,6 +29,12 @@ class ParamountPlusPluginTest {
             headers: Map<String, String>,
             body: ByteArray?,
         ): FetchResult {
+            if ("platform/start.json" in url) {
+                return FetchResult(
+                    status = 200,
+                    bytes = """{"session":{"id":"s1","jwt":"jwt-abc"}}""".toByteArray(),
+                )
+            }
             if ("identity/v1/login" in url) {
                 return FetchResult(
                     status = 200,
