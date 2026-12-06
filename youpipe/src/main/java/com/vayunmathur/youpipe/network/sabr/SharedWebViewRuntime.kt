@@ -291,6 +291,8 @@ class SharedWebViewRuntime private constructor(context: Context) {
             val settings = view.settings
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = false
+            // Android 18 (target 38) flips the default to false; attestation renders inline HTML only, never content://.
+            settings.allowContentAccess = false
             settings.userAgentString = USER_AGENT
             settings.blockNetworkLoads = true
             if (WebViewFeature.isFeatureSupported(WebViewFeature.SAFE_BROWSING_ENABLE)) {

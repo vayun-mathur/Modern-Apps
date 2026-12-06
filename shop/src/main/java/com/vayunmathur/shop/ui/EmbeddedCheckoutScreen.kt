@@ -155,6 +155,8 @@ private fun CheckoutWebView(
             WebView(context).apply {
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
+                // Android 18 (target 38) flips the default to false; checkout only loads the merchant https:// continue_url.
+                settings.allowContentAccess = false
                 CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                 if (WebViewFeature.isFeatureSupported(WebViewFeature.PAYMENT_REQUEST)) {
                     WebSettingsCompat.setPaymentRequestEnabled(settings, true)

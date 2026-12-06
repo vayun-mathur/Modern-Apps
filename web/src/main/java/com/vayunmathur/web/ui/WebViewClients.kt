@@ -286,6 +286,8 @@ internal fun createBrowserWebChromeClient(
         val newWebView = WebView(view.context).apply {
             settings.javaScriptEnabled = viewModel.jsEnabled
             settings.domStorageEnabled = true
+            // Android 18 (target 38) flips the default to false; popup windows must match the main WebView (WebViewSettings).
+            settings.allowContentAccess = false
             settings.applySystemDarkMode()
         }
         newWebView.webViewClient = object : WebViewClient() {

@@ -167,6 +167,8 @@ internal fun printDocument(activity: ComponentActivity, document: OdfDocument) {
     val printManager = activity.getSystemService(android.content.Context.PRINT_SERVICE) as? PrintManager ?: return
     val html = documentToHtml(document)
     val webView = WebView(activity)
+    // Android 18 (target 38) flips the default to false; the print WebView renders inline HTML only, never content://.
+    webView.settings.allowContentAccess = false
     webView.webViewClient = object : WebViewClient() {
         override fun onPageFinished(view: WebView?, url: String?) {
             @Suppress("DEPRECATION")

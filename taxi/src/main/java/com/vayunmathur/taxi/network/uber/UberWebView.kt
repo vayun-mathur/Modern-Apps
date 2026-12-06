@@ -47,6 +47,8 @@ fun UberWebView(
                     CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                     settings.javaScriptEnabled = true
                     settings.domStorageEnabled = true
+                    // Android 18 (target 38) flips the default to false; this WebView only loads https:// Uber pages, never content://.
+                    settings.allowContentAccess = false
                     addJavascriptInterface(
                         object {
                             @JavascriptInterface

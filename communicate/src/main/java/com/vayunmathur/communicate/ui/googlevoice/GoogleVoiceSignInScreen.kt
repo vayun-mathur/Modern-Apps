@@ -72,6 +72,8 @@ fun GoogleVoiceSignInScreen(onBack: () -> Unit, onSignedIn: () -> Unit) {
                     CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                     settings.javaScriptEnabled = true
                     settings.domStorageEnabled = true
+                    // Android 18 (target 38) flips the default to false; sign-in only loads https://voice.google.com.
+                    settings.allowContentAccess = false
                     settings.databaseEnabled = true
                     // Voice serves its mobile web app to a Chrome UA; match the RPC UA.
                     settings.userAgentString =

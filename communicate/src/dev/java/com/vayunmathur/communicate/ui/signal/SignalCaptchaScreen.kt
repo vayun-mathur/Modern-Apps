@@ -38,6 +38,8 @@ fun SignalCaptchaWebView(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                     )
                     settings.javaScriptEnabled = true
+                    // Android 18 (target 38) flips the default to false; captcha only loads https:// pages.
+                    settings.allowContentAccess = false
                     clearCache(true)
                     webViewClient = object : WebViewClient() {
                         override fun onRenderProcessGone(

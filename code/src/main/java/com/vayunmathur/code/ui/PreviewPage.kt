@@ -61,6 +61,8 @@ private fun PreviewWebView(html: String, modifier: Modifier = Modifier) {
             WebView(ctx).apply {
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
+                // Android 18 (target 38) flips the default to false; preview renders inline HTML via loadDataWithBaseURL, never content://.
+                settings.allowContentAccess = false
                 settings.builtInZoomControls = true
                 settings.displayZoomControls = false
                 settings.useWideViewPort = true

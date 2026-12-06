@@ -133,6 +133,8 @@ object GoogleVoiceWebSender {
         CookieManager.getInstance().setAcceptThirdPartyCookies(wv, true)
         wv.settings.javaScriptEnabled = true
         wv.settings.domStorageEnabled = true
+        // Android 18 (target 38) flips the default to false; the mint WebView only loads https://voice.google.com.
+        wv.settings.allowContentAccess = false
         wv.settings.userAgentString =
             "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) " +
                 "Chrome/126.0.0.0 Mobile Safari/537.36"
