@@ -29,6 +29,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.tv.material3.Border
@@ -57,6 +58,7 @@ fun TvTextField(
     onSubmit: () -> Unit = {},
     imeAction: ImeAction = ImeAction.Done,
     keyboardType: KeyboardType = KeyboardType.Text,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
     focusRequester: FocusRequester = remember { FocusRequester() },
     startEditing: Boolean = false,
 ) {
@@ -103,6 +105,7 @@ fun TvTextField(
                     value = value,
                     onValueChange = onValueChange,
                     singleLine = true,
+                    visualTransformation = visualTransformation,
                     textStyle = MaterialTheme.typography.titleMedium.copy(color = LocalContentColor.current),
                     cursorBrush = SolidColor(scheme.primary),
                     keyboardOptions = KeyboardOptions(imeAction = imeAction, keyboardType = keyboardType),

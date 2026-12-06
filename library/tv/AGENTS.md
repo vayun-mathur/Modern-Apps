@@ -28,7 +28,7 @@
 - com/vayunmathur/library/tv/TvCards.kt — media/catalog card (`TvAspect` ratios)
 - com/vayunmathur/library/tv/TvInfoCard.kt — full-information list-row card
 - com/vayunmathur/library/tv/TvControls.kt — `TvButton` / `TvIconButton`
-- com/vayunmathur/library/tv/TvInput.kt — D-pad text field (IME on CENTER only)
+- com/vayunmathur/library/tv/TvInput.kt — D-pad text field (IME on CENTER only; optional visualTransformation for password masking)
 - com/vayunmathur/library/tv/TvStates.kt — initial-focus helper + empty/error states
 - com/vayunmathur/library/tv/TvTransport.kt — draw-only player seek bar
 
