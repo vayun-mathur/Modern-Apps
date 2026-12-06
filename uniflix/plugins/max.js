@@ -141,7 +141,12 @@ function discoHeaders(c, extra) {
 // default.beam-<homeMarket>; everything else stays on any-any.
 function boltHost(c, path) {
     if (c.homeMarket) {
-        if (path.indexOf("/users") === 0) return "https://default.beam-" + c.homeMarket + ".prd.api.discomax.com";
+        // Bootstrap routing table is longest-prefix: /users/registration/*
+        // is bolt-any-homemarket while /users itself is
+        // bolt-tenant-homemarket (default.{tenant}-{homeMarket}).
+        if (path.indexOf("/users/registration") === 0)
+            return "https://default.any-" + c.homeMarket + ".prd.api.discomax.com";
+        if (path.indexOf("/users") === 0) return "https://default." + (c.tenant || "beam") + "-" + c.homeMarket + ".prd.api.discomax.com";
         if (path.indexOf("/cms") === 0 || path.indexOf("/content") === 0 ||
             path.indexOf("/login") === 0 || path.indexOf("/logout") === 0)
             return "https://default.any-" + c.homeMarket + ".prd.api.discomax.com";
