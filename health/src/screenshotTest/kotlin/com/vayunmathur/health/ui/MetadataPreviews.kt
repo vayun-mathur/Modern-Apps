@@ -71,7 +71,7 @@ private val TODAY = LocalDate(2026, 1, 17)
  * scheme rather than a user's actual accent colour.
  *
  * Coverage: `Today`, `Body` and `NutritionDetails` tabs, `BarChartDetails`
- * (steps + heart rate), `NutritionFullBreakdown`, `RecipeManagement`,
+ * (steps + heart rate), `NutritionFullBreakdown`, `Recipes`/`Ingredients`,
  * `RecipeEditor`, `SleepDetails`, `ExerciseDetails`, the medical date/time
  * picker dialog routes and the log-body-metric, log-hydration, social-history,
  * pregnancy, smoking and rename-ingredient dialog routes, the dose-reminder
@@ -358,9 +358,9 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "12-recipe-management", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "12-recipes", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
-    fun Preview12RecipeManagement() {
+    fun Preview12Recipes() {
         DynamicTheme(darkTheme = true) {
             RecipesList(
                 recipes = listOf(
@@ -369,6 +369,26 @@ class MetadataPreviews {
                 ),
                 onDeleteRecipe = {},
                 onRecipeClick = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "24-ingredients", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview24Ingredients() {
+        DynamicTheme(darkTheme = true) {
+            IngredientsList(
+                ingredients = listOf(
+                    com.vayunmathur.health.data.Ingredient(
+                        id = "oats",
+                        originalName = "Rolled oats",
+                        nutritionData = NutritionData(protein = 13.0, carbohydrates = 60.0, fat = 7.0, calories = 379.0),
+                    ),
+                ),
+                onToggleIngredient = {},
+                onDeleteIngredient = {},
+                onRenameIngredient = {},
             )
         }
     }

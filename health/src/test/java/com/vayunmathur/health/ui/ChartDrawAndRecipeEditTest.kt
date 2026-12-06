@@ -87,8 +87,8 @@ class ChartDrawAndRecipeEditTest {
     fun `ingredient rename dialog saves custom name`() = runBlocking<Unit> {
         val repo = HealthRepository.get(context)
         repo.insertIngredient(Ingredient(id = "rename-ing-1", originalName = "Rename Oats", nutritionData = NutritionData(calories = 90.0)))
-        val backStack = NavBackStack<Route>(arrayOf(Route.Today, Route.RecipeManagement))
-        rule.setContent { RecipeManagementPage(backStack, vm()) }
+        val backStack = NavBackStack<Route>(arrayOf(Route.Today, Route.Recipes))
+        rule.setContent { RecipeSiblingHost(backStack, vm()) }
         rule.waitForIdle()
         rule.onNodeWithText("Ingredients").performClick()
         rule.waitForIdle()

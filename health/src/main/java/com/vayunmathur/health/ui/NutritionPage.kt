@@ -143,7 +143,7 @@ fun NutritionPage(backStack: NavBackStack<Route>, viewModel: HealthViewModel) {
             }
 
             override fun openRecipes() {
-                backStack.add(Route.RecipeManagement)
+                backStack.add(Route.Recipes)
             }
 
             override fun openFullBreakdown() {

@@ -103,7 +103,7 @@ class ActivityAndStoreTest {
         assertEquals("{\"type\":\"com.vayunmathur.health.Route.Today\"}", json.encodeToString(Route.serializer(), Route.Today))
         val routes: List<Route> = listOf(
             Route.Today, Route.Body, Route.NutritionDetails, Route.NutritionFullBreakdown,
-            Route.RecipeManagement, Route.RecipeEditor("r1"), Route.RecipeEditor(),
+            Route.Recipes, Route.RecipeEditor("r1"), Route.RecipeEditor(),
             Route.BarChartDetails(HealthMetricConfig.WEIGHT), Route.SleepDetails, Route.ExerciseDetails,
             Route.Medical, Route.EditVaccination("v1"), Route.EditMedication(), Route.EditAllergy("a1"),
             Route.EditCondition(), Route.EditLabResult("l1"),

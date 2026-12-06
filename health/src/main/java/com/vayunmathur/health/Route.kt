@@ -35,9 +35,13 @@ sealed interface Route: NavKey {
     @Serializable
     data object NutritionFullBreakdown: Route
 
-    /** Singleton holding recipe management state and operations. */
+    /** The Recipes sibling of recipe management; swipe/tab switches to [Ingredients]. */
     @Serializable
-    data object RecipeManagement: Route
+    data object Recipes: Route
+
+    /** The Ingredients sibling of recipe management; swipe/tab switches to [Recipes]. */
+    @Serializable
+    data object Ingredients: Route
 
     /** Immutable value describing recipe editor; carries recipeId. */
     @Serializable

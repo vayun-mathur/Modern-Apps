@@ -81,7 +81,7 @@ class HealthPagesW6Test {
     fun recipeManagement_tabsSeededAndIngredientTab() {
         seed()
         val s = stack()
-        rule.setContent { RecipeManagementPage(s, health()) }
+        rule.setContent { RecipeSiblingHost(s, health()) }
         rule.waitForIdle()
         // Ingredients tab shows the seeded ingredient (scroll it into view).
         rule.onAllNodesWithText("Ingredients", substring = true)[0].performClick()
@@ -93,7 +93,8 @@ class HealthPagesW6Test {
         kotlinx.coroutines.runBlocking {
             assertTrue(repository().getAllRecipesFlow().first().any { it.name == "W6 Stew" })
         }
-        assertTrue(s.backStack.last() is Route.Today)
+        // Sibling switch replaces/adds one route over the parent: Back returns to Today.
+        assertTrue(s.backStack.last() == Route.Ingredients)
     }
 
     @Test

@@ -76,8 +76,11 @@ internal fun EntryProviderScope<Route>.fitnessEntries(
     entry<Route.NutritionFullBreakdown> {
         NutritionDetailsPage(backStack, viewModel)
     }
-    entry<Route.RecipeManagement> {
-        RecipeManagementPage(backStack, viewModel)
+    entry<Route.Recipes>(metadata = SiblingPage()) {
+        RecipesPage(backStack, viewModel)
+    }
+    entry<Route.Ingredients>(metadata = SiblingPage()) {
+        IngredientsPage(backStack, viewModel)
     }
     entry<Route.RecipeEditor> {
         RecipeEditorPage(backStack, viewModel, it.recipeId)

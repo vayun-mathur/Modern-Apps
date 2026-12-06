@@ -141,8 +141,8 @@ class UncoveredScreensTest {
     fun `recipe management shows seeded recipes and ingredients tabs`() = runBlocking<Unit> {
         repo().insertRecipe(Recipe(id = "rcp-screen-1", name = "Screen Salad"))
         repo().insertIngredient(Ingredient(id = "ing-screen-1", originalName = "Screen Tomato", nutritionData = nutrition()))
-        val backStack = NavBackStack<Route>(arrayOf(Route.Today, Route.RecipeManagement))
-        rule.setContent { RecipeManagementPage(backStack, vm()) }
+        val backStack = NavBackStack<Route>(arrayOf(Route.Today, Route.Recipes))
+        rule.setContent { RecipeSiblingHost(backStack, vm()) }
         rule.waitForIdle()
         // Both pager pages (and the pager itself) are scrollable and the
         // shared suite database can leave this row far down the lazy list,

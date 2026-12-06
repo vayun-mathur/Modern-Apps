@@ -133,8 +133,8 @@ class InteractionsTest {
     fun `recipe management recipe click navigates to editor`() = runBlocking {
         HealthRepository.get(context).insertRecipe(Recipe(id = "interact-recipe-1", name = "Interact Soup"))
         HealthRepository.get(context).insertIngredient(Ingredient(id = "interact-ing-1", originalName = "Interact Carrot", nutritionData = NutritionData(calories = 40.0)))
-        val backStack = NavBackStack<Route>(arrayOf(Route.Today, Route.RecipeManagement))
-        rule.setContent { RecipeManagementPage(backStack, vm()) }
+        val backStack = NavBackStack<Route>(arrayOf(Route.Today, Route.Recipes))
+        rule.setContent { RecipeSiblingHost(backStack, vm()) }
         rule.waitForIdle()
         rule.onNodeWithText("Interact Soup").assertIsDisplayed()
         rule.onNodeWithText("Interact Soup").performClick()

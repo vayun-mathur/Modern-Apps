@@ -160,8 +160,8 @@ class ThresholdBatchTest {
     fun `ingredients list toggle marks ingredient as recipe`() = runBlocking<Unit> {
         val repo = repo()
         repo.insertIngredient(Ingredient(id = "toggle-ing-1", originalName = "Toggle Beans", nutritionData = NutritionData(calories = 90.0)))
-        val backStack = NavBackStack<Route>(arrayOf(Route.Today, Route.RecipeManagement))
-        rule.setContent { RecipeManagementPage(backStack, vm()) }
+        val backStack = NavBackStack<Route>(arrayOf(Route.Today, Route.Recipes))
+        rule.setContent { RecipeSiblingHost(backStack, vm()) }
         rule.waitForIdle()
         rule.onNodeWithText("Ingredients").performClick()
         // Ingredients arrive via a Room flow resumed on the paused main

@@ -97,7 +97,8 @@ _Install: ./install health (dev by default)._
 - com/vayunmathur/health/ui/IngredientSearchDialog.kt
 - com/vayunmathur/health/ui/IngredientQuantityDialog.kt
 - com/vayunmathur/health/ui/RecipeEditorPage.kt
-- com/vayunmathur/health/ui/RecipeManagementPage.kt
+- com/vayunmathur/health/ui/RecipesPage.kt — Recipes sibling route of recipe management (`SwipeRouteHost` in `Navigation.kt` owns its tab row/FAB; swipe switches routes)
+- com/vayunmathur/health/ui/IngredientsPage.kt — Ingredients sibling route of recipe management
 - com/vayunmathur/health/ui/MedicationPage.kt
 - com/vayunmathur/health/ui/DoseReminderScreen.kt
 - com/vayunmathur/health/ui/VaccinationsPage.kt
