@@ -21,6 +21,7 @@ class DisneyPlusPluginTest {
     private class StubBridge(var exploreMiss: Boolean = false) : NetworkBridge {
         val urls = mutableListOf<String>()
         val bodies = mutableListOf<String>()
+        val headersSeen = mutableListOf<Map<String, String>>()
         override suspend fun fetch(
             url: String,
             method: String,
@@ -28,6 +29,7 @@ class DisneyPlusPluginTest {
             body: ByteArray?,
         ): FetchResult {
             urls += url
+            headersSeen += headers
             val text = body?.decodeToString() ?: ""
             bodies += text
             val payload = when {
@@ -90,6 +92,14 @@ class DisneyPlusPluginTest {
         assertTrue(bridge.urls.any { it == "https://client-sdk-configs.bamgrid.com/bam-sdk/v7.0/disney-svod-3d9324fc/android/v27.0.0/google/handset/prod.json" }, bridge.urls.toString())
         // DSS exchange input is exactly {deviceGrant: assertion}.
         assertTrue(bridge.bodies.any { "\"deviceGrant\":\"dss-assert\"" in it }, bridge.bodies.toString())
+        // Identity language preference is the BCP-47 tag the app sends
+        // (Language.EN_US code "en-US"); "en_US" is rejected live with
+        // GuestController INVALID_VALUE and data:null.
+        assertTrue(
+            bridge.headersSeen.any { it["x-disney-identity-language-preference"] == "en-US" },
+            bridge.headersSeen.toString(),
+        )
+        assertTrue(bridge.headersSeen.none { it["x-disney-identity-language-preference"] == "en_US" })
     }
     }
 

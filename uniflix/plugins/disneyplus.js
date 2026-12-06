@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.disneyplus name="Disney+" version=0.2.0
+// @uniflix-plugin id=com.vayunmathur.uniflix.disneyplus name="Disney+" version=0.2.1
 //
 // Disney+ for UniFlix. Sign in with only your Disney+ email + password in
 // the addon settings. Flow (reverse-engineered from com.disney.disneyplus
@@ -113,7 +113,7 @@ function identityHeaders() {
     return { "Content-Type": "application/json", "Accept": "application/json",
         "correlation-id": guid(), "conversation-id": guid(),
         "x-disney-identity-client-id": IDENTITY_CLIENT_ID,
-        "x-disney-identity-language-preference": "en_US",
+        "x-disney-identity-language-preference": "en-US",
         "User-Agent": "IdentitySDK/5.5.4 (Build 2024; Android 17; Google Pixel 9 Pro XL)" };
 }
 function identityGraphql(query, variables) {
@@ -169,7 +169,7 @@ function doLogin(config) {
             { "Content-Type": "application/json", "x-apollo-operation-name": "getSiteConfig",
               "correlation-id": guid(), "conversation-id": guid(),
               "x-disney-identity-client-id": IDENTITY_CLIENT_ID,
-              "x-disney-identity-language-preference": "en_US" });
+              "x-disney-identity-language-preference": "en-US" });
         var rc = (((site.data || {}).getSiteConfig || {}).security || {}).reCAPTCHA || {};
         if (rc.enabled) { /* server may still accept this client; real failure surfaces below */ }
     } catch (e) { /* advisory only */ }
