@@ -387,6 +387,123 @@ class NetflixPluginTest {
     }
 
     @Test
+    fun resolves_with_netflix_title_url_as_viewable_id() { runBlocking {
+        val crypto = fakeCrypto()
+        val bridge = mslBridge(
+            crypto,
+            """{"result":[{"movieId":801001,"streamUrl":"https://cdn.example/netflix.mpd"}]}""",
+        )
+        val provider = JsStreamProvider(
+            manifest = manifest(),
+            displayName = "Netflix",
+            configJson = """{"username":"a@b.c","password":"pw","appKey":"dGVzdC1hcHAta2V5",""" +
+                """"viewableId":"https://www.netflix.com/title/801001"}""",
+            network = bridge,
+            titleFor = { _, _ -> "Space Show" to 2024 },
+            widevineKeyRequest = { widevineFixture },
+            widevineCrypto = crypto,
+        )
+        val source = provider.resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        assertEquals("https://cdn.example/netflix.mpd", source.streamUrl)
+    }
+    }
+
+    @Test
+    fun resolves_persists_refreshed_session_and_handles_chunked_gzip_payload() { runBlocking {
+        val crypto = fakeCrypto()
+        val saved = mutableListOf<Map<String, String>>()
+        // Playback payload split into two chunks, sent out of order;
+        // the second chunk is GZIP-compressed (o/C34721pOx.java).
+        val full = """{"result":[{"movieId":801001,"streamUrl":"https://cdn.example/netflix.mpd"}]}"""
+        val half = full.length / 2
+        val part1 = full.substring(0, half)
+        val part2 = full.substring(half)
+        val gz = java.io.ByteArrayOutputStream().also { bos ->
+            java.util.zip.GZIPOutputStream(bos).use { it.write(part2.toByteArray()) }
+        }.toByteArray()
+        val bridge = RecordingBridge { body ->
+            val objs = splitObjects(body)
+            val first = objs.first()
+            when {
+                first.containsKey("entityauthdata") -> ok(
+                    mslResponse(crypto, handshakeHeaderJson(), payloadJson = null, plaintextHeader = true),
+                )
+                else -> {
+                    val headerPlain = decryptEnvelope(
+                        crypto,
+                        first.getValue("headerdata").jsonPrimitive.content,
+                        first.getValue("signature").jsonPrimitive.content,
+                    ).toString(Charsets.UTF_8)
+                    if ("EMAIL_PASSWORD" in headerPlain) {
+                        ok(
+                            mslResponse(
+                                crypto,
+                                """{"useridtoken":{"tokendata":"dXQ=","signature":"c2ln"}}""",
+                                payloadJson = null,
+                                plaintextHeader = false,
+                            ),
+                        )
+                    } else {
+                        val (hdata, hsig) = encryptEnvelope(crypto, "{}".toByteArray())
+                        val headerPart =
+                            """{"mastertoken":{"tokendata":"dG9rZW4=","signature":"c2ln"},""" +
+                                """"headerdata":"$hdata","signature":"$hsig"}"""
+                        fun chunk(seq: Int, end: Boolean, algo: String?, data: ByteArray): String {
+                            val algoField = if (algo == null) "" else ""","compressionalgo":"$algo""""
+                            val plain = """{"sequencenumber":$seq,"messageid":1,"endofmsg":$end$algoField,""" +
+                                """"data":"${b64(data)}"}"""
+                            val (pdata, psig) = encryptEnvelope(crypto, plain.toByteArray())
+                            return """{"payload":"$pdata","signature":"$psig"}"""
+                        }
+                        // Sequence 2 arrives before sequence 1.
+                        ok(
+                            headerPart +
+                                chunk(2, true, "GZIP", gz) +
+                                chunk(1, false, null, part1.toByteArray()),
+                        )
+                    }
+                }
+            }
+        }
+        val provider = JsStreamProvider(
+            manifest = manifest(),
+            displayName = "Netflix",
+            configJson = loginConfig,
+            network = bridge,
+            titleFor = { _, _ -> "Space Show" to 2024 },
+            onSaveConfig = { saved += it },
+            widevineKeyRequest = { widevineFixture },
+            widevineCrypto = crypto,
+        )
+        val source = provider.resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        assertEquals("https://cdn.example/netflix.mpd", source.streamUrl)
+        assertTrue(saved.any { it.containsKey("masterToken") }, saved.toString())
+    }
+    }
+
+    @Test
+    fun expired_master_token_without_credentials_names_expiry() { runBlocking {
+        val tokendata = b64(
+            """{"renewalwindow":1,"expiration":1,"sequencenumber":1,"serialnumber":1}""".toByteArray(),
+        )
+        val provider = JsStreamProvider(
+            manifest = manifest(),
+            displayName = "Netflix",
+            configJson = """{"masterToken":"{\"tokendata\":\"$tokendata\",\"signature\":\"c2ln\"}", """ +
+                """"viewableId":"801001"}""",
+            network = RecordingBridge { ok("{}") },
+            titleFor = { _, _ -> "Space Show" to 2024 },
+            widevineKeyRequest = { widevineFixture },
+            widevineCrypto = fakeCrypto(),
+        )
+        val failure = assertFailsWith<IllegalStateException> {
+            provider.resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        }
+        assertTrue(failure.message!!.contains("master token expired"), failure.message)
+    }
+    }
+
+    @Test
     fun resolves_licence_bytes_only_fails_with_session_binding_reason() { runBlocking {
         val crypto = fakeCrypto()
         val bridge = mslBridge(
