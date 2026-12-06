@@ -169,3 +169,65 @@ Paramount's server — DRM is honoured, not bypassed.
   `licenseUrl` fallback) yields a licence endpoint valid for your
   session; otherwise the player surfaces the licence error. Clear
   streams play with no licence URL.
+
+## Live verification (anonymous probes)
+
+`src/test/java/com/vayunmathur/uniflix/data/LiveProbeTest.kt` replays the
+plugins' anonymous (no-credential) calls and records the observed
+status/shape per endpoint. It is off by default; re-run it with:
+
+```
+UNIFLIX_LIVE_PROBE=1 ./gradlew :uniflix:testDevUnitTest --tests "*LiveProbeTest*"
+```
+
+Results print as `LIVE-PROBE` lines and append to
+`uniflix/build/live-probe-results.txt`. The probe takes its proxy from
+`UNIFLIX_LIVE_PROXY`, the JVM proxy properties, or `https_proxy`/`http_proxy`,
+and records transport failures separately from real HTTP responses: on a
+CDN-filtered egress a transport failure is not evidence about an endpoint.
+The only credential-shaped call it ever sends is Max `/login` with an
+explicitly empty username/password body. Facts below were observed from a
+datacenter egress proxy, so IP/geolocation values describe that egress,
+not a viewer device.
+
+### Paramount+
+
+| Endpoint (anonymous, no cookie) | Observed |
+|---|---|
+| `GET /apps/user/ip.json` without `at` | 200 `{"success":true,"ip":…,"region":"US"}` — `at` is not required here, and the live reply does carry `region` (the decompiled serializer lists only `success`/`ip`). |
+| `GET /apps/user/ip.json` with `at` | 200, same `{ip, region, success}` shape. |
+| `GET /apps-api/v3.0/{deviceType}/contentsearch/search.json?term=…` without `at` | 400 with an empty body — `at` is required. |
+| Same, with `at` | 200 `{queryTerm, success, terms}`; 10 terms for a sample title (5 `show`, 5 `movie`); term keys include `term_type`, `show_id`, `cms_id`, `title`, `type`. Content search works with no session cookie. |
+| Same URL with a `/content` segment inserted (`{content}` non-empty) | 404 `{"status":404,"error":"Not Found","path":"/api/content/ext/v3.0/…"}` — the `{content}` template segment is empty in practice; the plugin's URL is the served one. |
+| `POST /apps-api/v3.4/{deviceType}/irdeto-control/session-token.json` without `at` | 400 with an empty body. |
+| Same, with `at`, no cookie | 200 `{"isLoggedIn":false,"errors":"User is not logged in please log in.","success":false}` — the anonymous failure shape carries `isLoggedIn` and a string `errors`, with no `message`, `invalidIp`, or `ls_session` keys. Playback success shapes and geo/rule failure texts still need an authenticated session to observe. |
+
+### Max
+
+| Endpoint | Observed |
+|---|---|
+| `POST /labs/api/v1/sessions/feature-flags/decisions` unsigned, body `{"projectId":…}` | 400 `{"errors":[{"status":"400","code":"invalid.token","message":"Token is missing or not valid"}],"empty":false,"httpStatusCode":400}` — the `config-hmac` flag is not returned to this unsigned call from this egress, so the full flag shape stays unverified here (it may need a token this probe does not have, or the egress is rejected). |
+| `POST /login` with an empty-credential body, unsigned | 404 with an empty body. The labs-signed variant is skipped automatically when the labs key is unavailable, so the signed error shape (`errors[0].code` etc.) stays credential/key-gated. |
+
+### Disney+
+
+| Endpoint (anonymous) | Observed |
+|---|---|
+| `GET client-sdk-configs.bamgrid.com/bam-sdk/v7.0/{clientId}/android/v27.0.0/google/handset/prod.json` | 200, ~100 KB. Top keys `{application, commonHeaders, commonValues, logger, services}`; 37 services. `commonValues` is only `{platformId: android}` — there is no DSS `apiKey` value in the document, only `{apiKey}` placeholders in endpoint headers, so the plugin's embedded key is still required. |
+| Bootstrap `explore.search` | `GET https://disney.api.edge.bamgrid.com/explore/{version}/search` |
+| Bootstrap `content.getSearchResults` | `GET https://disney.content.edge.bamgrid.com/svc/search/{partner}/version/{apiVersion}/region/{region}/audience/k-{kidsModeEnabled},l-true/maturity/{impliedMaturityRating}/language/{appLanguage}/queryType/{queryType}/pageSize/{pageSize}/query/{query}` |
+| Bootstrap `content.getDmcSeasons` / `getDmcEpisodes` | `GET …/svc/content/DmcSeasons/version/{apiVersion}/region/{region}/audience/…/language/{appLanguage}/encodedSeriesId/{encodedSeriesId}` / `GET …/svc/content/DmcEpisodes/version/{apiVersion}/region/{region}/audience/…/language/{appLanguage}/seasonId/{seasonId}/pageSize/{pageSize}/page/{page}` |
+| Bootstrap `media.mediaPayload` | `POST https://disney.playback.edge.bamgrid.com/v7/playback/{scenario}`; media extras give `playbackEncryptionDefault=ctr`, `mediaQualityDefault=regular`. |
+| Bootstrap `drm.widevineLicense` | `POST https://disney.playback.edge.bamgrid.com/widevine/v1/obtain-license` — the online licence href lives in the bootstrap `drm` service. |
+| `GET login.disney.com/api/graphql/` `getSiteConfig` (countryCode US) | 200 `data.getSiteConfig.security.reCAPTCHA = {"enabled":true,"siteKey":…}` — reCAPTCHA is on for this client/country. Adding `x-disney-identity-language-preference: en_US` (which the plugin sends) instead returns `data:null` with a GuestController `INVALID_VALUE` error. |
+| `GET global.edge.bamgrid.com/jgc/v8/client/DTCI-DISNEYPLUS.GC.AND-PROD/` | 404 `NotFound` — no `apiKey` is delivered here anonymously. |
+
+Search/media *responses* (cursor fields, payload shapes) still need an
+authenticated DSS token; only their href templates are settled above.
+
+### Netflix
+
+No anonymous probe exists by design: every API/playback call is an MSL
+message whose entity authentication is a Widevine CDM challenge bound to a
+server-registered ESN, and the plugin host has no MediaDrm bridge. Nothing
+about Netflix playback can be settled without credentials and a CDM.
