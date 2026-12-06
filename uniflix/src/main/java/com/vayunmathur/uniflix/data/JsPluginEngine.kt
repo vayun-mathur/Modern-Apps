@@ -33,6 +33,10 @@ private const val GCM_TAG_BITS = 128
 
 /** Max CDM sessions one plugin call may hold open at once (prevents CDM exhaustion). */
 private const val MAX_WIDEVINE_SESSIONS_PER_CALL = 4
+private const val MAX_SAVE_CONFIG_ENTRIES = 64
+private const val MAX_SAVE_CONFIG_KEY_CHARS = 128
+private const val MAX_SAVE_CONFIG_VALUE_CHARS = 262_144
+private val FORBIDDEN_SAVE_CONFIG_KEYS = setOf("__proto__", "__definegetter__", "__definesetter__", "constructor", "prototype")
 
 /** One bridged HTTP response, mirroring NetworkClient's RawResponse. */
 data class FetchResult(
@@ -335,7 +339,23 @@ class JsPluginEngine(
             val updates = runCatching {
                 bridgeJson.decodeFromString<Map<String, String>>(json)
             }.getOrElse { error("__usaveconfig: argument must be a JSON object of string values") }
-            if (updates.keys.any { it.isBlank() }) error("__usaveconfig: keys must not be blank")
+            if (updates.size > MAX_SAVE_CONFIG_ENTRIES) {
+                error("__usaveconfig: too many entries (${updates.size}, max $MAX_SAVE_CONFIG_ENTRIES)")
+            }
+            for ((key, value) in updates) {
+                if (key.isBlank()) error("__usaveconfig: keys must not be blank")
+                if (key.length > MAX_SAVE_CONFIG_KEY_CHARS || value.length > MAX_SAVE_CONFIG_VALUE_CHARS) {
+                    error("__usaveconfig: entry '$key' out of size bounds")
+                }
+                if (key.lowercase() in FORBIDDEN_SAVE_CONFIG_KEYS) {
+                    error("__usaveconfig: key '$key' is not persistable")
+                }
+                // A session save must never rewrite the stored credentials:
+                // the host alone writes username/password at sign-in.
+                if (key == "username" || key == "password") {
+                    error("__usaveconfig: session saves must not overwrite credentials")
+                }
+            }
             saveConfig?.invoke(updates)
             true
         }

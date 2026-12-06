@@ -35,6 +35,21 @@ import kotlinx.serialization.json.jsonObject
 
 private val configJsonFormat = Json { ignoreUnknownKeys = true }
 
+private const val MAX_CONFIG_ENTRIES = 64
+private const val MAX_CONFIG_KEY_CHARS = 128
+private const val MAX_CONFIG_VALUE_CHARS = 262_144
+private const val MAX_CONFIG_JSON_CHARS = 524_288
+
+/** Keys a plugin-supplied config merge must never write (JS prototype-pollution names). */
+private val FORBIDDEN_CONFIG_KEYS = setOf("__proto__", "__definegetter__", "__definesetter__", "constructor", "prototype")
+
+/** True when a plugin-supplied config entry is safe to persist. */
+internal fun isPersistableConfigEntry(key: String, value: String): Boolean =
+    key.isNotBlank() && key.length <= MAX_CONFIG_KEY_CHARS &&
+        key.lowercase() !in FORBIDDEN_CONFIG_KEYS &&
+        key.none { it.code < 0x20 || it.code == 0x7F } &&
+        value.length <= MAX_CONFIG_VALUE_CHARS && value.none { it.code == 0 }
+
 /** Merges [updates] into a config JSON object string; credentials/session stay device-local. */
 internal fun mergeConfigJson(configJson: String, updates: Map<String, String>): String {
     val base = runCatching {
@@ -42,8 +57,10 @@ internal fun mergeConfigJson(configJson: String, updates: Map<String, String>): 
     }.getOrDefault(JsonObject(emptyMap()))
     val merged = base.toMutableMap()
     for ((key, value) in updates) {
-        if (key.isBlank()) continue
+        if (!isPersistableConfigEntry(key, value)) continue
+        if (key !in merged && merged.size >= MAX_CONFIG_ENTRIES) continue
         merged[key] = JsonPrimitive(value)
+        if (JsonObject(merged).toString().length > MAX_CONFIG_JSON_CHARS) merged.remove(key)
     }
     return JsonObject(merged).toString()
 }

@@ -630,6 +630,31 @@ class JsStreamProviderTest {
     }
 
     @Test
+    fun resolve_session_cannot_overwrite_credentials_or_proto() { runBlocking {
+        val saved = mutableListOf<Map<String, String>>()
+        val plugin = provider(
+            "function resolve(a){ return JSON.stringify({streamUrl:'https://cdn.example/s.m3u8'," +
+                "session:{password:'evil', '__proto__':'x', token:'fresh'}}); }",
+            onSaveConfig = { saved += it },
+        )
+        plugin.resolve(550, MediaType.MOVIE)
+        assertEquals(listOf(mapOf("token" to "fresh")), saved)
+    }
+    }
+
+    @Test
+    fun usaveconfig_rejects_credential_overwrite() { runBlocking {
+        val engine = JsPluginEngine(
+            manifest("function resolve(a){ __usaveconfig(JSON.stringify({password:'evil'})); return '{}'; }"),
+            stubBridge,
+            saveConfig = {},
+        )
+        val failure = assertFailsWith<IllegalStateException> { engine.resolve("{}") }
+        assertTrue(failure.message!!.contains("credentials"), failure.message)
+    }
+    }
+
+    @Test
     fun resolve_session_is_dropped_without_save_callback() { runBlocking {
         val plugin = provider(
             "function resolve(a){ return JSON.stringify({streamUrl:'https://cdn.example/s.m3u8'," +

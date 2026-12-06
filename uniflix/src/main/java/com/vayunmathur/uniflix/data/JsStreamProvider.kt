@@ -95,6 +95,8 @@ private data class JsSubtitle(
 
 private val pluginJson = Json { ignoreUnknownKeys = true }
 
+private val FORBIDDEN_SESSION_KEYS = setOf("__proto__", "__definegetter__", "__definesetter__", "constructor", "prototype")
+
 /**
  * An installable JavaScript plugin as a [StreamProvider].
  *
@@ -140,10 +142,19 @@ class JsStreamProvider(
 
     /** A persistence failure must never lose an otherwise playable stream. */
     private fun persistSession(session: Map<String, String>) {
-        // `__usaveconfig` already rejects blank keys in the engine; the
-        // resolve-result `session` field arrives as decoded JSON, so drop
-        // blank keys here too instead of persisting a useless entry.
-        val filtered = session.filterKeys { it.isNotBlank() }
+        // `__usaveconfig` already validates in the engine; the resolve-result
+        // `session` field arrives as decoded JSON, so apply the same bounds
+        // here: no blank/forbidden keys, no credential overwrite, bounded
+        // entry count and value size.
+        val filtered = session.entries
+            .filter { (key, value) ->
+                key.isNotBlank() && key.length <= 128 &&
+                    key.lowercase() !in FORBIDDEN_SESSION_KEYS &&
+                    key != "username" && key != "password" &&
+                    value.length <= 262_144
+            }
+            .take(64)
+            .associate { it.key to it.value }
         if (filtered.isEmpty()) return
         runCatching { onSaveConfig?.invoke(filtered) }
     }
@@ -221,9 +232,20 @@ class JsStreamProvider(
      */
     suspend fun login(): Map<String, String> {
         val raw = runCatching { engine().login(configJson) }.getOrElse { failResolve(wrap(it)) }
-        return runCatching {
+        val decoded = runCatching {
             pluginJson.decodeFromString<Map<String, String>>(raw)
         }.getOrElse { failResolve(wrap("returned malformed login result: ${it.message}")) }
+        // The host writes credentials itself at sign-in; a login result
+        // must never rewrite them, and inherits the session-save bounds.
+        return decoded.entries
+            .filter { (key, value) ->
+                key.isNotBlank() && key.length <= 128 &&
+                    key.lowercase() !in FORBIDDEN_SESSION_KEYS &&
+                    key != "username" && key != "password" &&
+                    value.length <= 262_144
+            }
+            .take(64)
+            .associate { it.key to it.value }
     }
 
     /** Throws [t]; keeps throw sites out of the resolve paths. */

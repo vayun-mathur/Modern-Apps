@@ -85,6 +85,23 @@ class AddonConfigSaverTest {
         assertTrue(merged.contains("\"accessToken\":\"a1\""), merged)
     }
 
+    @Test fun mergeConfigJsonDropsForbiddenAndOversizedEntries() {
+        val merged = mergeConfigJson(
+            """{"a":"1"}""",
+            mapOf(
+                "__proto__" to "polluted", "constructor" to "x",
+                "k".repeat(129) to "too-long-key", "big" to "v".repeat(262_145),
+                "ok" to "2",
+            ),
+        )
+        assertTrue(!merged.contains("__proto__"), merged)
+        assertTrue(!merged.contains("constructor"), merged)
+        assertTrue(!merged.contains("too-long-key"), merged)
+        assertTrue(!merged.contains("\"big\""), merged)
+        assertTrue(merged.contains("\"ok\":\"2\""), merged)
+        assertTrue(merged.contains("\"a\":\"1\""), merged)
+    }
+
     @Test fun mergeConfigJsonSkipsBlankKeys() {
         val merged = mergeConfigJson("""{"a":"1"}""", mapOf("" to "x", "b" to "2"))
         assertTrue(merged.contains("\"a\":\"1\""), merged)
