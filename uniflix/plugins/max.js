@@ -18,6 +18,7 @@ var DECORATORS = "viewingHistory,articleBodyRichText.richTextHtml,isFavorite,con
 function cfg(args) {
     var raw = {};
     try { raw = JSON.parse(args.config || "{}"); } catch (e) { raw = {}; }
+    if (!isObj(raw)) raw = {};
     return {
         username: raw.username || "", password: raw.password || "",
         accessToken: raw.accessToken || "", refreshToken: raw.refreshToken || "",
@@ -243,6 +244,7 @@ function labsKey(c, anonRetried) {
     var flag = isObj(j["config-hmac"]) ? j["config-hmac"] : {};
     var conf = isObj(flag.config) ? flag.config : (flag.config || {});
     if (typeof conf === "string") { try { conf = JSON.parse(conf); } catch (e) { conf = {}; } }
+    if (!isObj(conf)) conf = {};
     if (!conf.id || !conf.key) throw new Error("Max sign-in failed: labs config-hmac flag missing");
     c.keyId = conf.id; c.hmacKey = conf.key;
 }
