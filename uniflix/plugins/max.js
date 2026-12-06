@@ -2,8 +2,10 @@
 //
 // Max (HBO Max) for UniFlix. Sign in with only your Max email + password
 // in the addon settings. Flow (reverse-engineered from com.wbd.stream):
-// labs feature-flags -> HMAC key -> POST /login (Bolt IdP) -> GI token
-// exchanged at /v2_token for a Bolt JWT pair -> CMS search/episodes ->
+// anonymous Bolt token (GET /v2_token, no credential) -> headwaiter
+// bootstrap (home-market routing) -> labs feature-flags -> HMAC key ->
+// POST /login (Bolt IdP) -> GI token exchanged at /v2_token for a Bolt
+// JWT pair -> CMS search/episodes ->
 // playbackInfo -> DASH manifest + Widevine licence URL for the platform
 // CDM (DRM honoured, not bypassed). If the server demands an Arkose
 // challenge (arkoseRequired) this plugin cannot complete it and surfaces
@@ -21,6 +23,7 @@ function cfg(args) {
         accessToken: raw.accessToken || "", refreshToken: raw.refreshToken || "",
         deviceId: raw.deviceId || "", applicationSessionId: raw.applicationSessionId || "",
         keyId: raw.keyId || "", hmacKey: raw.hmacKey || "", profileId: raw.profileId || "",
+        anonToken: raw.anonToken || "", homeMarket: raw.homeMarket || "",
     };
 }
 function utf8(s) { var o=[]; var t=unescape(encodeURIComponent(s)); for (var i=0;i<t.length;i++) o.push(t.charCodeAt(i)&0xff); return new Uint8Array(o); }
@@ -106,9 +109,78 @@ function boltError(prefix, j, status) {
     if (errs.length) { var e=errs[0]||{}; return new Error(prefix + ": " + (e.detail || e.code || e.status || status)); }
     return new Error(prefix + " (" + status + ")");
 }
+function ensureDevice(c) { if (!c.deviceId) c.deviceId = guid(); return c.deviceId; }
+// Headers the app's BoltHeadersInterceptor (o23/mn9) puts on every Beam
+// request: the server rejects Bolt calls without them ("disco_client is
+// missing" / "disco_device_info format is invalid"). x-device-info is
+// the interceptor's detailed user-agent string: app/version, device,
+// platform/os, android-id and the Beam device-group id (eqf).
+function discoHeaders(c, extra) {
+    ensureDevice(c);
+    var androidId = String(c.deviceId).replace(/[^0-9a-f]/gi, "").toLowerCase();
+    while (androidId.length < 16) androidId += "0";
+    var h = {
+        "User-Agent": "BEAM-Android/22.1.0 (Google/Pixel 9 Pro XL)",
+        "x-disco-client": "ANDROID:17:max:22.1.0",
+        "x-disco-params": "realm=bolt,bid=beam,features=ar,rr",
+        "x-wbd-time-zone": "UTC",
+        "x-device-info": "BEAM-Android/22.1.0 (Google/Pixel 9 Pro XL; ANDROID/17; " +
+            androidId.slice(0, 16) + "/b6746ddc-7bc7-471f-a16c-f6aaf0c34d26)"
+    };
+    if (extra) for (var k in extra) h[k] = extra[k];
+    return h;
+}
+// Headwaiter routing (bootstrap endpoints table): /login, /cms and
+// /content live on default.any-<homeMarket>, /users on
+// default.beam-<homeMarket>; everything else stays on any-any.
+function boltHost(c, path) {
+    if (c.homeMarket) {
+        if (path.indexOf("/users") === 0) return "https://default.beam-" + c.homeMarket + ".prd.api.discomax.com";
+        if (path.indexOf("/cms") === 0 || path.indexOf("/content") === 0 ||
+            path.indexOf("/login") === 0 || path.indexOf("/logout") === 0)
+            return "https://default.any-" + c.homeMarket + ".prd.api.discomax.com";
+    }
+    return BOLT;
+}
+function boltUrl(c, path) { bootstrap(c, path); return boltHost(c, path) + path; }
+// Service-configuration bootstrap; best-effort and attempted once, the
+// any-any fallback keeps the pre-bootstrap behaviour when it fails.
+function bootstrap(c, forPath) {
+    if (c.homeMarket || c._bootstrapTried) return;
+    if (forPath && forPath.indexOf("/users") !== 0 && forPath.indexOf("/cms") !== 0 &&
+        forPath.indexOf("/content") !== 0 && forPath.indexOf("/login") !== 0) return;
+    c._bootstrapTried = true;
+    var tok = c.accessToken || c.anonToken || "";
+    if (!tok) return;
+    try {
+        var j = fetchJson(BOLT + "/session-context/headwaiter/v1/bootstrap",
+            discoHeaders(c, { "Authorization": "Bearer " + tok, "Content-Type": "application/json" }),
+            "POST", "{}");
+        var routing = j.routing || {};
+        if (routing.homeMarket) { c.homeMarket = String(routing.homeMarket); saveSession(c); }
+    } catch (e) { /* routing falls back to any-any */ }
+}
+// The app's BoltJwtAuthorizationInterceptor fetches an anonymous Bolt
+// pair (GET /v2_token?realm=bolt with no credential) before the first
+// authorized request; labs without it fails invalid.token. Cached and
+// reused until shortly before the JWT expires.
+function ensureAnon(c) {
+    ensureDevice(c);
+    var exp = jwtExp(c.anonToken || "");
+    if (c.anonToken && exp && exp - Math.floor(Date.now() / 1000) >= 60) return c.anonToken;
+    var j = fetchJson(BOLT + "/v2_token?realm=bolt", discoHeaders(c), "GET", null);
+    var tok = (((j.data || {}).attributes) || {}).token || "";
+    if (!tok) throw new Error("Max sign-in failed: anonymous token missing: " + JSON.stringify(j).slice(0, 200));
+    c.anonToken = tok;
+    saveSession(c);
+    return tok;
+}
 function labsKey(c) {
+    var tok = c.accessToken || ensureAnon(c);
+    bootstrap(c, "/login");
     var j = fetchJson(BOLT + "/labs/api/v1/sessions/feature-flags/decisions",
-        { "Content-Type": "application/json" }, "POST", JSON.stringify({ projectId: LABS_PROJECT }));
+        discoHeaders(c, { "Authorization": "Bearer " + tok, "Content-Type": "application/json" }),
+        "POST", JSON.stringify({ projectId: LABS_PROJECT }));
     var flag = j["config-hmac"] || {};
     var conf = flag.config || {};
     if (typeof conf === "string") { try { conf = JSON.parse(conf); } catch (e) { conf = {}; } }
@@ -144,13 +216,14 @@ function saveSession(c) {
         if (typeof __usaveconfig === "function") __usaveconfig(JSON.stringify({
             accessToken: c.accessToken || "", refreshToken: c.refreshToken || "",
             deviceId: c.deviceId || "", applicationSessionId: c.applicationSessionId || "",
-            keyId: c.keyId || "", hmacKey: c.hmacKey || "", profileId: c.profileId || "" }));
+            keyId: c.keyId || "", hmacKey: c.hmacKey || "", profileId: c.profileId || "",
+            anonToken: c.anonToken || "", homeMarket: c.homeMarket || "" }));
     } catch (e) { /* persistence is best-effort */ }
 }
 function refreshAccess(c) {
     if (!c.refreshToken) return false;
-    var rr2 = fetchRaw(BOLT + "/refreshToken/exchange", "POST",
-        { "Authorization": "Bearer " + c.refreshToken, "Content-Type": "application/json" },
+    var rr2 = fetchRaw(boltUrl(c, "/refreshToken/exchange"), "POST",
+        discoHeaders(c, { "Authorization": "Bearer " + c.refreshToken, "Content-Type": "application/json" }),
         JSON.stringify({ refreshToken: c.refreshToken }));
     var hdr = hdrVal(rr2, "x-wbd-refresh").toLowerCase();
     if (hdr.indexOf("revoke-user") >= 0) { c.accessToken = ""; c.refreshToken = ""; throw new Error("Max session was revoked; sign in again in the addon settings"); }
@@ -166,44 +239,47 @@ function refreshAccess(c) {
 function doLogin(config) {
     var c = cfg({ config: JSON.stringify(config || {}) });
     if (!c.username || !c.password) throw new Error("Enter your Max email and password, then Sign in");
+    ensureDevice(c);
     if (!c.keyId || !c.hmacKey) labsKey(c);
-    var deviceId = c.deviceId || guid();
+    var deviceId = c.deviceId;
     var body = JSON.stringify({ credentials: { username: c.username, password: c.password } });
     var j = null, r = null;
     // A stale Labs signing key surfaces as hmac.invalid.signature:
     // re-fetch the key and retry the signed login exactly once.
     for (var attempt=0; attempt<2; attempt++) {
-        var headers = { "Content-Type": "application/json", "x-gisdk-auth-token-req": "true" };
+        var headers = discoHeaders(c, { "Content-Type": "application/json", "x-gisdk-auth-token-req": "true" });
+        if (c.anonToken || c.accessToken) headers["Authorization"] = "Bearer " + (c.accessToken || c.anonToken);
         var sig = signHeader(c, "POST", "/login", null, body); headers["x-disco-client-id"] = sig["x-disco-client-id"];
-        r = fetchRaw(BOLT + "/login", "POST", headers, body);
+        r = fetchRaw(boltUrl(c, "/login"), "POST", headers, body);
         j = {}; try { j = JSON.parse(r.text || "{}"); } catch (e) { j = {}; }
         if (r.ok && !(j.errors && j.errors.length)) break;
         var code = ((j.errors || [])[0] || {}).code || "";
-        if (code === "arkoseRequired") throw new Error("Max sign-in failed: arkoseRequired — Max asked for a security challenge this plugin cannot complete; sign in once in the official Max app, then try again");
+        if (code === "arkoseRequired" || code === "arkose.required") throw new Error("Max sign-in failed: arkoseRequired — Max asked for a security challenge this plugin cannot complete; sign in once in the official Max app, then try again");
         if ((code === "hmac.invalid.signature" || code === "invalidHmacSignature") && attempt === 0) { labsKey(c); continue; }
         throw boltError("Max sign-in failed", j, r.status);
     }
     var giToken = (((j.data || {}).attributes) || {}).token || "";
     if (!giToken) throw new Error("Max sign-in failed: no token in response: " + String(r.text || "").slice(0, 200));
     // Exchange GI token for Bolt JWT pair.
-    var r2 = fetchRaw(BOLT + "/v2_token?realm=bolt", "GET", { "Authorization": "Bearer " + giToken }, null);
+    var r2 = fetchRaw(BOLT + "/v2_token?realm=bolt", "GET", discoHeaders(c, { "Authorization": "Bearer " + giToken }), null);
     var j2 = {}; try { j2 = JSON.parse(r2.text || "{}"); } catch (e) { j2 = {}; }
     if (!r2.ok) throw boltError("Max token exchange failed", j2, r2.status);
     var pair = tokenPair(j2);
     if (!pair.access) throw new Error("Max token exchange failed: no access token: " + String(r2.text || "").slice(0, 200));
     c.accessToken = pair.access; c.refreshToken = pair.refresh;
     var session = { accessToken: pair.access, refreshToken: pair.refresh, deviceId: deviceId,
-        applicationSessionId: c.applicationSessionId || guid(), keyId: c.keyId, hmacKey: c.hmacKey };
+        applicationSessionId: c.applicationSessionId || guid(), keyId: c.keyId, hmacKey: c.hmacKey,
+        anonToken: c.anonToken || "", homeMarket: c.homeMarket || "" };
     var pid = ensureProfile(c);
     if (pid) session.profileId = pid;
     return session;
 }
 function login(config) { return JSON.stringify(doLogin(config || {})); }
 
-function authHeaders(c) { return { "Authorization": "Bearer " + c.accessToken, "Accept": "application/json" }; }
+function authHeaders(c) { return discoHeaders(c, { "Authorization": "Bearer " + c.accessToken, "Accept": "application/json" }); }
 function boltGet(c, path) {
-    var r = fetchRaw(BOLT + path, "GET", authHeaders(c), null);
-    if (r.status === 401 && refreshAccess(c)) r = fetchRaw(BOLT + path, "GET", authHeaders(c), null);
+    var r = fetchRaw(boltUrl(c, path), "GET", authHeaders(c), null);
+    if (r.status === 401 && refreshAccess(c)) r = fetchRaw(boltUrl(c, path), "GET", authHeaders(c), null);
     if (!r.ok) { var j={}; try{j=JSON.parse(r.text||"{}");}catch(e){} throw boltError("Max request failed", j, r.status); }
     return JSON.parse(r.text);
 }
@@ -243,8 +319,8 @@ function ensureProfile(c) {
         var userId = list.userId || list.accountId || list.user_id || def.userId || jwtClaim(c.accessToken, ["sub", "userId", "user_id", "accountId", "id"]);
         if (userId) {
             try {
-                fetchRaw(BOLT + "/users/me/profiles/switchProfile", "POST",
-                    { "Authorization": "Bearer " + c.accessToken, "Content-Type": "application/json" },
+                fetchRaw(boltUrl(c, "/users/me/profiles/switchProfile"), "POST",
+                    discoHeaders(c, { "Authorization": "Bearer " + c.accessToken, "Content-Type": "application/json" }),
                     JSON.stringify({ userId: userId, selectedProfileId: String(def.id), profilePin: null }));
             } catch (e) { /* switch is best-effort; playback uses server selection */ }
         }
@@ -397,13 +473,13 @@ function resolve(args) {
         preload: false, programId: programId, playerInitialState: null,
         contentPlaylistId: null, playbackContext: null, advertisingInfo: null
     };
-    var playUrl = BOLT + "/playback-orchestrator/any/playback-orchestrator/v1/playbackInfo";
+    var playUrl = boltUrl(c, "/playback-orchestrator/any/playback-orchestrator/v1/playbackInfo");
     var playBody = JSON.stringify(payload);
     var r = fetchRaw(playUrl, "POST",
-        { "Authorization": "Bearer " + c.accessToken, "Content-Type": "application/json" }, playBody);
+        discoHeaders(c, { "Authorization": "Bearer " + c.accessToken, "Content-Type": "application/json" }), playBody);
     if (r.status === 401 && refreshAccess(c)) {
         r = fetchRaw(playUrl, "POST",
-            { "Authorization": "Bearer " + c.accessToken, "Content-Type": "application/json" }, playBody);
+            discoHeaders(c, { "Authorization": "Bearer " + c.accessToken, "Content-Type": "application/json" }), playBody);
     }
     var j = {}; try { j = JSON.parse(r.text || "{}"); } catch (e) { j = {}; }
     if (!r.ok) throw boltError("Max playback failed", j, r.status);

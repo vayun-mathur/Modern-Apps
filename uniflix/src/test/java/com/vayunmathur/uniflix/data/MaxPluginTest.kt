@@ -21,6 +21,8 @@ class MaxPluginTest {
 
     private fun bridge() = object : NetworkBridge {
         val loginHeaders = mutableListOf<Map<String, String>>()
+        val labsHeaders = mutableListOf<Map<String, String>>()
+        val loginUrls = mutableListOf<String>()
         override suspend fun fetch(
             url: String,
             method: String,
@@ -28,14 +30,21 @@ class MaxPluginTest {
             body: ByteArray?,
         ): FetchResult {
             val payload = when {
-                "feature-flags/decisions" in url ->
+                "session-context/headwaiter" in url ->
+                    """{"routing":{"homeMarket":"amer","tenant":"beam"}}"""
+                "feature-flags/decisions" in url -> {
+                    labsHeaders += headers
                     """{"config-hmac":{"config":{"id":"key-1","key":"c2VjcmV0"}}}"""
+                }
                 "/login" in url && "v2_token" !in url -> {
                     loginHeaders += headers
+                    loginUrls += url
                     """{"data":{"attributes":{"realm":null,"token":"gi-tok"}}}"""
                 }
-                "v2_token" in url ->
+                "v2_token" in url && headers["Authorization"] == "Bearer gi-tok" ->
                     """{"data":{"attributes":{"token":"access-tok"}},"included":[{"attributes":{"token":"refresh-tok"}}]}"""
+                "v2_token" in url ->
+                    """{"data":{"attributes":{"anonymous":true,"realm":"bolt","token":"anon-tok"}}}"""
                 "profiles/selected" in url ->
                     """{"id":"prof-1","profileName":"Main","isDefault":true}"""
                 "search/result" in url ->
@@ -63,6 +72,13 @@ class MaxPluginTest {
         assertEquals("access-tok", session["accessToken"])
         assertEquals("refresh-tok", session["refreshToken"])
         assertEquals("prof-1", session["profileId"])
+        // Labs ran with the anonymous Bolt token and the disco headers
+        // the app's BoltHeadersInterceptor adds to every Beam request.
+        assertEquals("Bearer anon-tok", b.labsHeaders.single()["Authorization"])
+        assertEquals("realm=bolt,bid=beam,features=ar,rr", b.labsHeaders.single()["x-disco-params"])
+        assertTrue(b.labsHeaders.single()["x-device-info"]!!.startsWith("BEAM-Android/22.1.0 (Google/Pixel 9 Pro XL; ANDROID/17; "), b.labsHeaders.single()["x-device-info"])
+        // Bootstrap routing sent the login to the home-market host.
+        assertTrue(b.loginUrls.single().startsWith("https://default.any-amer.prd.api.discomax.com/login"), b.loginUrls.single())
         // Bolt signing header shape: <keyId>:<tsSeconds>:<hex, no leading zeros>.
         val sig = b.loginHeaders.single()["x-disco-client-id"]!!
         val parts = sig.split(":")
@@ -269,11 +285,13 @@ class MaxPluginTest {
                 body: ByteArray?,
             ): FetchResult {
                 val payload = when {
+                    "v2_token" in url ->
+                        """{"data":{"attributes":{"anonymous":true,"realm":"bolt","token":"anon-tok"}}}"""
                     "feature-flags/decisions" in url ->
                         """{"config-hmac":{"config":{"id":"key-1","key":"c2VjcmV0"}}}"""
                     "/login" in url -> return FetchResult(
                         status = 400,
-                        bytes = """{"errors":[{"status":"400","code":"arkoseRequired","detail":"challenge required"}]}""".toByteArray(),
+                        bytes = """{"errors":[{"status":"400","code":"arkose.required","detail":"challenge required"}]}""".toByteArray(),
                     )
                     else -> return FetchResult(status = 404, bytes = ByteArray(0))
                 }
