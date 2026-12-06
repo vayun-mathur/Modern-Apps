@@ -473,6 +473,37 @@ class DisneyPlusPluginTest {
     }
 
     @Test
+    fun journey_recaptcha_login_error_stops_all_further_calls() { runBlocking {
+        val bridge = StubBridge(loginPayload = """{"errors":[{"message":"reCAPTCHA challenge required","extensions":{"code":"RECAPTCHA_CHALLENGE"}}]}""")
+        val failure = assertFailsWith<IllegalStateException> {
+            provider(bridge, """{"username":"viewer@example.com","password":"secret"}""").login()
+        }
+        assertTrue(failure.message!!.contains("reCAPTCHA"), failure.message)
+        assertTrue(failure.message!!.contains("cannot complete"), failure.message)
+        // The login mutation is the last call: no token exchange, DSS,
+        // profile, content or media call may follow a challenge.
+        assertTrue(bridge.bodies.any { "mutation login" in it }, bridge.bodies.toString())
+        assertTrue(bridge.urls.none { "token.example" in it || "orch.example" in it || "explore.example" in it || "media.example" in it }, bridge.urls.toString())
+        assertEquals(bridge.bodies.indexOfLast { "mutation login" in it }, bridge.bodies.lastIndex, bridge.bodies.toString())
+        assertEquals(4, bridge.urls.size, bridge.urls.toString())
+    }
+    }
+
+    @Test
+    fun journey_pending_oidc_completion_stores_no_token_and_stops() { runBlocking {
+        val bridge = StubBridge(loginPayload = """{"data":{"login":{"user":{"keys":{"identityId":"i1"}},"pendingOIDCCompletion":{"interactionToken":"tok-1","pending":true}}}}""")
+        val saved = mutableListOf<Map<String, String>>()
+        val failure = assertFailsWith<IllegalStateException> {
+            provider(bridge, """{"username":"viewer@example.com","password":"secret"}""", onSaveConfig = { saved += it }).login()
+        }
+        assertTrue(failure.message!!.contains("cannot complete"), failure.message)
+        assertTrue(saved.isEmpty(), saved.toString())
+        assertTrue(bridge.urls.none { "token.example" in it || "orch.example" in it || "media.example" in it }, bridge.urls.toString())
+        assertEquals(bridge.bodies.indexOfLast { "mutation login" in it }, bridge.bodies.lastIndex, bridge.bodies.toString())
+    }
+    }
+
+    @Test
     fun site_search_prefers_kind_matching_hit() { runBlocking {
         val bridge = StubBridge(exploreMiss = true, mixedSiteHits = true)
         val source = provider(bridge, """{"accessToken":"dss-tok","expiresAt":9999999999999}""")
