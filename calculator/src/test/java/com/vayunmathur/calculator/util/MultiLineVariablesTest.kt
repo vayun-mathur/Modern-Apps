@@ -1,5 +1,6 @@
 package com.vayunmathur.calculator.util
 
+import com.vayunmathur.calculator.domain.Quantity
 import com.vayunmathur.calculator.platform.CalculatorTab
 import com.vayunmathur.calculator.platform.HistoryEntry
 import kotlin.test.Test
@@ -10,18 +11,18 @@ class MultiLineVariablesTest {
     @Test
     fun assignmentStoresVariableForLaterLines() {
         val tab = CalculatorTab()
-        tab.updateInput("a=5")
+        tab.updateInput("d=5")
         assertEquals("5", tab.preview)
         tab.evaluate()
         assertEquals(5.0, tab.lastAnswer, 0.0)
-        assertEquals(HistoryEntry("a=5", "5"), tab.history[0])
-        assertEquals(mapOf("a" to "5"), tab.uiState.variables)
+        assertEquals(HistoryEntry("d=5", "5"), tab.history[0])
+        assertEquals(mapOf("d" to "5"), tab.uiState.variables)
 
-        tab.updateInput("a*2")
+        tab.updateInput("d*2")
         assertEquals("10", tab.preview)
         tab.evaluate()
         assertEquals(10.0, tab.lastAnswer, 0.0)
-        assertEquals(HistoryEntry("a*2", "10"), tab.history[0])
+        assertEquals(HistoryEntry("d*2", "10"), tab.history[0])
     }
 
     @Test
@@ -29,18 +30,18 @@ class MultiLineVariablesTest {
         val tab = CalculatorTab()
         // Dropup selection inserts just the name; the literal `=` key builds
         // the assignment; Enter (evaluate) performs it.
-        tab.insertVariable("a")
-        assertEquals("a", tab.input)
+        tab.insertVariable("d")
+        assertEquals("d", tab.input)
         tab.append("=")
         tab.append("5")
-        assertEquals("a=5", tab.input)
+        assertEquals("d=5", tab.input)
         assertEquals("5", tab.preview)
         tab.evaluate()
         assertEquals(5.0, tab.lastAnswer, 0.0)
-        assertEquals(mapOf("a" to "5"), tab.uiState.variables)
+        assertEquals(mapOf("d" to "5"), tab.uiState.variables)
 
         // The assigned variable is usable in a later line.
-        tab.updateInput("a*2")
+        tab.updateInput("d*2")
         tab.evaluate()
         assertEquals(10.0, tab.lastAnswer, 0.0)
     }
@@ -48,11 +49,11 @@ class MultiLineVariablesTest {
     @Test
     fun dropupSelectionMidExpressionInsertsJustTheNameAsOperand() {
         val tab = CalculatorTab()
-        tab.updateInput("a=3")
+        tab.updateInput("d=3")
         tab.evaluate()
         tab.updateInput("2+")
-        tab.insertVariable("a")
-        assertEquals("2+a", tab.input)
+        tab.insertVariable("d")
+        assertEquals("2+d", tab.input)
         tab.evaluate()
         assertEquals(5.0, tab.lastAnswer, 0.0)
     }
@@ -60,40 +61,40 @@ class MultiLineVariablesTest {
     @Test
     fun nameThenEnterShowsTheVariablesValue() {
         val tab = CalculatorTab()
-        tab.updateInput("a=5")
+        tab.updateInput("d=5")
         tab.evaluate()
         // A bare name line is not an assignment: Enter just reads it.
         // (Clear first: evaluate seeds the input with the result token.)
         tab.clear()
-        tab.insertVariable("a")
-        assertEquals("a", tab.input)
+        tab.insertVariable("d")
+        assertEquals("d", tab.input)
         tab.evaluate()
         assertEquals(5.0, tab.lastAnswer, 0.0)
-        assertEquals(HistoryEntry("a", "5"), tab.history[0])
-        assertEquals(mapOf("a" to "5"), tab.uiState.variables)
+        assertEquals(HistoryEntry("d", "5"), tab.history[0])
+        assertEquals(mapOf("d" to "5"), tab.uiState.variables)
     }
 
     @Test
     fun expressionThenEnterEvaluatesWithoutAssigning() {
         val tab = CalculatorTab()
-        tab.updateInput("a=5")
+        tab.updateInput("d=5")
         tab.evaluate()
-        tab.updateInput("a+1")
+        tab.updateInput("d+1")
         tab.evaluate()
         assertEquals(6.0, tab.lastAnswer, 0.0)
-        assertEquals(HistoryEntry("a+1", "6"), tab.history[0])
-        // Still 5: `a+1` + Enter evaluated, it did not assign.
-        assertEquals(mapOf("a" to "5"), tab.uiState.variables)
+        assertEquals(HistoryEntry("d+1", "6"), tab.history[0])
+        // Still 5: `d+1` + Enter evaluated, it did not assign.
+        assertEquals(mapOf("d" to "5"), tab.uiState.variables)
     }
 
     @Test
     fun enterNeverAssignsUnlessLineIsLeadingNameEqualsExpression() {
         val tab = CalculatorTab()
-        // `a=` with no value: pressing Enter assigns nothing.
-        tab.updateInput("a=")
+        // `d=` with no value: pressing Enter assigns nothing.
+        tab.updateInput("d=")
         tab.evaluate()
         assertTrue(tab.history.isEmpty())
-        assertEquals("a=", tab.input)
+        assertEquals("d=", tab.input)
         assertTrue(tab.uiState.variables.isEmpty())
         // A leading `=` is not an assignment either.
         tab.updateInput("=5")
@@ -104,7 +105,7 @@ class MultiLineVariablesTest {
 
     @Test
     fun dropupSelectionRejectsReservedAndNonAssignableNames() {
-        for (name in listOf("e", "pi", "ans", "sin", "log", "radius", "")) {
+        for (name in listOf("e", "m", "g", "x", "a", "b", "pi", "ans", "sin", "log", "radius", "")) {
             val tab = CalculatorTab()
             tab.insertVariable(name)
             assertEquals("", tab.input, name)
@@ -113,58 +114,86 @@ class MultiLineVariablesTest {
     }
 
     @Test
-    fun xAndZAssignmentAndReadbackViaEnter() {
-        // The owner's examples: `x=` and `z=` are real assignments, even
-        // though `x` is the graph free variable outside the calculator tab.
+    fun zAssignmentWorksAndProhibitedXAssignmentIsRejected() {
         val tab = CalculatorTab()
-        tab.insertVariable("x")
-        tab.append("=")
-        tab.append("5")
+        // `x` is the graph free variable: it can never be assigned.
+        tab.updateInput("x=5")
         tab.evaluate()
-        assertEquals(mapOf("x" to "5"), tab.uiState.variables)
-        tab.clear()
-        tab.insertVariable("x")
-        tab.evaluate()
-        assertEquals(5.0, tab.lastAnswer, 0.0)
-        assertEquals(HistoryEntry("x", "5"), tab.history[0])
+        assertTrue(tab.history.isEmpty())
+        assertEquals("x=5", tab.input)
+        assertTrue(tab.uiState.variables.isEmpty())
 
-        // Start clean: evaluate seeds the input with the result token.
-        tab.clear()
+        tab.updateInput("")
         tab.insertVariable("z")
         tab.append("=")
         tab.append("7")
         tab.evaluate()
         assertEquals("7", tab.uiState.variables["z"])
-        tab.updateInput("x+z")
+        tab.updateInput("z*2")
         tab.evaluate()
-        assertEquals(12.0, tab.lastAnswer, 0.0)
+        assertEquals(14.0, tab.lastAnswer, 0.0)
     }
 
     @Test
-    fun unitSpellingVariableWinsInVariablePositionOnceAssigned() {
+    fun unitSpellingCannotBeAssignedAndKeepsItsUnitMeaning() {
         val tab = CalculatorTab()
-        // Before assignment `2h` is two hours; assigning `h` makes the
-        // variable win in variable position (assignment target and later
-        // references) in the calculator tab.
-        tab.updateInput("h=5")
-        tab.evaluate()
-        assertEquals(mapOf("h" to "5"), tab.uiState.variables)
+        // `h` is hour, `m` is metre: assignment to either is rejected the
+        // same way as `e=5`, and the letters keep their unit meaning.
+        for (src in listOf("h=5", "m=5", "g=5")) {
+            val fresh = CalculatorTab()
+            fresh.updateInput(src)
+            fresh.evaluate()
+            assertTrue(fresh.history.isEmpty(), src)
+            assertEquals(src, fresh.input, src)
+            assertTrue(fresh.uiState.variables.isEmpty(), src)
+        }
         tab.updateInput("2h")
         tab.evaluate()
-        assertEquals(10.0, tab.lastAnswer, 0.0)
+        assertEquals(7200.0, tab.lastAnswer, 0.0)
+    }
+
+    @Test
+    fun assignmentToEachProhibitedLetterIsRejected() {
+        for (name in com.vayunmathur.calculator.domain.Expression.prohibitedSingleLetterVariableNames) {
+            val tab = CalculatorTab()
+            tab.updateInput("$name=5")
+            tab.evaluate()
+            assertTrue(tab.history.isEmpty(), name)
+            assertEquals("$name=5", tab.input, name)
+            assertTrue(tab.uiState.variables.isEmpty(), name)
+            val picker = CalculatorTab()
+            picker.insertVariable(name)
+            assertEquals("", picker.input, name)
+        }
+    }
+
+    @Test
+    fun preExistingProhibitedAssignmentIsIgnoredOnReevaluation() {
+        // Simulate a stored assignment from before the ban: the history
+        // line `m=5` plus its variable. Re-evaluating a later allowed
+        // line drops `m` instead of failing or resurrecting it.
+        val tab = CalculatorTab()
+        tab.history.add(HistoryEntry("m=5", "5"))
+        tab.variables["m"] =
+            Quantity
+                .scalar(5.0)
+        tab.updateInput("d=2")
+        tab.evaluate()
+        assertEquals(mapOf("d" to "2"), tab.uiState.variables)
+        assertEquals(2.0, tab.lastAnswer, 0.0)
     }
 
     @Test
     fun implicitMultiplicationAndReassignment() {
         val tab = CalculatorTab()
-        tab.updateInput("a=3")
+        tab.updateInput("d=3")
         tab.evaluate()
-        tab.updateInput("2a")
+        tab.updateInput("2d")
         tab.evaluate()
         assertEquals(6.0, tab.lastAnswer, 0.0)
-        tab.updateInput("a=4")
+        tab.updateInput("d=4")
         tab.evaluate()
-        tab.updateInput("2a")
+        tab.updateInput("2d")
         tab.evaluate()
         assertEquals(8.0, tab.lastAnswer, 0.0)
     }
@@ -172,23 +201,23 @@ class MultiLineVariablesTest {
     @Test
     fun editingAnAssignmentLineRecomputesLaterLines() {
         val tab = CalculatorTab()
-        tab.updateInput("a=5")
+        tab.updateInput("d=5")
         tab.evaluate()
-        tab.updateInput("a*2")
+        tab.updateInput("d*2")
         tab.evaluate()
         assertEquals(2, tab.history.size)
 
         tab.editHistory(tab.history[1])
-        assertEquals("a=5", tab.input)
-        tab.updateInput("a=6")
+        assertEquals("d=5", tab.input)
+        tab.updateInput("d=6")
         tab.evaluate()
 
         // The edited line is replaced, not appended, and the line that
         // depended on it is re-evaluated in order.
         assertEquals(2, tab.history.size)
-        assertEquals(HistoryEntry("a*2", "12"), tab.history[0])
-        assertEquals(HistoryEntry("a=6", "6"), tab.history[1])
-        assertEquals(mapOf("a" to "6"), tab.uiState.variables)
+        assertEquals(HistoryEntry("d*2", "12"), tab.history[0])
+        assertEquals(HistoryEntry("d=6", "6"), tab.history[1])
+        assertEquals(mapOf("d" to "6"), tab.uiState.variables)
     }
 
     @Test
@@ -209,7 +238,7 @@ class MultiLineVariablesTest {
 
     @Test
     fun reservedOrUnknownNamesDoNotEvaluate() {
-        for (src in listOf("e=5", "pi=3", "sin=1", "ans=1", "a+1")) {
+        for (src in listOf("e=5", "m=5", "g=5", "x=5", "a=5", "pi=3", "sin=1", "ans=1", "d+1")) {
             val tab = CalculatorTab()
             tab.updateInput(src)
             tab.evaluate()
@@ -221,12 +250,12 @@ class MultiLineVariablesTest {
     @Test
     fun assignmentCanUsePreviousVariableAndAns() {
         val tab = CalculatorTab()
-        tab.updateInput("a=2")
+        tab.updateInput("d=2")
         tab.evaluate()
-        tab.updateInput("b=a*3")
+        tab.updateInput("p=d*3")
         tab.evaluate()
         assertEquals(6.0, tab.lastAnswer, 0.0)
-        tab.updateInput("b+ans")
+        tab.updateInput("p+ans")
         tab.evaluate()
         assertEquals(12.0, tab.lastAnswer, 0.0)
     }
@@ -234,10 +263,10 @@ class MultiLineVariablesTest {
     @Test
     fun clearKeepsVariablesLikeMemory() {
         val tab = CalculatorTab()
-        tab.updateInput("a=5")
+        tab.updateInput("d=5")
         tab.evaluate()
         tab.clear()
-        tab.updateInput("a+1")
+        tab.updateInput("d+1")
         assertEquals("6", tab.preview)
     }
 }

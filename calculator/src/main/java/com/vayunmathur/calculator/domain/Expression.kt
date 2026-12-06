@@ -126,37 +126,58 @@ class Expression private constructor(
         fun parse(
             input: String,
             knownVariables: Set<String> = emptySet(),
-        ): Expression = Expression(Parser(input, knownVariables.map { it.lowercase() }.toSet()).parse())
+        ): Expression =
+            Expression(
+                Parser(
+                    input,
+                    knownVariables.map { it.lowercase() }.filter { isVariableNameAvailable(it) }.toSet(),
+                ).parse(),
+            )
+
+        /**
+         * Single letters that can never be calculator variables, derived
+         * from the engine's own reserved meanings — not an invented list:
+         * `e` (Euler's constant in [Parser.parseIdentifier]), `x`/`t` (the
+         * free variable, also `theta`), plus every single-letter token or
+         * alias in [UnitRegistry.parseTokens] (the parser's unit table,
+         * matched case-insensitively because variable lookup lowercases
+         * names: `A`/`a` ampere, `B`/`b` byte, `C`/`c` coulomb and the
+         * Celsius alias, `F`/`f` farad, `g` gram, `h` hour, `J`/`j` joule,
+         * `K`/`k` kelvin, `L`/`l` litre, `m` metre, `N`/`n` newton, `s`
+         * second, `V`/`v` volt, `W`/`w` watt). A prohibited letter keeps
+         * its original meaning everywhere; it is never shadowed by a
+         * variable, in the calculator tab or anywhere else.
+         */
+        val prohibitedSingleLetterVariableNames: Set<String> =
+            buildSet {
+                add("e")
+                add("t")
+                add("x")
+                for (key in UnitRegistry.parseTokens.keys) {
+                    if (key.length == 1) add(key.lowercase())
+                }
+            }
 
         /**
          * The single-letter variables the variable dropup offers: every
-         * letter `a`–`z` except `e` (Euler's constant). The picker is not
-         * limited by the keypad's 2nd-layer letters. Single letters that
-         * also spell something else — `x`/`t` (the graph free variable) or
-         * unit spellings such as `c`/`g`/`h`/`k`/`m`/`s` — are included:
-         * in the calculator tab a known variable wins in variable position
-         * (a line-leading assignment target, a picker insertion, and later
-         * references once assigned), while callers that pass no known
-         * variables (graph, widget, intents) keep the original meaning.
+         * letter `a`–`z` except [prohibitedSingleLetterVariableNames].
          * Every entry passes [isVariableNameAvailable].
          */
-        val assignableVariableNames: List<String> = ('a'..'z').map { it.toString() }.filter { it != "e" }
+        val assignableVariableNames: List<String> =
+            ('a'..'z').map { it.toString() }.filter { it !in prohibitedSingleLetterVariableNames }
 
         /**
          * Whether [name] may be assigned as a calculator variable: a plain
-         * identifier that is not genuinely reserved — `e`, the multi-letter
-         * constants (`pi`/`tau`/`phi`/`theta`), `ans`, a function name, or a
-         * multi-letter unit token. Any single letter other than `e` is
-         * allowed, even one that spells a unit or the graph free variable:
-         * assignment is scoped to the calculator tab (callers pass the
-         * assigned names as known variables), so those meanings are
-         * shadowed only there, only once assigned.
+         * identifier that is not reserved — a prohibited single letter
+         * (see [prohibitedSingleLetterVariableNames]), the multi-letter
+         * constants (`pi`/`tau`/`phi`/`theta`), `ans`, a function name, or
+         * a multi-letter unit token. Any other single letter is allowed.
          */
         fun isVariableNameAvailable(name: String): Boolean {
             if (name.isEmpty() || !name.first().isLetter() && name.first() != '_') return false
             if (!name.all { it.isLetterOrDigit() || it == '_' }) return false
             val lower = name.lowercase()
-            if (lower == "e") return false
+            if (lower in prohibitedSingleLetterVariableNames) return false
             if (lower in setOf("theta", "ans", "pi", "tau", "phi")) return false
             if (lower in TRIG_FUNCTIONS || lower in HYPERBOLIC_FUNCTIONS) return false
             if (lower in SINGLE_ARG_FUNCTIONS || lower in PAIR_FUNCTIONS) return false
@@ -585,14 +606,13 @@ class Expression private constructor(
             while (pos < src.length && (src[pos].isLetterOrDigit() || src[pos] == '_')) pos++
             val raw = src.substring(start, pos)
             val name = raw.lowercase()
-            // A known variable wins over every other single-word meaning —
-            // the free variable (`x`/`t`), and unit spellings (`g`, `h`, …) —
-            // in variable position. Only the calculator tab ever passes
-            // known variables, and only names it has actually assigned, so
-            // graph/widget/intent parses (no known variables) are unchanged
-            // and an unassigned letter keeps its unit/free-variable meaning.
-            // Genuinely reserved words can never be known variables
-            // (assignment rejects them), so no exception list is needed here.
+            // A known (assignable) variable wins over other single-word
+            // meanings in variable position. Only the calculator tab ever
+            // passes known variables, and only names it has actually
+            // assigned; [parse] filters prohibited single letters out of
+            // the known set, so `e`/`x`/`t` and unit spellings such as
+            // `g`/`m` always keep their original meaning, and
+            // graph/widget/intent parses (no known variables) are unchanged.
             if (name in knownVariables && peek() != '(') return NamedVar(name)
             return when (name) {
                 "x", "t", "theta" -> Var

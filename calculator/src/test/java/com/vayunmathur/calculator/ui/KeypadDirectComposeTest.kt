@@ -40,7 +40,7 @@ class KeypadDirectComposeTest {
                     CalculatorUiState(
                         input = "2km",
                         preview = "2000 m",
-                        variables = mapOf("a" to "5"),
+                        variables = mapOf("d" to "5"),
                         history = listOf(HistoryEntry("2+3", "5")),
                         unitOptions = lengthUnits,
                         selectedUnit = lengthUnits.firstOrNull { it.token == "m" },
@@ -50,7 +50,7 @@ class KeypadDirectComposeTest {
         }
         rule.onNodeWithText("2km").assertIsDisplayed()
         rule.onNodeWithText("2000 m").assertIsDisplayed()
-        rule.onNodeWithText("a = 5").assertIsDisplayed()
+        rule.onNodeWithText("d = 5").assertIsDisplayed()
         rule.onNodeWithContentDescription("2+3 equals 5").performClick()
         assertEquals(HistoryEntry("2+3", "5"), used)
         // Unit chips: centimetre chip selects cm.

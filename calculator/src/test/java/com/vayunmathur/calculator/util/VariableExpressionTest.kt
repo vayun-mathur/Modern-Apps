@@ -12,86 +12,95 @@ import kotlin.test.assertTrue
 class VariableExpressionTest {
     @Test
     fun namedVariableEvaluatesFromSuppliedValues() {
-        val expr = Expression.parse("a*2+b", knownVariables = setOf("a", "b"))
-        val vars = mapOf("a" to Quantity.scalar(3.0), "b" to Quantity.scalar(1.0))
+        val expr = Expression.parse("d*2+p", knownVariables = setOf("d", "p"))
+        val vars = mapOf("d" to Quantity.scalar(3.0), "p" to Quantity.scalar(1.0))
         assertEquals(7.0, expr.eval(variables = vars))
     }
 
     @Test
     fun implicitMultiplicationByNamedVariable() {
-        val expr = Expression.parse("2a", knownVariables = setOf("a"))
-        assertEquals(6.0, expr.eval(variables = mapOf("a" to Quantity.scalar(3.0))))
+        val expr = Expression.parse("2d", knownVariables = setOf("d"))
+        assertEquals(6.0, expr.eval(variables = mapOf("d" to Quantity.scalar(3.0))))
     }
 
     @Test
     fun unknownBareSymbolStillFailsWithoutKnownVariables() {
         assertFailsWith<ExpressionError> { Expression.parse("y").eval() }
-        assertFailsWith<ExpressionError> { Expression.parse("a+1").eval() }
+        assertFailsWith<ExpressionError> { Expression.parse("d+1").eval() }
     }
 
     @Test
     fun knownVariableMissingAtEvalTimeFailsAsExpressionError() {
-        val expr = Expression.parse("a+1", knownVariables = setOf("a"))
+        val expr = Expression.parse("d+1", knownVariables = setOf("d"))
         assertFailsWith<ExpressionError> { expr.eval() }
     }
 
     @Test
     fun variableNamesAreCaseInsensitive() {
-        val expr = Expression.parse("A+1", knownVariables = setOf("a"))
-        assertEquals(4.0, expr.eval(variables = mapOf("a" to Quantity.scalar(3.0))))
+        val expr = Expression.parse("D+1", knownVariables = setOf("d"))
+        assertEquals(4.0, expr.eval(variables = mapOf("d" to Quantity.scalar(3.0))))
     }
 
     @Test
     fun reservedNamesCannotBeVariables() {
-        // Only genuinely reserved names are excluded: `e` (Euler's constant)
-        // and the multi-letter reserved words (constants, `ans`, functions,
-        // multi-letter unit tokens).
         for (name in listOf("theta", "ans", "pi", "e", "tau", "phi", "sin", "log", "km")) {
             assertFalse(Expression.isVariableNameAvailable(name), name)
         }
-        assertTrue(Expression.isVariableNameAvailable("a"))
+        assertTrue(Expression.isVariableNameAvailable("d"))
         assertTrue(Expression.isVariableNameAvailable("radius"))
-        assertFalse(Expression.isVariableNameAvailable("2a"))
+        assertFalse(Expression.isVariableNameAvailable("2d"))
         assertFalse(Expression.isVariableNameAvailable(""))
     }
 
     @Test
-    fun singleLettersIncludingXAndUnitSpellingsCanBeVariables() {
-        // The dropup offers a-z (minus `e`); single letters that are also
-        // unit spellings or the graph free variable are assignable in the
-        // calculator tab, where variable position wins.
-        for (name in listOf("x", "z", "t", "c", "g", "h", "k", "m", "s")) {
-            assertTrue(Expression.isVariableNameAvailable(name), name)
+    fun prohibitedSingleLettersMatchTheEnginesReservedSymbols() {
+        // Derived from the engine itself: `e` (Euler), `x`/`t` (free
+        // variable) in the parser, plus every single-letter token/alias in
+        // UnitRegistry.parseTokens — a/A ampere, b/B byte, c/C coulomb and
+        // Celsius alias, f/F farad, g gram, h hour, j/J joule, k/K kelvin,
+        // l/L litre, m metre, n/N newton, s second, v/V volt, w/W watt.
+        val expected =
+            setOf("a", "b", "c", "e", "f", "g", "h", "j", "k", "l", "m", "n", "s", "t", "v", "w", "x")
+        assertEquals(expected, Expression.prohibitedSingleLetterVariableNames)
+        for (name in expected) {
+            assertFalse(Expression.isVariableNameAvailable(name), name)
+            assertFalse(name in Expression.assignableVariableNames, name)
+        }
+        // Case-insensitive: an uppercase spelling of a unit is prohibited too.
+        for (name in listOf("A", "B", "C", "F", "J", "K", "L", "M", "N", "V", "W", "X", "E")) {
+            assertFalse(Expression.isVariableNameAvailable(name), name)
         }
     }
 
     @Test
-    fun xIsAVariableOnlyWhenKnownOtherwiseTheFreeVariable() {
-        // Calculator-tab scoping: with `x` among the known variables it is a
-        // named variable; without them (the graph paths) it stays the free
-        // variable, unchanged.
-        val asVariable = Expression.parse("x*2", knownVariables = setOf("x"))
-        assertEquals(6.0, asVariable.eval(variables = mapOf("x" to Quantity.scalar(3.0))))
+    fun allowedSingleLettersCanBeVariables() {
+        for (name in listOf("d", "i", "o", "p", "q", "r", "u", "y", "z")) {
+            assertTrue(Expression.isVariableNameAvailable(name), name)
+        }
+        assertEquals(
+            listOf("d", "i", "o", "p", "q", "r", "u", "y", "z"),
+            Expression.assignableVariableNames,
+        )
+        assertTrue(Expression.assignableVariableNames.all { Expression.isVariableNameAvailable(it) })
+    }
+
+    @Test
+    fun xStaysTheFreeVariableEvenWhenPassedAsAKnownVariable() {
+        // Prohibited letters are filtered out of the known set at parse
+        // time, so `x` can never be shadowed by a variable.
+        val expr = Expression.parse("x*2", knownVariables = setOf("x"))
+        assertEquals(8.0, expr.eval(variable = 4.0, variables = mapOf("x" to Quantity.scalar(3.0))))
         assertEquals(8.0, Expression.parse("x*2").eval(variable = 4.0))
     }
 
     @Test
-    fun assignedVariableWinsOverUnitSpellingInVariablePosition() {
-        // `g` is gram, but once the calculator tab knows it as a variable,
-        // the variable wins; with no known variable it stays the unit.
-        val asVariable = Expression.parse("2g", knownVariables = setOf("g"))
-        assertEquals(10.0, asVariable.eval(variables = mapOf("g" to Quantity.scalar(5.0))))
-        assertEquals(0.002, Expression.parse("2g").evalQuantity().baseValue, 1e-12)
-    }
-
-    @Test
-    fun assignableNamesAreEverySingleLetterExceptE() {
-        // The dropup is not limited by the keypad's 2nd-layer letters: it
-        // offers a-z, with only `e` (Euler's constant) excluded.
-        assertEquals(
-            ('a'..'z').map { it.toString() }.filter { it != "e" },
-            Expression.assignableVariableNames,
-        )
-        assertTrue(Expression.assignableVariableNames.all { Expression.isVariableNameAvailable(it) })
+    fun unitSpellingStaysAUnitEvenWhenPassedAsAKnownVariable() {
+        // `g` is gram and `m` is metre, whatever the caller passes.
+        val asUnit = Expression.parse("2g", knownVariables = setOf("g"))
+        assertEquals(0.002, asUnit.evalQuantity(variables = mapOf("g" to Quantity.scalar(5.0))).baseValue, 1e-12)
+        assertEquals(2.0, Expression.parse("2m", knownVariables = setOf("m")).evalQuantity().baseValue, 1e-12)
+        // An allowed letter still wins as a variable: `2d` with d = 5 is 10.
+        val asVariable = Expression.parse("2d", knownVariables = setOf("d"))
+        assertEquals(10.0, asVariable.eval(variables = mapOf("d" to Quantity.scalar(5.0))))
     }
 }

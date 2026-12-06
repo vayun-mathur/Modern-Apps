@@ -67,22 +67,29 @@ class CalculatorTab {
                 preview = preview,
                 angleMode = angleMode,
                 history = history,
-                variables =
-                    variables.entries.sortedBy { it.key }.associate { (name, value) ->
-                        name to
-                            formatQuantity(
-                                value,
-                                if (value.isDimensionless || value.instant) {
-                                    null
-                                } else {
-                                    UnitRegistry.defaultUnitFor(value.dimension)
-                                },
-                            )
-                    },
+                variables = displayVariables(),
                 unitOptions = unitOptions,
                 selectedUnit = selectedUnit,
                 unitCategories = UnitRegistry.categories,
             )
+
+    /** Assigned variables as the screen shows them, with now-prohibited names dropped. */
+    private fun displayVariables(): Map<String, String> =
+        variables
+            .filterKeys { Expression.isVariableNameAvailable(it) }
+            .entries
+            .sortedBy { it.key }
+            .associate { (name, value) ->
+                name to
+                    formatQuantity(
+                        value,
+                        if (value.isDimensionless || value.instant) {
+                            null
+                        } else {
+                            UnitRegistry.defaultUnitFor(value.dimension)
+                        },
+                    )
+            }
 
     fun updateInput(value: String) {
         input = value
@@ -126,7 +133,13 @@ class CalculatorTab {
         for ((index, line) in lines.withIndex()) {
             val (quantity, assignTo) =
                 try {
-                    evalLine(line, rebuiltVars, ans)
+                    // A pre-existing line may still hold an assignment to a
+                    // letter that is now prohibited (assigned before the
+                    // ban): ignore that assignment — evaluate the line's
+                    // value, drop the variable — instead of failing the
+                    // whole re-evaluation. Only the line being submitted
+                    // (targetPos) gets the honest rejection.
+                    evalLine(line, rebuiltVars, ans, ignoreProhibitedAssignment = index != targetPos)
                 } catch (ignored: ExpressionError) {
                     return // leave input and history untouched; the preview already flagged the problem
                 }
@@ -182,9 +195,9 @@ class CalculatorTab {
 
     /**
      * Insert just the variable [name] at the end of the input — the variable
-     * dropup's only action, and the same text the digits' 2nd layer types.
+     * dropup's only action (variable names are entered only this way).
      * Only the assignable single letters are accepted, so a reserved name
-     * (`x`, `e`, `pi`, a function or a unit) can never be inserted this way.
+     * (`x`, `e`, `m`, `pi`, a function or a unit) can never be inserted this way.
      * Assignment itself is built with the literal `=` key and submitted with
      * Enter ([evaluate]); this method never assigns.
      */
@@ -210,9 +223,21 @@ class CalculatorTab {
         text: String,
         vars: Map<String, Quantity>,
         ans: Double,
+        ignoreProhibitedAssignment: Boolean = false,
     ): Pair<Quantity, String?> {
+        val match = ASSIGNMENT_REGEX.matchEntire(text.trim())
+        if (match != null && ignoreProhibitedAssignment) {
+            val name = match.groupValues[1]
+            if (name.lowercase() in Expression.prohibitedSingleLetterVariableNames) {
+                val quantity =
+                    Expression
+                        .parse(match.groupValues[2], vars.keys)
+                        .evalQuantity(angle = angleMode, ans = ans, variables = vars)
+                return quantity to null
+            }
+        }
         val target = assignmentTarget(text)
-        val body = if (target == null) text else ASSIGNMENT_REGEX.matchEntire(text.trim())!!.groupValues[2]
+        val body = if (target == null) text else match!!.groupValues[2]
         val quantity = Expression.parse(body, vars.keys).evalQuantity(angle = angleMode, ans = ans, variables = vars)
         return quantity to target
     }
