@@ -56,4 +56,8 @@
     <string name="face_current">%1$s (current)</string>
     <string name="face_open_picker">Open face picker</string>
     <string name="face_description">Watch app watch face</string>
+    <string name="face_picker_channel">Watch face picker</string>
+    <string name="face_picker_notification_title">Watch face picker</string>
+    <string name="face_picker_notification_text">Tap to open the watch face picker</string>
+    <string name="face_picker_notification_text_named">Tap to open the picker for %1$s</string>
 </resources>

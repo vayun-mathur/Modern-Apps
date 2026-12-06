@@ -84,6 +84,12 @@ Every other watch app reaches the phone through `WearLinkClientNode`.
   live-wallpaper chooser and then to the in-app face list
   (`ui/WatchFacesContent`, `WearRoute.Faces`, via
   `ui/FacePickerActivity`); the user confirms the switch in system UI.
+  Phone-initiated requests reach `ui/FacePickerActivity` through
+  `platform/FacePickerRequest` (a pending intent with the API 34+
+  background-activity-start opt-ins, falling back to a tappable
+  notification): a direct activity start from the conduit callback is
+  refused by the platform background-activity rules, so no picker
+  appears for phone requests without that delivery.
   No third-party app can set the current face directly, and no
   candidate ever targets a specific third-party editor component.
   The system picker's "Add new" entry is a system surface outside

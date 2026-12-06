@@ -62,8 +62,9 @@ provider preview vectors (`platform/FacePreviews`, keyed by service
 simple class name), and the watch's hint-matched current face when it
 identifies one (unidentified means no badge, never a guess). Tapping a
 face sends a select request via `service/WatchFacesBridge`; the watch
-opens its system picker at that face and the user confirms the switch
-there. No public Wear OS API lets a third-party app set the current
+delivers the picker open through a background-launch-safe pending
+intent (tappable notification fallback) and the user confirms the
+switch there. No public Wear OS API lets a third-party app set the current
 face, so this app never claims to set it.
 **Entry points + reading order:** `Route` (`Status`) → `MainActivity.kt`
 → `Navigation.kt` → `ui/WatchStatusScreen.kt`; service side:

@@ -127,10 +127,13 @@ object WatchFacesBridge {
         val context = appContext ?: return
         if (!isKnownFaceOp(_state.value, op)) return
         val component = if (op.kind == WatchFaceOpKind.OPEN_PICKER) "" else op.component
-        // Via the trampoline activity: a direct activity start from a
-        // conduit callback can be background-blocked, the trampoline's
-        // own start cannot, and it falls back to the in-app face list.
-        FacePickerActivity.start(context, component)
+        // Via the trampoline activity, delivered by a background-launch-
+        // safe pending intent: a direct activity start from this conduit
+        // callback is refused by the platform background-activity rules
+        // (no visible window), so the requester falls back to a tappable
+        // notification when the send is refused.
+        val label = _state.value.faces.firstOrNull { it.component == component }?.label ?: ""
+        FacePickerActivity.start(context, component, label)
     }
 
     /** Open the picker for [component] from watch-local UI (the in-app face list). */

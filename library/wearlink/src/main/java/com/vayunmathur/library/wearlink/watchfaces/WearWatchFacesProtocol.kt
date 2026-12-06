@@ -24,7 +24,11 @@ import kotlinx.serialization.json.Json
  *    exactly that component (`ACTION_CHANGE_LIVE_WALLPAPER` with
  *    `EXTRA_LIVE_WALLPAPER_COMPONENT`, falling back to the plain
  *    live-wallpaper chooser, then to an in-app face list), where the
- *    user confirms the switch in system UI on the watch.
+ *    user confirms the switch in system UI on the watch. Delivery from
+ *    the watch conduit callback uses a background-activity-launch-safe
+ *    pending intent (with a tappable notification fallback): a direct
+ *    activity start from that callback is refused by the platform
+ *    background-activity rules.
  *
  * The final switch is therefore always a user action in a system
  * surface on the watch; neither side claims to have set the face.

@@ -1,0 +1,101 @@
+package com.vayunmathur.watch.wear.platform
+
+import android.app.ActivityOptions
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import com.vayunmathur.watch.wear.R
+import com.vayunmathur.watch.wear.ui.FacePickerActivity
+
+/**
+ * Background-safe delivery of a phone-requested face-picker open.
+ *
+ * A plain `startActivity` from the conduit callback is refused by the
+ * platform background-activity-launch rules (the calling process is a
+ * foreground service with no visible window), so the picker never
+ * appeared for phone-initiated select requests. This requester instead
+ * sends the trampoline intent as a [PendingIntent] with the documented
+ * background-activity-start opt-ins (creator opt-in at creation, sender
+ * opt-in at send, API 34+); when the send is still refused it posts a
+ * tappable notification whose content intent opens the same trampoline,
+ * which the user can always launch from the visible notification shade.
+ */
+object FacePickerRequest {
+    private const val CHANNEL_ID = "face_picker"
+    private const val NOTIFICATION_ID = 0x4650
+    private const val REQUEST_CODE = 0x4650
+
+    /** Ask for the picker for [component] (empty: plain picker) from a background callback. */
+    fun request(context: Context, component: String, label: String) {
+        val appContext = context.applicationContext
+        val pending = pendingIntent(appContext, component)
+        val sent = runCatching {
+            pending.send(
+                appContext, 0, null, null, null, null,
+                senderOptions(),
+            )
+        }.isSuccess
+        if (!sent) notify(appContext, pending, label)
+    }
+
+    private fun pendingIntent(context: Context, component: String): PendingIntent {
+        val intent = Intent(context, FacePickerActivity::class.java)
+            .putExtra(FacePickerActivity.EXTRA_COMPONENT, component)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return PendingIntent.getActivity(
+            context, REQUEST_CODE, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            creatorOptions(),
+        )
+    }
+
+    /** Creator opt-in bundle for [PendingIntent.getActivity] (API 34+); null below. */
+    private fun creatorOptions(): android.os.Bundle? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return null
+        return ActivityOptions.makeBasic()
+            .setPendingIntentCreatorBackgroundActivityStartMode(
+                ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED,
+            )
+            .toBundle()
+    }
+
+    /** Sender opt-in bundle for [PendingIntent.send] (API 34+); null below. */
+    private fun senderOptions(): android.os.Bundle? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return null
+        return ActivityOptions.makeBasic()
+            .setPendingIntentBackgroundActivityStartMode(
+                ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED,
+            )
+            .toBundle()
+    }
+
+    private fun notify(context: Context, pending: PendingIntent, label: String) {
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        manager.createNotificationChannel(
+            NotificationChannel(
+                CHANNEL_ID,
+                context.getString(R.string.face_picker_channel),
+                NotificationManager.IMPORTANCE_HIGH,
+            ),
+        )
+        val text = if (label.isNotEmpty()) {
+            context.getString(R.string.face_picker_notification_text_named, label)
+        } else {
+            context.getString(R.string.face_picker_notification_text)
+        }
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+            .setContentTitle(context.getString(R.string.face_picker_notification_title))
+            .setContentText(text)
+            .setContentIntent(pending)
+            .setAutoCancel(true)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .build()
+        runCatching { manager.notify(NOTIFICATION_ID, notification) }
+    }
+}
