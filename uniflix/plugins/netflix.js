@@ -47,18 +47,30 @@
 //    resolve their strings reflectively through o/C10431ebG.java, and
 //    pLY.a()/b()/c() delegate to the injected o/hOi config); they are
 //    not statically recoverable from the APK by string extraction.
-//    Supply them via the addon config keys appId / appKeyVersion /
-//    appKey (base64) once captured from a live trace; apphmac itself is
-//    HMAC-SHA256 (o/C34677pNg.java) over the raw concatenation
-//    devtype || keyrequest || duid || appid || appkeyversion
-//    (o/pNA.java serialisation, no separators).
+//    Offline audit (round 3): pLY.a() -> hOi.e() (appid), pLY.b() ->
+//    hOi.d() (appkeyversion), pLY.c() -> a(hOi.b()) (HMAC SecretKey,
+//    a(String) is the DexGuard-skipped derivation in pLY). No class in
+//    any of the six base-APK dexes implements Lo/hOi;, and the
+//    decrypted p()/r() strings are only reflective-dispatch / VM
+//    program text, so the triple is not APK-resident data and cannot
+//    be hardcoded like other plugins' app-public constants. Its
+//    provider is supplied outside the base+arm64-split APKs (injected
+//    config), with no anonymously fetchable endpoint identified in
+//    the decompile. Supply them via the addon config keys appId /
+//    appKeyVersion / appKey (base64) once captured from a live trace;
+//    apphmac itself is HMAC-SHA256 (o/C34677pNg.java) over the raw
+//    concatenation devtype || keyrequest || duid || appid ||
+//    appkeyversion (o/pNA.java serialisation, no separators).
 //  * Title -> Netflix viewableId: the app's title search is GraphQL
 //    (Irma/Pinot, TitleSearchResult in o/C27193lkl.java) over NetflixId
-//    cookies, not an MSL method on /nq/android/api, so a TMDB title
-//    alone cannot be resolved to a viewableId inside this MSL flow.
-//    Set the addon config key viewableId to the Netflix title id (the
-//    number in a netflix.com/title/<id> URL) for the title you open;
-//    licensedManifest params carry it as viewableId (o/kFZ.java).
+//    cookies, and its falcor pathEvaluator lives on
+//    /nq/aui/endpoint/^1.0.0-mobile/pathEvaluator (o/C25149klC.java),
+//    not an MSL method on /nq/android/api, so a TMDB title alone
+//    cannot be resolved to a viewableId inside this MSL flow. Set the
+//    addon config key viewableId to the Netflix title id, a bare
+//    numeric id, or a full netflix.com/title/<id> URL (all parsed by
+//    parseViewableId); licensedManifest params carry it as viewableId
+//    (o/kFZ.java).
 //  * Licence bytes arrive INSIDE the MSL response as
 //    licenseResponseBase64 (o/C24089kGh.java) and are bound to the CDM
 //    session that produced challenges.primary[0].challengeBase64.
@@ -123,6 +135,130 @@ function b64decode(s) {
         if (j + 4 >= clean.length) break;
     }
     return new Uint8Array(out);
+}
+// Accept a bare numeric viewableId, a netflix.com/title/<id> URL, or a
+// title/<id> fragment, from config or resolve args (o/kFZ.java carries
+// the id as a string). Returns "" when no id can be parsed.
+function parseViewableId(raw) {
+    var s = String(raw || "").trim();
+    if (!s) return "";
+    if (/^\d+$/.test(s)) return s;
+    var m = s.match(/\/title\/(\d+)/) || s.match(/^title\/(\d+)/);
+    return m ? m[1] : "";
+}
+// Minimal DEFLATE (RFC 1951) inflate + GZIP (RFC 1952) wrapper, pure
+// JS: the host exposes no zlib binding, and MSL payload chunks may
+// carry compressionalgo "GZIP" (o/C34721pOx.java decompresses chunk
+// data with the negotiated algo before use).
+function inflateRaw(data) {
+    var bitPos = 0;
+    function bits(n) {
+        var v = 0;
+        for (var i = 0; i < n; i++) {
+            var byte = data[Math.floor(bitPos / 8)] || 0;
+            v |= ((byte >> (bitPos % 8)) & 1) << i;
+            bitPos++;
+        }
+        return v;
+    }
+    function huffman(lengths) {
+        var maxBits = 0, i;
+        for (i = 0; i < lengths.length; i++) if (lengths[i] > maxBits) maxBits = lengths[i];
+        var blCount = [];
+        for (i = 0; i <= maxBits; i++) blCount[i] = 0;
+        for (i = 0; i < lengths.length; i++) if (lengths[i]) blCount[lengths[i]]++;
+        var nextCode = [], code = 0;
+        for (i = 1; i <= maxBits; i++) { code = (code + blCount[i - 1]) << 1; nextCode[i] = code; }
+        var table = {};
+        for (i = 0; i < lengths.length; i++) {
+            if (lengths[i]) {
+                var c = nextCode[lengths[i]]++;
+                var key = lengths[i] + ":" + c;
+                table[key] = i;
+            }
+        }
+        return { table: table, maxBits: maxBits };
+    }
+    function decode(huff) {
+        var code = 0, len = 0;
+        while (len <= huff.maxBits) {
+            code = (code << 1) | bits(1);
+            len++;
+            var key = len + ":" + code;
+            if (huff.table[key] !== undefined) return huff.table[key];
+        }
+        throw new Error("Netflix GZIP chunk: invalid Huffman code");
+    }
+    var out = [];
+    var LEN_BASE = [3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258];
+    var LEN_EXT = [0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0];
+    var DIST_BASE = [1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577];
+    var DIST_EXT = [0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];
+    var done = false;
+    while (!done) {
+        var bfinal = bits(1);
+        var btype = bits(2);
+        if (btype === 0) {
+            bitPos = Math.ceil(bitPos / 8) * 8;
+            var p = Math.floor(bitPos / 8);
+            var len2 = data[p] | (data[p + 1] << 8);
+            for (var j = 0; j < len2; j++) out.push(data[p + 4 + j]);
+            bitPos = (p + 4 + len2) * 8;
+        } else {
+            var litHuff, distHuff;
+            if (btype === 1) {
+                var ll = [], dd = [], i2;
+                for (i2 = 0; i2 < 288; i2++) ll.push(i2 < 144 ? 8 : (i2 < 256 ? 9 : (i2 < 280 ? 7 : 8)));
+                for (i2 = 0; i2 < 32; i2++) dd.push(5);
+                litHuff = huffman(ll); distHuff = huffman(dd);
+            } else if (btype === 2) {
+                var hlit = bits(5) + 257, hdist = bits(5) + 1, hclen = bits(4) + 4;
+                var order = [16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];
+                var cl = [];
+                for (var i3 = 0; i3 < 19; i3++) cl.push(0);
+                for (var i4 = 0; i4 < hclen; i4++) cl[order[i4]] = bits(3);
+                var clHuff = huffman(cl);
+                var lengths2 = [];
+                while (lengths2.length < hlit + hdist) {
+                    var sym = decode(clHuff);
+                    if (sym < 16) lengths2.push(sym);
+                    else if (sym === 16) {
+                        var rep = 3 + bits(2), prev = lengths2[lengths2.length - 1];
+                        while (rep-- > 0) lengths2.push(prev);
+                    } else if (sym === 17) { var r2 = 3 + bits(3); while (r2-- > 0) lengths2.push(0); }
+                    else { var r3 = 11 + bits(7); while (r3-- > 0) lengths2.push(0); }
+                }
+                litHuff = huffman(lengths2.slice(0, hlit));
+                distHuff = huffman(lengths2.slice(hlit));
+            } else {
+                throw new Error("Netflix GZIP chunk: invalid block type");
+            }
+            while (true) {
+                var s = decode(litHuff);
+                if (s < 256) { out.push(s); }
+                else if (s === 256) break;
+                else {
+                    var li = s - 257;
+                    var length3 = LEN_BASE[li] + bits(LEN_EXT[li]);
+                    var dsym = decode(distHuff);
+                    var dist = DIST_BASE[dsym] + bits(DIST_EXT[dsym]);
+                    for (var k = 0; k < length3; k++) out.push(out[out.length - dist]);
+                }
+            }
+        }
+        if (bfinal) done = true;
+    }
+    return new Uint8Array(out);
+}
+function gunzip(data) {
+    if (data.length < 18 || data[0] !== 0x1f || data[1] !== 0x8b) throw new Error("Netflix GZIP chunk: bad gzip header");
+    var flg = data[3];
+    var p = 10;
+    if (flg & 4) { var xlen = data[p] | (data[p + 1] << 8); p += 2 + xlen; }
+    if (flg & 8) { while (data[p] !== 0) p++; p++; }
+    if (flg & 16) { while (data[p] !== 0) p++; p++; }
+    if (flg & 2) p += 2;
+    return inflateRaw(data.slice(p, data.length - 8));
 }
 function fetchRaw(url, method, headers, bodyText) {
     return JSON.parse(__ufetch(url, method, JSON.stringify(headers || {}), bodyText == null ? null : utf8(bodyText)));
@@ -300,14 +436,28 @@ function mslSend(c, handshake, userAuth, payloadObj, routingPath, requestName) {
             signature: encHeader.signature,
         };
         bodyText = JSON.stringify(envelope);
-        var chunkPlain = {
-            sequencenumber: 1,
-            messageid: c._msgId,
-            endofmsg: true,
-            data: payloadObj == null ? "" : b64(utf8(JSON.stringify(payloadObj))),
-        };
-        var encChunk = encryptEnvelope(c, utf8(JSON.stringify(chunkPlain)));
-        bodyText += JSON.stringify({ payload: encChunk.data, signature: encChunk.signature });
+        // Request payload chunks at the app's chunk size (65536, from
+        // the MSL client config "useChunking =true, chunkSize =65536");
+        // only the last chunk carries endofmsg (o/C34716pOs.java).
+        var payloadBytes = payloadObj == null ? new Uint8Array(0) : utf8(JSON.stringify(payloadObj));
+        var CHUNK_SIZE = 65536;
+        var seq = 1;
+        if (!payloadBytes.length) {
+            var emptyChunk = { sequencenumber: 1, messageid: c._msgId, endofmsg: true, data: "" };
+            var encEmpty = encryptEnvelope(c, utf8(JSON.stringify(emptyChunk)));
+            bodyText += JSON.stringify({ payload: encEmpty.data, signature: encEmpty.signature });
+        }
+        for (var off = 0; off < payloadBytes.length; off += CHUNK_SIZE, seq++) {
+            var slice = payloadBytes.slice(off, Math.min(payloadBytes.length, off + CHUNK_SIZE));
+            var chunkPlain = {
+                sequencenumber: seq,
+                messageid: c._msgId,
+                endofmsg: off + CHUNK_SIZE >= payloadBytes.length,
+                data: b64(slice),
+            };
+            var encChunk = encryptEnvelope(c, utf8(JSON.stringify(chunkPlain)));
+            bodyText += JSON.stringify({ payload: encChunk.data, signature: encChunk.signature });
+        }
     }
     c._msgId++;
     var r = fetchRaw(MSL_BASE + MSL_PATH, "POST", headers, bodyText);
@@ -326,17 +476,8 @@ function mslSend(c, handshake, userAuth, payloadObj, routingPath, requestName) {
     var respHeaderPlain;
     var keyResp = null;
     if (handshake) {
-        // The handshake response header cannot be parsed until the
-        // keyresponsedata inside it is known, but that data travels in
-        // the encrypted header in the real protocol; the server also
-        // mirrors it for the client context creation in the app via
-        // the same envelope parse (o/C34718pOu.java). Our bridge reads
-        // it from the decrypted header below, so first decrypt with
-        // a provisional pass is impossible: instead the test/live
-        // envelope carries keyresponsedata inside the header, so we
-        // decrypt after provide() using the keydata the server sends
-        // in the clear mastertoken-bound response header chunk. Live
-        // servers encrypt it; see parseHandshakeHeader.
+        // Identity entity-auth context: headerdata is plaintext JSON
+        // carrying keyresponsedata (see parseHandshakeHeader).
         respHeaderPlain = parseHandshakeHeader(c, respEnvelope);
         keyResp = respHeaderPlain.keyresponsedata || null;
     } else {
@@ -345,34 +486,57 @@ function mslSend(c, handshake, userAuth, payloadObj, routingPath, requestName) {
     if (respHeaderPlain.errordata || respHeaderPlain.errormsg) {
         throw new Error("Netflix request failed for " + requestName + ": " + String(r.text || "").slice(0, 300));
     }
-    var payloadText = "";
+    // A renewed master token may ride the response envelope or header
+    // (o/pOA.java: tokendata carries renewalwindow/expiration); adopt
+    // it so the next message in this session uses the fresh token.
+    var renewed = respEnvelope.mastertoken || respHeaderPlain.mastertoken || null;
+    if (renewed && !handshake) {
+        c.masterToken = typeof renewed === "string" ? renewed : JSON.stringify(renewed);
+        c._sessionDirty = true;
+    }
+    // Payload chunks (o/C34721pOx.java): reassemble by sequencenumber
+    // until endofmsg, decompressing per-chunk compressionalgo data.
+    var chunks = [];
+    var sawEnd = false;
     for (var i = 1; i < objs.length; i++) {
         var chunk = objs[i];
         if (!chunk.payload) continue;
         var chunkPlainBytes = decryptEnvelope(c, chunk.payload, chunk.signature);
         var chunkObj = JSON.parse(utf8Decode(chunkPlainBytes));
-        if (chunkObj.data) payloadText += utf8Decode(b64decode(chunkObj.data));
-        if (chunkObj.endofmsg) break;
+        chunks.push(chunkObj);
+        if (chunkObj.endofmsg) sawEnd = true;
     }
+    chunks.sort(function (a2, b2) { return (a2.sequencenumber || 0) - (b2.sequencenumber || 0); });
+    var payloadBytes = new Uint8Array(0);
+    for (var ci = 0; ci < chunks.length; ci++) {
+        var co = chunks[ci];
+        if (co.sequencenumber !== undefined && co.sequencenumber !== ci + 1) {
+            throw new Error("Netflix MSL payload chunk sequence gap: expected " + (ci + 1) + ", got " + co.sequencenumber);
+        }
+        var dataBytes = co.data ? b64decode(co.data) : new Uint8Array(0);
+        if (co.compressionalgo === "GZIP") dataBytes = gunzip(dataBytes);
+        else if (co.compressionalgo && co.compressionalgo !== "GZIP") {
+            throw new Error("Netflix MSL payload chunk uses unsupported compressionalgo '" + co.compressionalgo + "'");
+        }
+        payloadBytes = concatBytes([payloadBytes, dataBytes]);
+    }
+    if (chunks.length && !sawEnd) {
+        throw new Error("Netflix MSL payload is truncated: no endofmsg chunk");
+    }
+    var payloadText = utf8Decode(payloadBytes);
     return { header: respHeaderPlain, payloadText: payloadText, keyresponsedata: keyResp, raw: r };
 }
 
-// The handshake response header is encrypted with the new Widevine
-// context, whose keydata (cdmkeyresponse + key ids) is inside that
-// same header — a chicken-and-egg the app breaks by creating the
-// crypto context from the keyresponsedata during envelope parsing
-// (o/C34718pOu.java static d()). On the wire the server's handshake
-// response therefore also exposes keyresponsedata to the parser
-// before header decryption in the app's stream reader; our reader
-// requires it as a sibling field parsed from the header plaintext
-// the bridge returns. To keep one code path, the fake/live envelope
-// processed here must have been decrypted by provide()+decrypt in
-// two passes: first pass reads keyresponsedata from the headerdata
-// decrypted after provide(). provide() needs cdmkeyresponse, which
-// only the header holds, so a live trace must confirm whether the
-// server sends the handshake header in the plaintext entity context
-// (as the request is). This function tries plaintext first, then
-// the CDM path if key ids are already known.
+// Handshake response headers use the entity-auth crypto context, not
+// the new Widevine context: in o/C34720pOw.java's receiving
+// constructor, a response with no master token (poa == null) selects
+// the entity-auth scheme's context, which for WIDEVINE_APPID is the
+// identity context o/C34682pNl.java (encrypt/decrypt are identity,
+// sign is empty, verify is true). The Widevine context created from
+// keyresponsedata (o/C34718pOu.java static d()) applies only to the
+// payload chunks and to later messages. So the handshake headerdata
+// is plaintext JSON carrying keyresponsedata; this function tries
+// plaintext first, then the CDM path if key ids are already known.
 function parseHandshakeHeader(c, respEnvelope) {
     var headerBytes = b64decode(respEnvelope.headerdata || "");
     try {
@@ -430,16 +594,36 @@ function doLogin(config) {
     };
     // Keep the CDM session + key ids on the config object for a
     // following resolve() in the same engine invocation.
+    c._loggedIn = true;
+    c._sessionDirty = true;
     doLogin._session = c;
     return out;
 }
 function login(config) { return JSON.stringify(doLogin(config || {})); }
 
+// Master token tokendata (o/pOA.java) is base64 JSON with
+// renewalwindow/expiration in SECONDS. A stored token alone is never
+// reusable across engine invocations anyway: its Widevine
+// encryption/HMAC key ids live in the CDM session created by the
+// handshake, which the host closes when the call returns.
+function masterTokenInfo(c) {
+    try {
+        var token = JSON.parse(c.masterToken || "{}");
+        var data = JSON.parse(utf8Decode(b64decode(token.tokendata || "")));
+        return { expiration: data.expiration || 0, renewalwindow: data.renewalwindow || 0 };
+    } catch (e) { return { expiration: 0, renewalwindow: 0 }; }
+}
 function ensureSession(c) {
     if (doLogin._session && doLogin._session.masterToken === c.masterToken && c.masterToken) {
         return doLogin._session;
     }
+    var info = masterTokenInfo(c);
+    var nowSec = Math.floor(Date.now() / 1000);
+    var expired = info.expiration > 0 && info.expiration <= nowSec;
     if (c.username && c.password) { var s = doLogin(c); for (var k in s) c[k] = s[k]; return doLogin._session; }
+    if (expired) {
+        throw new Error("Netflix master token expired at " + info.expiration + " and no email/password is configured to renew it: sign in again in the addon settings");
+    }
     throw new Error("Sign in to Netflix in the addon settings first");
 }
 
@@ -462,9 +646,9 @@ function resolve(args) {
     var c = ensureSession(cfg(args));
     var title = args.title || "";
     if (!title) throw new Error("UniFlix could not load this title's catalog details; open the title page once and try again");
-    var viewableId = c.viewableId || (args.viewableId || "");
+    var viewableId = parseViewableId(c.viewableId || "") || parseViewableId(args.viewableId || "") || parseViewableId(title);
     if (!viewableId) {
-        throw new Error("Netflix title '" + title + "' needs its Netflix viewableId: set viewableId in the addon settings to the number in its netflix.com/title/<id> URL (title search in the app is GraphQL over NetflixId cookies, not an MSL method, so it cannot be derived from the title inside this flow)");
+        throw new Error("Netflix title '" + title + "' needs its Netflix viewableId: set viewableId in the addon settings to its netflix.com/title/<id> URL or the bare numeric id (title search in the app is GraphQL over NetflixId cookies, not an MSL method, so it cannot be derived from the title inside this flow)");
     }
     var wv = {};
     try { wv = widevine(); } catch (e) { wv = {}; }
@@ -509,10 +693,19 @@ function resolve(args) {
     if (!streamUrl) {
         throw new Error("Netflix returned no stream URL for '" + title + "': " + String(resp.payloadText || "").slice(0, 300));
     }
-    return JSON.stringify({
+    var resultOut = {
         streamUrl: streamUrl, title: title, licenseUrl: "",
         drmScheme: "widevine", licenseHeaders: {}, headers: {},
-    });
+    };
+    // Persist a fresh/renewed master token for the next call; the host
+    // merges this `session` map into the stored addon config.
+    if (c._sessionDirty && c.masterToken) {
+        resultOut.session = {
+            masterToken: c.masterToken, userIdToken: c.userIdToken || "",
+            esn: c.esn || "", securityLevel: c.securityLevel || "",
+        };
+    }
+    return JSON.stringify(resultOut);
 }
 function servers() { return JSON.stringify(["Netflix"]); }
 function alternates(args) { try { return JSON.stringify([JSON.parse(resolve(args))]); } catch (e) { return "[]"; } }
