@@ -56,10 +56,21 @@ val BottomNavBarHeight = 64.dp
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun BottomNavBar(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+fun BottomNavBar(
+    modifier: Modifier = Modifier,
+    /**
+     * Insets this bar claims (its content rides on top of them). The
+     * default unions the system bars with the keyboard so the bar sits
+     * directly above the keys. A test seam: Robolectric cannot raise a
+     * real IME, so tests inject a fake keyboard height here (and through
+     * `MainNavigation`'s `hostBottomInsets`) to pin single application.
+     */
+    windowInsets: WindowInsets = ShortNavigationBarDefaults.windowInsets.union(WindowInsets.ime),
+    content: @Composable () -> Unit,
+) {
     ShortNavigationBar(
         modifier = modifier,
-        windowInsets = ShortNavigationBarDefaults.windowInsets.union(WindowInsets.ime),
+        windowInsets = windowInsets,
         content = content,
     )
 }

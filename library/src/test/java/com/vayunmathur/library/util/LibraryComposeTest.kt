@@ -93,6 +93,51 @@ class LibraryComposeTest {
         assertEquals(0, imeBottom)
     }
 
+    @Test fun mainNavigationPublishesHostOwnsBottomInsets() {
+        // The scaffold in :library:ui drops its bottom IME padding only
+        // when this is published, so pin both sides of the contract: a
+        // rendered BottomNavBar publishes ownership; no bar does not.
+        var ownsWithBar: Boolean? = null
+        val stackWithBar = NavBackStack(arrayOf(Screen("home")))
+        rule.setContent {
+            MaterialTheme {
+                MainNavigation(
+                    backStack = stackWithBar,
+                    bottomBar = {
+                        BottomNavBar {
+                            BottomNavBarItem(true, {}, { Text("Ic") }, "TabA")
+                        }
+                    },
+                ) {
+                    entry<Screen> {
+                        ownsWithBar = LocalHostOwnsBottomInsets.current
+                        Text("WithBarScreen")
+                    }
+                }
+            }
+        }
+        rule.onNodeWithText("WithBarScreen").assertIsDisplayed()
+        rule.waitForIdle()
+        assertEquals(true, ownsWithBar)
+    }
+
+    @Test fun mainNavigationWithoutBarDoesNotPublishHostOwnership() {
+        var ownsNoBar: Boolean? = null
+        val stackNoBar = NavBackStack(arrayOf(Screen("solo")))
+        rule.setContent {
+            MaterialTheme {
+                MainNavigation(backStack = stackNoBar) {
+                    entry<Screen> {
+                        ownsNoBar = LocalHostOwnsBottomInsets.current
+                        Text("NoBarScreen")
+                    }
+                }
+            }
+        }
+        rule.onNodeWithText("NoBarScreen").assertIsDisplayed()
+        assertEquals(false, ownsNoBar)
+    }
+
     @Test fun navDisplayConsumesInsetsOnlyWhenBarOwnsOrRenders() {
         // The keyboard must be consumed exactly once: by the host bottom bar
         // when one renders (it claims navigationBars ∪ ime itself), never

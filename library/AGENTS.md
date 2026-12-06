@@ -43,7 +43,7 @@
 - com/vayunmathur/library/intents/youpipe/YouPipeData.kt
 - com/vayunmathur/library/intents/files/FileData.kt
 ### util/ — navigation, intents, messenger, storage, games glue
-- com/vayunmathur/library/util/Navigation.kt — `NavKey` + `MainNavigation` + `rememberNavBackStack`; `MainNavigation` auto-consumes `navigationBars ∪ ime` for its NavDisplay whenever its `bottomBar` slot renders a bar (bars such as `BottomNavBar` claim those insets themselves), so hosted screens' scaffolds never pad for the same keyboard twice, and routes where the bar is hidden keep their own IME handling
+- com/vayunmathur/library/util/Navigation.kt — `NavKey` + `MainNavigation` + `rememberNavBackStack`; `MainNavigation` consumes `navigationBars ∪ ime` for its NavDisplay and publishes `LocalHostOwnsBottomInsets` whenever its `bottomBar` slot renders a bar (bars such as `BottomNavBar` claim those insets themselves), so the shared `Scaffold` wrapper in `:library:ui` drops the bottom side from its content padding and hosted screens never pad for the same keyboard twice; routes where the bar is hidden keep their own IME handling, and an outer host's ownership (e.g. TabbedPagerScaffold's tab bar) is preserved through a nested `MainNavigation`
 - com/vayunmathur/library/util/NavigationBottomBar.kt
 - com/vayunmathur/library/util/SiblingRoutes.kt — ordered sibling-route groups: adjacent/replace navigation (`navigateToSibling*`) so swipe/tab switches never grow the back stack; index/deep-link resolution for legacy selectors
 - com/vayunmathur/library/util/NavigationMotion.kt

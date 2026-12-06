@@ -191,6 +191,29 @@ val LocalSnackbarHostState = compositionLocalOf<SnackbarHostState?> { null }
  */
 val LocalHostScaffoldInfo = staticCompositionLocalOf { false }
 
+/**
+ * Whether the host chrome (a bottom bar rendered outside the hosted
+ * screen's scaffold) already owns the bottom `navigationBars ∪ ime`
+ * insets: it claims them itself, so the NavDisplay area above it is
+ * already lifted by a keyboard height.
+ *
+ * Published by [MainNavigation] whenever its `bottomBar` slot renders a
+ * bar (or `bottomBarOwnsInsets` is set), and by hosts that render a
+ * claiming bar around a [MainNavigation] (TabbedPagerScaffold's bottom
+ * tab bar). The shared `Scaffold` wrapper in `:library:ui` reads this
+ * and drops the bottom side from the insets it folds into its content
+ * [androidx.compose.foundation.layout.PaddingValues] — the keyboard is
+ * then applied exactly once, by the bar, and a hosted screen's content
+ * bottom sits directly above the bar. This is a composition local
+ * rather than only a `consumeWindowInsets` on the NavDisplay because
+ * the scaffold must decide from the live inset objects it measures:
+ * consumed-insets propagation through NavDisplay's transition layout
+ * does not reliably reach the scaffold's padding calculation on device
+ * while the IME inset animates, which left every hosted screen padding
+ * for the same keyboard a second time.
+ */
+val LocalHostOwnsBottomInsets = staticCompositionLocalOf { false }
+
 /** Receiver scope that registers the NavEntry matching the current destination. */
 class EntryProviderScope<T: NavKey>(val obj: T) {
     var result: NavEntry<T>? = null
@@ -491,6 +514,16 @@ fun <T : NavKey> MainNavigation(
      * scaffold IME handling.
      */
     bottomBarOwnsInsets: Boolean = false,
+    /**
+     * The bottom insets a rendered [bottomBar] claims (and the NavDisplay
+     * therefore consumes / publishes as host-owned via
+     * [LocalHostOwnsBottomInsets]). Production callers keep the default;
+     * the parameter is a test seam so a Robolectric test can inject a
+     * fake keyboard height — Robolectric's window-inset dispatch drops
+     * the IME type, so a real keyboard cannot be raised there (the same
+     * seam shape as OpenAssistant's `composerInsets`).
+     */
+    hostBottomInsets: WindowInsets = WindowInsets.navigationBars.union(WindowInsets.ime),
     entryProvider: EntryProviderScope<T>.() -> Unit,
 ) {
     val sceneStrategy: ListDetailSceneStrategy<T> = rememberListDetailSceneStrategy()
@@ -539,6 +572,7 @@ fun <T : NavKey> MainNavigation(
         entryProvider = entryProvider,
         bottomBar = bottomBar,
         bottomBarOwnsInsets = bottomBarOwnsInsets,
+        hostBottomInsets = hostBottomInsets,
     )
 }
 
@@ -598,6 +632,7 @@ private fun <T : NavKey> NavHostChrome(
     entryProvider: EntryProviderScope<T>.() -> Unit,
     bottomBar: @Composable () -> Unit,
     bottomBarOwnsInsets: Boolean = false,
+    hostBottomInsets: WindowInsets = WindowInsets.navigationBars.union(WindowInsets.ime),
 ) {
     // Measured height of the bottom-bar slot. BottomNavBar (and every other
     // bar apps pass here) claims `navigationBars ∪ ime` itself via its own
@@ -613,6 +648,11 @@ private fun <T : NavKey> NavHostChrome(
     // routes) measures zero and consumes nothing, so a detail screen's own
     // scaffold/composer IME handling keeps working there.
     var bottomBarHeightPx by remember { mutableIntStateOf(0) }
+    // An outer host (TabbedPagerScaffold's tab bar, SwipeRouteHost's
+    // bottom bar) may already own the bottom insets around this
+    // MainNavigation; preserve that ownership instead of resetting it.
+    val hostOwnsBottomInsets = LocalHostOwnsBottomInsets.current ||
+        navDisplayConsumesInsets(bottomBarOwnsInsets, bottomBarHeightPx)
     Box(
         Modifier
             .fillMaxSize()
@@ -627,6 +667,7 @@ private fun <T : NavKey> NavHostChrome(
             LocalNavResultRegistry provides resultRegistry,
             LocalSnackbarHostState provides snackbarHostState,
             LocalHostScaffoldInfo provides true,
+            LocalHostOwnsBottomInsets provides hostOwnsBottomInsets,
             LocalContentColor provides resolvedContentColor,
         ) {
             // Lets a component morph into its counterpart on the next screen instead of the two
@@ -652,10 +693,8 @@ private fun <T : NavKey> NavHostChrome(
                         // are separate windows and keep their own insets.
                         NavDisplay(
                             modifier = Modifier.weight(1f).then(
-                                if (navDisplayConsumesInsets(bottomBarOwnsInsets, bottomBarHeightPx)) {
-                                    Modifier.consumeWindowInsets(
-                                        WindowInsets.navigationBars.union(WindowInsets.ime),
-                                    )
+                                if (hostOwnsBottomInsets) {
+                                    Modifier.consumeWindowInsets(hostBottomInsets)
                                 } else {
                                     Modifier
                                 },
