@@ -6,6 +6,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.launch
 import com.vayunmathur.library.ui.IconDelete
+import com.vayunmathur.library.ui.IconEdit
 import com.vayunmathur.library.wearlink.wearDeleteItem
 
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Chip
+import androidx.wear.compose.material.LocalContentColor
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
@@ -112,15 +114,16 @@ internal fun WearNoteContent(
                     Chip(
                         onClick = { onEdit(note.syncId) },
                         label = { Text(stringResource(R.string.wear_edit), maxLines = 1) },
+                        icon = { IconEdit(tint = LocalContentColor.current) },
                         colors = ChipDefaults.secondaryChipColors(),
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                     )
                 }
             }
         }
-        wearOpenOnPhoneItem(onClick = { scope.launch { WearLinkBridge.get(context).sendMessage("/notes/open-on-phone", ByteArray(0)) } }, icon = { IconMobileArrowRight(tint = androidx.compose.ui.graphics.Color.White) })
+        wearOpenOnPhoneItem(onClick = { scope.launch { WearLinkBridge.get(context).sendMessage("/notes/open-on-phone", ByteArray(0)) } }, icon = { IconMobileArrowRight(tint = LocalContentColor.current) })
         if (note != null) {
-            wearDeleteItem(label = "Delete note", onClick = { onDelete(note.syncId) }, icon = { IconDelete(tint = androidx.compose.ui.graphics.Color.White) })
+            wearDeleteItem(label = "Delete note", onClick = { onDelete(note.syncId) }, icon = { IconDelete(tint = LocalContentColor.current) })
         }
     }
 }
