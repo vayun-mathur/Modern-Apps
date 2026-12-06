@@ -29,6 +29,15 @@ class ParamountPlusPluginTest {
             headers: Map<String, String>,
             body: ByteArray?,
         ): FetchResult {
+            if ("identity/v1/login" in url) {
+                return FetchResult(
+                    status = 200,
+                    bytes = """{"result":"ok"}""".toByteArray(),
+                    headers = mapOf(
+                        "set-cookie" to listOf("sess=abc123; Path=/; HttpOnly", "uid=7; Path=/"),
+                    ),
+                )
+            }
             val payload = when {
                 "api.themoviedb.org" in url -> """{"name":"Space Show"}"""
                 "vod/search.json" in url -> """
@@ -61,6 +70,22 @@ class ParamountPlusPluginTest {
         assertEquals("https://lic.example/wv", source.drm?.licenseUrl)
         assertEquals("widevine", source.drm?.scheme)
         assertEquals("sess=1", source.headers["Cookie"])
+    }
+    }
+
+    @Test
+    fun login_exchanges_credentials_for_a_session_cookie() { runBlocking {
+        val session = provider("""{"username":"viewer@example.com","password":"secret"}""").login()
+        assertEquals("sess=abc123; uid=7", session["cookie"])
+    }
+    }
+
+    @Test
+    fun resolve_signs_in_automatically_when_only_credentials_are_stored() { runBlocking {
+        val source = provider("""{"tmdbApiKey":"k","username":"viewer@example.com","password":"secret"}""")
+            .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        assertEquals("https://cdn.example/space-show.mpd", source.streamUrl)
+        assertEquals("sess=abc123; uid=7", source.headers["Cookie"])
     }
     }
 

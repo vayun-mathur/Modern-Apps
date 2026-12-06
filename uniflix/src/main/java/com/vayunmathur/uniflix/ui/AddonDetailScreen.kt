@@ -24,5 +24,6 @@ fun AddonDetailScreen(addonDbId: Long, onBack: () -> Unit) {
         onRefresh = { vm.refreshManifest(it) },
         onSaveConfig = { dbId, config -> vm.updateConfig(dbId, config) },
         onRemove = { vm.remove(it); onBack() },
+        onSignIn = { dbId, username, password -> vm.signInAddon(dbId, username, password) },
     )
 }

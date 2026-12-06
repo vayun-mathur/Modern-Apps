@@ -104,7 +104,8 @@ private class WasmTable {
  * out of the contract entirely.
  *
  * Exposed globals (capabilities only — no provider logic, origins, or keys):
- * - `__ufetch(url, method, headersJson, body?)` -> `{status, ok, text, bytes, headers}` (blocking)
+ * - `__ufetch(url, method, headersJson, body?)` -> `{status, ok, text, bytes, headers}` (blocking;
+ *   `headers` carries the response headers, including `set-cookie`, for plugin `login()` flows)
  * - `__uwasm_embedded()` -> handle for the plugin's embedded WASM section (0 when absent)
  * - `__uwasm_new(bytes)` / `__uwasm_alloc(handle, size)` / `__uwasm_write(handle, ptr, data)` /
  *   `__uwasm_read(handle, ptr, len)` / `__uwasm_call(handle, name, argsJson)` / `__uwasm_free(handle, ptr, size)`
@@ -130,6 +131,13 @@ class JsPluginEngine(
 
     /** Calls `servers()`; returns the plugin's JSON string array. */
     suspend fun servers(): String = call("servers", null)
+
+    /**
+     * Calls the plugin's optional `login(configJson)`: exchanges the
+     * credentials in the config for session details and returns a JSON
+     * object (string values) to merge back into the addon config.
+     */
+    suspend fun login(configJson: String): String = call("login", configJson)
 
     /** Calls `alternates(args)`; `[]` when the plugin does not define it. */
     suspend fun alternates(argsJson: String): String =
@@ -237,6 +245,9 @@ class JsPluginEngine(
                     ok = res.isSuccess,
                     text = res.bytes.toString(Charsets.UTF_8),
                     bytes = java.util.Base64.getEncoder().encodeToString(res.bytes),
+                    // Response headers (incl. Set-Cookie) so a plugin login()
+                    // can capture the session it just established.
+                    headers = res.headers.mapValues { (_, values) -> values.joinToString("\n") },
                 ),
             )
         }
@@ -331,4 +342,5 @@ private data class FetchResponse(
     val ok: Boolean,
     val text: String,
     val bytes: String,
+    val headers: Map<String, String> = emptyMap(),
 )

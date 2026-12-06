@@ -23,6 +23,29 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
+
+private val configJsonFormat = Json { ignoreUnknownKeys = true }
+
+/** Merges [updates] into a config JSON object string; credentials/session stay device-local. */
+internal fun mergeConfigJson(configJson: String, updates: Map<String, String>): String {
+    val base = runCatching {
+        configJsonFormat.parseToJsonElement(configJson).jsonObject
+    }.getOrDefault(JsonObject(emptyMap()))
+    val merged = base.toMutableMap()
+    for ((key, value) in updates) merged[key] = JsonPrimitive(value)
+    return JsonObject(merged).toString()
+}
+
+/** Reads one string field from a config JSON object string, or null. */
+internal fun configString(configJson: String, key: String): String? =
+    runCatching {
+        configJsonFormat.parseToJsonElement(configJson).jsonObject[key]
+            ?.let { (it as? JsonPrimitive)?.content }
+    }.getOrNull()
 
 /** One addon row in the manager: entity plus whether it is the default. */
 data class AddonRow(
@@ -272,6 +295,42 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
     fun updateConfig(dbId: Long, config: String) {
         viewModelScope.launch {
             repository.setAddonConfig(dbId, config)
+        }
+    }
+
+    /**
+     * Signs a JS addon in: stores the typed credentials in its config,
+     * runs the plugin's `login()`, and merges the returned session details
+     * (cookie, licence info) back into the config for playback.
+     */
+    fun signInAddon(dbId: Long, username: String, password: String) {
+        viewModelScope.launch {
+            runCatching {
+                val entity = repository.addonById(dbId) ?: error("Addon not found")
+                val withCredentials = mergeConfigJson(
+                    entity.configJson,
+                    mapOf("username" to username, "password" to password),
+                )
+                val manifest = JsPluginManifest.parse(entity.jsSource)
+                val provider = JsStreamProvider(
+                    manifest = manifest,
+                    displayName = entity.name,
+                    configJson = withCredentials,
+                    network = NetworkClientBridge,
+                )
+                val session = provider.login()
+                repository.setAddonConfig(
+                    dbId,
+                    mergeConfigJson(withCredentials, session),
+                )
+                repository.setAddonError(dbId, null)
+                AppMessages.show("Signed in to ${entity.name}")
+            }.onFailure {
+                val message = getApplication<Application>().friendlyError(it)
+                repository.setAddonError(dbId, message)
+                Log.error(TAG, "Addon sign-in failed: ${it.message}", it)
+                AppMessages.show(message)
+            }
         }
     }
 }

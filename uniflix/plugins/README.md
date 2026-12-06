@@ -6,13 +6,21 @@ ships with no provider installed.
 
 ## paramountplus.js — Paramount+
 
-Plays Paramount+ in UniFlix with your own subscription session. Import
-`paramountplus.js`, then set its per-addon config JSON:
+Plays Paramount+ in UniFlix with your own subscription. Import
+`paramountplus.js`, open its detail screen, type your Paramount+ email and
+password, and tap **Sign in**. The plugin signs in at
+`POST /apps-api/identity/v1/login`, the app saves the returned session
+cookie (and any licence details) into the addon config, and playback uses
+it — re-signing-in automatically when no cookie is stored. Credentials and
+session are stored only in the app's encrypted on-device database.
+
+You can still set the config JSON by hand instead:
 
 ```json
 {
   "tmdbApiKey": "<your TMDB api key>",
-  "cookie": "<Cookie header from your signed-in paramountplus.com session>",
+  "username": "<Paramount+ email>",
+  "password": "<password>",
   "deviceType": "androidphone",
   "licenseUrl": ""
 }
@@ -20,9 +28,8 @@ Plays Paramount+ in UniFlix with your own subscription session. Import
 
 - `tmdbApiKey` (required): the plugin receives only a TMDB id, so it looks
   the title up on TMDB, then searches Paramount+ by title.
-- `cookie` (required for locked/subscription titles): the session cookie
-  from your own signed-in Paramount+ account. It is stored only in the
-  addon's config on your device and sent only to paramountplus.com.
+- `username`/`password` (or a manually captured `cookie`) are required for
+  locked/subscription titles.
 - `licenseUrl` (optional): licence endpoint for Widevine DASH titles.
   Clear streams need none. UniFlix passes this to the platform Widevine
   CDM, which still acquires the licence from Paramount's server — DRM is

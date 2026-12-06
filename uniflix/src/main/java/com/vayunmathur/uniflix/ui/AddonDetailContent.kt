@@ -23,7 +23,10 @@ import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Switch
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.uniflix.domain.AddonKind
 import com.vayunmathur.uniflix.platform.AddonRow
+import com.vayunmathur.uniflix.platform.configString
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 
 /**
  * Stateless per-addon detail body: manifest identity, health, toggles and
@@ -40,6 +43,7 @@ fun AddonDetailContent(
     onRefresh: (AddonRow) -> Unit = {},
     onSaveConfig: (Long, String) -> Unit = { _, _ -> },
     onRemove: (AddonRow) -> Unit = {},
+    onSignIn: (Long, String, String) -> Unit = { _, _, _ -> },
 ) {
     AppScaffold(
         title = row?.entity?.name ?: "Addon",
@@ -83,6 +87,41 @@ fun AddonDetailContent(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = { onTest(row) }) { Text("Test") }
                     OutlinedButton(onClick = { onRefresh(row) }) { Text("Refresh manifest") }
+                }
+                if (entity.kind == AddonKind.JS) {
+                    var username by remember(entity.configJson) {
+                        mutableStateOf(configString(entity.configJson, "username") ?: "")
+                    }
+                    var password by remember(entity.dbId) { mutableStateOf("") }
+                    val signedIn = configString(entity.configJson, "cookie") != null
+                    Text("Account", style = MaterialTheme.typography.titleMedium)
+                    if (signedIn) {
+                        Text("Signed in — session saved on this device.")
+                    }
+                    OutlinedTextField(
+                        value = username,
+                        onValueChange = { username = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        label = { Text("Username or email") },
+                    )
+                    OutlinedTextField(
+                        value = password,
+                        onValueChange = { password = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        label = { Text("Password") },
+                        visualTransformation = PasswordVisualTransformation(),
+                    )
+                    Button(
+                        onClick = { onSignIn(entity.dbId, username, password) },
+                        enabled = username.isNotBlank() && password.isNotBlank(),
+                    ) { Text("Sign in") }
+                    Text(
+                        "Your password is stored only in this app's encrypted on-device settings, " +
+                            "and is used to sign in and refresh the session.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
                 }
                 Text("Addon settings (JSON)", style = MaterialTheme.typography.titleMedium)
                 OutlinedTextField(

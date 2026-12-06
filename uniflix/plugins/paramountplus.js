@@ -3,17 +3,23 @@
 // Paramount+ for UniFlix. Uses your own Paramount+ session: no credentials
 // are stored in this file and nothing is scraped from the official app.
 //
-// Configure it in the addon's settings (per-addon config JSON):
+// Easiest setup: in the addon's detail screen, type your Paramount+ email
+// and password and tap Sign in. The app stores them (encrypted, on-device),
+// the plugin exchanges them for a session cookie at
+// POST /apps-api/identity/v1/login, and the app saves that cookie (plus any
+// licence details the login returns) back into the config. Playback then
+// uses the saved cookie, re-signing-in automatically when none is stored.
+//
+// Manual config (per-addon config JSON) still works:
 //   {
 //     "tmdbApiKey": "<your TMDB api key>",
-//     "cookie": "<Cookie header value from your signed-in paramountplus.com session>",
-//     "deviceType": "androidphone",
-//     "licenseUrl": ""
+//     "username": "<Paramount+ email>", "password": "<password>",
+//     "cookie": "", "deviceType": "androidphone", "licenseUrl": ""
 //   }
 // - tmdbApiKey is required: the plugin only receives a TMDB id, so it looks
 //   the title up on TMDB before searching Paramount+.
-// - cookie is required for subscription (locked) content. Without it only
-//   free/unlocked items can resolve.
+// - username/password (or a cookie) are required for subscription (locked)
+//   content. Without them only free/unlocked items can resolve.
 // - licenseUrl is optional: set it when a title's stream is a Widevine DASH
 //   manifest and you have the licence endpoint for your session. Clear
 //   streams need none.
@@ -40,8 +46,20 @@ function cfg(args) {
     };
 }
 
+function utf8Bytes(s) {
+    var out = [];
+    var str = unescape(encodeURIComponent(s));
+    for (var i = 0; i < str.length; i++) out.push(str.charCodeAt(i) & 0xff);
+    return new Uint8Array(out);
+}
+
+function fetchRaw(url, method, headers, bodyText) {
+    var body = bodyText == null ? null : utf8Bytes(bodyText);
+    return JSON.parse(__ufetch(url, method, JSON.stringify(headers || {}), body));
+}
+
 function fetchJson(url, headers) {
-    var r = JSON.parse(__ufetch(url, "GET", JSON.stringify(headers || {}), null));
+    var r = fetchRaw(url, "GET", headers, null);
     if (!r.ok) {
         throw new Error("Paramount+ request failed (" + r.status + ") for " + url.split("?")[0]);
     }
@@ -50,6 +68,81 @@ function fetchJson(url, headers) {
     } catch (e) {
         throw new Error("Paramount+ returned non-JSON for " + url.split("?")[0]);
     }
+}
+
+// Extracts a Cookie header value from a login response's Set-Cookie headers.
+function cookieFromResponse(r) {
+    var headers = r.headers || {};
+    var setCookie = "";
+    for (var k in headers) {
+        if (String(k).toLowerCase() === "set-cookie") setCookie = headers[k];
+    }
+    if (!setCookie) return "";
+    var lines = String(setCookie).split("\n");
+    var pairs = [];
+    for (var i = 0; i < lines.length; i++) {
+        var pair = String(lines[i]).split(";")[0].trim();
+        if (pair.indexOf("=") > 0) pairs.push(pair);
+    }
+    return pairs.join("; ");
+}
+
+// Signs in with the config's username/password and returns the session
+// details to store: {cookie, licenseUrl?}. Called by the app's Sign in
+// button, and automatically by resolve() when no cookie is stored yet.
+function doLogin(config) {
+    var c = cfg({ config: JSON.stringify(config || {}) });
+    var username = (config && config.username) || "";
+    var password = (config && config.password) || "";
+    if (!username || !password) {
+        throw new Error("Enter your Paramount+ email and password, then Sign in");
+    }
+    var url = PPLUS_BASE + "/apps-api/identity/v1/login";
+    var r = fetchRaw(url, "POST",
+        { "Content-Type": "application/json", "Accept": "application/json" },
+        JSON.stringify({ email: username, password: password }));
+    if (!r.ok) {
+        // Legacy form login used by the app as a fallback.
+        var form = "j_username=" + encodeURIComponent(username) +
+            "&j_password=" + encodeURIComponent(password) +
+            "&deviceId=uniflix";
+        r = fetchRaw(PPLUS_BASE + "/apps-api/v2.1/" + c.deviceType + "/auth/login.json",
+            "POST",
+            { "Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json" },
+            form);
+    }
+    var cookie = cookieFromResponse(r);
+    if (!cookie) {
+        // Some deployments return the session in the JSON body instead.
+        try {
+            var j = JSON.parse(r.text || "{}");
+            cookie = j.cookie || j.sessionCookie || "";
+            var out = { cookie: cookie };
+            if (j.licenseUrl) out.licenseUrl = j.licenseUrl;
+            if (j.licenseAcquisitionUrl) out.licenseUrl = j.licenseAcquisitionUrl;
+            if (cookie) return out;
+        } catch (e) { /* fall through to the error below */ }
+        throw new Error("Paramount+ sign-in failed (" + r.status + "): check email and password");
+    }
+    return { cookie: cookie };
+}
+
+// Plugin-contract login: returns the session details as a JSON string for
+// the app to merge into the addon config.
+function login(config) {
+    return JSON.stringify(doLogin(config || {}));
+}
+
+// A cookie for this resolve: the stored one, or a fresh sign-in.
+function sessionCookie(c, args) {
+    if (c.cookie) return c.cookie;
+    if (args && args.config) {
+        try {
+            var raw = JSON.parse(args.config || "{}");
+            if (raw.username && raw.password) return doLogin(raw).cookie || "";
+        } catch (e) { /* surfaces via the locked-content error below */ }
+    }
+    return "";
 }
 
 function pplusHeaders(c) {
@@ -160,6 +253,7 @@ function streamingUrl(c, args, contentId) {
 
 function resolve(args) {
     var c = cfg(args);
+    c.cookie = sessionCookie(c, args);
     var title = tmdbTitle(c, args);
     var item = pickContent(c, args, title);
     if (item.isContentLocked && !c.cookie) {

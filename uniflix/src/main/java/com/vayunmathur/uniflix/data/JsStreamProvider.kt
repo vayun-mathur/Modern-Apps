@@ -145,6 +145,18 @@ class JsStreamProvider(
             .filter { it.isNotEmpty() }
     }
 
+    /**
+     * Exchanges the credentials in this provider's config for session
+     * details via the plugin's `login()`. Returns config key-values to
+     * merge into the stored addon config (e.g. a session cookie).
+     */
+    suspend fun login(): Map<String, String> {
+        val raw = runCatching { engine().login(configJson) }.getOrElse { failResolve(wrap(it)) }
+        return runCatching {
+            pluginJson.decodeFromString<Map<String, String>>(raw)
+        }.getOrElse { failResolve(wrap("returned malformed login result: ${it.message}")) }
+    }
+
     /** Throws [t]; keeps throw sites out of the resolve paths. */
     private fun failResolve(t: Throwable): Nothing = throw t
 
