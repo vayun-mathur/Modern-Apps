@@ -87,8 +87,9 @@ _Install: ./install openassistant (dev by default)._
 - com/vayunmathur/openassistant/platform/A2uiController.kt — owns the A2UI engine; events → user turns
 - com/vayunmathur/openassistant/platform/A2uiComposeState.kt — snapshot-state registry + data model
 ### util/ — inference service
-- com/vayunmathur/openassistant/util/InferenceService.kt — `onStartCommand` reads cross-app extras defensively: an unmarshallable/mistyped extra is logged and dropped (with an error result when the receiver itself read cleanly), never a process crash
+- com/vayunmathur/openassistant/util/InferenceService.kt — cross-app intent inference (300 s whole-job budget covering queue/engine-init/generation, one terminal reply per request via the job's replied guard plus a watchdog) — `onStartCommand` reads cross-app extras defensively: an unmarshallable/mistyped extra is logged and dropped (with an error result when the receiver itself read cleanly), never a process crash
 - com/vayunmathur/openassistant/util/MessageStore.kt — message/pending-call persistence for InferenceService
+- com/vayunmathur/openassistant/util/InferenceJobs.kt — queued job types (intent job carries the one-terminal-reply guard), the default system-prompt text, and the extraction system prompt
 
 ## Verify (this module only)
 ```

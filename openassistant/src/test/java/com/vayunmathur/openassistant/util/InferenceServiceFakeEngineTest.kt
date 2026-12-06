@@ -88,10 +88,11 @@ class InferenceServiceFakeEngineTest {
     class FakeEngine(
         var chatBehavior: suspend (ChatRequest, (String) -> Boolean) -> ChatResult = { _, _ -> ChatResult.Reply("default reply", false) },
         var extractBehavior: (String, (String) -> Boolean) -> String? = { _, _ -> null },
+        var loadBehavior: suspend () -> Boolean = { true },
     ) : MamlChatEngine(File("/nonexistent-model")) {
         var closed = false
         var lastRequest: ChatRequest? = null
-        override suspend fun load(): Boolean = true
+        override suspend fun load(): Boolean = loadBehavior()
         override suspend fun loadError(): String? = null
         override suspend fun chat(request: ChatRequest, tools: AssistantTools, onText: (String) -> Boolean): ChatResult {
             lastRequest = request; return chatBehavior(request, onText)
@@ -501,6 +502,84 @@ class InferenceServiceFakeEngineTest {
             com.vayunmathur.library.util.DataStoreUtils.getInstance(ctx)
                 .setString(InferenceService.KEY_SYSTEM_PROMPT, "")
         }
+    }
+
+    // Regression: an intent generation that never returns (native call
+    // blocked, ignoring cancellation) used to leave the caller waiting
+    // until its own, shorter timeout: the 45 s service timeout only
+    // wrapped generation and the job-loop catch only logged. Every intent
+    // must now end in exactly one reply — here the timeout error.
+    @Test fun hangingIntentExtractionStillRepliesWithTimeoutError() {
+        val receiver = CapturingReceiver()
+        val schema = """{"type":"object","properties":{"name":{"type":"string"}},"required":["name"]}"""
+        val fake = FakeEngine(extractBehavior = { _, _ -> Thread.sleep(5_000); """{"name":"Ada"}""" })
+        val service = startService(fake)
+        service.intentInferenceTimeoutMillis = 300L
+        val intent = Intent(ctx, InferenceService::class.java).apply {
+            putExtra("user_text", "extract"); putExtra("schema", schema); putExtra("RECEIVER", receiver)
+            putExtra("image_paths", arrayOf("/tmp/page-1.png"))
+        }
+        service.onStartCommand(intent, 0, 1)
+        assertTrue(receiver.latch.await(15, TimeUnit.SECONDS), "hanging extraction must still reply")
+        val (code, data) = synchronized(receiver.results) { receiver.results.first() }
+        assertEquals(-1, code)
+        assertTrue(data?.getString("error")!!.contains("timed out", ignoreCase = true), data.getString("error"))
+    }
+
+    // Regression: engine initialisation sat outside the timeout, so a load
+    // that hangs blocked the intent on the engine lock forever with no reply.
+    @Test fun hangingEngineLoadStillRepliesWithTimeoutError() {
+        val receiver = CapturingReceiver()
+        val schema = """{"type":"object"}"""
+        val fake = FakeEngine(loadBehavior = { kotlinx.coroutines.delay(60_000); true })
+        val service = startService(fake)
+        service.intentInferenceTimeoutMillis = 300L
+        val intent = Intent(ctx, InferenceService::class.java).apply {
+            putExtra("user_text", "extract"); putExtra("schema", schema); putExtra("RECEIVER", receiver)
+        }
+        service.onStartCommand(intent, 0, 1)
+        assertTrue(receiver.latch.await(15, TimeUnit.SECONDS), "hanging engine load must still reply")
+        val (code, data) = synchronized(receiver.results) { receiver.results.first() }
+        assertEquals(-1, code)
+        assertTrue(data?.getString("error")!!.isNotBlank())
+    }
+
+    // An Error escaping inference (native linkage, OOM) is not an Exception:
+    // it must still be converted into an error reply, never logged-and-dropped.
+    @Test fun intentErrorEscapingInferenceStillReplies() {
+        val receiver = CapturingReceiver()
+        val schema = """{"type":"object"}"""
+        val fake = FakeEngine(extractBehavior = { _, _ -> throw LinkageError("native boom") })
+        val service = startService(fake)
+        val intent = Intent(ctx, InferenceService::class.java).apply {
+            putExtra("user_text", "extract"); putExtra("schema", schema); putExtra("RECEIVER", receiver)
+        }
+        service.onStartCommand(intent, 0, 1)
+        assertTrue(receiver.latch.await(15, TimeUnit.SECONDS), "escaping Error must still reply")
+        assertEquals(-1, synchronized(receiver.results) { receiver.results.first().first })
+    }
+
+    // A receiver-bearing request with no schema and no conversation used to
+    // be queued nowhere and answered never.
+    @Test fun malformedIntentWithReceiverGetsErrorResult() {
+        val receiver = CapturingReceiver()
+        val service = startService(FakeEngine())
+        val intent = Intent(ctx, InferenceService::class.java).apply {
+            putExtra("user_text", "extract"); putExtra("RECEIVER", receiver)
+        }
+        service.onStartCommand(intent, 0, 1)
+        assertTrue(receiver.latch.await(15, TimeUnit.SECONDS), "malformed request must still reply")
+        val (code, data) = synchronized(receiver.results) { receiver.results.first() }
+        assertEquals(-1, code)
+        assertTrue(data?.getString("error")!!.isNotBlank())
+    }
+
+    @Test fun intentTimeoutBudgetMatchesChatBudget() {
+        val service = startService(FakeEngine())
+        // Both budgets are the service's own 300 s allowance; the SDK's
+        // 330 s default sits above them (pinned in sdk:openassistant tests).
+        assertEquals(300_000L, service.intentInferenceTimeoutMillis)
+        assertEquals(service.standardInferenceTimeoutMillis, service.intentInferenceTimeoutMillis)
     }
 
     @Test fun schemaWithoutReceiverFallsBackToStandardJob() {
