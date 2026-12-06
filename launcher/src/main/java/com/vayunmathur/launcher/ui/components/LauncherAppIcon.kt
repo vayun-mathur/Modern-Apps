@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
@@ -79,6 +80,7 @@ fun LauncherAppIcon(
     iconSize: androidx.compose.ui.unit.Dp = LauncherIconSize,
     labelTextSize: androidx.compose.ui.unit.TextUnit = androidx.compose.ui.unit.TextUnit.Unspecified,
     labelTopPadding: androidx.compose.ui.unit.Dp = 4.dp,
+    onWallpaper: Boolean = false,
 ) {
     val loader = LocalIconLoader.current
     val bitmap by produceState<ImageBitmap?>(initialValue = null, key, loader) {
@@ -94,6 +96,7 @@ fun LauncherAppIcon(
         labelMaxLines = labelMaxLines,
         labelTextSize = labelTextSize,
         labelTopPadding = labelTopPadding,
+        onWallpaper = onWallpaper,
     ) {
         LauncherIconImage(bitmap, label, scale, iconSize)
     }
@@ -139,6 +142,7 @@ internal fun LauncherIconCell(
     labelMaxLines: Int = 1,
     labelTextSize: androidx.compose.ui.unit.TextUnit = androidx.compose.ui.unit.TextUnit.Unspecified,
     labelTopPadding: androidx.compose.ui.unit.Dp = 4.dp,
+    onWallpaper: Boolean = false,
     icon: @Composable () -> Unit,
 ) {
     val density = LocalDensity.current
@@ -153,20 +157,58 @@ internal fun LauncherIconCell(
     ) {
         icon()
         if (showLabel) {
-            Text(
-                label,
-                // Shadowed, always, exactly as Launcher3's `BubbleTextView` is. Not decoration: a
-                // label is drawn straight onto whatever wallpaper the user chose, and plain
-                // `onSurface` text is illegible over a light one - which is most photographs.
-                style = MaterialTheme.typography.labelSmall.copy(shadow = labelShadow(density)),
-                color = MaterialTheme.colorScheme.onSurface,
-                fontSize = labelTextSize,
-                maxLines = labelMaxLines,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
-                // Icon-to-label gap is the cell spec's iconDrawablePadding.
-                modifier = Modifier.padding(top = labelTopPadding, start = 2.dp, end = 2.dp),
-            )
+            // Launcher3 draws workspace labels in `workspace_text_color`
+            // (white) with a double shadow (`DoubleShadowBubbleTextView`):
+            // an ambient shadow under a key shadow. Drawer labels sit on a
+            // surface instead and take `onSurface` with no shadow. One
+            // Compose `Shadow` carries a single shadow, so the ambient pass
+            // is a second draw of the same text underneath the key pass.
+            val labelColor = if (onWallpaper) {
+                androidx.compose.ui.graphics.Color.White
+            } else {
+                MaterialTheme.colorScheme.onSurface
+            }
+            val labelModifier = Modifier.padding(top = labelTopPadding, start = 2.dp, end = 2.dp)
+            if (onWallpaper) {
+                androidx.compose.foundation.layout.Box(modifier = labelModifier) {
+                    Text(
+                        label,
+                        // Shadow-only pass: hidden from semantics so the
+                        // label still reads as one node.
+                        modifier = Modifier.clearAndSetSemantics {},
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            shadow = ambientShadow(density),
+                        ),
+                        color = labelColor,
+                        fontSize = labelTextSize,
+                        maxLines = labelMaxLines,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                    )
+                    Text(
+                        label,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            shadow = labelShadow(density),
+                        ),
+                        color = labelColor,
+                        fontSize = labelTextSize,
+                        maxLines = labelMaxLines,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            } else {
+                Text(
+                    label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = labelColor,
+                    fontSize = labelTextSize,
+                    maxLines = labelMaxLines,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                    modifier = labelModifier,
+                )
+            }
         }
     }
 }
@@ -177,16 +219,24 @@ private const val DIMMED_ALPHA = 0.4f
 /**
  * Launcher3's *key* shadow on an icon label: `keyShadowBlur` 0.5dp at `keyShadowOffset` 0.5dp, in
  * `workspaceKeyShadowColor` `#89000000`.
- *
- * `DoubleShadowBubbleTextView` layers a second, ambient shadow under this one - 1.5dp of blur at
- * `#40000000` with no offset - which a Compose [Shadow] cannot express, since a `TextStyle` carries
- * exactly one. The key shadow is the one that does the work of separating text from a light
- * wallpaper, so it is the one kept.
  */
 private fun labelShadow(density: Density): Shadow = with(density) {
     Shadow(
         color = Color(0x89000000),
         offset = Offset(0.5.dp.toPx(), 0.5.dp.toPx()),
         blurRadius = 0.5.dp.toPx(),
+    )
+}
+
+/**
+ * The ambient half of `DoubleShadowBubbleTextView`: a soft, offset-free
+ * halo (`#40000000`) under the key shadow, drawn as a separate text pass
+ * because a Compose [Shadow] holds only one shadow.
+ */
+private fun ambientShadow(density: Density): Shadow = with(density) {
+    Shadow(
+        color = Color(0x40000000),
+        offset = Offset.Zero,
+        blurRadius = 1.5.dp.toPx(),
     )
 }

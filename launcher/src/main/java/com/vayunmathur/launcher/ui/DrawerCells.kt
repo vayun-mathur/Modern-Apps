@@ -1,12 +1,15 @@
 package com.vayunmathur.launcher.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,8 +32,8 @@ import com.vayunmathur.launcher.ui.components.LauncherAppIcon
 import com.vayunmathur.launcher.ui.components.LauncherIconSize
 import com.vayunmathur.launcher.ui.components.dragSource
 import com.vayunmathur.launcher.ui.components.onAppWindowBounds
-import com.vayunmathur.library.ui.Badge
 import com.vayunmathur.library.ui.BadgedBox
+import com.vayunmathur.library.ui.IconWork
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Text
@@ -45,7 +48,12 @@ import com.vayunmathur.library.ui.Text
 @Composable
 internal fun PredictionsRow(state: DrawerUiState, actions: DrawerActions, draggable: Boolean) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.sm),
+        // Stock predicted icons carry 8dp of vertical padding
+        // (all_apps_predicted_icon_vertical_padding).
+        modifier = Modifier.fillMaxWidth().padding(
+            horizontal = Spacing.sm,
+            vertical = Launcher3Geometry.PredictedIconVerticalPaddingDp.dp,
+        ),
         horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
     ) {
         state.predictions.forEach { app ->
@@ -95,8 +103,9 @@ internal fun DrawerCell(
         if (app.isWorkProfile) {
             // The badge the system draws on a work icon is part of the icon bitmap, which the
             // drawer's own list cannot rely on when an icon fails to rasterise - so the profile is
-            // marked here too, where it cannot be lost.
-            BadgedBox(badge = { Badge() }) { icon() }
+            // marked here too, where it cannot be lost. Stock extent is
+            // profile_badge_size (24dp) with the briefcase glyph.
+            BadgedBox(badge = { WorkBadge() }) { icon() }
         } else {
             icon()
         }
@@ -154,5 +163,22 @@ internal fun DrawerCell(
         } else {
             badgedIcon()
         }
+    }
+}
+
+/**
+ * The work-profile badge at the stock extent (`profile_badge_size` 24dp):
+ * a briefcase on a circular surface, standing in for the badge the system
+ * bakes into the icon bitmap when that bitmap fails to load.
+ */
+@Composable
+private fun WorkBadge() {
+    Box(
+        modifier = Modifier
+            .size(Launcher3Geometry.ProfileBadgeDp.dp)
+            .background(MaterialTheme.colorScheme.surface, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        IconWork(Modifier.size(14.dp))
     }
 }

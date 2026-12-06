@@ -102,6 +102,36 @@ object Launcher3Geometry {
     // dimens: fastscroll_popup_text_size (width/height/margin live in DrawerFastScroll).
     const val FastScrollPopupTextSizeSp = 32f
 
+    // dimens: all_apps_prediction_row_divider_height,
+    // all_apps_predicted_icon_vertical_padding.
+    const val PredictionDividerHeightDp = 17f
+    const val PredictedIconVerticalPaddingDp = 8f
+
+    // dimens: bg_popup_item_height/width, popup_padding_start/end,
+    // popup_margin, popup_arrow_corner_radius.
+    const val PopupItemHeightDp = 52f
+    const val PopupItemWidthDp = 216f
+    const val PopupPaddingStartDp = 10f
+    const val PopupPaddingEndDp = 14f
+    const val PopupMarginDp = 2f
+    const val PopupArrowCornerRadiusDp = 2f
+
+    // dimens: deep_shortcut_icon_size, system_shortcut_icon_size,
+    // system_shortcut_header_height.
+    const val DeepShortcutIconDp = 35f
+    const val SystemShortcutIconDp = 20f
+    const val SystemShortcutHeaderHeightDp = 52f
+
+    // dimens: folder_label_text_scale (folder labels render larger than
+    // workspace labels for the same grid).
+    const val FolderLabelTextScale = 1.14f
+
+    // dimens: dragged_bubble_elevation (shadow under a picked-up icon).
+    const val DraggedBubbleElevationDp = 3f
+
+    // dimens: profile_badge_size (system work-profile badge extent).
+    const val ProfileBadgeDp = 24f
+
     // dimens: widget_picker_title_font_size, widget_picker_header_app_title_font_size,
     // widget_cell_title_font_size, widget_cell_description_font_size.
     const val WidgetPickerTitleSizeSp = 24f

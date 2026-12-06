@@ -56,6 +56,18 @@ class Launcher3GeometryTest {
     }
 
     @Test
+    fun `popup shortcut and badge dimens match the stock resources`() {
+        assertEquals(52f, Launcher3Geometry.PopupItemHeightDp)
+        assertEquals(216f, Launcher3Geometry.PopupItemWidthDp)
+        assertEquals(35f, Launcher3Geometry.DeepShortcutIconDp)
+        assertEquals(20f, Launcher3Geometry.SystemShortcutIconDp)
+        assertEquals(24f, Launcher3Geometry.ProfileBadgeDp)
+        assertEquals(3f, Launcher3Geometry.DraggedBubbleElevationDp)
+        assertEquals(17f, Launcher3Geometry.PredictionDividerHeightDp)
+        assertEquals(1.14f, Launcher3Geometry.FolderLabelTextScale)
+    }
+
+    @Test
     fun `workspace scale behind the drawer is the stock dimen`() {
         assertEquals(0.97f, Launcher3Geometry.WorkspaceContentScale)
         assertEquals(

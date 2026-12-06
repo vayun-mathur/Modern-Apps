@@ -99,12 +99,21 @@ fun DragLayer(controller: LauncherDragController, iconScale: Float, modifier: Mo
                         .background(MaterialTheme.colorScheme.primaryContainer),
                 )
             } else {
-                LauncherAppIcon(
-                    key = payload.key,
-                    label = payload.label,
-                    scale = iconScale,
-                    showLabel = false,
-                )
+                // Picked-up icons cast the stock drag shadow
+                // (dragged_bubble_elevation 3dp).
+                Box(
+                    modifier = Modifier.shadow(
+                        com.vayunmathur.launcher.domain.Launcher3Geometry.DraggedBubbleElevationDp.dp,
+                        RoundedCornerShape(28),
+                    ),
+                ) {
+                    LauncherAppIcon(
+                        key = payload.key,
+                        label = payload.label,
+                        scale = iconScale,
+                        showLabel = false,
+                    )
+                }
             }
         }
     }

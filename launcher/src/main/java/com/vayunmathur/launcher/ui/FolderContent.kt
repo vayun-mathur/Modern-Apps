@@ -253,6 +253,9 @@ private fun FolderChild(
             item = if (dimmed) child.copy(hidden = true) else child,
             scale = iconScale,
             showLabel = showLabels,
+            // Inside the open folder the children sit on the sheet surface,
+            // so their labels take the surface colour, not the wallpaper one.
+            onWallpaper = false,
             iconSize = Launcher3Geometry.iconSizeDp(workspaceColumns).dp,
             labelTextSize = Launcher3Geometry.labelTextSizeSp(workspaceColumns).sp,
             modifier = Modifier.clickable {

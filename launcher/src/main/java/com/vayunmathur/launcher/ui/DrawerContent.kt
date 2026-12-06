@@ -94,7 +94,9 @@ fun DrawerContent(
             // rather than a different screen. The blur behind it is the window's own, since a sheet
             // in the same window cannot blur what is behind that window by itself.
             .clip(RoundedCornerShape(topStart = SHEET_CORNER, topEnd = SHEET_CORNER))
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = SHEET_ALPHA)),
+            // Stock all-apps is opaque: `allAppsScrimColor` resolves to the
+            // surface-dim colour, not a translucent sheet over the wallpaper.
+            .background(MaterialTheme.colorScheme.surface),
     ) {
         Column(modifier = Modifier.fillMaxSize().systemBarsPadding()) {
             // Launcher3 all-apps header: no drag handle on this surface (the
@@ -103,7 +105,9 @@ fun DrawerContent(
             CommonSearchBar(
                 value = state.query,
                 onValueChange = actions::setQuery,
-                placeholder = stringResource(UiR.string.search),
+                // Stock hint is `all_apps_search_bar_hint` ("Search apps"),
+                // not the generic scaffold "Search".
+                placeholder = "Search apps",
                 modifier = Modifier.height(
                     Launcher3Geometry.AllAppsSearchFieldHeightDp.dp,
                 ),
@@ -120,11 +124,12 @@ fun DrawerContent(
             if (state.query.isBlank() && !work && state.predictions.isNotEmpty()) {
                 PredictionsRow(state, actions, draggable)
                 // Launcher3's apps divider: a centred 128x2dp rule
-                // (all_apps_divider_width/height) between predictions and the alphabet.
+                // (all_apps_divider_width/height) in a 17dp-tall slot
+                // (all_apps_prediction_row_divider_height).
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = Spacing.sm),
+                        .height(Launcher3Geometry.PredictionDividerHeightDp.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Box(
@@ -270,6 +275,3 @@ fun DrawerContent(
 
 /** The corner radius of the sheet the drawer is drawn as. */
 private val SHEET_CORNER = 28.dp
-
-/** Translucent over the blurred wallpaper, rather than a flat fill that hides it entirely. */
-private const val SHEET_ALPHA = 0.92f

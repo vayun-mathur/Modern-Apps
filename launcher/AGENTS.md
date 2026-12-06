@@ -120,7 +120,7 @@ neither runs on the wrong form factor.
 - com/vayunmathur/launcher/domain/HotseatArrange.kt
 - com/vayunmathur/launcher/domain/LauncherItemType.kt
 - com/vayunmathur/launcher/domain/LauncherTuning.kt
-- com/vayunmathur/launcher/domain/Launcher3Geometry.kt — GrapheneOS Launcher3 phone geometry (icon/label sizes by column count, edge margin, cell gutter, indicator/drop-target/folder/all-apps/widget-picker dimens, paddings buckets); phone UI reads sizes from here, evidence in `analysis/launcher3-ui-gap.md` (gitignored)
+- com/vayunmathur/launcher/domain/Launcher3Geometry.kt — GrapheneOS Launcher3 phone geometry (icon/label sizes by column count, edge margin, cell gutter, indicator/drop-target/folder/all-apps/widget-picker/popup/shortcut/badge dimens, paddings buckets); phone UI reads sizes from here, evidence in `analysis/launcher3-ui-gap.md` and remaining-gap audit in `analysis/launcher3-divergences.md` (both gitignored). Workspace labels render white with a double (ambient+key) shadow on the wallpaper; drawer/folder-sheet labels use the surface colour
 - com/vayunmathur/launcher/domain/PageCount.kt
 - com/vayunmathur/launcher/domain/ReorderDwell.kt
 - com/vayunmathur/launcher/domain/FastScroll.kt

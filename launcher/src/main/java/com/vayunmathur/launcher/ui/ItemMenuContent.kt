@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -128,6 +129,19 @@ private fun ShortcutRow(
     onDismiss: () -> Unit,
 ) {
     var bounds by remember { mutableStateOf(Rect.Zero) }
+    // Deep shortcuts show their own artwork at deep_shortcut_icon_size
+    // (35dp), not a generic glyph.
+    val loader = com.vayunmathur.launcher.platform.LocalIconLoader.current
+    val shortcutBitmap by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(
+        initialValue = null,
+        shortcut.packageName,
+        shortcut.shortcutId,
+        loader,
+    ) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            loader.shortcutIcon(shortcut.packageName, shortcut.shortcutId, shortcut.profileSerial)
+        }
+    }
 
     Box(
         modifier = Modifier
@@ -150,7 +164,20 @@ private fun ShortcutRow(
     ) {
         SettingsRow(
             title = shortcut.label,
-            leadingContent = { IconApps() },
+            leadingContent = {
+                val bitmap = shortcutBitmap
+                if (bitmap != null) {
+                    androidx.compose.foundation.Image(
+                        bitmap = bitmap,
+                        contentDescription = shortcut.label,
+                        modifier = Modifier.size(
+                            com.vayunmathur.launcher.domain.Launcher3Geometry.DeepShortcutIconDp.dp,
+                        ),
+                    )
+                } else {
+                    IconApps()
+                }
+            },
             onClick = {
                 actions.launchShortcut(shortcut)
                 onDismiss()

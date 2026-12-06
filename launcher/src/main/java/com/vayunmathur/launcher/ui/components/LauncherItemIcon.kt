@@ -41,10 +41,15 @@ fun LauncherItemIcon(
     iconSize: androidx.compose.ui.unit.Dp = LauncherIconSize,
     labelTextSize: androidx.compose.ui.unit.TextUnit = androidx.compose.ui.unit.TextUnit.Unspecified,
     labelTopPadding: androidx.compose.ui.unit.Dp = 4.dp,
+    onWallpaper: Boolean = true,
 ) {
     when (item.type) {
-        LauncherItemType.FOLDER -> FolderIcon(item, modifier, scale, showLabel, iconSize, labelTextSize, labelTopPadding)
-        LauncherItemType.DEEP_SHORTCUT -> ShortcutIcon(item, modifier, scale, showLabel, iconSize, labelTextSize, labelTopPadding)
+        LauncherItemType.FOLDER -> FolderIcon(
+            item, modifier, scale, showLabel, iconSize, labelTextSize, labelTopPadding, onWallpaper,
+        )
+        LauncherItemType.DEEP_SHORTCUT -> ShortcutIcon(
+            item, modifier, scale, showLabel, iconSize, labelTextSize, labelTopPadding, onWallpaper,
+        )
         else -> LauncherAppIcon(
             key = item.key,
             label = item.label,
@@ -55,6 +60,7 @@ fun LauncherItemIcon(
             iconSize = iconSize,
             labelTextSize = labelTextSize,
             labelTopPadding = labelTopPadding,
+            onWallpaper = onWallpaper,
         )
     }
 }
@@ -69,6 +75,7 @@ private fun ShortcutIcon(
     iconSize: androidx.compose.ui.unit.Dp = LauncherIconSize,
     labelTextSize: androidx.compose.ui.unit.TextUnit = androidx.compose.ui.unit.TextUnit.Unspecified,
     labelTopPadding: androidx.compose.ui.unit.Dp = 4.dp,
+    onWallpaper: Boolean = true,
 ) {
     val loader = LocalIconLoader.current
     val key = item.key
@@ -87,6 +94,7 @@ private fun ShortcutIcon(
         dimmed = item.hidden,
         labelTextSize = labelTextSize,
         labelTopPadding = labelTopPadding,
+        onWallpaper = onWallpaper,
     ) {
         LauncherIconImage(bitmap, item.label, scale, iconSize)
     }
@@ -111,22 +119,30 @@ private fun FolderIcon(
     iconSize: androidx.compose.ui.unit.Dp = LauncherIconSize,
     labelTextSize: androidx.compose.ui.unit.TextUnit = androidx.compose.ui.unit.TextUnit.Unspecified,
     labelTopPadding: androidx.compose.ui.unit.Dp = 4.dp,
+    onWallpaper: Boolean = true,
 ) {
+    // Folder labels render at folder_label_text_scale (1.14) of the grid size.
+    val folderLabelSize = if (labelTextSize == androidx.compose.ui.unit.TextUnit.Unspecified) {
+        labelTextSize
+    } else {
+        labelTextSize * com.vayunmathur.launcher.domain.Launcher3Geometry.FolderLabelTextScale
+    }
     LauncherIconCell(
         label = item.label,
         modifier = modifier,
         showLabel = showLabel,
         dimmed = false,
-        labelTextSize = labelTextSize,
+        labelTextSize = folderLabelSize,
         labelTopPadding = labelTopPadding,
+        onWallpaper = onWallpaper,
     ) {
         Box(
             modifier = Modifier
                 .size(iconSize * scale)
-                .shadow(FOLDER_ELEVATION, CircleShape)
-                .clip(CircleShape)
+                .shadow(FOLDER_ELEVATION, FOLDER_SHAPE)
+                .clip(FOLDER_SHAPE)
                 .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = FOLDER_ALPHA))
-                .border(FOLDER_STROKE, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+                .border(FOLDER_STROKE, MaterialTheme.colorScheme.outlineVariant, FOLDER_SHAPE)
                 .padding(FOLDER_INSET),
             contentAlignment = Alignment.Center,
         ) {
@@ -153,6 +169,12 @@ private fun FolderIcon(
         }
     }
 }
+
+/**
+ * The folder tile follows the platform icon shape (a squircle), as
+ * Launcher3's `FolderIcon` preview background does — not a circle.
+ */
+private val FOLDER_SHAPE = androidx.compose.foundation.shape.RoundedCornerShape(32)
 
 /** Enough to read the folder at a glance without the tiles becoming specks. */
 private const val FOLDER_PREVIEW_COUNT = 4
