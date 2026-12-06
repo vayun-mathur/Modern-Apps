@@ -41,37 +41,50 @@ private data class JsResolveResult(
     val session: Map<String, String> = emptyMap(),
 ) {
     fun toVideoSource(fallbackTitle: String): VideoSource? {
-        if (streamUrl.isBlank()) return null
+        // Plugin output is untrimmed JSON text: stray padding on a URL or a
+        // blank header value would fail only at request time on device, so
+        // normalise here, at the one mapping every plugin result crosses.
+        val stream = streamUrl.trim()
+        if (stream.isBlank()) return null
         val scheme = drmScheme.trim().lowercase().ifBlank { "widevine" }
-        if (licenseUrl.isNotBlank() && scheme != "widevine") {
+        val licence = licenseUrl.trim()
+        if (licence.isNotBlank() && scheme != "widevine") {
             throw IllegalArgumentException(
                 "unsupported drmScheme '$drmScheme' (only 'widevine' is playable)",
             )
         }
         return VideoSource(
-            streamUrl = streamUrl,
+            streamUrl = stream,
             title = title.ifBlank { fallbackTitle },
             subtitles = subtitles.mapNotNull {
-                if (it.url.isBlank()) null
+                val url = it.url.trim()
+                if (url.isBlank()) null
                 else SubtitleTrack(
-                    language = it.language.ifBlank { "en" },
+                    language = it.language.trim().ifBlank { "en" },
                     displayName = it.displayName.ifBlank { it.language },
-                    url = it.url,
+                    url = url,
                 )
             },
-            drm = if (licenseUrl.isBlank()) {
+            drm = if (licence.isBlank()) {
                 null
             } else {
                 DrmInfo(
-                    licenseUrl = licenseUrl,
+                    licenseUrl = licence,
                     scheme = scheme,
-                    headers = licenseHeaders,
+                    headers = cleanHeaders(licenseHeaders),
                 )
             },
-            headers = headers,
+            headers = cleanHeaders(headers),
         )
     }
 }
+
+/** Drops blank names/values and trims names; a blank value is never a usable HTTP header. */
+private fun cleanHeaders(headers: Map<String, String>): Map<String, String> =
+    headers.entries.mapNotNull { (name, value) ->
+        val key = name.trim()
+        if (key.isBlank() || value.isBlank()) null else key to value
+    }.toMap()
 
 @Serializable
 private data class JsSubtitle(

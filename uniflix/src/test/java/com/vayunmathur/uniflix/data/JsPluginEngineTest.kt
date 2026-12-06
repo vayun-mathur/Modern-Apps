@@ -470,6 +470,22 @@ class JsStreamProviderTest {
     }
 
     @Test
+    fun resolve_trims_urls_and_drops_blank_headers() { runBlocking {
+        val plugin = provider(
+            "function resolve(a){ return JSON.stringify({streamUrl:' https://cdn.example/s.mpd '," +
+                "licenseUrl:' https://lic.example/wv ', drmScheme:' widevine '," +
+                "licenseHeaders:{' X-Key ':'k','':''}, headers:{'Cookie':' sess=1 ','X-Empty':''}}); }",
+        )
+        val out = plugin.resolve(550, MediaType.MOVIE)
+        assertEquals("https://cdn.example/s.mpd", out.streamUrl)
+        assertEquals("https://lic.example/wv", out.drm?.licenseUrl)
+        assertEquals("widevine", out.drm?.scheme)
+        assertEquals(mapOf("X-Key" to "k"), out.drm?.headers)
+        assertEquals(mapOf("Cookie" to " sess=1 "), out.headers)
+    }
+    }
+
+    @Test
     fun resolve_persists_session_field_and_usaveconfig() { runBlocking {
         val saved = mutableListOf<Map<String, String>>()
         val plugin = provider(
