@@ -114,10 +114,9 @@ function hexNoPad(bytes) {
     var s=""; for (var i=0;i<bytes.length;i++){ var h=bytes[i].toString(16); s+=(h.length<2?"0":"")+h; }
     s = s.replace(/^0+/, ""); return s === "" ? "0" : s;
 }
-function signHeader(c, method, path, queryPairs, bodyStr) {
+function signHeader(c, method, path, bodyStr) {
     var ts = String(Math.floor(Date.now()/1000));
     var p = path;
-    if (queryPairs && queryPairs.length) p += "?" + queryPairs.map(function(kv){ return kv[0]+"="+kv[1]; }).join("&");
     // Java: String(Base64.decode(key), UTF_8), then that string's UTF-8
     // bytes are the HMAC key — decode-then-re-encode, no double-encoding.
     var secret = utf8(utf8Decode(b64decode(c.hmacKey)));
@@ -172,9 +171,11 @@ function discoHeaders(c, extra) {
     if (extra) for (var k in extra) h[k] = extra[k];
     return h;
 }
-// Headwaiter routing (bootstrap endpoints table): /login, /cms and
-// /content live on default.any-<homeMarket>, /users on
-// default.beam-<homeMarket>; everything else stays on any-any.
+// Headwaiter routing (bootstrap endpoints table): /login, /logout,
+// /cms, /content and /users/registration live on
+// default.any-<homeMarket>, /users on
+// default.<tenant>-<homeMarket> (tenant defaults to beam);
+// everything else stays on any-any.
 function boltHost(c, path) {
     if (c.homeMarket) {
         // Bootstrap routing table is longest-prefix: /users/registration/*
@@ -294,8 +295,8 @@ function noteResponse(c, r) {
     if (rf.indexOf("bootstrap") >= 0) { c.homeMarket = ""; c.tenant = ""; c._bootstrapTried = false; }
 }
 function boltFetch(c, url, method, headers, bodyText) {
+    // fetchRaw already guarantees an object host response.
     var r = fetchRaw(url, method, headers, bodyText == null ? null : bodyText);
-    if (!isObj(r)) throw new Error("Max request failed: empty host response for " + url);
     if (typeof r.status !== "number") r.status = parseInt(r.status, 10) || 0;
     if (typeof r.ok !== "boolean") r.ok = r.status >= 200 && r.status < 300;
     if (r.text == null) r.text = "";
@@ -330,7 +331,6 @@ function refreshAccess(c) {
         JSON.stringify({ refreshToken: c.refreshToken }));
     var hdr = hdrVal(rr2, "x-wbd-refresh").toLowerCase();
     if (hdr.indexOf("revoke-user") >= 0) { c.accessToken = ""; c.refreshToken = ""; throw new Error("Max session was revoked; sign in again in the addon settings"); }
-    if (hdr.indexOf("revoke-anon") >= 0 && !c.refreshToken) { c.accessToken = ""; }
     var jj = softObj(rr2.text);
     var pair = tokenPair(jj);
     if (!pair.access) return false;
@@ -356,7 +356,7 @@ function doLogin(config) {
     for (var attempt=0; attempt<2; attempt++) {
         var headers = discoHeaders(c, { "Content-Type": "application/json", "x-gisdk-auth-token-req": "true" });
         if (c.anonToken || c.accessToken) headers["Authorization"] = "Bearer " + (c.accessToken || c.anonToken);
-        var sig = signHeader(c, "POST", "/login", null, body); headers["x-disco-client-id"] = sig["x-disco-client-id"];
+        var sig = signHeader(c, "POST", "/login", body); headers["x-disco-client-id"] = sig["x-disco-client-id"];
         r = boltFetch(c, boltUrl(c, "/login"), "POST", headers, body);
         j = softObj(r.text);
         if (r.ok && !(Array.isArray(j.errors) && j.errors.length)) break;
@@ -500,7 +500,6 @@ function classifyCandidate(o, wrappedShow) {
     if (vt === "episode") return "episode";
     if (vt === "movie" || vt === "standalone" || vt === "standaloneevent" || vt === "vod") return "movie";
     if (wrappedShow || o.showType !== undefined || Array.isArray(o.seasons) || o.numberOfSeasons !== undefined) return "show";
-    if (vt) return "video";
     return "video";
 }
 function candidateYear(o) {
@@ -728,8 +727,6 @@ function resolve(args) {
             browser: { name: "android", version: "" }, make: "Google", model: "Pixel 9 Pro XL",
             os: { name: "Android", version: "17" }, platform: "android", player: "uniflix" },
         editId: editId || null, firstPlay: true, gdpr: false,
-        // DeviceMediaCapabilities shape (manifests/codecs/contentProtection/
-        // devicePlatform), mirroring a typical Android phone profile.
         // DeviceMediaCapabilities as the app builds it for a Pixel-class
         // phone (g67/c0l): codec ids are h264/h265/av1 + aac/eac3, profile
         // names from oh4, HDR strings hdr10/hlg/dolbyvision*, colour gamut
