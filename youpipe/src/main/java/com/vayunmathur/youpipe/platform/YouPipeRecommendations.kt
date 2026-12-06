@@ -102,7 +102,7 @@ fun YouPipeViewModel.loadRecommendations() {
 
             recommendationsMutable.value = ranked
             recordImpressions(ranked, now)
-            fetchDeArrowForVideos(ranked.map { it.video.videoID })
+            scoreClickbaitForVideos(ranked.map { it.video })
         } catch (e: java.io.IOException) {
             Log.error(TAG, "Recommendation error", e)
         } catch (e: IllegalStateException) {

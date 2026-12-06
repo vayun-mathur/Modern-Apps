@@ -38,7 +38,7 @@ fun GeneralSettingsPage(
     backStack: NavBackStack<Route>,
     ypvm: YouPipeViewModel,
 ) {
-    val deArrowEnabled by ypvm.deArrowEnabled.collectAsState()
+    val clickbaitEnabled by ypvm.clickbaitEnabled.collectAsState()
     val youtubeLanguage by ypvm.youtubeLanguage.collectAsState()
     val defaultPage by ypvm.defaultPage.collectAsState()
     val keepControlsVisible by ypvm.keepPlayerControlsVisible.collectAsState()
@@ -60,10 +60,10 @@ fun GeneralSettingsPage(
                     onSelect = { ypvm.setDefaultPage(it) },
                 )
                 SettingsSwitchRow(
-                    title = stringResource(R.string.label_dearrow),
-                    supportingText = stringResource(R.string.label_dearrow_description),
-                    checked = deArrowEnabled,
-                    onCheckedChange = { ypvm.setDeArrowEnabled(it) },
+                    title = stringResource(R.string.label_clickbait),
+                    supportingText = stringResource(R.string.label_clickbait_description),
+                    checked = clickbaitEnabled,
+                    onCheckedChange = { ypvm.setClickbaitEnabled(it) },
                 )
             }
             SettingsSection(title = stringResource(R.string.label_player)) {

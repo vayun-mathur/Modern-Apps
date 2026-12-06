@@ -26,10 +26,12 @@ fun SettingsPage(
     backStack: NavBackStack<Route>,
     ypvm: YouPipeViewModel,
 ) {
-    val sponsorBlockCategories by ypvm.sponsorBlockCategories.collectAsState()
+    val segmentActions by ypvm.segmentActions.collectAsState()
     val recPrefs by ypvm.recommendationPreferences.collectAsState()
 
-    val blockedCount = sponsorBlockCategories.count { it in ALL_SPONSOR_CATEGORIES }
+    val blockedCount = segmentActions.count { (category, action) ->
+        category in ALL_SPONSOR_CATEGORIES && action != com.vayunmathur.youpipe.domain.SegmentAction.OFF
+    }
     val currentPreset = RecommendationPreset.entries.firstOrNull { it.name == recPrefs.preset }
     val presetSummary = currentPreset?.let { presetLabel(it) } ?: stringResource(R.string.preset_custom)
 

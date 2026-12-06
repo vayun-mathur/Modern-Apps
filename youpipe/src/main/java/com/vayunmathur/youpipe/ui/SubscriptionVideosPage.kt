@@ -51,24 +51,28 @@ fun SubscriptionVideosPage(
     val hasLoaded by youPipeViewModel.hasLoadedSubscriptionVideos.collectAsState()
 
     val history by youPipeViewModel.historyVideos.collectAsState()
-    val deArrowEnabled by youPipeViewModel.deArrowEnabled.collectAsState()
-    val deArrowCache by youPipeViewModel.deArrowCache.collectAsState()
+    val clickbaitEnabled by youPipeViewModel.clickbaitEnabled.collectAsState()
+    val clickbaitCache by youPipeViewModel.clickbaitCache.collectAsState()
+    val clickbaitHide by youPipeViewModel.clickbaitHide.collectAsState()
     val progressById = remember(history) { history.associate { it.id to it.progress } }
     val context = LocalContext.current
 
     // Map the raw feed to render-ready rows only when an input actually changes,
     // rather than on every recomposition.
-    val rows = remember(videos, deArrowEnabled, deArrowCache, progressById) {
-        videos.map { video ->
-            val deArrow = if (deArrowEnabled) deArrowCache[video.videoID] else null
+    val rows = remember(videos, clickbaitEnabled, clickbaitCache, clickbaitHide, progressById) {
+        videos.filterNot { video ->
+            clickbaitHide && com.vayunmathur.youpipe.domain.ClickbaitAnalyzer.isLikelyClickbait(video.name)
+        }.map { video ->
+            val clickbait = if (clickbaitEnabled) clickbaitCache[video.videoID] else null
             val watched = progressById[video.videoID] ?: 0L
             videoRowState(
                 context = context,
                 videoInfo = video,
                 showAuthor = true,
                 percentWatched = watchedPercent(watched, video.duration),
-                deArrowTitle = deArrow?.title,
-                deArrowThumbnailURL = deArrow?.thumbnailUrl,
+                clickbaitLikely = clickbait?.let {
+                it.score >= com.vayunmathur.youpipe.domain.ClickbaitAnalyzer.LIKELY_THRESHOLD
+            } ?: false,
             )
         }
     }

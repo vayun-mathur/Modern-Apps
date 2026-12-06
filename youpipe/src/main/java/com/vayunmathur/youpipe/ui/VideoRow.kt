@@ -73,12 +73,11 @@ fun videoRowState(
     showAuthor: Boolean,
     reason: String? = null,
     percentWatched: Float = 0f,
-    deArrowTitle: String? = null,
-    deArrowThumbnailURL: String? = null,
+    clickbaitLikely: Boolean = false,
 ): VideoRowState = VideoRowState(
     videoID = videoInfo.videoID,
-    title = (deArrowTitle ?: videoInfo.name).decodeHtml(),
-    thumbnailURL = deArrowThumbnailURL ?: videoInfo.thumbnailURL,
+    title = videoInfo.name.decodeHtml(),
+    thumbnailURL = videoInfo.thumbnailURL,
     author = videoInfo.author.decodeHtml().takeIf { showAuthor },
     stats = if (videoInfo.isPaid || videoInfo.views < 0) {
         context.getString(
@@ -97,7 +96,8 @@ fun videoRowState(
     // The thumbnail bar weights its two segments by this fraction and by
     // `1f - this`; an out-of-range caller value would pin or invert it.
     percentWatched = percentWatched.coerceIn(0f, 1f),
-    deArrowThumbnail = deArrowThumbnailURL != null,
+    representativeThumbnail = false,
+    clickbaitLikely = clickbaitLikely,
 )
 
 /**
@@ -192,7 +192,7 @@ private fun VideoThumbnail(row: VideoRowState, modifier: Modifier = Modifier) {
             AsyncImage(
                 model = ImageRequest.Builder(LocalContext.current)
                     .data(row.thumbnailURL)
-                    .memoryCacheKey("video-thumb-${row.videoID}-${if (row.deArrowThumbnail) "da" else "yt"}")
+                    .memoryCacheKey("video-thumb-${row.videoID}-${if (row.representativeThumbnail) "frame" else "yt"}")
                     .build(),
                 contentDescription = null,
                 Modifier.fillMaxWidth().aspectRatio(16f / 9f)
@@ -216,6 +216,13 @@ private fun VideoSupportingText(row: VideoRowState) {
             Text(author, style = MaterialTheme.typography.bodySmall)
         }
         Text(row.stats, style = MaterialTheme.typography.bodySmall)
+        if (row.clickbaitLikely) {
+            Text(
+                stringResource(R.string.clickbait_likely),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
         val reason = row.reason
         if (reason != null) {
             Text(

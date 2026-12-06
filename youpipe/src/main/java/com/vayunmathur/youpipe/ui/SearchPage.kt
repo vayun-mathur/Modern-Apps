@@ -79,8 +79,8 @@ fun SearchPage(
     // Resume bars used to come from a per-row flow. One flow over the whole history table
     // gets the same numbers while letting a row stay a plain value.
     val history by youPipeViewModel.historyVideos.collectAsState()
-    val deArrowEnabled by youPipeViewModel.deArrowEnabled.collectAsState()
-    val deArrowCache by youPipeViewModel.deArrowCache.collectAsState()
+    val clickbaitEnabled by youPipeViewModel.clickbaitEnabled.collectAsState()
+    val clickbaitCache by youPipeViewModel.clickbaitCache.collectAsState()
     val progressById = remember(history) { history.associate { it.id to it.progress } }
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -90,7 +90,7 @@ fun SearchPage(
     }
 
     fun rowFor(video: VideoInfo, reason: String? = null): VideoRowState {
-        val deArrow = if (deArrowEnabled) deArrowCache[video.videoID] else null
+        val clickbait = if (clickbaitEnabled) clickbaitCache[video.videoID] else null
         val watched = progressById[video.videoID] ?: 0L
         return videoRowState(
             context = context,
@@ -98,8 +98,9 @@ fun SearchPage(
             showAuthor = true,
             reason = reason,
             percentWatched = watchedPercent(watched, video.duration),
-            deArrowTitle = deArrow?.title,
-            deArrowThumbnailURL = deArrow?.thumbnailUrl,
+            clickbaitLikely = clickbait?.let {
+                it.score >= com.vayunmathur.youpipe.domain.ClickbaitAnalyzer.LIKELY_THRESHOLD
+            } ?: false,
         )
     }
 

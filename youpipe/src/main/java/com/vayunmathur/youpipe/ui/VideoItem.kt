@@ -71,9 +71,9 @@ fun VideoItem(
     val timeWatched = historyItem?.progress ?: 0
     val percentWatched = watchedPercent(timeWatched, videoInfo.duration)
 
-    val deArrowEnabled by youPipeViewModel.deArrowEnabled.collectAsState()
-    val deArrowCache by youPipeViewModel.deArrowCache.collectAsState()
-    val deArrowData = if (deArrowEnabled) deArrowCache[videoInfo.videoID] else null
+    val clickbaitEnabled by youPipeViewModel.clickbaitEnabled.collectAsState()
+    val clickbaitCache by youPipeViewModel.clickbaitCache.collectAsState()
+    val clickbait = if (clickbaitEnabled) clickbaitCache[videoInfo.videoID] else null
 
     val itemModifier = if (onClick != null) {
         modifier.clickable(onClick = onClick)
@@ -92,8 +92,9 @@ fun VideoItem(
             showAuthor = showAuthor,
             reason = reason,
             percentWatched = percentWatched,
-            deArrowTitle = deArrowData?.title,
-            deArrowThumbnailURL = deArrowData?.thumbnailUrl,
+            clickbaitLikely = clickbait?.let {
+                it.score >= com.vayunmathur.youpipe.domain.ClickbaitAnalyzer.LIKELY_THRESHOLD
+            } ?: false,
         ),
         modifier = itemModifier,
         trailingContent = trailingContent,

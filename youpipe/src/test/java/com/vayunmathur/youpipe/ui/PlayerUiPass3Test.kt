@@ -9,7 +9,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.vayunmathur.youpipe.network.AudioStream as NativeAudioStream
 import com.vayunmathur.youpipe.network.Comment as NativeComment
 import com.vayunmathur.youpipe.network.VideoStream as NativeVideoStream
-import com.vayunmathur.youpipe.network.SponsorSegment
+import com.vayunmathur.youpipe.domain.AiSegment
 import com.vayunmathur.youpipe.platform.VideoDetailActions
 import com.vayunmathur.youpipe.platform.VideoDetailUiState
 import com.vayunmathur.youpipe.platform.VideoRowState
@@ -69,7 +69,7 @@ class PlayerUiPass3Test {
     }
 
     @Test
-    fun videoRowState_formatsPaidViewsAndDeArrow() {
+    fun videoRowState_formatsPaidViewsAndClickbait() {
         val info = VideoInfo(
             name = "Plain &amp; Simple", videoID = 42, duration = 100, views = -5,
             uploadDate = kotlin.time.Instant.fromEpochSeconds(1_700_000_000),
@@ -78,16 +78,16 @@ class PlayerUiPass3Test {
         val paid = videoRowState(context, info, showAuthor = true)
         assertEquals(42L, paid.videoID)
         assertEquals("Auth & Co", paid.author)
-        val deArrow = videoRowState(
-            context, info, showAuthor = false,
-            deArrowTitle = "Better Title", deArrowThumbnailURL = "https://img/de.jpg",
-            percentWatched = 0.25f, reason = "r",
+        val flagged = videoRowState(
+            context = context, videoInfo = info, showAuthor = false,
+            percentWatched = 0.25f, clickbaitLikely = true,
         )
-        assertEquals("Better Title", deArrow.title)
-        assertEquals("https://img/de.jpg", deArrow.thumbnailURL)
-        assertEquals(null, deArrow.author)
-        assertTrue(deArrow.deArrowThumbnail)
-        assertEquals(0.25f, deArrow.percentWatched)
+        assertEquals("Plain & Simple", flagged.title)
+        assertEquals("https://img/42.jpg", flagged.thumbnailURL)
+        assertEquals(null, flagged.author)
+        assertTrue(flagged.clickbaitLikely)
+        assertTrue(!flagged.representativeThumbnail)
+        assertEquals(0.25f, flagged.percentWatched)
         val free = videoRowState(
             context, info.copy(isPaid = false, views = 1_234_567), showAuthor = true,
         )
@@ -121,7 +121,7 @@ class PlayerUiPass3Test {
             VideoPlayerSeekRow(
                 currentPosition = 30_000, bufferedPosition = 60_000, duration = 120_000,
                 isPlaying = true, useNotificationStyle = false,
-                sponsorSegments = listOf(SponsorSegment("sponsor", listOf(10f, 20f), "u1")),
+                sponsorSegments = listOf(AiSegment("sponsor", 10000, 20000, 0.9f)),
                 onSeekChange = {}, onSeekFinished = {}, onSeekTo = {},
                 isFullscreen = false, onLock = {}, onFullscreenChange = {},
             )

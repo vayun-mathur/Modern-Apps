@@ -130,8 +130,8 @@ class SettingsDownloadsPass3Test {
             val stack = NavBackStack(arrayOf<Route>(Route.Settings))
             GeneralSettingsPage(stack, vm)
         }
-        rule.onNodeWithText(app.getString(R.string.label_dearrow)).performClick()
-        awaitVmValue { vm.deArrowEnabled.value }
+        rule.onNodeWithText(app.getString(R.string.label_clickbait)).performClick()
+        awaitVmValue { vm.clickbaitEnabled.value }
         rule.onNodeWithText(app.getString(R.string.label_keep_controls_visible)).performClick()
         awaitVmValue { vm.keepPlayerControlsVisible.value }
         rule.onNodeWithText(app.getString(R.string.label_notification_style_progress)).performClick()

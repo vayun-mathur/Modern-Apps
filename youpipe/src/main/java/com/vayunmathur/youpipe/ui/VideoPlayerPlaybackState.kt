@@ -17,7 +17,8 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import com.vayunmathur.youpipe.platform.CastPlayback
 import com.vayunmathur.youpipe.ui.rememberIsInPipMode
-import com.vayunmathur.youpipe.network.SponsorSegment
+import com.vayunmathur.youpipe.domain.AiSegment
+import com.vayunmathur.youpipe.domain.SegmentAction
 import com.vayunmathur.youpipe.platform.YouPipeViewModel
 import kotlin.math.min
 import kotlinx.coroutines.flow.drop
@@ -76,7 +77,7 @@ internal class VideoPlayerPlaybackState(
     val isDragging: Boolean,
     val playbackSpeed: Float,
     val timeWatched: Long,
-    val sponsorSegments: List<SponsorSegment>,
+    val sponsorSegments: List<AiSegment>,
 ) {
     var language: String by languageState
     var controller: MediaController? by controllerState
@@ -101,9 +102,10 @@ internal fun rememberVideoPlayerPlaybackState(
     subtitles: List<SubtitleTrack>,
 ): VideoPlayerPlaybackState {
     val sponsorBlockEnabled by ypvm.sponsorBlockEnabled.collectAsState()
-    val sponsorBlockCategories by ypvm.sponsorBlockCategories.collectAsState()
+    val segmentActions by ypvm.segmentActions.collectAsState()
     val videoState by ypvm.videoState.collectAsState()
-    val sponsorSegments = videoState.sponsorSegments.filter { it.category in sponsorBlockCategories }
+    val sponsorSegments = videoState.sponsorSegments
+        .filter { (segmentActions[it.category] ?: SegmentAction.OFF) != SegmentAction.OFF }
 
     // Use displayName for language UI when available (audioTrackName like "English", "Original"), fallback to language code
     val languageEntries = remember(audioStreams) {
@@ -218,7 +220,7 @@ internal fun rememberVideoPlayerPlaybackState(
 
     VideoPlayerTransportObserver(controller, aspectRatioState, cuesState)
     VideoPlayerPositionLoop(
-        ypvm, videoInfo, controller, isDragging, sponsorBlockEnabled, sponsorSegments,
+        ypvm, videoInfo, controller, isDragging, sponsorBlockEnabled, sponsorSegments, segmentActions,
         historyPositionState, historyDurationState,
     )
     VideoPlayerHistoryPersist(ypvm, videoInfo, historyPositionState, historyDurationState)
@@ -265,3 +267,4 @@ internal fun rememberVideoPlayerPlaybackState(
         sponsorSegments = sponsorSegments,
     )
 }
+

@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.image.ImageRequest
 import com.vayunmathur.library.image.compose.AsyncImage
@@ -29,6 +30,7 @@ import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.youpipe.R
 import com.vayunmathur.library.util.sharedText
 import com.vayunmathur.youpipe.platform.VideoDetailActions
 import com.vayunmathur.youpipe.platform.VideoDetailUiState
@@ -67,6 +69,27 @@ fun VideoDetails(
                 state.title,
                 style = MaterialTheme.typography.titleMedium,
                 modifier = if (titleSharedKey == null) Modifier else Modifier.sharedText(titleSharedKey),
+            )
+        }
+
+        if (state.originalTitle != null) {
+            Text(
+                text = stringResource(
+                    if (state.showingOriginalTitle) R.string.ai_show_honest_title
+                    else R.string.ai_show_original_title
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier
+                    .padding(horizontal = 16.dp)
+                    .clickable { actions.toggleOriginalTitle() },
+            )
+        }
+        if (state.noTranscriptNote) {
+            Text(
+                text = stringResource(R.string.ai_no_captions_note),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(horizontal = 16.dp),
             )
         }
 

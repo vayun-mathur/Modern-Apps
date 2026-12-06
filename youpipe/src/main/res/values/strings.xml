@@ -234,12 +234,38 @@
     <!-- Button: unmute keyword. Verb -->
     <string name="action_unmute">Unmute</string>
 
-    <!-- Section header: SponsorBlock categories selection. Brand name + Categories proper noun -->
-    <string name="label_sponsorblock">SponsorBlock Categories</string>
-    <!-- Toggle: enable DeArrow replacement of clickbait titles/thumbs. Brand name DeArrow, switch label -->
-    <string name="label_dearrow">Enable DeArrow</string>
-    <!-- Description: replace clickbait titles and thumbnails with community-submitted alternatives -->
-    <string name="label_dearrow_description">Replace clickbait titles and thumbnails with community-submitted alternatives</string>
+    <!-- Section header: on-device AI segment actions. Noun phrase -->
+    <string name="label_sponsorblock">Segment actions</string>
+    <!-- Toggle: enable on-device clickbait scoring and honest titles. Noun phrase -->
+    <string name="label_clickbait">Clickbait filter</string>
+    <!-- Description: on-device clickbait scoring, honest titles and real frames. Sentence -->
+    <string name="label_clickbait_description">Scores titles on this device, shows the wording of the video itself and a real frame for likely clickbait</string>
+    <!-- Toggle: on-device sponsor segment detection. Noun phrase -->
+    <string name="label_ai_sponsor">Sponsor segments</string>
+    <!-- Description: transcripts are analysed on this device only. Sentence -->
+    <string name="label_ai_sponsor_description">Detects sponsor, self-promo and filler segments from captions on this device; nothing is sent to a server</string>
+    <!-- Toggle: hide likely clickbait from feeds. Noun phrase -->
+    <string name="label_clickbait_hide">Hide likely clickbait</string>
+    <!-- Description: hidden videos are removed from feeds instead of only labeled. Sentence -->
+    <string name="label_clickbait_hide_description">Removes likely-clickbait videos from feeds instead of only labeling them</string>
+    <!-- Feed label: title scored as likely clickbait on device. Noun phrase -->
+    <string name="clickbait_likely">Clickbait likely</string>
+    <!-- Player message: a segment was skipped automatically. Sentence -->
+    <string name="ai_skipped_segment">Skipped segment</string>
+    <!-- Player message: playback entered a labeled segment set to notify. Sentence -->
+    <string name="ai_segment_notice">Labeled segment</string>
+    <!-- Watch-page link: show the original title instead of the honest candidate. Verb phrase -->
+    <string name="ai_show_original_title">Original title</string>
+    <!-- Watch-page link: show the honest candidate instead of the original title. Verb phrase -->
+    <string name="ai_show_honest_title">Suggested title</string>
+    <!-- Watch-page note: no captions, so sponsor detection is unavailable. Sentence -->
+    <string name="ai_no_captions_note">No captions for this video, so sponsor segments could not be detected.</string>
+    <!-- Settings choice: skip a segment category automatically. Noun -->
+    <string name="ai_action_skip">Skip</string>
+    <!-- Settings choice: only announce a segment category. Noun -->
+    <string name="ai_action_notify">Notify</string>
+    <!-- Settings choice: ignore a segment category. Noun -->
+    <string name="ai_action_off">Off</string>
 
     <!-- Section header: YouTube content preferences. Noun phrase -->
     <string name="label_youtube_content">YouTube Content</string>
@@ -261,14 +287,14 @@
 
     <!-- Settings hub row: general and content preferences category. Noun phrase with ampersand -->
     <string name="settings_general_content">General &amp; Content</string>
-    <!-- Settings hub row: SponsorBlock category. Brand name -->
-    <string name="settings_sponsorblock">SponsorBlock</string>
+    <!-- Settings hub row: on-device AI category. Noun phrase -->
+    <string name="settings_sponsorblock">Sponsor skip &amp; clickbait</string>
     <!-- Settings hub row: data and backup category. Noun phrase with ampersand -->
     <string name="settings_data">Data &amp; Backup</string>
-    <!-- Settings hub summary: how many SponsorBlock categories are blocked out of the total. %1$d = blocked count, %2$d = total -->
+    <!-- Settings hub summary: how many segment categories are active out of the total. %1$d = active count, %2$d = total -->
     <plurals name="settings_sponsorblock_summary">
-        <item quantity="one">%1$d of %2$d blocked</item>
-        <item quantity="other">%1$d of %2$d blocked</item>
+        <item quantity="one">%1$d of %2$d active</item>
+        <item quantity="other">%1$d of %2$d active</item>
     </plurals>
     <!-- Recommendation preset name when the user has manually adjusted the dials. Adjective -->
     <string name="preset_custom">Custom</string>

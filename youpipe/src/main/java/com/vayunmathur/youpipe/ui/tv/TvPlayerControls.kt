@@ -69,17 +69,17 @@ internal class TvPlayerSettings(
 internal fun TvPlayerSeekBar(ypvm: YouPipeViewModel, focusRequester: FocusRequester, modifier: Modifier = Modifier) {
     var focused by remember { mutableStateOf(false) }
     val videoState by ypvm.videoState.collectAsState()
-    val categories by ypvm.sponsorBlockCategories.collectAsState()
+    val segmentActions by ypvm.segmentActions.collectAsState()
     TvPlaybackClock { positionMs ->
         val transport by CastPlayback.transport.collectAsState()
         val duration = transport.durationMs
         val position = positionMs()
-        val markers = remember(videoState.segments, videoState.sponsorSegments, categories, duration) {
+        val markers = remember(videoState.segments, videoState.sponsorSegments, segmentActions, duration) {
             if (duration <= 0) {
                 emptyList()
             } else {
                 videoState.segments.map { it.time.toFloat() / duration } +
-                    videoState.sponsorSegments.filter { it.category in categories }
+                    videoState.sponsorSegments.filter { (segmentActions[it.category] ?: com.vayunmathur.youpipe.domain.SegmentAction.OFF) != com.vayunmathur.youpipe.domain.SegmentAction.OFF }
                         .map { it.start.toFloat() / duration }
             }
         }

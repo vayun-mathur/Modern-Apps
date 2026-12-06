@@ -15,7 +15,7 @@ import androidx.work.WorkManager
 import com.vayunmathur.youpipe.data.SubscriptionDatabase
 import com.vayunmathur.youpipe.data.SubscriptionRepository
 import com.vayunmathur.youpipe.platform.CastPlayback
-import com.vayunmathur.youpipe.network.SponsorSegment
+import com.vayunmathur.youpipe.domain.AiSegment
 import com.vayunmathur.youpipe.platform.YouPipeViewModel
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -196,8 +196,8 @@ class VideoPlayerPass3Test {
         }
         vm2.videoStateMutable.value = vm2.videoState.value.copy(
             sponsorSegments = listOf(
-                SponsorSegment("sponsor", listOf(1f, 2f), "in"),
-                SponsorSegment("unknowncat", listOf(3f, 4f), "out"),
+                AiSegment("sponsor", 1000, 2000, 0.9f),
+                AiSegment("unknowncat", 3000, 4000, 0.9f),
             ),
         )
         rule.setContent {
@@ -207,7 +207,7 @@ class VideoPlayerPass3Test {
                 subtitles = emptyList(),
             )
         }
-        assertEquals(listOf("in"), state.sponsorSegments.map { it.uuid })
+        assertEquals(listOf("sponsor"), state.sponsorSegments.map { it.category })
     }
 }
 

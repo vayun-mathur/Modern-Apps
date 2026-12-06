@@ -81,17 +81,17 @@ import kotlin.time.toKotlinInstant
 import com.vayunmathur.youpipe.domain.InterestProfile
 import com.vayunmathur.youpipe.domain.RankedVideo
 import com.vayunmathur.youpipe.domain.RecommendationWeights
-import com.vayunmathur.youpipe.network.SponsorSegment
+import com.vayunmathur.youpipe.domain.AiSegment
+import com.vayunmathur.youpipe.domain.ClickbaitResult
+import com.vayunmathur.youpipe.domain.RepresentativeFrame
+import com.vayunmathur.youpipe.domain.SegmentAction
 import com.vayunmathur.youpipe.domain.buildInterestProfile
 import com.vayunmathur.youpipe.network.channelURLtoID
 import com.vayunmathur.youpipe.network.decodeHtml
 import com.vayunmathur.youpipe.network.getChannelInfo
 import com.vayunmathur.youpipe.network.getChannelVideos
-import com.vayunmathur.youpipe.network.getDeArrowBranding
 import com.vayunmathur.youpipe.network.toVideoInfo
 import com.vayunmathur.youpipe.network.videoURLtoID
-import com.vayunmathur.youpipe.network.trustedThumbnailUrl
-import com.vayunmathur.youpipe.network.trustedTitle
 
 /**
  * Single ViewModel for the YouPipe app.
@@ -370,7 +370,7 @@ class YouPipeViewModel(
                     }
                 }
                 _searchResults.value = results
-                fetchDeArrowForVideos(results.filterIsInstance<VideoInfo>().map { it.videoID })
+                scoreClickbaitForVideos(results.filterIsInstance<VideoInfo>())
                 _suggestions.value = emptyList()
             } catch (e: org.schabi.newpipe.extractor.exceptions.ExtractionException) {
                 Log.error(TAG, "Search error", e)
@@ -407,7 +407,7 @@ class YouPipeViewModel(
                     channelVideos.add(video)
                     _channelState.update { it.copy(videos = it.videos + video) }
                 }
-                fetchDeArrowForVideos(channelVideos.map { it.videoID })
+                scoreClickbaitForVideos(channelVideos)
             } catch (e: org.schabi.newpipe.extractor.exceptions.ExtractionException) {
                 Log.error(TAG, "Channel load error", e)
             } catch (e: java.io.IOException) {
@@ -427,7 +427,11 @@ class YouPipeViewModel(
         val subtitles: List<SubtitleTrack> = emptyList(),
         val comments: List<Comment> = emptyList(),
         val relatedVideos: List<VideoInfo> = emptyList(),
-        val sponsorSegments: List<SponsorSegment> = emptyList(),
+        val sponsorSegments: List<AiSegment> = emptyList(),
+        val clickbait: ClickbaitResult? = null,
+        val representativeFrame: RepresentativeFrame? = null,
+        val hasTranscript: Boolean = false,
+        val aiAnalyzed: Boolean = false,
         val error: Boolean = false,
     )
 
@@ -452,33 +456,12 @@ class YouPipeViewModel(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), -1f)
 
-    // ===================== DeArrow cache =====================
+    // ===================== Clickbait scores (feeds) =====================
 
-    /** Immutable value describing de arrow data; carries title, thumbnailUrl. */
-    data class DeArrowData(val title: String?, val thumbnailUrl: String?)
+    internal val clickbaitCacheMutable = MutableStateFlow<Map<Long, ClickbaitResult>>(emptyMap())
 
-    private val _deArrowCache = MutableStateFlow<Map<Long, DeArrowData>>(emptyMap())
-    val deArrowCache: StateFlow<Map<Long, DeArrowData>> = _deArrowCache.asStateFlow()
-
-    private val deArrowSemaphore = Semaphore(5)
-
-    fun fetchDeArrowForVideos(videoIds: List<Long>) {
-        if (!_deArrowEnabled.value) return
-        val idsToFetch = videoIds.filter { it !in _deArrowCache.value }
-        if (idsToFetch.isEmpty()) return
-        idsToFetch.forEach { id ->
-            viewModelScope.launch(Dispatchers.IO) {
-                deArrowSemaphore.withPermit {
-                    val branding = getDeArrowBranding(id)
-                    val data = DeArrowData(
-                        branding?.trustedTitle(),
-                        branding?.trustedThumbnailUrl(id)
-                    )
-                    _deArrowCache.update { it + (id to data) }
-                }
-            }
-        }
-    }
+    /** Per-video clickbait scores for feed rows; scored locally from titles, never fetched. */
+    val clickbaitCache: StateFlow<Map<Long, ClickbaitResult>> = clickbaitCacheMutable.asStateFlow()
 
     // ===================== Settings: imports/exports =====================
 
@@ -488,17 +471,34 @@ class YouPipeViewModel(
     internal val importProgressMutable = MutableStateFlow(0f)
     val importProgress: StateFlow<Float> = importProgressMutable.asStateFlow()
 
-    val sponsorBlockEnabled: StateFlow<Boolean> = DataStoreUtils
+    /** Master switch for on-device sponsor-segment detection and skipping. */
+    val aiSponsorEnabled: StateFlow<Boolean> = DataStoreUtils
         .getInstance(application)
-        .stringSetFlow("sponsorblock_categories")
-        .map { it.isNotEmpty() }
+        .booleanFlow("ai_sponsor_enabled", true)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    /** Whether any category still acts (skip or notify); drives the player loop gate. */
+    val sponsorBlockEnabled: StateFlow<Boolean> =
+        combine(aiSponsorEnabled, segmentActionsFlow(application)) { enabled, actions ->
+            enabled && actions.values.any { it != SegmentAction.OFF }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    /** Master switch for clickbait scoring, honest titles and representative frames. */
+    val clickbaitEnabled: StateFlow<Boolean> = DataStoreUtils
+        .getInstance(application)
+        .booleanFlow("ai_clickbait_enabled", true)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    /** Whether likely-clickbait videos are hidden from feeds instead of only labeled. */
+    val clickbaitHide: StateFlow<Boolean> = DataStoreUtils
+        .getInstance(application)
+        .booleanFlow("ai_clickbait_hide", false)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
-    private val _deArrowEnabled: StateFlow<Boolean> = DataStoreUtils
-        .getInstance(application)
-        .booleanFlow("dearrow_enabled")
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
-    val deArrowEnabled: StateFlow<Boolean> = _deArrowEnabled
+    /** Per-category playback actions (skip / notify / off) for detected segments. */
+    val segmentActions: StateFlow<Map<String, SegmentAction>> =
+        segmentActionsFlow(application)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), defaultSegmentActions())
 
     /** Preferred language for YouTube-sourced content (titles, comments, etc.). Empty = system default. */
     val youtubeLanguage: StateFlow<String> = DataStoreUtils
@@ -524,12 +524,6 @@ class YouPipeViewModel(
             DataStoreUtils.getInstance(getApplication()).setString(DEFAULT_PAGE_KEY, key)
         }
     }
-
-    private val _sponsorBlockCategories: StateFlow<Set<String>> = DataStoreUtils
-        .getInstance(application)
-        .stringSetFlow("sponsorblock_categories")
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DEFAULT_SPONSOR_CATEGORIES)
-    val sponsorBlockCategories: StateFlow<Set<String>> = _sponsorBlockCategories
 
     private val _keepPlayerControlsVisible: StateFlow<Boolean> = DataStoreUtils
         .getInstance(application)
@@ -576,29 +570,29 @@ class YouPipeViewModel(
         }
     }
 
-    fun setDeArrowEnabled(enabled: Boolean) {
+    fun setAiSponsorEnabled(enabled: Boolean) {
         viewModelScope.launch {
-            DataStoreUtils.getInstance(getApplication()).setBoolean("dearrow_enabled", enabled)
+            DataStoreUtils.getInstance(getApplication()).setBoolean("ai_sponsor_enabled", enabled)
         }
     }
 
-    fun setSponsorBlockCategories(categories: Set<String>) {
-        viewModelScope.launch(Dispatchers.IO) {
-            val ds = DataStoreUtils.getInstance(getApplication())
-            // Clear and re-add all categories
-            for (cat in ALL_SPONSOR_CATEGORIES) {
-                ds.removeStringFromSet("sponsorblock_categories", cat)
-            }
-            for (cat in categories) {
-                ds.addStringToSet("sponsorblock_categories", cat)
-            }
+    fun setClickbaitEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            DataStoreUtils.getInstance(getApplication()).setBoolean("ai_clickbait_enabled", enabled)
         }
     }
 
-    fun toggleSponsorBlockCategory(category: String) {
-        val current = _sponsorBlockCategories.value
-        val updated = if (category in current) current - category else current + category
-        setSponsorBlockCategories(updated)
+    fun setClickbaitHide(hide: Boolean) {
+        viewModelScope.launch {
+            DataStoreUtils.getInstance(getApplication()).setBoolean("ai_clickbait_hide", hide)
+        }
+    }
+
+    fun setSegmentAction(category: String, action: SegmentAction) {
+        viewModelScope.launch {
+            DataStoreUtils.getInstance(getApplication())
+                .setString("ai_action_$category", action.storageValue())
+        }
     }
 
     // Import/export pipelines live in YouPipeImportExport.kt as extensions.
@@ -679,6 +673,25 @@ class YouPipeViewModel(
 }
 
 /** Stream-mapping helpers live in YouPipeVideoLoading.kt. */
+
+/** Per-category segment actions backed by `ai_action_<category>` keys, defaulting per [defaultSegmentActions]. */
+internal fun segmentActionsFlow(application: Application): Flow<Map<String, SegmentAction>> =
+    combine(
+        com.vayunmathur.youpipe.domain.AiCategories.ALL.map { category ->
+            DataStoreUtils.getInstance(application).stringFlow("ai_action_$category")
+                .map { raw -> category to parseSegmentAction(raw.ifBlank { null }) }
+        }
+    ) { pairs ->
+        val defaults = defaultSegmentActions()
+        pairs.toMap().mapValues { (category, action) ->
+            // A stored "off" parses to OFF; an unset key must fall back to the category default.
+            if (DataStoreUtils.getInstance(application).getString("ai_action_$category") == null) {
+                defaults[category] ?: SegmentAction.OFF
+            } else {
+                action
+            }
+        }
+    }
 
 /** Builds a NewPipe [Localization] for the given language [code]; blank falls back to the device locale. */
 fun youtubeLocalization(code: String): Localization =

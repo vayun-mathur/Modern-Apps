@@ -34,7 +34,7 @@ import com.vayunmathur.youpipe.ui.VideoChapter
 import com.vayunmathur.youpipe.ui.VideoInfo
 import com.vayunmathur.youpipe.ui.VideoStream
 import com.vayunmathur.youpipe.platform.YouPipeViewModel
-import com.vayunmathur.youpipe.network.SponsorSegment
+import com.vayunmathur.youpipe.domain.AiSegment
 
 /**
  * Subtitle cues, buffering spinner, the YouTube-style control overlay, option sheets - everything
@@ -231,9 +231,12 @@ internal fun TvPlayerPositionLoop(
 ) {
     val sponsorSegments by ypvm.videoState.collectAsState()
     val sponsorBlockEnabled by ypvm.sponsorBlockEnabled.collectAsState()
-    val categories by ypvm.sponsorBlockCategories.collectAsState()
-    val segments = remember(sponsorSegments.sponsorSegments, categories) {
-        sponsorSegments.sponsorSegments.filter { it.category in categories }
+    val segmentActions by ypvm.segmentActions.collectAsState()
+    val segments = remember(sponsorSegments.sponsorSegments, segmentActions) {
+        sponsorSegments.sponsorSegments.filter {
+            (segmentActions[it.category] ?: com.vayunmathur.youpipe.domain.SegmentAction.OFF) ==
+                com.vayunmathur.youpipe.domain.SegmentAction.SKIP
+        }
     }
     // Persist the final position on dispose — the phone's HistoryPersist equivalent.
     val lastPositionState = remember(videoInfo.videoID) { mutableLongStateOf(0L) }
@@ -267,7 +270,7 @@ private fun TvPlayerHistoryPersistEffect(
 private data class TvPlayerPollArgs(
     val ypvm: YouPipeViewModel,
     val videoInfo: VideoInfo,
-    val segments: List<com.vayunmathur.youpipe.network.SponsorSegment>,
+    val segments: List<com.vayunmathur.youpipe.domain.AiSegment>,
     val sponsorBlockEnabled: Boolean,
     val lastPositionState: MutableLongState,
     val lastDurationState: MutableLongState,

@@ -26,7 +26,6 @@ import kotlin.time.Clock
 import kotlin.time.toKotlinInstant
 import com.vayunmathur.youpipe.network.channelURLtoID
 import com.vayunmathur.youpipe.network.decodeHtml
-import com.vayunmathur.youpipe.network.getSponsorSegments
 import com.vayunmathur.youpipe.network.toVideoInfo
 import com.vayunmathur.youpipe.network.videoIDtoURL
 
@@ -39,9 +38,6 @@ fun YouPipeViewModel.loadVideo(videoID: Long, downloadedVideo: DownloadedVideo?)
     videoJob?.cancel()
     sponsorJob?.cancel()
     videoStateMutable.value = YouPipeViewModel.VideoState()
-
-    launchSponsorSegments(videoID)
-    fetchDeArrowForVideos(listOf(videoID))
 
     videoJob = viewModelScope.launch {
         val url = videoIDtoURL(videoID)
@@ -58,14 +54,6 @@ fun YouPipeViewModel.loadVideo(videoID: Long, downloadedVideo: DownloadedVideo?)
             }
         }
         loadSafely()
-    }
-}
-
-private fun YouPipeViewModel.launchSponsorSegments(videoID: Long) {
-    // Sponsor segments load in parallel.
-    sponsorJob = viewModelScope.launch(Dispatchers.IO) {
-        val segs = getSponsorSegments(videoID)
-        videoStateMutable.update { it.copy(sponsorSegments = segs) }
     }
 }
 
@@ -97,7 +85,8 @@ private suspend fun YouPipeViewModel.loadVideoContent(
             )
         }
 
-        fetchDeArrowForVideos(related.map { it.videoID })
+        launchAiAnalysis(videoID, streams.subtitles, streams.segments, data.duration, data.title)
+        scoreClickbaitForVideos(related)
         cacheRelatedVideos(videoID, related)
     }
 }

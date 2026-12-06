@@ -1,7 +1,5 @@
 package com.vayunmathur.youpipe.ui
 
-import com.vayunmathur.youpipe.network.trustedThumbnailUrl
-import com.vayunmathur.youpipe.network.trustedTitle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -59,47 +57,10 @@ class W5Slice2ExtractorTest {
 
     @Test
     fun sponsorSegment_startEndMillis() {
-        val seg = com.vayunmathur.youpipe.network.SponsorSegment("sponsor", listOf(12.5f, 67.25f), "uuid-1")
+        val seg = com.vayunmathur.youpipe.domain.AiSegment("sponsor", 12500, 67250, 0.9f)
         assertEquals(12_500L, seg.start)
         assertEquals(67_250L, seg.end)
     }
 
-    @Test
-    fun deArrowTrustedTitle_rules() {
-        fun branding(title: String, original: Boolean, votes: Int, locked: Boolean) =
-            com.vayunmathur.youpipe.network.DeArrowBranding(
-                titles = listOf(
-                    com.vayunmathur.youpipe.network.DeArrowTitle(title, original, votes, locked, "u"),
-                ),
-                thumbnails = emptyList(),
-                randomTime = 0.0,
-            )
-        assertEquals("Better Title", branding("Better Title>", false, 10, true).trustedTitle())
-        assertNull(branding("Original", true, 100, true).trustedTitle())
-        assertNull(branding("Downvoted", false, -5, false).trustedTitle())
-        // locked overrides negative votes
-        assertEquals("Locked", branding("Locked", false, -5, true).trustedTitle())
-        assertNull(
-            com.vayunmathur.youpipe.network.DeArrowBranding(emptyList(), emptyList(), 0.0).trustedTitle(),
-        )
-    }
 
-    @Test
-    fun deArrowThumbnailUrl_rules() {
-        val id = 424242L
-        fun branding(thumb: com.vayunmathur.youpipe.network.DeArrowThumbnail?) =
-            com.vayunmathur.youpipe.network.DeArrowBranding(
-                titles = emptyList(),
-                thumbnails = listOfNotNull(thumb),
-                randomTime = 0.0,
-            )
-        val good = branding(com.vayunmathur.youpipe.network.DeArrowThumbnail(12.5, false, 3, false, "u"))
-        val url = good.trustedThumbnailUrl(id)!!
-        assertTrue(url.contains("time=12.5"), url)
-        assertTrue(url.contains(com.vayunmathur.youpipe.network.decodeVideoID(id)), url)
-        assertNull(branding(com.vayunmathur.youpipe.network.DeArrowThumbnail(1.0, true, 3, false, "u")).trustedThumbnailUrl(id))
-        assertNull(branding(com.vayunmathur.youpipe.network.DeArrowThumbnail(1.0, false, -9, false, "u")).trustedThumbnailUrl(id))
-        assertNull(branding(com.vayunmathur.youpipe.network.DeArrowThumbnail(null, false, 3, false, "u")).trustedThumbnailUrl(id))
-        assertNull(branding(null).trustedThumbnailUrl(id))
-    }
 }

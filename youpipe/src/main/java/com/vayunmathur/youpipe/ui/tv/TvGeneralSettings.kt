@@ -27,7 +27,7 @@ import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.platform.YouPipeViewModel
 
 /**
- * TV general settings: open-to default, DeArrow, keep-controls, notification bar, language.
+ * TV general settings: open-to default, clickbait, keep-controls, notification bar, language.
  *
  * Same DataStore bindings as the phone `GeneralSettingsPage`; dropdowns become D-pad
  * option rows (one focusable row per choice) because a TV has no dropdown convention.
@@ -37,7 +37,7 @@ import com.vayunmathur.youpipe.platform.YouPipeViewModel
 fun TvGeneralSettingsPage(
     ypvm: YouPipeViewModel,
 ) {
-    val deArrowEnabled by ypvm.deArrowEnabled.collectAsState()
+    val clickbaitEnabled by ypvm.clickbaitEnabled.collectAsState()
     val youtubeLanguage by ypvm.youtubeLanguage.collectAsState()
     val defaultPage by ypvm.defaultPage.collectAsState()
     val keepControlsVisible by ypvm.keepPlayerControlsVisible.collectAsState()
@@ -65,9 +65,9 @@ fun TvGeneralSettingsPage(
                     onSelect = { ypvm.setDefaultPage(it) },
                 )
                 TvGeneralSwitches(
-                    deArrowEnabled = deArrowEnabled, keepControlsVisible = keepControlsVisible,
+                    clickbaitEnabled = clickbaitEnabled, keepControlsVisible = keepControlsVisible,
                     notificationStyleProgress = notificationStyleProgress,
-                    onDeArrowChange = { ypvm.setDeArrowEnabled(it) },
+                    onClickbaitChange = { ypvm.setClickbaitEnabled(it) },
                     onKeepControlsChange = { ypvm.setKeepPlayerControlsVisible(it) },
                     onNotificationStyleChange = { ypvm.setNotificationStyleProgressBar(it) },
                 )
@@ -106,18 +106,18 @@ private fun TvDefaultPageOptions(
 
 @Composable
 private fun TvGeneralSwitches(
-    deArrowEnabled: Boolean,
+    clickbaitEnabled: Boolean,
     keepControlsVisible: Boolean,
     notificationStyleProgress: Boolean,
-    onDeArrowChange: (Boolean) -> Unit,
+    onClickbaitChange: (Boolean) -> Unit,
     onKeepControlsChange: (Boolean) -> Unit,
     onNotificationStyleChange: (Boolean) -> Unit,
 ) {
     TvSwitchRow(
-        headline = stringResource(R.string.label_dearrow),
-        supporting = stringResource(R.string.label_dearrow_description),
-        checked = deArrowEnabled,
-        onCheckedChange = onDeArrowChange,
+        headline = stringResource(R.string.label_clickbait),
+        supporting = stringResource(R.string.label_clickbait_description),
+        checked = clickbaitEnabled,
+        onCheckedChange = onClickbaitChange,
     )
     TvSwitchRow(
         headline = stringResource(R.string.label_keep_controls_visible),

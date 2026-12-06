@@ -33,7 +33,9 @@ import com.vayunmathur.youpipe.data.HistoryVideo
 import com.vayunmathur.youpipe.ui.findActivity
 import com.vayunmathur.youpipe.platform.CastPlayback
 import com.vayunmathur.youpipe.platform.PlaybackService
-import com.vayunmathur.youpipe.network.SponsorSegment
+import com.vayunmathur.youpipe.domain.AiSegment
+import com.vayunmathur.youpipe.domain.SegmentAction
+import com.vayunmathur.youpipe.domain.SponsorSegmentDetector
 import com.vayunmathur.youpipe.platform.YouPipeViewModel
 import kotlinx.coroutines.delay
 
@@ -174,40 +176,39 @@ internal fun VideoPlayerTransportObserver(
 /** The 300 ms poll loop: transport position, sponsor-block skips and periodic history writes. */
 @Composable
 internal fun VideoPlayerPositionLoop(
-    ypvm: YouPipeViewModel,
-    videoInfo: VideoInfo,
-    controller: MediaController?,
-    isDragging: Boolean,
-    sponsorBlockEnabled: Boolean,
-    sponsorSegments: List<SponsorSegment>,
-    historyPositionState: MutableLongState,
-    historyDurationState: MutableLongState,
+    ypvm: YouPipeViewModel, videoInfo: VideoInfo, controller: MediaController?,
+    isDragging: Boolean, sponsorBlockEnabled: Boolean, sponsorSegments: List<AiSegment>,
+    segmentActions: Map<String, SegmentAction>,
+    historyPositionState: MutableLongState, historyDurationState: MutableLongState,
 ) {
     var historyPosition by historyPositionState
     var historyDuration by historyDurationState
+    val skippedMessage = stringResource(R.string.ai_skipped_segment)
+    val segmentMessage = stringResource(R.string.ai_segment_notice)
     LaunchedEffect(controller, isDragging) {
         val player = controller ?: return@LaunchedEffect
         var lastHistoryUpsert = 0L
+        var lastNotifiedStart = -1L
         while (true) {
             if (!isDragging) {
                 var position = player.currentPosition.coerceAtLeast(0L)
-
                 if (sponsorBlockEnabled) {
-                    val currentSegment = sponsorSegments.find { position in it.start until it.end }
-                    if (currentSegment != null) {
-                        player.seekTo(currentSegment.end)
-                        position = currentSegment.end
+                    val hit = SponsorSegmentDetector.actionAt(position, sponsorSegments, segmentActions)
+                    if (hit != null && hit.second == SegmentAction.SKIP) {
+                        player.seekTo(hit.first.end)
+                        position = hit.first.end
+                        AppMessages.show(skippedMessage)
+                    } else if (hit != null && hit.second == SegmentAction.NOTIFY && hit.first.startMs != lastNotifiedStart) {
+                        lastNotifiedStart = hit.first.startMs
+                        AppMessages.show(segmentMessage)
                     }
                 }
+
                 CastPlayback.update {
-                    it.copy(
-                        positionMs = position,
-                        bufferedMs = player.bufferedPosition.coerceAtLeast(0L),
-                    )
+                    it.copy(positionMs = position, bufferedMs = player.bufferedPosition.coerceAtLeast(0L))
                 }
                 historyPosition = position
                 historyDuration = player.duration.coerceAtLeast(0L)
-
                 if (player.isPlaying) {
                     val now = System.currentTimeMillis()
                     if (now - lastHistoryUpsert >= HISTORY_UPSERT_INTERVAL_MS) {
@@ -241,79 +242,6 @@ internal fun VideoPlayerHistoryPersist(
     }
 }
 
-/**
- * Where a (re)built media item starts. The first build for a video starts at the
- * stored resume point ([resumePositionMs]); every later rebuild (quality or
- * language change re-runs the media-item effect) keeps the live playhead
- * ([currentPositionMs]) instead. Pure so it is unit-testable.
- */
-internal fun mediaItemStartPositionMs(
-    started: Boolean,
-    resumePositionMs: Long,
-    currentPositionMs: Long,
-): Long = if (started) currentPositionMs.coerceAtLeast(0L) else resumePositionMs.coerceAtLeast(0L)
-
-/** Builds the media item (audio URI in metadata extras, subtitle configs) and prepares it. */
-@Composable
-internal fun VideoPlayerMediaItemEffect(
-    controller: MediaController?,
-    currentVideoStream: VideoStream,
-    currentAudioStream: AudioStream?,
-    videoInfo: VideoInfo,
-    subtitles: List<SubtitleTrack>,
-    timeWatched: Long,
-    startedState: MutableState<Boolean>,
-) {
-    // 3. Updated LaunchedEffect to pass audio URI through Metadata Extras
-    LaunchedEffect(controller, currentVideoStream, currentAudioStream, videoInfo.name, videoInfo.author, subtitles) {
-        val player = controller ?: return@LaunchedEffect
-
-        val metadataBuilder = MediaMetadata.Builder()
-            .setTitle(videoInfo.name)
-            .setArtist(videoInfo.author)
-
-        currentAudioStream?.let { audio ->
-            val extras = Bundle().apply {
-                putString("extra_audio_uri", audio.url)
-                putString("extra_audio_track_id", audio.audioTrackId)
-                // Parse itag from sabr:// URL for direct selection
-                try {
-                    val aUri = audio.url.toUri()
-                    aUri.getQueryParameter("a")?.toIntOrNull()?.let { putInt("extra_audio_itag", it) }
-                } catch (_: Exception) {}
-            }
-            metadataBuilder.setExtras(extras)
-        }
-
-        Log.dev("YouPipeSubs", "Building ${subtitles.size} subtitle configs")
-        val subtitleConfigs = subtitles.map { sub ->
-            Log.dev("YouPipeSubs", "Sub: lang=${sub.languageTag} mime=${sub.mimeType} url=${sub.url} auto=${sub.autoGenerated}")
-            MediaItem.SubtitleConfiguration.Builder(sub.url.toUri())
-                .setMimeType(sub.mimeType)
-                .setLanguage(sub.languageTag)
-                .setRoleFlags(if (sub.autoGenerated) C.ROLE_FLAG_DESCRIBES_MUSIC_AND_SOUND else C.ROLE_FLAG_CAPTION)
-                .build()
-        }
-
-        val mediaItem = MediaItem.Builder()
-            .setUri(currentVideoStream.url)
-            .setSubtitleConfigurations(subtitleConfigs)
-            .setMediaMetadata(metadataBuilder.build())
-            .build()
-
-        // Only the first build may start at the stored resume point: timeWatched is
-        // the persisted history progress, which lags the live playhead (history is
-        // written every 5 s and only while playing), so reusing it on a quality or
-        // language rebuild seeks backwards — furthest after a seek made while paused,
-        // which is never persisted until playback resumes. The TV media-item effect
-        // keeps the current position on reloads for exactly this reason.
-        val startAt = mediaItemStartPositionMs(startedState.value, timeWatched, player.currentPosition)
-        startedState.value = true
-        player.setMediaItem(mediaItem, startAt)
-        player.prepare()
-        CastPlayback.update { it.copy(positionMs = startAt) }
-    }
-}
 
 /** Applies the selected subtitle track to the controller. */
 @Composable

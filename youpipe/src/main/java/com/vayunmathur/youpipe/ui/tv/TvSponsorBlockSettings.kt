@@ -23,15 +23,16 @@ import com.vayunmathur.youpipe.platform.YouPipeViewModel
 import com.vayunmathur.youpipe.platform.YouPipeViewModel.Companion.ALL_SPONSOR_CATEGORIES
 
 /**
- * TV SponsorBlock settings: one switch row per category.
+ * TV AI settings: one switch row per segment category.
  *
- * Same `ALL_SPONSOR_CATEGORIES` + `toggleSponsorBlockCategory` as the phone page.
+ * Same per-category actions as the phone page, collapsed to a switch
+ * (on = skip, off = off) because the TV has no dropdown convention.
  */
 @Composable
 fun TvSponsorBlockSettingsPage(
     ypvm: YouPipeViewModel,
 ) {
-    val sponsorBlockCategories by ypvm.sponsorBlockCategories.collectAsState()
+    val segmentActions by ypvm.segmentActions.collectAsState()
     val firstFocus = remember { FocusRequester() }
 
     TvInitialFocus(firstFocus)
@@ -46,8 +47,19 @@ fun TvSponsorBlockSettingsPage(
                     TvSwitchRow(
                         headline = YouPipeViewModel.Companion.SPONSOR_CATEGORY_LABELS[category]
                             ?: category,
-                        checked = category in sponsorBlockCategories,
-                        onCheckedChange = { ypvm.toggleSponsorBlockCategory(category) },
+                        checked = (segmentActions[category]
+                            ?: com.vayunmathur.youpipe.domain.SegmentAction.OFF) !=
+                            com.vayunmathur.youpipe.domain.SegmentAction.OFF,
+                        onCheckedChange = { checked ->
+                            ypvm.setSegmentAction(
+                                category,
+                                if (checked) {
+                                    com.vayunmathur.youpipe.domain.SegmentAction.SKIP
+                                } else {
+                                    com.vayunmathur.youpipe.domain.SegmentAction.OFF
+                                },
+                            )
+                        },
                         modifier = if (index == 0) Modifier.focusRequester(firstFocus) else Modifier,
                     )
                 }

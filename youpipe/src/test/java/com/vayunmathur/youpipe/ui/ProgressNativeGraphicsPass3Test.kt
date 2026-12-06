@@ -5,7 +5,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.vayunmathur.youpipe.platform.SearchResultRow
-import com.vayunmathur.youpipe.network.SponsorSegment
+import com.vayunmathur.youpipe.domain.AiSegment
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import org.junit.Rule
@@ -27,7 +27,7 @@ class ProgressNativeGraphicsPass3Test {
             VideoPlayerNotificationProgressBar(
                 currentPosition = 25_000, bufferedPosition = 80_000, duration = 100_000,
                 isPlaying = false,
-                sponsorSegments = listOf(SponsorSegment("sponsor", listOf(10f, 20f), "seg-1")),
+                sponsorSegments = listOf(AiSegment("sponsor", 10000, 20000, 0.9f)),
                 onSeekTo = { sought = it },
             )
         }

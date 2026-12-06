@@ -63,7 +63,7 @@ import com.vayunmathur.youpipe.network.videoIDtoURL
 @Composable
 internal fun RowScope.TvVideoLeftPane(
     backStack: NavBackStack<TvRoute>, ypvm: YouPipeViewModel, videoID: Long,
-    videoData: VideoData, deArrowThumbnail: Boolean, watchedMs: Long,
+    videoData: VideoData, representativeThumbnail: Boolean, watchedMs: Long,
     resumeAvailable: Boolean, existingSub: Subscription?, videoStreamsEmpty: Boolean,
     downloadedVideo: DownloadedVideo?, playlists: List<Playlist>, messenger: Messenger,
     addedToWatchLater: String, playFocus: FocusRequester, onShowDownloadSheet: () -> Unit,
@@ -75,7 +75,7 @@ internal fun RowScope.TvVideoLeftPane(
             .padding(start = tvContentStart(), end = 12.dp, top = TvDimens.SafeVertical, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        TvVideoThumbnailCard(videoID, videoData, deArrowThumbnail, watchedMs) {
+        TvVideoThumbnailCard(videoID, videoData, representativeThumbnail, watchedMs) {
             backStack.playFromDetails(videoID)
         }
         TvVideoPlayButton(resumeAvailable, playFocus) { backStack.playFromDetails(videoID) }
@@ -98,7 +98,7 @@ internal fun RowScope.TvVideoLeftPane(
 
 @Composable
 private fun TvVideoThumbnailCard(
-    videoID: Long, videoData: VideoData, deArrowThumbnail: Boolean,
+    videoID: Long, videoData: VideoData, representativeThumbnail: Boolean,
     watchedMs: Long, onPlay: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -117,7 +117,7 @@ private fun TvVideoThumbnailCard(
                     model = ImageRequest.Builder(context)
                         .data(videoData.thumbnailURL)
                         .memoryCacheKey(
-                            "video-thumb-$videoID-" + if (deArrowThumbnail) "da" else "yt",
+                            "video-thumb-$videoID-" + if (representativeThumbnail) "frame" else "yt",
                         )
                         .build(),
                     contentDescription = null,

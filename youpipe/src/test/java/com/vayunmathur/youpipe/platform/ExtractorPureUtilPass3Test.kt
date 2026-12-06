@@ -18,7 +18,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 import com.vayunmathur.youpipe.network.MyDownloader
-import com.vayunmathur.youpipe.network.SponsorSegment
+import com.vayunmathur.youpipe.domain.AiSegment
 import com.vayunmathur.youpipe.network.channelIDtoURL
 import com.vayunmathur.youpipe.network.channelURLtoID
 import com.vayunmathur.youpipe.network.decodeHtml
@@ -77,7 +77,7 @@ class ExtractorPureUtilPass3Test {
         assertTrue("a<br>b".decodeHtml().contains("a"))
     }
     @Test fun sponsorSegmentBoundsTruncate() {
-        val seg = SponsorSegment("sponsor", listOf(1.5f, 9.999f), "u")
+        val seg = AiSegment("sponsor", 1500, 9999, 0.9f)
         assertEquals(1500L, seg.start)
         assertEquals(9999L, seg.end)
         assertEquals("sponsor", seg.category)
@@ -130,7 +130,7 @@ class ExtractorPureUtilPass3Test {
         assertNull(detail.downloadProgress)
         val row = VideoRowState(videoID = 7, title = "T", author = "Chan", channelKey = "chan", percentWatched = 0.5f)
         assertEquals(0.5f, row.percentWatched)
-        assertTrue(!row.deArrowThumbnail)
+        assertTrue(!row.representativeThumbnail)
         val videoRow = SearchResultRow.Video(row)
         assertEquals(row, videoRow.video)
         val channelRow = SearchResultRow.Channel("UC1", "Name", "https://a", "1K subscribers")

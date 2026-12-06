@@ -46,7 +46,7 @@ import com.vayunmathur.youpipe.platform.removeInterest
 internal data class TvVideoRow(val row: VideoRowState, val info: VideoInfo)
 
 /**
- * Map videos to display rows with the phone's [videoRowState] mapping (DeArrow, history
+ * Map videos to display rows with the phone's [videoRowState] mapping (clickbait, history
  * progress, stats, reason) — the shared binder every TV screen reads.
  *
  * Duration is seconds here; [historyProgressMsById] is milliseconds, so progress converts
@@ -61,11 +61,11 @@ internal fun rememberTvVideoRows(
     reasonsById: Map<Long, String> = emptyMap(),
 ): List<TvVideoRow> {
     val context = LocalContext.current
-    val deArrowEnabled by ypvm.deArrowEnabled.collectAsState()
-    val deArrowCache by ypvm.deArrowCache.collectAsState()
-    return remember(videos, deArrowEnabled, deArrowCache, historyProgressMsById, showAuthor, reasonsById) {
+    val clickbaitEnabled by ypvm.clickbaitEnabled.collectAsState()
+    val clickbaitCache by ypvm.clickbaitCache.collectAsState()
+    return remember(videos, clickbaitEnabled, clickbaitCache, historyProgressMsById, showAuthor, reasonsById) {
         videos.map { video ->
-            val deArrow = if (deArrowEnabled) deArrowCache[video.videoID] else null
+            val clickbait = if (clickbaitEnabled) clickbaitCache[video.videoID] else null
             val watchedMs = historyProgressMsById[video.videoID] ?: 0L
             val row = videoRowState(
                 context = context,
@@ -77,8 +77,9 @@ internal fun rememberTvVideoRows(
                 } else {
                     0f
                 },
-                deArrowTitle = deArrow?.title,
-                deArrowThumbnailURL = deArrow?.thumbnailUrl,
+                clickbaitLikely = clickbait?.let {
+                it.score >= com.vayunmathur.youpipe.domain.ClickbaitAnalyzer.LIKELY_THRESHOLD
+            } ?: false,
             )
             TvVideoRow(row, video)
         }
@@ -132,7 +133,7 @@ internal fun TvVideoCard(
                         .data(item.row.thumbnailURL)
                         .memoryCacheKey(
                             "video-thumb-${item.row.videoID}-" +
-                                if (item.row.deArrowThumbnail) "da" else "yt",
+                                if (item.row.representativeThumbnail) "frame" else "yt",
                         )
                         .build(),
                     contentDescription = null,
@@ -210,7 +211,7 @@ internal fun TvSelectableCard(
                         .data(item.row.thumbnailURL)
                         .memoryCacheKey(
                             "video-thumb-${item.row.videoID}-" +
-                                if (item.row.deArrowThumbnail) "da" else "yt",
+                                if (item.row.representativeThumbnail) "frame" else "yt",
                         )
                         .build(),
                     contentDescription = null,

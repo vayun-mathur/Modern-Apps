@@ -69,13 +69,15 @@ fun TvVideoPage(
     var webViewStatus by remember(videoID) { mutableStateOf<TvWebViewStatus?>(null) }
     TvVideoProbeAndLoadEffect(videoID, ypvm, downloadedFlow, videoState.error) { webViewStatus = it }
     TvVideoDownloadedEffect(downloadedVideo, ypvm)
-    val deArrowEnabled by ypvm.deArrowEnabled.collectAsState()
-    val deArrowCache by ypvm.deArrowCache.collectAsState()
-    val deArrowData = if (deArrowEnabled) deArrowCache[videoID] else null
+    val clickbaitEnabled by ypvm.clickbaitEnabled.collectAsState()
+    val aiState by ypvm.videoState.collectAsState()
+    val likelyClickbait = clickbaitEnabled &&
+        (aiState.clickbait?.score ?: 0f) >= com.vayunmathur.youpipe.domain.ClickbaitAnalyzer.LIKELY_THRESHOLD
+    val deArrowData = null
     val videoData = videoState.data?.let { data ->
         data.copy(
-            title = deArrowData?.title ?: data.title,
-            thumbnailURL = deArrowData?.thumbnailUrl ?: data.thumbnailURL,
+            title = if (likelyClickbait) aiState.clickbait?.honestTitle ?: data.title else data.title,
+            thumbnailURL = if (likelyClickbait) aiState.representativeFrame?.previewUrl ?: data.thumbnailURL else data.thumbnailURL,
         )
     }
     val videoStreams = videoState.videoStreams
@@ -101,7 +103,7 @@ fun TvVideoPage(
     )?.let { return }
     val loadedVideoData = videoData ?: return
     val loadedArgs = TvVideoLoadedArgs(
-        backStack, ypvm, videoID, loadedVideoData, deArrowData != null, videoStreams, audioStreams,
+        backStack, ypvm, videoID, loadedVideoData, likelyClickbait && aiState.representativeFrame?.previewUrl != null, videoStreams, audioStreams,
         comments, relatedVideos, chapters, historyById, subscriptions, playlists, messenger,
         addedToWatchLater, chaptersTitle, relatedTitle, downloadedVideo, playFocus,
         showDownloadSheet, showDescription, showOptions, { showDownloadSheet = true },
@@ -116,7 +118,7 @@ internal data class TvVideoLoadedArgs(
     val ypvm: YouPipeViewModel,
     val videoID: Long,
     val videoData: VideoData,
-    val deArrowThumbnail: Boolean,
+    val representativeThumbnail: Boolean,
     val videoStreams: List<VideoStream>,
     val audioStreams: List<AudioStream>,
     val comments: List<Comment>,
@@ -157,7 +159,7 @@ private fun TvVideoLoadedContent(args: TvVideoLoadedArgs, context: android.conte
     Row(Modifier.fillMaxSize()) {
         TvVideoLeftPane(
             backStack = args.backStack, ypvm = args.ypvm, videoID = args.videoID,
-            videoData = args.videoData, deArrowThumbnail = args.deArrowThumbnail,
+            videoData = args.videoData, representativeThumbnail = args.representativeThumbnail,
             watchedMs = watchedMs, resumeAvailable = resumeAvailable, existingSub = existingSub,
             videoStreamsEmpty = args.videoStreams.isEmpty(), downloadedVideo = args.downloadedVideo,
             playlists = args.playlists, messenger = args.messenger,

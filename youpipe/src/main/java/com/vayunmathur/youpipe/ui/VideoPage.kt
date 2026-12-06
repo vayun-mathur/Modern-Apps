@@ -98,14 +98,22 @@ fun VideoPage(
         downloadedVideo?.let { ypvm.applyDownloadedStreams(it) }
     }
 
-    val deArrowEnabled by ypvm.deArrowEnabled.collectAsState()
-    val deArrowCache by ypvm.deArrowCache.collectAsState()
-    val deArrowData = if (deArrowEnabled) deArrowCache[videoID] else null
+    val clickbaitEnabled by ypvm.clickbaitEnabled.collectAsState()
+    val clickbaitCache by ypvm.clickbaitCache.collectAsState()
+    var showOriginalTitle by remember(videoID) { mutableStateOf(false) }
+    val honestTitle = videoState.clickbait?.honestTitle
+    val likelyClickbait = (videoState.clickbait?.score ?: 0f) >=
+        com.vayunmathur.youpipe.domain.ClickbaitAnalyzer.LIKELY_THRESHOLD
+    val useHonestTitle = clickbaitEnabled && likelyClickbait && honestTitle != null && !showOriginalTitle
 
     val videoData = videoState.data?.let { data ->
         data.copy(
-            title = deArrowData?.title ?: data.title,
-            thumbnailURL = deArrowData?.thumbnailUrl ?: data.thumbnailURL
+            title = if (useHonestTitle) honestTitle else data.title,
+            thumbnailURL = if (clickbaitEnabled && likelyClickbait) {
+                videoState.representativeFrame?.previewUrl ?: data.thumbnailURL
+            } else {
+                data.thumbnailURL
+            }
         )
     }
     val videoStreams = videoState.videoStreams
@@ -241,19 +249,27 @@ fun VideoPage(
             description = videoData?.description.orEmpty(),
             comments = comments,
             relatedVideos = relatedVideos.map { related ->
-                val relatedDeArrow = if (deArrowEnabled) deArrowCache[related.videoID] else null
+                val relatedClickbait = if (clickbaitEnabled) clickbaitCache[related.videoID] else null
                 val watched = progressById[related.videoID] ?: 0L
                 videoRowState(
                     context = context,
                     videoInfo = related,
                     showAuthor = true,
                     percentWatched = watchedPercent(watched, related.duration),
-                    deArrowTitle = relatedDeArrow?.title,
-                    deArrowThumbnailURL = relatedDeArrow?.thumbnailUrl,
+                    clickbaitLikely = (relatedClickbait?.score ?: 0f) >=
+                        com.vayunmathur.youpipe.domain.ClickbaitAnalyzer.LIKELY_THRESHOLD,
                 )
             },
             videoStreams = videoStreams,
             audioStreams = audioStreams,
+            originalTitle = if (clickbaitEnabled && likelyClickbait && honestTitle != null) {
+                videoState.data?.title
+            } else {
+                null
+            },
+            showingOriginalTitle = showOriginalTitle,
+            clickbaitLikely = clickbaitEnabled && likelyClickbait,
+            noTranscriptNote = videoState.aiAnalyzed && !videoState.hasTranscript,
             downloaded = downloadedVideo != null,
             downloadProgress = activeDownloads[videoID]?.progress?.toFloat(),
         ),
@@ -294,6 +310,10 @@ fun VideoPage(
 
             override fun share() {
                 ExternalIntents.shareText(context, videoIDtoURL(videoID))
+            }
+
+            override fun toggleOriginalTitle() {
+                showOriginalTitle = !showOriginalTitle
             }
         },
         fullscreen = isFullscreen,

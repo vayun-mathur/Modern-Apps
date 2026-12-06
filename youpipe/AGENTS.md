@@ -15,7 +15,7 @@ _Install: ./install youpipe (dev by default)._
 **Purpose:** An ad-free Material 3 YouTube client (NewPipe extractor lineage) with subscriptions, history, downloads, and recommendations. Requires internet.
 **Key features:**
 - Subscription feed with categories, auto-refresh (`SubscriptionFetchTask`), watch history + resume, playlists, and Watch Later
-- Video playback via Media3/ExoPlayer with SABR streaming, SponsorBlock, chapters, background audio, and Picture-in-Picture
+- Video playback via Media3/ExoPlayer with SABR streaming, on-device AI sponsor-skip and clickbait filtering (tiny hashed n-gram classifier over caption text in `domain/`; no SponsorBlock/DeArrow servers), chapters, background audio, and Picture-in-Picture
 - Offline downloads (`DownloadManager`/`DownloadWorker`) with import/export, plus Cast-to-TV via `:sdk:cast`
 - Local recommendations engine with tunable interests/keywords and impression tracking
 **Architecture / data-flow:** Tabbed-pager `ui/` (`Main` tabs + `VideoPage`/`ChannelPage`/dialog routes) over `platform/YouPipeViewModel` → `data/` Room (`SubscriptionDatabase`, repository + per-entity stores) fed by `SubscriptionFetchTask` and the Rust InnerTube extractor (`rustNativeLib youpipe_extractor`) bridged via `nativeext/YouPipeNative` + `network/Extractor.kt`; playback runs through `platform/PlaybackService` + the `network/sabr/` session stack. `onCreateBeforeContent` touches the VM so its hourly task arms, then resolves the launch backstack (share-target → watch link → persisted default page).
@@ -48,6 +48,7 @@ _Install: ./install youpipe (dev by default)._
 - com/vayunmathur/youpipe/data/RecommendationPreferences.kt
 - com/vayunmathur/youpipe/data/RecommendationImpression.kt
 - com/vayunmathur/youpipe/data/RecommendationStore.kt
+- com/vayunmathur/youpipe/data/AiLabelCache.kt — per-video AI labels (segments/clickbait/frame) in `files/ai_labels/`, keyed by SHA-256 of the video id; transcripts are not stored
 ### intents/ — assistant IPC (read-only, local cache)
 - com/vayunmathur/youpipe/intents/GetSubscriptionsLatestIntent.kt — `youpipe_get_subscriptions_latest`: newest cached subscription videos (query/category filter, limit ≤10, titles ≤120 ch, metadata only — no transcripts/descriptions/playback); Room reads only, never triggers a refresh
 - com/vayunmathur/youpipe/intents/YouPipeAssistantShaping.kt — pure provider-side caps/clamps for both intents (DTOs in `library/intents/youpipe/`); guarded by the signature `ACCESS_YOUPIPE` permission
@@ -57,8 +58,15 @@ _Install: ./install youpipe (dev by default)._
 - com/vayunmathur/youpipe/network/Extractor.kt
 - com/vayunmathur/youpipe/network/NativeExtractor.kt
 - com/vayunmathur/youpipe/network/MyDownloader.kt
-### domain/ — recommendations
+- com/vayunmathur/youpipe/network/TranscriptFetcher.kt — fetches the extractor's timed-caption (WebVTT) track via `NetworkClient`; the transcript never leaves the device
+### domain/ — recommendations + on-device AI (pure, no Android)
 - com/vayunmathur/youpipe/domain/Recommender.kt
+- com/vayunmathur/youpipe/domain/AiModels.kt — `TranscriptCue`, `AiSegment`, `ClickbaitResult`, `RepresentativeFrame`, `AiCategories`, `SegmentAction`
+- com/vayunmathur/youpipe/domain/VttParser.kt — WebVTT timed-caption parsing (rolling-caption dedupe)
+- com/vayunmathur/youpipe/domain/TinyTextClassifier.kt — hashed uni/bi-gram linear classifier; lexicon-initialized per-category weights (kilobytes, no runtime/download)
+- com/vayunmathur/youpipe/domain/SponsorSegmentDetector.kt — ~20 s windows, per-category thresholds, intro/outro positional gates, merge + snap to cue edges, skip/notify/off decision
+- com/vayunmathur/youpipe/domain/ClickbaitAnalyzer.kt — title-style clickbait score; honest title = first content chapter title or first content sentence (never generated)
+- com/vayunmathur/youpipe/domain/FramePicker.kt — representative frame = extractor chapter preview at the midpoint of the longest content range
 ### ui/ — tabs, feed, search, library
 - com/vayunmathur/youpipe/ui/VideoPage.kt
 - com/vayunmathur/youpipe/ui/VideoPlayer.kt
@@ -105,6 +113,7 @@ _Install: ./install youpipe (dev by default)._
 - com/vayunmathur/youpipe/platform/YouPipeViewModel.kt
 - com/vayunmathur/youpipe/platform/YouPipeUiContract.kt
 - com/vayunmathur/youpipe/platform/YouPipeVideoLoading.kt
+- com/vayunmathur/youpipe/platform/YouPipeAiAnalysis.kt — per-video analysis orchestration (cache → transcript → detector/analyzer/frame) and feed clickbait scoring; chapter-title fallback when a video has no captions
 - com/vayunmathur/youpipe/platform/PlaybackService.kt
 - com/vayunmathur/youpipe/platform/DownloadManager.kt
 - com/vayunmathur/youpipe/platform/DownloadWorker.kt
