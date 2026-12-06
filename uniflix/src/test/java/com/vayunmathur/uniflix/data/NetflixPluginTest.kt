@@ -534,6 +534,51 @@ class NetflixPluginTest {
     }
 
     @Test
+    fun full_flow_servers_alternates_and_second_resolve_each_fresh_handshake() { runBlocking {
+        val crypto = fakeCrypto()
+        val bridge = mslBridge(
+            crypto,
+            """{"result":[{"movieId":801001,"streamUrl":"https://cdn.example/netflix.mpd"}]}""",
+        )
+        val provider = JsStreamProvider(
+            manifest = manifest(), displayName = "Netflix", configJson = loginConfig,
+            network = bridge, titleFor = { _, _ -> "Space Show" to 2024 },
+            widevineKeyRequest = { widevineFixture }, widevineCrypto = crypto,
+        )
+        // servers() contract: the one advertised server, no network.
+        assertEquals(listOf("Netflix"), provider.servers())
+        assertEquals(0, bridge.bodies.size)
+        // First resolve: handshake -> userauth -> licensedManifest.
+        val first = provider.resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        assertEquals("https://cdn.example/netflix.mpd", first.streamUrl)
+        assertEquals(3, bridge.bodies.size)
+        val closedAfterFirst = crypto.closedSessions.size
+        assertTrue(closedAfterFirst > 0, "first resolve must close its CDM sessions")
+        // alternates() contract: one VideoSource with the same stream,
+        // produced by a complete fresh flow, not a cached session.
+        val alternates = provider.alternates(tmdbId = 42, mediaType = MediaType.MOVIE)
+        assertEquals(1, alternates.size)
+        assertEquals("https://cdn.example/netflix.mpd", alternates[0].streamUrl)
+        assertEquals(6, bridge.bodies.size)
+        assertTrue(crypto.closedSessions.size > closedAfterFirst, "alternates must close CDM")
+        val closedAfterAlternates = crypto.closedSessions.size
+        // Second resolve: another fresh handshake; no stale CDM state
+        // from the earlier calls is reused (each triple starts with
+        // an entityauthdata handshake body).
+        val second = provider.resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        assertEquals("https://cdn.example/netflix.mpd", second.streamUrl)
+        assertEquals(9, bridge.bodies.size)
+        assertTrue(crypto.closedSessions.size > closedAfterAlternates, "second resolve must close CDM")
+        for (handshakeIndex in listOf(0, 3, 6)) {
+            assertTrue(
+                splitObjects(bridge.bodies[handshakeIndex]).first().containsKey("entityauthdata"),
+                "body $handshakeIndex must be a fresh handshake: ${bridge.bodies[handshakeIndex]}",
+            )
+        }
+    }
+    }
+
+    @Test
     fun login_closes_cdm_session_on_success_and_on_error() { runBlocking {
         val crypto = fakeCrypto()
         val engine = JsPluginEngine(
