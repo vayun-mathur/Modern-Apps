@@ -24,7 +24,6 @@ import kotlin.random.Random
  * A generated board can still have many solutions; nothing here tries to make the order unique.
  */
 object ArrowsGenerator {
-
     /**
      * A clearable board, or null if [attempts] rounds never reached [minPieces].
      *
@@ -43,9 +42,10 @@ object ArrowsGenerator {
         minPieces: Int = (targetPieces * 2) / 3,
         attempts: Int = DEFAULT_ATTEMPTS,
         openSlack: Int = 0,
+        difficulty: ArrowsDifficulty = ArrowsDifficulty.STANDARD,
     ): ArrowsPuzzle? {
         repeat(attempts) {
-            build(cols, rows, targetPieces, mirrorCount, rng, openSlack)
+            build(cols, rows, targetPieces, mirrorCount, rng, openSlack, difficulty)
                 ?.takeIf { it.pieces.size >= minPieces }
                 ?.let { return it }
         }
@@ -76,9 +76,28 @@ object ArrowsGenerator {
         mirrorCount: Int,
         seed: Long,
         rounds: Int = DEFAULT_ROUNDS,
+    ): ArrowsPuzzle? = generateSeeded(cols, rows, targetPieces, mirrorCount, seed, rounds, ArrowsDifficulty.STANDARD)
+
+    /** Seeded board shaped by [difficulty]; verified clearable by [ArrowsRules.solve] before returning. */
+    fun generateSeeded(
+        cols: Int,
+        rows: Int,
+        targetPieces: Int,
+        mirrorCount: Int,
+        seed: Long,
+        rounds: Int = DEFAULT_ROUNDS,
+        difficulty: ArrowsDifficulty,
     ): ArrowsPuzzle? {
         for (round in 0 until rounds) {
             val concession = CONCESSIONS[round.coerceAtMost(CONCESSIONS.lastIndex)]
+            // Late rounds may relax the depth floor by one rather than return no board at all.
+            val effective =
+                if (round >= DEPTH_RELAX_ROUND && difficulty.minDependencyDepth > 1) {
+                    ArrowsDifficulty.entries.firstOrNull { it.minDependencyDepth == difficulty.minDependencyDepth - 1 }
+                        ?: difficulty
+                } else {
+                    difficulty
+                }
             generate(
                 cols = cols,
                 rows = rows,
@@ -86,7 +105,8 @@ object ArrowsGenerator {
                 mirrorCount = (mirrorCount - concession.fewerMirrors).coerceAtLeast(0),
                 rng = Random(seed + round * SEED_STRIDE),
                 openSlack = concession.openSlack,
-            )?.let { return it }
+                difficulty = effective,
+            )?.takeIf { ArrowsRules.solve(it) != null }?.let { return it }
         }
         return null
     }
@@ -98,22 +118,26 @@ object ArrowsGenerator {
     val MAX_MIRRORS_DROPPED: Int get() = CONCESSIONS.maxOf { it.fewerMirrors }
 
     /** How much a given round is willing to give up. See [generateSeeded]. */
-    private class Concession(val openSlack: Int, val fewerMirrors: Int)
-
-    private val CONCESSIONS = listOf(
-        // Four strict rounds before conceding anything: the cap is reachable on most shapes given enough
-        // tries, and spending them here is what keeps the great majority of the ladder tight.
-        Concession(openSlack = 0, fewerMirrors = 0),
-        Concession(openSlack = 0, fewerMirrors = 0),
-        Concession(openSlack = 0, fewerMirrors = 0),
-        Concession(openSlack = 0, fewerMirrors = 0),
-        Concession(openSlack = 1, fewerMirrors = 0),
-        Concession(openSlack = 1, fewerMirrors = 0),
-        Concession(openSlack = 2, fewerMirrors = 0),
-        Concession(openSlack = 2, fewerMirrors = 1),
-        Concession(openSlack = 3, fewerMirrors = 1),
-        Concession(openSlack = 4, fewerMirrors = 2),
+    private class Concession(
+        val openSlack: Int,
+        val fewerMirrors: Int,
     )
+
+    private val CONCESSIONS =
+        listOf(
+            // Four strict rounds before conceding anything: the cap is reachable on most shapes given enough
+            // tries, and spending them here is what keeps the great majority of the ladder tight.
+            Concession(openSlack = 0, fewerMirrors = 0),
+            Concession(openSlack = 0, fewerMirrors = 0),
+            Concession(openSlack = 0, fewerMirrors = 0),
+            Concession(openSlack = 0, fewerMirrors = 0),
+            Concession(openSlack = 1, fewerMirrors = 0),
+            Concession(openSlack = 1, fewerMirrors = 0),
+            Concession(openSlack = 2, fewerMirrors = 0),
+            Concession(openSlack = 2, fewerMirrors = 1),
+            Concession(openSlack = 3, fewerMirrors = 1),
+            Concession(openSlack = 4, fewerMirrors = 2),
+        )
 
     private fun build(
         cols: Int,
@@ -122,18 +146,22 @@ object ArrowsGenerator {
         mirrorCount: Int,
         rng: Random,
         openSlack: Int,
+        difficulty: ArrowsDifficulty = ArrowsDifficulty.STANDARD,
     ): ArrowsPuzzle? {
         val cellCount = cols * rows
         // Mirrors are kept off the border: one on an edge cell mostly deflects arrows straight back
         // out again, which reads as a decoration rather than an obstacle.
-        val interior = (0 until cellCount).filter {
-            val row = it / cols
-            val col = it % cols
-            row in 1 until rows - 1 && col in 1 until cols - 1
-        }
-        val mirrors = interior.shuffled(rng)
-            .take(mirrorCount.coerceAtMost(interior.size))
-            .associateWith { if (rng.nextBoolean()) Mirror.FORWARD else Mirror.BACK }
+        val interior =
+            (0 until cellCount).filter {
+                val row = it / cols
+                val col = it % cols
+                row in 1 until rows - 1 && col in 1 until cols - 1
+            }
+        val mirrors =
+            interior
+                .shuffled(rng)
+                .take(mirrorCount.coerceAtMost(interior.size))
+                .associateWith { if (rng.nextBoolean()) Mirror.FORWARD else Mirror.BACK }
 
         // Two different notions of "occupied", and conflating them is what made mirrors decorative: an
         // arrow may not be *drawn* on a mirror, but a mirror does not *block* a route - it bends it.
@@ -151,15 +179,18 @@ object ArrowsGenerator {
 
         while (pieces.size < targetPieces && failures < MAX_CONSECUTIVE_FAILURES) {
             val geometry = ArrowsPuzzle(cols, rows, pieces, mirrors)
-            val chosen = chooseCandidate(
-                geometry = geometry,
-                undrawable = undrawable,
-                blocking = blocking,
-                paths = paths,
-                unusedMirrors = unusedMirrors,
-                id = pieces.size,
-                rng = rng,
-            )
+            val chosen =
+                chooseCandidate(
+                    geometry = geometry,
+                    undrawable = undrawable,
+                    blocking = blocking,
+                    paths = paths,
+                    unusedMirrors = unusedMirrors,
+                    id = pieces.size,
+                    rng = rng,
+                    maxLength = difficulty.maxPieceLength,
+                    depthWeight = difficulty.depthWeight,
+                )
             if (chosen == null) {
                 failures++
                 continue
@@ -176,11 +207,28 @@ object ArrowsGenerator {
         // A mirror nothing routes through is scenery. Throwing the board away is cheap next to shipping a
         // level whose one distinguishing feature does nothing.
         if (unusedMirrors.isNotEmpty()) return null
-        if (openCount(pieces, paths) > availabilityCapFor(pieces.size) + openSlack) return null
-        return ArrowsPuzzle(cols, rows, pieces, mirrors)
+        val tierCap = maxOf(MIN_AVAILABLE_FLOOR, (pieces.size + difficulty.openDivisor - 1) / difficulty.openDivisor)
+        val cap =
+            if (difficulty == ArrowsDifficulty.STANDARD) {
+                availabilityCapFor(pieces.size)
+            } else {
+                tierCap
+            }
+        if (openCount(pieces, paths) > cap + openSlack) return null
+        val puzzle = ArrowsPuzzle(cols, rows, pieces, mirrors)
+        // Difficulty shaping: harder tiers must force a dependency chain, not just a bigger board.
+        if (pieces.size >= MIN_PIECES_FOR_DEPTH &&
+            ArrowsAnalysis.dependencyDepth(puzzle) < difficulty.minDependencyDepth
+        ) {
+            return null
+        }
+        return puzzle
     }
 
-    private class Candidate(val piece: ArrowPiece, val path: Set<Int>)
+    private class Candidate(
+        val piece: ArrowPiece,
+        val path: Set<Int>,
+    )
 
     /**
      * The most useful of several random candidates, or null if none was placeable.
@@ -205,12 +253,15 @@ object ArrowsGenerator {
         unusedMirrors: Set<Int>,
         id: Int,
         rng: Random,
+        maxLength: Int = MAX_LENGTH,
+        depthWeight: Int = 1,
     ): Candidate? {
         var best: Candidate? = null
         var bestScore = Int.MIN_VALUE
         repeat(CANDIDATES_PER_PIECE) {
-            val piece = randomPiece(geometry.cols, geometry.rows, undrawable, id, rng)
-                ?: return@repeat
+            val piece =
+                randomPiece(geometry.cols, geometry.rows, undrawable, id, rng, maxLength)
+                    ?: return@repeat
             val path = ArrowsRules.exitPath(geometry, piece.head, piece.direction) ?: return@repeat
             // Must still be able to leave past everything already placed - that is what makes the
             // insertion order a solution - and must not be turned back into itself, which a mirror can
@@ -219,7 +270,7 @@ object ArrowsGenerator {
 
             var score = 0
             if (path.any { it in unusedMirrors }) score += MIRROR_SCORE
-            score += paths.count { existing -> piece.cells.any { it in existing } }
+            score += depthWeight * paths.count { existing -> piece.cells.any { it in existing } }
             if (score > bestScore) {
                 bestScore = score
                 best = Candidate(piece, path.toSet())
@@ -234,7 +285,10 @@ object ArrowsGenerator {
      * Mirrors [ArrowsRules.travel]: an arrow is stopped by any arrow cell on its route, its own included,
      * so the test is whether its path avoids every cell any arrow sits on.
      */
-    private fun openCount(pieces: List<ArrowPiece>, paths: List<Set<Int>>): Int {
+    private fun openCount(
+        pieces: List<ArrowPiece>,
+        paths: List<Set<Int>>,
+    ): Int {
         val arrowCells = pieces.flatMapTo(mutableSetOf()) { it.cells }
         return pieces.indices.count { index -> paths[index].none { it in arrowCells } }
     }
@@ -251,6 +305,7 @@ object ArrowsGenerator {
         occupied: Set<Int>,
         id: Int,
         rng: Random,
+        maxLength: Int = MAX_LENGTH,
     ): ArrowPiece? {
         val free = (0 until cols * rows).filterNot { it in occupied }
         if (free.isEmpty()) return null
@@ -258,19 +313,20 @@ object ArrowsGenerator {
         val start = free.random(rng)
         val cells = mutableListOf(start)
         var heading = Direction.entries.random(rng)
-        val targetLength = rng.nextInt(2, MAX_LENGTH + 1)
+        val targetLength = rng.nextInt(2, maxLength + 1)
 
         while (cells.size < targetLength) {
             // Never immediately double back: that would put two cells of the piece on top of
             // each other, and the "polyline" would stop being one.
             val options = Direction.entries.filter { it != heading.opposite }.shuffled(rng)
-            val step = options.firstNotNullOfOrNull { direction ->
-                val row = cells.last() / cols + direction.dRow
-                val col = cells.last() % cols + direction.dCol
-                if (row !in 0 until rows || col !in 0 until cols) return@firstNotNullOfOrNull null
-                val cell = row * cols + col
-                if (cell in occupied || cell in cells) null else direction to cell
-            } ?: break
+            val step =
+                options.firstNotNullOfOrNull { direction ->
+                    val row = cells.last() / cols + direction.dRow
+                    val col = cells.last() % cols + direction.dCol
+                    if (row !in 0 until rows || col !in 0 until cols) return@firstNotNullOfOrNull null
+                    val cell = row * cols + col
+                    if (cell in occupied || cell in cells) null else direction to cell
+                } ?: break
 
             heading = step.first
             cells += step.second
@@ -298,6 +354,10 @@ object ArrowsGenerator {
 
     /** Give up on a board once this many placement attempts in a row have failed. */
     private const val MAX_CONSECUTIVE_FAILURES = 200
+
+    private const val MIN_AVAILABLE_FLOOR = 2
+    private const val MIN_PIECES_FOR_DEPTH = 6
+    private const val DEPTH_RELAX_ROUND = 7
 
     private const val DEFAULT_ATTEMPTS = 24
     private const val DEFAULT_ROUNDS = 12

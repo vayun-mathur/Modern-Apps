@@ -15,6 +15,7 @@ import com.vayunmathur.games.arrows.data.TapOutcome
 import com.vayunmathur.games.arrows.data.arrowCountForLevel
 import com.vayunmathur.games.arrows.data.boardSizeForLevel
 import com.vayunmathur.games.arrows.data.mirrorCountForLevel
+import com.vayunmathur.games.arrows.domain.ArrowsAnalysis
 import com.vayunmathur.games.arrows.domain.ArrowsGenerator
 import com.vayunmathur.games.arrows.domain.ArrowsRules
 import com.vayunmathur.library.util.AchievementsManager
@@ -186,6 +187,7 @@ class ArrowsViewModel(application: Application) : AndroidViewModel(application),
                 targetPieces = arrowCountForLevel(level),
                 mirrorCount = mirrorCountForLevel(level),
                 seed = level.toLong() + retries * RETRY_SEED_STRIDE,
+                difficulty = ArrowsAnalysis.difficultyForLevel(level),
             )
         }
 

@@ -24,7 +24,8 @@ _Install: ./install games/arrows (dev by default)._
 ### data/ + domain/ — progress + pure rules
 - com/vayunmathur/games/arrows/data/ArrowModels.kt
 - com/vayunmathur/games/arrows/data/ArrowsDataStore.kt
-- com/vayunmathur/games/arrows/domain/ArrowsGenerator.kt
+- com/vayunmathur/games/arrows/domain/ArrowsGenerator.kt — reverse-removal-order generator; accepts `ArrowsDifficulty` (opening cap, dependency-depth floor, piece length, depth-weighted candidate scoring) and verifies boards with `ArrowsRules.solve`
+- com/vayunmathur/games/arrows/domain/ArrowsAnalysis.kt — `ArrowsDifficulty` tiers, `ArrowsBoardMetrics`/`dependencyDepth` analysis, and the level-to-difficulty mapping
 - com/vayunmathur/games/arrows/domain/ArrowsRules.kt
 ### platform/ — ViewModel + achievements
 - com/vayunmathur/games/arrows/platform/ArrowsViewModel.kt
