@@ -381,4 +381,44 @@ class MetadataPreviews {
             )
         }
     }
+
+    @PreviewTest
+    @Preview(name = "18-search-text", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview18SearchText() {
+        DynamicTheme(darkTheme = true) {
+            SearchTextResults(
+                items = listOf(
+                    com.vayunmathur.web.data.WebSearchTextItem(
+                        title = "Kotlin coroutines guide",
+                        url = "https://example.com/coroutines",
+                        snippet = "Structured concurrency in practice.",
+                    ),
+                ),
+                loadingMore = false,
+                onOpenResult = {},
+                onLoadMore = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "19-search-news", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview19SearchNews() {
+        DynamicTheme(darkTheme = true) {
+            SearchNewsResults(
+                items = listOf(
+                    com.vayunmathur.web.data.WebSearchNewsItem(
+                        title = "Big Story",
+                        url = "https://news.example/1",
+                        snippet = "A snippet.",
+                        date = 1700000000,
+                        source = "Wire",
+                    ),
+                ),
+                onOpenResult = {},
+            )
+        }
+    }
 }

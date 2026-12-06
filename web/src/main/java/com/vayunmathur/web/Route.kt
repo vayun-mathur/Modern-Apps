@@ -3,6 +3,7 @@ package com.vayunmathur.web
 import com.vayunmathur.library.util.NavKey
 import kotlinx.serialization.Serializable
 
+// SCREENSHOT COVERAGE EXCEPTION: SearchImages: image results own a live paginated network fetch; no stateless slice for Layoutlib
 /** Contract for route. */
 @Serializable
 sealed interface Route : NavKey {
@@ -20,6 +21,17 @@ sealed interface Route : NavKey {
     @Serializable data object SiteData : Route
     /** Installed sites (PWAs) route. */
     @Serializable data object InstalledSites : Route
+    /**
+     * MA Search sibling routes for one [query]: Text, Images and News are
+     * peers under the Browser tab (see `SearchResultsPage`'s nested nav
+     * host). Swipe/tab switches replace the sibling on its stack, so each
+     * kind keeps its own fetch state and Back returns to browsing.
+     */
+    @Serializable data class SearchText(val query: String) : Route
+    /** Images sibling of [SearchText]; carries the same query. */
+    @Serializable data class SearchImages(val query: String) : Route
+    /** News sibling of [SearchText]; carries the same query. */
+    @Serializable data class SearchNews(val query: String) : Route
     /** Shields settings route. */
     @Serializable data object Shields : Route
     /** New bookmark folder dialog. */

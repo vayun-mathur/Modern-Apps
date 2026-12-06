@@ -234,6 +234,7 @@ internal fun BrowserContent(
             key(activeTab.id, activeTab.url) {
                 SearchResultsPage(
                     query = nativeSearchQuery(activeTab.url),
+                    initialKind = com.vayunmathur.web.platform.nativeSearchKind(activeTab.url),
                     onOpenResult = { url -> onOpenUrl(activeTab, url) },
                     modifier = Modifier.fillMaxSize(),
                 )

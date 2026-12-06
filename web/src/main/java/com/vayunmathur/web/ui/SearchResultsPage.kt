@@ -21,19 +21,22 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.vayunmathur.library.ui.PagerTab
-import com.vayunmathur.library.ui.TabStyle
-import com.vayunmathur.library.ui.TabbedPagerScaffold
-import com.vayunmathur.library.ui.TopAppBar
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.EmptyState
-import com.vayunmathur.library.ui.friendlyError
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.RouteTab
+import com.vayunmathur.library.ui.SwipeRouteHost
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.TopAppBar
+import com.vayunmathur.library.ui.friendlyError
 import com.vayunmathur.library.ui.rememberMessenger
+import com.vayunmathur.library.util.MainNavigation
+import com.vayunmathur.library.util.NavBackStack
+import com.vayunmathur.library.util.SiblingPage
 import com.vayunmathur.web.R
+import com.vayunmathur.web.Route
 import com.vayunmathur.web.data.WebSearchKind
 import com.vayunmathur.web.data.WebSearchRepository
 import com.vayunmathur.web.data.WebSearchResponse
@@ -46,20 +49,27 @@ import kotlinx.coroutines.launch
  *
  * Calls the JSON API and renders results with on-device Compose UI — no WebView,
  * no engine HTML. Shown by [BrowserContent] when the active tab holds a
- * `search://` pseudo-URL (see [nativeSearchUrl]).
+ * `search://` pseudo-URL (see `nativeSearchUrl`).
  *
  * Query logging decision: the query itself is NOT written to history — only
- * result taps the user opens are recorded (via [onOpenResult]). A search box
- * is not a visit, and logging every keystroke-confirmed query would pollute
- * history with non-pages.
+ * result taps the user opens are recorded (via [onOpenResult]).
  */
 /**
- * Text, images and news as three swipeable peer pages for one query. Each
- * page owns its fetch state, so swiping (or tapping) never flashes another
- * kind's results and the old shared-slot tab-switch race is gone by
- * construction. Explicit page->kind order below (never
- * `WebSearchKind.entries[page]`: a future enum reorder must not silently
- * mismatch pages).
+ * Text, images and news as three sibling **routes** ([Route.SearchText],
+ * [Route.SearchImages], [Route.SearchNews]) for one query, hosted by a
+ * nested [MainNavigation] under the Browser tab — the tab stays the
+ * group's parent, so Back returns to browsing and the browser chrome
+ * (which owns the bottom/top bars outside this host) never moves. A
+ * swipe or tab tap replaces the sibling on the nested stack via
+ * [SwipeRouteHost]; it never pushes, so the three kinds cannot pile up.
+ *
+ * Each kind owns its fetch state in a per-kind slot of the remembered
+ * [SearchKindStates] holder, keyed by query and kind: switching routes
+ * uncomposes a kind without losing its response, scroll is the route
+ * entry's own, and the old shared-slot tab-switch race (a slow Text
+ * reply overwriting News) is gone by construction — a reply only ever
+ * writes its own kind's slot. Explicit route<->kind mapping below
+ * (never enum order): a future enum reorder must not mismatch routes.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -67,52 +77,85 @@ fun SearchResultsPage(
     query: String,
     onOpenResult: (String) -> Unit,
     modifier: Modifier = Modifier,
+    initialKind: WebSearchKind = WebSearchKind.TEXT,
 ) {
-    TabbedPagerScaffold(
-        modifier = modifier,
-        tabStyle = TabStyle.PrimaryTabRow,
-        topBar = { TopAppBar(title = { Text(query) }) },
+    val siblings: List<Route> = listOf(
+        Route.SearchText(query),
+        Route.SearchImages(query),
+        Route.SearchNews(query),
+    )
+    val backStack = remember(query) {
+        NavBackStack(arrayOf(searchRouteFor(query, initialKind)))
+    }
+    val states = remember(query) { SearchKindStates() }
+    SwipeRouteHost(
+        backStack = backStack,
         tabs = listOf(
-            PagerTab(stringResource(R.string.search_tab_text)) {
+            RouteTab(Route.SearchText(query), stringResource(R.string.search_tab_text)),
+            RouteTab(Route.SearchImages(query), stringResource(R.string.search_tab_images)),
+            RouteTab(Route.SearchNews(query), stringResource(R.string.search_tab_news)),
+        ),
+        modifier = modifier,
+        topBar = { TopAppBar(title = { Text(query) }) },
+    ) {
+        MainNavigation(backStack = backStack) {
+            entry<Route.SearchText>(metadata = SiblingPage()) {
                 DesktopMaxWidthContainer {
-                    SearchKindResults(query, WebSearchKind.TEXT, onOpenResult)
+                    SearchKindResults(query, WebSearchKind.TEXT, states.text, onOpenResult)
                 }
-            },
-            PagerTab(stringResource(R.string.search_tab_images)) {
+            }
+            entry<Route.SearchImages>(metadata = SiblingPage()) {
                 DesktopMaxWidthContainer {
                     // SearchImageResults owns its own paginated fetch (the grid needs
                     // append semantics the shared response does not have).
                     SearchImageResults(query = query, onOpenResult = onOpenResult)
                 }
-            },
-            PagerTab(stringResource(R.string.search_tab_news)) {
+            }
+            entry<Route.SearchNews>(metadata = SiblingPage()) {
                 DesktopMaxWidthContainer {
-                    SearchKindResults(query, WebSearchKind.NEWS, onOpenResult)
+                    SearchKindResults(query, WebSearchKind.NEWS, states.news, onOpenResult)
                 }
-            },
-        ),
-    )
+            }
+        }
+    }
 }
 
-/** One text-like result kind (TEXT or NEWS) with its own fetch state. */
+/** The sibling route for [kind] over [query] — the deep-link resolution for search. */
+internal fun searchRouteFor(query: String, kind: WebSearchKind): Route = when (kind) {
+    WebSearchKind.TEXT -> Route.SearchText(query)
+    WebSearchKind.IMAGES -> Route.SearchImages(query)
+    WebSearchKind.NEWS -> Route.SearchNews(query)
+}
+
+/** Per-kind fetch slots for one query, surviving sibling route switches. */
+internal class SearchKindStates {
+    val text = SearchKindState()
+    val news = SearchKindState()
+}
+
+internal class SearchKindState {
+    var response: WebSearchResponse? by mutableStateOf(null)
+    var loading: Boolean by mutableStateOf(true)
+    var failure: String? by mutableStateOf(null)
+    var page: Int by mutableIntStateOf(1)
+}
+
+/** One text-like result kind (TEXT or NEWS) with its own fetch state in [state]. */
 @Composable
 private fun SearchKindResults(
     query: String,
     kind: WebSearchKind,
+    state: SearchKindState,
     onOpenResult: (String) -> Unit,
 ) {
     val context = LocalContext.current
     val searchFailedText = stringResource(R.string.search_failed)
     val messenger = rememberMessenger()
     val scope = rememberCoroutineScope()
-    var response by remember(query, kind) { mutableStateOf<WebSearchResponse?>(null) }
-    var loading by remember(query, kind) { mutableStateOf(true) }
-    var failure by remember(query, kind) { mutableStateOf<String?>(null) }
-    var page by remember(query, kind) { mutableIntStateOf(1) }
 
     fun load(requestedPage: Int) {
-        loading = true
-        failure = null
+        state.loading = true
+        state.failure = null
         scope.launch {
             runCatching {
                 WebSearchRepository.search(
@@ -122,36 +165,34 @@ private fun SearchKindResults(
                     page = requestedPage,
                 )
             }.onSuccess {
-                response = if (requestedPage > 1 && response?.query == it.query) {
-                    appendPage(response, it)
+                state.response = if (requestedPage > 1 && state.response?.query == it.query) {
+                    appendPage(state.response, it)
                 } else {
                     it
                 }
-                page = requestedPage
-                loading = false
+                state.page = requestedPage
+                state.loading = false
             }.onFailure { e ->
-                failure = context.friendlyError(e)
-                loading = false
+                state.failure = context.friendlyError(e)
+                state.loading = false
                 messenger.show(searchFailedText)
             }
         }
     }
 
-    LaunchedEffect(query, kind) { load(1) }
+    LaunchedEffect(query, kind) { if (state.response == null && state.failure == null) load(1) }
 
     Box(Modifier.fillMaxSize()) {
         when {
-            loading && response == null -> Box(Modifier.fillMaxSize())
+            state.loading && state.response == null -> Box(Modifier.fillMaxSize())
 
-            failure != null && response == null -> SearchErrorState(
-                message = failure.orEmpty(),
+            state.failure != null && state.response == null -> SearchErrorState(
+                message = state.failure.orEmpty(),
                 onRetry = { load(1) },
             )
 
             else -> {
-                val resp = response
-                // Degraded server reply: lists are empty and an
-                // upstream error is set.
+                val resp = state.response
                 if (resp?.error != null && resp.text.isNullOrEmpty() &&
                     resp.images.isNullOrEmpty() && resp.news.isNullOrEmpty()
                 ) {
@@ -162,9 +203,9 @@ private fun SearchKindResults(
                 } else when (kind) {
                     WebSearchKind.TEXT -> SearchTextResults(
                         items = resp?.text.orEmpty(),
-                        loadingMore = loading,
+                        loadingMore = state.loading,
                         onOpenResult = onOpenResult,
-                        onLoadMore = { load(page + 1) },
+                        onLoadMore = { load(state.page + 1) },
                     )
                     WebSearchKind.NEWS -> SearchNewsResults(
                         items = resp?.news.orEmpty(),
@@ -212,7 +253,6 @@ private fun appendPage(
     return previous.copy(
         text = (previous.text.orEmpty() + next.text.orEmpty()).ifEmpty { null },
         news = (previous.news.orEmpty() + next.news.orEmpty()).ifEmpty { null },
-        // Images paginate inside SearchImageResults, which owns its own accumulation.
         error = next.error,
     )
 }
