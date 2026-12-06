@@ -28,6 +28,18 @@ Every other watch app reaches the phone through `WearLinkClientNode`.
   path segment.
 - The status screen renders `ConduitRuntime.state` (link state,
   registered apps, per-app counters).
+- Media controls are a separate experience: `ui/MediaControlsActivity`
+  (own launcher + `MEDIA_CONTROLS` entry, never the conduit status
+  activity) renders phone sessions bridged by
+  `service/MediaControlsBridge` over conduit appId `mediacontrols`
+  (shared types in `:library:wearlink` `mediacontrols/`) and sends
+  transport/seek/volume ops back; rotary crown adjusts volume.
+  `platform/MediaControlsNotifier` posts the ongoing, tappable
+  notification while a session exists (content intent to
+  `MediaControlsActivity`, play/pause + next actions via
+  `platform/MediaControlReceiver`). Watch-local session enumeration
+  is unavailable without a granted listener on Wear, so controls
+  cover phone-bridged sessions.
 - Inbound data items are mirrored to the host's persistent
   latest-wins `ConduitDataStore` (in `:library:wearlink`), so a
   snapshot pushed while a watch app is not running replays to it on

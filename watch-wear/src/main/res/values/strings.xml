@@ -4,4 +4,16 @@
     <string name="registered_apps">Registered apps</string>
     <string name="no_apps">No app registered</string>
     <string name="app_traffic">%1$s: %2$d msgs, %3$d data</string>
+    <string name="media_controls">Media controls</string>
+    <string name="media_nothing">Nothing playing</string>
+    <string name="media_grant_phone">Grant notification access in the Watch app on your phone</string>
+    <string name="media_play">Play</string>
+    <string name="media_pause">Pause</string>
+    <string name="media_next">Next</string>
+    <string name="media_previous">Previous</string>
+    <string name="media_back10">Back 10 seconds</string>
+    <string name="media_fwd10">Forward 10 seconds</string>
+    <string name="media_vol_down">Volume down</string>
+    <string name="media_volume">Volume %1$d of %2$d</string>
+    <string name="media_progress">%1$d / %2$d sec</string>
 </resources>

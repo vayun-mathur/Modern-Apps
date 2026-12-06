@@ -1,0 +1,65 @@
+package com.vayunmathur.watch.wear.platform
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import androidx.core.app.NotificationCompat
+import com.vayunmathur.library.wearlink.mediacontrols.MediaControlsState
+import com.vayunmathur.watch.wear.ui.MediaControlsActivity
+
+/**
+ * The live watch surface: an ongoing, tappable notification while a
+ * phone session exists (mirrors the stock app's ongoing media
+ * notification). Its content intent opens [MediaControlsActivity] —
+ * never the conduit status activity — and its actions forward
+ * play/pause and next ops to the phone bridge.
+ */
+object MediaControlsNotifier {
+    private const val CHANNEL_ID = "media_controls"
+    private const val NOTIFICATION_ID = 0x4D43
+
+    fun update(context: Context, state: MediaControlsState) {
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        val session = state.active
+        if (session == null) {
+            manager.cancel(NOTIFICATION_ID)
+            return
+        }
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL_ID, "Media controls", NotificationManager.IMPORTANCE_DEFAULT),
+        )
+        val open = PendingIntent.getActivity(
+            context, 0,
+            Intent(context, MediaControlsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val title = session.title.ifEmpty { session.appLabel }
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.ic_media_play)
+            .setContentTitle(title)
+            .setContentText(listOf(session.artist, session.appLabel).filter { it.isNotEmpty() }.joinToString(" • "))
+            .setContentIntent(open)
+            .setOngoing(true)
+            .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .addAction(
+                android.R.drawable.ic_media_pause, "Play/Pause",
+                actionIntent(context, MediaControlReceiver.ACTION_PLAY_PAUSE, 1),
+            )
+            .addAction(
+                android.R.drawable.ic_media_next, "Next",
+                actionIntent(context, MediaControlReceiver.ACTION_NEXT, 2),
+            )
+            .build()
+        runCatching { manager.notify(NOTIFICATION_ID, notification) }
+    }
+
+    private fun actionIntent(context: Context, action: String, requestCode: Int): PendingIntent =
+        PendingIntent.getBroadcast(
+            context, requestCode,
+            Intent(context, MediaControlReceiver::class.java).setAction(action),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+}

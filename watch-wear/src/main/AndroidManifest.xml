@@ -48,6 +48,24 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".ui.MediaControlsActivity"
+            android:exported="true"
+            android:taskAffinity="">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="com.google.android.wearable.action.MEDIA_CONTROLS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <receiver
+            android:name=".platform.MediaControlReceiver"
+            android:exported="false" />
+
         <service
             android:name=".service.ConduitService"
             android:exported="true"

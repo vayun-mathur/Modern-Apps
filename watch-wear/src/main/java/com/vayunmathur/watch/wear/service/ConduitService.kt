@@ -30,6 +30,7 @@ class ConduitService : Service() {
     override fun onCreate() {
         super.onCreate()
         host = ConduitHost(applicationContext)
+        MediaControlsBridge.start(applicationContext)
         createChannel()
     }
 

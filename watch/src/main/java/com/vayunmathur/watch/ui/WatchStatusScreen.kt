@@ -7,7 +7,10 @@ import com.vayunmathur.library.wearlink.conduit.ConduitRuntime
 
 /** Status screen: link state, registered apps, per-app traffic, permission action. */
 @Composable
-fun WatchStatusScreen(onGrantPermission: () -> Unit) {
+fun WatchStatusScreen(
+    onGrantPermission: () -> Unit,
+    onOpenMedia: () -> Unit = {},
+) {
     val snapshot by ConduitRuntime.state.collectAsState()
-    WatchStatusContent(snapshot = snapshot, onGrantPermission = onGrantPermission)
+    WatchStatusContent(snapshot = snapshot, onGrantPermission = onGrantPermission, onOpenMedia = onOpenMedia)
 }

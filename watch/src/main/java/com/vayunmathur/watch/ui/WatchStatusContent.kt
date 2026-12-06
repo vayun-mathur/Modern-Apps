@@ -23,6 +23,7 @@ import com.vayunmathur.watch.R
 fun WatchStatusContent(
     snapshot: ConduitSnapshot,
     onGrantPermission: () -> Unit,
+    onOpenMedia: () -> Unit = {},
 ) {
     AppScaffold(title = stringResource(R.string.app_name)) { padding ->
         Column(
@@ -49,6 +50,7 @@ fun WatchStatusContent(
                     }
                 }
             }
+            Button(onClick = onOpenMedia) { Text(stringResource(R.string.media_controls)) }
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(
                     modifier = Modifier.padding(16.dp),

@@ -24,6 +24,16 @@ the peer. `platform/BootReceiver` restarts it on boot/replacement.
 The single status screen renders `ConduitRuntime.state` (link state,
 registered apps, per-app counters) and offers the Bluetooth
 permission grant.
+**Media controls (phone half):** `service/MediaNotificationListenerService`
+holds the user-granted notification-listener component that makes
+`service/MediaSessionBridge` a valid `MediaSessionManager.getActiveSessions`
+caller. The bridge snapshots active `MediaController`s, publishes
+`MediaControlsState` over the conduit (appId `mediacontrols`, shared
+types in `:library:wearlink` `mediacontrols/`), and applies watch
+transport/seek/volume ops on the real controllers and `AudioManager`.
+The `Media` route (`ui/MediaControlsScreen`) shows grant state and
+sessions and offers the `ACTION_NOTIFICATION_LISTENER_SETTINGS`
+trampoline. No privileged media permission is used.
 **Scheduled push sync:** `service/ConduitSyncScheduler` (started by
 `ConduitService`) discovers sync-capable apps from the package
 manager (broadcast receivers answering `ConduitSync.ACTION` under
@@ -52,12 +62,16 @@ the appId.
 - com/vayunmathur/watch/MainActivity.kt
 - com/vayunmathur/watch/Navigation.kt
 - com/vayunmathur/watch/Route.kt
-### service/ — conduit host
+### service/ — conduit host + media bridge
 - com/vayunmathur/watch/service/ConduitService.kt
+- com/vayunmathur/watch/service/MediaNotificationListenerService.kt
+- com/vayunmathur/watch/service/MediaSessionBridge.kt
 ### platform/ — boot restart
 - com/vayunmathur/watch/platform/BootReceiver.kt
-### ui/ — status screen
+### ui/ — status + media screens
 - com/vayunmathur/watch/ui/WatchStatusScreen.kt
+- com/vayunmathur/watch/ui/MediaControlsScreen.kt
+- com/vayunmathur/watch/ui/MediaControlsContent.kt
 
 ## Verify (this module only)
 ```

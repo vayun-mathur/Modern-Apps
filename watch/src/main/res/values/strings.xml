@@ -7,4 +7,11 @@
     <string name="no_apps">No app has registered yet</string>
     <string name="cached_items">Cached data items: %1$d</string>
     <string name="traffic">Messages out %1$d, in %2$d; data out %3$d, in %4$d; streams out %5$d, in %6$d</string>
+    <string name="media_controls">Media controls</string>
+    <string name="media_listener_needed">Grant notification access so this app can see playing media and mirror it to the watch.</string>
+    <string name="grant_listener">Grant notification access</string>
+    <string name="media_nothing_playing">Nothing playing</string>
+    <string name="media_playing">Playing</string>
+    <string name="media_paused">Paused</string>
+    <string name="media_volume">Volume %1$d of %2$d</string>
 </resources>
