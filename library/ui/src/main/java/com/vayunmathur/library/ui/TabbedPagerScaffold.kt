@@ -15,11 +15,13 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import com.vayunmathur.library.util.BottomNavBar
 import com.vayunmathur.library.util.BottomNavBarItem
+import com.vayunmathur.library.util.LocalHostOwnsBottomInsets
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.NavKey
 import kotlinx.coroutines.launch
@@ -170,12 +172,20 @@ fun TabbedPagerScaffold(
                     // the navigation bar, so a page's own scaffold would otherwise
                     // inset for it again and leave a gap above the tab bar.
                     val bottom = padding.calculateBottomPadding()
-                    HorizontalPager(
-                        state = pagerState,
-                        modifier = Modifier
-                            .padding(bottom = bottom)
-                            .consumeWindowInsets(PaddingValues(bottom = bottom)),
-                    ) { page -> tabs[page].content() }
+                    // The BottomNavBar in this scaffold's bottomBar slot
+                    // claims navigationBars ∪ ime itself, and `bottom`
+                    // (that bar's measured height) already lifts the pager
+                    // by a keyboard height. Publish host ownership so a
+                    // page's own scaffold drops the same bottom instead
+                    // of padding for the keyboard a second time.
+                    CompositionLocalProvider(LocalHostOwnsBottomInsets provides true) {
+                        HorizontalPager(
+                            state = pagerState,
+                            modifier = Modifier
+                                .padding(bottom = bottom)
+                                .consumeWindowInsets(PaddingValues(bottom = bottom)),
+                        ) { page -> tabs[page].content() }
+                    }
                 }
             }
         }
@@ -305,14 +315,19 @@ fun <T : NavKey> TabbedPagerScaffold(
             },
         ) { padding ->
             // Only the bottom inset is forwarded, as in the pager overload:
-            // inner pages own their top bar and consume the top inset.
+            // inner pages own their top bar and consume the top inset. The
+            // BottomNavBar above claims the keyboard itself, so publish
+            // host ownership for the same single-application reason as
+            // the pager branch.
             val bottom = padding.calculateBottomPadding()
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .padding(bottom = bottom)
-                    .consumeWindowInsets(PaddingValues(bottom = bottom)),
-            ) { content(current) }
+            CompositionLocalProvider(LocalHostOwnsBottomInsets provides true) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .padding(bottom = bottom)
+                        .consumeWindowInsets(PaddingValues(bottom = bottom)),
+                ) { content(current) }
+            }
         }
     }
 }

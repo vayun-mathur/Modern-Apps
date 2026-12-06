@@ -17,7 +17,9 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.text.KeyboardActions
@@ -82,6 +84,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import com.vayunmathur.library.util.LocalHostOwnsBottomInsets
 import com.vayunmathur.library.util.LocalHostScaffoldInfo
 import com.vayunmathur.library.util.LocalSnackbarHostState
 
@@ -299,13 +302,17 @@ fun Surface(
 
 // --- Scaffold ---
 //
-// IME ownership is unconditional: this funnel — the single path every
-// AppScaffold-family screen goes through — always unions IME into the insets
-// M3 itself consumes, so bars, FAB, snackbar and content padding are all
-// positioned consistently by M3, exactly once, whether the screen is hosted
-// by MainNavigation, standalone in its own Activity, or in a preview /
-// screenshot test. Hosted == standalone == preview; nothing is ever padded
-// outside a Scaffold for the keyboard.
+// IME ownership is unconditional unless the host owns the bottom: this
+// funnel — the single path every AppScaffold-family screen goes through —
+// unions IME into the insets M3 itself consumes, so bars, FAB, snackbar and
+// content padding are all positioned consistently by M3, exactly once,
+// whether the screen is hosted by MainNavigation, standalone in its own
+// Activity, or in a preview / screenshot test. The one exception is a host
+// bottom bar that already claims `navigationBars ∪ ime` (published via
+// `LocalHostOwnsBottomInsets`): then the bottom side is dropped here (see
+// `hostOwnsBottom` below) because the area above that bar is already lifted
+// by the keyboard. Hosted == standalone == preview otherwise; nothing is
+// ever padded outside a Scaffold for the keyboard.
 //
 // The content is additionally wrapped so the bottom insets M3 has already
 // folded into the content PaddingValues are consumed: a descendant
@@ -338,7 +345,26 @@ fun Scaffold(
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val hosted = LocalHostScaffoldInfo.current
-    val effectiveInsets = contentWindowInsets.union(WindowInsets.ime)
+    // When the host chrome already owns the bottom insets (a bottom bar
+    // that claims navigationBars ∪ ime itself — published as
+    // LocalHostOwnsBottomInsets by MainNavigation / TabbedPagerScaffold),
+    // the NavDisplay area above that bar is already lifted by a keyboard
+    // height. Folding the same bottom into this scaffold's PaddingValues
+    // would lift the content a second keyboard height ("the screen jumps
+    // twice as far as it should"). Drop only the bottom side here, from
+    // the live inset objects this scaffold measures — not via consumed
+    // insets, whose propagation through NavDisplay did not reach this
+    // calculation on device. The top/horizontal sides (status bar, side
+    // navigation) are still this scaffold's to apply. A scaffold with
+    // its own bottomBar slot is unaffected: M3 then derives the content
+    // bottom from that bar's measured height, not from these insets.
+    val hostOwnsBottom = LocalHostOwnsBottomInsets.current
+    val withIme = contentWindowInsets.union(WindowInsets.ime)
+    val effectiveInsets = if (hostOwnsBottom) {
+        withIme.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+    } else {
+        withIme
+    }
     // Hosted only: render the global snackbar when the screen supplied none.
     val globalSnackbarState: SnackbarHostState? =
         if (hosted) LocalSnackbarHostState.current else null
