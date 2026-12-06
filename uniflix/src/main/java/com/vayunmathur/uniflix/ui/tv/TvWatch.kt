@@ -232,22 +232,17 @@ fun TvWatchPage(
             )
         }
         playerState.playerError?.let { error ->
-            TvEmptyState(
-                title = error,
-                isError = true,
-                action = {
-                    TvButton(
-                        text = stringResource(UiR.string.retry),
-                        onClick = {
-                            carriedPosition = playerState.positionMs
-                            retryTicket++
-                        },
-                        primary = true,
-                    )
+            TvPlaybackErrorPanel(
+                error = error,
+                onRetry = {
+                    carriedPosition = playerState.positionMs
+                    retryTicket++
                 },
             )
         }
-        if (overlayVisible && picker == null && player != null && !loading && !noAddons && !loadFailed) {
+        if (overlayVisible && picker == null && player != null && !loading && !noAddons && !loadFailed &&
+            playerState.playerError == null
+        ) {
             TvWatchOverlay(
                 title = state.detail?.title ?: "",
                 serverLabel = source?.title ?: state.selectedServer ?: stringResource(R.string.server),
@@ -293,4 +288,28 @@ fun TvWatchPage(
             null -> Unit
         }
     }
+}
+
+/**
+ * Playback-failure panel: the shared player's provider-actionable error text
+ * ([com.vayunmathur.uniflix.ui.playbackErrorText], via
+ * `WatchPlayerState.playerError`) as the body under a short title, with a
+ * Retry that resumes from the position reached before the failure. Rendered
+ * instead of the transport overlay, which would otherwise cover it and keep
+ * the D-pad focus.
+ */
+@Composable
+internal fun TvPlaybackErrorPanel(error: String, onRetry: () -> Unit) {
+    TvEmptyState(
+        title = stringResource(R.string.playback_failed),
+        body = error,
+        isError = true,
+        action = {
+            TvButton(
+                text = stringResource(UiR.string.retry),
+                onClick = onRetry,
+                primary = true,
+            )
+        },
+    )
 }

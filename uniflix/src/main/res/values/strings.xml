@@ -63,6 +63,7 @@
     <string name="password">Password</string>
     <string name="netflix_title_id">Netflix title ID (viewableId)</string>
     <string name="netflix_title_id_hint">Number in the title\'s netflix.com/title link; required for Netflix playback</string>
+    <string name="playback_failed">Playback failed</string>
     <string name="server">Server</string>
     <string name="auto">Auto</string>
     <string name="search_hint">Search movies and shows</string>
