@@ -95,7 +95,6 @@ biometric = "1.4.0-alpha07"
 credentials = "1.7.0-alpha03"
 autofill = "1.3.0"
 connectClient = "1.2.0-alpha06"
-healthServices = "1.0.0-rc01"
 
 # AndroidX – ink
 ink = "1.1.0-alpha09"
@@ -328,7 +327,6 @@ androidx-biometric = { module = "androidx.biometric:biometric", version.ref = "b
 androidx-credentials-lib = { group = "androidx.credentials", name = "credentials", version.ref = "credentials" }
 androidx-autofill = { group = "androidx.autofill", name = "autofill", version.ref = "autofill" }
 androidx-connect-client = { module = "androidx.health.connect:connect-client", version.ref = "connectClient" }
-androidx-health-services-client = { module = "androidx.health:health-services-client", version.ref = "healthServices" }
 
 # AndroidX – ink
 androidx-ink-authoring = { group = "androidx.ink", name = "ink-authoring", version.ref = "ink" }

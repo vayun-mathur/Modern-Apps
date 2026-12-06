@@ -35,7 +35,6 @@ data class TodayUiState(
     val wheelchairPushes: Long = 0L,
     val exerciseMinutes: Long = 0L,
     val metrics: MainPageMetrics = MainPageMetrics(),
-    val watchPassiveSensingEnabled: Boolean = false,
 )
 
 /**
@@ -47,7 +46,6 @@ interface TodayActions {
     fun openSleepDetails() {}
     fun openExerciseDetails() {}
     fun openMetric(config: HealthMetricConfig) {}
-    fun setWatchPassiveSensing(enabled: Boolean) {}
 
     /** Shared constants and helpers for TodayActions. */
     companion object {

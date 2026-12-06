@@ -425,7 +425,6 @@
     <string name="section_reminders">Reminders</string>
     <!-- AddMedicationPage: Switch turning dose reminders on. Noun phrase -->
     <string name="remind_me">Remind me to take this</string>
-    <string name="watch_passive_sensing">Watch passive sensing</string>
     <!-- AddMedicationPage: Label above the list of times of day a dose is due. Noun, plural -->
     <string name="dose_times">Times of day</string>
     <!-- AddMedicationPage: Label for how often the medication repeats. Noun -->

@@ -10,11 +10,6 @@ launcherIcon {
     symbol = "ecg_heart"
 }
 
-// Pixel Watch 5 is armeabi-v7a (32-bit) only: an arm64-only APK is rejected at install.
-nativeAbis {
-    armv7 = true
-}
-
 android {
     defaultConfig {
         applicationId = "com.vayunmathur.health"
@@ -32,9 +27,6 @@ android {
 dependencies {
     // healthconnect
     implementation(libs.androidx.connect.client)
-    implementation(libs.androidx.health.services.client)
-    implementation(project(":library:wearlink"))
-    implementation(libs.kotlinx.coroutines.android)
 
     implementation(libs.androidx.work.runtime.ktx)
 
