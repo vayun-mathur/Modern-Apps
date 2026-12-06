@@ -11,7 +11,6 @@ import android.os.ResultReceiver
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
@@ -149,8 +148,31 @@ class OpenAssistantTest {
     @Test fun generateTimesOutWhenServiceNeverResponds() = runBlocking {
         installAssistant()
         val oa = OpenAssistant(app, timeoutMs = 300)
-        assertFailsWith<TimeoutCancellationException> { oa.generate("slow") }
+        // Never silence: a service that never answers ends in an explicit
+        // error the caller can show, not a raw coroutine timeout.
+        val e = assertFailsWith<AssistantException> { oa.generate("slow") }
+        assertTrue(e.message!!.contains("did not respond"), e.message)
         Unit
+    }
+
+    @Test fun imageExtractionTimesOutWhenServiceNeverResponds() = runBlocking {
+        installAssistant()
+        val oa = OpenAssistant(app, timeoutMs = 300)
+        val e = assertFailsWith<AssistantException> {
+            oa.generateJsonWithImages("extract", "{}", listOf("/tmp/page-1.png"))
+        }
+        assertTrue(e.message!!.contains("did not respond"), e.message)
+        Unit
+    }
+
+    @Test fun defaultTimeoutCoversServiceInferenceBudget() {
+        // The InferenceService intent budget is 300 s (its chat turns get
+        // the same); the SDK default must sit above it so the service's own
+        // timeout error is what callers normally see, with this as backstop.
+        assertTrue(
+            OpenAssistant.DEFAULT_TIMEOUT_MS >= 300_000L,
+            "SDK default ${OpenAssistant.DEFAULT_TIMEOUT_MS} must cover the 300s service budget",
+        )
     }
 
     /** Context whose startForegroundService always throws [failure]. */

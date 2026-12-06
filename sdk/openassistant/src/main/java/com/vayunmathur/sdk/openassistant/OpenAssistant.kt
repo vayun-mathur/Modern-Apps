@@ -9,16 +9,31 @@ import android.os.Handler
 import android.os.Looper
 import android.os.Parcel
 import android.os.ResultReceiver
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeout
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 /** Client for requesting on-device inference from the OpenAssistant app. */
-class OpenAssistant(private val context: Context, private val timeoutMs: Long = 60_000L) {
+class OpenAssistant(private val context: Context, private val timeoutMs: Long = DEFAULT_TIMEOUT_MS) {
 
     /** OpenAssistant service identity and default response schema. */
     companion object {
+        /**
+         * Default per-call budget. The OpenAssistant InferenceService allows
+         * an intent (structured) inference up to 300 s — the same budget its
+         * own chat turns get (STANDARD_INFERENCE_TIMEOUT_MILLIS there) —
+         * because a vision encode plus up to 1,024 greedy tokens on device
+         * routinely takes well over a minute. This default sits 30 s above
+         * the service budget so the service's own timeout error normally
+         * arrives first; this timeout is only the last resort for when the
+         * service never answers at all (process killed mid-inference, a
+         * request dropped before queueing), and it must still terminate the
+         * call with an explicit error instead of silence.
+         */
+        const val DEFAULT_TIMEOUT_MS = 330_000L
+
         private const val OA_PACKAGE = "com.vayunmathur.openassistant"
         private const val OA_SERVICE = "$OA_PACKAGE.util.InferenceService"
         private const val DEFAULT_SCHEMA =
@@ -27,16 +42,12 @@ class OpenAssistant(private val context: Context, private val timeoutMs: Long = 
 
     suspend fun generate(prompt: String): String {
         if (!isAvailable()) throw AssistantNotInstalledException()
-        return withTimeout(timeoutMs) {
-            dispatchInference(prompt, schema = null)
-        }
+        return awaitInference { dispatchInference(prompt, schema = null) }
     }
 
     suspend fun generateJson(prompt: String, schema: String): String {
         if (!isAvailable()) throw AssistantNotInstalledException()
-        return withTimeout(timeoutMs) {
-            dispatchInference(prompt, schema)
-        }
+        return awaitInference { dispatchInference(prompt, schema) }
     }
 
     /**
@@ -48,10 +59,25 @@ class OpenAssistant(private val context: Context, private val timeoutMs: Long = 
      */
     suspend fun generateJsonWithImages(prompt: String, schema: String, imagePaths: List<String>): String {
         if (!isAvailable()) throw AssistantNotInstalledException()
-        return withTimeout(timeoutMs) {
-            dispatchInference(prompt, schema, imagePaths)
-        }
+        return awaitInference { dispatchInference(prompt, schema, imagePaths) }
     }
+
+    /**
+     * Every call terminates: a result, the service's [AssistantException],
+     * or — when the service never answers (killed mid-inference, request
+     * dropped before queueing) — an [AssistantException] saying it did not
+     * respond in time. Never a raw timeout the caller cannot phrase, and
+     * never an indefinite wait.
+     */
+    private suspend fun awaitInference(block: suspend () -> String): String =
+        try {
+            withTimeout(timeoutMs) { block() }
+        } catch (e: TimeoutCancellationException) {
+            throw AssistantException(
+                "OpenAssistant did not respond within ${timeoutMs / 1_000} seconds. " +
+                    "Its model may still be loading or the OpenAssistant app may have been stopped.",
+            )
+        }
 
     fun isAvailable(): Boolean {
         return try {

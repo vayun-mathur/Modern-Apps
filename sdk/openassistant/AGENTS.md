@@ -16,7 +16,7 @@
 **Gotchas:** Tool schemas are a compatibility surface on both ends — changes need assistant + provider updated together.
 
 ## Key files
-- com/vayunmathur/sdk/openassistant/OpenAssistant.kt — `generate`/`generateJson` text, `generateJsonWithImages(prompt, schema, imagePaths)` for vision structured extraction (sends `image_paths` to InferenceService); the result receiver crosses as the plain framework `ResultReceiver` (subclass stripped by a parcel round-trip), never this module's `SecureResultReceiver`, which the OpenAssistant app does not ship
+- com/vayunmathur/sdk/openassistant/OpenAssistant.kt — `generate`/`generateJson` text, `generateJsonWithImages(prompt, schema, imagePaths)` for vision structured extraction (sends `image_paths` to InferenceService; per-call default budget `DEFAULT_TIMEOUT_MS` = 330 s, above the service's 300 s intent budget, expiry as an explicit `AssistantException`); the result receiver crosses as the plain framework `ResultReceiver` (subclass stripped by a parcel round-trip), never this module's `SecureResultReceiver`, which the OpenAssistant app does not ship
 - com/vayunmathur/sdk/openassistant/Exceptions.kt
 
 ## Verify (this module only)
