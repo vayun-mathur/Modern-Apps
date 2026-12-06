@@ -394,6 +394,30 @@ class DisneyPlusPluginTest {
     }
 
     @Test
+    fun v010_config_loads_and_resolves_without_login() { runBlocking {
+        // v0.1.0-era persisted config: only the old field set, with
+        // expiresAt as a JSON number and no username/password/profileId.
+        val bridge = StubBridge()
+        val doc = """{"services":{"explore":{"client":{"endpoints":{"search":{"href":"https://explore.example/{version}/search"}}}},"media":{"client":{"endpoints":{"mediaPayload":{"href":"https://media.example/v7/playback/{scenario}"}}},"extras":{"playbackEncryptionDefault":"ctr","mediaQualityDefault":"regular"}},"drm":{"client":{"endpoints":{"widevineLicense":{"href":"https://lic.example/wv"}}}}}}"""
+        val cfg = """{"accessToken":"old-tok","refreshToken":"old-refresh","deviceId":"old-dev","deviceAssertion":"old-assert","apiKey":"old-key","configJson":"${doc.replace("\\", "\\\\").replace("\"", "\\\"")}","expiresAt":9999999999999}"""
+        val source = provider(bridge, cfg).resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        assertEquals("https://cdn.example/disney.mpd", source.streamUrl)
+        assertEquals("Bearer old-tok", source.drm?.headers?.get("Authorization"))
+        // No bootstrap fetch (stored configJson), no identity/DSS login
+        // or refresh calls at all.
+        assertTrue(bridge.urls.none { "client-sdk-configs" in it || "login.disney.com" in it }, bridge.urls.toString())
+        assertTrue(
+            bridge.bodies.none {
+                "mutation login" in it || "registerIdentityDevice" in it ||
+                    "\"operationName\":\"refreshToken\"" in it || "\"operationName\":\"registerDevice\"" in it
+            },
+            bridge.bodies.toString(),
+        )
+        assertTrue(bridge.headersSeen.any { it["x-dss-client-api-key"] == "old-key" }, bridge.headersSeen.toString())
+    }
+    }
+
+    @Test
     fun site_search_prefers_kind_matching_hit() { runBlocking {
         val bridge = StubBridge(exploreMiss = true, mixedSiteHits = true)
         val source = provider(bridge, """{"accessToken":"dss-tok","expiresAt":9999999999999}""")
