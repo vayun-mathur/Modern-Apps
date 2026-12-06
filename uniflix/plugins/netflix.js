@@ -511,8 +511,11 @@ function mslSend(c, handshake, userAuth, payloadObj, routingPath, requestName) {
         throw new Error("Netflix request failed for " + requestName + ": " + String(r.text || "").slice(0, 300));
     }
     var respEnvelope = objs[0];
-    if (respEnvelope.errordata || respEnvelope.errormsg) {
-        throw new Error("Netflix request failed for " + requestName + ": " + String(r.text || "").slice(0, 300));
+    if (respEnvelope.errordata) {
+        throw new Error("Netflix MSL error for " + requestName + ": " + mslErrorText(c, respEnvelope, handshake));
+    }
+    if (respEnvelope.errormsg) {
+        throw new Error("Netflix MSL error for " + requestName + ": " + String(respEnvelope.errormsg));
     }
     // Handshake: adopt the key exchange before decrypting the header.
     var respHeaderPlain;
@@ -525,8 +528,8 @@ function mslSend(c, handshake, userAuth, payloadObj, routingPath, requestName) {
     } else {
         respHeaderPlain = JSON.parse(utf8Decode(decryptEnvelope(c, respEnvelope.headerdata, respEnvelope.signature)));
     }
-    if (respHeaderPlain.errordata || respHeaderPlain.errormsg) {
-        throw new Error("Netflix request failed for " + requestName + ": " + String(r.text || "").slice(0, 300));
+    if (respHeaderPlain.errormsg) {
+        throw new Error("Netflix MSL error for " + requestName + ": " + String(respHeaderPlain.errormsg));
     }
     // A renewed master token may ride the response envelope or header
     // (o/pOA.java: tokendata carries renewalwindow/expiration); adopt
@@ -534,6 +537,16 @@ function mslSend(c, handshake, userAuth, payloadObj, routingPath, requestName) {
     var renewed = respEnvelope.mastertoken || respHeaderPlain.mastertoken || null;
     if (renewed && !handshake) {
         c.masterToken = typeof renewed === "string" ? renewed : JSON.stringify(renewed);
+        c._sessionDirty = true;
+    }
+    // A renewed user id token rides the response header independently
+    // of the master token (o/C34720pOw.java parses useridtoken out of
+    // every response header into its own token, o/pOE.java); adopt and
+    // persist it the same way so a later call does not replay a stale
+    // user token under a fresh master token.
+    var renewedUser = respHeaderPlain.useridtoken || null;
+    if (renewedUser && !handshake) {
+        c.userIdToken = typeof renewedUser === "string" ? renewedUser : JSON.stringify(renewedUser);
         c._sessionDirty = true;
     }
     // Payload chunks (o/C34721pOx.java): reassemble by sequencenumber
