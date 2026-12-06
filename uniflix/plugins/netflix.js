@@ -56,11 +56,28 @@
 //    be hardcoded like other plugins' app-public constants. Its
 //    provider is supplied outside the base+arm64-split APKs (injected
 //    config), with no anonymously fetchable endpoint identified in
-//    the decompile. Supply them via the addon config keys appId /
+//    the decompile. Round 4 extended the hunt to the extracted
+//    resources/assets of both APKs: the arm64 split carries only
+//    native libraries (no dex, no assets), META-INF/services lists
+//    only o.cDC/o.cDK, the only properties are msl-core /
+//    msl-leaf-keys-common (no app keys), no assets file mentions
+//    hOi/appkey, the manifest carries no Firebase Remote Config
+//    defaults, and dex-level strings show only the Lo/hOi; type
+//    reference — so the triple is not in any shipped file and no
+//    config endpoint is named anywhere it could be fetched from.
+//    Supply them via the addon config keys appId /
 //    appKeyVersion / appKey (base64) once captured from a live trace;
 //    apphmac itself is HMAC-SHA256 (o/C34677pNg.java) over the raw
 //    concatenation devtype || keyrequest || duid || appid ||
 //    appkeyversion (o/pNA.java serialisation, no separators).
+//  * Proxy ESN: the app's server-assigned proxy ESN does not ride any
+//    MSL response. It comes from a separate non-MSL "getProxyEsn"
+//    request (o/jWG.java, result.esn, keyed by the master token's
+//    serial number), is persisted as nf_drm_proxy_esn {esn,ts,sn}
+//    (o/hUX.java) and is sent as the X-Netflix-ProxyEsn header on
+//    Zuul/websocket traffic, not on MSL messages. Entity auth here
+//    uses the device ESN (o/C16375hVe.java), so this flow neither
+//    needs nor adopts a proxy ESN.
 //  * Title -> Netflix viewableId: the app's title search is GraphQL
 //    (Irma/Pinot, TitleSearchResult in o/C27193lkl.java) over NetflixId
 //    cookies, and its falcor pathEvaluator lives on
@@ -305,7 +322,7 @@ function entityAuth(c, wv) {
     var appid = c.appId || "com.netflix.mediaclient";
     var appkeyversion = parseInt(c.appKeyVersion || "1", 10);
     if (!c.appKey) {
-        throw new Error("Netflix app key is not configured: WidevineAppIdAuthData.apphmac needs the app key from a live trace (addon config appKey, base64); the APK keeps it behind runtime string decryption (o/pLY.java)");
+        throw new Error("Netflix app key is not configured: set the addon config keys appId, appKeyVersion and appKey (base64, exact case) from a live trace; WidevineAppIdAuthData.apphmac needs them and the APK keeps them behind runtime string decryption (o/pLY.java)");
     }
     var toSign = concatBytes([
         utf8(devtype), b64decode(keyrequest), b64decode(duid),
