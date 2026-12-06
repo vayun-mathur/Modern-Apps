@@ -1,6 +1,7 @@
 package com.vayunmathur.email
 
 import android.content.Intent
+import android.os.Bundle
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -17,6 +18,9 @@ import com.vayunmathur.email.platform.StartupGuard
 import com.vayunmathur.email.platform.IntentState
 import com.vayunmathur.email.ui.MainContent
 import com.vayunmathur.email.widget.EmailWidgetReceiver
+import com.vayunmathur.email.platform.FormFactor
+import com.vayunmathur.email.sync.WearEmailSync
+import com.vayunmathur.email.ui.WearMainActivity
 import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.MaActivity
@@ -28,8 +32,22 @@ import kotlinx.coroutines.launch
 /** Entry activity that wires the email UI, navigation and background sync startup. */
 class MainActivity : MaActivity() {
 
+    /** True on a watch, where this activity only forwards to [WearMainActivity]. */
+    private var routedToWear = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        routedToWear = FormFactor.isWatch(this)
+        super.onCreate(savedInstanceState)
+        if (routedToWear) {
+            startActivity(Intent(this, WearMainActivity::class.java))
+            finish()
+        }
+    }
+
     override fun onCreateBeforeContent() {
+        if (routedToWear) return
         NetworkClient.init(this, TrustBundle.SYSTEM)
+        WearEmailSync.get(this).start()
         handleIntent(intent)
         // Single deferred startup block: every worker/service enqueue below
         // is thread-safe (WorkManager enqueues, startForegroundService) and
@@ -66,6 +84,7 @@ class MainActivity : MaActivity() {
 
     @Composable
     override fun Content() {
+        if (routedToWear) return
         OfflineAware {
             val viewModel: EmailViewModel = viewModel()
             MainContent(viewModel = viewModel)

@@ -7,6 +7,11 @@ launcherIcon {
     symbol = "mail"
 }
 
+// Pixel Watch is armeabi-v7a (32-bit) only: an arm64-only APK is rejected at install.
+nativeAbis {
+    armv7 = true
+}
+
 android {
     namespace = "com.vayunmathur.email"
     defaultConfig {
@@ -63,6 +68,13 @@ dependencies {
     implementation(libs.androidx.glance.material3)
     implementation(project(":library:widgets"))
     implementation(project(":library:network"))
+    // Merged phone+watch Wear OS experience (single APK, FormFactor routing).
+    implementation(project(":library:wearlink"))
+    implementation(project(":library:log"))
+    implementation(libs.androidx.wear.compose.material)
+    implementation(libs.androidx.wear.compose.foundation)
+    implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.serialization.json)
     testImplementation(libs.androidx.work.testing)
     testImplementation(libs.androidx.glance.testing)
     testImplementation(libs.androidx.glance.appwidget.testing)

@@ -13,6 +13,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
+    <!-- Single merged phone+watch APK: no watch uses-feature (see contacts/notes). -->
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+
     <permission
         android:name="com.vayunmathur.email.permissions.ACCESS_EMAIL"
         android:protectionLevel="signature" />
@@ -28,6 +31,7 @@
         android:networkSecurityConfig="@xml/network_security_config"
         android:theme="@style/Theme.General"
         tools:replace="android:networkSecurityConfig">
+        <meta-data android:name="com.google.android.wearable.standalone" android:value="false" />
         <activity
             android:configChanges="mcc|mnc|colorMode|density|fontScale|fontWeightAdjustment|keyboard|keyboardHidden|layoutDirection|navigation|orientation|screenLayout|screenSize|smallestScreenSize|touchscreen|uiMode"
             android:name=".MainActivity"
@@ -141,6 +145,19 @@
             android:exported="true"
             android:theme="@android:style/Theme.NoDisplay"
             android:permission="com.vayunmathur.email.permissions.ACCESS_EMAIL" />
+        <receiver
+            android:name=".sync.ConduitSyncTriggerReceiver"
+            android:exported="true"
+            android:permission="com.vayunmathur.watch.permissions.CONDUIT">
+            <intent-filter>
+                <action android:name="com.vayunmathur.watch.action.SYNC_TRIGGER" />
+            </intent-filter>
+        </receiver>
+
+        <activity
+            android:name=".ui.WearMainActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
     </application>
 
 </manifest>

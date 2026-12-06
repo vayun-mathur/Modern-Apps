@@ -5,8 +5,8 @@
 _Install: ./install email (dev by default)._
 - Gradle: :email / dir: email/
 - Package roots present: ui, data, platform, network, intents, widget
-- Entry files: MainActivity.kt, Route.kt, Navigation.kt
-- Deps: :library:room, :library:widgets, :library:network
+- Entry files: MainActivity.kt (sole launcher; routes watches to WearMainActivity), Route.kt, Navigation.kt, ui/WearMainActivity.kt
+- Deps: :library:room, :library:widgets, :library:network, :library:wearlink, :library:log, Wear Compose (material + foundation)
 - Metadata: metadata_data/email.md (present)
 - Rust: no / screenshotTest: yes
 
@@ -126,12 +126,29 @@ _Install: ./install email (dev by default)._
 - com/vayunmathur/email/intents/GetRecentIntent.kt
 - com/vayunmathur/email/intents/SearchIntent.kt
 - com/vayunmathur/email/intents/EmailDataMapper.kt
+### Watch experience (ui/ + data/ + sync/ + platform/)
+- com/vayunmathur/email/ui/WearMainActivity.kt — watch entry (WearShellActivity, exported=false)
+- com/vayunmathur/email/ui/WearRoute.kt, WearInboxListScreen.kt, WearMessageScreen.kt
+- com/vayunmathur/email/data/WearEmailStore.kt — watch snapshot + pending mark-read ops
+- com/vayunmathur/email/sync/WearEmailSync.kt — phone conduit publish + op apply
+- com/vayunmathur/email/sync/WearLinkBridge.kt, WearWatchStatePublisher.kt, ConduitSyncTriggerReceiver.kt
+- com/vayunmathur/email/platform/FormFactor.kt — watch detection (FEATURE_WATCH)
 ### widget/ — unified-inbox home widget
 - com/vayunmathur/email/widget/EmailWidget.kt — includes `EmailWidgetReceiver` (one widget, one file)
+
+## One APK, two form factors (phone + watch)
+Single merged APK (same applicationId/signing on phone and watch; no watch uses-feature, touchscreen not-required, standalone=false). `platform/FormFactor` reads `PackageManager.FEATURE_WATCH`: `MainActivity` forwards watches to `ui/WearMainActivity` before any phone state loads; the watch activity has no launcher entry.
+
+## Wear sync (Watch conduit client)
+Protocol in `:library:wearlink` at `com.vayunmathur.library.wearlink.email.WearEmailProtocol` (golden/cap tests in `src/test/.../sync/WearEmailProtocolTest`). Phone publishes a bounded recent unified-inbox snapshot (`/email/snapshot`: 30 messages, sender/subject capped, plain-text body ≤4,000 chars, ≤90,000 JSON bytes) via `sync/WearEmailSync`; watch persists it in `data/WearEmailStore` and renders offline. Watch mark read/unread ops (`/email/op`) apply on the phone (Room + IMAP \\Seen, mirroring `EmailViewModel.markAsRead`) and stay pending until a snapshot reflects them. No archive op: the phone has no IMAP archive/move primitive (only seen, expunge-delete, snooze), so the watch offers no fake archive. Triggers: conduit Connected, watch request (`/email/request-sync`), and `sync/ConduitSyncTriggerReceiver` (CONDUIT signature permission). Transport is `WearLinkClientNode` (appId `email`); only the Watch conduit app holds Bluetooth permission.
+
+## Watch experience
+`ui/WearMainActivity` (WearShellActivity) routes `ui/WearRoute` (Inbox / Message(id)): inbox list (sender/subject/time, unread bold) and message detail (readable plain-text body, Mark read/unread filled button, Open on phone last via `/email/open-on-phone`). Watch screenshots are `group="wear"` previews in `src/screenshotTest/.../ui/WearMetadataPreviews.kt` via `:email:metadata`.
 
 ## Verify (this module only)
 ```
 ./gradlew :email:compileDevKotlin
-./gradlew :email:lint
+./gradlew :email:lint :email:lintVitalRelease :email:testDevUnitTest
 ./gradlew :email:checkMetadata
+./gradlew :email:metadata
 ```
