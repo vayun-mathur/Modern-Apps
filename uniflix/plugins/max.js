@@ -436,18 +436,18 @@ function ensureProfile(c) {
         // the access-token subject; keep response-field fallbacks for
         // server variants that do embed one.
         var userId = list.userId || list.accountId || list.user_id || def.userId || jwtClaim(c.accessToken, ["sub", "userId", "user_id", "accountId", "id"]);
-        if (userId) {
-            try {
-                var sr = boltFetch(c, boltUrl(c, "/users/me/profiles/switchProfile"), "POST",
-                    discoHeaders(c, { "Authorization": "Bearer " + c.accessToken, "Content-Type": "application/json" }),
-                    JSON.stringify({ userId: userId, selectedProfileId: String(def.id), profilePin: null }));
-                throwIfRevoked(c);
-                // A failed switch leaves the server-side selection unknown:
-                // do not persist the default's id as if it were selected.
-                // Playback still binds to whatever the server has selected.
-                if (!sr.ok) return "";
-            } catch (e) { if (isFatalSessionError(e)) throw e; return ""; }
-        }
+        // Without a user id the switch cannot be issued at all, so the
+        // server-side selection stays unknown, exactly as for a failed
+        // switch: do not persist the default's id as if it were selected.
+        // Playback still binds to whatever the server has selected.
+        if (!userId) return "";
+        try {
+            var sr = boltFetch(c, boltUrl(c, "/users/me/profiles/switchProfile"), "POST",
+                discoHeaders(c, { "Authorization": "Bearer " + c.accessToken, "Content-Type": "application/json" }),
+                JSON.stringify({ userId: userId, selectedProfileId: String(def.id), profilePin: null }));
+            throwIfRevoked(c);
+            if (!sr.ok) return "";
+        } catch (e) { if (isFatalSessionError(e)) throw e; return ""; }
         return String(def.id);
     } catch (e) { if (isFatalSessionError(e)) throw e; }
     return "";

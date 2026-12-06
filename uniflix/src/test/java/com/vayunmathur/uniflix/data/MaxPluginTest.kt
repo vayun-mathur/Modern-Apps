@@ -781,6 +781,32 @@ class MaxPluginTest {
     } }
 
     @Test
+    fun profile_without_user_id_does_not_claim_profile() { runBlocking {
+        // The profile list carries no user id (and the opaque access
+        // token yields no subject claim), so switchProfile cannot be
+        // issued: login must not persist the default profile's id as
+        // if it were the server-side selected profile.
+        val b = object : NetworkBridge {
+            override suspend fun fetch(url: String, method: String, headers: Map<String, String>, body: ByteArray?): FetchResult {
+                val payload = when {
+                    "feature-flags/decisions" in url -> """{"config-hmac":{"config":{"id":"key-1","key":"c2VjcmV0"}}}"""
+                    "/login" in url && "v2_token" !in url -> """{"data":{"attributes":{"token":"gi-tok"}}}"""
+                    "v2_token" in url && headers["Authorization"] == "Bearer gi-tok" ->
+                        """{"data":{"attributes":{"token":"access-tok"}},"included":[{"attributes":{"token":"refresh-tok"}}]}"""
+                    "v2_token" in url -> """{"data":{"attributes":{"token":"anon-tok"}}}"""
+                    "profiles/selected" in url -> return FetchResult(status = 404, bytes = ByteArray(0))
+                    "switchProfile" in url -> error("switch must not be called without a user id")
+                    "profiles" in url -> """{"profiles":[{"id":"prof-2","isDefault":true}]}"""
+                    else -> return FetchResult(status = 404, bytes = ByteArray(0))
+                }
+                return FetchResult(status = 200, bytes = payload.toByteArray())
+            }
+        }
+        val session = provider("""{"username":"viewer@example.com","password":"secret"}""", b).login()
+        assertEquals(null, session["profileId"])
+    } }
+
+    @Test
     fun revoke_on_playback_response_is_named() { runBlocking {
         val b = object : NetworkBridge {
             override suspend fun fetch(url: String, method: String, headers: Map<String, String>, body: ByteArray?): FetchResult = when {
