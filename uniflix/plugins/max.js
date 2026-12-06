@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.max name="Max" version=1.0.1
+// @uniflix-plugin id=com.vayunmathur.uniflix.max name="Max" version=1.0.0
 //
 // Max (HBO Max) for UniFlix. Sign in with only your Max email + password
 // in the addon settings. Flow (reverse-engineered from com.wbd.stream):
@@ -482,89 +482,215 @@ function ensureSession(c) {
     throw new Error("Sign in to Max in the addon settings first");
 }
 function norm(s){ return String(s||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim(); }
-function searchMax(c, title, mediaType) {
+function typeNorm(v) { return String(v || "").toLowerCase().replace(/[^a-z]+/g, ""); }
+// Discriminators from the Bolt serializers: VideoNet.videoType carries
+// EPISODE/MOVIE/STANDALONE/STANDALONE_EVENT/VOD plus non-playable
+// TRAILER/CLIP/EXTRA/PROMO/SHORT_PREVIEW/LISTING; ShowNet.showType
+// carries series/miniseries/topical vs movie/standalone. A showType of
+// series wins over a movie-labelled representative video (and vice
+// versa), which is how mislabelled tiles still classify correctly.
+var NON_PLAYABLE_TYPES = { trailer: 1, clip: 1, extra: 1, promo: 1, shortpreview: 1, listing: 1, podcast: 1, followup: 1 };
+function classifyCandidate(o, wrappedShow) {
+    var vt = typeNorm(o.videoType), st = typeNorm(o.showType);
+    if (NON_PLAYABLE_TYPES[vt]) return "other";
+    if (st === "series" || st === "miniseries" || st === "topical") return "show";
+    if (st === "movie") return "movie";
+    if (vt === "episode") return "episode";
+    if (vt === "movie" || vt === "standalone" || vt === "standaloneevent" || vt === "vod") return "movie";
+    if (wrappedShow || o.showType !== undefined || Array.isArray(o.seasons) || o.numberOfSeasons !== undefined) return "show";
+    if (vt) return "video";
+    return "video";
+}
+function candidateYear(o) {
+    var dates = [o.airDate, o.firstAvailableDate, o.premiereDate,
+        (isObj(o.show) ? (o.show.premiereDate || o.show.firstAvailableDate) : null)];
+    for (var i=0;i<dates.length;i++) {
+        if (dates[i] == null) continue;
+        var m = String(dates[i]).match(/(19|20)\d{2}/);
+        if (m) return parseInt(m[0], 10);
+    }
+    return 0;
+}
+// Profile gating is the server's job: the CMS answers for the selected
+// profile (ProfileNet.isDefaultKids/kidRating gate what it returns), so
+// VideoNet.isKidsContent/isFamilyContent are descriptive only here and
+// must never become a local filter — a kids profile still has to find
+// its kids titles, and this plugin has no adult flag to gate on anyway.
+function searchMax(c, title, mediaType, year) {
     var q = encodeURIComponent(title);
     var res = boltGet(c, "/cms/routes/search/result?contentFilter[query]=" + q + "&include=default&decorators=" + DECORATORS);
-    // RouteNet serializes its PageNet under "data" (not "target").
-    var target = res.target || ((res.data || {}).target) || res.data || res;
-    var items = target.items || [];
+    // RouteNet serializes its PageNet under "data" (not "target"); either
+    // may be missing or non-object in a malformed response.
+    var target = isObj(res.target) ? res.target : ((isObj(res.data) ? res.data : {}).target);
+    if (!isObj(target)) target = isObj(res.data) ? res.data : res;
+    var items = asArr(target.items);
+    if (!items.length && isObj(res.data)) items = asArr(res.data.items);
     var want = norm(title);
-    // Page items wrap the playable object (item.video / item.show); flat
-    // video/show tiles also occur. Collect candidates, exact name first.
-    var exact = null, fuzzy = null;
-    function consider(o, isShow) {
-        if (!o || typeof o !== "object" || !o.id) return;
+    var wantYear = parseInt(year, 10) || 0;
+    var exact = [], fuzzy = [], seenCand = {};
+    function consider(o, wrappedShow) {
+        if (!isObj(o) || !o.id) return;
         var name = norm(o.name || o.originalName || "");
         if (!name) return;
-        var cand = { obj: o, isShow: !!isShow, kind: isShow ? "show" : String(o.videoType || o.showType || "") };
-        if (name === want) { if (!exact) exact = cand; }
-        else if (!fuzzy && (name.indexOf(want) >= 0 || want.indexOf(name) >= 0)) fuzzy = cand;
+        var kind = classifyCandidate(o, wrappedShow);
+        if (kind === "other") return;
+        var key = String(o.id) + "|" + kind;
+        if (seenCand[key]) return;
+        seenCand[key] = 1;
+        var cand = { obj: o, kind: kind, year: candidateYear(o) };
+        // An episode tile is only usable for a series via its show.
+        if (kind === "episode" && isObj(o.show) && o.show.id) cand.obj = o.show;
+        if (name === want) exact.push(cand);
+        else if (name.indexOf(want) >= 0 || want.indexOf(name) >= 0) fuzzy.push(cand);
     }
     function walk(o, d) {
         if (!o || d > 6 || typeof o !== "object") return;
-        if (o.video) consider(o.video, false);
-        if (o.show) consider(o.show, true);
+        if (isObj(o.video)) consider(o.video, false);
+        if (isObj(o.show)) consider(o.show, true);
+        if (isObj(o.activeVideoForShow)) consider(o.activeVideoForShow, false);
         consider(o, o.showType !== undefined || o.numberOfSeasons !== undefined);
-        for (var k in o) { if (k !== "video" && k !== "show") walk(o[k], d+1); }
+        for (var k in o) {
+            // Never descend into trailer/preview subtrees: their videos
+            // share the programme title but are not playable programmes.
+            if (k === "video" || k === "show" || k === "trailerVideo" || k === "shortPreviewVideo" || k === "trailer" || k === "preview") continue;
+            walk(o[k], d+1);
+        }
     }
     for (var i=0;i<items.length;i++) walk(items[i], 0);
-    if (!exact && !fuzzy) { walk(res, 0); }
-    var pick = exact || fuzzy;
-    if (!pick) throw new Error("Max has no match for '" + title + "'");
-    // Prefer the kind the caller asked for when both matched.
-    var other = (pick === exact) ? fuzzy : exact;
-    if (other && mediaType === "series" && other.isShow && !pick.isShow) pick = other;
-    if (other && mediaType !== "series" && !other.isShow && pick.isShow) pick = other;
-    return pick.obj;
+    if (!exact.length && !fuzzy.length) { walk(res, 0); }
+    function yearRank(cand) {
+        if (!wantYear) return 1;
+        if (cand.year === wantYear) return 0;
+        return cand.year ? 2 : 1;
+    }
+    function kindMatches(cand) {
+        if (mediaType === "series") return cand.kind === "show" || cand.kind === "episode";
+        if (mediaType) return cand.kind === "movie";
+        return true;
+    }
+    // Exact title beats partial; within a tier the requested kind beats a
+    // mismatched one, and a year match (airDate/firstAvailableDate/
+    // premiereDate) breaks ties between same-title remakes. A partial
+    // match of the wrong kind is never played.
+    var tiers = [
+        exact.filter(kindMatches), fuzzy.filter(kindMatches),
+        exact.filter(function (x) { return x.kind === "video"; }),
+        fuzzy.filter(function (x) { return x.kind === "video"; })
+    ];
+    for (var t=0;t<tiers.length;t++) {
+        if (!tiers[t].length) continue;
+        var best = tiers[t][0];
+        for (var j=1;j<tiers[t].length;j++) if (yearRank(tiers[t][j]) < yearRank(best)) best = tiers[t][j];
+        return best.obj;
+    }
+    throw new Error("Max has no match for '" + title + "'");
+}
+// Explicit paging bounds so a lying or endless CMS pagination stays
+// inside the host's 30s resolve budget: at most 12 collections, 10
+// pages each, 40 collection pages in total per episode lookup.
+var MAX_EPISODE_COLLECTIONS = 12;
+var MAX_COLLECTION_PAGES = 10;
+var MAX_EPISODE_PAGES_TOTAL = 40;
+function numOrNull(v) {
+    if (typeof v === "number" && isFinite(v)) return Math.floor(v);
+    if (typeof v === "string") { var m = v.match(/-?\d+/); if (m) return parseInt(m[0], 10); }
+    return null;
 }
 function episodeId(c, show, season, episode) {
-    // Episodes are CMS collection items (page size 100 halves the pages
-    // a long season needs versus 50). CollectionItemNet wrappers around
+    // Episodes are CMS collection items (CollectionItemNet wrappers around
     // a VideoNet). Discover collection ids from the show, page them, and
     // filter video.season.seasonNumber / video.episodeNumber.
     var collections = [];
     function addId(id) { if (id && collections.indexOf(String(id)) < 0) collections.push(String(id)); }
     function walk(o, d) {
         if (!o || d > 5 || typeof o !== "object") return;
-        if (o.collection && o.collection.id) addId(o.collection.id);
-        if (o.id && (o.kind || o.items)) addId(o.id);
+        if (isObj(o.collection) && o.collection.id) addId(o.collection.id);
+        if (o.id && (o.kind || Array.isArray(o.items) || Array.isArray(o.data))) addId(o.id);
+        // SeasonNet entries carry their own id + seasonNumber and may be
+        // directly addressable as the season's episode collection.
+        if (o.id && o.seasonNumber !== undefined && o.seasonNumber !== null) addId(o.id);
         for (var k in o) walk(o[k], d+1);
     }
     walk(show, 0);
     // ShowNet.routes -> RouteNet.data (PageNet) items carry the episode
     // collection as PageItemNet.collection / CollectionNet entries.
-    walk((show.routes || []), 0);
+    walk(asArr(show.routes), 0);
+    walk(asArr(show.seasons), 0);
     // The show's own video record names its collections when the search
     // tile did not carry them.
     try {
         var vid = boltGet(c, "/content/videos/" + show.id + "?decorators=viewingHistory,isFavorite&include=edit,season,show");
-        walk(vid.data || vid, 0);
-    } catch (e) { /* collection ids from the tile may suffice */ }
+        walk(isObj(vid.data) ? vid.data : vid, 0);
+    } catch (e) { if (isFatalSessionError(e)) throw e; /* collection ids from the tile may suffice */ }
     addId(show.id);
+    collections = collections.slice(0, MAX_EPISODE_COLLECTIONS);
+    var pagesFetched = 0;
+    var seasonOnly = [], seasonOnlySeen = {};
+    var implicitEpisode = null;
     for (var ci=0; ci<collections.length; ci++) {
       try {
         var seen = {};
-        for (var page=1; page<=20; page++) {
-            var res = boltGet(c, "/cms/collections/" + collections[ci] + "?include=default&page[items.number]=" + page + "&page[items.size]=100&decorators=" + DECORATORS);
-            var root = res.data || res;
-            var items = root.items || [];
+        var seasonOrdinal = 0;
+        for (var page=1; page<=MAX_COLLECTION_PAGES; page++) {
+            if (pagesFetched >= MAX_EPISODE_PAGES_TOTAL) break;
+            pagesFetched++;
+            var res = boltGet(c, "/cms/collections/" + collections[ci] + "?include=default&page[items.number]=" + page + "&page[items.size]=50&decorators=" + DECORATORS);
+            var root = isObj(res.data) ? res.data : res;
+            // CollectionNet items live under items or its data field.
+            var items = asArr(root.items);
+            if (!items.length) items = asArr(root.data);
             var fresh = 0;
             for (var i=0;i<items.length;i++) {
-                var it = items[i] || {};
-                var v = it.video || it;
-                if (v.id && !seen[v.id]) { seen[v.id] = 1; fresh++; }
-                var sn = parseInt(((v.season || {}).seasonNumber), 10);
-                if (isNaN(sn)) sn = parseInt(v.seasonNumber, 10);
-                var en = parseInt(v.episodeNumber, 10);
-                if (sn === season && en === episode && v.id) return { id: v.id, title: v.name || "", editId: ((v.edit || {}).id) || "" };
+                var it = isObj(items[i]) ? items[i] : {};
+                var v = isObj(it.video) ? it.video : it;
+                if (!isObj(v) || !v.id) continue;
+                if (seen[v.id]) continue;
+                seen[v.id] = 1; fresh++;
+                var vt = typeNorm(v.videoType);
+                if (NON_PLAYABLE_TYPES[vt] || vt === "movie") continue;
+                var sn = numOrNull((isObj(v.season) ? v.season.seasonNumber : null));
+                if (sn === null) sn = numOrNull(v.seasonNumber);
+                if (sn === null && isObj(it.season)) sn = numOrNull(it.season.seasonNumber);
+                var en = numOrNull(v.episodeNumber);
+                if (sn === season && en === episode) return { id: v.id, title: v.name || "", editId: ((isObj(v.edit) ? v.edit : {}).id) || "" };
+                // Season-only items (episodeNumber null, e.g. specials
+                // and some season-0 extras) are remembered, never
+                // guessed at while a numbered match may still appear.
+                if (sn === season && en === null && !seasonOnlySeen[v.id]) {
+                    seasonOnlySeen[v.id] = 1;
+                    var rec = { id: v.id, title: v.name || "", editId: ((isObj(v.edit) ? v.edit : {}).id) || "" };
+                    seasonOnly.push(rec);
+                    // Collection order is episodic order: the Nth
+                    // unnumbered item of the season is episode N.
+                    seasonOrdinal++;
+                    if (seasonOrdinal === episode && !implicitEpisode) implicitEpisode = rec;
+                } else if (sn === season && en !== null) {
+                    seasonOrdinal++;
+                }
             }
-            var pg = root.pagination || ((root.collectionMeta || {}).pagination) || ((root.meta || {}).pagination) || {};
-            var cur = parseInt(pg.itemsCurrentPage, 10), tot = parseInt(pg.itemsTotalPages, 10);
+            // CollectionMetaNet carries itemsCurrentPage/itemsTotalPages
+            // flat (under collectionMeta or meta), not nested under a
+            // pagination object; accept both shapes.
+            var pg = {};
+            var pgSrc = [root.pagination, root.collectionMeta, root.meta,
+                (isObj(root.collectionMeta) ? root.collectionMeta.pagination : null),
+                (isObj(root.meta) ? root.meta.pagination : null)];
+            for (var p=0;p<pgSrc.length;p++) if (isObj(pgSrc[p]) && (pgSrc[p].itemsCurrentPage !== undefined || pgSrc[p].itemsTotalPages !== undefined)) { pg = pgSrc[p]; break; }
+            var cur = numOrNull(pg.itemsCurrentPage), tot = numOrNull(pg.itemsTotalPages);
             if (!items.length || !fresh) break;
-            if (!isNaN(cur) && !isNaN(tot) && cur >= tot) break;
+            if (cur !== null && tot !== null && cur >= tot) break;
+            if (tot !== null && page >= tot) break;
         }
-      } catch (e) { /* a discovered id that is not a readable collection must not abort the others */ }
+      } catch (e) {
+        if (isFatalSessionError(e)) throw e;
+        /* a discovered id that is not a readable collection must not abort the others */
+      }
+      if (pagesFetched >= MAX_EPISODE_PAGES_TOTAL) break;
     }
+    // Unnumbered season items matched by collection position are the
+    // only season-only fallback; a bare count would be a guess.
+    if (implicitEpisode) return implicitEpisode;
+    if (seasonOnly.length > 0) throw new Error("Max has no match for S" + season + "E" + episode + ": " + seasonOnly.length + " unnumbered episodes in season " + season);
     throw new Error("Max has no match for S" + season + "E" + episode);
 }
 // The phone's Widevine level, read from the host CDM bridge: the key
@@ -587,9 +713,13 @@ function resolve(args) {
     var c = ensureSession(cfg(args));
     var title = args.title || "";
     if (!title) throw new Error("UniFlix could not load this title's catalog details; open the title page once and try again");
-    var hit = searchMax(c, title, args.type);
-    var programId = hit.id, editId = ((hit.edit || {}).id) || "", label = hit.name || title;
-    if (args.type === "series") { var ep = episodeId(c, hit, args.season, args.episode); programId = ep.id; editId = ep.editId || editId; label = ep.title || label; }
+    var hit = searchMax(c, title, args.type, args.year);
+    var programId = hit.id, editId = ((isObj(hit.edit) ? hit.edit : {}).id) || "", label = hit.name || title;
+    // The host omits default-valued args, so season 0 (specials) arrives
+    // as undefined: default it here instead of matching "Sundefined".
+    var reqSeason = numOrNull(args.season); if (reqSeason === null) reqSeason = 0;
+    var reqEpisode = numOrNull(args.episode); if (reqEpisode === null) reqEpisode = 0;
+    if (args.type === "series") { var ep = episodeId(c, hit, reqSeason, reqEpisode); programId = ep.id; editId = ep.editId || editId; label = ep.title || label; }
     var payload = {
         appBundle: "com.wbd.beam", consumptionType: "streaming",
         deviceInfo: { deviceId: c.deviceId || guid(), deviceType: "phone",

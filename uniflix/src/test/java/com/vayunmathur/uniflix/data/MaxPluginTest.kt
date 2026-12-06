@@ -400,6 +400,137 @@ class MaxPluginTest {
     } }
 
     @Test
+    fun resolves_season_zero_special_and_flat_pagination() { runBlocking {
+        val b = object : NetworkBridge {
+            override suspend fun fetch(url: String, method: String, headers: Map<String, String>, body: ByteArray?): FetchResult {
+                val payload = when {
+                    "search/result" in url ->
+                        """{"data":{"items":[{"show":{"id":"show-1","name":"Space Show","showType":"series","seasons":[{"id":"col-s0","seasonNumber":0}]}}]}}"""
+                    "content/videos" in url -> """{"id":"show-1","videoType":"series"}"""
+                    "/cms/collections/" in url ->
+                        """{"data":[{"video":{"id":"special-1","name":"The Special","videoType":"EPISODE","episodeNumber":1,"season":{"seasonNumber":0},"edit":{"id":"edit-s"}}}],"collectionMeta":{"itemsCurrentPage":1,"itemsTotalPages":1}}"""
+                    "playbackInfo" in url -> """{"manifest":{"url":"https://cdn.example/max.mpd","format":"dash"},"drm":{"drmEnabled":false}}"""
+                    else -> return FetchResult(status = 404, bytes = ByteArray(0))
+                }
+                return FetchResult(status = 200, bytes = payload.toByteArray())
+            }
+        }
+        val source = provider("""{"accessToken":"access-tok"}""", b)
+            .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 0, episode = 1)
+        assertEquals("The Special", source.title)
+    } }
+
+    @Test
+    fun unnumbered_episodes_match_by_collection_order() { runBlocking {
+        val b = object : NetworkBridge {
+            override suspend fun fetch(url: String, method: String, headers: Map<String, String>, body: ByteArray?): FetchResult {
+                val payload = when {
+                    "search/result" in url ->
+                        """{"target":{"items":[{"show":{"id":"show-1","name":"Space Show","showType":"series"}}]}}"""
+                    "content/videos" in url -> """{"id":"show-1"}"""
+                    "/cms/collections/" in url ->
+                        """{"items":[{"video":{"id":"e1","name":"First","videoType":"EPISODE","season":{"seasonNumber":2}}},{"video":{"id":"e2","name":"Second","videoType":"EPISODE","season":{"seasonNumber":2}}},{"video":{"id":"t1","name":"Trailer Ep","videoType":"TRAILER","episodeNumber":2,"season":{"seasonNumber":2}}}],"collectionMeta":{"itemsCurrentPage":1,"itemsTotalPages":1}}"""
+                    "playbackInfo" in url -> """{"manifest":{"url":"https://cdn.example/max.mpd","format":"dash"},"drm":{"drmEnabled":false}}"""
+                    else -> return FetchResult(status = 404, bytes = ByteArray(0))
+                }
+                return FetchResult(status = 200, bytes = payload.toByteArray())
+            }
+        }
+        val source = provider("""{"accessToken":"access-tok"}""", b)
+            .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 2)
+        assertEquals("Second", source.title)
+    } }
+
+    @Test
+    fun lying_pagination_is_capped() { runBlocking {
+        var collectionCalls = 0
+        val b = object : NetworkBridge {
+            override suspend fun fetch(url: String, method: String, headers: Map<String, String>, body: ByteArray?): FetchResult {
+                val payload = when {
+                    "search/result" in url ->
+                        """{"target":{"items":[{"show":{"id":"show-1","name":"Space Show","showType":"series"}}]}}"""
+                    "content/videos" in url -> """{"id":"show-1"}"""
+                    "/cms/collections/" in url -> {
+                        collectionCalls++
+                        """{"items":[{"video":{"id":"ep-$collectionCalls","name":"Ep $collectionCalls","videoType":"EPISODE","episodeNumber":9,"season":{"seasonNumber":9}}}],"collectionMeta":{"itemsCurrentPage":1,"itemsTotalPages":999}}"""
+                    }
+                    else -> return FetchResult(status = 404, bytes = ByteArray(0))
+                }
+                return FetchResult(status = 200, bytes = payload.toByteArray())
+            }
+        }
+        val failure = assertFailsWith<IllegalStateException> {
+            provider("""{"accessToken":"access-tok"}""", b)
+                .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        }
+        assertTrue(failure.message!!.contains("no match for S2E3"), failure.message)
+        assertTrue(collectionCalls <= 40, "collectionCalls=$collectionCalls")
+    } }
+
+    @Test
+    fun search_prefers_year_matched_remake_and_series_kind() { runBlocking {
+        val b = object : NetworkBridge {
+            override suspend fun fetch(url: String, method: String, headers: Map<String, String>, body: ByteArray?): FetchResult {
+                val payload = when {
+                    "search/result" in url ->
+                        """{"target":{"items":[{"id":"old-movie","name":"Space Show","videoType":"MOVIE","firstAvailableDate":"1999-01-01"},{"show":{"id":"show-2024","name":"Space Show","showType":"series","premiereDate":"2024-05-01"}},{"id":"new-movie","name":"Space Show","videoType":"MOVIE","firstAvailableDate":"2024-02-01"}]}}"""
+                    "content/videos" in url -> """{"id":"show-2024"}"""
+                    "/cms/collections/" in url ->
+                        """{"items":[{"video":{"id":"ep-1","name":"Pilot","videoType":"EPISODE","episodeNumber":1,"season":{"seasonNumber":1}}}],"collectionMeta":{"itemsCurrentPage":1,"itemsTotalPages":1}}"""
+                    "playbackInfo" in url -> {
+                        val text = body?.decodeToString() ?: ""
+                        assertTrue(text.contains("show-2024") || text.contains("ep-1"), text)
+                        """{"manifest":{"url":"https://cdn.example/max.mpd","format":"dash"},"drm":{"drmEnabled":false}}"""
+                    }
+                    else -> return FetchResult(status = 404, bytes = ByteArray(0))
+                }
+                return FetchResult(status = 200, bytes = payload.toByteArray())
+            }
+        }
+        // Test provider's catalog year is 2024: series kind + year both win
+        // over the exact-title movies.
+        val source = provider("""{"accessToken":"access-tok"}""", b)
+            .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 1, episode = 1)
+        assertEquals("Pilot", source.title)
+    } }
+
+    @Test
+    fun movie_search_uses_year_to_pick_remake() { runBlocking {
+        var playBody = ""
+        val b = object : NetworkBridge {
+            override suspend fun fetch(url: String, method: String, headers: Map<String, String>, body: ByteArray?): FetchResult {
+                val payload = when {
+                    "search/result" in url ->
+                        """{"target":{"items":[{"id":"movie-1999","name":"Space Show","videoType":"MOVIE","airDate":"1999-06-01"},{"id":"movie-2024","name":"Space Show","videoType":"MOVIE","airDate":"2024-06-01"}]}}"""
+                    "playbackInfo" in url -> { playBody = body?.decodeToString() ?: ""; """{"manifest":{"url":"https://cdn.example/max.mpd","format":"dash"},"drm":{"drmEnabled":false}}""" }
+                    else -> return FetchResult(status = 404, bytes = ByteArray(0))
+                }
+                return FetchResult(status = 200, bytes = payload.toByteArray())
+            }
+        }
+        provider("""{"accessToken":"access-tok"}""", b).resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        assertTrue(playBody.contains("\"programId\":\"movie-2024\""), playBody)
+    } }
+
+    @Test
+    fun movie_search_rejects_trailer_and_partial_series() { runBlocking {
+        val b = object : NetworkBridge {
+            override suspend fun fetch(url: String, method: String, headers: Map<String, String>, body: ByteArray?): FetchResult {
+                val payload = when {
+                    "search/result" in url ->
+                        """{"target":{"items":[{"id":"trailer-1","name":"Space Show","videoType":"TRAILER"},{"show":{"id":"show-1","name":"Space Show Returns","showType":"series"}}]}}"""
+                    else -> return FetchResult(status = 404, bytes = ByteArray(0))
+                }
+                return FetchResult(status = 200, bytes = payload.toByteArray())
+            }
+        }
+        val failure = assertFailsWith<IllegalStateException> {
+            provider("""{"accessToken":"access-tok"}""", b).resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        }
+        assertTrue(failure.message!!.contains("no match for 'Space Show'"), failure.message)
+    } }
+
+    @Test
     fun malformed_search_bodies_are_named_errors() { runBlocking {
         val cases = listOf(
             Triple(200, "null", "unexpected response shape"),
