@@ -17,4 +17,9 @@
     <string name="media_vol_down">Volume down</string>
     <string name="media_volume">Volume %1$d of %2$d</string>
     <string name="media_progress">%1$d / %2$d sec</string>
+    <string name="face_analog">Watch Analog</string>
+    <string name="face_pilot">Watch Pilot</string>
+    <string name="face_concentric">Watch Concentric</string>
+    <string name="face_digital_bold">Watch Digital Bold</string>
+    <string name="face_modular">Watch Modular</string>
 </resources>

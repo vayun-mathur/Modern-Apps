@@ -4,7 +4,7 @@
 > `watch-wear/` + `watch/` (the phone side of the same app).
 
 - Gradle: :watch:wear (dir watch-wear/) / dir: watch-wear/ (convention: `common-conventions-wear`)
-- Package roots present: ui, platform, service
+- Package roots present: ui, platform, service, domain
 - Entry file: ui/WearMainActivity.kt
 
 ## Why this module exists (read before changing identity)
@@ -48,6 +48,24 @@ Every other watch app reaches the phone through `WearLinkClientNode`.
   snapshot pushed while a watch app is not running replays to it on
   its next registration; watch-originated pushes to the phone land
   the same way in the phone host's store.
+
+## Watch faces
+- This app is a watch-face provider: five original faces
+  (`WatchFaceSpec`: Analog, Pilot, Concentric, Digital Bold, Modular)
+  are each a `WatchFaceService` (`service/WatchFaceRenderer.kt`,
+  shared `CanvasRenderer2`) declared in the manifest with
+  `BIND_WALLPAPER` + `android.service.wallpaper.WallpaperService` +
+  the standard `WATCH_FACE` category, `@xml/watch_face` wallpaper
+  meta-data and own vector previews (`res/drawable/face_*_preview`).
+  The system picker therefore offers them from the Watch app; when
+  one is the system selection, the watch launcher home shows it.
+- Faces are redraws written for this repo (own Canvas drawing from
+  `domain/WatchFaceGeometry`, system fonts). No stock (Google) face
+  code, fonts, images or previews are shipped; the stock-face
+  inventory and remaining backlog live in the local, gitignored
+  `analysis/rwf/INVENTORY.md`.
+- No complication slots or user styles yet; faces render clock-only
+  (Modular's rows are weekday/date/seconds from the clock itself).
 
 ## Verify (this module only)
 ```

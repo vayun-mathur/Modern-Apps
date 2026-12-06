@@ -34,6 +34,7 @@ android {
 
 dependencies {
     implementation(project(":library:wearlink"))
+    implementation(libs.androidx.wear.watchface)
     implementation(libs.kotlinx.coroutines.android)
     testImplementation(libs.kotlin.test)
     testImplementation(libs.kotlin.test.junit)

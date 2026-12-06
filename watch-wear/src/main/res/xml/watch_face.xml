@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Minimal wallpaper descriptor required by the watch-face picker.
+     No settings activity: these faces have no user style yet. -->
+<wallpaper xmlns:android="http://schemas.android.com/apk/res/android" />

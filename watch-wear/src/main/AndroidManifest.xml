@@ -79,6 +79,113 @@
             </intent-filter>
         </service>
 
+        <!-- Own watch faces: one WallpaperService per face, so the
+             system face picker offers them from this Watch app.
+             BIND_WALLPAPER is the service permission (not a
+             uses-permission); the standard WATCH_FACE category is
+             what non-Pixel launchers and the picker enumerate.
+             Faces are original redraws in service/WatchFaceRenderer;
+             no stock face assets are shipped. -->
+        <service
+            android:name=".service.AnalogWatchFaceService"
+            android:exported="true"
+            android:label="@string/face_analog"
+            android:permission="android.permission.BIND_WALLPAPER">
+            <intent-filter>
+                <action android:name="android.service.wallpaper.WallpaperService" />
+                <category android:name="com.google.android.wearable.watchface.category.WATCH_FACE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.wallpaper"
+                android:resource="@xml/watch_face" />
+            <meta-data
+                android:name="com.google.android.wearable.watchface.preview"
+                android:resource="@drawable/face_analog_preview" />
+            <meta-data
+                android:name="com.google.android.wearable.watchface.preview_circular"
+                android:resource="@drawable/face_analog_preview" />
+        </service>
+
+        <service
+            android:name=".service.PilotWatchFaceService"
+            android:exported="true"
+            android:label="@string/face_pilot"
+            android:permission="android.permission.BIND_WALLPAPER">
+            <intent-filter>
+                <action android:name="android.service.wallpaper.WallpaperService" />
+                <category android:name="com.google.android.wearable.watchface.category.WATCH_FACE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.wallpaper"
+                android:resource="@xml/watch_face" />
+            <meta-data
+                android:name="com.google.android.wearable.watchface.preview"
+                android:resource="@drawable/face_pilot_preview" />
+            <meta-data
+                android:name="com.google.android.wearable.watchface.preview_circular"
+                android:resource="@drawable/face_pilot_preview" />
+        </service>
+
+        <service
+            android:name=".service.ConcentricWatchFaceService"
+            android:exported="true"
+            android:label="@string/face_concentric"
+            android:permission="android.permission.BIND_WALLPAPER">
+            <intent-filter>
+                <action android:name="android.service.wallpaper.WallpaperService" />
+                <category android:name="com.google.android.wearable.watchface.category.WATCH_FACE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.wallpaper"
+                android:resource="@xml/watch_face" />
+            <meta-data
+                android:name="com.google.android.wearable.watchface.preview"
+                android:resource="@drawable/face_concentric_preview" />
+            <meta-data
+                android:name="com.google.android.wearable.watchface.preview_circular"
+                android:resource="@drawable/face_concentric_preview" />
+        </service>
+
+        <service
+            android:name=".service.DigitalBoldWatchFaceService"
+            android:exported="true"
+            android:label="@string/face_digital_bold"
+            android:permission="android.permission.BIND_WALLPAPER">
+            <intent-filter>
+                <action android:name="android.service.wallpaper.WallpaperService" />
+                <category android:name="com.google.android.wearable.watchface.category.WATCH_FACE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.wallpaper"
+                android:resource="@xml/watch_face" />
+            <meta-data
+                android:name="com.google.android.wearable.watchface.preview"
+                android:resource="@drawable/face_digital_bold_preview" />
+            <meta-data
+                android:name="com.google.android.wearable.watchface.preview_circular"
+                android:resource="@drawable/face_digital_bold_preview" />
+        </service>
+
+        <service
+            android:name=".service.ModularWatchFaceService"
+            android:exported="true"
+            android:label="@string/face_modular"
+            android:permission="android.permission.BIND_WALLPAPER">
+            <intent-filter>
+                <action android:name="android.service.wallpaper.WallpaperService" />
+                <category android:name="com.google.android.wearable.watchface.category.WATCH_FACE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.wallpaper"
+                android:resource="@xml/watch_face" />
+            <meta-data
+                android:name="com.google.android.wearable.watchface.preview"
+                android:resource="@drawable/face_modular_preview" />
+            <meta-data
+                android:name="com.google.android.wearable.watchface.preview_circular"
+                android:resource="@drawable/face_modular_preview" />
+        </service>
+
         <receiver
             android:name=".platform.BootReceiver"
             android:enabled="true"
