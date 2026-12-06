@@ -41,14 +41,14 @@ extensions.configure<com.android.build.api.variant.ApplicationAndroidComponentsE
 
 android {
     enableKotlin = false
-    namespace = "com.vayunmathur.watch.face.weave"
+    namespace = "com.vayunmathur.watch.watchfacepush.weave"
     compileSdk {
         version = release(37) {
             minorApiLevel = 1
         }
     }
     defaultConfig {
-        applicationId = "com.vayunmathur.watch.face.weave"
+        applicationId = "com.vayunmathur.watch.watchfacepush.weave"
         minSdk = 36
         targetSdk = 36
         versionCode = appVersionCode

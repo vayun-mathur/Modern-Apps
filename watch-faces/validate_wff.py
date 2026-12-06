@@ -14,7 +14,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 NS = "{http://schemas.android.com/apk/res/android}"
 problems = []
 modules = sorted(d for d in os.listdir(ROOT)
-                 if os.path.isdir(os.path.join(ROOT, d)) and d not in ("build",))
+                 if os.path.isdir(os.path.join(ROOT, d)) and d not in ("build", "apks"))
 for slug in modules:
     mod = os.path.join(ROOT, slug)
     wf = os.path.join(mod, "src/main/res/raw/watchface.xml")
@@ -44,7 +44,9 @@ for slug in modules:
     text = open(wf).read()
     for hand in ('resource="hour_hand"', 'resource="minute_hand"', 'resource="second_hand"'):
         if hand in text:
-            name = hand.split('"')[1] + ".xml"
+            # Hands are PNG bitmaps: the Push memory validator does
+            # not measure vector drawables as hand assets.
+            name = hand.split('"')[1] + ".png"
             if not os.path.exists(os.path.join(drawables, name)):
                 problems.append(f"{slug}: missing drawable/{name}")
 if len(modules) != 34:

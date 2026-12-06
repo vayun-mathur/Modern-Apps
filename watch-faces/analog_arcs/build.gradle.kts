@@ -41,14 +41,14 @@ extensions.configure<com.android.build.api.variant.ApplicationAndroidComponentsE
 
 android {
     enableKotlin = false
-    namespace = "com.vayunmathur.watch.face.analogarcs"
+    namespace = "com.vayunmathur.watch.watchfacepush.analogarcs"
     compileSdk {
         version = release(37) {
             minorApiLevel = 1
         }
     }
     defaultConfig {
-        applicationId = "com.vayunmathur.watch.face.analogarcs"
+        applicationId = "com.vayunmathur.watch.watchfacepush.analogarcs"
         minSdk = 36
         targetSdk = 36
         versionCode = appVersionCode

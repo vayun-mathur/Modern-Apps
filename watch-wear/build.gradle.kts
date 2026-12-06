@@ -30,11 +30,18 @@ android {
             }
         }
     }
+    sourceSets {
+        // Watch Face Push APKs + validation tokens, built and validated
+        // from watch-faces/ (see watch-faces/apks/README.md). Bundled as
+        // assets so WatchFacePushInstaller can push them on-device.
+        getByName("main").assets.srcDir("../watch-faces/apks")
+    }
 }
 
 dependencies {
     implementation(project(":library:wearlink"))
     implementation(libs.androidx.wear.watchface)
+    implementation(libs.androidx.wear.watchfacepush)
     implementation(libs.kotlinx.coroutines.android)
     testImplementation(libs.kotlin.test)
     testImplementation(libs.kotlin.test.junit)

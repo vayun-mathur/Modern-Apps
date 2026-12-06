@@ -6,11 +6,15 @@ resource-only android:hasCode="false", no service; property
 com.google.wear.watchface.format.version=4 (WFF4=Wear OS 6/API36);
 res/raw/watchface.xml <WatchFace width="450" height="450">;
 res/xml/watch_face_info.xml <Preview value="@drawable/preview"/>;
-application label is the face name. Generated modules mirror the repo's
-common-conventions-app signing/build types/versioning (see README) without
-applying that convention. Regenerate: python3 watch-faces/generate_wff.py [slug...]
+application label is the face name. Faces are delivered by Watch Face
+Push from the Watch app (:watch:wear, applicationId
+com.vayunmathur.watch), so each package is
+com.vayunmathur.watch.watchfacepush.<name> as the Push API requires.
+Generated modules mirror the repo's common-conventions-app
+signing/build types/versioning (see README) without applying that
+convention. Regenerate: python3 watch-faces/generate_wff.py [slug...]
 """
-import math, os, shutil, sys
+import math, os, shutil, struct, sys, zlib
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SRC_PREVIEWS = os.path.join(ROOT, "..", "watch-wear", "src", "main", "res", "drawable")
 FACES = [
@@ -88,15 +92,40 @@ def watchface(slug, digital_face, accent):
     clock = "DIGITAL" if digital_face else "ANALOG"
     return (f'<?xml version="1.0"?>\n<!-- Original WFF redraw of the {slug} face; accent {accent}, {"digital" if digital_face else "analog"} layout from WatchFaceSpec. -->\n'
             f'<WatchFace width="450" height="450">\n  <Metadata key="CLOCK_TYPE" value="{clock}"/>\n  <Metadata key="PREVIEW_TIME" value="10:08:32"/>\n  <Scene backgroundColor="#FF000000">\n{scene}\n  </Scene>\n</WatchFace>\n')
-HAND = """<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="{w}dp" android:height="{h}dp" android:viewportWidth="{w}" android:viewportHeight="{h}"><path android:fillColor="{c}" android:pathData="M{w2},0 L{w},{h} L0,{h} Z"/></vector>\n"""
+def hand_png(w, h, color):
+    # Filled triangle (tip at top-centre, base at bottom), transparent
+    # elsewhere. PNG drawables, not vectors: the Watch Face Push
+    # memory-footprint validator measures hand assets as bitmaps and
+    # does not find vector drawables. 2x pixels for sharpness.
+    scale = 2
+    w, h = w * scale, h * scale
+    r, g, b = (int(color[i:i + 2], 16) for i in (3, 5, 7))
+    raw = b""
+    for y in range(h):
+        raw += b"\x00"
+        half = (y / h) * (w / 2)
+        for x in range(w):
+            inside = abs(x - w / 2) <= half
+            raw += bytes((r, g, b, 255)) if inside else b"\x00\x00\x00\x00"
+    def chunk(tag, data):
+        c = struct.pack(">I", len(data)) + tag + data
+        return c + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+    png = (b"\x89PNG\r\n\x1a\n"
+           + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0))
+           + chunk(b"IDAT", zlib.compress(raw))
+           + chunk(b"IEND", b""))
+    return png
 def write(path, content):
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    open(path, "w").write(content)
+    if isinstance(content, bytes):
+        open(path, "wb").write(content)
+    else:
+        open(path, "w").write(content)
 def main():
     only = sys.argv[1:] or [f[0] for f in FACES]
     for slug, label, is_digital, accent in FACES:
         if slug not in only: continue
-        mod = os.path.join(ROOT, slug); pkg = "com.vayunmathur.watch.face." + slug.replace("_", "") + ("face" if slug == "abstract" else "")
+        mod = os.path.join(ROOT, slug); pkg = "com.vayunmathur.watch.watchfacepush." + slug.replace("_", "") + ("face" if slug == "abstract" else "")
         gradle = '''plugins {
     alias(libs.plugins.android.application)
 }
@@ -230,10 +259,41 @@ if (missingReleaseSigningProperties.isNotEmpty()) {
         if os.path.exists(src): shutil.copyfile(src, dst)
         if not is_digital:
             for name, w, h, c in [("hour_hand", 20, 190, "#FFFFFFFF"), ("minute_hand", 16, 220, "#FFFFFFFF"), ("second_hand", 8, 245, accent)]:
-                write(os.path.join(mod, f"src/main/res/drawable/{name}.xml"), HAND.format(w=w, h=h, w2=w // 2, c=c))
+                write(os.path.join(mod, f"src/main/res/drawable/{name}.png"), hand_png(w, h, c))
+                stale = os.path.join(mod, f"src/main/res/drawable/{name}.xml")
+                if os.path.exists(stale): os.remove(stale)
         gname = "watch-faces-" + slug.replace("_", "")
         write(os.path.join(mod, "AGENTS.md"),
-              f"# AGENTS.md \u2014 watch-faces/{slug}/ (':{gname}')\n\n> Resource-only Watch Face Format face. Global rules in root `AGENTS.md` apply.\n\n- WFF v4 (Wear OS 6/API 36), `android:hasCode=\"false\"`, no code/service.\n- Face definition: `src/main/res/raw/watchface.xml`; metadata: `src/main/res/xml/watch_face_info.xml` + `res/drawable/preview.xml`.\n- Signing/build types mirror `common-conventions-app` without applying it (dev is debug-signed, release needs the `RELEASE_*` properties, version from root `version.txt`); install via `./install --device=watch {gname}` (release) or `./install dev --device=watch {gname}`.\n- Regenerate from `watch-faces/generate_wff.py`; verify with official wff-validator v4 + `./gradlew :{gname}:assembleDev :{gname}:lintVitalRelease`.\n")
+              f"# AGENTS.md \u2014 watch-faces/{slug}/ (':{gname}')\n\n> Resource-only Watch Face Format face. Global rules in root `AGENTS.md` apply.\n\n- WFF v4 (Wear OS 6/API 36), `android:hasCode=\"false\"`, no code/service.\n- Package `{pkg}`: Watch Face Push faces for the Watch app (`com.vayunmathur.watch`) must be named `<client>.watchfacepush.<name>`; standalone `adb install` of this APK is not the delivery path.\n- Face definition: `src/main/res/raw/watchface.xml`; metadata: `src/main/res/xml/watch_face_info.xml` + `res/drawable/preview.xml`.\n- Signing/build types mirror `common-conventions-app` without applying it (dev is debug-signed, release needs the `RELEASE_*` properties, version from root `version.txt`).\n- Regenerate from `watch-faces/generate_wff.py`; verify with official wff-validator v4 + the Push validator (`watch-faces/apks/README.md`) + `./gradlew :{gname}:assembleDev :{gname}:lintVitalRelease`. The validated APK and its token live in `watch-faces/apks/`.\n")
         print("generated", slug)
+    # Push catalogue for :watch:wear (single source: this face table).
+    # Tokens are not here: they bind to exact APK bytes and live with
+    # the validated APKs in watch-faces/apks/tokens.json.
+    entries = []
+    for slug, label, _is_digital, _accent in FACES:
+        name = slug.replace("_", "") + ("face" if slug == "abstract" else "")
+        entries.append(
+            f'        WatchFacePushFace("{slug}", "{label}", '
+            f'"com.vayunmathur.watch.watchfacepush.{name}", "{name}.apk"),'
+        )
+    catalogue = (
+        "package com.vayunmathur.watch.wear.service\n\n"
+        "// Generated by watch-faces/generate_wff.py; do not hand-edit.\n"
+        "// One entry per face in the stock Create Watch Face (rwf)\n"
+        "// inventory, as an original redraw in watch-faces/<slug>/.\n"
+        "object WatchFacePushCatalogue {\n"
+        "    val faces: List<WatchFacePushFace> = listOf(\n"
+        + "\n".join(entries)
+        + "\n    )\n}\n"
+    )
+    write(
+        os.path.join(
+            ROOT, "..", "watch-wear", "src", "main", "java",
+            "com", "vayunmathur", "watch", "wear", "service",
+            "WatchFacePushCatalogue.kt",
+        ),
+        catalogue,
+    )
+    print("generated push catalogue")
 if __name__ == "__main__":
     main()

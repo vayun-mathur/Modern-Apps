@@ -3,6 +3,7 @@
 > Resource-only Watch Face Format face. Global rules in root `AGENTS.md` apply.
 
 - WFF v4 (Wear OS 6/API 36), `android:hasCode="false"`, no code/service.
+- Package `com.vayunmathur.watch.watchfacepush.modular`: Watch Face Push faces for the Watch app (`com.vayunmathur.watch`) must be named `<client>.watchfacepush.<name>`; standalone `adb install` of this APK is not the delivery path.
 - Face definition: `src/main/res/raw/watchface.xml`; metadata: `src/main/res/xml/watch_face_info.xml` + `res/drawable/preview.xml`.
-- Signing/build types mirror `common-conventions-app` without applying it (dev is debug-signed, release needs the `RELEASE_*` properties, version from root `version.txt`); install via `./install --device=watch watch-faces-modular` (release) or `./install dev --device=watch watch-faces-modular`.
-- Regenerate from `watch-faces/generate_wff.py`; verify with official wff-validator v4 + `./gradlew :watch-faces-modular:assembleDev :watch-faces-modular:lintVitalRelease`.
+- Signing/build types mirror `common-conventions-app` without applying it (dev is debug-signed, release needs the `RELEASE_*` properties, version from root `version.txt`).
+- Regenerate from `watch-faces/generate_wff.py`; verify with official wff-validator v4 + the Push validator (`watch-faces/apks/README.md`) + `./gradlew :watch-faces-modular:assembleDev :watch-faces-modular:lintVitalRelease`. The validated APK and its token live in `watch-faces/apks/`.

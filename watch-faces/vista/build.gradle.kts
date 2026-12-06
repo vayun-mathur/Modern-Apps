@@ -41,14 +41,14 @@ extensions.configure<com.android.build.api.variant.ApplicationAndroidComponentsE
 
 android {
     enableKotlin = false
-    namespace = "com.vayunmathur.watch.face.vista"
+    namespace = "com.vayunmathur.watch.watchfacepush.vista"
     compileSdk {
         version = release(37) {
             minorApiLevel = 1
         }
     }
     defaultConfig {
-        applicationId = "com.vayunmathur.watch.face.vista"
+        applicationId = "com.vayunmathur.watch.watchfacepush.vista"
         minSdk = 36
         targetSdk = 36
         versionCode = appVersionCode
