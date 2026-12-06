@@ -19,7 +19,7 @@ class DisneyPlusPluginTest {
         return file.readText()
     }
 
-    private class StubBridge(var exploreMiss: Boolean = false, var mixedSiteHits: Boolean = false, var hugeExplore: Boolean = false, var loginPayload: String? = null, var refreshRotated: Boolean = false, var tokenRegion: Boolean = false) : NetworkBridge {
+    private class StubBridge(var exploreMiss: Boolean = false, var mixedSiteHits: Boolean = false, var hugeExplore: Boolean = false, var loginPayload: String? = null, var refreshRotated: Boolean = false, var tokenRegion: Boolean = false, var seriesIsMovie: Boolean = false) : NetworkBridge {
         val urls = mutableListOf<String>()
         val bodies = mutableListOf<String>()
         val headersSeen = mutableListOf<Map<String, String>>()
@@ -73,12 +73,18 @@ class DisneyPlusPluginTest {
                     val items = (1..6000).joinToString(",") { """{"id":"x-$it","title":"Other $it","type":"movie"}""" }
                     """{"containers":[{"items":[$items,{"id":"mv-1","title":"Space Movie","type":"movie"}]}]}"""
                 }
+                "explore.example" in url && seriesIsMovie ->
+                    """{"containers":[{"items":[{"id":"mv-show","title":"Space Show","type":"movie"}]}]}"""
                 "explore.example" in url ->
                     """{"containers":[{"items":[{"id":"mv-1","title":"Space Movie","type":"movie"},{"id":"sr-1","title":"Space Show","type":"series"}]}]}"""
                 "/seasons/" in url ->
                     """{"seasons":[{"id":"season-1","seasonNumber":1},{"id":"season-2","seasonNumber":2}]}"""
-                "/season-by-number/" in url ->
-                    """{"seasonId":"season-2"}"""
+                "/season-by-number/" in url -> {
+                    val n = url.substringAfterLast("/")
+                    """{"seasonId":"season-$n"}"""
+                }
+                "/episodes/" in url && "season-0" in url ->
+                    """{"items":[{"id":"ep-01","title":"Special One","seasonNumber":0,"episodeNumber":1}]}"""
                 "/episodes/" in url ->
                     """{"items":[{"id":"ep-21","title":"Second Season Opener","seasonNumber":2,"episodeNumber":1},{"id":"ep-22","mediaId":"ep-22","visuals":{"title":{"default":"Second"},"seasonNumber":"2","episodeNumber":"2"}}]}"""
                 "media.example" in url ->
@@ -309,6 +315,39 @@ class DisneyPlusPluginTest {
             provider(bridge, cfgJson).resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
         }
         assertTrue(failure.message!!.contains("scan cap"), failure.message)
+    }
+    }
+
+    @Test
+    fun resolves_season_zero_special() { runBlocking {
+        val bridge = StubBridge()
+        val source = provider(bridge, """{"accessToken":"dss-tok","expiresAt":9999999999999}""")
+            .resolve(tmdbId = 43, mediaType = MediaType.TV, season = 0, episode = 1)
+        assertEquals("https://cdn.example/disney.mpd", source.streamUrl)
+        assertEquals("Special One", source.title)
+        assertTrue(bridge.bodies.any { "\"playbackId\":\"ep-01\"" in it }, bridge.bodies.toString())
+    }
+    }
+
+    @Test
+    fun missing_episode_number_is_named_error_not_first_episode() { runBlocking {
+        val bridge = StubBridge()
+        val failure = assertFailsWith<IllegalStateException> {
+            provider(bridge, """{"accessToken":"dss-tok","expiresAt":9999999999999}""")
+                .resolve(tmdbId = 43, mediaType = MediaType.TV, season = 2, episode = 9)
+        }
+        assertTrue(failure.message!!.contains("S2E9"), failure.message)
+    }
+    }
+
+    @Test
+    fun movie_typed_series_page_plays_as_movie() { runBlocking {
+        val bridge = StubBridge(seriesIsMovie = true)
+        val source = provider(bridge, """{"accessToken":"dss-tok","expiresAt":9999999999999}""")
+            .resolve(tmdbId = 43, mediaType = MediaType.TV, season = 1, episode = 1)
+        assertEquals("https://cdn.example/disney.mpd", source.streamUrl)
+        assertTrue(bridge.bodies.any { "\"playbackId\":\"mv-show\"" in it }, bridge.bodies.toString())
+        assertTrue(bridge.urls.none { "/episodes/" in it }, bridge.urls.toString())
     }
     }
 

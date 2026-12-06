@@ -527,7 +527,7 @@ function contentGet(doc, c, key, vars) {
     if (!ep.href) return null;
     var href = fillTemplate(ep.href, { apiVersion: "v2", region: c.region || "US",
         kidsModeEnabled: "false", impliedMaturityRating: "185", appLanguage: "en-US",
-        pageSize: "50", page: "1", seasonId: vars.seasonId || "", seasonNumber: vars.seasonNumber || "", encodedSeriesId: vars.encodedSeriesId || "",
+        pageSize: vars.pageSize || "50", page: vars.page || "1", seasonId: vars.seasonId || "", seasonNumber: vars.seasonNumber || "", encodedSeriesId: vars.encodedSeriesId || "",
         encodedFamilyId: vars.encodedFamilyId || "", contentId: vars.contentId || "" });
     return fetchJson(href, edgeHeaders(c, ep));
 }
@@ -558,7 +558,14 @@ function pickEpisode(doc, c, series, seasonNum, episodeNum) {
         })(byNum, 0);
     } catch (e) { /* fall back to enumerating seasons */ }
     if (!seasonId) {
-        var seasonsRes = contentGet(doc, c, "getDmcSeasons", { encodedSeriesId: series.id });
+        var seasonsRes = null;
+        try {
+            seasonsRes = contentGet(doc, c, "getDmcSeasons", { encodedSeriesId: series.id });
+        } catch (e) {
+            // A movie typed as a series page has no seasons: play it
+            // as the movie it is instead of surfacing the 404.
+            return series;
+        }
         var seasonIds = [];
         var seasonNodes = { n: 0 };
         (function walk(o, d) {
@@ -574,30 +581,52 @@ function pickEpisode(doc, c, series, seasonNum, episodeNum) {
             }
         })(seasonsRes, 0);
         for (var si = 0; si < seasonIds.length; si++) if (seasonIds[si].num === seasonNum) { seasonId = seasonIds[si].id; break; }
-        if (!seasonId && seasonIds.length) seasonId = seasonIds[0].id;
-    }
-    var epsRes = contentGet(doc, c, "getDmcEpisodes", { seasonId: seasonId || series.id, encodedSeriesId: series.id });
-    var chosen = null, first = null;
-    var epNodes = { n: 0 };
-    (function walk(o, d) {
-        if (!o || d > 9 || chosen || epNodes.n > WALK_MAX_NODES) return;
-        if (typeof o === "object") {
-            epNodes.n++;
-            var v = o.visuals || {};
-            var id = o.id || o.contentId || o.mediaId || ((o.contentIdentifier || {}).id) || "";
-            var nm = visualText(o.title) || o.name || visualText(v.title) || visualText(v.episodeTitle) || visualText(v.fullEpisodeTitle) || "";
-            var epRaw = o.episodeNumber !== undefined ? o.episodeNumber : (o.number !== undefined ? o.number : v.episodeNumber);
-            var snRaw = o.seasonNumber !== undefined ? o.seasonNumber : v.seasonNumber;
-            var epNum = epRaw === undefined ? undefined : Number(epRaw);
-            var snNum = snRaw === undefined ? undefined : Number(snRaw);
-            if (id && nm) {
-                var entry = { id: String(id), playbackId: String(o.mediaId || o.contentId || id), title: String(nm) };
-                if (!first) first = entry;
-                if (epNum === episodeNum && (snNum === undefined || snNum === seasonNum)) chosen = entry;
-            }
-            for (var k in o) walk(o[k], d + 1);
+        if (!seasonId && seasonIds.length) {
+            throw new Error("Disney+ has no season " + seasonNum + " for '" + (series.title || "this series") + "'");
         }
-    })(epsRes, 0);
+    }
+    // Walk at most a few episode pages; stop on an empty page or when
+    // the server repeats page 1 (href templates without page slots).
+    var chosen = null, first = null, sawNumbered = false, prevFirstId = "";
+    var MAX_EPISODE_PAGES = 3;
+    for (var page = 1; page <= MAX_EPISODE_PAGES && !chosen; page++) {
+        var epsRes = null;
+        try {
+            epsRes = contentGet(doc, c, "getDmcEpisodes", { seasonId: seasonId || series.id, encodedSeriesId: series.id, page: String(page) });
+        } catch (e) {
+            if (page === 1) return series; // movie typed as a series page
+            break;
+        }
+        var pageFirstId = "", pageCount = 0;
+        var epNodes = { n: 0 };
+        (function walk(o, d) {
+            if (!o || d > 9 || chosen || epNodes.n > WALK_MAX_NODES) return;
+            if (typeof o === "object") {
+                epNodes.n++;
+                var v = o.visuals || {};
+                var id = o.id || o.contentId || o.mediaId || ((o.contentIdentifier || {}).id) || "";
+                var nm = visualText(o.title) || o.name || visualText(v.title) || visualText(v.episodeTitle) || visualText(v.fullEpisodeTitle) || "";
+                var epRaw = o.episodeNumber !== undefined ? o.episodeNumber : (o.number !== undefined ? o.number : v.episodeNumber);
+                var snRaw = o.seasonNumber !== undefined ? o.seasonNumber : v.seasonNumber;
+                var epNum = epRaw === undefined ? undefined : Number(epRaw);
+                var snNum = snRaw === undefined ? undefined : Number(snRaw);
+                if (id && nm) {
+                    pageCount++;
+                    if (!pageFirstId) pageFirstId = String(id);
+                    if (epNum !== undefined && !isNaN(epNum)) sawNumbered = true;
+                    var entry = { id: String(id), playbackId: String(o.mediaId || o.contentId || id), title: String(nm) };
+                    if (!first) first = entry;
+                    if (epNum === episodeNum && (snNum === undefined || snNum === seasonNum)) chosen = entry;
+                }
+                for (var k in o) walk(o[k], d + 1);
+            }
+        })(epsRes, 0);
+        if (!pageCount || (page > 1 && pageFirstId && pageFirstId === prevFirstId)) break;
+        prevFirstId = pageFirstId;
+    }
+    if (!chosen && first && sawNumbered) {
+        throw new Error("Disney+ has no S" + seasonNum + "E" + episodeNum + " for '" + (series.title || "this series") + "'");
+    }
     return chosen || first || series;
 }
 function resolve(args) {
@@ -607,7 +636,20 @@ function resolve(args) {
     var doc = bootstrap(c);
     var item = findTitle(doc, c, title, args.type);
     if (args.type === "series") {
-        item = pickEpisode(doc, c, item, Number(args.season || 1), Number(args.episode || 1));
+        // Season 0 is specials, not "unspecified": honour an explicit
+        // 0. A page typed as a movie/video needs no episode hunt.
+        var itemType = String(item.type || "").toLowerCase();
+        if (itemType.indexOf("video") < 0 && itemType.indexOf("movie") < 0 && itemType.indexOf("program") < 0) {
+            // The host serialises season/episode with 0 as the default
+            // and omits default fields, so an explicit season-0
+            // (specials) request arrives as a missing season with a
+            // present episode; only a fully unspecified request
+            // (both missing) defaults to S1.
+            var sn = (args.season === undefined || args.season === null || args.season === "") ?
+                ((args.episode === undefined || args.episode === null || args.episode === "") ? 1 : 0) : Number(args.season);
+            var en = (args.episode === undefined || args.episode === null || args.episode === "") ? 1 : Number(args.episode);
+            item = pickEpisode(doc, c, item, isNaN(sn) ? 1 : sn, isNaN(en) ? 1 : en);
+        }
     }
     var mediaEp = endpoint(doc, "media", "mediaPayload");
     if (!mediaEp.href) throw new Error("Disney+ bootstrap config has no media endpoint; sign in again");
