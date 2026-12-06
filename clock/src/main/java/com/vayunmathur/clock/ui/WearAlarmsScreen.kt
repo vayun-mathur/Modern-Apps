@@ -1,5 +1,6 @@
 package com.vayunmathur.clock.ui
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -10,8 +11,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
+import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.MaterialTheme
@@ -19,24 +21,29 @@ import androidx.wear.compose.material.Text
 import com.vayunmathur.clock.R
 import com.vayunmathur.clock.data.WearClockStore
 import com.vayunmathur.clock.domain.WearAlarmDisplayState
-import com.vayunmathur.library.wearlink.clock.WearClockAlarm
 import com.vayunmathur.clock.domain.formatWearAlarmDays
 import com.vayunmathur.clock.domain.formatWearAlarmTime
 import com.vayunmathur.clock.domain.resolveWearAlarmDisplay
+import com.vayunmathur.library.wearlink.clock.WearClockAlarm
 
 /**
- * Synced alarms. A row says "Armed on watch" only when the store holds
- * arming proof for it; everything else is labelled display-only with its
- * reason — the phone's enabled flag alone never earns the armed label.
+ * Pager page: synced alarms. A row says "Armed on watch" only when the
+ * store holds arming proof for it; everything else is labelled
+ * display-only with its reason — the phone's enabled flag alone never
+ * earns the armed label. Tapping a row pushes alarm detail over the pager.
  */
 @Composable
-fun WearAlarmsScreen(store: WearClockStore, onBack: () -> Unit, onOpenAlarm: (Long) -> Unit) {
+fun WearAlarmsScreen(
+    store: WearClockStore,
+    contentPadding: PaddingValues = PaddingValues(),
+    onOpenAlarm: (Long) -> Unit,
+) {
     val persisted by store.state.collectAsState()
     val nowMillis = remember(persisted) { System.currentTimeMillis() }
     WearAlarmsContent(
         persisted = persisted,
         nowMillis = nowMillis,
-        onBack = onBack,
+        contentPadding = contentPadding,
         onOpenAlarm = onOpenAlarm,
     )
 }
@@ -50,10 +57,11 @@ fun WearAlarmsScreen(store: WearClockStore, onBack: () -> Unit, onOpenAlarm: (Lo
 internal fun WearAlarmsContent(
     persisted: com.vayunmathur.clock.data.WearClockPersisted,
     nowMillis: Long,
-    onBack: () -> Unit,
+    contentPadding: PaddingValues = PaddingValues(),
     onOpenAlarm: (Long) -> Unit,
 ) {
-    ScalingLazyColumn {
+    val listState = rememberTransformingLazyColumnState()
+    TransformingLazyColumn(state = listState, contentPadding = contentPadding) {
         item {
             Text(
                 stringResource(R.string.wear_alarms),
@@ -73,12 +81,13 @@ internal fun WearAlarmsContent(
             }
         } else {
             items(persisted.snapshot.alarms, key = { it.alarmId }) { alarm ->
-                val state = resolveWearAlarmDisplay(
-                    alarm,
-                    persisted.armedRecords.firstOrNull { it.alarmId == alarm.alarmId },
-                    persisted.armFailures.firstOrNull { it.alarmId == alarm.alarmId },
-                    nowMillis,
-                )
+                val state =
+                    resolveWearAlarmDisplay(
+                        alarm,
+                        persisted.armedRecords.firstOrNull { it.alarmId == alarm.alarmId },
+                        persisted.armFailures.firstOrNull { it.alarmId == alarm.alarmId },
+                        nowMillis,
+                    )
                 WearAlarmChip(alarm, state) { onOpenAlarm(alarm.alarmId) }
             }
         }
@@ -92,15 +101,17 @@ private fun WearAlarmChip(
     state: WearAlarmDisplayState,
     onClick: () -> Unit,
 ) {
-    val status = when (state) {
-        is WearAlarmDisplayState.Armed ->
-            stringResource(if (state.exact) R.string.wear_armed else R.string.wear_armed_inexact)
-        is WearAlarmDisplayState.DisplayOnly -> when (state.reason) {
-            com.vayunmathur.clock.domain.DisplayOnlyReason.DISABLED_ON_PHONE ->
-                stringResource(R.string.wear_alarm_off)
-            else -> stringResource(R.string.wear_display_only)
+    val status =
+        when (state) {
+            is WearAlarmDisplayState.Armed ->
+                stringResource(if (state.exact) R.string.wear_armed else R.string.wear_armed_inexact)
+            is WearAlarmDisplayState.DisplayOnly ->
+                when (state.reason) {
+                    com.vayunmathur.clock.domain.DisplayOnlyReason.DISABLED_ON_PHONE ->
+                        stringResource(R.string.wear_alarm_off)
+                    else -> stringResource(R.string.wear_display_only)
+                }
         }
-    }
     Chip(
         onClick = onClick,
         label = {
@@ -110,8 +121,10 @@ private fun WearAlarmChip(
             )
         },
         secondaryLabel = {
-            val detail = listOf(alarm.label, formatWearAlarmDays(alarm.daysMask))
-                .filter { it.isNotBlank() }.joinToString(" · ")
+            val detail =
+                listOf(alarm.label, formatWearAlarmDays(alarm.daysMask))
+                    .filter { it.isNotBlank() }
+                    .joinToString(" · ")
             Text(detail, maxLines = 1)
         },
         colors = ChipDefaults.secondaryChipColors(),

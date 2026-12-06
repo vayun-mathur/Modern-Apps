@@ -1,6 +1,7 @@
 package com.vayunmathur.clock.ui
 
 import android.os.SystemClock
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -14,8 +15,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
+import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.MaterialTheme
@@ -31,7 +33,10 @@ import kotlinx.coroutines.delay
 
 /** Watch-native stopwatch: dual-base elapsed, laps, persisted across process death. */
 @Composable
-fun WearStopwatchScreen(store: WearClockStore, onBack: () -> Unit) {
+fun WearStopwatchScreen(
+    store: WearClockStore,
+    contentPadding: PaddingValues = PaddingValues(),
+) {
     val persisted by store.state.collectAsState()
     val stopwatch = persisted.stopwatch
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -45,7 +50,8 @@ fun WearStopwatchScreen(store: WearClockStore, onBack: () -> Unit) {
         }
     }
     val elapsed = watchStopwatchElapsedMillis(stopwatch, nowMillis, elapsedNow)
-    ScalingLazyColumn {
+    val listState = rememberTransformingLazyColumnState()
+    TransformingLazyColumn(state = listState, contentPadding = contentPadding) {
         item {
             Text(
                 formatWatchStopwatch(elapsed),
@@ -101,7 +107,12 @@ fun WearStopwatchScreen(store: WearClockStore, onBack: () -> Unit) {
                 )
             }
         }
-        items(stopwatch.lapsMillis.indices.reversed().toList(), key = { it }) { index ->
+        items(
+            stopwatch.lapsMillis.indices
+                .reversed()
+                .toList(),
+            key = { it },
+        ) { index ->
             val lap = stopwatch.lapsMillis[index]
             Text(
                 formatWatchStopwatch(lap),

@@ -43,7 +43,7 @@ same way — `platform/BootReceiver` (phone) and
 - **Push triggers:** the publish also runs on the phone Watch app's scheduled sync-trigger intent (`sync/ConduitSyncTriggerReceiver`, exported only under the `CONDUIT` signature permission, invoking `WearClockSync.syncNow()` — no UI, no prompt). Data arriving while the receiving process is dead lands in the conduit host's persistent store and replays on registration.
 
 ## Watch experience (in this module)
-- `ui/WearMainActivity` (a `WearShellActivity`) routes `ui/WearRoute` over home / world clocks (synced, display-only) / alarms (synced; armed on the watch by `platform/WatchAlarmScheduler`, with armed proof in `domain/WearAlarmState.kt`) / timers + stopwatch (watch-native: `platform/WatchTimerScheduler`, `domain/WatchTimerState.kt`).
+- `ui/WearMainActivity` (a `WearShellActivity`) routes `ui/WearRoute`: the root `Home` is a swipe pager (`ui/WearPagerScreen` + `ui/WearClockPage`: home time face, world clocks, alarms, timers, stopwatch) and `AlarmDetail` pushes over it on the shell back stack. World clocks are synced/display-only; alarms are synced and armed on the watch by `platform/WatchAlarmScheduler` (armed proof in `domain/WearAlarmState.kt`); timers + stopwatch are watch-native (`platform/WatchTimerScheduler`, `domain/WatchTimerState.kt`). The pager uses the Material 1 wear generation the repo ships (foundation `HorizontalPager` + Material `Scaffold` TimeText/page-indicator, `TransformingLazyColumn` per page); see `ui/WearPagerScreen.kt` for the Material 3 hierarchy mapping.
 - Watch state persists in `data/WearClockStore` (`wear-clock.json`); `ui/WearRingActivity` + `platform/WatchRingNotifier` are the ringing surface.
 - Watch listing screenshots are the `group = "wear"` previews in `src/screenshotTest/.../ui/WearMetadataPreviews.kt`, collected by `:clock:metadata` into `metadata_data/photos/clock/wear/`; phone shots use the `phone` bucket.
 **Gotchas:**
@@ -104,7 +104,7 @@ same way — `platform/BootReceiver` (phone) and
 - com/vayunmathur/clock/sync/WearLinkBridge.kt — watch conduit client node; snapshot receive + watch arming reconcile, watch-state publish
 ### Watch experience (ui/ + platform/ + data/ + domain/)
 - com/vayunmathur/clock/ui/WearMainActivity.kt — watch entry (WearShellActivity)
-- com/vayunmathur/clock/ui/WearRoute.kt, WearHomeScreen.kt, WearWorldClockScreen.kt, WearAlarmsScreen.kt, WearAlarmDetailScreen.kt, WearTimersScreen.kt, WearStopwatchScreen.kt, WearRingActivity.kt
+- com/vayunmathur/clock/ui/WearRoute.kt, WearClockPage.kt, WearPagerScreen.kt, WearHomeScreen.kt, WearWorldClockScreen.kt, WearAlarmsScreen.kt, WearAlarmDetailScreen.kt, WearTimersScreen.kt, WearStopwatchScreen.kt, WearRingActivity.kt
 - com/vayunmathur/clock/platform/FormFactor.kt — watch detection (`FEATURE_WATCH`)
 - com/vayunmathur/clock/platform/WearBootReceiver.kt — watch boot/timezone restore (gated to watches)
 - com/vayunmathur/clock/platform/WatchAlarmScheduler.kt, WatchAlarmReceiver.kt, WatchTimerScheduler.kt, WatchTimerReceiver.kt, WatchRingNotifier.kt

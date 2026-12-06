@@ -3,11 +3,12 @@ package com.vayunmathur.clock.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.wear.compose.foundation.pager.rememberPagerState
 import androidx.wear.compose.material.MaterialTheme
 import com.android.tools.screenshot.PreviewTest
 import com.vayunmathur.clock.data.WearClockPersisted
@@ -31,6 +32,10 @@ private const val FIXED_NOW_MILLIS = 1795617660000L
  * `./gradlew :clock:metadata` renders these and copies the PNGs into
  * `metadata_data/photos/clock/wear/` — the merged app's wear bucket — where the release build picks them up.
  *
+ * The watch root is a swipe pager: previews 1–2 render [WearPagerContent]
+ * (TimeText + page-indicator dots over the page) at a fixed page, the square
+ * preview renders the home page body directly.
+ *
  * Rules (same as every other module's MetadataPreviews): order comes from the
  * function names, each preview needs `@PreviewTest` plus `group = "wear"`, previews
  * are class members, and everything is a literal fixture — the instant is fixed so
@@ -38,12 +43,22 @@ private const val FIXED_NOW_MILLIS = 1795617660000L
  * previews clip to a circle: what is visible is what a round watch shows.
  */
 class WearMetadataPreviews {
-
     @PreviewTest
     @Preview(name = "1-home-round", device = ROUND, group = "wear")
     @Composable
     fun Preview1HomeRound() {
-        RoundPreview { WearHomeContent(nowMillis = FIXED_NOW_MILLIS, onOpen = {}) }
+        RoundPreview {
+            val pagerState = rememberPagerState(initialPage = 0) { WearClockPage.entries.size }
+            WearPagerContent(pagerState = pagerState) { page, contentPadding ->
+                if (page == WearClockPage.HOME) {
+                    WearHomeContent(
+                        nowMillis = FIXED_NOW_MILLIS,
+                        contentPadding = contentPadding,
+                        onOpenPage = {},
+                    )
+                }
+            }
+        }
     }
 
     @PreviewTest
@@ -51,24 +66,62 @@ class WearMetadataPreviews {
     @Composable
     fun Preview2AlarmsRound() {
         RoundPreview {
-            WearAlarmsContent(
-                persisted = WearClockPersisted(
-                    snapshot = WearClockSnapshot(
-                        alarms = listOf(
-                            WearClockAlarm(alarmId = 1, label = "Wake up", hour = 7, minute = 0, daysMask = 0b0111110, enabled = true),
-                            WearClockAlarm(alarmId = 2, label = "Gym", hour = 17, minute = 30, daysMask = 0, enabled = true),
-                            WearClockAlarm(alarmId = 3, label = "Weekend", hour = 9, minute = 15, daysMask = 0b1000001, enabled = false),
-                        ),
-                    ),
-                    armedRecords = listOf(
-                        ArmedAlarmRecord(alarmId = 1, nextTriggerMillis = FIXED_NOW_MILLIS + 3_600_000L, exact = true),
-                        ArmedAlarmRecord(alarmId = 2, nextTriggerMillis = FIXED_NOW_MILLIS + 7_200_000L, exact = true),
-                    ),
-                ),
-                nowMillis = FIXED_NOW_MILLIS,
-                onBack = {},
-                onOpenAlarm = {},
-            )
+            val pagerState = rememberPagerState(initialPage = 2) { WearClockPage.entries.size }
+            WearPagerContent(pagerState = pagerState) { page, contentPadding ->
+                if (page == WearClockPage.ALARMS) {
+                    WearAlarmsContent(
+                        persisted =
+                            WearClockPersisted(
+                                snapshot =
+                                    WearClockSnapshot(
+                                        alarms =
+                                            listOf(
+                                                WearClockAlarm(
+                                                    alarmId = 1,
+                                                    label = "Wake up",
+                                                    hour = 7,
+                                                    minute = 0,
+                                                    daysMask = 0b0111110,
+                                                    enabled = true,
+                                                ),
+                                                WearClockAlarm(
+                                                    alarmId = 2,
+                                                    label = "Gym",
+                                                    hour = 17,
+                                                    minute = 30,
+                                                    daysMask = 0,
+                                                    enabled = true,
+                                                ),
+                                                WearClockAlarm(
+                                                    alarmId = 3,
+                                                    label = "Weekend",
+                                                    hour = 9,
+                                                    minute = 15,
+                                                    daysMask = 0b1000001,
+                                                    enabled = false,
+                                                ),
+                                            ),
+                                    ),
+                                armedRecords =
+                                    listOf(
+                                        ArmedAlarmRecord(
+                                            alarmId = 1,
+                                            nextTriggerMillis = FIXED_NOW_MILLIS + 3_600_000L,
+                                            exact = true,
+                                        ),
+                                        ArmedAlarmRecord(
+                                            alarmId = 2,
+                                            nextTriggerMillis = FIXED_NOW_MILLIS + 7_200_000L,
+                                            exact = true,
+                                        ),
+                                    ),
+                            ),
+                        nowMillis = FIXED_NOW_MILLIS,
+                        contentPadding = contentPadding,
+                        onOpenAlarm = {},
+                    )
+                }
+            }
         }
     }
 
@@ -78,7 +131,7 @@ class WearMetadataPreviews {
     fun Preview3HomeSquare() {
         MaterialTheme {
             Box(Modifier.fillMaxSize().background(MaterialTheme.colors.background)) {
-                WearHomeContent(nowMillis = FIXED_NOW_MILLIS, onOpen = {})
+                WearHomeContent(nowMillis = FIXED_NOW_MILLIS, onOpenPage = {})
             }
         }
     }

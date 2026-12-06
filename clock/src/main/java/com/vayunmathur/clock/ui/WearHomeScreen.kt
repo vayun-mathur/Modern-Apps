@@ -1,5 +1,6 @@
 package com.vayunmathur.clock.ui
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -12,7 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
+import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.MaterialTheme
@@ -24,9 +26,12 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 
-/** Round home: the watch's own time plus the four clock functions. */
+/** First pager page: the watch's own time plus jump chips to the other pages. */
 @Composable
-fun WearHomeScreen(onOpen: (WearRoute) -> Unit) {
+fun WearHomeScreen(
+    contentPadding: PaddingValues = PaddingValues(),
+    onOpenPage: (WearClockPage) -> Unit,
+) {
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -34,20 +39,28 @@ fun WearHomeScreen(onOpen: (WearRoute) -> Unit) {
             delay(1_000)
         }
     }
-    WearHomeContent(nowMillis = nowMillis, onOpen = onOpen)
+    WearHomeContent(nowMillis = nowMillis, contentPadding = contentPadding, onOpenPage = onOpenPage)
 }
 
 /**
  * Stateless home body behind [WearHomeScreen]: the instant is a parameter, so
  * Compose previews (src/screenshotTest) render a fixed, reproducible time.
+ * Chips jump the pager; swiping reaches the same pages.
  */
 @Composable
-internal fun WearHomeContent(nowMillis: Long, onOpen: (WearRoute) -> Unit) {
-    val local = remember(nowMillis) {
-        Instant.fromEpochMilliseconds(nowMillis)
-            .toLocalDateTime(TimeZone.currentSystemDefault())
-    }
-    ScalingLazyColumn {
+internal fun WearHomeContent(
+    nowMillis: Long,
+    contentPadding: PaddingValues = PaddingValues(),
+    onOpenPage: (WearClockPage) -> Unit,
+) {
+    val local =
+        remember(nowMillis) {
+            Instant
+                .fromEpochMilliseconds(nowMillis)
+                .toLocalDateTime(TimeZone.currentSystemDefault())
+        }
+    val listState = rememberTransformingLazyColumnState()
+    TransformingLazyColumn(state = listState, contentPadding = contentPadding) {
         item {
             Text(
                 formatWearAlarmTime(local.hour, local.minute),
@@ -57,23 +70,26 @@ internal fun WearHomeContent(nowMillis: Long, onOpen: (WearRoute) -> Unit) {
             )
         }
         item {
-            WearMenuChip(stringResource(R.string.wear_world_clock)) { onOpen(WearRoute.World) }
+            WearMenuChip(stringResource(R.string.wear_world_clock)) { onOpenPage(WearClockPage.WORLD) }
         }
         item {
-            WearMenuChip(stringResource(R.string.wear_alarms)) { onOpen(WearRoute.Alarms) }
+            WearMenuChip(stringResource(R.string.wear_alarms)) { onOpenPage(WearClockPage.ALARMS) }
         }
         item {
-            WearMenuChip(stringResource(R.string.wear_timers)) { onOpen(WearRoute.Timers) }
+            WearMenuChip(stringResource(R.string.wear_timers)) { onOpenPage(WearClockPage.TIMERS) }
         }
         item {
-            WearMenuChip(stringResource(R.string.wear_stopwatch)) { onOpen(WearRoute.Stopwatch) }
+            WearMenuChip(stringResource(R.string.wear_stopwatch)) { onOpenPage(WearClockPage.STOPWATCH) }
         }
     }
 }
 
-/** One home-menu row. */
+/** One home-menu row: a jump to a pager page. */
 @Composable
-private fun WearMenuChip(label: String, onClick: () -> Unit) {
+private fun WearMenuChip(
+    label: String,
+    onClick: () -> Unit,
+) {
     Chip(
         onClick = onClick,
         label = { Text(label, maxLines = 1) },

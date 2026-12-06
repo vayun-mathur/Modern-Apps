@@ -1,6 +1,7 @@
 package com.vayunmathur.clock.ui
 
 import android.os.SystemClock
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -16,8 +17,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
+import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.MaterialTheme
@@ -39,7 +41,10 @@ import kotlinx.coroutines.delay
  * is only shown running after the scheduler accepted it.
  */
 @Composable
-fun WearTimersScreen(store: WearClockStore, onBack: () -> Unit) {
+fun WearTimersScreen(
+    store: WearClockStore,
+    contentPadding: PaddingValues = PaddingValues(),
+) {
     val persisted by store.state.collectAsState()
     val context = LocalContext.current
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -53,7 +58,8 @@ fun WearTimersScreen(store: WearClockStore, onBack: () -> Unit) {
             delay(250)
         }
     }
-    ScalingLazyColumn {
+    val listState = rememberTransformingLazyColumnState()
+    TransformingLazyColumn(state = listState, contentPadding = contentPadding) {
         item {
             Text(
                 stringResource(R.string.wear_timers),
@@ -107,16 +113,17 @@ fun WearTimersScreen(store: WearClockStore, onBack: () -> Unit) {
             Chip(
                 onClick = {
                     val id = System.nanoTime() / 1_000_000L
-                    val timer = startWatchTimer(
-                        WatchTimer(
-                            id = id,
-                            label = formatWatchDuration(preset),
-                            totalMillis = preset,
-                            remainingMillis = preset,
-                        ),
-                        System.currentTimeMillis(),
-                        SystemClock.elapsedRealtime(),
-                    )
+                    val timer =
+                        startWatchTimer(
+                            WatchTimer(
+                                id = id,
+                                label = formatWatchDuration(preset),
+                                totalMillis = preset,
+                                remainingMillis = preset,
+                            ),
+                            System.currentTimeMillis(),
+                            SystemClock.elapsedRealtime(),
+                        )
                     if (WatchTimerScheduler.schedule(context, timer)) {
                         store.upsertTimer(timer)
                         note = null
@@ -141,18 +148,22 @@ private fun WearTimerRow(
     onResume: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    val status = when {
-        timer.finished -> stringResource(R.string.wear_timer_finished)
-        timer.running -> formatWatchDuration(remainingMillis)
-        else -> "${formatWatchDuration(remainingMillis)} · ${stringResource(R.string.wear_paused)}"
-    }
+    val status =
+        when {
+            timer.finished -> stringResource(R.string.wear_timer_finished)
+            timer.running -> formatWatchDuration(remainingMillis)
+            else -> "${formatWatchDuration(remainingMillis)} · ${stringResource(R.string.wear_paused)}"
+        }
     Chip(
         onClick = if (timer.running) onPause else onResume,
         label = { Text(status, maxLines = 1) },
         secondaryLabel = {
             Text(
-                if (timer.running) stringResource(R.string.wear_pause)
-                else stringResource(R.string.wear_resume),
+                if (timer.running) {
+                    stringResource(R.string.wear_pause)
+                } else {
+                    stringResource(R.string.wear_resume)
+                },
                 maxLines = 1,
             )
         },
