@@ -19,9 +19,19 @@ import java.io.File
 object LabPdfRenderer {
     private const val TAG = "LabPdfRenderer"
     const val MAX_PAGES = 50
-    private const val TARGET_WIDTH = 1240
 
-    data class Rendered(val pageCount: Int, val images: List<File>, val failedPages: List<Int>)
+    // The vision tower decodes at most a 1024 px side (MamlChatEngine's
+    // MAX_IMAGE_SIDE provider-side), so rendering wider only bought a
+    // larger PNG decode/encode on both sides of the IPC.
+    private const val TARGET_WIDTH = 1024
+
+    data class Rendered(
+        val pageCount: Int,
+        val images: List<File>,
+        val failedPages: List<Int>,
+        /** Pages past [MAX_PAGES]: not rendered, reported honestly as capped, never as render failures. */
+        val cappedPages: List<Int> = emptyList(),
+    )
 
     @Suppress("TooGenericExceptionCaught")
     fun render(context: Context, pdf: File): Rendered {
@@ -56,10 +66,8 @@ object LabPdfRenderer {
                     failed.add(index + 1)
                 }
             }
-            if (count > MAX_PAGES) {
-                for (p in MAX_PAGES + 1..count) failed.add(p)
-            }
-            return Rendered(count, images, failed)
+            val capped = if (count > MAX_PAGES) (MAX_PAGES + 1..count).toList() else emptyList()
+            return Rendered(count, images, failed, capped)
         } finally {
             runCatching { renderer?.close() }
             runCatching { descriptor?.close() }

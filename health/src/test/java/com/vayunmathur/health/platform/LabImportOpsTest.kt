@@ -41,6 +41,54 @@ class LabImportOpsTest {
         repeat(200) { Shadows.shadowOf(Looper.getMainLooper()).idle(); if (cond()) return; delay(5) }
     }
 
+    // Slow pages must complete through the extraction flow: the fake pays
+    // a delay per page (the shape of real on-device inference, which the
+    // old 45 s service / 60 s SDK budgets cut off) and every page's rows
+    // still arrive, attributed to their own page.
+    @Test fun delayedPagesCompleteThroughExtractionFlow() = runTest {
+        val pages = (1..3).map { page -> page to java.io.File("page-$page.png") }
+        val out = extractLabResults(pages) { page, _ ->
+            delay(50)
+            """{"results":[{"name":"Test$page","value":$page,"unit":"mg/dL"}]}"""
+        }
+        assertEquals(listOf("Test1", "Test2", "Test3"), out.results.map { it.name })
+        assertEquals(listOf(1, 2, 3), out.results.map { it.page })
+        assertTrue(out.failures.isEmpty(), out.failures.toString())
+        assertEquals(0, out.rejected)
+    }
+
+    @Test fun failedPageIsReportedAndOtherPagesContinue() = runTest {
+        val pages = (1..3).map { page -> page to java.io.File("page-$page.png") }
+        val out = extractLabResults(pages) { page, _ ->
+            if (page == 2) throw IllegalStateException("OpenAssistant did not respond within 330 seconds")
+            """{"results":[{"name":"Test$page","value":$page}]}"""
+        }
+        assertEquals(listOf("Test1", "Test3"), out.results.map { it.name })
+        assertEquals(1, out.failures.size)
+        assertTrue(out.failures.single().startsWith("Page 2:"), out.failures.toString())
+        assertTrue(out.failures.single().contains("did not respond"), out.failures.toString())
+    }
+
+    @Test fun malformedRowsCountAsRejectedNotResults() = runTest {
+        val out = extractLabResults(listOf(1 to java.io.File("page-1.png"))) { _, _ ->
+            """{"results":[{"value":3},{"name":"Glucose","value":95}]}"""
+        }
+        assertEquals(listOf("Glucose"), out.results.map { it.name })
+        assertEquals(1, out.rejected)
+    }
+
+    @Test fun cappedPagesAreReportedAsCapNotRenderFailure() {
+        val capped = LabPdfRenderer.Rendered(
+            pageCount = 57, images = emptyList(), failedPages = emptyList(), cappedPages = (51..57).toList(),
+        )
+        val message = cappedPagesFailure(capped)
+        assertTrue(message!!.contains("57 pages"), message)
+        assertTrue(message.contains("51–57"), message)
+        assertTrue(message.contains("not extracted"), message)
+        val uncapped = LabPdfRenderer.Rendered(pageCount = 3, images = emptyList(), failedPages = emptyList())
+        assertEquals(null, cappedPagesFailure(uncapped))
+    }
+
     @Test fun confirmationGateWritesLinkageAndDedupes() = runTest {
         val vm = vm()
         val result = ExtractedLabResult(

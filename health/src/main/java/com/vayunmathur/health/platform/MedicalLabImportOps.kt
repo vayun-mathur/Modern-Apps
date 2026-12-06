@@ -54,22 +54,27 @@ fun MedicalViewModel.startLabPdfImport(uri: Uri) {
                 return@launch
             }
             val failures = rendered.failedPages.map { "Page $it could not be rendered." }.toMutableList()
-            val results = mutableListOf<ExtractedLabResult>()
-            var rejected = 0
-            for (image in rendered.images) {
-                val page = image.nameWithoutExtension.removePrefix("page-").toIntOrNull() ?: continue
-                try {
-                    val raw = assistant.generateJsonWithImages(
-                        LabExtraction.prompt(page), LabExtraction.SCHEMA, listOf(image.absolutePath),
-                    )
-                    val parsed = LabExtractionParser.parse(raw, page)
-                    results += parsed.results
-                    rejected += parsed.rejectedRows
-                } catch (e: Exception) {
-                    failures += "Page $page: ${e.message ?: "extraction failed"}"
-                }
+            cappedPagesFailure(rendered)?.let { failures += it }
+            val pages = rendered.images.mapNotNull { image ->
+                image.nameWithoutExtension.removePrefix("page-").toIntOrNull()?.let { it to image }
             }
-            if (rejected > 0) failures += "$rejected extracted row(s) were malformed and dropped."
+            // One extraction call per page, sequentially, on purpose:
+            // the service keeps one warm model session across calls, each
+            // page gets its own reply-token budget and its results stay
+            // attributable to that page, and a slow or failing page is
+            // reported for that page instead of sinking the whole document.
+            // Sending every page in one call would share one reply budget
+            // and one context across the document and lose page attribution.
+            val extraction = extractLabResults(pages) { page, image ->
+                assistant.generateJsonWithImages(
+                    LabExtraction.prompt(page), LabExtraction.SCHEMA, listOf(image.absolutePath),
+                )
+            }
+            val results = extraction.results
+            failures += extraction.failures
+            if (extraction.rejected > 0) {
+                failures += "${extraction.rejected} extracted row(s) were malformed and dropped."
+            }
             if (results.isEmpty()) {
                 failLabImport(
                     app, imported.fileName,
@@ -95,6 +100,50 @@ fun MedicalViewModel.startLabPdfImport(uri: Uri) {
             failLabImport(app, imported.fileName, e.message ?: "Lab PDF import failed.")
         }
     }
+}
+
+/** Honest cap notice for a PDF longer than [LabPdfRenderer.MAX_PAGES], or null when nothing was capped. */
+internal fun cappedPagesFailure(rendered: LabPdfRenderer.Rendered): String? =
+    if (rendered.cappedPages.isEmpty()) {
+        null
+    } else {
+        "This PDF has ${rendered.pageCount} pages; only the first " +
+            "${LabPdfRenderer.MAX_PAGES} were read. Pages ${rendered.cappedPages.first()}–" +
+            "${rendered.cappedPages.last()} were not extracted."
+    }
+
+/** Outcome of extracting every rendered page: what parsed, what failed per page, what was dropped. */
+internal data class LabPageExtraction(
+    val results: List<ExtractedLabResult>,
+    val failures: List<String>,
+    val rejected: Int,
+)
+
+/**
+ * Runs [extract] once per (page, image) in order and collects the outcome.
+ * A page that throws (including the assistant's explicit timeout error) is
+ * reported for that page and extraction continues with the next one; no
+ * page's failure is hidden and no results are invented for it. Split out
+ * so the flow is testable with a fake extractor — the production extractor
+ * is OpenAssistant vision inference, which needs a device and a model.
+ */
+internal suspend fun extractLabResults(
+    pages: List<Pair<Int, java.io.File>>,
+    extract: suspend (page: Int, image: java.io.File) -> String,
+): LabPageExtraction {
+    val results = mutableListOf<ExtractedLabResult>()
+    val failures = mutableListOf<String>()
+    var rejected = 0
+    for ((page, image) in pages) {
+        try {
+            val parsed = LabExtractionParser.parse(extract(page, image), page)
+            results += parsed.results
+            rejected += parsed.rejectedRows
+        } catch (e: Exception) {
+            failures += "Page $page: ${e.message ?: "extraction failed"}"
+        }
+    }
+    return LabPageExtraction(results, failures, rejected)
 }
 
 private fun MedicalViewModel.failLabImport(app: Context, fileName: String?, message: String) {
