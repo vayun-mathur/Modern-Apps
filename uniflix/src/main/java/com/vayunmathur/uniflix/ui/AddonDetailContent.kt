@@ -141,7 +141,7 @@ fun AddonDetailContent(
                         var viewableId by remember(entity.configJson) {
                             mutableStateOf(configString(entity.configJson, "viewableId") ?: "")
                         }
-                        Text("Netflix playback", style = MaterialTheme.typography.titleMedium)
+                        Text("Netflix (experimental)", style = MaterialTheme.typography.titleMedium)
                         OutlinedTextField(
                             value = viewableId,
                             onValueChange = { newValue ->
@@ -159,7 +159,8 @@ fun AddonDetailContent(
                             label = { Text("Netflix title ID (viewableId)") },
                         )
                         Text(
-                            "Required for Netflix playback: the number in the title's " +
+                            "Netflix title ID for the experimental plugin; Netflix titles " +
+                                "cannot play in UniFlix yet. The number in the title's " +
                                 "netflix.com/title/<id> link. Save it with Save settings below. " +
                                 "Netflix may also need appKey, appId and appKeyVersion in the JSON below.",
                             style = MaterialTheme.typography.bodySmall,
