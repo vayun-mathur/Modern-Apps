@@ -395,6 +395,90 @@ class NetflixPluginTest {
     }
 
     @Test
+    fun non_object_config_is_treated_as_empty() { runBlocking {
+        for (config in listOf("null", "123", "\"x\"", "[1,2]", "true")) {
+            val engine = JsPluginEngine(
+                manifest(), mslBridge(fakeCrypto(), """{"result":[]}"""),
+                widevineKeyRequest = { widevineFixture }, widevineCrypto = fakeCrypto(),
+            )
+            val failure = assertFailsWith<IllegalStateException> { engine.login(config) }
+            assertTrue(
+                failure.message!!.contains("Enter your Netflix email and password"),
+                "$config -> ${failure.message}",
+            )
+            assertTrue(!failure.message!!.contains("TypeError"), failure.message!!)
+        }
+    }
+    }
+
+    @Test
+    fun numeric_and_boolean_config_values_are_dropped_not_crashed_on() { runBlocking {
+        val engine = JsPluginEngine(
+            manifest(), mslBridge(fakeCrypto(), """{"result":[]}"""),
+            widevineKeyRequest = { widevineFixture }, widevineCrypto = fakeCrypto(),
+        )
+        val failure = assertFailsWith<IllegalStateException> {
+            engine.login(
+                """{"username":123,"password":true,"appKey":42,"securityLevel":3,""" +
+                    """"deviceModel":{"x":1}}""",
+            )
+        }
+        assertTrue(failure.message!!.contains("Enter your Netflix email and password"), failure.message)
+        assertTrue(!failure.message!!.contains("TypeError"), failure.message!!)
+        // Valid credentials with a numeric appKey: the key is garbage,
+        // so the named-keys first-run refusal fires, not a crash.
+        val failure2 = assertFailsWith<IllegalStateException> {
+            engine.login("""{"username":"a@b.c","password":"pw","appKey":42}""")
+        }
+        assertTrue(failure2.message!!.contains("appId, appKeyVersion and appKey"), failure2.message)
+        // Garbage tokens with no credentials: clean sign-in refusal.
+        val provider = JsStreamProvider(
+            manifest = manifest(), displayName = "Netflix",
+            configJson = """{"masterToken":123,"userIdToken":{"x":1},"viewableId":"801001"}""",
+            network = RecordingBridge { ok("{}") },
+            titleFor = { _, _ -> "Space Show" to 2024 },
+            widevineKeyRequest = { widevineFixture }, widevineCrypto = fakeCrypto(),
+        )
+        val failure3 = assertFailsWith<IllegalStateException> {
+            provider.resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        }
+        assertTrue(failure3.message!!.contains("Sign in to Netflix"), failure3.message)
+        assertTrue(!failure3.message!!.contains("TypeError"), failure3.message!!)
+    }
+    }
+
+    @Test
+    fun numeric_viewable_id_and_app_key_version_still_work_for_backward_compat() { runBlocking {
+        val crypto = fakeCrypto()
+        val bridge = mslBridge(
+            crypto,
+            """{"result":[{"movieId":801001,"streamUrl":"https://cdn.example/netflix.mpd"}]}""",
+        )
+        val provider = JsStreamProvider(
+            manifest = manifest(), displayName = "Netflix",
+            configJson = """{"username":"a@b.c","password":"pw","appKey":"dGVzdC1hcHAta2V5",""" +
+                """"appKeyVersion":2,"viewableId":801001}""",
+            network = bridge, titleFor = { _, _ -> "Space Show" to 2024 },
+            widevineKeyRequest = { widevineFixture }, widevineCrypto = crypto,
+        )
+        val source = provider.resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        assertEquals("https://cdn.example/netflix.mpd", source.streamUrl)
+        assertTrue(bridge.bodies[0].contains("\"appkeyversion\":2"), bridge.bodies[0])
+        // A garbage version string falls back to 1 instead of NaN/null.
+        val crypto2 = fakeCrypto()
+        val bridge2 = mslBridge(crypto2, """{"result":[]}""")
+        val engine = JsPluginEngine(
+            manifest(), bridge2,
+            widevineKeyRequest = { widevineFixture }, widevineCrypto = crypto2,
+        )
+        engine.login(
+            """{"username":"a@b.c","password":"pw","appKey":"dGVzdC1hcHAta2V5","appKeyVersion":"abc"}""",
+        )
+        assertTrue(bridge2.bodies[0].contains("\"appkeyversion\":1"), bridge2.bodies[0])
+    }
+    }
+
+    @Test
     fun login_msl_error_envelope_surfaces_errorcode_and_errormsg_verbatim() { runBlocking {
         val errJson = """{"errorcode":"ENTITY_REAUTH","errormsg":"entity reauth required","internalcode":42}"""
         val bridge = RecordingBridge {

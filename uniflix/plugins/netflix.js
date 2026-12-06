@@ -116,16 +116,29 @@ var BASE_PROFILES = [
 function cfg(args) {
     var raw = {};
     try { raw = JSON.parse(args.config || "{}"); } catch (e) { raw = {}; }
+    // Garbage-config guard, like the other providers: a stored config
+    // that is not a JSON object (null / number / string / array) is an
+    // empty config, and non-string field values are dropped instead of
+    // leaking into string operations (buildEsn, utf8, b64decode) as
+    // TypeErrors. Two fields keep their previous coercion for backward
+    // compatibility: viewableId was read through String() in
+    // parseViewableId and appKeyVersion through parseInt, so JSON
+    // numbers for those two still work.
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) raw = {};
+    function s(v) { return typeof v === "string" ? v : ""; }
+    function idv(v) {
+        return (typeof v === "number" && isFinite(v)) ? String(v) : s(v);
+    }
     return {
-        username: raw.username || "", password: raw.password || "",
-        esn: raw.esn || "", masterToken: raw.masterToken || "",
-        userIdToken: raw.userIdToken || "",
-        appKey: raw.appKey || "", appId: raw.appId || "",
-        appKeyVersion: raw.appKeyVersion || "",
-        viewableId: raw.viewableId || "",
-        securityLevel: raw.securityLevel || "",
-        deviceManufacturer: raw.deviceManufacturer || "",
-        deviceModel: raw.deviceModel || "",
+        username: s(raw.username), password: s(raw.password),
+        esn: s(raw.esn), masterToken: s(raw.masterToken),
+        userIdToken: s(raw.userIdToken),
+        appKey: s(raw.appKey), appId: s(raw.appId),
+        appKeyVersion: idv(raw.appKeyVersion),
+        viewableId: idv(raw.viewableId),
+        securityLevel: s(raw.securityLevel),
+        deviceManufacturer: s(raw.deviceManufacturer),
+        deviceModel: s(raw.deviceModel),
     };
 }
 function utf8(s) { var o = []; var t = unescape(encodeURIComponent(s)); for (var i = 0; i < t.length; i++) o.push(t.charCodeAt(i) & 0xff); return new Uint8Array(o); }
@@ -332,6 +345,7 @@ function entityAuth(c, wv) {
     var duid = wv.duid || "";
     var appid = c.appId || "com.netflix.mediaclient";
     var appkeyversion = parseInt(c.appKeyVersion || "1", 10);
+    if (!(appkeyversion > 0)) appkeyversion = 1;
     if (!c.appKey) {
         // Kept short on purpose: the host caps sign-in errors at 280
         // chars (pluginErrorText), and a longer named-keys message was
