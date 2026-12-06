@@ -61,6 +61,22 @@ neither runs on the wrong form factor.
   `FEATURE_CAMERA_FLASH` exists); the stock Google flashlight
   package is hidden in our drawer. Analysis:
   `analysis/wear-launcher-divergences.md` (gitignored).
+- App view (grid/list): `ui/WearRoute` routes Drawer ↔ AppView from
+  `WearMainActivity` (back pops to the drawer). The drawer follows
+  stock's `wear_launcher_ui_mode` global read-only until the user picks
+  a mode on the AppView route (tap/long-press the "Apps" header; stock's
+  user picks in the system Settings app, and the drawer keeps no
+  settings row). The override + themed-icons toggle persist in
+  `data/WearLauncherStore` (`wear-launcher-prefs.json`). List mode is
+  chip rows at stock 36dp icon / 2dp separator / 16dp side padding.
+  Installing apps render as promise cells (stock alpha 0.54, 28dp inner)
+  fed by `platform/WearPackageMonitor` (`LauncherApps` loading-progress
+  callbacks + live reload on package changes). Themed icons (AppView
+  toggle, default off as stock's sysui flag) render adaptive icons'
+  monochrome layer or a saturation-0 transform in `ui/WearIcon`. In
+  ambient (`AmbientModeSupport` on `WearMainActivity`) the drawer dims
+  and shifts per ambient tick; low-bit/burn-in sysui extras stay
+  system-only.
 - HOME on watch: `MainActivity`'s single filter already carries
   `HOME + DEFAULT`, so this APK is HOME-resolvable on a watch and
   forwards to `WearMainActivity`. On stock Wear OS there is still
@@ -72,9 +88,10 @@ neither runs on the wrong form factor.
   watch-face home, QS/notifications shades or tiles, which stay
   system. Phone/TV HOME in `MainActivity` is unchanged.
 - Watch state persists in `data/WearLauncherStore`
-  (`wear-launcher-favorites.json` / `wear-launcher-recents.json`);
-  installed apps are enumerated by `platform/InstalledApps`, sections
-  are pure in `domain/WearLauncherModel`.
+  (`wear-launcher-favorites.json` / `wear-launcher-recents.json` /
+  `wear-launcher-prefs.json`); installed apps are enumerated by
+  `platform/InstalledApps`, sections are pure in
+  `domain/WearLauncherModel`.
 - Watch listing screenshots are the `group = "wear"` previews in
   `src/screenshotTest/.../ui/WearMetadataPreviews.kt`, collected by
   `:launcher:metadata` into `metadata_data/photos/launcher/wear/`;
@@ -145,7 +162,8 @@ neither runs on the wrong form factor.
 - com/vayunmathur/launcher/platform/InstalledApps.kt — watch installed-app enumeration + settings targets
 ### Watch experience (ui/ + data/ + domain/ + platform/ + sync/)
 - com/vayunmathur/launcher/ui/WearMainActivity.kt — watch entry (exported=false)
-- com/vayunmathur/launcher/ui/WearLauncherScreen.kt (the single drawer surface)
+- com/vayunmathur/launcher/ui/WearLauncherScreen.kt (the single drawer surface) + WearListRows.kt (list/promise rows) + WearIcon.kt (icon pipeline, mono transform) + WearRoute.kt + WearAppViewScreen.kt (App view settings)
+- com/vayunmathur/launcher/platform/WearPackageMonitor.kt — LauncherApps promise/change monitor + stock App-view global reader
 - com/vayunmathur/launcher/ui/WearFlashlightActivity.kt + WearFlashlightScreen.kt — our own watch flashlight (drawer hardcoded cell target)
 - com/vayunmathur/launcher/data/WearLauncherStore.kt
 - com/vayunmathur/launcher/domain/WearLauncherModel.kt + WearLauncherSpec.kt (stock drawer geometry/cells) + WearFlashlight.kt (flashlight modes)
