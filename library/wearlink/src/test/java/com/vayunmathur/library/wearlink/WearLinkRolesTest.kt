@@ -10,6 +10,7 @@ class WearLinkRolesTest {
     private class FakeTransport(
         private val peers: List<BondedPeer>,
         private val withService: Set<String>,
+        private val unknown: Set<String> = emptySet(),
     ) : WearLinkTransport {
         var connectCalls = 0
         var listenCalls = 0
@@ -34,10 +35,15 @@ class WearLinkRolesTest {
             throw IllegalStateException("selection must not listen")
         }
 
-        override fun hasService(
+        override fun serviceProof(
             peer: BondedPeer,
             serviceUuid: UUID,
-        ): Boolean = serviceUuid == WearLinkProtocol.SERVICE_UUID && peer.address in withService
+        ): ServiceProof = when {
+            serviceUuid != WearLinkProtocol.SERVICE_UUID -> ServiceProof.ABSENT
+            peer.address in unknown -> ServiceProof.UNKNOWN
+            peer.address in withService -> ServiceProof.PROVEN
+            else -> ServiceProof.ABSENT
+        }
     }
 
     @Test
@@ -131,6 +137,63 @@ class WearLinkRolesTest {
         assertEquals(30_000L, backoff.nextDelayMillis())
         backoff.reset()
         assertEquals(1_000L, backoff.nextDelayMillis())
+    }
+
+    @Test
+    fun `inconclusive SDP keeps the proven cache, definitive absence drops it`() {
+        val watch = BondedPeer("AA:03", "watch")
+        val cache = InMemoryPeerAddressCache()
+        cache.put(watch.address)
+
+        // SDP gives no answer (watch asleep / fetch timed out): the proven
+        // address survives for the next retry — regression test for the
+        // link never connecting after the roles change.
+        val inconclusive =
+            PairedWatchSelector(
+                FakeTransport(listOf(watch), emptySet(), unknown = setOf(watch.address)),
+                cache,
+                WearLinkProtocol.SERVICE_UUID,
+            )
+        assertEquals(emptyList(), inconclusive.selectPeers())
+        assertEquals(watch.address, cache.get())
+
+        // SDP definitively answers without the service: cache drops.
+        val absent =
+            PairedWatchSelector(
+                FakeTransport(listOf(watch), emptySet()),
+                cache,
+                WearLinkProtocol.SERVICE_UUID,
+            )
+        assertEquals(emptyList(), absent.selectPeers())
+        assertEquals(null, cache.get())
+    }
+
+    @Test
+    fun `empty SDP cache at first discovery still finds the watch once SDP answers`() {
+        val headset = BondedPeer("AA:02", "headset")
+        val watch = BondedPeer("AA:03", "watch")
+        val cache = InMemoryPeerAddressCache()
+
+        // First rounds: SDP has not answered for anyone yet (cached SDP
+        // records start empty), so nothing is dialled and nothing is lost.
+        val early =
+            PairedWatchSelector(
+                FakeTransport(listOf(headset, watch), emptySet(), unknown = setOf(headset.address, watch.address)),
+                cache,
+                WearLinkProtocol.SERVICE_UUID,
+            )
+        assertEquals(emptyList(), early.selectPeers())
+
+        // Once SDP answers, only the watch is selected and then cached.
+        val selector =
+            PairedWatchSelector(
+                FakeTransport(listOf(headset, watch), setOf(watch.address)),
+                cache,
+                WearLinkProtocol.SERVICE_UUID,
+            )
+        assertEquals(listOf(watch), selector.selectPeers())
+        selector.onConnected(watch)
+        assertEquals(watch.address, cache.get())
     }
 
     @Test

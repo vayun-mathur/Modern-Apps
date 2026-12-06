@@ -66,9 +66,12 @@ class InMemoryPeerAddressCache : PeerAddressCache {
  * offers the WearLink service UUID — no blind dial of every bonded device,
  * and no rotation across devices that do not run the service.
  *
- * A cached address wins only while it still passes the same SDP proof;
- * the first candidate that fails drops the cache so a stale address is
- * re-verified from the bonded set instead of being dialled forever.
+ * A cached address wins only while it still passes the same SDP proof.
+ * Only a definitive SDP answer ([ServiceProof.ABSENT]) or the device
+ * leaving the bonded set drops the cache: an inconclusive round
+ * ([ServiceProof.UNKNOWN] — SDP timed out, was refused, or the watch was
+ * asleep) keeps the proven address for the next retry instead of
+ * forgetting the only watch the phone has ever verified.
  */
 class PairedWatchSelector(
     private val transport: WearLinkTransport,
@@ -81,10 +84,20 @@ class PairedWatchSelector(
         val cachedAddress = cache?.get()
         if (cachedAddress != null) {
             val cached = bonded.firstOrNull { it.address == cachedAddress }
-            if (cached != null && transport.hasService(cached, serviceUuid)) return listOf(cached)
-            cache.clear()
+            if (cached == null) {
+                cache.clear()
+            } else {
+                when (transport.serviceProof(cached, serviceUuid)) {
+                    ServiceProof.PROVEN -> return listOf(cached)
+                    // SDP definitively says this is no longer the watch.
+                    ServiceProof.ABSENT -> cache.clear()
+                    // No definitive answer: keep the proven address and
+                    // fall through to a fresh scan below.
+                    ServiceProof.UNKNOWN -> Unit
+                }
+            }
         }
-        return bonded.filter { transport.hasService(it, serviceUuid) }
+        return bonded.filter { transport.serviceProof(it, serviceUuid) == ServiceProof.PROVEN }
     }
 
     /** Record [peer] as the proven watch after a completed handshake. */

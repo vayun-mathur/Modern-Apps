@@ -113,6 +113,16 @@ class WearLinkNode(
 
     @Volatile private var activeSession: Session? = null
     @Volatile private var running = false
+
+    // Last link-state line emitted; link logs are state changes only, so a
+    // retry loop holding one state never spams logcat.
+    @Volatile private var lastLinkLog: String? = null
+
+    private fun logLink(line: String) {
+        if (line == lastLinkLog) return
+        lastLinkLog = line
+        Log.status(TAG, line)
+    }
     private var acceptJob: Job? = null
     private var connectJob: Job? = null
     private var lastGeneration = 0L
@@ -156,6 +166,10 @@ class WearLinkNode(
             return
         }
         running = true
+        logLink(
+            "link: role=$role loops started " +
+                "(listen=${WearLinkRolePolicy.listens(role)}, dial=${WearLinkRolePolicy.dials(role)})",
+        )
         // Fixed roles: the watch only ever listens, the phone only ever dials.
         if (WearLinkRolePolicy.listens(role)) {
             acceptJob = scope.launch { acceptLoop() }
@@ -270,6 +284,7 @@ class WearLinkNode(
         while (running) {
             try {
                 val server = transport.listen(WearLinkProtocol.SERVICE_UUID, WearLinkProtocol.SERVICE_NAME)
+                logLink("link: role=$role listening on ${WearLinkProtocol.SERVICE_UUID}")
                 try {
                     while (running) {
                         val socket = server.accept()
@@ -303,9 +318,11 @@ class WearLinkNode(
             val peers = ArrayList(selector.selectPeers())
             if (peers.isEmpty()) {
                 _state.value = WearLinkState.NoBondedPeer
+                logLink("link: role=$role no SDP-verified paired watch yet; retrying")
                 delay(backoff.nextDelayMillis())
                 continue
             }
+            logLink("link: role=$role dial candidates=${peers.joinToString { it.label }}")
             var connected = false
             for (peer in peers) {
                 if (activeSession != null) break
@@ -396,7 +413,7 @@ class WearLinkNode(
         }
         activeSession = session
         _state.value = WearLinkState.Connected(peerLabel)
-        Log.status(TAG, "connected to $peerLabel")
+        logLink("link: role=$role connected to $peerLabel")
         scope.launch { readLoop(session, peerLabel) }
         return true
     }

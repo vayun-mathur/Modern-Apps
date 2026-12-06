@@ -18,7 +18,6 @@ import java.io.OutputStream
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicBoolean
 
 /*
  * RFCOMM transport over the platform Bluetooth stack, verified against the
@@ -31,7 +30,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * third-party apps cannot ride that system link, so this is our own RFCOMM
  * service on top of the same bond. The watch listens on the service record;
  * the phone dials only a bonded device whose SDP record proves it offers
- * the service (see hasService). No discovery scan is ever started, which
+ * the service (see serviceProof). No discovery scan is ever started, which
  * is also why no BLUETOOTH_SCAN/location is ever needed.
  */
 /** Runtime-permission entry for hosting activities (API 31+ runtime model). */
@@ -99,30 +98,33 @@ class AndroidBluetoothTransport(private val context: Context) : WearLinkTranspor
      * unknown, or SDP answers without the service.
      */
     @SuppressLint("MissingPermission") // guarded by hasConnectPermission() below
-    override fun hasService(peer: BondedPeer, serviceUuid: UUID): Boolean {
-        if (!hasConnectPermission()) return false
-        val device = runCatching { adapter?.getRemoteDevice(peer.address) }.getOrNull() ?: return false
-        if (cachedUuids(device)?.contains(serviceUuid) == true) return true
+    override fun serviceProof(peer: BondedPeer, serviceUuid: UUID): ServiceProof {
+        if (!hasConnectPermission()) return ServiceProof.UNKNOWN
+        val device = runCatching { adapter?.getRemoteDevice(peer.address) }.getOrNull()
+            ?: return ServiceProof.UNKNOWN
+        if (cachedUuids(device)?.contains(serviceUuid) == true) return ServiceProof.PROVEN
         return fetchUuids(device, serviceUuid)
     }
 
-    @SuppressLint("MissingPermission") // callers guard via hasService; runCatching handles refusal
+    @SuppressLint("MissingPermission") // callers guard via serviceProof; runCatching handles refusal
     private fun cachedUuids(device: BluetoothDevice): List<UUID>? =
         runCatching { device.uuids?.map { it.uuid } }.getOrNull()
 
     @SuppressLint("MissingPermission")
-    private fun fetchUuids(device: BluetoothDevice, serviceUuid: UUID): Boolean {
+    private fun fetchUuids(device: BluetoothDevice, serviceUuid: UUID): ServiceProof {
         val latch = CountDownLatch(1)
-        val found = AtomicBoolean(false)
+        // Null until SDP answers for this device; a timeout is UNKNOWN,
+        // never ABSENT — a sleeping watch must not read as "not a watch".
+        val answered = java.util.concurrent.atomic.AtomicReference<Boolean?>(null)
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(ctx: Context?, intent: Intent?) {
                 val safeIntent = intent ?: return
                 val foundDevice = safeIntent.getParcelableExtra<BluetoothDevice>(BluetoothDevice.EXTRA_DEVICE)
                 if (foundDevice?.address != device.address) return
                 @Suppress("DEPRECATION")
-                val parcelUuids: Array<ParcelUuid>? =
-                    safeIntent.getParcelableArrayExtra(BluetoothDevice.EXTRA_UUID) as? Array<ParcelUuid>
-                found.set(parcelUuids?.any { it.uuid == serviceUuid } == true)
+                val parcelUuids = safeIntent.getParcelableArrayExtra(BluetoothDevice.EXTRA_UUID)
+                    ?.filterIsInstance<ParcelUuid>()
+                answered.set(parcelUuids?.any { it.uuid == serviceUuid } == true)
                 latch.countDown()
             }
         }
@@ -132,13 +134,28 @@ class AndroidBluetoothTransport(private val context: Context) : WearLinkTranspor
                 ContextCompat.RECEIVER_EXPORTED,
             )
             if (!device.fetchUuidsWithSdp()) {
-                cachedUuids(device)?.contains(serviceUuid) == true
+                if (cachedUuids(device)?.contains(serviceUuid) == true) {
+                    ServiceProof.PROVEN
+                } else {
+                    ServiceProof.UNKNOWN
+                }
+            } else if (latch.await(SDP_TIMEOUT_MS, TimeUnit.MILLISECONDS)) {
+                when {
+                    answered.get() == true -> ServiceProof.PROVEN
+                    cachedUuids(device)?.contains(serviceUuid) == true -> ServiceProof.PROVEN
+                    else -> ServiceProof.ABSENT
+                }
+            } else if (cachedUuids(device)?.contains(serviceUuid) == true) {
+                ServiceProof.PROVEN
             } else {
-                latch.await(SDP_TIMEOUT_MS, TimeUnit.MILLISECONDS)
-                found.get() || cachedUuids(device)?.contains(serviceUuid) == true
+                ServiceProof.UNKNOWN
             }
         } catch (expected: Exception) {
-            cachedUuids(device)?.contains(serviceUuid) == true
+            if (cachedUuids(device)?.contains(serviceUuid) == true) {
+                ServiceProof.PROVEN
+            } else {
+                ServiceProof.UNKNOWN
+            }
         } finally {
             runCatching { context.unregisterReceiver(receiver) }
         }
@@ -166,7 +183,9 @@ class AndroidBluetoothTransport(private val context: Context) : WearLinkTranspor
     }
 
     companion object {
-        private const val SDP_TIMEOUT_MS = 5_000L
+        // A dozing Wear OS watch can take well over 5 s to answer SDP;
+        // timing out is reported as UNKNOWN and retried, never as absence.
+        private const val SDP_TIMEOUT_MS = 15_000L
     }
 }
 

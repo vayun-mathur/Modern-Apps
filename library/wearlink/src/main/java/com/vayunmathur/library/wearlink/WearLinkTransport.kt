@@ -45,5 +45,27 @@ interface WearLinkTransport {
      * True when SDP proves [peer] offers [serviceUuid]. The phone dials
      * only peers that pass this proof; fakes answer from their fixture set.
      */
-    fun hasService(peer: BondedPeer, serviceUuid: UUID): Boolean = false
+    fun hasService(peer: BondedPeer, serviceUuid: UUID): Boolean =
+        serviceProof(peer, serviceUuid) == ServiceProof.PROVEN
+
+    /**
+     * SDP proof state for [peer]/[serviceUuid]. [ServiceProof.UNKNOWN]
+     * means SDP gave no definitive answer (timeout, refusal, peer asleep):
+     * that is not proof of absence, so callers must retry later and must
+     * not drop a previously proven address over it. The default is
+     * conservative: only an explicit [hasService] true is proof.
+     */
+    fun serviceProof(peer: BondedPeer, serviceUuid: UUID): ServiceProof = ServiceProof.UNKNOWN
+}
+
+/** Definitive SDP outcomes for a bonded peer; see [WearLinkTransport.serviceProof]. */
+enum class ServiceProof {
+    /** SDP answered and offers the service. */
+    PROVEN,
+
+    /** SDP answered and does not offer the service. */
+    ABSENT,
+
+    /** SDP gave no definitive answer; retry later. */
+    UNKNOWN,
 }

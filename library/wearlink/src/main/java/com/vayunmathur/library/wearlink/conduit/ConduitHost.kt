@@ -240,7 +240,12 @@ class ConduitHost(
     private val handler = Handler(Looper.getMainLooper()) { message -> handle(message) }
     val messenger = Messenger(handler)
 
+    private val started = java.util.concurrent.atomic.AtomicBoolean(false)
+
     fun start() {
+        // Services call start on create, start-command and bind; only the
+        // first call may restore state and launch the status collector.
+        if (!started.compareAndSet(false, true)) return
         router.restoreCachedData(dataStore.load())
         node.start()
         scope.launch {

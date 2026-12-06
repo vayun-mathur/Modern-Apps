@@ -33,6 +33,10 @@ class ConduitService : Service() {
         host = ConduitHost(applicationContext, WearLinkRole.WATCH)
         MediaControlsBridge.start(applicationContext)
         createChannel()
+        // Start the accept loop on creation, not only on a start command:
+        // without the RFCOMM listener there is no SDP record for the
+        // phone to verify, so a bind-created service must listen too.
+        host.start()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {

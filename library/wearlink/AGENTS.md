@@ -42,7 +42,9 @@ the watch listens on the MAWL RFCOMM service UUID and never dials; the
 phone never listens for the conduit and dials only its paired watch — a
 bonded device whose SDP record offers the WearLink service UUID
 (`fetchUuidsWithSdp` on bonded devices), with the proven watch address
-cached and re-verified by SDP before reuse. Each side holds one
+cached and re-verified by SDP before reuse; an inconclusive SDP round
+(timeout or no answer) keeps the cache and retries, and only a
+definitive SDP answer without the service drops it. Each side holds one
 connection and retries with the shared 1 s → 30 s exponential backoff.
 The cert-bound handshake carries the sender's role (initiator = phone,
 acceptor = watch) and rejects any other pairing. No Play services, no

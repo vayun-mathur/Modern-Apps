@@ -46,6 +46,10 @@ class ConduitService : Service() {
         MediaSessionBridge.start(applicationContext)
         syncScheduler = ConduitSyncScheduler(applicationContext, scope)
         createChannel()
+        // Start the loops on creation, not only on a start command: a
+        // service created by a client bind must run its dial loop even if
+        // the foreground start-command delivery is delayed or denied.
+        host.start()
     }
 
     override fun onStartCommand(
