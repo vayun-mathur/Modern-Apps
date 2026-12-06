@@ -10,6 +10,7 @@ import com.vayunmathur.library.ml.Sampling
 import com.vayunmathur.library.ml.shortFiles
 import com.vayunmathur.openassistant.domain.ChatGenerator
 import com.vayunmathur.openassistant.domain.ParsedToolCall
+import com.vayunmathur.openassistant.domain.TtftTiming
 import com.vayunmathur.openassistant.domain.ToolLoopOutcome
 import com.vayunmathur.openassistant.domain.decodeWavMono16k
 import com.vayunmathur.openassistant.domain.fitConversation
@@ -177,13 +178,50 @@ open class MamlChatEngine(private val modelDir: File) : AutoCloseable {
     private var towerIdleJob: Job? = null
     private var prefixKey: Int? = null
 
+    // Declared-tools string for the last tool set seen: building it walks
+    // all 78 declarations (sorting each parameter list), and it only changes
+    // when the tool set or the system prompt does, so it is built once and
+    // reused across turns instead of on every send.
+    private var declaredCache: Pair<Int, String>? = null
+
+    /** TTFT marks for the turn in flight; read by tests, logged per turn. */
+    internal var lastTiming: TtftTiming? = null
+        private set
+
     /** Loads the model if needed; false when it cannot come up. */
     open suspend fun load(): Boolean = mutex.withLock { withContext(engineThread) { model() != null } }
+
+    /**
+     * Prepares the fixed system header off the send path, at service
+     * pre-warm: loads the model, then seeds the prefix.
+     *
+     * Seeding first tries the baked `gemma4_prefix.kv`. When no baked cache
+     * matches (the file is not part of the model download today), seeding
+     * instead pre-fills the header with a one-token warm generation: the
+     * native KV cache keeps the shared header positions, and the first real
+     * turn's prompt reuses exactly that prefix (see Gemma4Handle's shared
+     * cache reuse), feeding only its own user turn. The header prefill -
+     * ~1,870 positions at the baked tool count, more at today's 78 tools,
+     * measured at ~14 s for 1,870 positions on a Tensor G4 in the bake
+     * tool's notes - is paid at app start instead of on the first send.
+     * Warm-up failure is never fatal: the turn simply prefills then.
+     */
+    open suspend fun preparePrefix(system: String, tools: List<Gemma4Handle.ToolDeclaration>) {
+        mutex.withLock {
+            withContext(engineThread) {
+                val model = model() ?: return@withContext
+                seedPrefix(model, system, tools, warmIfNoBaked = true)
+            }
+        }
+    }
 
     /** Why the last load failed, for the error the user sees. Null when loaded. */
     open suspend fun loadError(): String? = mutex.withLock { lastLoadError }
 
     open suspend fun chat(request: ChatRequest, tools: AssistantTools, onText: (String) -> Boolean): ChatResult {
+        val timing = TtftTiming { System.currentTimeMillis() }
+        timing.markSend()
+        lastTiming = timing
         // A stashed render_ui card belongs to the turn that produced it: the loop
         // below either consumes it into that turn's reply (Finished) or discards it
         // on every other outcome. Discarding here too keeps a card stashed outside
@@ -214,6 +252,7 @@ open class MamlChatEngine(private val modelDir: File) : AutoCloseable {
             }
             Triple(model, conversation, history)
         }
+        timing.markEngineReady()
         val (model, conversation, history) = prepared
         if (conversation.size < history.size + 1) {
             Log.status(TAG, "dropped ${history.size + 1 - conversation.size} oldest turns to fit")
@@ -222,11 +261,17 @@ open class MamlChatEngine(private val modelDir: File) : AutoCloseable {
         val generator = ChatGenerator { continuation, onRaw ->
             // One model round under the lock; tool execution between rounds
             // (below) runs unlocked so other turns can generate meanwhile.
+            timing.markPrefillStart()
             mutex.withLock {
                 withContext(engineThread) {
                     model.generate(
-                        conversation, request.system, declarations, CHAT_REPLY_LIMIT, continuation, sampling, onRaw,
-                    )
+                        conversation, request.system, declarations, CHAT_REPLY_LIMIT, continuation, sampling,
+                    ) { raw ->
+                        // First raw token of the turn: the prefill paid for
+                        // above plus one decode step produced it.
+                        timing.markFirstToken()
+                        onRaw(raw)
+                    }
                 }
             }
         }
@@ -251,6 +296,7 @@ open class MamlChatEngine(private val modelDir: File) : AutoCloseable {
             pendingFor = { call -> tools.createPending(call) },
             onVisible = onText,
         )
+        Log.status(TAG, timing.summary())
         return when (outcome) {
             is ToolLoopOutcome.Finished -> {
                 // A render_ui call stashed its envelope on the tools (it cannot write
@@ -322,14 +368,39 @@ open class MamlChatEngine(private val modelDir: File) : AutoCloseable {
     var lastLoadError: String? = null
         private set
 
-    private fun seedPrefix(model: TextModel, system: String, tools: List<Gemma4Handle.ToolDeclaration>) {
+    /** Declared-tools string for [tools], built once per distinct tool set. */
+    private fun declaredFor(tools: List<Gemma4Handle.ToolDeclaration>): String {
+        val key = tools.hashCode()
+        declaredCache?.takeIf { it.first == key }?.let { return it.second }
         val declared = Gemma4Handle.declareTools(tools)
+        declaredCache = key to declared
+        return declared
+    }
+
+    private fun seedPrefix(
+        model: TextModel,
+        system: String,
+        tools: List<Gemma4Handle.ToolDeclaration>,
+        warmIfNoBaked: Boolean = false,
+    ) {
+        val declared = declaredFor(tools)
         val key = (system + "\u0000" + declared).hashCode()
         if (key == prefixKey) return
         prefixKey = key
-        if (!model.loadPrefix("<bos><|turn>system\n$system$declared<turn|>\n")) {
-            Log.status(TAG, "no matching baked prefix; the system block will be prefilled")
-        }
+        if (model.loadPrefix("<bos><|turn>system\n$system$declared<turn|>\n")) return
+        Log.status(TAG, "no matching baked prefix; the system block will be prefilled")
+        if (!warmIfNoBaked) return
+        // No baked cache on this device: pay the header prefill now, at
+        // pre-warm, instead of inside the first send. One greedy token is
+        // enough - generation prefills the whole prompt (header + warm
+        // turn) into the KV cache, and the next turn reuses the header
+        // prefix of it, feeding only what diverges after it.
+        runCatching {
+            model.generate(
+                listOf(Gemma4Handle.Turn(Gemma4Handle.Role.USER, WARM_TURN_TEXT)),
+                system, tools, WARM_REPLY_LIMIT, "", Sampling.Greedy,
+            ) { false }
+        }.onFailure { Log.status(TAG, "prefix warm-up failed; first turn will prefill: $it") }
     }
 
     private fun currentTurn(request: ChatRequest): Gemma4Handle.Turn {
@@ -458,6 +529,10 @@ open class MamlChatEngine(private val modelDir: File) : AutoCloseable {
         }
 
         const val TAG = "MamlChatEngine"
+        /** Throwaway user turn whose only job is to prefill the header at pre-warm. */
+        const val WARM_TURN_TEXT = "Hello."
+        /** Warm-up needs the prefill, not a reply: a single-token budget. */
+        const val WARM_REPLY_LIMIT = 1
         const val CHAT_REPLY_LIMIT = 1024
         const val EXTRACT_REPLY_LIMIT = 1024
         const val TOWER_IDLE_MILLIS = 3 * 60_000L

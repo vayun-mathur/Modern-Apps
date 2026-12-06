@@ -46,6 +46,8 @@ internal sealed class InferenceJob {
         val audioPath: String?,
         /** Persisted row id of the user message this job answers, or -1 when the sender did not supply one. */
         val userMessageId: Long = -1L,
+        /** When the send was queued, for the turn's TTFT marks (queue wait). */
+        val enqueuedTime: Long = System.currentTimeMillis(),
     ) : InferenceJob()
 }
 

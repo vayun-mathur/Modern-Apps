@@ -28,10 +28,13 @@ class MamlChatEngineFakeModelTest {
     ) : MamlChatEngine.TextModel {
         override val available: Boolean = true
         var prefixLoads = 0
+        var prefixOk = true
+        var lastPrefix: String? = null
         var generateCalls = 0
+        var lastLimit = -1
         var lastTools: List<Gemma4Handle.ToolDeclaration> = emptyList()
         var lastConversation: List<Gemma4Handle.Turn> = emptyList()
-        override fun loadPrefix(prefix: String): Boolean { prefixLoads++; return true }
+        override fun loadPrefix(prefix: String): Boolean { prefixLoads++; lastPrefix = prefix; return prefixOk }
         override fun positionsFor(
             conversation: List<Gemma4Handle.Turn>, system: String?,
             tools: List<Gemma4Handle.ToolDeclaration>, limit: Int,
@@ -41,7 +44,7 @@ class MamlChatEngineFakeModelTest {
             tools: List<Gemma4Handle.ToolDeclaration>, limit: Int,
             continuation: String, sampling: Sampling, onToken: (String) -> Boolean,
         ): String? {
-            generateCalls++; lastTools = tools; lastConversation = conversation
+            generateCalls++; lastLimit = limit; lastTools = tools; lastConversation = conversation
             return script(continuation, onToken)
         }
         override fun close() {}
@@ -296,6 +299,59 @@ class MamlChatEngineFakeModelTest {
         e.chat(ChatRequest("other system", emptyList(), "three"), tools()) { true }
         assertEquals(2, fake.prefixLoads)
         assertNotNull(fake.lastConversation)
+        e.close()
+    }
+
+    @Test fun preparePrefixWarmsHeaderWhenNoBakedCacheExists() = runBlocking {
+        val fake = FakeTextModel()
+        fake.prefixOk = false
+        val e = engine(fake)
+        val toolSet = tools()
+        e.preparePrefix("same system", toolSet.declarations)
+        // One warm generation at the warm budget pre-fills the header; the
+        // baked-prefix attempt happened exactly once, before it.
+        assertEquals(1, fake.prefixLoads)
+        assertEquals(1, fake.generateCalls)
+        assertEquals(MamlChatEngine.WARM_REPLY_LIMIT, fake.lastLimit)
+        assertEquals(MamlChatEngine.WARM_TURN_TEXT, fake.lastConversation.single().text)
+        // The first real send reuses the prepared prefix: no second seed,
+        // no second warm-up, and the reply streams as before.
+        val result = e.chat(ChatRequest("same system", emptyList(), "hello"), toolSet) { true }
+        assertEquals(ChatResult.Reply("plain answer", halted = false), result)
+        assertEquals(1, fake.prefixLoads, "chat must not re-seed a prepared prefix")
+        assertEquals(2, fake.generateCalls)
+        e.close()
+    }
+
+    @Test fun preparePrefixSkipsWarmWhenBakedCacheLoads() = runBlocking {
+        val fake = FakeTextModel()
+        val e = engine(fake)
+        e.preparePrefix("same system", tools().declarations)
+        assertEquals(1, fake.prefixLoads)
+        assertEquals(0, fake.generateCalls, "a loaded baked prefix needs no warm generation")
+        e.close()
+    }
+
+    @Test fun seededPrefixKeepsSystemBeforeToolDeclarations() = runBlocking {
+        val fake = FakeTextModel()
+        val e = engine(fake)
+        e.preparePrefix("SYS-PROMPT", tools().declarations)
+        val prefix = fake.lastPrefix ?: error("no prefix seeded")
+        assertTrue(prefix.startsWith("<bos><|turn>system\nSYS-PROMPT"), prefix.take(60))
+        // Tool declarations follow the system text, inside the system turn:
+        // the stable header ordering any KV prefix reuse depends on.
+        assertTrue(prefix.indexOf("SYS-PROMPT") < prefix.indexOf("declaration:"), prefix.take(120))
+        assertTrue(prefix.endsWith("<turn|>\n"), prefix.takeLast(20))
+        e.close()
+    }
+
+    @Test fun chatRecordsTtftTimingMarks() = runBlocking {
+        val fake = FakeTextModel()
+        val e = engine(fake)
+        e.chat(ChatRequest("sys", emptyList(), "hello"), tools()) { true }
+        val timing = e.lastTiming ?: error("no timing recorded")
+        assertTrue(timing.ttftMillis() != null, timing.summary())
+        assertTrue(timing.prefillMillis() != null, timing.summary())
         e.close()
     }
 

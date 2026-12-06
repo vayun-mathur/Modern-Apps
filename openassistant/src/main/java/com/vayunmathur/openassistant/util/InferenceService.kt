@@ -75,6 +75,9 @@ import com.vayunmathur.openassistant.domain.withA2uiBlock
 import kotlinx.coroutines.channels.Channel
 import com.vayunmathur.openassistant.domain.JsonSchemaValidator
 import com.vayunmathur.openassistant.domain.JsonExtractor
+import com.vayunmathur.openassistant.domain.TtftTiming
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.withTimeoutOrNull
 import com.vayunmathur.openassistant.domain.ReplyStreamBuffer
 import com.vayunmathur.openassistant.domain.TurnGate
 import com.vayunmathur.openassistant.domain.applyStreamChunks
@@ -197,11 +200,8 @@ class InferenceService : Service() {
         serviceScope.launch {
             for (job in intentQueue) {
                 serviceScope.launch {
-                    // Terminal watchdog on its own coroutine: it fires even
-                    // when the job coroutine is stuck in a native generation
-                    // call that cannot observe cancellation, so the caller
-                    // still gets the timeout error instead of silence. The
-                    // job's replied guard makes this race safe.
+                    // Watchdog on its own coroutine: fires even when the job is stuck in native
+                    // generation; the job's replied guard makes the race safe.
                     val watchdog = serviceScope.launch {
                         delay(intentInferenceTimeoutMillis)
                         job.trySendResult(
@@ -250,15 +250,9 @@ class InferenceService : Service() {
         if (intent == null) return START_STICKY
         intent.setExtrasClassLoader(SecureResultReceiver::class.java.classLoader)
 
-        // Extras arrive from other apps' processes, so unmarshalling can
-        // throw BadParcelableException (e.g. a ResultReceiver subclass the
-        // sender shipped but this app does not: the sdk:openassistant
-        // SecureResultReceiver crashed this service that way) or a plain
-        // ClassCastException for a mistyped extra. Uncaught, that kills the
-        // process ("Unable to start service") instead of failing one call.
-        // Read the receiver first so a later bad extra can still be answered
-        // with an error; a bad receiver itself leaves no channel to answer
-        // on, so that request is only logged and dropped.
+        // Extras come from other processes: unmarshalling can throw (BadParcelable/ClassCast),
+        // which uncaught kills the process. Read the receiver first so a later bad extra can
+        // still be answered; a bad receiver itself leaves no channel, so it is only logged.
         val receiver = try {
             IntentCompat.getParcelableExtra(intent, "RECEIVER", ResultReceiver::class.java)
         } catch (expected: RuntimeException) {
@@ -291,10 +285,7 @@ class InferenceService : Service() {
         }
 
         serviceScope.launch {
-            // This launch decides whether the request exists at all: any
-            // failure here (an image copy that throws, a malformed request
-            // with a receiver but no schema/conversation) must answer the
-            // receiver with an error, never drop the request in silence.
+            // Any failure here must answer the receiver with an error, never drop it silently.
             try {
                 val imagePathsFromUris = imageUris?.mapNotNull { uri ->
                     copyUriToFile(this@InferenceService, uri)?.absolutePath
@@ -307,7 +298,9 @@ class InferenceService : Service() {
                     intentQueue.trySend(InferenceJob.Intent(userText, imagePaths, schema, receiver, nowMillis()))
                 } else if (conversationId != -1L) {
                     Log.dev("InferenceService", "Queueing standard inference for conversation: $conversationId")
-                    standardQueue.trySend(InferenceJob.Standard(conversationId, userText, imagePaths, audioPath, userMessageId))
+                    standardQueue.trySend(
+                        InferenceJob.Standard(conversationId, userText, imagePaths, audioPath, userMessageId, nowMillis()),
+                    )
                 } else if (receiver != null) {
                     Log.error("InferenceService", "Inference request with receiver but no schema; answering with error", null)
                     runCatching {
@@ -375,10 +368,7 @@ class InferenceService : Service() {
     private suspend fun executeIntentInference(job: InferenceJob.Intent) {
         try {
             Log.debug("InferenceService", "Executing Intent Inference")
-            // The budget covers engine initialisation too: a cold model load
-            // (or an engine lock held by a stuck load) used to sit outside
-            // any timeout, so the request waited forever and only the
-            // caller's own, shorter timeout ever fired.
+            // Budget covers engine init too: a cold load outside any timeout waited forever.
             withTimeout(intentInferenceTimeoutMillis) {
                 ensureEngineInitialized()
                 runIntentInference(job)
@@ -426,7 +416,7 @@ class InferenceService : Service() {
     private suspend fun executeStandardInference(job: InferenceJob.Standard) {
         try {
             ensureEngineInitialized()
-            runInferenceLoop(job.conversationId, job.userText, job.imagePaths, job.audioPath, job.userMessageId)
+            runInferenceLoop(job.conversationId, job.userText, job.imagePaths, job.audioPath, job.userMessageId, job.enqueuedTime)
         } catch (e: CancellationException) {
             throw e
         } catch (expected: Exception) {
@@ -444,7 +434,7 @@ class InferenceService : Service() {
         }
         try {
             ensureEngineInitialized()
-            runInferenceLoop(job.conversationId, job.userText, job.imagePaths, job.audioPath, job.userMessageId)
+            runInferenceLoop(job.conversationId, job.userText, job.imagePaths, job.audioPath, job.userMessageId, job.enqueuedTime)
         } catch (e: CancellationException) {
             throw e
         } catch (retryExpected: Exception) {
@@ -506,10 +496,7 @@ class InferenceService : Service() {
     private suspend fun ensureEngineInitialized() = engineLock.withLock {
         if (engine != null) return@withLock
         val dir = ModelUrls.GemmaMaml.modelDir(applicationContext)
-        // A factory/load failure can surface as an Error (class initialisation
-        // or native linkage), not an Exception. Uncaught it kills the process
-        // on every launch after the download gate (#928); converted here it
-        // becomes the same typed load failure a refused load gets (#917).
+        // Factory/load failure can be an Error (native linkage), not Exception (#928/#917).
         val created = runCatching { engineFactory(dir) }.getOrElse {
             if (it is CancellationException) throw it
             throw modelLoadFailure(dir, it.message ?: it.toString())
@@ -525,6 +512,9 @@ class InferenceService : Service() {
             throw modelLoadFailure(dir, detail)
         }
         engine = created
+        // Pay the header cost at pre-warm, not first send (see preparePrefix); never fatal.
+        runCatching { created.preparePrefix(systemPrompt(), tools.declarations) }
+            .onFailure { Log.error("InferenceService", "Prefix pre-warm failed", it) }
     }
 
     /** The typed load failure for [dir], classified from what is on disk (#917). */
@@ -641,6 +631,7 @@ class InferenceService : Service() {
         imagePaths: Array<String>,
         audioPath: String?,
         userMessageId: Long = -1L,
+        sendTimeMillis: Long = nowMillis(),
     ) {
         if (handleHostSendMarker(conversationId, userText)) return
         val chat = engine ?: failEngine()
@@ -664,7 +655,13 @@ class InferenceService : Service() {
 
         val job = currentCoroutineContext()[Job]
         val stream = ReplyStreamBuffer()
-        val writer = launchReplyWriter(conversationId, aiMsgId, stream)
+        // First chunk wakes the writer at once (see launchReplyWriter); later chunks keep its cadence.
+        val firstChunkSignal = Channel<Unit>(Channel.CONFLATED)
+        val timing = TtftTiming { nowMillis() }
+        timing.markSend(sendTimeMillis)
+        timing.markEngineReady()
+        val firstChunkSeen = AtomicBoolean(false)
+        val writer = launchReplyWriter(conversationId, aiMsgId, stream, firstChunkSignal)
         val result = try {
             withTimeout(standardInferenceTimeoutMillis) {
                 chat.chat(request, tools) { text ->
@@ -674,15 +671,17 @@ class InferenceService : Service() {
                         // Chunk-at-a-time: queue a delta for the writer
                         // instead of re-splitting the whole reply per token.
                         stream.offer(text)
+                        if (firstChunkSeen.compareAndSet(false, true)) {
+                            timing.markFirstToken()
+                            Log.status("InferenceService", timing.summary())
+                            firstChunkSignal.trySend(Unit)
+                        }
                         true
                     }
                 }
             }
         } catch (e: TimeoutCancellationException) {
-            // Terminal guard: resolve the "..." placeholder in place with a
-            // friendly error instead of leaving it spinning forever (and
-            // instead of the engine-reset retry, which would just make the
-            // user wait through the same hang a second time).
+            // Terminal guard: resolve the "..." placeholder with an error, never leave it spinning.
             Log.error("InferenceService", "Standard inference timed out", e)
             withContext(NonCancellable) {
                 store.updateMessage(
@@ -753,16 +752,14 @@ class InferenceService : Service() {
         conversationId: Long,
         aiMsgId: Long,
         stream: ReplyStreamBuffer,
+        firstChunkSignal: Channel<Unit>? = null,
     ) = serviceScope.launch {
         val live = StringBuilder()
         var written = ""
+        var firstFlushDone = false
         while (isActive) {
-            // Publish before waiting: the first chunk must not sit in the
-            // buffer for a whole tick before the user sees anything. After
-            // that, flushes stay on the 100 ms cadence. The A2UI split runs
-            // here at write cadence, not per token, and the live snapshot is
-            // capped (see ReplyStreamBuffer.MAX_LIVE_SNAPSHOT_CHARS); the
-            // final result still persists the complete reply.
+            // Publish before waiting; token one also wakes via [firstChunkSignal], bypassing the
+            // 100 ms tick. Later flushes keep that cadence; A2UI split runs here, not per token.
             flushTitle(conversationId)
             applyStreamChunks(live, stream.drain())
             if (live.isNotEmpty()) {
@@ -770,9 +767,14 @@ class InferenceService : Service() {
                 if (text.isNotBlank() && text != written) {
                     store.updateMessage(aiMsgId, text)
                     written = text
+                    firstFlushDone = true
                 }
             }
-            delay(DB_WRITE_INTERVAL_MILLIS)
+            if (!firstFlushDone && firstChunkSignal != null) {
+                withTimeoutOrNull(DB_WRITE_INTERVAL_MILLIS) { firstChunkSignal.receive() }
+            } else {
+                delay(DB_WRITE_INTERVAL_MILLIS)
+            }
         }
     }
     private suspend fun flushTitle(conversationId: Long) {
