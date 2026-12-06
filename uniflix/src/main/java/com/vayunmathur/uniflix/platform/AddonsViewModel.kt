@@ -18,11 +18,16 @@ import com.vayunmathur.uniflix.data.UniflixRepository
 import com.vayunmathur.uniflix.domain.AddonKind
 import com.vayunmathur.uniflix.domain.JsPluginManifest
 import com.vayunmathur.uniflix.domain.ManifestError
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -36,9 +41,69 @@ internal fun mergeConfigJson(configJson: String, updates: Map<String, String>): 
         configJsonFormat.parseToJsonElement(configJson).jsonObject
     }.getOrDefault(JsonObject(emptyMap()))
     val merged = base.toMutableMap()
-    for ((key, value) in updates) merged[key] = JsonPrimitive(value)
+    for ((key, value) in updates) {
+        if (key.isBlank()) continue
+        merged[key] = JsonPrimitive(value)
+    }
     return JsonObject(merged).toString()
 }
+
+/**
+ * Serialized, best-effort persistence for session saves a JS plugin reports
+ * mid-call (`__usaveconfig` or a resolve result's `session` field).
+ *
+ * The plugin callback is synchronous and runs on the JS worker thread, so
+ * [save] only enqueues the merge on a shared single-thread scope; the actual
+ * read-merge-write runs under a per-addon mutex, so concurrent saves for one
+ * addon never lose each other's keys. The merge reads the addon's *current*
+ * stored config at write time — never a provider's captured snapshot — so a
+ * provider built before this wiring existed still merges correctly, and a
+ * save that lands after the addon was deleted is dropped (the load returns
+ * null) instead of resurrecting its row. Blank keys are dropped. No config
+ * value is ever logged.
+ */
+internal class AddonConfigSaver(
+    private val dbId: Long,
+    private val loadConfig: suspend () -> String?,
+    private val saveConfig: suspend (String) -> Unit,
+    private val scope: CoroutineScope = sharedScope,
+) {
+    /** Enqueues a merge; never throws into the JS call that reported the save. */
+    fun save(updates: Map<String, String>) {
+        val filtered = updates.filterKeys { it.isNotBlank() }
+        if (filtered.isEmpty()) return
+        scope.launch { runCatching { mergeNow(filtered) } }
+    }
+
+    /** Merges [updates] into the currently stored config, or drops them if the addon is gone. */
+    suspend fun mergeNow(updates: Map<String, String>) {
+        val filtered = updates.filterKeys { it.isNotBlank() }
+        if (filtered.isEmpty()) return
+        mutexFor(dbId).withLock {
+            val current = loadConfig() ?: return
+            saveConfig(mergeConfigJson(current, filtered))
+        }
+    }
+
+    /** Shared constants and helpers for AddonConfigSaver. */
+    companion object {
+        private val mutexes = java.util.concurrent.ConcurrentHashMap<Long, Mutex>()
+        private val sharedScope = CoroutineScope(
+            SupervisorJob() + Dispatchers.IO.limitedParallelism(1),
+        )
+
+        private fun mutexFor(dbId: Long): Mutex =
+            mutexes.computeIfAbsent(dbId) { Mutex() }
+    }
+}
+
+/** Builds the repository-backed [AddonConfigSaver] for one installed addon. */
+internal fun addonConfigSaver(repository: UniflixRepository, dbId: Long): AddonConfigSaver =
+    AddonConfigSaver(
+        dbId = dbId,
+        loadConfig = { repository.addonById(dbId)?.configJson },
+        saveConfig = { merged -> repository.setAddonConfig(dbId, merged) },
+    )
 
 /** Reads one string field from a config JSON object string, or null. */
 internal fun configString(configJson: String, key: String): String? =
@@ -278,6 +343,7 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
                     displayName = row.entity.name,
                     configJson = row.entity.configJson,
                     network = NetworkClientBridge,
+                    onSaveConfig = addonConfigSaver(repository, row.entity.dbId)::save,
                 )
                 val servers = provider.servers()
                 repository.setAddonError(row.entity.dbId, null)
@@ -312,16 +378,22 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
                     mapOf("username" to username, "password" to password),
                 )
                 val manifest = JsPluginManifest.parse(entity.jsSource)
+                val saver = addonConfigSaver(repository, dbId)
                 val provider = JsStreamProvider(
                     manifest = manifest,
                     displayName = entity.name,
                     configJson = withCredentials,
                     network = NetworkClientBridge,
+                    // A login that saves mid-call (refreshed cookie/token)
+                    // persists through the same serialized merge as resolve.
+                    onSaveConfig = saver::save,
                 )
                 val session = provider.login()
-                repository.setAddonConfig(
-                    dbId,
-                    mergeConfigJson(withCredentials, session),
+                // Merge — never overwrite from the stale snapshot — so a
+                // mid-login save that already landed is not clobbered, and
+                // one still queued merges on top when it runs.
+                saver.mergeNow(
+                    mapOf("username" to username, "password" to password) + session,
                 )
                 repository.setAddonError(dbId, null)
                 AppMessages.show("Signed in to ${entity.name}")

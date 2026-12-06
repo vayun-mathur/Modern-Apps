@@ -91,6 +91,11 @@ fun interface RegistryFactory {
                                 manifest = manifest,
                                 displayName = installed.name,
                                 configJson = installed.configJson,
+                                // Persist a session refreshed inside resolve()
+                                // (re-login) into this addon's stored config;
+                                // the saver re-reads the current config, so
+                                // this captured snapshot is never written back.
+                                onSaveConfig = addonConfigSaver(repository, installed.dbId)::save,
                                 // Keyless catalog: the TMDB key stays on the
                                 // server proxy; plugins only ever see titles.
                                 titleFor = { tmdbId, mediaType ->

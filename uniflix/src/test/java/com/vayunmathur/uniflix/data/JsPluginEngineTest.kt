@@ -483,6 +483,19 @@ class JsStreamProviderTest {
     }
 
     @Test
+    fun resolve_session_blank_keys_are_not_persisted() { runBlocking {
+        val saved = mutableListOf<Map<String, String>>()
+        val plugin = provider(
+            "function resolve(a){ return JSON.stringify({streamUrl:'https://cdn.example/s.m3u8'," +
+                "session:{'':'junk', token:'fresh'}}); }",
+            onSaveConfig = { saved += it },
+        )
+        plugin.resolve(550, MediaType.MOVIE)
+        assertEquals(listOf(mapOf("token" to "fresh")), saved)
+    }
+    }
+
+    @Test
     fun resolve_session_is_dropped_without_save_callback() { runBlocking {
         val plugin = provider(
             "function resolve(a){ return JSON.stringify({streamUrl:'https://cdn.example/s.m3u8'," +

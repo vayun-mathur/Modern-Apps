@@ -116,8 +116,12 @@ class JsStreamProvider(
 
     /** A persistence failure must never lose an otherwise playable stream. */
     private fun persistSession(session: Map<String, String>) {
-        if (session.isEmpty()) return
-        runCatching { onSaveConfig?.invoke(session) }
+        // `__usaveconfig` already rejects blank keys in the engine; the
+        // resolve-result `session` field arrives as decoded JSON, so drop
+        // blank keys here too instead of persisting a useless entry.
+        val filtered = session.filterKeys { it.isNotBlank() }
+        if (filtered.isEmpty()) return
+        runCatching { onSaveConfig?.invoke(filtered) }
     }
 
     private suspend fun argsJson(
