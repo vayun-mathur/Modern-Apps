@@ -52,7 +52,7 @@ run against every face here).
   here is: (1) official `wff-validator.jar` (built from
   google/watchface) run externally — all 34 pass v4; (2)
   `validate_wff.py` structural checks in-repo; (3) `aapt2` via
-  `:watch-faces-*:assembleRelease` (also runs lintVitalRelease).
+  `:watch-faces-*:assembleDev` + `:watch-faces-*:lintVitalRelease`.
 
 ## Layout
 
@@ -65,6 +65,46 @@ run against every face here).
   (`:watch-faces-<slug with underscores removed>`,
   applicationId `com.vayunmathur.watch.face.<slug>`; `abstract` uses
   `…face.abstractface` because `abstract` is a Java keyword).
+
+## Signing, build types and install
+
+The generated `build.gradle.kts` files mirror `common-conventions-app`
+without applying it (that convention would pull Compose, Kotlin and KSP
+into a `hasCode=false` module): only `dev` and `release` build types
+ship (`debug` variants disabled, neither `dev` nor `release` is
+debuggable), `dev` is initialised from `release` and signed with the
+AGP `debug` signing config, and `release` is signed with the repo's
+release config when the `RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`,
+`RELEASE_KEY_ALIAS` and `RELEASE_KEY_PASSWORD` properties are set —
+otherwise release builds fail in `verifyReleaseSigning`, exactly like
+every other app. No new keystore exists. `versionCode`/`versionName`
+come from the root `version.txt` (not a hardcoded `1`/`"1.0"`), and
+`-PversionCodeOverride` is honoured, so `./install`'s on-device
+version probe and byte-identical (size + SHA-256) skip work as for any
+other app.
+
+Install all 34 faces to the watch through the repo installer (release
+by default, like every install; use `./install dev --device=watch …`
+for the debug-signed dev variant):
+
+```
+./install --device=watch \
+  watch-faces-analog watch-faces-pilot watch-faces-concentric \
+  watch-faces-digitalbold watch-faces-modular watch-faces-analogarcs \
+  watch-faces-analogbold watch-faces-pilotbold watch-faces-adventure \
+  watch-faces-field watch-faces-expedition watch-faces-pacific \
+  watch-faces-chronograph watch-faces-vista watch-faces-largescale \
+  watch-faces-boldutility watch-faces-reveal watch-faces-prime \
+  watch-faces-corsa watch-faces-rotation watch-faces-create \
+  watch-faces-active watch-faces-bedtime watch-faces-downtime \
+  watch-faces-school watch-faces-track watch-faces-timeintime \
+  watch-faces-abstract watch-faces-artsculture watch-faces-colorform \
+  watch-faces-shapes watch-faces-ink watch-faces-weave watch-faces-curry
+```
+
+Faces are watch-only, so `./install` never includes them in `all`
+(a phone cannot install an `android.hardware.type.watch` APK); they
+are installed only when named explicitly, as above.
 
 ## Per-face migration status and deltas
 

@@ -6,7 +6,9 @@ resource-only android:hasCode="false", no service; property
 com.google.wear.watchface.format.version=4 (WFF4=Wear OS 6/API36);
 res/raw/watchface.xml <WatchFace width="450" height="450">;
 res/xml/watch_face_info.xml <Preview value="@drawable/preview"/>;
-application label is the face name. Regenerate: python3 watch-faces/generate_wff.py [slug...]
+application label is the face name. Generated modules mirror the repo's
+common-conventions-app signing/build types/versioning (see README) without
+applying that convention. Regenerate: python3 watch-faces/generate_wff.py [slug...]
 """
 import math, os, shutil, sys
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -95,11 +97,126 @@ def main():
     for slug, label, is_digital, accent in FACES:
         if slug not in only: continue
         mod = os.path.join(ROOT, slug); pkg = "com.vayunmathur.watch.face." + slug.replace("_", "") + ("face" if slug == "abstract" else "")
-        gradle = ('plugins {\n    alias(libs.plugins.android.application)\n}\n\n'
-                  '// Resource-only WFF face: no Kotlin/code (android:hasCode=false).\nandroid {\n    enableKotlin = false\n'
-                  '    namespace = "PKG"\n    compileSdk {\n        version = release(37) {\n            minorApiLevel = 1\n        }\n    }\n'
-                  '    defaultConfig {\n        applicationId = "PKG"\n        minSdk = 36\n        targetSdk = 36\n        versionCode = 1\n        versionName = "1.0"\n    }\n'
-                  '    buildTypes {\n        release {\n            isMinifyEnabled = false\n            isShrinkResources = false\n        }\n    }\n}\n').replace("PKG", pkg)
+        gradle = '''plugins {
+    alias(libs.plugins.android.application)
+}
+
+// Resource-only WFF face: no Kotlin/code (android:hasCode=false).
+// Build types, signing and versioning mirror common-conventions-app
+// (dev initialised from release and debug-signed, release gated on the
+// RELEASE_* properties, versionCode/versionName from the root version.txt
+// with -PversionCodeOverride support) without applying that convention:
+// it would pull Compose, Kotlin and KSP into a hasCode=false module.
+val versionLines = File(rootDir, "version.txt").readLines()
+val releaseVersionCode = versionLines.getOrNull(0)?.trim()?.toIntOrNull()
+    ?: throw GradleException("Invalid version.txt: first line must be the integer versionCode.")
+val appVersionName = versionLines.getOrNull(1)?.trim()?.takeIf { it.isNotEmpty() }
+    ?: throw GradleException("Invalid version.txt: second line (versionName) is blank.")
+val appVersionCode = (findProperty("versionCodeOverride") as String?)?.trim()
+    ?.takeIf { it.isNotEmpty() }?.let {
+        it.toIntOrNull()?.takeIf { code -> code > 0 }
+            ?: throw GradleException("Invalid -PversionCodeOverride='$it': expected a positive integer.")
+    } ?: releaseVersionCode
+val releaseSigningPropertyNames = listOf(
+    "RELEASE_STORE_FILE", "RELEASE_STORE_PASSWORD", "RELEASE_KEY_ALIAS", "RELEASE_KEY_PASSWORD",
+)
+val missingReleaseSigningProperties = releaseSigningPropertyNames.filter {
+    (findProperty(it) as? String)?.trim().isNullOrEmpty()
+}
+val releaseSigningFailureMessage =
+    "Release signing is not configured for $path: missing Gradle properties: " +
+        missingReleaseSigningProperties.joinToString(", ") +
+        ". Refusing to build a release variant signed with the debug key. " +
+        "Set all of ${releaseSigningPropertyNames.joinToString(", ")} " +
+        "(e.g. in ~/.gradle/gradle.properties or with -P<name>=<value>) and re-run. Dev builds are unaffected."
+
+extensions.configure<com.android.build.api.variant.ApplicationAndroidComponentsExtension> {
+    // Only dev and release ship; AGP forbids removing the debug build type,
+    // so its variants are disabled instead (the debug signing config stays).
+    beforeVariants(selector().withBuildType("debug")) { variant ->
+        variant.enable = false
+    }
+}
+
+android {
+    enableKotlin = false
+    namespace = "PKG"
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
+    defaultConfig {
+        applicationId = "PKG"
+        minSdk = 36
+        targetSdk = 36
+        versionCode = appVersionCode
+        versionName = appVersionName
+    }
+    testBuildType = "dev"
+    signingConfigs {
+        // Only create the release config when every required property is
+        // present; release builds are gated on it below, dev keeps debug.
+        if (missingReleaseSigningProperties.isEmpty()) {
+            create("release") {
+                storeFile = file(project.property("RELEASE_STORE_FILE") as String)
+                storePassword = project.property("RELEASE_STORE_PASSWORD") as String
+                keyAlias = project.property("RELEASE_KEY_ALIAS") as String
+                keyPassword = project.property("RELEASE_KEY_PASSWORD") as String
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
+                enableV4Signing = true
+            }
+        }
+    }
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            isShrinkResources = false
+            // Without a release config this still names debug so dev
+            // (initWith(release)) keeps developer signing; a real release
+            // build never reaches signing in that state (gate below).
+            signingConfig = if (signingConfigs.findByName("release") != null) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
+        }
+        create("dev") {
+            initWith(getByName("release"))
+            isMinifyEnabled = false
+            isShrinkResources = false
+            isDebuggable = false
+            matchingFallbacks += listOf("debug", "release")
+        }
+    }
+}
+
+// Fail release builds loudly when release signing is not configured (same
+// gate as common-conventions-app; execution-time and release-scoped so dev
+// builds, lint and configuration keep working without the release key).
+if (missingReleaseSigningProperties.isNotEmpty()) {
+    val verifyReleaseSigning = tasks.register("verifyReleaseSigning") {
+        group = "verification"
+        description = "Fails if the release signing properties are not configured."
+        val failureMessage = releaseSigningFailureMessage
+        doLast {
+            throw GradleException(failureMessage)
+        }
+    }
+    tasks.configureEach {
+        if (
+            name == "preReleaseBuild" ||
+            name == "assembleRelease" ||
+            name == "bundleRelease" ||
+            name == "packageRelease"
+        ) {
+            dependsOn(verifyReleaseSigning)
+        }
+    }
+}
+'''.replace("PKG", pkg)
         write(os.path.join(mod, "build.gradle.kts"), gradle)
         write(os.path.join(mod, "src/main/AndroidManifest.xml"),
               '<?xml version="1.0" encoding="utf-8"?>\n<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n    <uses-feature android:name="android.hardware.type.watch" android:required="true" />\n    <!-- WFF faces are resource-only: hasCode=false, no service class. -->\n    <application android:hasCode="false" android:label="@string/watch_face_name">\n        <meta-data android:name="com.google.android.wearable.standalone" android:value="true" />\n        <property android:name="com.google.wear.watchface.format.version" android:value="4" />\n    </application>\n</manifest>\n')
@@ -116,7 +233,7 @@ def main():
                 write(os.path.join(mod, f"src/main/res/drawable/{name}.xml"), HAND.format(w=w, h=h, w2=w // 2, c=c))
         gname = "watch-faces-" + slug.replace("_", "")
         write(os.path.join(mod, "AGENTS.md"),
-              f"# AGENTS.md \u2014 watch-faces/{slug}/ (':{gname}')\n\n> Resource-only Watch Face Format face. Global rules in root `AGENTS.md` apply.\n\n- WFF v4 (Wear OS 6/API 36), `android:hasCode=\"false\"`, no code/service.\n- Face definition: `src/main/res/raw/watchface.xml`; metadata: `src/main/res/xml/watch_face_info.xml` + `res/drawable/preview.xml`.\n- Regenerate from `watch-faces/generate_wff.py`; verify with official wff-validator v4 + `./gradlew :{gname}:assembleRelease`.\n")
+              f"# AGENTS.md \u2014 watch-faces/{slug}/ (':{gname}')\n\n> Resource-only Watch Face Format face. Global rules in root `AGENTS.md` apply.\n\n- WFF v4 (Wear OS 6/API 36), `android:hasCode=\"false\"`, no code/service.\n- Face definition: `src/main/res/raw/watchface.xml`; metadata: `src/main/res/xml/watch_face_info.xml` + `res/drawable/preview.xml`.\n- Signing/build types mirror `common-conventions-app` without applying it (dev is debug-signed, release needs the `RELEASE_*` properties, version from root `version.txt`); install via `./install --device=watch {gname}` (release) or `./install dev --device=watch {gname}`.\n- Regenerate from `watch-faces/generate_wff.py`; verify with official wff-validator v4 + `./gradlew :{gname}:assembleDev :{gname}:lintVitalRelease`.\n")
         print("generated", slug)
 if __name__ == "__main__":
     main()

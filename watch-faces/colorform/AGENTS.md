@@ -4,4 +4,5 @@
 
 - WFF v4 (Wear OS 6/API 36), `android:hasCode="false"`, no code/service.
 - Face definition: `src/main/res/raw/watchface.xml`; metadata: `src/main/res/xml/watch_face_info.xml` + `res/drawable/preview.xml`.
-- Regenerate from `watch-faces/generate_wff.py`; verify with official wff-validator v4 + `./gradlew :watch-faces-colorform:assembleRelease`.
+- Signing/build types mirror `common-conventions-app` without applying it (dev is debug-signed, release needs the `RELEASE_*` properties, version from root `version.txt`); install via `./install --device=watch watch-faces-colorform` (release) or `./install dev --device=watch watch-faces-colorform`.
+- Regenerate from `watch-faces/generate_wff.py`; verify with official wff-validator v4 + `./gradlew :watch-faces-colorform:assembleDev :watch-faces-colorform:lintVitalRelease`.
