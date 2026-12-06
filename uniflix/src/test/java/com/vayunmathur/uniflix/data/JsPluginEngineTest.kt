@@ -701,6 +701,24 @@ class JsStreamProviderTest {
     }
 
     @Test
+    fun resolve_error_redacts_stored_session_secret_quoted_by_server() { runBlocking {
+        val plugin = JsStreamProvider(
+            manifest = manifest(
+                "function resolve(a){ throw new Error('HTTP 401 token tok-1234 rejected for cookie sess=abc123'); }",
+            ),
+            displayName = "Test",
+            configJson = """{"accessToken":"tok-1234","cookie":"sess=abc123","password":"hunter2"}""",
+            network = stubBridge,
+        )
+        val failure = assertFailsWith<IllegalStateException> { plugin.resolve(550, MediaType.MOVIE) }
+        assertTrue(!failure.message!!.contains("tok-1234"), failure.message)
+        assertTrue(!failure.message!!.contains("sess=abc123"), failure.message)
+        assertTrue(!failure.message!!.contains("hunter2"), failure.message)
+        assertTrue(failure.message!!.contains("HTTP 401"), failure.message)
+    }
+    }
+
+    @Test
     fun registry_serves_js_then_falls_back() { runBlocking {
         val failing = provider("function resolve(a){ throw new Error('nope'); }", name = "Js")
         val good = provider(

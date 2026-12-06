@@ -251,10 +251,42 @@ class JsStreamProvider(
     /** Throws [t]; keeps throw sites out of the resolve paths. */
     private fun failResolve(t: Throwable): Nothing = throw t
 
+    /**
+     * Secret-bearing values from this provider's config (credentials and
+     * stored session keys). A plugin error echoes the server reply, which
+     * can quote a token/cookie the server itself issued; those values must
+     * not reach `resolveError`, `lastError`, or logs through this provider.
+     */
+    private val configSecrets: List<String> by lazy {
+        runCatching {
+            val obj = pluginJson.parseToJsonElement(configJson) as? kotlinx.serialization.json.JsonObject
+            obj?.entries?.mapNotNull { (key, value) ->
+                val text = (value as? kotlinx.serialization.json.JsonPrimitive)?.content
+                    ?: return@mapNotNull null
+                val lower = key.lowercase()
+                val secretKey = listOf(
+                    "token", "cookie", "password", "secret", "assertion", "hmac", "apikey", "api_key", "session",
+                ).any { it in lower } || key == "password"
+                if (secretKey && text.length >= 4) text else null
+            } ?: emptyList()
+        }.getOrDefault(emptyList())
+    }
+
+    private fun redacted(message: String?): String? {
+        var text = message ?: return null
+        for (secret in configSecrets.sortedByDescending { it.length }) {
+            text = text.replace(secret, "•••")
+        }
+        return text
+    }
+
     private fun wrap(cause: Throwable): Throwable =
-        if (cause.message?.startsWith("'$displayName'") == true) cause
-        else IllegalStateException("'$displayName' failed: ${cause.message}", cause)
+        if (cause.message?.startsWith("'$displayName'") == true) {
+            IllegalStateException(redacted(cause.message) ?: cause.message, cause)
+        } else {
+            IllegalStateException("'$displayName' failed: ${redacted(cause.message)}", cause)
+        }
 
     private fun wrap(message: String): Throwable =
-        IllegalStateException("'$displayName' $message")
+        IllegalStateException("'$displayName' ${redacted(message)}")
 }
