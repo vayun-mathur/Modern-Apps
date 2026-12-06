@@ -292,7 +292,8 @@ function walkFind(o, want, depth, found) {
         var name = o.title || o.name || o.displayName || "";
         var id = o.id || o.contentId || o.encodedSeriesId || o.encodedFamilyId || ((o.contentIdentifier || {}).id) || "";
         if (id && name && String(name).toLowerCase() === want) {
-            found.value = { id: String(id), title: String(name), type: o.type || "" }; return;
+            found.value = { id: String(id), playbackId: String(o.mediaId || o.contentId || id),
+                title: String(name), type: o.type || "" }; return;
         }
         for (var k in o) walkFind(o[k], want, depth + 1, found);
     }
@@ -300,14 +301,38 @@ function walkFind(o, want, depth, found) {
 function findTitle(doc, c, title, kind) {
     var want = String(title || "").toLowerCase();
     var found = { value: null };
-    // Explore search page (GET; href carries {version}).
+    // Explore search page: context selects the "search" endpoint, {version}
+    // fills the href, and variables is a JSON map of strings (queryText is
+    // the app SearchTerm field). No context query param is sent.
     var ep = endpoint(doc, "explore", "search");
     if (ep.href) {
         try {
             var href = fillTemplate(ep.href, { version: "v1.0" });
-            var res = fetchJson(href + "?context=search&variables=" + enc(JSON.stringify({ queryText: title, searchTerm: title })), edgeHeaders(c, ep));
+            var res = fetchJson(href + "?variables=" + enc(JSON.stringify({ queryText: title })), edgeHeaders(c, ep));
             walkFind(res, want, 0, found);
         } catch (e) { /* try content search below */ }
+    }
+    if (found.value) return found.value;
+    // Site search (verified live): hits carry encodedSeriesId /
+    // encodedFamilyId / contentId but no title text for anonymous tokens, so
+    // fall back to the top hit and keep the requested title.
+    var sep = endpoint(doc, "content", "getSiteSearch");
+    if (sep.href) {
+        try {
+            var shref = fillTemplate(sep.href, { partner: "Disney", apiVersion: "v2", region: c.region || "US",
+                kidsModeEnabled: "false", impliedMaturityRating: "185", appLanguage: "en-US", query: title });
+            var sres = fetchJson(shref, edgeHeaders(c, sep));
+            walkFind(sres, want, 0, found);
+            if (!found.value) {
+                var hits = (((sres.data || {}).disneysearch || {}).hits) || [];
+                if (hits.length && hits[0].hit) {
+                    var hit = hits[0].hit;
+                    var hid = hit.encodedSeriesId || ((hit.family || {}).encodedFamilyId) || hit.contentId || "";
+                    if (hid) found.value = { id: String(hid), playbackId: String(hit.contentId || hid),
+                        title: title, type: hit.type || "" };
+                }
+            }
+        } catch (e) { /* try suggest search below */ }
     }
     if (found.value) return found.value;
     // Content REST search: context selects the endpoint key; variables fill the href template.
@@ -354,9 +379,10 @@ function pickEpisode(doc, c, series, seasonNum, episodeNum) {
             var id = o.id || o.contentId || ((o.contentIdentifier || {}).id) || "";
             var nm = o.title || o.name || "";
             if (id && nm) {
-                if (!first) first = { id: String(id), title: String(nm) };
+                var entry = { id: String(id), playbackId: String(o.mediaId || o.contentId || id), title: String(nm) };
+                if (!first) first = entry;
                 if ((o.episodeNumber === episodeNum || o.number === episodeNum) &&
-                    (o.seasonNumber === undefined || o.seasonNumber === seasonNum)) chosen = first = { id: String(id), title: String(nm) };
+                    (o.seasonNumber === undefined || o.seasonNumber === seasonNum)) chosen = first = entry;
             }
             for (var k in o) walk(o[k], d + 1);
         }
@@ -377,11 +403,14 @@ function resolve(args) {
     var extras = ((doc.services || {}).media || {}).extras || {};
     var scenario = (extras.playbackEncryptionDefault || "ctr") + "-" + (extras.mediaQualityDefault || "regular");
     var mediaHref = fillTemplate(mediaEp.href, { scenario: scenario });
+    // MediaPlaybackSelectionPayload has no contentIdentifier field: the
+    // content enters as playbackId (the locator id). Attributes use the
+    // {point,range} insertion-strategy object; protocol is HTTP/HTTPS in
+    // the app model, so it is omitted and the server applies its default.
     var payload = fetchJson(mediaHref, edgeHeaders(c, mediaEp), "POST", JSON.stringify({
-        playbackId: guid(),
-        contentIdentifier: { id: item.id, type: "contentId" },
-        playback: { attributes: { protocol: "dash", assetInsertionStrategies: "NONE" },
-            tracking: { playbackSessionId: guid() }, preferences: {} }
+        playbackId: item.playbackId || item.id,
+        playback: { attributes: { assetInsertionStrategies: { point: "NONE", range: "NONE" } },
+            tracking: { playbackSessionId: guid() } }
     }));
     var stream = (payload.stream || ((payload.data || {}).stream) || {});
     var sources = stream.sources || [];
