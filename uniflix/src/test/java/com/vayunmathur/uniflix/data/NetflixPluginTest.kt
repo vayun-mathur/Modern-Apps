@@ -323,7 +323,41 @@ class NetflixPluginTest {
             engine.login("""{"username":"a@b.c","password":"pw"}""")
         }
         assertTrue(failure.message!!.contains("app key is not configured"), failure.message)
+        // The refusal names the exact config keys entityAuth reads, in
+        // the case cfg() reads them (appId / appKeyVersion / appKey).
+        assertTrue(failure.message!!.contains("appId, appKeyVersion and appKey"), failure.message)
         assertTrue(bridge.bodies.isEmpty())
+    }
+    }
+
+    @Test
+    fun login_with_lowercase_config_keys_refuses_like_missing_keys() { runBlocking {
+        // cfg() reads raw.appKey etc. exactly; lowercase keys are not
+        // seen, so the same first-run refusal must fire.
+        val engine = JsPluginEngine(
+            manifest(), mslBridge(fakeCrypto(), """{"result":[]}"""),
+            widevineKeyRequest = { widevineFixture }, widevineCrypto = fakeCrypto(),
+        )
+        val failure = assertFailsWith<IllegalStateException> {
+            engine.login("""{"username":"a@b.c","password":"pw","appkey":"dGVzdA==","appid":"x","appkeyversion":"1"}""")
+        }
+        assertTrue(failure.message!!.contains("appId, appKeyVersion and appKey"), failure.message)
+    }
+    }
+
+    @Test
+    fun login_msl_error_envelope_surfaces_errorcode_and_errormsg_verbatim() { runBlocking {
+        val errJson = """{"errorcode":"ENTITY_REAUTH","errormsg":"entity reauth required","internalcode":42}"""
+        val bridge = RecordingBridge {
+            ok("""{"errordata":"${b64(errJson.toByteArray())}","signature":""}""")
+        }
+        val engine = JsPluginEngine(
+            manifest(), bridge,
+            widevineKeyRequest = { widevineFixture }, widevineCrypto = fakeCrypto(),
+        )
+        val failure = assertFailsWith<IllegalStateException> { engine.login(loginConfig) }
+        assertTrue(failure.message!!.contains("ENTITY_REAUTH"), failure.message)
+        assertTrue(failure.message!!.contains("entity reauth required"), failure.message)
     }
     }
 
@@ -478,6 +512,65 @@ class NetflixPluginTest {
         val source = provider.resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
         assertEquals("https://cdn.example/netflix.mpd", source.streamUrl)
         assertTrue(saved.any { it.containsKey("masterToken") }, saved.toString())
+    }
+    }
+
+    @Test
+    fun resolves_adopts_renewed_user_id_token_independently_of_master_token() { runBlocking {
+        val crypto = fakeCrypto()
+        val saved = mutableListOf<Map<String, String>>()
+        val bridge = RecordingBridge { body ->
+            val objs = splitObjects(body)
+            val first = objs.first()
+            when {
+                first.containsKey("entityauthdata") -> ok(
+                    mslResponse(crypto, handshakeHeaderJson(), payloadJson = null, plaintextHeader = true),
+                )
+                else -> {
+                    val headerPlain = decryptEnvelope(
+                        crypto,
+                        first.getValue("headerdata").jsonPrimitive.content,
+                        first.getValue("signature").jsonPrimitive.content,
+                    ).toString(Charsets.UTF_8)
+                    if ("EMAIL_PASSWORD" in headerPlain) {
+                        ok(
+                            mslResponse(
+                                crypto,
+                                """{"useridtoken":{"tokendata":"dXQ=","signature":"c2ln"}}""",
+                                payloadJson = null,
+                                plaintextHeader = false,
+                            ),
+                        )
+                    } else {
+                        // Playback response renews only the user token.
+                        ok(
+                            mslResponse(
+                                crypto,
+                                """{"useridtoken":{"tokendata":"bmV3LXVzZXI=","signature":"c2ln"}}""",
+                                payloadJson = """{"result":[{"movieId":801001,"streamUrl":"https://cdn.example/netflix.mpd"}]}""",
+                                plaintextHeader = false,
+                            ),
+                        )
+                    }
+                }
+            }
+        }
+        val provider = JsStreamProvider(
+            manifest = manifest(),
+            displayName = "Netflix",
+            configJson = loginConfig,
+            network = bridge,
+            titleFor = { _, _ -> "Space Show" to 2024 },
+            onSaveConfig = { saved += it },
+            widevineKeyRequest = { widevineFixture },
+            widevineCrypto = crypto,
+        )
+        val source = provider.resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        assertEquals("https://cdn.example/netflix.mpd", source.streamUrl)
+        assertTrue(
+            saved.any { it["userIdToken"]?.contains("bmV3LXVzZXI=") == true },
+            saved.toString(),
+        )
     }
     }
 

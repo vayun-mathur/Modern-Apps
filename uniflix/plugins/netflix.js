@@ -425,6 +425,31 @@ function decryptEnvelope(c, b64Data, b64Sig) {
     return wvDecrypt(c, enc);
 }
 
+// MSL error envelope (o/C34710pOm.java): a failed message's first
+// object carries errordata instead of headerdata — the error JSON
+// { errorcode (enum name), internalcode, errormsg, usermsg },
+// encrypted with the message's crypto context (identity for the
+// plaintext handshake context, the CDM context afterwards). Surface
+// the server's errorcode/errormsg verbatim.
+function mslErrorText(c, respEnvelope, handshake) {
+    try {
+        var plain;
+        if (handshake) {
+            plain = b64decode(respEnvelope.errordata || "");
+        } else {
+            plain = decryptEnvelope(c, respEnvelope.errordata, respEnvelope.signature);
+        }
+        var err = JSON.parse(utf8Decode(plain));
+        var parts = [];
+        if (err.errorcode) parts.push(String(err.errorcode));
+        if (err.errormsg) parts.push(String(err.errormsg));
+        if (err.usermsg) parts.push(String(err.usermsg));
+        if (err.internalcode !== undefined) parts.push("internalcode " + err.internalcode);
+        if (parts.length) return parts.join(": ");
+    } catch (e) { /* fall through to the raw envelope */ }
+    return JSON.stringify(respEnvelope).slice(0, 300);
+}
+
 // Send one MSL message and return { header, payloadText, raw } with the
 // response header decrypted and payload chunks reassembled.
 function mslSend(c, handshake, userAuth, payloadObj, routingPath, requestName) {
