@@ -196,3 +196,4 @@ location sharing never starts there.
 ./gradlew :findfamily:lint
 ./gradlew :findfamily:checkMetadata
 ```
+- Wear Tile: `service/FindFamilyTileService` (a `MaTileService` in `:library:weartiles`) renders the nearest person's distance from self (freshest person when no self fix) from `WearFindFamilyStore`; the store requests a tile update on every new snapshot, plus 15-minute freshness. Tap opens `WearMainActivity`.

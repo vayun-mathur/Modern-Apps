@@ -3,7 +3,9 @@ package com.vayunmathur.findfamily.data
 import android.content.Context
 import com.vayunmathur.library.wearlink.findfamily.WearFindFamilyProtocol
 import com.vayunmathur.library.wearlink.findfamily.WearFindFamilySnapshot
+import com.vayunmathur.findfamily.service.FindFamilyTileService
 import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.weartiles.MaTileService
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -45,6 +47,7 @@ class WearFindFamilyStore private constructor(private val context: Context) {
 
     fun setSnapshot(snapshot: WearFindFamilySnapshot) {
         _snapshot.value = snapshot
+        MaTileService.requestUpdate(context, FindFamilyTileService::class.java)
         runCatching { snapshotFile.writeText(WearFindFamilyProtocol.json.encodeToString(snapshot)) }
             .onFailure { Log.status(TAG, "persist snapshot failed: ${it.message}") }
         com.vayunmathur.findfamily.sync.WearLinkBridge.publishWatchState(context)

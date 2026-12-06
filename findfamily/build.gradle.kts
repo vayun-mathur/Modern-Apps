@@ -136,6 +136,7 @@ dependencies {
     // WearLinkBridge receives it on a watch. FormFactor picks the side
     // at runtime.
     implementation(project(":library:wearlink"))
+    implementation(project(":library:weartiles"))
     // Watch experience (ui/Wear*): Wear Compose for the watch screens.
     implementation(libs.androidx.wear.compose.material)
     implementation(libs.androidx.wear.compose.foundation)
