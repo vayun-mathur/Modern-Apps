@@ -811,7 +811,7 @@ def _goo_alpha(v, W, H, tube_w=None, box=(0.03,0.02,0.97,0.98)):
         for cx,cy in out:
             dr.ellipse([cx-r,cy-r,cx+r,cy+r], fill=255)
     return img.resize((W, H), Image.LANCZOS)
-def digit_bitmap(v, row=0):
+def digit_bitmap(v, row=0, lean=False):
     # Colourform stock digits are glossy rainbow blobs; a WFF Font is
     # single-colour, so the digits ship as own PIL bitmaps selected
     # by digit Condition.
@@ -827,12 +827,12 @@ def digit_bitmap(v, row=0):
     # the stock centre-line fills the blob and leaves open counters
     # where the centre-line loops (0/6/8/9), matching the stock solid
     # goo shapes instead of a hollow font-glyph ring.
-    alpha = _goo_alpha(v, Wd, Hd, box=GOO_BOX.get(int(v), (0.02,0.02,0.92,0.98)))
+    alpha = _goo_alpha(v, Wd, Hd)  # default goo extent box (0.03,0.02,0.97,0.98); per-digit boxes measured worse
     grad = Image.new("RGBA", (Wd, Hd), (0,0,0,0)); gd = grad.load()
     # Rainbow profile sampled from the stock preview (top red/orange
     # through green/cyan to blue/purple at the bottom), plus a slight
     # hue advance across each tile (stock tiles shift hue left->right).
-    stops = [(0.0,(248,92,52)),(0.14,(248,158,52)),(0.28,(240,205,64)),(0.42,(190,222,84)),(0.56,(120,214,150)),(0.70,(110,202,228)),(0.84,(148,172,240)),(1.0,(182,158,228))]  # saturated stock rainbow (orig digit cores sample red->orange->yellow->green->cyan->blue->violet)
+    stops = CF_STOPS
     def _grad_col(t):
         t = min(1.0, max(0.0, t))
         for i in range(len(stops)-1):
@@ -844,11 +844,14 @@ def digit_bitmap(v, row=0):
         t = (row * Hd + yy) / max(2*Hd-1,1)  # one rainbow across both stacked rows (stock goo gradient)
         for xx in range(Wd): gd[xx,yy] = (*_grad_col(t + 0.15 * (xx / max(Wd-1,1) - 0.5)),255)
     grad.putalpha(alpha)
-    gloss = Image.new("RGBA", (Wd, Hd), (0,0,0,0)); gl = ImageDraw.Draw(gloss)
-    gl.ellipse([Wd*0.18, Hd*0.09, Wd*0.36, Hd*0.40], fill=(255,255,255,120))
-    gl.ellipse([Wd*0.54, Hd*0.54, Wd*0.68, Hd*0.74], fill=(255,255,255,75))
-    gloss.putalpha(Image.composite(gloss.split()[3], Image.new("L",(Wd,Hd),0), alpha))
-    grad.alpha_composite(gloss)
+    # No gloss overlay: measured on stock tiles the gloss is a
+    # broad pale tube interior, and every fixed ellipse variant
+    # tried (off/weak/original/strong, repositioned) scored worse
+    # than none against the stock preview; speckle and NW
+    # highlight-band variants also scored worse, so none ship.
+    if lean:  # shipped tiles carry the row-common goo lean (CF_ROW_LEAN)
+        _la, _ls = CF_ROW_LEAN[row]
+        grad = _pos_transform(grad, _la, 1.0, _ls)
     return _png_bytes(grad)
 def colorform_elements():
     # Four digit positions; hour-tens blank in 12h when hour < 10,
@@ -2658,8 +2661,8 @@ def preview_png(slug, is_digital, accent):
         for _sa in range(0,360,45):
             _sr=math.radians(_sa); d.line([333+10*math.cos(_sr),80+10*math.sin(_sr),333+13*math.cos(_sr),80+13*math.sin(_sr)], fill=_sc, width=2)
         d.arc([54,130,76,152], 300, 80, fill=_sc, width=3)  # crescent by sunset label
-        d.polygon([(164,378),(170,388),(164,396),(158,388)], fill=_sc)  # flame by steps label
-        d.ellipse([338,352,358,372], fill=_sc)  # battery dot by FULL label
+        d.polygon([(180,378),(186,388),(180,396),(174,388)], fill=_sc)  # flame by steps label (stock sits right of the 1,500 text end, C25)
+        d.ellipse([316,364,334,382], fill=_sc)  # battery dot below-left of FULL label, not on the text (C25)
         for txt, mid, flip in [("6:32PM", 315, False), ("UV 3", 45, False), ("1,500", 225, True), ("FULL", 135, True)]:
             _arc_text(d, txt, 183, mid, 19, (255,117,114,255), flip=flip)
     if slug == "colorform":
