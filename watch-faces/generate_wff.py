@@ -45,18 +45,18 @@ FACES = [
 # slots: (x, y, size) circular complication areas drawn on the dial;
 # preview renders sample values in them, the device shows the slot.
 SPEC = {
- "analog":       dict(mode="analog", dial="analog", hh="#FFA2C2F7", mh="#FFFFFFFF", sh="#FF2E5FB0", hw=40, mw=10, sw=3, hour_len=132, min_len=188, sec_len=204, center=12, slots=[(173,264,104,"hr")]),
- "pilot":        dict(mode="analog", dial="pilot", hh="#FFCCE4DF", mh="#FFFFFFFF", sh="#FF9ECEC4", hw=28, mw=10, sw=3, hour_len=118, min_len=192, sec_len=208, center=14, center_hollow=True, outline_h=True),
+ "analog":       dict(mode="analog", dial="analog", hh="#FFA2C2F7", mh="#FFFFFFFF", sh="#FF2E5FB0", hw=40, mw=10, sw=3, hour_len=132, min_len=188, sec_len=204, center=12, slots=[(173,264,104,"hr")], ambient_dim=True, dial_accent="#FFA2C2F7", center_tint=2, flavor_opts=[("blue","Blue","#FFA2C2F7 #FFA2C2F7 #FF2E5FB0"),("sage","Sage","#FFCCE4DF #FFCCE4DF #FF9ECEC4"),("pink","Pink","#FFFABBFF #FFFABBFF #FFE040FB"),("amber","Amber","#FFFFD54F #FFFFD54F #FFF9AB78")]),
+ "pilot":        dict(mode="analog", dial="pilot", hh="#FFCCE4DF", mh="#FFFFFFFF", sh="#FF9ECEC4", hw=28, mw=10, sw=3, hour_len=118, min_len=192, sec_len=208, center=14, center_hollow=True, outline_h=True, ambient_dim=True, dial_accent="#FFCCE4DF", center_tint=0, flavor_opts=[("sage","Sage","#FFCCE4DF #FFCCE4DF #FF9ECEC4"),("blue","Blue","#FFA2C2F7 #FFA2C2F7 #FF2E5FB0"),("pink","Pink","#FFFABBFF #FFFABBFF #FFE040FB"),("amber","Amber","#FFFFD54F #FFFFD54F #FFF9AB78")]),
  "concentric":   dict(mode="digital", dial="concentric", digital=[("hh",85,145,180,160,110,"#FFE8E2D9"),("mm",270,190,110,60,36,"#FFE8E2D9")]),
  "digital_bold": dict(mode="digital", dial="plain", digital=[("quad",100,70,210,330,215,["#FFFFCBC9","#FFF99586","#FFFDB78F","#FFFFCAED"])]),
  "modular":      dict(mode="digital", dial="modular", digital=[("hh:mm",25,98,400,143,135,"#FFFFFFFF")], slots=[(37,247,112,"generic","HEART_RATE"),(169,308,112,"generic","EMPTY"),(300,247,112,"generic","EMPTY")]),
- "analog_arcs":  dict(mode="analog", dial="arcs", hh="#FFB0E8EC", mh="#FFFFFFFF", sh="#FF26C6DA", hw=26, mw=12, sw=4, hour_len=120, min_len=185, sec_len=200, center=14, outline_h=True, slots=[(173,62,106,"hr"),(282,162,94,"date"),(173,270,106,"steps"),(52,162,94,"hr")]),
- "analog_bold":  dict(mode="analog", dial="analogbold", hh="#FFFABBFF", mh="#FFFFFFFF", sh="#FFE040FB", hw=36, mw=10, sw=3, hour_len=135, min_len=190, sec_len=205, center=14, center_color="#FFFABBFF"),
- "pilot_bold":   dict(mode="analog", dial="pilotbold", hh="#FFCCE4DF", mh="#FFFFFFFF", sh="#FF9ECEC4", hw=42, mw=10, sw=3, hour_len=130, min_len=192, sec_len=208, center=14),
+ "analog_arcs":  dict(mode="analog", dial="arcs", hh="#FFB0E8EC", mh="#FFFFFFFF", sh="#FF26C6DA", hw=26, mw=12, sw=4, hour_len=120, min_len=185, sec_len=200, center=14, outline_h=True, slots=[(173,62,106,"hr"),(282,162,94,"date"),(173,270,106,"steps")], ambient_dim=True, arc_slot=True),
+ "analog_bold":  dict(mode="analog", dial="analogbold", hh="#FFFABBFF", mh="#FFFFFFFF", sh="#FFE040FB", hw=36, mw=10, sw=3, hour_len=135, min_len=190, sec_len=205, center=14, center_color="#FFFABBFF", ambient_dim=True, dial_accent="#FFA279A5", center_tint=1, flavor_opts=[("pink","Pink","#FFA279A5 #FFFABBFF #FFE040FB"),("blue","Blue","#FF7C9CD6 #FFA2C2F7 #FF2E5FB0"),("sage","Sage","#FF8FAE9F #FFCCE4DF #FF9ECEC4"),("amber","Amber","#FFC79A3B #FFFFD54F #FFF9AB78")]),
+ "pilot_bold":   dict(mode="analog", dial="pilotbold", hh="#FFCCE4DF", mh="#FFFFFFFF", sh="#FF9ECEC4", hw=42, mw=10, sw=3, hour_len=130, min_len=192, sec_len=208, center=14, ambient_dim=True),
  "adventure":    dict(mode="digital", dial="adventure", flavor=True, digital=[("hh:mm",20,60,410,145,140,"[CONFIGURATION.themeColor.0]")], slots=[(100,250,110,"comp_hr"),(240,250,110,"comp_steps")]),
- "field":        dict(mode="analog", dial="field", hh="#FFFFBDF8", mh="#FFFFBDF8", sh="#FFFF51FA", hw=28, mw=24, sw=3, hour_len=120, min_len=168, sec_len=200, center=24, center_color="#FFFFBDF8", outline_h=True, outline_m=True),
+ "field":        dict(mode="analog", dial="field", hh="#FFFFBDF8", mh="#FFFFBDF8", sh="#FFFF51FA", hw=28, mw=24, sw=3, hour_len=120, min_len=168, sec_len=200, center=24, center_color="#FFFFBDF8", outline_h=True, outline_m=True, ambient_dim=True),
  "expedition":   dict(mode="digital", dial="expedition", hh="#FFC5FE4B", digital=[("hh:mm",45,125,360,110,96,"#FFFFFFFF")], slots=[(115,240,110,"generic"),(225,240,110,"steps")]),
- "pacific":      dict(mode="analog", dial="pacific", hh="#FFA2C2F7", mh="#FFFFFFFF", sh="#FF2E5FB0", hw=38, mw=10, sw=3, hour_len=120, min_len=188, sec_len=204, center=12),
+ "pacific":      dict(mode="analog", dial="pacific", hh="#FFA2C2F7", mh="#FFFFFFFF", sh="#FF2E5FB0", hw=38, mw=10, sw=3, hour_len=120, min_len=188, sec_len=204, center=12, ambient_dim=True, dial_accent="#FFA2C2F7", center_tint=2, flavor_opts=[("blue","Blue","#FFA2C2F7 #FFA2C2F7 #FF2E5FB0"),("sage","Sage","#FFCCE4DF #FFCCE4DF #FF9ECEC4"),("pink","Pink","#FFFABBFF #FFFABBFF #FFE040FB"),("amber","Amber","#FFFFD54F #FFFFD54F #FFF9AB78")]),
  "chronograph":  dict(mode="hybrid", dial="chrono", hh="#FF5F6368", mh="#FF202124", sh="#FF202124", hw=20, mw=16, hour_len=138, min_len=172, sec_len=205, center=16, digital=[("hh:mm",125,150,200,44,34,"#FF202124")]),
  "vista":        dict(mode="digital", dial="vista", digital=[("hh:mm",85,65,270,95,86,"#FFFFFFFF","LIGHT")]),
  "large_scale":  dict(mode="digital", dial="largescale", digital=[("hh:mm",5,85,440,180,178,"#FFC7FF81")], slots=[(139,229,172,"ring_hr")]),
@@ -64,19 +64,19 @@ SPEC = {
  "reveal":       dict(mode="digital", dial="reveal", digital=[("hh:mm",25,182,400,77,75,"#FFFFFFFF")], slots=[(101,30,94,"generic","EMPTY"),(259,30,94,"generic","EMPTY"),(11,178,94,"generic","EMPTY"),(345,178,94,"generic","EMPTY"),(101,326,94,"generic","EMPTY"),(259,326,94,"generic","EMPTY")]),
  "prime":        dict(mode="digital", dial="plain", prime=True),
  "corsa":        dict(mode="hybrid", dial="corsa", hh="#FFC5CAE9", mh="#FFC5CAE9", sh="#FFC5CAE9", hw=14, mw=14, hour_len=59, min_len=195, sec_len=205, center=16, no_second=True, outline_h=True, outline_m=True, digital=[("hh:mm",45,180,165,62,46,"#FFE8EAED")], slots=[(265,215,105,"hr")]),
- "rotation":     dict(mode="analog", dial="rotation", hh="#FFD4DDFF", mh="#FF323AFF", sh="#FFFD7272", hw=50, mw=48, sw=6, hour_len=136, min_len=190, sec_len=190, center=44, slots=[(97,351,70,"generic")]),
+ "rotation":     dict(mode="analog", dial="rotation", hh="#FFD4DDFF", mh="#FF323AFF", sh="#FFFD7272", hw=50, mw=48, sw=6, hour_len=136, min_len=190, sec_len=190, center=44, ambient_dim=True, slots=[(97,351,70,"generic")]),
  "create":       dict(mode="digital", dial="plain", digital=[("quad",55,30,340,380,190,["#FFA8E063","#FFF6C177","#FFF2994A","#FFD96BD9"])], slots=[(169,318,112,"generic")]),
  "active":       dict(mode="digital", dial="active", digital=[("hh:mm",37,178,221,94,68,"#FFE1BEE7")], slots=[(94,73,90,"generic","EMPTY"),(206,47,112,"generic","EMPTY"),(94,287,90,"generic","EMPTY"),(206,291,112,"generic","EMPTY"),(281,159,131,"plain_hr")]),
  "bedtime":      dict(mode="digital", dial="bedtime", flavor_default="default", flavor_opts=[("default","Default","#FFA62639"),("vermillion","Vermillion","#FFFA3D5F")], digital=[("hh:mm",15,155,420,140,132,"[CONFIGURATION.themeColor.0]")]),
  "downtime":     dict(mode="digital", dial="downtime", flavor_default="default", flavor_opts=[("default","Default","#FFC0CB7E"),("jade","Jade","#FFFDECA0")], digital=[("hh:mm",15,155,420,140,131,"[CONFIGURATION.themeColor.0]")]),
  "school":       dict(mode="digital", dial="school", flavor_default="marigold", flavor_opts=[("marigold","Marigold","#FFFFD786"),("cream","Cream","#FFFFE5B2")], digital=[("hh:mm",15,155,420,140,131,"[CONFIGURATION.themeColor.0]")]),
  "track":        dict(mode="digital", dial="track", digital=[("hh",125,170,200,100,110,"#FFDEFFCE"),("mm",125,272,200,100,110,"#FF7FF0FF")], slots=[(173,28,104,"comp_steps")]),
- "time_in_time": dict(mode="analog", dial="timeintime", hh="#FFFFCAED", mh="#FFFFFFFF", sh="#FFF48FB1", hw=30, mw=10, sw=3, hour_len=82, min_len=126, sec_len=104, center=16, analog_rect=(8,92,266,266), slots=[(268,42,114,"weather"),(298,155,98,"date"),(268,268,114,"hr")]),
- "abstract":     dict(mode="analog", dial="plain", hh="#FF949494", mh="#FFFFFFFF", sh="#FFB0B0B0", hw=42, mw=16, sw=26, hour_len=140, min_len=170, sec_len=205, center=0, sec_style="dot", hour_gap=28, min_gap=128),
+ "time_in_time": dict(mode="analog", dial="timeintime", hh="#FFFFCAED", mh="#FFFFFFFF", sh="#FFF48FB1", hw=30, mw=10, sw=3, hour_len=82, min_len=126, sec_len=104, center=16, ambient_dim=True, analog_rect=(8,92,266,266), slots=[(268,42,114,"weather"),(298,155,98,"date"),(268,268,114,"hr")]),
+ "abstract":     dict(mode="analog", dial="plain", hh="#FF949494", mh="#FFFFFFFF", sh="#FFB0B0B0", hw=42, mw=16, sw=26, hour_len=140, min_len=170, sec_len=205, center=0, sec_style="dot", hour_gap=28, min_gap=128, ambient_dim=True),
  "arts_culture": dict(mode="digital", dial="arts", digital=[("hh",272,6,118,74,58,"#FFCDE8A0"),("mm",318,74,118,74,58,"#FF9FD4E8")]),
  "colorform":    dict(mode="digital", dial="colorform", digital=[("quad",25,45,400,395,225,["#FFF2994A","#FFA8E063","#FF7ED3E8","#FFB39DDB"])]),
- "shapes":       dict(mode="analog", dial="shapes", hh="#FFEA4335", mh="#FFFFFFFF", sh="#FFF8BBD0", hw=36, mw=10, sw=3, hour_len=138, min_len=190, sec_len=200, center=12, slots=[(159,257,104,"generic")]),
- "ink":          dict(mode="analog", dial="ink", hh="#FFFFFFFF", mh="#FFFFFFFF", sh="#FFE8EAED", hw=28, mw=10, sw=3, hour_len=120, min_len=190, sec_len=205, center=14, center_hollow=True, outline_h=True),
+ "shapes":       dict(mode="analog", dial="shapes", hh="#FFEA4335", mh="#FFFFFFFF", sh="#FFF8BBD0", hw=36, mw=10, sw=3, hour_len=138, min_len=190, sec_len=200, center=12, ambient_dim=True, slots=[(159,257,104,"generic")]),
+ "ink":          dict(mode="analog", dial="ink", hh="#FFFFFFFF", mh="#FFFFFFFF", sh="#FFE8EAED", hw=28, mw=10, sw=3, hour_len=120, min_len=190, sec_len=205, center=14, center_hollow=True, outline_h=True, ambient_dim=True),
  "weave":        dict(mode="digital", dial="weave", hh="#FF8BC34A", digital=[("hh",115,62,220,170,180,"#FFC6FF00"),("mm",115,232,220,170,180,"#FFC6FF00")], slots=[(22,169,113,"generic"),(315,169,113,"generic")]),
  "curry":        dict(mode="hybrid", dial="curry", hh="#FFC2C6D2", mh="#FFC2C6D2", sh="#FFF0795A", hw=16, mw=8, hour_len=134, min_len=172, sec_len=178, center=16, digital=[("hh:mm",135,232,180,38,28,"#FFF0795A")], slots=[]),
 }
@@ -96,12 +96,17 @@ def analogclock(spec):
     rx, ry, rw, rh = spec.get("analog_rect", (0, 0, 450, 450))
     cx, cy = rx + rw // 2, ry + rh // 2
     ht, mt, st = 15, 20, 35
-    sec = "" if spec.get("no_second") else (f'<SecondHand resource="second_hand" x="{cx - sw // 2}" y="{cy - sl}" width="{sw}" height="{sl + st}" pivotX="0.5" pivotY="{sl / (sl + st):.5f}" tintColor="{sh}"><Variant mode="AMBIENT" target="alpha" value="0"/></SecondHand>')
+    flav = bool(spec.get("flavor_opts"))
+    sec_tint = "[CONFIGURATION.themeColor.2]" if flav else sh
+    hour_tint = ' tintColor="[CONFIGURATION.themeColor.1]"' if flav else ""
+    amb = '<Variant mode="AMBIENT" target="alpha" value="160"/>' if spec.get("ambient_dim") else ""
+    sec = "" if spec.get("no_second") else (f'<SecondHand resource="second_hand" x="{cx - sw // 2}" y="{cy - sl}" width="{sw}" height="{sl + st}" pivotX="0.5" pivotY="{sl / (sl + st):.5f}" tintColor="{sec_tint}"><Variant mode="AMBIENT" target="alpha" value="0"/></SecondHand>')
     centre = ""
     cd = spec.get("center", 16)
     if cd:
+        centre_col = f'[CONFIGURATION.themeColor.{spec.get("center_tint", 1)}]' if flav else spec.get("center_color", sh)
         centre = (f'<PartDraw x="{cx - cd // 2}" y="{cy - cd // 2}" width="{cd}" height="{cd}">'
-                  f'<Ellipse x="0" y="0" width="{cd}" height="{cd}"><Fill color="{spec.get("center_color", sh)}"/></Ellipse>')
+                  f'<Ellipse x="0" y="0" width="{cd}" height="{cd}"><Fill color="{centre_col}"/></Ellipse>')
         if spec.get("dial") == "rotation":
             inner = cd * 45 // 100; off = (cd - inner) // 2
             centre += f'<Ellipse x="{off}" y="{off}" width="{inner}" height="{inner}"><Fill color="#FF000000"/></Ellipse>'
@@ -110,8 +115,8 @@ def analogclock(spec):
             centre += f'<Ellipse x="{off}" y="{off}" width="{inner}" height="{inner}"><Fill color="#FF000000"/></Ellipse>'
         centre += '</PartDraw>'
     return (f'<AnalogClock x="{rx}" y="{ry}" width="{rw}" height="{rh}">'
-            f'<HourHand resource="hour_hand" x="{cx - hw // 2}" y="{cy - hl}" width="{hw}" height="{hl + ht}" pivotX="0.5" pivotY="{hl / (hl + ht):.5f}"/>'
-            f'<MinuteHand resource="minute_hand" x="{cx - mw // 2}" y="{cy - ml}" width="{mw}" height="{ml + mt}" pivotX="0.5" pivotY="{ml / (ml + mt):.5f}"/>'
+            f'<HourHand resource="hour_hand" x="{cx - hw // 2}" y="{cy - hl}" width="{hw}" height="{hl + ht}" pivotX="0.5" pivotY="{hl / (hl + ht):.5f}"{hour_tint}>{amb}</HourHand>'
+            f'<MinuteHand resource="minute_hand" x="{cx - mw // 2}" y="{cy - ml}" width="{mw}" height="{ml + mt}" pivotX="0.5" pivotY="{ml / (ml + mt):.5f}">{amb}</MinuteHand>'
             f'{sec}</AnalogClock>'
             + centre)
 def _parttext(x, y, w, h, size, color, template, params, align="CENTER", ambient=220, angle=None):
@@ -235,10 +240,44 @@ def box_slot(slot_id, x, y, w, h, provider, color="#FFFFFFFF"):
             f'<DefaultProviderPolicy defaultSystemProvider="{provider}" defaultSystemProviderType="SHORT_TEXT"/>'
             f'<BoundingBox x="0" y="0" width="{w}" height="{h}"/>'
             f'<Complication type="SHORT_TEXT">{text_inner}</Complication><Complication type="MONOCHROMATIC_IMAGE">{image_inner}</Complication></ComplicationSlot>')
+def arcs_arc_slot():
+    # Perimeter arc complication (left rim), following the arc_slots()
+    # precedent: BoundingArc is valid in the WFF v4 XSD (complication/
+    # boundingElement.xsd) and Transform on Arc endAngle is proven there.
+    start, end = 235, 305
+    ranged = (f'<PartDraw x="0" y="0" width="430" height="430">'
+              f'<Arc centerX="215" centerY="215" width="404" height="404" startAngle="{start}" endAngle="{end}"><Stroke color="#33FFFFFF" thickness="26" cap="ROUND"/></Arc>'
+              f'<Arc centerX="215" centerY="215" width="404" height="404" startAngle="{start}" endAngle="{end}">'
+              f'<Transform target="endAngle" value="{start} + ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) * {end-start} / max([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1)"/>'
+              f'<Stroke color="#FFB0E8EC" thickness="26" cap="ROUND"/></Arc></PartDraw>'
+              + _parttext(45, 198, 84, 34, 22, "#FFFFFFFF", "%s", ["[COMPLICATION.TEXT]"]))
+    short = _parttext(45, 198, 84, 34, 22, "#FFFFFFFF", "%s", ["[COMPLICATION.TEXT]"])
+    return (f'<ComplicationSlot slotId="arcL" x="10" y="10" width="430" height="430" supportedTypes="RANGED_VALUE SHORT_TEXT">'
+            f'<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="RANGED_VALUE"/>'
+            f'<BoundingArc centerX="215" centerY="215" width="430" height="430" thickness="26" startAngle="{start}" endAngle="{end}"/>'
+            f'<Complication type="RANGED_VALUE">{ranged}</Complication><Complication type="SHORT_TEXT">{short}</Complication></ComplicationSlot>')
+def rotation_text():
+    # Dynamic text ON the hands: a Group rotating with [HOUR_ANGLE] /
+    # [MINUTE_ANGLE] (Transform on Group, pivot at face centre) carries a
+    # PartText laid along the hand. XSD: groupElement allows Transform;
+    # AbstractPartType allows angle+pivot on PartText.
+    hour = ('<Group id="hourHandText" name="hourHandText" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="[HOUR_ANGLE]"/>'
+            '<PartText x="160" y="98" width="130" height="34" pivotX="0.5" pivotY="0.5" angle="270"><Text align="CENTER">'
+            '<Font family="facefont" size="20" weight="BOLD" color="#FF14141E"><Template><![CDATA[%s %s]]><Parameter expression="[MONTH_S]"/><Parameter expression="[DAY_Z]"/></Template></Font></Text></PartText></Group>')
+    minute = ('<Group id="minuteHandText" name="minuteHandText" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="[MINUTE_ANGLE]"/>'
+              '<PartText x="150" y="62" width="150" height="34" pivotX="0.5" pivotY="0.5" angle="270"><Text align="CENTER">'
+              '<Font family="facefont" size="20" weight="BOLD" color="#FFFFFFFF"><Template><![CDATA[%s]]><Parameter expression="[DAY_OF_WEEK_S]"/></Template></Font></Text></PartText></Group>')
+    return hour + minute
 def watchface(slug, digital_face, accent):
     spec = SPEC[slug]
-    scene = '<PartImage x="0" y="0" width="450" height="450"><Image resource="bg"/></PartImage>'
+    if spec.get("flavor_opts"):
+        scene = ('<PartImage x="0" y="0" width="450" height="450"><Image resource="dial_base"/></PartImage>'
+                 '<PartImage x="0" y="0" width="450" height="450" tintColor="[CONFIGURATION.themeColor.0]"><Image resource="dial"/></PartImage>')
+    else:
+        scene = '<PartImage x="0" y="0" width="450" height="450"><Image resource="bg"/></PartImage>'
     scene += slot_elements(spec)
+    if spec.get("arc_slot"):
+        scene += arcs_arc_slot()
     if slug in ARC_SLOTS: scene += arc_slots(slug)
     if slug == "concentric":
         # Rotating minute/second rings: transparent ring PNGs whose
@@ -272,8 +311,10 @@ def watchface(slug, digital_face, accent):
         scene += prime_elements()
     if spec["mode"] in ("analog", "hybrid"):
         scene += analogclock(spec)
+    if slug == "rotation":
+        scene += rotation_text()
     if slug in ("pilot_bold", "analog_bold", "pilot"):
-        scene += _parttext(340, 198, 95, 44, 32, "#FFFABBFF" if slug == "analog_bold" else "#FFFFFFFF", "%s", ["[DAY_Z]"])
+        scene += _parttext(340, 198, 95, 44, 32, "[CONFIGURATION.themeColor.1]" if slug == "analog_bold" else "#FFFFFFFF", "%s", ["[DAY_Z]"])
     if slug == "modular":
         scene += datetext(188, 34, 131, 30, "#FFE8EAED")
     if slug == "bold_utility":
@@ -394,6 +435,27 @@ def dot_hand_png(w, h, color):
     r = w // 2
     d.ellipse([1, 1, w - 2, 2 * r - 1], fill=C(color))
     return _png_bytes(img)
+def dial_layers(slug):
+    # Split bg into a fixed base layer and a white accent layer that the
+    # device tints with [CONFIGURATION.themeColor.0]. A pixel joins the
+    # accent layer when its colour is within 95 of the face accent.
+    from PIL import Image
+    import io
+    spec = SPEC[slug]; accent = C(spec["dial_accent"])
+    img = Image.open(io.BytesIO(bg_png(slug))).convert("RGBA")
+    base = Image.new("RGBA", (450, 450), (0, 0, 0, 0)); dial = Image.new("RGBA", (450, 450), (0, 0, 0, 0))
+    bp, dp = [], []
+    for (r, g, b, a) in img.getdata():
+        mx = max(r, g, b)
+        if mx <= 10:
+            bp.append((0,0,0,0)); dp.append((0,0,0,0)); continue
+        dist = ((r-accent[0])**2 + (g-accent[1])**2 + (b-accent[2])**2) ** 0.5
+        if dist < 95:
+            bp.append((0,0,0,0)); dp.append((255,255,255, min(255, int(mx * 1.35))))
+        else:
+            bp.append((r,g,b,255)); dp.append((0,0,0,0))
+    base.putdata(bp); dial.putdata(dp)
+    return _png_bytes(base), _png_bytes(dial)
 def hand_png(w, h, color, outline=False):
     # Rounded bar hand (tip at top), PNG bitmap: the Push validator
     # measures hand assets as bitmaps and does not find vectors.
@@ -701,7 +763,7 @@ def preview_png(slug, is_digital, accent):
     d = ImageDraw.Draw(img); d._image = img
     spec = SPEC[slug]; W = (255,255,255,255)
     _flav = {o[0]: o[2] for o in spec.get("flavor_opts", [])}
-    _defcol = C(_flav[spec["flavor_default"]]) if _flav else W
+    _defcol = C(_flav[spec.get("flavor_default", spec["flavor_opts"][0][0])].split()[0]) if _flav else W
     if slug == "concentric":
         from PIL import Image as _Img
         _sec = _Img.open(__import__("io").BytesIO(ring_png("ring_sec"))).rotate(-192, resample=_Img.BICUBIC, center=(225,225))
@@ -813,6 +875,8 @@ def preview_png(slug, is_digital, accent):
         _center_text(d, (347, 204), "MAY 24", _font(24), W)
     if slug == "analog_arcs":
         _center_text(d, (329, 204), "MAY 24", _font(22), W)
+        d.arc([20,20,430,430], 145, 215, fill=(176,228,236,255), width=20)
+        _center_text(d, (97, 218), "68", _font(28), W)
     if slug == "field":
         _center_text(d, (225, 272), "THU 24", _font(26), W)
     if slug == "adventure":
@@ -999,6 +1063,10 @@ if (missingReleaseSigningProperties.isNotEmpty()) {
         if slug == "concentric":
             write(os.path.join(mod, "src/main/res/drawable/ring_min.png"), ring_png("ring_min"))
             write(os.path.join(mod, "src/main/res/drawable/ring_sec.png"), ring_png("ring_sec"))
+        if SPEC[slug].get("flavor_opts"):
+            _base, _dial = dial_layers(slug)
+            write(os.path.join(mod, "src/main/res/drawable/dial_base.png"), _base)
+            write(os.path.join(mod, "src/main/res/drawable/dial.png"), _dial)
         write(os.path.join(mod, "src/main/res/font/facefont.ttf"), open(os.path.join(ROOT, "fonts", "facefont.ttf"), "rb").read())
         # Bitmap preview: the face-selection UI casts the preview
         # Icon to BitmapDrawable and crashes on vector drawables.
@@ -1014,6 +1082,8 @@ if (missingReleaseSigningProperties.isNotEmpty()) {
                     blob = segment_hand_png(w, h, c, 82 / max(h, 1))
                 elif slug == "abstract" and name == "minute_hand":
                     blob = segment_hand_png(w, h, c, 42 / max(h, 1))
+                elif _spec.get("flavor_opts") and name == "hour_hand":
+                    blob = hand_png(w, h, "#FFFFFFFF", ol)
                 else:
                     blob = hand_png(w, h, c, ol)
                 write(os.path.join(mod, f"src/main/res/drawable/{name}.png"), blob)
