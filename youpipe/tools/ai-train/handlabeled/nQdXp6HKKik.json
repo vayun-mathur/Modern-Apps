@@ -1,0 +1,15 @@
+{
+ "videoID": "nQdXp6HKKik",
+ "title": "I tested the most Futuristic Tech - it scared me.",
+ "channel": "Mrwhosetheboss",
+ "duration": 1472.0,
+ "source": "hand-labeled by agent from captions 2026-12-06 (v4 hard-negative/short-flash batch); SponsorBlock labels not consulted at labeling time",
+ "segments": [
+  {
+   "category": "sponsor",
+   "start": 1103.28,
+   "end": 1178.75,
+   "rationale": "Sponsor Opera: 'using the Opera browser, our sponsor... Opera's new vertical tabs... start your next project with Opera, linked in the description'"
+  }
+ ]
+}

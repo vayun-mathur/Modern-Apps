@@ -1,0 +1,21 @@
+{
+ "videoID": "bDZ-RRQX4Q8",
+ "title": "I'm OBSESSED with These Amazon Products (you have to try)",
+ "channel": "Laura Lee",
+ "duration": 1690.0,
+ "source": "hand-labeled by agent from captions 2026-12-06 (v4 hard-negative/short-flash batch); SponsorBlock labels not consulted at labeling time",
+ "segments": [
+  {
+   "category": "selfpromo",
+   "start": 21.72,
+   "end": 33.83,
+   "rationale": "Selfpromo own storefront: 'check out my storefront... always in the link of the description box'"
+  },
+  {
+   "category": "sponsor",
+   "start": 276.04,
+   "end": 293.75,
+   "rationale": "Sponsor Drift: dedicated brand pitch 'check out drift... use my coupon code at drift... QR code 55% off'"
+  }
+ ]
+}

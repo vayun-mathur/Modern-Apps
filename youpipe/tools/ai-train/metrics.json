@@ -1,0 +1,1288 @@
+{
+ "v4_test": {
+  "sponsor": {
+   "P": 0.545,
+   "R": 0.4,
+   "F1": 0.462,
+   "tp": 6,
+   "fp": 5,
+   "fn": 9,
+   "errors": [
+    [
+     "TkHwkWdcX3g",
+     "FP",
+     209,
+     232
+    ],
+    [
+     "TkHwkWdcX3g",
+     "FN",
+     173,
+     218
+    ],
+    [
+     "Mdmhiv7O5m8",
+     "FP",
+     254,
+     281
+    ],
+    [
+     "Mdmhiv7O5m8",
+     "FN",
+     157,
+     282
+    ],
+    [
+     "zhI7bQyTmHw",
+     "FN",
+     1987,
+     2038
+    ],
+    [
+     "kQJfFzhv6wk",
+     "FN",
+     310,
+     353
+    ]
+   ]
+  },
+  "selfpromo": {
+   "P": 0.6,
+   "R": 0.176,
+   "F1": 0.273,
+   "tp": 3,
+   "fp": 2,
+   "fn": 14,
+   "errors": [
+    [
+     "Mdmhiv7O5m8",
+     "FN",
+     8652,
+     8856
+    ],
+    [
+     "zhI7bQyTmHw",
+     "FN",
+     25,
+     40
+    ],
+    [
+     "zhI7bQyTmHw",
+     "FN",
+     1987,
+     2038
+    ],
+    [
+     "zhI7bQyTmHw",
+     "FN",
+     2479,
+     2484
+    ],
+    [
+     "zhI7bQyTmHw",
+     "FN",
+     3352,
+     3360
+    ],
+    [
+     "zhI7bQyTmHw",
+     "FN",
+     3552,
+     3580
+    ]
+   ]
+  },
+  "interaction": {
+   "P": 0.0,
+   "R": 0.0,
+   "F1": 0.0,
+   "tp": 0,
+   "fp": 0,
+   "fn": 6,
+   "errors": [
+    [
+     "k8W0Eb7sKss",
+     "FN",
+     77,
+     98
+    ],
+    [
+     "k8W0Eb7sKss",
+     "FN",
+     501,
+     510
+    ],
+    [
+     "J_tohEVZJtA",
+     "FN",
+     626,
+     632
+    ],
+    [
+     "zhI7bQyTmHw",
+     "FN",
+     1533,
+     1540
+    ],
+    [
+     "3tisOnOkwzo",
+     "FN",
+     995,
+     1000
+    ],
+    [
+     "S-TmmjEN-V0",
+     "FN",
+     1303,
+     1307
+    ]
+   ]
+  },
+  "intro": {
+   "P": 0.0,
+   "R": 0.0,
+   "F1": 0.0,
+   "tp": 0,
+   "fp": 0,
+   "fn": 6,
+   "errors": [
+    [
+     "x4F5gIWS_Is",
+     "FN",
+     91,
+     102
+    ],
+    [
+     "NF3u8Ju9aAg",
+     "FN",
+     0,
+     11
+    ],
+    [
+     "AJbJYwEduso",
+     "FN",
+     7,
+     10
+    ],
+    [
+     "3vl1hd9vlqA",
+     "FN",
+     0,
+     42
+    ],
+    [
+     "vvZEBGrUQUI",
+     "FN",
+     13,
+     15
+    ],
+    [
+     "2cUCwanSAFQ",
+     "FN",
+     0,
+     1
+    ]
+   ]
+  },
+  "outro": {
+   "P": 1.0,
+   "R": 0.125,
+   "F1": 0.222,
+   "tp": 1,
+   "fp": 0,
+   "fn": 7,
+   "errors": [
+    [
+     "x4F5gIWS_Is",
+     "FN",
+     3240,
+     3282
+    ],
+    [
+     "oO9GLC2iKy8",
+     "FN",
+     482,
+     491
+    ],
+    [
+     "zhI7bQyTmHw",
+     "FN",
+     3579,
+     3600
+    ],
+    [
+     "AJbJYwEduso",
+     "FN",
+     354,
+     358
+    ],
+    [
+     "A7fx-1pp5PM",
+     "FN",
+     1144,
+     1152
+    ],
+    [
+     "vvZEBGrUQUI",
+     "FN",
+     441,
+     447
+    ]
+   ]
+  },
+  "preview": {
+   "P": 0.0,
+   "R": 0.0,
+   "F1": 0.0,
+   "tp": 0,
+   "fp": 0,
+   "fn": 4,
+   "errors": [
+    [
+     "x4F5gIWS_Is",
+     "FN",
+     0,
+     91
+    ],
+    [
+     "J_tohEVZJtA",
+     "FN",
+     0,
+     20
+    ],
+    [
+     "AJbJYwEduso",
+     "FN",
+     0,
+     5
+    ],
+    [
+     "vvZEBGrUQUI",
+     "FN",
+     0,
+     13
+    ]
+   ]
+  },
+  "music_offtopic": {
+   "P": 0.0,
+   "R": 0.0,
+   "F1": 0.0,
+   "tp": 0,
+   "fp": 0,
+   "fn": 0,
+   "errors": []
+  },
+  "filler": {
+   "P": 0.0,
+   "R": 0.0,
+   "F1": 0.0,
+   "tp": 0,
+   "fp": 0,
+   "fn": 20,
+   "errors": [
+    [
+     "zhI7bQyTmHw",
+     "FN",
+     2439,
+     2444
+    ],
+    [
+     "AJbJYwEduso",
+     "FN",
+     5,
+     7
+    ],
+    [
+     "3vl1hd9vlqA",
+     "FN",
+     1436,
+     1644
+    ],
+    [
+     "AmNVQQ-YOoE",
+     "FN",
+     252,
+     275
+    ],
+    [
+     "Mho0M1Ns0Rw",
+     "FN",
+     6380,
+     6386
+    ],
+    [
+     "S-TmmjEN-V0",
+     "FN",
+     323,
+     327
+    ]
+   ]
+  }
+ },
+ "v4_val": {
+  "sponsor": {
+   "P": 0.562,
+   "R": 0.474,
+   "F1": 0.514,
+   "tp": 9,
+   "fp": 7,
+   "fn": 10,
+   "errors": [
+    [
+     "E6588DlZW-c",
+     "FN",
+     367,
+     471
+    ],
+    [
+     "IZWrAbFveSA",
+     "FN",
+     4799,
+     4860
+    ],
+    [
+     "4IuB6UlzQng",
+     "FN",
+     133,
+     139
+    ],
+    [
+     "Au_be7Rxb6s",
+     "FN",
+     24,
+     27
+    ],
+    [
+     "IIKr2915l2g",
+     "FN",
+     86,
+     92
+    ],
+    [
+     "IIKr2915l2g",
+     "FN",
+     405,
+     411
+    ]
+   ]
+  },
+  "selfpromo": {
+   "P": 0.714,
+   "R": 0.312,
+   "F1": 0.435,
+   "tp": 5,
+   "fp": 2,
+   "fn": 11,
+   "errors": [
+    [
+     "IIKr2915l2g",
+     "FN",
+     87,
+     92
+    ],
+    [
+     "IIKr2915l2g",
+     "FN",
+     404,
+     412
+    ],
+    [
+     "LXYjFsuVOoc",
+     "FN",
+     168,
+     175
+    ],
+    [
+     "LXYjFsuVOoc",
+     "FN",
+     559,
+     568
+    ],
+    [
+     "LXYjFsuVOoc",
+     "FN",
+     851,
+     875
+    ],
+    [
+     "-C1fFpha8nw",
+     "FN",
+     337,
+     368
+    ]
+   ]
+  },
+  "interaction": {
+   "P": 0.0,
+   "R": 0.0,
+   "F1": 0.0,
+   "tp": 0,
+   "fp": 0,
+   "fn": 10,
+   "errors": [
+    [
+     "E6588DlZW-c",
+     "FN",
+     471,
+     476
+    ],
+    [
+     "V7z7BAZdt2M",
+     "FN",
+     628,
+     638
+    ],
+    [
+     "4IuB6UlzQng",
+     "FN",
+     14451,
+     14536
+    ],
+    [
+     "5xOmzIM3Pjg",
+     "FN",
+     93,
+     98
+    ],
+    [
+     "r9_aDsVtnPQ",
+     "FN",
+     145,
+     168
+    ],
+    [
+     "eDa1U9qJKxo",
+     "FN",
+     875,
+     909
+    ]
+   ]
+  },
+  "intro": {
+   "P": 0.0,
+   "R": 0.0,
+   "F1": 0.0,
+   "tp": 0,
+   "fp": 0,
+   "fn": 5,
+   "errors": [
+    [
+     "JN_D0NI7QGI",
+     "FN",
+     0,
+     69
+    ],
+    [
+     "sEtRGXU-Mbg",
+     "FN",
+     0,
+     41
+    ],
+    [
+     "s4g1XFU8Gto",
+     "FN",
+     0,
+     14
+    ],
+    [
+     "hblIsx6K4UI",
+     "FN",
+     0,
+     31
+    ],
+    [
+     "kaAF3fUospk",
+     "FN",
+     24,
+     68
+    ]
+   ]
+  },
+  "outro": {
+   "P": 1.0,
+   "R": 0.125,
+   "F1": 0.222,
+   "tp": 1,
+   "fp": 0,
+   "fn": 7,
+   "errors": [
+    [
+     "IK-NtT17qGo",
+     "FN",
+     191,
+     222
+    ],
+    [
+     "sEtRGXU-Mbg",
+     "FN",
+     706,
+     729
+    ],
+    [
+     "s4g1XFU8Gto",
+     "FN",
+     192,
+     205
+    ],
+    [
+     "eDa1U9qJKxo",
+     "FN",
+     873,
+     920
+    ],
+    [
+     "kaAF3fUospk",
+     "FN",
+     1309,
+     1382
+    ],
+    [
+     "8rWtLqyQm6E",
+     "FN",
+     568,
+     588
+    ]
+   ]
+  },
+  "preview": {
+   "P": 1.0,
+   "R": 0.75,
+   "F1": 0.857,
+   "tp": 3,
+   "fp": 0,
+   "fn": 1,
+   "errors": [
+    [
+     "kaAF3fUospk",
+     "FN",
+     68,
+     134
+    ]
+   ]
+  },
+  "music_offtopic": {
+   "P": 0.0,
+   "R": 0.0,
+   "F1": 0.0,
+   "tp": 0,
+   "fp": 0,
+   "fn": 0,
+   "errors": []
+  },
+  "filler": {
+   "P": 0.0,
+   "R": 0.0,
+   "F1": 0.0,
+   "tp": 0,
+   "fp": 0,
+   "fn": 5,
+   "errors": [
+    [
+     "V7z7BAZdt2M",
+     "FN",
+     0,
+     54
+    ],
+    [
+     "V7z7BAZdt2M",
+     "FN",
+     387,
+     392
+    ],
+    [
+     "4nAVA-0RyDA",
+     "FN",
+     1241,
+     1296
+    ],
+    [
+     "4nAVA-0RyDA",
+     "FN",
+     1959,
+     1972
+    ],
+    [
+     "4nAVA-0RyDA",
+     "FN",
+     2067,
+     2074
+    ]
+   ]
+  }
+ },
+ "shipped_test": {
+  "sponsor": {
+   "P": 0.345,
+   "R": 0.667,
+   "F1": 0.455,
+   "tp": 10,
+   "fp": 19,
+   "fn": 5,
+   "errors": [
+    [
+     "TkHwkWdcX3g",
+     "FP",
+     22,
+     112
+    ],
+    [
+     "TkHwkWdcX3g",
+     "FP",
+     651,
+     695
+    ],
+    [
+     "oO9GLC2iKy8",
+     "FP",
+     34,
+     79
+    ],
+    [
+     "zhI7bQyTmHw",
+     "FN",
+     1987,
+     2038
+    ],
+    [
+     "Mho0M1Ns0Rw",
+     "FN",
+     142,
+     169
+    ],
+    [
+     "Mho0M1Ns0Rw",
+     "FN",
+     5740,
+     5745
+    ]
+   ]
+  },
+  "selfpromo": {
+   "P": 0.0,
+   "R": 0.0,
+   "F1": 0.0,
+   "tp": 0,
+   "fp": 0,
+   "fn": 17,
+   "errors": [
+    [
+     "oO9GLC2iKy8",
+     "FN",
+     236,
+     249
+    ],
+    [
+     "oO9GLC2iKy8",
+     "FN",
+     451,
+     482
+    ],
+    [
+     "Mdmhiv7O5m8",
+     "FN",
+     8652,
+     8856
+    ],
+    [
+     "zhI7bQyTmHw",
+     "FN",
+     25,
+     40
+    ],
+    [
+     "zhI7bQyTmHw",
+     "FN",
+     1987,
+     2038
+    ],
+    [
+     "zhI7bQyTmHw",
+     "FN",
+     2479,
+     2484
+    ]
+   ]
+  },
+  "interaction": {
+   "P": 0.0,
+   "R": 0.0,
+   "F1": 0.0,
+   "tp": 0,
+   "fp": 0,
+   "fn": 6,
+   "errors": [
+    [
+     "k8W0Eb7sKss",
+     "FN",
+     77,
+     98
+    ],
+    [
+     "k8W0Eb7sKss",
+     "FN",
+     501,
+     510
+    ],
+    [
+     "J_tohEVZJtA",
+     "FN",
+     626,
+     632
+    ],
+    [
+     "zhI7bQyTmHw",
+     "FN",
+     1533,
+     1540
+    ],
+    [
+     "3tisOnOkwzo",
+     "FN",
+     995,
+     1000
+    ],
+    [
+     "S-TmmjEN-V0",
+     "FN",
+     1303,
+     1307
+    ]
+   ]
+  },
+  "intro": {
+   "P": 0.0,
+   "R": 0.0,
+   "F1": 0.0,
+   "tp": 0,
+   "fp": 0,
+   "fn": 6,
+   "errors": [
+    [
+     "x4F5gIWS_Is",
+     "FN",
+     91,
+     102
+    ],
+    [
+     "NF3u8Ju9aAg",
+     "FN",
+     0,
+     11
+    ],
+    [
+     "AJbJYwEduso",
+     "FN",
+     7,
+     10
+    ],
+    [
+     "3vl1hd9vlqA",
+     "FN",
+     0,
+     42
+    ],
+    [
+     "vvZEBGrUQUI",
+     "FN",
+     13,
+     15
+    ],
+    [
+     "2cUCwanSAFQ",
+     "FN",
+     0,
+     1
+    ]
+   ]
+  },
+  "outro": {
+   "P": 0.0,
+   "R": 0.0,
+   "F1": 0.0,
+   "tp": 0,
+   "fp": 0,
+   "fn": 8,
+   "errors": [
+    [
+     "x4F5gIWS_Is",
+     "FN",
+     3240,
+     3282
+    ],
+    [
+     "oO9GLC2iKy8",
+     "FN",
+     482,
+     491
+    ],
+    [
+     "zhI7bQyTmHw",
+     "FN",
+     3579,
+     3600
+    ],
+    [
+     "AJbJYwEduso",
+     "FN",
+     354,
+     358
+    ],
+    [
+     "A7fx-1pp5PM",
+     "FN",
+     1144,
+     1152
+    ],
+    [
+     "vvZEBGrUQUI",
+     "FN",
+     441,
+     447
+    ]
+   ]
+  },
+  "preview": {
+   "P": 0.0,
+   "R": 0.0,
+   "F1": 0.0,
+   "tp": 0,
+   "fp": 0,
+   "fn": 4,
+   "errors": [
+    [
+     "x4F5gIWS_Is",
+     "FN",
+     0,
+     91
+    ],
+    [
+     "J_tohEVZJtA",
+     "FN",
+     0,
+     20
+    ],
+    [
+     "AJbJYwEduso",
+     "FN",
+     0,
+     5
+    ],
+    [
+     "vvZEBGrUQUI",
+     "FN",
+     0,
+     13
+    ]
+   ]
+  },
+  "music_offtopic": {
+   "P": 0.0,
+   "R": 0.0,
+   "F1": 0.0,
+   "tp": 0,
+   "fp": 0,
+   "fn": 0,
+   "errors": []
+  },
+  "filler": {
+   "P": 0.0,
+   "R": 0.0,
+   "F1": 0.0,
+   "tp": 0,
+   "fp": 0,
+   "fn": 20,
+   "errors": [
+    [
+     "zhI7bQyTmHw",
+     "FN",
+     2439,
+     2444
+    ],
+    [
+     "AJbJYwEduso",
+     "FN",
+     5,
+     7
+    ],
+    [
+     "3vl1hd9vlqA",
+     "FN",
+     1436,
+     1644
+    ],
+    [
+     "AmNVQQ-YOoE",
+     "FN",
+     252,
+     275
+    ],
+    [
+     "Mho0M1Ns0Rw",
+     "FN",
+     6380,
+     6386
+    ],
+    [
+     "S-TmmjEN-V0",
+     "FN",
+     323,
+     327
+    ]
+   ]
+  }
+ },
+ "shipped_val": {
+  "sponsor": {
+   "P": 0.182,
+   "R": 0.421,
+   "F1": 0.254,
+   "tp": 8,
+   "fp": 36,
+   "fn": 11,
+   "errors": [
+    [
+     "E6588DlZW-c",
+     "FP",
+     212,
+     347
+    ],
+    [
+     "IZWrAbFveSA",
+     "FP",
+     3603,
+     3648
+    ],
+    [
+     "IZWrAbFveSA",
+     "FN",
+     4799,
+     4860
+    ],
+    [
+     "4IuB6UlzQng",
+     "FN",
+     133,
+     139
+    ],
+    [
+     "Au_be7Rxb6s",
+     "FN",
+     24,
+     27
+    ],
+    [
+     "IIKr2915l2g",
+     "FN",
+     86,
+     92
+    ]
+   ]
+  },
+  "selfpromo": {
+   "P": 0.0,
+   "R": 0.0,
+   "F1": 0.0,
+   "tp": 0,
+   "fp": 0,
+   "fn": 16,
+   "errors": [
+    [
+     "IK-NtT17qGo",
+     "FN",
+     194,
+     220
+    ],
+    [
+     "4IuB6UlzQng",
+     "FN",
+     14451,
+     14536
+    ],
+    [
+     "8VN8K4wOcjQ",
+     "FN",
+     458,
+     492
+    ],
+    [
+     "IIKr2915l2g",
+     "FN",
+     87,
+     92
+    ],
+    [
+     "IIKr2915l2g",
+     "FN",
+     404,
+     412
+    ],
+    [
+     "LXYjFsuVOoc",
+     "FN",
+     168,
+     175
+    ]
+   ]
+  },
+  "interaction": {
+   "P": 0.0,
+   "R": 0.0,
+   "F1": 0.0,
+   "tp": 0,
+   "fp": 0,
+   "fn": 10,
+   "errors": [
+    [
+     "E6588DlZW-c",
+     "FN",
+     471,
+     476
+    ],
+    [
+     "V7z7BAZdt2M",
+     "FN",
+     628,
+     638
+    ],
+    [
+     "4IuB6UlzQng",
+     "FN",
+     14451,
+     14536
+    ],
+    [
+     "5xOmzIM3Pjg",
+     "FN",
+     93,
+     98
+    ],
+    [
+     "r9_aDsVtnPQ",
+     "FN",
+     145,
+     168
+    ],
+    [
+     "eDa1U9qJKxo",
+     "FN",
+     875,
+     909
+    ]
+   ]
+  },
+  "intro": {
+   "P": 0.0,
+   "R": 0.0,
+   "F1": 0.0,
+   "tp": 0,
+   "fp": 0,
+   "fn": 5,
+   "errors": [
+    [
+     "JN_D0NI7QGI",
+     "FN",
+     0,
+     69
+    ],
+    [
+     "sEtRGXU-Mbg",
+     "FN",
+     0,
+     41
+    ],
+    [
+     "s4g1XFU8Gto",
+     "FN",
+     0,
+     14
+    ],
+    [
+     "hblIsx6K4UI",
+     "FN",
+     0,
+     31
+    ],
+    [
+     "kaAF3fUospk",
+     "FN",
+     24,
+     68
+    ]
+   ]
+  },
+  "outro": {
+   "P": 0.0,
+   "R": 0.0,
+   "F1": 0.0,
+   "tp": 0,
+   "fp": 0,
+   "fn": 8,
+   "errors": [
+    [
+     "IK-NtT17qGo",
+     "FN",
+     191,
+     222
+    ],
+    [
+     "sEtRGXU-Mbg",
+     "FN",
+     706,
+     729
+    ],
+    [
+     "s4g1XFU8Gto",
+     "FN",
+     192,
+     205
+    ],
+    [
+     "eDa1U9qJKxo",
+     "FN",
+     873,
+     920
+    ],
+    [
+     "mukhzo9OIL8",
+     "FN",
+     169,
+     190
+    ],
+    [
+     "kaAF3fUospk",
+     "FN",
+     1309,
+     1382
+    ]
+   ]
+  },
+  "preview": {
+   "P": 0.0,
+   "R": 0.0,
+   "F1": 0.0,
+   "tp": 0,
+   "fp": 0,
+   "fn": 4,
+   "errors": [
+    [
+     "V7z7BAZdt2M",
+     "FN",
+     0,
+     56
+    ],
+    [
+     "4IuB6UlzQng",
+     "FN",
+     0,
+     133
+    ],
+    [
+     "eDa1U9qJKxo",
+     "FN",
+     0,
+     122
+    ],
+    [
+     "kaAF3fUospk",
+     "FN",
+     68,
+     134
+    ]
+   ]
+  },
+  "music_offtopic": {
+   "P": 0.0,
+   "R": 0.0,
+   "F1": 0.0,
+   "tp": 0,
+   "fp": 0,
+   "fn": 0,
+   "errors": []
+  },
+  "filler": {
+   "P": 0.0,
+   "R": 0.0,
+   "F1": 0.0,
+   "tp": 0,
+   "fp": 0,
+   "fn": 5,
+   "errors": [
+    [
+     "V7z7BAZdt2M",
+     "FN",
+     0,
+     54
+    ],
+    [
+     "V7z7BAZdt2M",
+     "FN",
+     387,
+     392
+    ],
+    [
+     "4nAVA-0RyDA",
+     "FN",
+     1241,
+     1296
+    ],
+    [
+     "4nAVA-0RyDA",
+     "FN",
+     1959,
+     1972
+    ],
+    [
+     "4nAVA-0RyDA",
+     "FN",
+     2067,
+     2074
+    ]
+   ]
+  }
+ },
+ "thresholds": {
+  "sponsor": 0.35,
+  "selfpromo": 0.2,
+  "interaction": 0.92,
+  "intro": 0.92,
+  "outro": 0.2,
+  "preview": 0.2,
+  "music_offtopic": 0.92,
+  "filler": 0.92
+ },
+ "competition_ratio": 0.8,
+ "weights": "shipped v3 weights verbatim; thresholds recalibrated on validation only",
+ "dataset": {
+  "orig_videos": 148,
+  "hand_videos": 89,
+  "train": 179,
+  "val": 35,
+  "test": 23,
+  "test_ids": [
+   "x4F5gIWS_Is",
+   "TkHwkWdcX3g",
+   "oO9GLC2iKy8",
+   "Mdmhiv7O5m8",
+   "k8W0Eb7sKss",
+   "J_tohEVZJtA",
+   "zhI7bQyTmHw",
+   "tZazCRkiZPE",
+   "NF3u8Ju9aAg",
+   "McZW0iDsZns",
+   "AJbJYwEduso",
+   "3tisOnOkwzo",
+   "3vl1hd9vlqA",
+   "kQJfFzhv6wk",
+   "A7fx-1pp5PM",
+   "vvZEBGrUQUI",
+   "AmNVQQ-YOoE",
+   "Eef9dxU3Gg8",
+   "Mho0M1Ns0Rw",
+   "OSEfUfTgCmc",
+   "S-TmmjEN-V0",
+   "2cUCwanSAFQ",
+   "AwJGKMRhn-A"
+  ]
+ }
+}

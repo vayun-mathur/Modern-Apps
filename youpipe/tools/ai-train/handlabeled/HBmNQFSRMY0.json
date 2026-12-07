@@ -1,0 +1,21 @@
+{
+ "videoID": "HBmNQFSRMY0",
+ "title": "The DREAM Desk Setup & Studio Tour 2025 - Ultra Clean & Modern!",
+ "channel": "Mike Wat",
+ "duration": 1078.0,
+ "source": "hand-labeled by agent from captions 2026-12-06 (v4 hard-negative/short-flash batch); SponsorBlock labels not consulted at labeling time",
+ "segments": [
+  {
+   "category": "sponsor",
+   "start": 2.95,
+   "end": 7.63,
+   "rationale": "Sponsor Anthos short flash: 'this video is sponsored by anthos' opening name-drop"
+  },
+  {
+   "category": "sponsor",
+   "start": 587.4,
+   "end": 609.15,
+   "rationale": "Sponsor Anthos: 'anos decided to sponsor the video... $200 discount code... link in the description below... thanks to anthos for sponsoring'"
+  }
+ ]
+}

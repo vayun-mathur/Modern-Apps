@@ -1,0 +1,21 @@
+{
+ "videoID": "CXO5hiLHmZk",
+ "title": "Best Anti-Aging Game-Changers of 2025 (Dermatologist Approved)| Dr. Sam Ellis",
+ "channel": "Dr. Sam Ellis",
+ "duration": 1311.0,
+ "source": "hand-labeled by agent from captions 2026-12-06 (v4 hard-negative/short-flash batch); SponsorBlock labels not consulted at labeling time",
+ "segments": [
+  {
+   "category": "sponsor",
+   "start": 44.0,
+   "end": 63.11,
+   "rationale": "Sponsor Dermstore: 'thank you to Dermstore for partnering with me on this video... discount code... details in the description box'"
+  },
+  {
+   "category": "sponsor",
+   "start": 433.12,
+   "end": 437.11,
+   "rationale": "Sponsor Dermstore short reminder: 'I have my discount code, so all is not lost' (sub-6s flash)"
+  }
+ ]
+}

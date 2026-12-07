@@ -10,11 +10,18 @@ dataset (`videoID`, `title`, `duration`, `segments[]` with `category`,
 segment also carries a `rationale` naming the brand and the evidence
 phrase (sponsor code, link, "our sponsor", own-store/membership pitch).
 
-Counts: 40 videos, 77 segments — sponsor 16 (in 13 videos), selfpromo 13,
-interaction 26, intro 9, outro 11, preview 2, filler 0, music_offtopic 0.
-Twenty-seven videos have no sponsor segment; three videos
-(`YuiLMyi_v7o`, `0jHtyF_rCqU`, plus the sponsor-negative majority) are
-valuable negatives and are kept deliberately.
+Counts: 89 videos, 125 segments — sponsor 31 (in 23 videos), selfpromo
+27, interaction 45, intro 9, outro 11, preview 2, filler 0,
+music_offtopic 0. Sixty-six videos have no sponsor segment; they are
+valuable negatives and are kept deliberately. The 2026-12 v4 batch
+(49 videos, 48 segments: sponsor 15 in 10 videos, selfpromo 14,
+interaction 19) is weighted to sponsor-adjacent hard negatives —
+product reviews, unboxings, travel vlogs, hauls and setup tours chosen
+by search, labeled from captions with SponsorBlock not consulted — and
+includes sub-15s sponsor flashes (a 4s discount-code reminder, a 5s
+opening sponsor name-drop, an 8s affiliate code, an 11s sponsor
+mention). Explicit "not sponsored" / "non-sponsored channel" videos
+are labeled sponsor-negative on purpose.
 
 ## Labeling rules
 

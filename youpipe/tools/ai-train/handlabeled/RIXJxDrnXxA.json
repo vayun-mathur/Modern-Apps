@@ -1,0 +1,27 @@
+{
+ "videoID": "RIXJxDrnXxA",
+ "title": "15 of the COOLEST Things on Amazon Right NOW!😱",
+ "channel": "Shea Whitney",
+ "duration": 819.0,
+ "source": "hand-labeled by agent from captions 2026-12-06 (v4 hard-negative/short-flash batch); SponsorBlock labels not consulted at labeling time",
+ "segments": [
+  {
+   "category": "sponsor",
+   "start": 29.74,
+   "end": 59.28,
+   "rationale": "Sponsor MaryRuth's: 'I teamed up with them... back to school sale... special promo code MRO4che... extra 20% off'"
+  },
+  {
+   "category": "sponsor",
+   "start": 285.31,
+   "end": 306.23,
+   "rationale": "Sponsor Marie (code): 'I do have an ongoing code with them... on Amazon to get an extra 20% off... stack with their current sale'"
+  },
+  {
+   "category": "sponsor",
+   "start": 745.76,
+   "end": 754.06,
+   "rationale": "Sponsor Loopy short code: 'I also have an ongoing code with them... Not sponsored at all, but save 10%' (sub-8s affiliate flash)"
+  }
+ ]
+}

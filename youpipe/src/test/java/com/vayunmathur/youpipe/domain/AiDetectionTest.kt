@@ -246,6 +246,47 @@ class AiDetectionTest {
     }
 
     @Test
+    fun `selfpromo competition suppresses the sponsor label`() {
+        // Both models fire on the same sponsor text; the window must be
+        // labeled selfpromo, not sponsor (first-party promotion wins).
+        val buckets = TrainedModels.FEATURE_BUCKETS
+
+        fun weights(vararg features: String): FloatArray {
+            val array = FloatArray(buckets)
+            for (feature in features) {
+                array[TrainedModels.hashBucket(feature)] = 40f
+            }
+            return array
+        }
+        val cats =
+            listOf(
+                Triple(AiCategories.SPONSOR, weights("w:sponsored", "w:nordvpn"), -1.0f),
+                Triple(AiCategories.SELFPROMO, weights("w:sponsored", "w:nordvpn"), -1.0f),
+            )
+        val size = 4 + 2 + 2 + cats.sumOf { 1 + it.first.length + 8 + buckets * 4 } + 8 + buckets * 4 + 8 * 4 + buckets * 4
+        val buffer = ByteBuffer.allocate(size).order(ByteOrder.LITTLE_ENDIAN)
+        buffer.put("YPAI".toByteArray())
+        buffer.putShort(2)
+        buffer.putShort(cats.size.toShort())
+        for ((name, w, bias) in cats) {
+            buffer.put(name.length.toByte())
+            buffer.put(name.toByteArray())
+            buffer.putFloat(bias)
+            buffer.putFloat(0.5f)
+            w.forEach { buffer.putFloat(it) }
+        }
+        buffer.putFloat(-3.0f)
+        buffer.putFloat(0.9f)
+        repeat(buckets) { buffer.putFloat(0f) }
+        repeat(8) { buffer.putFloat(0f) }
+        repeat(buckets) { buffer.putFloat(0f) }
+        val competing = TrainedModels.parse(buffer.array())!!
+        val segments = SponsorSegmentDetector.detect(competing, sponsorCues(), 60_000)
+        assertTrue(segments.none { it.category == AiCategories.SPONSOR })
+        assertTrue(segments.any { it.category == AiCategories.SELFPROMO })
+    }
+
+    @Test
     fun `detector returns nothing without cues`() {
         assertTrue(SponsorSegmentDetector.detect(models, emptyList(), 60_000).isEmpty())
     }

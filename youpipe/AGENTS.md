@@ -144,51 +144,59 @@ _Install: ./install youpipe (dev by default)._
 
 ## On-device AI quality (measured 2026-12-06)
 
-Held-out test split (23 videos, 24888-window corpus of 146 captioned
-SponsorBlock-labeled videos, video-level 70/15/15 split, seed 42;
-segment match = IoU >= 0.3, trainer in `youpipe/tools/ai-train/`):
+Held-out test split (23 videos of a re-fetched 148-video SponsorBlock
+corpus, video-level 70/15/15 split, seed 42, ids frozen in
+`tools/ai-train/metrics.json`; 89 hand-labeled videos join
+train/validation only; segment match = IoU >= 0.3, trainer in
+`youpipe/tools/ai-train/`). The shipped configuration is the v3
+weights verbatim with per-category thresholds recalibrated on
+validation and sponsor/selfpromo competition in
+`SponsorSegmentDetector` (a sponsor window the selfpromo model scores
+above 0.8x is suppressed). Retraining on the re-fetched corpus scores
+worse on validation (sponsor F1 0.29 vs 0.46 for the shipped weights),
+so no retrained weights ship.
 
-| category | shipped P/R/F1 | v3 P/R/F1 |
+| category | shipped config P/R/F1 | current P/R/F1 |
 | :--- | :--- | :--- |
-| sponsor | 0.08 / 0.11 / 0.09 | 0.37 / 0.58 / 0.45 |
-| selfpromo | 0.17 / 0.11 / 0.13 | gated (see below) |
-| interaction | 0.11 / 0.22 / 0.14 | gated |
-| intro | 0.00 / 0.00 / 0.00 | gated |
-| outro | 0.14 / 0.20 / 0.17 | gated |
-| preview | 0.01 / 0.33 / 0.01 (212 FP) | gated |
-| music_offtopic | 0.00 / 0.00 / 0.00 (137 FP) | gated |
-| filler | 0.00 / 0.00 / 0.00 | gated |
+| sponsor | 0.35 / 0.67 / 0.46 | 0.55 / 0.40 / 0.46 |
+| selfpromo | gated, never fires | 0.60 / 0.18 / 0.27 |
+| interaction | gated, never fires | gated, never fires |
+| intro | gated, never fires | gated, never fires |
+| outro | gated, never fires | 1.00 / 0.13 / 0.22 |
+| preview | gated, never fires | fires on validation (0.86), nothing on test |
+| music_offtopic | gated, never fires | gated, never fires |
+| filler | gated, never fires | gated, never fires |
 
-Only sponsor had enough held-out matches to tune (375 positive train
-windows); every other category is exported with a 0.92 precision gate —
-it fires rarely instead of flooding false positives like the shipped
-preview/music_offtopic models did. Remaining limits: sponsor precision
-is still only ~0.37 (sponsor-adjacent content, e.g. a travel video
-praising a city card it sells, is the top false positive); segments
-shorter than ~12 s and uncaptioned videos are undetectable from
-transcripts; brands never seen in training are caught only via generic
-phrases ("sponsored by", "use code", "link in the description").
-Inference over a 30-minute synthetic transcript takes ~60 ms in unit
-tests. Clickbait F1 and title ranking are unchanged by construction
-(weights carried over verbatim).
+The sponsor operating point trades recall for precision, chosen on
+validation (F1 0.25 at the old 0.25 threshold, 0.51 at 0.35 with
+competition); on the held-out split precision rises 0.35 -> 0.55 at
+equal F1. Remaining limits: sponsor-adjacent first-party content is
+still the top confusion (held-out selfpromo ranges in
+`oO9GLC2iKy8` are labeled sponsor by the sponsor model before
+competition, and vice versa); partial-coverage reads split into an
+FP+FN pair (the Corsair read in `TkHwkWdcX3g` is caught only from
+209 s of its 173-218 s span, below the IoU bar); segments shorter
+than ~12 s are diluted inside 10 s windows (duration-aware decoding
+showed no validation gain, and cue-level boundary refinement no
+validation IoU gain, so neither ships); uncaptioned videos are
+undetectable from transcripts; brands never seen in training are
+caught only via generic phrases ("sponsored by", "use code", "link
+in the description"). Inference over a 30-minute synthetic transcript
+takes ~60 ms in unit tests. Clickbait F1 and title ranking are
+unchanged (weights and threshold carried over verbatim; no labeled
+clickbait corpus exists in the trainer to re-tune against).
 
-A hand-labeled set lives in `tools/ai-train/handlabeled/` (40 videos
-labeled from captions without consulting SponsorBlock labels; 77
-segments: sponsor 16, selfpromo 13, interaction 26, intro 9, outro 11,
-preview 2; 27 videos sponsor-negative; method, rules and a post-labeling
-SponsorBlock spot-check — 7/7 sponsor segments agreeing at IoU >= 0.3 —
-are in its README). The trainer assigns those videos to train/validation
-only, so the held-out test split above is unchanged. Retraining with
-them (sponsor positive train windows 375 -> 451) gives, on that same
-test split: sponsor 0.345 / 0.526 / 0.417, selfpromo 0.143 / 0.053 /
-0.077, interaction 0.000 / 0.000 / 0.000, intro 0.000 / 0.000 / 0.000,
-outro 0.167 / 0.200 / 0.182, preview 0.000 / 0.000 / 0.000, filler
-0.000 / 0.000 / 0.000, music_offtopic not evaluated by the trainer
-(no positive windows). Sponsor F1 does not improve over the shipped
-0.45, so the shipped `youpipe_ai.bin` stays; every category keeps its
-own per-category model and threshold/gate in the exported format
-(nothing is collapsed to a binary sponsor label), and
-`TrainedModels`/`AiLabelCache` keep keying behaviour per category.
+The hand-labeled set in `tools/ai-train/handlabeled/` has 89 videos
+labeled from captions without consulting SponsorBlock labels (125
+segments: sponsor 31 in 23 videos, selfpromo 27, interaction 45,
+intro 9, outro 11, preview 2; 66 sponsor-negative videos, weighted to
+sponsor-adjacent reviews, unboxings, travel vlogs, hauls and setup
+tours, including four sub-15s sponsor segments). Method and rules are
+in its README. The trainer assigns those videos to train/validation
+only, so the held-out test split above is unchanged, every category
+keeps its own per-category model and threshold/gate in the exported
+format, and `TrainedModels`/`AiLabelCache` keep keying behaviour per
+category.
 
 ## Verify (this module only)
 ```

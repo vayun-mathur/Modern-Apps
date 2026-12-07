@@ -125,7 +125,7 @@ class TrainedModels private constructor(
         featureList: List<String>,
     ): Float = segmentWeights[category]?.let { scoreFeatures(it, featureList) } ?: 0f
 
-    /** The trained firing threshold for [category] (segment-F1-tuned on held-out videos). */
+    /** The firing threshold for [category] (recalibrated on validation videos; never on the held-out test split). */
     fun segmentThreshold(category: String): Float = segmentWeights[category]?.threshold ?: 1f
 
     /** Trained clickbait probability of a [title]. */

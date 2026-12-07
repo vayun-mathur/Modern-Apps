@@ -13,7 +13,10 @@ package com.vayunmathur.youpipe.domain
  * to cue edges. Sequence decoding is what separates a sustained sponsor read
  * from a single content window that happens to mention a brand. Positional
  * gates keep the classifier honest: an intro can only open a video and an
- * outro can only close one, wherever the words appear.
+ * outro can only close one, wherever the words appear. Sponsor windows are
+ * also suppressed where the selfpromo model scores the same window higher
+ * (competition): first-party promotion is the top sponsor false positive,
+ * and the trainer's final_eval.py mirrors this rule.
  *
  * Pure and deterministic: same cues and weights in, same segments out.
  */
@@ -23,6 +26,9 @@ object SponsorSegmentDetector {
     const val LONG_SEGMENT_MS = 12_000L
     const val MERGE_GAP_MS = 15_000L
     const val HYSTERESIS_RATIO = 0.6f
+
+    /** Sponsor windows are suppressed where selfpromo scores above this ratio of the sponsor score. */
+    const val COMPETITION_RATIO = 0.8f
 
     /** Immutable value describing window; carries startMs, endMs, text. */
     internal data class Window(
@@ -149,7 +155,7 @@ object SponsorSegmentDetector {
                 bigramWindowCounts[bigram] = (bigramWindowCounts[bigram] ?: 0) + 1
             }
         }
-        val labeled = mutableListOf<AiSegment>()
+        val scoresByCategory = mutableMapOf<String, FloatArray>()
         for (category in AiCategories.ALL) {
             val scores = FloatArray(wins.size)
             var previousEndMs: Long? = null
@@ -180,6 +186,22 @@ object SponsorSegmentDetector {
                 scores[index] = score
                 previousEndMs = window.endMs
             }
+            scoresByCategory[category] = scores
+        }
+        // Competition: a window the selfpromo model likes better than the
+        // sponsor model is first-party promotion, not a sponsor read.
+        val sponsorScores = scoresByCategory[AiCategories.SPONSOR]
+        val selfpromoScores = scoresByCategory[AiCategories.SELFPROMO]
+        if (sponsorScores != null && selfpromoScores != null) {
+            for (i in sponsorScores.indices) {
+                if (selfpromoScores[i] > sponsorScores[i] * COMPETITION_RATIO) {
+                    sponsorScores[i] = 0f
+                }
+            }
+        }
+        val labeled = mutableListOf<AiSegment>()
+        for (category in AiCategories.ALL) {
+            val scores = scoresByCategory[category] ?: continue
             labeled += decode(category, scores, wins, models.segmentThreshold(category))
         }
         return mergeAndSnap(resolveOverlaps(labeled), cues)
