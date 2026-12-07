@@ -1,5 +1,7 @@
 package com.vayunmathur.home.domain
 
+import kotlin.math.roundToInt
+
 /**
  * Pure Matter-shaped domain model for the hub.
  *
@@ -76,14 +78,14 @@ object LevelScale {
     fun matterToFraction(level: Int): Float = level.coerceIn(0, MATTER_MAX) / MATTER_MAX.toFloat()
 
     fun fractionToMatter(fraction: Float): Int =
-        (fraction.coerceIn(0f, 1f) * MATTER_MAX).toInt().coerceIn(0, MATTER_MAX)
+        (fraction.coerceIn(0f, 1f) * MATTER_MAX).roundToInt().coerceIn(0, MATTER_MAX)
 
     fun matterToStream(
         level: Int,
         max: Int,
     ): Int {
         if (max <= 0) return 0
-        return (matterToFraction(level) * max).toInt().coerceIn(0, max)
+        return (matterToFraction(level) * max).roundToInt().coerceIn(0, max)
     }
 
     fun streamToMatter(
@@ -91,8 +93,15 @@ object LevelScale {
         max: Int,
     ): Int {
         if (max <= 0) return 0
-        return fractionToMatter(current.toFloat() / max.toFloat())
+        return fractionToMatter(current.coerceIn(0, max).toFloat() / max.toFloat())
     }
+
+    /**
+     * The Matter level a slider position commits on drag end. Rounding (not
+     * truncation) keeps the committed value at the position the user sees:
+     * 0f commits 0 and 254f commits 254 exactly.
+     */
+    fun fromSlider(value: Float): Int = value.roundToInt().coerceIn(0, MATTER_MAX)
 }
 
 /** Parses a typed attribute value as an on/off boolean; null when invalid. */

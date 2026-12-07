@@ -20,6 +20,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -431,10 +432,26 @@ class HubConnection internal constructor(
     val incoming: SharedFlow<HomeMessage> = _incoming.asSharedFlow()
 
     private var readerJob: Job? = null
+    private var pingJob: Job? = null
 
     val isClosed: Boolean get() = socket.isClosed
 
     fun startReading(onClosed: () -> Unit = {}) {
+        // Keepalive: both ends read with a 60 s timeout, so an idle session
+        // (a phone sitting on a device screen, a TV in its screensaver)
+        // would be torn down by the reader itself if nothing flowed. Ping
+        // every PING_INTERVAL_MS; each owner answers with Pong (the hub in
+        // HubController, the phone in HomeViewModel), which keeps both
+        // directions inside the read bound for as long as the session lives.
+        pingJob =
+            scope.launch {
+                var nonce = 0L
+                while (isActive && !socket.isClosed) {
+                    delay(HomeContract.PING_INTERVAL_MS)
+                    if (socket.isClosed) break
+                    send(HomeMessage.Ping(++nonce))
+                }
+            }
         readerJob =
             scope.launch {
                 socket.tcpNoDelay = true
@@ -475,6 +492,7 @@ class HubConnection internal constructor(
     }
 
     fun close() {
+        pingJob?.cancel()
         readerJob?.cancel()
         runCatching { socket.close() }
     }

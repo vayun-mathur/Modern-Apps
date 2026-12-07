@@ -8,6 +8,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.vayunmathur.home.data.HomePrefs
 import com.vayunmathur.home.data.RememberedHub
+import com.vayunmathur.home.domain.ReconnectPolicy
 import com.vayunmathur.home.network.DiscoveredHub
 import com.vayunmathur.home.network.HubConnection
 import com.vayunmathur.home.network.Networking
@@ -15,6 +16,7 @@ import com.vayunmathur.home.protocol.HomeContract
 import com.vayunmathur.home.protocol.HomeMessage
 import com.vayunmathur.home.protocol.HubSnapshotDto
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -41,6 +43,13 @@ data class HomeUiState(
  * Phone-role owner: discovers TV hubs, connects to one, folds its state
  * updates, and sends commands. Hub selection and device detail are Routes;
  * this holds only the live session and its snapshot.
+ *
+ * A session that drops while the user still wants it (the hub rebooted,
+ * the TV slept, Wi-Fi roamed) is re-established automatically with
+ * [ReconnectPolicy] backoff for as long as this ViewModel lives and the
+ * user has not disconnected: the hub and device screens keep their last
+ * snapshot and show a reconnecting status instead of dead controls. The
+ * hub answers a fresh hello with a full snapshot, so state resyncs itself.
  */
 class HomeViewModel(
     application: Application,
@@ -54,6 +63,15 @@ class HomeViewModel(
     private var connection: HubConnection? = null
     private var sessionJob: Job? = null
     private var nextRequestId: Long = FIRST_REQUEST_ID
+
+    /** The hub the user opened; reconnects target it until disconnect. */
+    private var sessionHub: DiscoveredHub? = null
+
+    /** True from [connect] until [disconnect]: a drop means reconnect, not failure. */
+    private var wantSession: Boolean = false
+
+    private var reconnectJob: Job? = null
+    private var reconnectAttempt: Int = 0
 
     init {
         viewModelScope.launch { _state.value = _state.value.copy(lastHub = prefs.lastHub.first()) }
@@ -78,23 +96,34 @@ class HomeViewModel(
     }
 
     fun connect(hub: DiscoveredHub) {
+        wantSession = true
+        sessionHub = hub
+        reconnectAttempt = 0
+        reconnectJob?.cancel()
+        openSession(hub)
+    }
+
+    private fun openSession(hub: DiscoveredHub) {
         viewModelScope.launch {
-            _state.value = _state.value.copy(phase = ClientPhase.CONNECTING, busy = true, status = "")
+            val hasSnapshot = _state.value.snapshot != null
+            _state.value =
+                _state.value.copy(
+                    phase = if (hasSnapshot) _state.value.phase else ClientPhase.CONNECTING,
+                    busy = true,
+                    status =
+                        when {
+                            hasSnapshot -> "Reconnecting…"
+                            reconnectAttempt > 0 -> "Could not connect. Retrying…"
+                            else -> ""
+                        },
+                )
             try {
+                sessionJob?.cancel()
                 connection?.close()
                 val opened = networking.connect(hub)
                 connection = opened
-                opened.startReading {
-                    viewModelScope.launch {
-                        _state.value =
-                            _state.value.copy(
-                                phase = ClientPhase.FAILED,
-                                busy = false,
-                                status = "Connection closed.",
-                                connectedHub = null,
-                            )
-                    }
-                }
+                sessionHub = hub
+                opened.startReading { onSessionClosed(opened) }
                 opened.send(HomeMessage.Hello(HomeContract.PROTOCOL_VERSION, Build.MODEL ?: "Phone"))
                 sessionJob?.cancel()
                 sessionJob =
@@ -102,6 +131,7 @@ class HomeViewModel(
                         opened.incoming.collect { message -> onMessage(hub, message) }
                     }
             } catch (e: SecurityException) {
+                wantSession = false
                 _state.value =
                     _state.value.copy(
                         phase = ClientPhase.FAILED,
@@ -110,17 +140,59 @@ class HomeViewModel(
                         status = "Local network access is off for Home.",
                     )
             } catch (e: java.io.IOException) {
-                _state.value =
-                    _state.value.copy(
-                        phase = ClientPhase.FAILED,
-                        busy = false,
-                        status = e.message ?: "Could not connect.",
-                    )
+                if (wantSession) {
+                    _state.value = _state.value.copy(busy = false)
+                    scheduleReconnect(hub)
+                } else {
+                    _state.value =
+                        _state.value.copy(
+                            phase = ClientPhase.FAILED,
+                            busy = false,
+                            status = e.message ?: "Could not connect.",
+                        )
+                }
             }
         }
     }
 
+    /** The live session ended. Reconnect unless the user left it on purpose. */
+    private fun onSessionClosed(closed: HubConnection) {
+        viewModelScope.launch {
+            // A stale socket closing after a newer session opened is not news.
+            if (connection !== closed) return@launch
+            connection = null
+            sessionJob?.cancel()
+            sessionJob = null
+            if (!wantSession) return@launch
+            _state.value =
+                _state.value.copy(busy = false, status = "Connection lost. Reconnecting…")
+            val target = sessionHub ?: _state.value.connectedHub ?: return@launch
+            scheduleReconnect(target)
+        }
+    }
+
+    private fun scheduleReconnect(fallback: DiscoveredHub) {
+        reconnectJob?.cancel()
+        val waitMs = ReconnectPolicy.delayMs(reconnectAttempt)
+        reconnectAttempt++
+        reconnectJob =
+            viewModelScope.launch {
+                delay(waitMs)
+                if (!wantSession) return@launch
+                // The hub may have restarted on a new port; prefer a fresh
+                // discovery of the same hub over the remembered address.
+                val fresh =
+                    _state.value.hubs.firstOrNull { it.hubId == fallback.hubId } ?: fallback
+                openSession(fresh)
+            }
+    }
+
     fun disconnect() {
+        wantSession = false
+        sessionHub = null
+        reconnectAttempt = 0
+        reconnectJob?.cancel()
+        reconnectJob = null
         sessionJob?.cancel()
         sessionJob = null
         val active = connection
@@ -150,7 +222,20 @@ class HomeViewModel(
         commandId: Int,
         args: Map<String, String> = emptyMap(),
     ) {
-        val active = connection ?: return
+        val active =
+            connection ?: run {
+                // Never drop a tap silently: the screens show this status.
+                _state.value =
+                    _state.value.copy(
+                        status =
+                            if (wantSession) {
+                                "Reconnecting… that change was not sent."
+                            } else {
+                                "Not connected."
+                            },
+                    )
+                return
+            }
         val message =
             HomeMessage.InvokeCommand(nextRequestId++, nodeId, endpointId, clusterId, commandId, args)
         // Called from Compose toggles/sliders on the main thread: launch so
@@ -164,6 +249,8 @@ class HomeViewModel(
     ) {
         when (message) {
             is HomeMessage.HelloAck -> {
+                reconnectAttempt = 0
+                reconnectJob?.cancel()
                 _state.value =
                     _state.value.copy(
                         phase = ClientPhase.CONNECTED,
@@ -204,6 +291,8 @@ class HomeViewModel(
                     _state.value = _state.value.copy(status = message.detail.ifBlank { "Command failed." })
                 }
             }
+            // HubConnection pings every session; the hub expects the echo.
+            is HomeMessage.Ping -> connection?.send(HomeMessage.Pong(message.nonce))
             else -> Unit
         }
     }

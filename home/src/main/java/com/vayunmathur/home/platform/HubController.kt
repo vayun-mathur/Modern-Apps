@@ -73,7 +73,12 @@ class HubController private constructor(
     // through AudioManager, and drives Networking (whose socket work is on
     // its own IO dispatcher). UI state leaves only through StateFlows, which
     // the TV screens collect, so nothing here needs the main thread.
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    // Recreated by stop(): HubService can outlive one start/stop cycle
+    // (foreground-service timeout, ACTION_STOP, sticky restart), and a
+    // cancelled scope would make every later start() a silent no-op.
+    private var scope = newScope()
+
+    private fun newScope() = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private var server: HubServer? = null
 
@@ -132,6 +137,7 @@ class HubController private constructor(
         networking.stopAdvertise()
         _status.value = _status.value.copy(running = false, connectedPhones = 0)
         scope.cancel()
+        scope = newScope()
     }
 
     /** Applies a local (TV UI) command through the same path as a phone's. */
@@ -247,8 +253,36 @@ class HubController private constructor(
                 detail = "Device refused the command.",
             )
         }
+        // For the TV itself, broadcast what the hardware actually reports,
+        // not what the command asked for: a stream that clamps or fixes its
+        // volume must not leave every screen claiming a level it never took.
+        var effective = reduced.state
+        if (device.backend == DeviceBackend.TV_SELF) {
+            effective =
+                HubReducer.applyAttribute(
+                    effective,
+                    HubAttributeState(
+                        nodeId,
+                        endpointId,
+                        ClusterId.LEVEL_CONTROL,
+                        LevelAttribute.CURRENT_LEVEL,
+                        endpointController.currentLevel().toString(),
+                    ),
+                )
+            effective =
+                HubReducer.applyAttribute(
+                    effective,
+                    HubAttributeState(
+                        nodeId,
+                        endpointId,
+                        ClusterId.ON_OFF,
+                        OnOffAttribute.ON_OFF,
+                        (!endpointController.isMuted()).toString(),
+                    ),
+                )
+        }
         val changed =
-            reduced.state.attributes.filter { attr ->
+            effective.attributes.filter { attr ->
                 before.attribute(attr.nodeId, attr.endpointId, attr.clusterId, attr.attributeId) !=
                     attr.value
             }
@@ -256,7 +290,8 @@ class HubController private constructor(
             repository.upsertAttribute(attr)
             server?.broadcast(HomeMessage.StateChanged(attr.toDto()))
         }
-        return reduced
+        return com.vayunmathur.home.domain
+            .ReduceResult(effective, applied = true)
     }
 
     private fun snapshotDto(state: HubState): HubSnapshotDto =

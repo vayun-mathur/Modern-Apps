@@ -5,14 +5,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.home.R
+import com.vayunmathur.home.domain.LevelScale
 import com.vayunmathur.home.protocol.ClusterId
 import com.vayunmathur.home.protocol.HubSnapshotDto
 import com.vayunmathur.home.protocol.LevelAttribute
@@ -56,7 +59,15 @@ fun DeviceScreen(
                     it.attributeId == LevelAttribute.CURRENT_LEVEL
             }?.value
             ?.toIntOrNull() ?: 0
-    var sliderLevel by remember(levelValue) { mutableFloatStateOf(levelValue.toFloat()) }
+    // Local drag position. Hub state resyncs it only while the user is not
+    // dragging: keying remember on the hub value would snap an in-progress
+    // drag back to the last broadcast value, and the drag-end commit would
+    // then send that stale value instead of where the finger stopped.
+    var sliderLevel by remember { mutableFloatStateOf(levelValue.toFloat()) }
+    var sliderDragging by remember { mutableStateOf(false) }
+    LaunchedEffect(levelValue) {
+        if (!sliderDragging) sliderLevel = levelValue.toFloat()
+    }
 
     AppScaffold(
         title = device?.name ?: stringResource(R.string.device_title),
@@ -97,20 +108,31 @@ fun DeviceScreen(
                     Text(stringResource(R.string.device_level), style = MaterialTheme.typography.titleSmall)
                     Slider(
                         value = sliderLevel,
-                        onValueChange = { sliderLevel = it },
+                        onValueChange = {
+                            sliderDragging = true
+                            sliderLevel = it
+                        },
                         valueRange = 0f..254f,
+                        // The one commit point: exactly one MoveToLevel with
+                        // the final position leaves the phone per drag. The
+                        // hub actuates, persists and broadcasts the level it
+                        // actually took, which folds back into the slider.
                         onValueChangeFinished = {
+                            sliderDragging = false
                             onCommand(
                                 nodeId,
                                 endpointId,
                                 ClusterId.LEVEL_CONTROL,
                                 LevelCommand.MOVE_TO_LEVEL,
-                                mapOf(LevelCommand.ARG_LEVEL to sliderLevel.toInt().toString()),
+                                mapOf(
+                                    LevelCommand.ARG_LEVEL to
+                                        LevelScale.fromSlider(sliderLevel).toString(),
+                                ),
                             )
                         },
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    Text(stringResource(R.string.device_level_value, sliderLevel.toInt()))
+                    Text(stringResource(R.string.device_level_value, LevelScale.fromSlider(sliderLevel)))
                 }
                 if (clusters.isEmpty()) {
                     Text(stringResource(R.string.device_no_controls))

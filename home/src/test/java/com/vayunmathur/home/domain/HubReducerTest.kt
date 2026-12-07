@@ -62,8 +62,56 @@ class HubReducerTest {
 
     @Test
     fun levelScaleConvertsBothWays() {
-        assertEquals(127, LevelScale.matterToStream(127, 255))
+        // 127/254 of a 0..255 stream is 127.5, which rounds to 128.
+        assertEquals(128, LevelScale.matterToStream(127, 255))
         assertEquals(254, LevelScale.streamToMatter(255, 255))
         assertEquals(0, LevelScale.streamToMatter(0, 0))
+    }
+
+    @Test
+    fun onOffOnAndOffAreExplicit() {
+        val off =
+            HubReducer.applyCommand(tvState, 1L, 1, ClusterId.ON_OFF, OnOffCommand.OFF, emptyMap())
+        assertTrue(off.applied)
+        assertEquals("false", off.state.attribute(1L, 1, ClusterId.ON_OFF, OnOffAttribute.ON_OFF))
+        val on =
+            HubReducer.applyCommand(off.state, 1L, 1, ClusterId.ON_OFF, OnOffCommand.ON, emptyMap())
+        assertTrue(on.applied)
+        assertEquals("true", on.state.attribute(1L, 1, ClusterId.ON_OFF, OnOffAttribute.ON_OFF))
+    }
+
+    @Test
+    fun moveToLevelWithoutALevelIsRefused() {
+        val result =
+            HubReducer.applyCommand(
+                tvState,
+                1L,
+                1,
+                ClusterId.LEVEL_CONTROL,
+                LevelCommand.MOVE_TO_LEVEL,
+                emptyMap(),
+            )
+        assertFalse(result.applied)
+    }
+
+    @Test
+    fun moveToLevelClampsAboveMatterMax() {
+        val result =
+            HubReducer.applyCommand(
+                tvState,
+                1L,
+                1,
+                ClusterId.LEVEL_CONTROL,
+                LevelCommand.MOVE_TO_LEVEL,
+                mapOf(LevelCommand.ARG_LEVEL to "999"),
+            )
+        assertTrue(result.applied)
+        assertEquals("254", result.state.attribute(1L, 1, ClusterId.LEVEL_CONTROL, LevelAttribute.CURRENT_LEVEL))
+    }
+
+    @Test
+    fun unknownEndpointIsRefused() {
+        val result = HubReducer.applyCommand(tvState, 1L, 7, ClusterId.ON_OFF, OnOffCommand.ON, emptyMap())
+        assertFalse(result.applied)
     }
 }

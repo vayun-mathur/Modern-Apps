@@ -6,18 +6,28 @@ import com.vayunmathur.home.domain.DeviceBackend
 import com.vayunmathur.home.domain.HubDeviceState
 import com.vayunmathur.home.domain.LevelScale
 import com.vayunmathur.home.domain.MatterController
-import com.vayunmathur.home.domain.parseOnOff
+import com.vayunmathur.home.domain.parseLevel
 import com.vayunmathur.home.protocol.ClusterId
 import com.vayunmathur.home.protocol.LevelCommand
+import com.vayunmathur.home.protocol.OnOffCommand
 
 /**
  * The hub TV's own endpoint, and the hub's first real controllable device.
  *
  * - LevelControl maps onto the music stream volume (level 0..254 scales to
- *   the stream's 0..max), so a phone slider audibly moves the TV volume.
- * - OnOff maps onto mute: on unmutes to the remembered level, off mutes.
- *   A TV cannot power itself off from an app, so standby is not claimed;
- *   mute is the honest on/off this hardware offers.
+ *   the stream's 0..max for the current output device), so a phone slider
+ *   audibly moves the TV volume. Setting a level above zero also unmutes:
+ *   a muted stream given a level is meant to be heard.
+ * - OnOff maps onto mute via ADJUST_MUTE/ADJUST_UNMUTE: off mutes, on
+ *   unmutes back to the untouched stream volume. A TV cannot power itself
+ *   off from an app, so standby is not claimed; mute is the honest on/off
+ *   this hardware offers. (Setting the volume to zero instead would move
+ *   the level, not the mute flag [AudioManager.isStreamMute] seeds from.)
+ *
+ * Actuation needs MODIFY_AUDIO_SETTINGS (declared in the manifest): without
+ * it AudioManager silently ignores volume changes. The hub reads the actual
+ * level/mute back after every command (see HubController), so a device that
+ * clamps or fixes its volume is reported truthfully rather than echoed.
  *
  * HUB_STATE devices change no hardware: the controller accepts the command
  * and the hub keeps (and broadcasts) the new state, which the TV UI shows.
@@ -28,10 +38,6 @@ class TvEndpointController(
     context: Context,
 ) : MatterController {
     private val audio = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
-
-    /** Volume remembered across a mute, so unmute restores it. */
-    @Volatile
-    private var levelBeforeMute: Int = -1
 
     /** Current TV volume as a Matter level, for seeding hub state. */
     fun currentLevel(): Int {
@@ -56,7 +62,7 @@ class TvEndpointController(
         val manager = audio ?: return false
         return when (clusterId) {
             ClusterId.LEVEL_CONTROL -> applyLevel(manager, commandId, args)
-            ClusterId.ON_OFF -> applyOnOff(manager, commandId, args)
+            ClusterId.ON_OFF -> applyOnOff(manager, commandId)
             else -> false
         }
     }
@@ -67,43 +73,34 @@ class TvEndpointController(
         args: Map<String, String>,
     ): Boolean {
         if (commandId != LevelCommand.MOVE_TO_LEVEL) return false
-        val level = args[LevelCommand.ARG_LEVEL]?.toIntOrNull() ?: return false
+        val level = args[LevelCommand.ARG_LEVEL]?.let { parseLevel(it) } ?: return false
         val max = manager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+        if (max <= 0) return false
         val target = LevelScale.matterToStream(level, max)
+        if (target > 0 && manager.isStreamMute(AudioManager.STREAM_MUSIC)) {
+            manager.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_UNMUTE, 0)
+        }
         manager.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0)
-        if (target > 0) levelBeforeMute = target
         return true
     }
 
     private fun applyOnOff(
         manager: AudioManager,
         commandId: Int,
-        args: Map<String, String>,
     ): Boolean {
-        val current = manager.getStreamVolume(AudioManager.STREAM_MUSIC)
-        val targetOn =
+        val on =
             when (commandId) {
-                com.vayunmathur.home.protocol.OnOffCommand.ON -> true
-                com.vayunmathur.home.protocol.OnOffCommand.OFF -> false
-                com.vayunmathur.home.protocol.OnOffCommand.TOGGLE ->
-                    current == 0 ||
-                        manager.isStreamMute(AudioManager.STREAM_MUSIC)
+                OnOffCommand.ON -> true
+                OnOffCommand.OFF -> false
+                // Toggle flips the mute flag: muted turns on, sounding turns off.
+                OnOffCommand.TOGGLE -> manager.isStreamMute(AudioManager.STREAM_MUSIC)
                 else -> return false
             }
-        // Toggle arrives without a value; ON/OFF may also carry one in state.
-        val resolved = args["on"]?.let { parseOnOff(it) } ?: targetOn
-        if (resolved) {
-            val restore =
-                if (levelBeforeMute > 0) {
-                    levelBeforeMute
-                } else {
-                    manager.getStreamMaxVolume(AudioManager.STREAM_MUSIC) / 2
-                }
-            manager.setStreamVolume(AudioManager.STREAM_MUSIC, restore, 0)
-        } else {
-            if (current > 0) levelBeforeMute = current
-            manager.setStreamVolume(AudioManager.STREAM_MUSIC, 0, 0)
-        }
+        manager.adjustStreamVolume(
+            AudioManager.STREAM_MUSIC,
+            if (on) AudioManager.ADJUST_UNMUTE else AudioManager.ADJUST_MUTE,
+            0,
+        )
         return true
     }
 }
