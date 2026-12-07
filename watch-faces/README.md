@@ -125,6 +125,11 @@ providers) or live built-in sources (`[HEART_RATE]`,
 `[SECOND_Z]`), quadrant arcs on Modular/Active/Bold
 Utility/Concentric are ranged-value arc slots, and Adventure
 exposes its seven stock colours as a `ColorConfiguration`.
+Slots accept every complication type (SHORT_TEXT, LONG_TEXT,
+MONOCHROMATIC_IMAGE, SMALL_IMAGE, PHOTO_IMAGE, RANGED_VALUE)
+with a layout per type, and every face that offers slots,
+colours or layouts is `Editable`, so the system editor can
+swap providers and styles like the stock faces.
 
 Colour flavours: Analog, Pilot, Pacific and Analog Bold split
 the dial into a fixed base layer plus a white accent layer the
@@ -142,7 +147,7 @@ complication slots. Ambient mode hides second hands, dims
 hands and text, and Arts & Culture swaps its arc clocks for a
 stacked ambient clock.
 
-Remaining deltas (verified over three audit loops against the
+Remaining deltas (verified over four audit loops against the
 stock code and the WFF v4 schema): Chronograph's stopwatch
 mode, Reveal's tap-to-reveal and other tap interactions have
 no WFF event source; Create's editor and Arts & Culture's
@@ -152,9 +157,8 @@ does Bedtime's next-alarm time; the exact stock flavour
 palettes and style/layout variants for faces whose options
 change complication-slot counts (Bold Digital, Track, Modular,
 Active) cannot be expressed, because slots cannot be
-conditional; Concentric's ring numerals rotate with the ring
-instead of staying upright; and word/digit typography differs
-from the originals' variable Google fonts.
+conditional; and word/digit typography differs from the
+originals' variable Google fonts.
 
 ## Why the Jetpack faces remain
 
