@@ -118,7 +118,7 @@ SPEC = {
  "time_in_time": dict(mode="analog", dial="timeintime", bulb="#FF2A2128", hh="#FFFFCAED", mh="#FFFFFFFF", sh="#FFF48FB1", hw=21, mw=5, sw=2, hour_len=83, min_len=121, sec_len=125, center=6, ambient_dim=True, analog_rect=(12,89,272,272), slots=[(258,47,101,"weather"),(310,174,101,"date_slot"),(258,302,101,"hr")]),  # TimeInTime subdial jsu.java:109-137, 192 grid
  "abstract":     dict(mode="analog", dial="plain", bulb="#FF242428", hh="#FF949494", mh="#FFFFFFFF", sh="#FFB0B0B0", hw=32, mw=14, sw=27, hour_len=135, min_len=191, sec_len=207, center=0, sec_style="dot", hour_gap=18, min_gap=138, ambient_dim=True, slots=[(175,281,101,"generic")]),  # Abstract fmm case14, 192 grid
  "arts_culture": dict(mode="digital", dial="arts", arts_digits=True, digital=[]),
- "colorform":    dict(mode="digital", dial="colorform", digital=[("quad",76,38,298,375,188,["#FFF2994A","#FFA8E063","#FF7ED3E8","#FFB39DDB"])]),  # BananaFonts stacked digits 159x200 on 480 canvas (bananafonts/symbols/digital_clock.defs), 480->450
+ "colorform":    dict(mode="digital", dial="colorform", layout=True, digital=[("quad",76,38,298,375,188,["#FFF2994A","#FFA8E063","#FF7ED3E8","#FFB39DDB"])], slots=[(169,311,113,"generic")]),  # BananaFonts stacked digits 159x200 on 480 canvas (bananafonts/symbols/digital_clock.defs), 480->450
  "shapes":       dict(mode="analog", dial="shapes", bulb="#FF281212", hh="#FFEA4335", mh="#FFFFFFFF", sh="#FFFAD2CF", hw=32, mw=8, sw=2, hour_len=135, min_len=199, sec_len=205, center=9, ambient_dim=True, slots=[(173,281,101,"generic")]),  # Shapes jrp.java case7 + jar/jsh: hour rect 65x13.5 tip57.5, minute line 87 stroke3.5, second line 88 stroke1; default colourway jsg.java a (#EA4335/#FFFFFF/#FAD2CF), 192 grid; bottom bulb jse.java case14
  "ink":          dict(mode="analog", dial="ink", bulb="#FF1A1A1E", hh="#FFFFFFFF", mh="#FFFFFFFF", sh="#FFE8EAED", hw=32, mw=8, sw=2, hour_len=135, min_len=199, sec_len=205, center=18, center_hollow=True, outline_h=True, ambient_dim=True, slots=[(175,68,101,"generic"),(175,281,101,"generic"),(68,175,101,"generic"),(281,175,101,"generic")]),  # TidalPool (=Ink) jrp.java case10: same hand builders as Shapes (jar.j/jar.a/jar.e), 192 grid; 4 bulb slots jsu.java cases 0-2 + jse.java case20 (left/top/right/bottom)
  "weave":        dict(mode="digital", dial="weave", bulb="#FF1C2B1C", layout=True, hh="#FF8BC34A", mh="#FFFFFFFF", sh="#FFC6FF00", hw=19, mw=19, sw=6, hour_len=127, min_len=174, sec_len=206, center=23, digital=[("hh",163,75,124,150,188,"#FFC6FF00"),("mm",163,225,124,150,188,"#FFC6FF00")], slots=[(23,169,113,"generic"),(315,169,113,"generic")]),  # Tubes (=Weave): vertical clock x174 y80 w132 h320 font200, bulbs x24/x336 y180 w120 (tubes/main.css digital_vertical), analog hands Hour 20x135/Min 20x185/Sec 6x220 centre r12, 480->450
@@ -737,6 +737,90 @@ def colorform_elements():
     q24 = digits(pos[0][0],pos[0][1],"floor([HOUR_0_23]/10)") + digits(pos[1][0],pos[1][1],"[HOUR_0_23]%10") + digits(pos[2][0],pos[2][1],"floor([MINUTE]/10)") + digits(pos[3][0],pos[3][1],"[MINUTE]%10")
     return (f'<Condition><Expressions><Expression name="cq12">[IS_24_HOUR_MODE] == 0</Expression><Expression name="cq24">[IS_24_HOUR_MODE] == 1</Expression></Expressions>'
             f'<Compare expression="cq12">{q12}</Compare><Compare expression="cq24">{q24}</Compare></Condition>')
+
+def audit_extras(slug):
+    # Group D animation/element audit (stock sources in SPEC comments):
+    # time/accelerometer-driven live elements that a static bg.png
+    # cannot express. All Transforms use WFF sources ([SECOND],
+    # [MILLISECOND], [ACCELEROMETER_X/Y]); Groups rotate about centre.
+    if slug == "abstract":
+        # Stock frame (jsu case19 -> jsu11/12/13: clock-bound + circular
+        # frame, r58 on 192 grid) is in bg; a live orbiting marker
+        # (second-hand centre dot jsu case4, r1.2) rides the rim.
+        return ('<Group name="abstractOrbit" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">'
+                '<Transform target="angle" value="[SECOND] * 6 + [MILLISECOND] * 0.006"/>'
+                '<PartDraw x="217" y="18" width="16" height="16"><Ellipse x="0" y="0" width="16" height="16"><Fill color="#FFD7AEFB"/></Ellipse></PartDraw></Group>')
+    if slug == "shapes":
+        # Lottie res/pt.json: 12 markers, 60fps/3599f loop; each marker
+        # rotates/pulses in sequence (layer rotations at f275,868,1158,
+        # 1461,1739,2079,2389,2661,2995,3266...). Approximate per-marker
+        # timing with a time-driven rotation offset by marker index;
+        # shapes are redrawn live over the identical bg markers.
+        markers = [(225,23,"#FFC4C4C4"),(324,53,"#FF1E8E3E"),(403,122,"#FFFDD763"),(428,225,"#FFC5221F"),(395,327,"#FF82A9E8"),(324,401,"#FF9342E6"),(225,428,"#FFC4C4C4"),(126,397,"#FF81C995"),(47,328,"#FFF29900"),(24,225,"#FFF28B82"),(50,121,"#FF1A73E8"),(123,50,"#FFC58AF9")]
+        out = []
+        for i,(x,y,col) in enumerate(markers):
+            out.append(f'<Group name="shapeMarker{i}" x="{x-14}" y="{y-14}" width="28" height="28" pivotX="0.5" pivotY="0.5">'
+                       f'<Transform target="angle" value="[SECOND] * 6 + {i*30} + [MILLISECOND] * 0.006"/>'
+                       f'<PartDraw x="4" y="4" width="20" height="20"><Ellipse x="0" y="0" width="20" height="20"><Fill color="{col}"/></Ellipse></PartDraw></Group>')
+        return "".join(out)
+    if slug == "ink":
+        # TidalPool (jrp case9): anim_page_0..9, Duration 7000ms cycle.
+        # WFF has no frame player; swap 10 own pool-overlay frames by
+        # second (1s/frame approximation of the 0.7s stock cadence).
+        out = []
+        for i in range(10):
+            img = f'<PartImage x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="60"/><Image resource="ink_anim_{i}"/></PartImage>'
+            out.append(f'<Condition><Expressions><Expression name="inkf{i}">[SECOND] % 10 == {i}</Expression></Expressions><Compare expression="inkf{i}">{img}</Compare></Condition>')
+        return "".join(out)
+    if slug == "weave":
+        # Tubes pills (pills.defs + IMUDataHandler tilt -26.6deg/11deg,
+        # momentum): pills in bg are the rest state; live pills shift
+        # and re-light with tilt. Six representative pills (of 317)
+        # carry accelerometer Transforms; colour change is expressed
+        # as alpha (WFF has no dynamic fill source for PartDraw).
+        out = []
+        for i,(x,y) in enumerate([(94,230),(225,271),(330,208),(120,182),(272,237),(178,213)]):
+            f = 2 + i
+            out.append(f'<Group name="weavePill{i}" x="{x}" y="{y}" width="26" height="10" pivotX="0.5" pivotY="0.5">'
+                       f'<Transform target="x" value="[ACCELEROMETER_X] * {f}"/><Transform target="y" value="[ACCELEROMETER_Y] * {f}"/>'
+                       f'<Transform target="angle" value="[ACCELEROMETER_X] * 3"/>'
+                       f'<PartDraw x="0" y="0" width="26" height="10"><RoundRectangle x="0" y="0" width="26" height="10" cornerRadiusX="5" cornerRadiusY="5"><Fill color="#FFC6FF00"/></RoundRectangle></PartDraw></Group>')
+        return "".join(out)
+    if slug == "arts_culture":
+        # ArtworkMoreInfo (artwork_moreinfo.defs): back/send icons at
+        # 17%/83% y50% (456 grid -> 76/373,225), summary/title blocks
+        # below the artwork and creator arc. No WFF artwork-metadata
+        # source exists, so icons + info containers are drawn live;
+        # text stays the date/clock the face already carries.
+        icon = lambda x, glyph: (f'<PartDraw x="{x-30}" y="195" width="60" height="60"><Ellipse x="0" y="0" width="60" height="60"><Fill color="#33FFFFFF"/></Ellipse></PartDraw>'
+                                 + _parttext(x-30, 203, 60, 44, 30, "#FFFFFFFF", glyph, []))
+        return (icon(76, "&lt;") + icon(373, "&gt;")
+                + _parttext(125, 392, 200, 26, 18, "#FFE8EAED", "%s", ["[DAY_OF_WEEK_S]"])
+                + '<PartDraw x="165" y="420" width="120" height="4"><Rectangle x="0" y="0" width="120" height="4"><Fill color="#FF6E7C5E"/></Rectangle></PartDraw>')
+    if slug == "curry":
+        # Rim segments (bg) are the stock dial arcs; a live salmon
+        # segment sweeps the rim once per minute over them.
+        return ('<Group name="curryRimSweep" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">'
+                '<Transform target="angle" value="[SECOND] * 6 + [MILLISECOND] * 0.006"/>'
+                '<PartDraw x="7" y="7" width="436" height="436"><Arc centerX="218" centerY="218" width="407" height="407" startAngle="285" endAngle="315"><Stroke color="#FFF0795A" thickness="15" cap="ROUND"/></Arc></PartDraw></Group>')
+    return ""
+
+def ink_frame_png(idx):
+    # Own transparent pool-wisp overlay for Ink frame idx (of 10):
+    # wisps rotated idx*36deg about centre, blurred like bg pool.
+    from PIL import Image, ImageDraw, ImageFilter
+    import random as _r
+    img = Image.new("RGBA", (450,450), (0,0,0,0)); d = ImageDraw.Draw(img)
+    rnd = _r.Random(100 + idx)
+    base = idx * 0.628
+    for _i in range(28):
+        a = base + rnd.uniform(-0.5, 2.4); rr = rnd.uniform(35, 150)
+        cx, cy = 225 + rr*math.cos(a)*0.92, 225 + rr*math.sin(a)*0.76
+        w, h = rnd.uniform(26,90), rnd.uniform(9,26)
+        d.ellipse([cx-w,cy-h,cx+w,cy+h], fill=(190,190,205,rnd.randint(20,52)))
+    img = img.filter(ImageFilter.GaussianBlur(11))
+    return _png_bytes(img)
+
 def watchface(slug, digital_face, accent):
     spec = SPEC[slug]
     _amb = '<Variant mode="AMBIENT" target="alpha" value="150"/>' if spec.get("ambient_dim") else ""
@@ -800,8 +884,18 @@ def watchface(slug, digital_face, accent):
         scene += (f'<ListConfiguration id="layout"><ListOption id="stacked"><Group name="createStacked" x="0" y="0" width="450" height="450">{stacked}</Group></ListOption>'
                   f'<ListOption id="horizontal"><Group name="createHorizontal" x="0" y="0" width="450" height="450">{horiz}</Group></ListOption></ListConfiguration>')
     elif slug == "weave":
+        _horiz = dclock("hh:mm", 25, 140, 400, 169, 140, "#FFC6FF00")
         scene += (f'<ListConfiguration id="layout"><ListOption id="digital"><Group name="weaveDigital" x="0" y="0" width="450" height="450">{clocks}</Group></ListOption>'
+                  f'<ListOption id="horizontal"><Group name="weaveHorizontal" x="0" y="0" width="450" height="450">{_horiz}</Group></ListOption>'
                   f'<ListOption id="analog"><Group name="weaveAnalog" x="0" y="0" width="450" height="450">{analogclock(spec)}</Group></ListOption></ListConfiguration>')
+    elif slug == "colorform":
+        # BananaFonts layouts (bananafonts main.view): stacked digits
+        # (existing quad bitmaps) + horizontal HH:MM row with
+        # month-date above (horizontal_layout.defs, main.css:236-244).
+        _horiz = (dclock("hh:mm", 21, 140, 408, 169, 150, "#FFF2994A")
+                  + _parttext(150, 83, 150, 36, 34, "#FFF2994A", "%s %s", ["[MONTH_S]", "[DAY_Z]"]))
+        scene += (f'<ListConfiguration id="layout"><ListOption id="stacked"><Group name="colorformStacked" x="0" y="0" width="450" height="450">{clocks}</Group></ListOption>'
+                  f'<ListOption id="horizontal"><Group name="colorformHorizontal" x="0" y="0" width="450" height="450">{_horiz}</Group></ListOption></ListConfiguration>')
     elif slug == "arts_culture":
         # Diagonal digit arc (stock): four single digits rotated along a
         # falling diagonal, pale green -> pale blue. TimeText/PartText
@@ -824,6 +918,7 @@ def watchface(slug, digital_face, accent):
                   f'<ListOption id="linear"><Group name="trackLinear" x="0" y="0" width="450" height="450">{_linear}</Group></ListOption></ListConfiguration>')
     else:
         scene += clocks
+    scene += audit_extras(slug)
     if spec.get("prime"):
         scene += prime_elements() + prime_slot()
     if spec["mode"] in ("analog", "hybrid"):
@@ -983,7 +1078,7 @@ def watchface(slug, digital_face, accent):
     if spec.get("layout"):
         lopts = {"create": [("stacked", "Stacked"), ("horizontal", "Horizontal")],
                  "track": [("stacked", "Stacked"), ("linear", "Linear")],
-                 "weave": [("digital", "Digital"), ("analog", "Analog")]}[slug]
+                 "weave": [("digital", "Digital"), ("horizontal", "Horizontal"), ("analog", "Analog")], "colorform": [("stacked", "Stacked"), ("horizontal", "Horizontal")]}[slug]
         opts = "".join(f'<ListOption id="{oid}" displayName="{name}"/>' for oid, name in lopts)
         decl = f'<ListConfiguration id="layout" displayName="Layout" defaultValue="{lopts[0][0]}">{opts}</ListConfiguration>'
         userconf = (f'\n  <UserConfigurations>{decl}</UserConfigurations>' if not userconf
@@ -1369,6 +1464,15 @@ def bg_png(slug):
         if dial == "active": d.rounded_rectangle([35,182,255,272], radius=39, fill=(240,130,180,51), outline=(216,180,216,255), width=3)
     elif dial in ("downtime","bedtime","school"):
         pass  # mode arc text is live PartText letters (flavour-coloured)
+    if slug == "abstract":
+        # Abstract frame (jsu19: clock-bound r58 + circular frame on
+        # 192 grid -> r136/frame on 450): rim + 12 abstract markers.
+        d.ellipse([24,24,426,426], outline=(90,90,96,255), width=3)
+        d.ellipse([89,89,361,361], outline=(52,52,58,255), width=2)
+        for _h in range(12):
+            _a = math.radians(_h * 30 - 90); _x, _y = 225 + 186 * math.cos(_a), 225 + 186 * math.sin(_a)
+            if _h % 3 == 0: d.ellipse([_x-9,_y-9,_x+9,_y+9], fill=(148,148,148,255))
+            else: d.rectangle([_x-7,_y-3,_x+7,_y+3], fill=(110,110,116,255))
     if slug == "create":
         d.polygon([(225,16),(236,37),(256,48),(236,59),(225,80),(214,59),(194,48),(214,37)], fill=(214,232,140,255))
     for _si, (x, y, s, *k) in enumerate(spec.get("slots", [])):
@@ -1952,6 +2056,9 @@ if (missingReleaseSigningProperties.isNotEmpty()) {
         if slug == "colorform":
             for _v in range(10):
                 write(os.path.join(mod, f"src/main/res/drawable/digit_{_v}.png"), digit_bitmap(_v))
+        if slug == "ink":
+            for _fi in range(10):
+                write(os.path.join(mod, f"src/main/res/drawable/ink_anim_{_fi}.png"), ink_frame_png(_fi))
         if slug == "chronograph":
             write(os.path.join(mod, "src/main/res/drawable/subdial_hand.png"), subdial_hand_png())
         if slug == "corsa":
