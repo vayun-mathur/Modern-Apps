@@ -19,7 +19,7 @@ class DisneyPlusPluginTest {
         return file.readText()
     }
 
-    private class StubBridge(var exploreMiss: Boolean = false, var mixedSiteHits: Boolean = false, var hugeExplore: Boolean = false, var loginPayload: String? = null, var refreshRotated: Boolean = false, var tokenRegion: Boolean = false, var seriesIsMovie: Boolean = false, var switchProfileFails: Boolean = false, var mediaProfileMissing: Boolean = false, var refreshRegion: String? = null) : NetworkBridge {
+    private class StubBridge(var exploreMiss: Boolean = false, var mixedSiteHits: Boolean = false, var hugeExplore: Boolean = false, var loginPayload: String? = null, var refreshRotated: Boolean = false, var tokenRegion: Boolean = false, var seriesIsMovie: Boolean = false, var switchProfileFails: Boolean = false, var mediaProfileMissing: Boolean = false, var refreshRegion: String? = null, var noProfiles: Boolean = false, var createDoesNotActivate: Boolean = false) : NetworkBridge {
         val urls = mutableListOf<String>()
         val bodies = mutableListOf<String>()
         val headersSeen = mutableListOf<Map<String, String>>()
@@ -46,10 +46,16 @@ class DisneyPlusPluginTest {
                     """{"data":{"getSiteConfig":{"security":{"reCAPTCHA":{"enabled":false}}}}}"""
                 "registerIdentityDevice" in text ->
                     """{"data":{"registerIdentityDevice":{"identityDevice":{"deviceId":"dev-1"},"grant":{"grantType":"device","assertion":"assert-1"}}}}"""
+                "createProfile" in text && createDoesNotActivate ->
+                    """{"data":{"createProfile":{"account":{"activeProfile":null,"profiles":[{"id":"prof-new"}]},"activeSession":{"sessionId":"sess-2"}}}}"""
+                "createProfile" in text ->
+                    """{"data":{"createProfile":{"account":{"activeProfile":{"id":"prof-new"},"profiles":[{"id":"prof-new"}]},"activeSession":{"sessionId":"sess-2"}}}}"""
                 "switchProfile" in text && switchProfileFails ->
                     """{"errors":[{"message":"Profile switch failed","extensions":{"code":"PROFILE_SWITCH_FAILED"}}]}"""
                 "switchProfile" in text ->
                     """{"data":{"switchProfile":{"account":{"activeProfile":{"id":"prof-1"}},"activeSession":{"sessionId":"sess-1"}}}}"""
+                "query me" in text && noProfiles ->
+                    """{"data":{"me":{"account":{"activeProfile":null,"profiles":[]}}}}"""
                 "query me" in text ->
                     """{"data":{"me":{"account":{"activeProfile":null,"profiles":[{"id":"prof-2","attributes":{"isDefault":false}},{"id":"prof-1","attributes":{"isDefault":true}}]}}}}"""
                 "token.example" in url ->
@@ -545,6 +551,61 @@ class DisneyPlusPluginTest {
             .resolve(tmdbId = 43, mediaType = MediaType.TV, season = 2, episode = 2)
         assertEquals("Second", episode.title)
         assertEquals(1, bridge.urls.count { "client-sdk-configs" in it }, bridge.urls.toString())
+    }
+    }
+
+    @Test
+    fun switch_profile_mutation_uses_its_include_variables() { runBlocking {
+        // Live, a switchProfile whose declared $include* variables are
+        // never used is rejected (400 variable-not-used, probed
+        // anonymously); the shipped document must use all three.
+        val bridge = StubBridge()
+        val session = provider(bridge, """{"username":"viewer@example.com","password":"secret"}""").login()
+        assertEquals("prof-1", session["profileId"])
+        assertTrue(
+            bridge.bodies.any {
+                "switchProfile" in it && "@include(if: \$includeIdentity)" in it &&
+                    "@include(if: \$includeAccountConsentToken)" in it && "@include(if: \$includeSubscriber)" in it
+            },
+            bridge.bodies.toString(),
+        )
+        // Every edge call carries the bootstrap common edge-accept header.
+        assertTrue(
+            bridge.headersSeen.any { it["X-DSS-Edge-Accept"] == "vnd.dss.edge+json; version=2" },
+            bridge.headersSeen.toString(),
+        )
+    }
+    }
+
+    @Test
+    fun first_run_account_creates_first_profile() { runBlocking {
+        // me returns no profiles at all: the plugin creates the first
+        // profile (minimal CreateProfileInput, probed shape-valid
+        // anonymously) and adopts the one the server activates.
+        val bridge = StubBridge(noProfiles = true)
+        val session = provider(bridge, """{"username":"viewer@example.com","password":"secret"}""").login()
+        assertEquals("prof-new", session["profileId"])
+        assertTrue(
+            bridge.bodies.any { "createProfile" in it && "\"profileName\":\"Profile 1\"" in it },
+            bridge.bodies.toString(),
+        )
+        assertTrue(bridge.bodies.none { "switchProfile" in it }, bridge.bodies.toString())
+    }
+    }
+
+    @Test
+    fun first_run_account_switches_when_create_does_not_activate() { runBlocking {
+        // Creation that returns profiles but no activeProfile falls
+        // back to switching to the created profile; only the
+        // server-confirmed active id is stored (the stub confirms
+        // prof-1 for any switch, as in the existing profile tests).
+        val bridge = StubBridge(noProfiles = true, createDoesNotActivate = true)
+        val session = provider(bridge, """{"username":"viewer@example.com","password":"secret"}""").login()
+        assertTrue(
+            bridge.bodies.any { "switchProfile" in it && "\"profileId\":\"prof-new\"" in it },
+            bridge.bodies.toString(),
+        )
+        assertEquals("prof-1", session["profileId"])
     }
     }
 

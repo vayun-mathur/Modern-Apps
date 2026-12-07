@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.disneyplus name="Disney+" version=0.2.9
+// @uniflix-plugin id=com.vayunmathur.uniflix.disneyplus name="Disney+" version=0.3.0
 //
 // Disney+ for UniFlix. Sign in with only your Disney+ email + password in
 // the addon settings. Flow (reverse-engineered from com.disney.disneyplus
@@ -179,12 +179,56 @@ function dssGraphql(c, doc, epKey, query, opName, variables) {
 // With only a device token this fails at auth, which is expected;
 // the login session is still usable for the calls that accept it.
 var ME_QUERY = "query me { me { account { activeProfile { id } profiles { id attributes { isDefault } } } } }";
-var SWITCH_PROFILE_MUTATION = "mutation switchProfile($input: SwitchProfileInput!, $includeIdentity: Boolean!, $includeAccountConsentToken: Boolean!, $includeSubscriber: Boolean!) { switchProfile(switchProfile: $input) { account { activeProfile { id } } activeSession { sessionId } } }";
+// Every declared $include* variable must be used in the selection or
+// the server rejects the operation outright (400 "Variable '$x' is
+// not used in operation switchProfile", probed anonymously): the
+// include directives sit on the accountConsentToken / identity /
+// subscriber fields exactly as in the app's Apollo document. The
+// previous bare selection therefore never switched a profile live —
+// it only ever passed against stubs.
+var SWITCH_PROFILE_MUTATION = "mutation switchProfile($input: SwitchProfileInput!, $includeIdentity: Boolean!, $includeAccountConsentToken: Boolean!, $includeSubscriber: Boolean!) { switchProfile(switchProfile: $input) { account { accountConsentToken @include(if: $includeAccountConsentToken) activeProfile { id } } activeSession { sessionId } identity @include(if: $includeIdentity) { id subscriber @include(if: $includeSubscriber) { subscriberStatus } } } }";
+// First-run accounts have no profiles at all (me returns
+// activeProfile=null and profiles=[]), so there is nothing to switch
+// to: the app creates the first profile with this mutation
+// (CreateProfileInput{createProfile{profileName, attributes?,
+// metadata?}}; only profileName is required). Its minimal shape was
+// probed anonymously and reaches the same identity-auth error class
+// as `me`, i.e. the shape is accepted and an account token is the
+// only missing piece.
+var CREATE_PROFILE_MUTATION = "mutation createProfile($input: CreateProfileInput!, $includeAccountConsentToken: Boolean!) { createProfile(createProfile: $input) { account { accountConsentToken @include(if: $includeAccountConsentToken) activeProfile { id } profiles { id } } activeSession { sessionId } } }";
 function orchGraphql(c, doc, query, opName, variables) {
     var ep = endpoint(doc, "orchestration", "query");
     var href = ep.href || "https://disney.api.edge.bamgrid.com/v1/public/graphql";
     return fetchJsonTracked(c, href, edgeHeaders(c, ep), "POST",
         JSON.stringify({ query: query, operationName: opName, variables: variables }));
+}
+function switchToProfile(c, doc, profileId) {
+    var sw = orchGraphql(c, doc, SWITCH_PROFILE_MUTATION, "switchProfile", {
+        input: { profileId: String(profileId) },
+        includeIdentity: false, includeAccountConsentToken: false, includeSubscriber: false });
+    var tok = sdkToken(sw);
+    if (tok && tok.accessToken) { c.accessToken = tok.accessToken; c.refreshToken = tok.refreshToken || tok.refresh_token || c.refreshToken; c.expiresAt = expiryFrom(tok); }
+    // Only a switch the server confirms counts: an error envelope with
+    // no activeProfile must not masquerade as the chosen profile, or
+    // later media calls fail with an unexplained profile-missing 403.
+    var nowActive = ((((sw.data || {}).switchProfile || {}).account || {}).activeProfile || {}).id || "";
+    if (!nowActive) return false;
+    c.profileId = String(nowActive);
+    return true;
+}
+function createFirstProfile(c, doc) {
+    var res = orchGraphql(c, doc, CREATE_PROFILE_MUTATION, "createProfile", {
+        input: { createProfile: { profileName: "Profile 1" } },
+        includeAccountConsentToken: false });
+    var tok = sdkToken(res);
+    if (tok && tok.accessToken) { c.accessToken = tok.accessToken; c.refreshToken = tok.refreshToken || tok.refresh_token || c.refreshToken; c.expiresAt = expiryFrom(tok); }
+    var account = (((res.data || {}).createProfile || {}).account) || {};
+    var nowActive = (account.activeProfile || {}).id || "";
+    if (nowActive) { c.profileId = String(nowActive); return; }
+    // Creation does not always activate the new profile: switch to
+    // the first returned profile explicitly, as with an existing one.
+    var profiles = account.profiles || [];
+    if (profiles.length && profiles[0].id) switchToProfile(c, doc, profiles[0].id);
 }
 function selectProfile(c, doc) {
     if (c.profileId) return;
@@ -198,18 +242,14 @@ function selectProfile(c, doc) {
         if ((profiles[i].attributes || {}).isDefault) { chosen = profiles[i]; break; }
         if (!chosen) chosen = profiles[i];
     }
-    if (!chosen || !chosen.id) return;
-    var sw = orchGraphql(c, doc, SWITCH_PROFILE_MUTATION, "switchProfile", {
-        input: { profileId: String(chosen.id) },
-        includeIdentity: false, includeAccountConsentToken: false, includeSubscriber: false });
-    var tok = sdkToken(sw);
-    if (tok && tok.accessToken) { c.accessToken = tok.accessToken; c.refreshToken = tok.refreshToken || tok.refresh_token || c.refreshToken; c.expiresAt = expiryFrom(tok); }
-    // Only a switch the server confirms counts: an error envelope with
-    // no activeProfile must not masquerade as the chosen profile, or
-    // later media calls fail with an unexplained profile-missing 403.
-    var nowActive = ((((sw.data || {}).switchProfile || {}).account || {}).activeProfile || {}).id || "";
-    if (!nowActive) return;
-    c.profileId = String(nowActive);
+    if (!chosen || !chosen.id) {
+        // Brand-new account (no profiles yet): create the first
+        // profile instead of leaving the session profile-less, which
+        // otherwise surfaces only as a media 403 "Profile not present".
+        if (!profiles.length) createFirstProfile(c, doc);
+        return;
+    }
+    switchToProfile(c, doc, chosen.id);
 }
 function expiryFrom(tok, fallbackSec) {
     var sec = parseInt((tok && (tok.expiresIn || tok.expires_in)) || fallbackSec || 3600, 10);
