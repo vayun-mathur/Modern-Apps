@@ -74,10 +74,10 @@ pub fn region_area(tags: &(impl TagSource + ?Sized), is_way: bool) -> Option<Cla
         kind_detail: line.kind_detail,
         flags: FLAG_DETAIL_NUMERIC,
         area: true,
-        // One level shallower than the border line. A mask is drawn over a whole region, so it is
-        // wanted at the zoom where the region *fits on screen* — which is about where its label
-        // appears, not where its border becomes legible.
-        min_zoom: line.min_zoom.saturating_sub(1),
+        // The mask's own floor, not the border line's: a mask is drawn over a whole region, so
+        // it is wanted at the zoom where the region *fits on screen* — which is about where its
+        // label appears, not where its border becomes legible. See [`mask_min_zoom_for`].
+        min_zoom: mask_min_zoom_for(line.kind_detail),
         min_area_px: 0.0,
     })
 }
@@ -123,18 +123,33 @@ fn kind_for(level: u16) -> &'static str {
     }
 }
 
-/// How shallow a level is worth drawing.
+/// How shallow a level is worth carrying.
 ///
-/// A country border carries a world tile. A city limit at z4 is noise — and there are a hundred
-/// thousand of them. Levels 5+ start at z12, and the layer itself caps at z12
-/// (`MAX_ZOOM_PER_LAYER`): county/city lines tile exactly one zoom, so the
-/// z13 copies the old cap carried are gone and z13+ overzooms from z12.
-fn min_zoom_for(level: u16) -> u8 {
+/// The renderer's `boundaries` layer (`basemap.flat.json`) declares no
+/// `minzoom`, so it draws every kind it carries — country, region (state
+/// lines), county and locality — from z0. The archive conforms to that
+/// floor for every level: a border class the style draws from z0 is
+/// carried from z0, so a zoomed-out view shows the same state lines the
+/// style would stroke rather than popping them in deeper. The layer
+/// still caps at z12 (`MAX_ZOOM_PER_LAYER`), so z13+ overzooms from z12
+/// exactly as before; only the shallow end moved.
+fn min_zoom_for(_level: u16) -> u8 {
+    0
+}
+
+/// The shallowest zoom a level's region *shape* is carried at.
+///
+/// Not the border line's floor: nothing in the style strokes
+/// `region_area` (see the module docs), so the renderer floor that
+/// governs the lines does not govern the mask. A mask is wanted where
+/// the region fits on screen — about where its label appears — which
+/// keeps these floors where they were when the line floor was per-level:
+/// country 0, region 2, county/locality 11.
+fn mask_min_zoom_for(level: u16) -> u8 {
     match level {
         0..=2 => 0,
-        3..=4 => 3,
-        5..=6 => 12,
-        _ => 12,
+        3..=4 => 2,
+        _ => 11,
     }
 }
 

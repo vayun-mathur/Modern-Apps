@@ -77,6 +77,10 @@ mod tests {
         assert!(at("tertiary") < at("residential"));
         assert!(at("residential") < at("service"));
         assert_eq!(at("service"), 14, "a driveway is street-level at best");
+        // No floor may pass the archive max (z14, `DEFAULT_MAX_ZOOM`): a
+        // deeper floor lands in no tile and the feature silently never
+        // draws. `corridor` sat at 15 and was exactly that dead feature.
+        assert_eq!(at("corridor"), 14, "carried at the deepest tile, drawn by overzoom");
         // A slip road is not carried shallower than the road it joins, which would draw a
         // disembodied stub.
         assert!(at("motorway_link") > at("motorway"));
@@ -95,6 +99,9 @@ mod tests {
         let rail = classify_tags(&[("railway", "rail")]).expect("rail");
         let tram = classify_tags(&[("railway", "tram")]).expect("tram");
         assert!(rail.min_zoom < tram.min_zoom);
+        // A turntable at 15 was past the archive max and landed in no tile.
+        let turntable = classify_tags(&[("railway", "turntable")]).expect("turntable");
+        assert_eq!(turntable.min_zoom, 14, "carried at the deepest tile, drawn by overzoom");
     }
 
     #[test]

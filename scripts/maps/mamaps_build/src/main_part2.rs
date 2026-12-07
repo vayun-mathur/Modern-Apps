@@ -297,8 +297,9 @@ mod tests {
         // there shows up as a tile the renderer asks for and does not get.
         assert_eq!(
             schema::buildings::MIN_ZOOM,
-            14,
-            "buildings' floor is 14 in library/map/src/main/rust/style/basemap.flat.json too",
+            13,
+            "buildings' floor is 13 in the renderer: basemap.flat.json `buildings` minzoom 13 \
+             and BUILDINGS_DRAW_MIN_ZOOM 13.0 in library/map's vulkan/renderer/mod.rs",
         );
     }
 

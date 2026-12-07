@@ -47,14 +47,16 @@ use crate::store::Sink;
 
 /// The zoom the traffic overlay first surfaces at.
 ///
-/// Component lines are dense — roughly the whole drivable network as one line per edge — so a
-/// traffic overlay only earns its bytes where a street network reads at all. z13 is the shallowest
-/// zoom a city's arterials are legible; below it the overlay would be a red smear (and z12 alone
-/// cost 0.38GB on the california build). Raise it to trim the archive further, lower it to show
-/// motorway congestion sooner. The store packs `min_zoom` in five bits, so anything up to 31 is
-/// representable.
+/// Matches the renderer's tessellation floor, `TRAFFIC_MIN_ZOOM` = 12 in
+/// `library/map`'s `tile/geometry/mesh.rs`: the renderer builds the
+/// overlay from z12 (through its ancestor window), so the archive
+/// carries it from z12. Component lines are dense — roughly the whole
+/// drivable network as one line per edge — and z12 alone cost 0.38GB on
+/// the california build; that cost is the renderer's tuned floor's, not
+/// a reason to withhold a level it tessellates. The store packs
+/// `min_zoom` in five bits, so anything up to 31 is representable.
 #[cfg(test)]
-pub const MIN_ZOOM: u8 = 13;
+pub const MIN_ZOOM: u8 = 12;
 
 /// Bits reserved for the component-segment index inside a packed component id. Shared on-disk/wire
 /// contract with the server and the device — keep in sync with `graph.rs::COMPONENT_SEG_BITS` and

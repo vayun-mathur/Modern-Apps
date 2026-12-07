@@ -1,7 +1,7 @@
 /// The tolerance to simplify a layer at: the per-zoom policy, with a floor for buildings
 /// and a multiplier for the boundary wash.
 ///
-/// Buildings live only at z14 and up, where [`simplify::tolerance_for`] returns 0.0 — full
+/// Buildings live only at z13 and up, where [`simplify::tolerance_for`] returns 0.0 — full
 /// detail. Half an extent unit there is ~0.3 m on the ground, sub-pixel on any screen the style
 /// draws at, and only drops what is invisible anyway: exactly-collinear midpoints, whose
 /// significance is 0 and which any non-zero threshold already removes, plus sub-pixel jaggies.
@@ -19,7 +19,7 @@
 /// labels, not a wash.
 ///
 /// The prototype at `analysis/mamaps_building_savings.py` estimates this plus the snap below at
-/// ~2% + ~4% of building-tile bytes; buildings are z14-only, 9.76M features, ~20% of the archive.
+/// ~2% + ~4% of building-tile bytes; buildings are z13-up, 9.76M features at z14, ~20% of the archive.
 fn tolerance_for_layer(layer: u8, z: u8, tolerance: f64) -> f64 {
     use tilecodec::mamaps::dict;
     if layer == dict::LAYER_BUILDINGS

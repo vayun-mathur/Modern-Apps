@@ -61,7 +61,11 @@ mod tests {
             "a kind the boundaries layer's whitelist excludes, or it would be stroked",
         );
         assert_eq!(shape.kind_detail, line.kind_detail, "same level, so the mask can tell a city from a country");
-        assert!(shape.min_zoom < line.min_zoom, "a mask is wanted where the region fits on screen");
+        // The mask keeps its own floor (a locality shape from z11, where the
+        // region fits on screen); it does not follow the border line's z0
+        // renderer floor, because no style layer strokes the shape.
+        assert_eq!(shape.min_zoom, 11, "a city mask is wanted where the region fits on screen");
+        assert_eq!(line.min_zoom, 0, "the border line follows the style's floor");
     }
 
     /// A single way is one segment of a border and encloses nothing.
@@ -85,19 +89,19 @@ mod tests {
     }
 
     #[test]
-    fn a_country_border_is_carried_at_world_zoom_and_a_city_limit_is_not() {
+    fn every_border_level_is_carried_at_the_renderer_floor() {
         let at = |level: &str| {
             classify_tags(&[("boundary", "administrative"), ("admin_level", level)])
                 .expect(level)
                 .min_zoom
         };
+        // The renderer's `boundaries` layer in basemap.flat.json declares no
+        // minzoom and draws country, region, county and locality kinds, so
+        // every level is carried from z0 — state lines included.
         assert_eq!(at("2"), 0, "a country border carries a world tile");
-        assert!(at("2") < at("4"));
-        assert_eq!(at("4"), 3, "a state border");
-        // County and below start at z12: the diet moved them (boundaries were
-        // 15.3GB retiled from z6/z9 up).
-        assert_eq!(at("6"), 12, "a county line");
-        assert_eq!(at("8"), 12, "there are a hundred thousand city limits");
+        assert_eq!(at("4"), 0, "a state border (region) draws from the same floor");
+        assert_eq!(at("6"), 0, "a county line");
+        assert_eq!(at("8"), 0, "a city limit");
     }
 
     #[test]

@@ -2,7 +2,7 @@
 //!
 //! Two kinds and almost no judgement — `building=*` is a building unless it says `no`. What makes it
 //! the expensive layer is volume: a city tile holds thousands, and California holds millions. So the
-//! style keeps it off below z14 and the schema does not carry it at all above that floor, which is
+//! style keeps it off below z13 and the schema does not carry it at all above that floor, which is
 //! the same decision made twice for two different reasons — the style's is a draw-call cost, this
 //! one is archive bytes.
 //!
@@ -51,7 +51,7 @@ pub const KINDS: &[&str] = &["building", "building_part"];
 /// Matches the style's own floor for the `buildings` layer, so the archive holds nothing the
 /// renderer would not draw. The two are independent decisions that happen to agree, and
 /// `the_schema_floor_matches_the_styles` in the crate root is what keeps them agreeing.
-pub const MIN_ZOOM: u8 = 14;
+pub const MIN_ZOOM: u8 = 13;
 
 /// The smallest drawn building footprint worth carrying, in square pixels of a 256-unit tile.
 ///
@@ -354,9 +354,9 @@ mod tests {
     /// city is megabytes of footprints nothing draws.
     #[test]
     fn buildings_are_not_carried_below_street_zoom() {
-        assert_eq!(MIN_ZOOM, 14);
+        assert_eq!(MIN_ZOOM, 13);
         let class = classify_tags(&[("building", "yes")]).expect("building");
-        assert_eq!(class.min_zoom, 14);
+        assert_eq!(class.min_zoom, 13);
     }
 
     /// The densest z14 layer drops what no screen can show: below two display pixels a

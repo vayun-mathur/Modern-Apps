@@ -18,7 +18,7 @@
 //! # Rank and zoom
 //!
 //! The style draws a place when `zoom >= min_zoom`, where the important places surface early: a
-//! country at z0, a region at z3, a city by population, a suburb late. `min_zoom` here mirrors
+//! country at z0, a region at z0, a city by population, a suburb late. `min_zoom` here mirrors
 //! that: capitals and millions-strong cities at z2–z4, towns at z6–z8, suburbs at z10+. The
 //! numeric `kind_detail` carries the population rank the style's symbol-sort uses, so a later
 //! renderer can order labels without re-reading OSM.
@@ -42,8 +42,10 @@ pub const KINDS: &[&str] = &["country", "region", "locality", "neighbourhood", "
 
 /// A country's label carries the world tile, like its border.
 const Z_COUNTRY: u8 = 0;
-/// A named state/province surfaces with the region borders.
-const Z_REGION: u8 = 3;
+/// A named state/province surfaces with the region borders: the
+/// renderer's `places-region` layer declares no `minzoom` (floor 0, like
+/// its `boundaries` layer), so the label is carried from the same z0.
+const Z_REGION: u8 = 0;
 
 /// Classify a `place=*` element. `name` is coalesced `name:en` → `name` by the caller (extract),
 /// because the spill carries one string per feature; this function decides kind and zoom.
@@ -178,6 +180,15 @@ mod tests {
         assert_eq!(dict::KINDS[class.kind as usize - 1], "country");
         assert_eq!(class.min_zoom, 0, "a country label carries a world tile");
         assert!(!class.area, "a label is a point even for an area-mapped place");
+    }
+
+    #[test]
+    fn a_region_label_is_carried_at_the_renderer_floor() {
+        // basemap.flat.json `places-region` has no minzoom, and its border
+        // layer draws region lines from z0; the state name rides along.
+        let class = classify_tags(&[("place", "state"), ("name", "California")]).expect("region");
+        assert_eq!(dict::KINDS[class.kind as usize - 1], "region");
+        assert_eq!(class.min_zoom, 0, "a state label carries a world tile like its border");
     }
 
     #[test]

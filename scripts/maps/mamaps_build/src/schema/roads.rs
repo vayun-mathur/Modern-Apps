@@ -101,7 +101,11 @@ const HIGHWAYS: &[(&str, &str, &str, u8)] = &[
     ("cycleway", "path", "cycleway", 14),
     ("bridleway", "path", "path", 14),
     ("steps", "path", "steps", 14),
-    ("corridor", "path", "corridor", 15),
+    // 14, not deeper: the archive is built to z14 (`DEFAULT_MAX_ZOOM`), so a
+    // floor past it would land in no tile and never draw — the renderer's
+    // `roads-path` layer (kind `path`, no minzoom) draws it by overzoom
+    // from the z14 tile, the same clamp `poi` applies to its z16 floors.
+    ("corridor", "path", "corridor", 14),
     ("pedestrian", "path", "pedestrian", 13),
 ];
 
@@ -117,7 +121,10 @@ const RAILWAYS: &[(&str, &str, u8)] = &[
     ("narrow_gauge", "rail", 11),
     ("monorail", "light_rail", 13),
     ("funicular", "light_rail", 13),
-    ("turntable", "turntable", 15),
+    // 14 for the same reason as `corridor` above: a floor past the archive
+    // max lands in no tile; `roads-rail` (kind `rail`, no minzoom) draws
+    // it by overzoom from z14.
+    ("turntable", "turntable", 14),
 ];
 
 pub fn classify(tags: &(impl TagSource + ?Sized)) -> Option<Class> {
