@@ -1184,6 +1184,72 @@ class ParamountPlusPluginTest {
     }
 
     @Test
+    fun anonymous_free_clear_reply_with_streaming_url_plays_without_login() { runBlocking {
+        // Live 2026-12-06: a clear/trailer content id anonymously returns
+        // success:true WITH streamingUrl (+daiParams, no ls_session/url).
+        val net = replacing(
+            "anonymous-session-token.json",
+            FetchResult(
+                status = 200,
+                bytes = """{"success":true,"streamingUrl":"https://cdn.example/free.mpd","daiParams":{"daiCmsId":"2497752"},"rulesMatched":true,"documentId":"doc-free-1","playbackSessionId":"play-free-1"}"""
+                    .toByteArray(),
+            ),
+        )
+        val source = providerOn(net, """{}""")
+            .resolve(tmdbId = 42, mediaType = MediaType.MOVIE, season = 0, episode = 0)
+        assertEquals("https://cdn.example/free.mpd", source.streamUrl)
+        assertEquals(null, source.drm?.headers?.get("Authorization"))
+    }
+    }
+
+    @Test
+    fun anonymous_paid_locked_success_without_stream_names_not_free_and_document() { runBlocking {
+        // Live 2026-12-06: paid episodes (status=PREMIUM,
+        // subscriptionLevel=PAID) anonymously return success:true with
+        // ls_session+url but no streamingUrl.
+        val net = replacing(
+            "anonymous-session-token.json",
+            FetchResult(
+                status = 200,
+                bytes = """{"success":true,"ls_session":"anon-tok","url":"https://lic.example/wv","documentId":"doc-paid-123","playbackSessionId":"play-paid-123"}"""
+                    .toByteArray(),
+            ),
+        )
+        val failure = assertFailsWith<IllegalStateException> {
+            providerOn(net, """{}""")
+                .resolve(tmdbId = 42, mediaType = MediaType.MOVIE, season = 0, episode = 0)
+        }
+        assertTrue(failure.message!!.contains("this title is not free"), failure.message)
+        assertTrue(failure.message!!.contains("success=true"), failure.message)
+        assertTrue(failure.message!!.contains("doc-paid-123"), failure.message)
+        assertTrue(failure.message!!.contains("no streamingUrl"), failure.message)
+        assertTrue(failure.message!!.contains("subscribed Paramount+ account"), failure.message)
+    }
+    }
+
+    @Test
+    fun anonymous_success_only_document_shape_is_unrecognised_not_paid_locked() { runBlocking {
+        // Live 2026-12-06: a show id as contentId anonymously returns
+        // success:true with only documentId/playbackSessionId.
+        val net = replacing(
+            "anonymous-session-token.json",
+            FetchResult(
+                status = 200,
+                bytes = """{"success":true,"documentId":"doc-unknown-456","playbackSessionId":"play-unknown-456"}"""
+                    .toByteArray(),
+            ),
+        )
+        val failure = assertFailsWith<IllegalStateException> {
+            providerOn(net, """{}""")
+                .resolve(tmdbId = 42, mediaType = MediaType.MOVIE, season = 0, episode = 0)
+        }
+        assertTrue(failure.message!!.contains("unrecognised success shape"), failure.message)
+        assertTrue(failure.message!!.contains("doc-unknown-456"), failure.message)
+        assertTrue(!failure.message!!.contains("this title is not free"), failure.message)
+    }
+    }
+
+    @Test
     fun anonymous_paid_episode_fails_sign_in_first_without_login() { runBlocking {
         val bridge = StatefulJourneyBridge()
         val failure = assertFailsWith<IllegalStateException> {

@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.paramountplus name="Paramount+" version=1.6.3
+// @uniflix-plugin id=com.vayunmathur.uniflix.paramountplus name="Paramount+" version=1.6.4
 //
 // Paramount+ for UniFlix. Uses your own Paramount+ session: no credentials
 // are stored in this file and nothing is scraped from the official app.
@@ -708,6 +708,47 @@ function streamingUrl(c, contentId, canRelogin) {
         failed = j.success === false || !streamOf(j);
     }
     if (failed) {
+        // Live anon probe 2026-12-06 (no cookie, no credentials): free /
+        // clear content (a movie trailer id) answers success:true WITH
+        // streamingUrl (+daiParams), and that path above already returns
+        // it. Paid episodes/movies (section items status=PREMIUM,
+        // subscriptionLevel=PAID, isProtected=true) answer success:true
+        // with ls_session + url (licence) but NO streamingUrl — success
+        // alone is not free playback. A show id sent as contentId answers
+        // success:true with only documentId/playbackSessionId — no
+        // stream and no licence, an unrecognised shape, not proof of
+        // paid-lock either. Search terms carry no usable free flag
+        // (requiredAddOns=[] and isContentAccessibleInCMS=true even for
+        // paid titles), so title matching cannot prefer "free" terms.
+        // Name both no-stream anonymous shapes instead of falling
+        // through to a generic sign-in-first hint.
+        if (!c.cookie && j.success === true && !streamOf(j)) {
+            var anonDoc = strField(j.documentId);
+            var anonDiag = " [status " + r.status + ", topaz=" + TOPAZ_VERSION +
+                ", contentId=" + contentId + ", success=" + j.success +
+                ", documentId=" + anonDoc +
+                ", playbackSessionId=" + strField(j.playbackSessionId) +
+                ", hasStreamingUrl=false" +
+                ", hasLicenseUrl=" + !!strField(j.url) +
+                ", hasLsSession=" + !!strField(j.ls_session) +
+                ", keys: " + Object.keys(j).join(",") + "]: " +
+                String(r.text || "").slice(0, 300);
+            if (strField(j.ls_session) || strField(j.url)) {
+                throw new Error("Paramount+ this title is not free: " +
+                    "anonymous playback succeeded (success=true" +
+                    (anonDoc ? ", documentId=" + anonDoc : "") +
+                    ") but returned no streamingUrl for paid/subscription " +
+                    "content (contentId=" + contentId + "); sign in with a " +
+                    "subscribed Paramount+ account in the addon settings " +
+                    "to watch it" + anonDiag);
+            }
+            throw new Error("Paramount+ anonymous playback returned an " +
+                "unrecognised success shape: success=true" +
+                (anonDoc ? ", documentId=" + anonDoc : "") +
+                " but no streamingUrl or licence URL for contentId=" +
+                contentId + "; this content id may not be a playable " +
+                "episode or movie id" + anonDiag);
+        }
         // Surface the server reply verbatim: the wire flags explain the
         // failure (invalidIp/isInVPN/rulesMatched) when message is empty.
         // With no cookie this was an anonymous attempt: the honest next
