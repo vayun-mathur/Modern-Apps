@@ -134,19 +134,24 @@ def _parttext(x, y, w, h, size, color, template, params, align="CENTER", ambient
     return (f'<PartText x="{x}" y="{y}" width="{w}" height="{h}"{ang}><Variant mode="AMBIENT" target="alpha" value="{ambient}"/><Text align="{align}"><Font family="facefont" size="{size}" weight="{weight}" color="{color}">'
             f'{inner}</Font></Text></PartText>')
 
-ALL_SLOT_TYPES = "SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE"
+ALL_SLOT_TYPES = "SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS"
 def comp_types(w, h, color="#FFFFFFFF", text_size=26, short_inner=None, framed=False, bulb=None, style="stock", ring_color=None):
-    # bulb: tuple (disc, ring colours, thickness) or a plain disc
-    # colour string; style="arc" hides the disc behind the arc track.
-    # bulb=(disc #AARRGGBB, ring colours, ring thickness): the slot
-    # layout itself draws the bulb disc (every type except PHOTO) and
-    # the ranged track/progress ring, so an EMPTY slot still shows a
-    # clean empty bulb and a populated one has no double ring from
-    # bg.png (which must not paint discs/rings under bulb slots).
-    # Stock bulb layout: large centred value upper-middle, provider
-    # icon (~26% of bulb) below it; title over value for LONG_TEXT.
+    # 1-to-1 translation of the stock ComplicationBulb widget
+    # (rwf widgets/complication.css, 92px reference bulb):
+    # - background DISC (r50%, opacity .2) only for SHORT_TEXT,
+    #   MONOCHROMATIC_IMAGE, SMALL_IMAGE; never for LONG_TEXT,
+    #   RANGED_VALUE, PHOTO_IMAGE or EMPTY.
+    # - background ARC (arc-width 6, inset 3, round cap) for the
+    #   other data types; progress arc only for RANGED/GOAL.
+    # - EMPTY / no-data: nothing renders at all.
+    # - SHORT_TEXT: title (20px) over a centred value (32px),
+    #   provider icon 24% at the bottom (y 93% anchor); MONO/SMALL
+    #   images 56% centred; PHOTO fills the bulb (inscribed square
+    #   here so corners stay inside the round bulb).
+    # bulb=(disc colour, ring colours, ring thickness) per-face
+    # theme overrides; style="arc" = Expedition arc-background bulb.
     d = min(w, h); ox, oy = (w - d)//2, (h - d)//2
-    if w >= h * 1.8:  # linear slot: horizontal icon + value
+    if w >= h * 1.8:  # ComplicationLinear: icon left, then text
         _is = max(18, h - 16)
         _ts = max(16, min(26, h - 14))
         short = (f'<PartImage x="10" y="{(h - _is)//2}" width="{_is}" height="{_is}"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>'
@@ -158,53 +163,47 @@ def comp_types(w, h, color="#FFFFFFFF", text_size=26, short_inner=None, framed=F
         ranged = _parttext(0, 0, w, h, _ts, color, "%s", ["[COMPLICATION.TEXT]"])
         return (f'<Complication type="SHORT_TEXT">{short}</Complication><Complication type="LONG_TEXT">{long_}</Complication>'
                 f'<Complication type="MONOCHROMATIC_IMAGE">{mono}</Complication><Complication type="SMALL_IMAGE">{small}</Complication>'
-                f'<Complication type="PHOTO_IMAGE">{photo}</Complication><Complication type="RANGED_VALUE">{ranged}</Complication>')
-    ts = max(20, min(34, d // 3))
+                f'<Complication type="PHOTO_IMAGE">{photo}</Complication><Complication type="RANGED_VALUE">{ranged}</Complication>'
+                f'<Complication type="GOAL_PROGRESS">{ranged}</Complication>')
     if isinstance(bulb, str): bulb = (bulb, ["#FFFFFFFF"], 6)
     _disc_col = bulb[0] if bulb else "#33333333"
+    _ring_col = ring_color or (bulb[1][0] if bulb and isinstance(bulb[1], (list, tuple)) else bulb[1] if bulb else "#FFFFFFFF")
+    _ring_th = bulb[2] if bulb else max(3, round(d * 6 / 92))
     disc = (f'<PartDraw x="0" y="0" width="{w}" height="{h}">'
             f'<Ellipse x="0" y="0" width="{w}" height="{h}"><Fill color="{_disc_col}"/></Ellipse></PartDraw>')
-    if style == "arc":
-        _tk = max(5, round(d * 6 / 92)); _dd = d - 6
-        disc = (f'<PartDraw x="{ox + 3}" y="{oy + 3}" width="{_dd}" height="{_dd}">'
-                f'<Arc centerX="{_dd/2}" centerY="{_dd/2}" width="{_dd - _tk}" height="{_dd - _tk}" startAngle="0" endAngle="360"><Stroke color="#33FFFFFF" thickness="{_tk}" cap="ROUND"/></Arc></PartDraw>')
+    _in = 3
+    track = (f'<PartDraw x="{ox + _in}" y="{oy + _in}" width="{d - 2*_in}" height="{d - 2*_in}">'
+             f'<Arc centerX="{(d - 2*_in)/2}" centerY="{(d - 2*_in)/2}" width="{d - 2*_in - _ring_th}" height="{d - 2*_in - _ring_th}" startAngle="0" endAngle="360"><Stroke color="#33FFFFFF" thickness="{_ring_th}" cap="ROUND"/></Arc></PartDraw>')
+    progress = (f'<PartDraw x="{ox + _in}" y="{oy + _in}" width="{d - 2*_in}" height="{d - 2*_in}">'
+                f'<Arc centerX="{(d - 2*_in)/2}" centerY="{(d - 2*_in)/2}" width="{d - 2*_in - _ring_th}" height="{d - 2*_in - _ring_th}" startAngle="0" endAngle="360">'
+                f'<Transform target="endAngle" value="([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) * 360 / max([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1)"/>'
+                f'<Stroke color="{_ring_col}" thickness="{_ring_th}" cap="ROUND"/></Arc></PartDraw>')
+    bg = track if style == "arc" else disc
+    ts = max(18, min(34, round(d * 32 / 92)))
     if short_inner is not None:
-        short = disc + short_inner
+        short = bg + short_inner
     else:
-        _is = max(18, int(d * 0.26))
+        _is = max(16, round(d * 0.24))
         short = (disc
-                 + _parttext(0, oy + int(d * 0.18), w, int(d * 0.44), ts, color, "%s", ["[COMPLICATION.TEXT]"])
-                 + f'<PartImage x="{ox + (d - _is)//2}" y="{oy + int(d * 0.68)}" width="{_is}" height="{_is}"><Variant mode="AMBIENT" target="alpha" value="170"/><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>')
-    _lts = max(13, d // 7)
-    long_ = (disc
-             + _parttext(0, oy + int(d * 0.16), w, int(d * 0.26), _lts, color, "%s", ["[COMPLICATION.TITLE]"])
-             + _parttext(0, oy + int(d * 0.42), w, int(d * 0.44), max(16, ts - 6), color, "%s", ["[COMPLICATION.TEXT]"]))
+                 + _parttext(0, oy + int(d * 0.24), w, int(d * 0.24), max(13, round(d * 20 / 92)), color, "%s", ["[COMPLICATION.TITLE]"])
+                 + _parttext(0, oy + int(d * 0.36), w, int(d * 0.40), ts, color, "%s", ["[COMPLICATION.TEXT]"])
+                 + f'<PartImage x="{ox + (d - _is)//2}" y="{oy + int(d * 0.90) - _is//2}" width="{_is}" height="{_is}"><Variant mode="AMBIENT" target="alpha" value="170"/><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>')
+    long_bg = track  # LONG_TEXT carries the background arc, no disc
+    long_ = (long_bg
+             + _parttext(0, oy + int(d * 0.20), w, int(d * 0.24), max(13, round(d * 20 / 92)), color, "%s", ["[COMPLICATION.TITLE]"])
+             + _parttext(0, oy + int(d * 0.44), w, int(d * 0.40), max(16, round(d * 26 / 92)), color, "%s", ["[COMPLICATION.TEXT]"]))
     _ms = int(d * 0.56); _mo = ox + (d - _ms)//2; _my = oy + (d - _ms)//2
     mono = disc + f'<PartImage x="{_mo}" y="{_my}" width="{_ms}" height="{_ms}"><Variant mode="AMBIENT" target="alpha" value="170"/><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>'
     small = disc + f'<PartImage x="{_mo}" y="{_my}" width="{_ms}" height="{_ms}"><Variant mode="AMBIENT" target="alpha" value="170"/><Image resource="[COMPLICATION.SMALL_IMAGE]"/></PartImage>'
-    photo = f'<PartImage x="0" y="0" width="{w}" height="{h}"><Image resource="[COMPLICATION.PHOTO_IMAGE]"/></PartImage>'
-    _ranged_text = _parttext(0, oy + d//2 - int(ts * 0.65), w, int(ts * 1.42), ts, color, "%s", ["[COMPLICATION.TEXT]"])
-    if bulb:
-        _ring_col = ring_color or (bulb[1][0] if isinstance(bulb[1], (list, tuple)) else bulb[1])
-        _ring_th = bulb[2]
-        _inset = 3
-        _track = (f'<PartDraw x="{_inset}" y="{_inset}" width="{w - 2*_inset}" height="{h - 2*_inset}">'
-                  f'<Arc centerX="{(w - 2*_inset)/2}" centerY="{(h - 2*_inset)/2}" width="{w - 2*_inset - _ring_th}" height="{h - 2*_inset - _ring_th}" startAngle="0" endAngle="360"><Stroke color="#33FFFFFF" thickness="{_ring_th}" cap="ROUND"/></Arc>'
-                  f'<Arc centerX="{(w - 2*_inset)/2}" centerY="{(h - 2*_inset)/2}" width="{w - 2*_inset - _ring_th}" height="{h - 2*_inset - _ring_th}" startAngle="0" endAngle="360">'
-                  f'<Transform target="endAngle" value="([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) * 360 / max([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1)"/>'
-                  f'<Stroke color="{_ring_col}" thickness="{_ring_th}" cap="ROUND"/></Arc></PartDraw>')
-        ranged = disc + _track + _ranged_text
-    else:
-        dd = d - 6; ax, ay = (w - dd)//2, (h - dd)//2
-        ranged = (disc + f'<PartDraw x="{ax}" y="{ay}" width="{dd}" height="{dd}">'
-                  f'<Arc centerX="{dd/2}" centerY="{dd/2}" width="{dd-6}" height="{dd-6}" startAngle="0" endAngle="360"><Stroke color="#33FFFFFF" thickness="6" cap="ROUND"/></Arc>'
-                  f'<Arc centerX="{dd/2}" centerY="{dd/2}" width="{dd-6}" height="{dd-6}" startAngle="0" endAngle="360">'
-                  f'<Transform target="endAngle" value="([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) * 360 / max([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1)"/>'
-                  f'<Stroke color="#FFFFFFFF" thickness="6" cap="ROUND"/></Arc></PartDraw>' + _ranged_text)
-    _empty = f'<Complication type="EMPTY">{disc}</Complication>'
+    _ps = int(d * 0.707); _po = ox + (d - _ps)//2; _py = oy + (d - _ps)//2
+    photo = f'<PartImage x="{_po}" y="{_py}" width="{_ps}" height="{_ps}"><Image resource="[COMPLICATION.PHOTO_IMAGE]"/></PartImage>'
+    _ranged_text = _parttext(0, oy + int(d * 0.36), w, int(d * 0.40), ts, color, "%s", ["[COMPLICATION.TEXT]"])
+    ranged = track + progress + _ranged_text
+    weighted = track + _ranged_text
     return (f'<Complication type="SHORT_TEXT">{short}</Complication><Complication type="LONG_TEXT">{long_}</Complication>'
             f'<Complication type="MONOCHROMATIC_IMAGE">{mono}</Complication><Complication type="SMALL_IMAGE">{small}</Complication>'
-            f'<Complication type="PHOTO_IMAGE">{photo}</Complication><Complication type="RANGED_VALUE">{ranged}</Complication>{_empty}')
+            f'<Complication type="PHOTO_IMAGE">{photo}</Complication><Complication type="RANGED_VALUE">{ranged}</Complication>'
+            f'<Complication type="GOAL_PROGRESS">{ranged}</Complication><Complication type="WEIGHTED_ELEMENTS">{weighted}</Complication>')
 def slot_elements(spec):
     global _CUR_BULB; _CUR_BULB = spec.get("bulb")
     out = []
@@ -373,6 +372,16 @@ ARC_SLOTS = {
     "modular": (420, 11, ["#FF66E58A", "#FFFF6E6E", "#FF66E58A", "#FFFFC46B"]), "active": (416, 13, "#FFF082B4"),
     "bold_utility": (414, 18, "#FF8A9AFF"), "concentric": (355, 4, "#FF9DA8B2"),
 }
+def _arc_circ(size, mid, sweep, font, color, expr):
+    # Stock ComplicationArc textArc: r = 50% - 6 of the container,
+    # bottom quadrants flipped (text runs counter-clockwise).
+    flip = 90 < mid < 270
+    a0, a1 = (mid + sweep // 2, mid - sweep // 2) if flip else (mid - sweep // 2, mid + sweep // 2)
+    direction = "COUNTER_CLOCKWISE" if flip else "CLOCKWISE"
+    return (f'<PartText x="0" y="0" width="{size}" height="{size}"><TextCircular centerX="{size/2}" centerY="{size/2}" width="{size - 12}" height="{size - 12}" '
+            f'startAngle="{a0}" endAngle="{a1}" direction="{direction}" align="CENTER">'
+            f'<Font family="facefont" size="{font}" weight="BOLD" color="{color}">'
+            f'<Template><![CDATA[%s]]><Parameter expression="{expr}"/></Template></Font></TextCircular></PartText>')
 def arc_slots(slug):
     size, thick, col = ARC_SLOTS[slug]
     _cols = col if isinstance(col, (list, tuple)) else [col] * 4
@@ -382,26 +391,24 @@ def arc_slots(slug):
         if slug == "active" and q == 1: continue  # 5 bulbs + 4 arcs = 9 > WFF 8-slot cap; right arc is covered by the large HR bulb
         _sw = {"concentric": [55, 55, 63, 63]}.get(slug, [60, 60, 60, 60])[q]
         start = q * 90 + (23 if (slug == "concentric" and q == 1) else 15); end = start + _sw; mid = start + _sw // 2
-        r_text = size / 2 - thick / 2
-        a = math.radians(mid)
-        tx = int(size/2 + r_text * math.sin(a) - 42); ty = int(size/2 - r_text * math.cos(a) - 17)
         sweep = end - start
-        label_angle = mid if mid <= 90 or mid >= 270 else mid - 180
         _ats = 24 if slug == "bold_utility" else 22 if slug == "modular" else 20
+        _acol = "#FFE8C3A0" if slug == "concentric" else "#FFFFFFFF"
+        _r = (size - thick) / 2; _a0 = math.radians(start)
+        _icon = (f'<PartImage x="{int(size/2 + _r * math.sin(_a0) - 12)}" y="{int(size/2 - _r * math.cos(_a0) - 12)}" width="24" height="24">'
+                 f'<Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>')
         ranged = (f'<PartDraw x="0" y="0" width="{size}" height="{size}">'
                   f'<Arc centerX="{size/2}" centerY="{size/2}" width="{size-thick}" height="{size-thick}" startAngle="{start}" endAngle="{end}"><Stroke color="#33FFFFFF" thickness="{thick}" cap="ROUND"/></Arc>'
                   f'<Arc centerX="{size/2}" centerY="{size/2}" width="{size-thick}" height="{size-thick}" startAngle="{start}" endAngle="{end}">'
                   f'<Transform target="endAngle" value="{start} + ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) * {sweep} / max([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1)"/>'
                   f'<Stroke color="{_cols[q]}" thickness="{thick}" cap="ROUND"/></Arc></PartDraw>'
-                  + _parttext(tx, ty, 84, 34, _ats, "#FFFFFFFF", "%s", ["[COMPLICATION.TEXT]"], angle=label_angle))
-        _track = (f'<PartDraw x="0" y="0" width="{size}" height="{size}"><Arc centerX="{size/2}" centerY="{size/2}" width="{size-thick}" height="{size-thick}" startAngle="{start}" endAngle="{end}"><Stroke color="#4DFFFFFF" thickness="{thick}" cap="ROUND"/></Arc></PartDraw>')
-        _acol = "#FFE8C3A0" if slug == "concentric" else "#FFFFFFFF"
-        short = _track + _parttext(tx, ty, 84, 34, _ats, _acol, "%s", ["[COMPLICATION.TEXT]"], angle=label_angle)
-        long_ = _track + _parttext(tx, ty, 84, 34, _ats - 2, _acol, "%s", ["[COMPLICATION.TITLE]"], angle=label_angle)
-        out.append(f'<ComplicationSlot slotId="arc{q}" x="{x0}" y="{x0}" width="{size}" height="{size}" supportedTypes="RANGED_VALUE SHORT_TEXT LONG_TEXT">'
+                  + _arc_circ(size, mid, sweep, _ats, _acol, "[COMPLICATION.TEXT]"))
+        short = _arc_circ(size, mid, sweep, _ats, _acol, "[COMPLICATION.TEXT]") + _icon
+        long_ = _arc_circ(size, mid, sweep, _ats - 2, _acol, "[COMPLICATION.TITLE]")
+        out.append(f'<ComplicationSlot slotId="arc{q}" x="{x0}" y="{x0}" width="{size}" height="{size}" supportedTypes="RANGED_VALUE SHORT_TEXT LONG_TEXT GOAL_PROGRESS">'
                    f'<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="RANGED_VALUE"/>'
                    f'<BoundingArc centerX="{size/2}" centerY="{size/2}" width="{size}" height="{size}" thickness="{thick}" startAngle="{start}" endAngle="{end}"/>'
-                   f'<Complication type="RANGED_VALUE">{ranged}</Complication><Complication type="SHORT_TEXT">{short}</Complication><Complication type="LONG_TEXT">{long_}</Complication></ComplicationSlot>')
+                   f'<Complication type="RANGED_VALUE">{ranged}</Complication><Complication type="SHORT_TEXT">{short}</Complication><Complication type="LONG_TEXT">{long_}</Complication><Complication type="GOAL_PROGRESS">{ranged}</Complication></ComplicationSlot>')
     return "".join(out)
 def box_slot(slot_id, x, y, w, h, provider, color="#FFFFFFFF", bulb=None):
     global _CUR_BULB; _prev = _CUR_BULB; _CUR_BULB = bulb
@@ -740,7 +747,7 @@ def watchface(slug, digital_face, accent):
         # curved text like Adventure's proven pattern.
         for _aid, (_mid, _prov) in enumerate([(315, "EMPTY"), (45, "EMPTY"), (135, "EMPTY"), (225, "EMPTY")]):
             _a0, _a1 = _mid - 26, _mid + 26
-            _circ = (f'<PartText x="0" y="0" width="400" height="400"><TextCircular centerX="200" centerY="200" width="376" height="376" startAngle="{_a0}" endAngle="{_a1}" direction="CLOCKWISE" align="CENTER">'
+            _circ = (f'<PartText x="0" y="0" width="400" height="400"><TextCircular centerX="200" centerY="200" width="388" height="388" startAngle="{_a0}" endAngle="{_a1}" direction="CLOCKWISE" align="CENTER">'
                      f'<Font family="facefont" size="22" weight="BOLD" color="#FFF0795A"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]"/></Template></Font></TextCircular></PartText>')
             _track = (f'<PartDraw x="0" y="0" width="400" height="400"><Arc centerX="200" centerY="200" width="340" height="340" startAngle="{_a0}" endAngle="{_a1}"><Stroke color="#FFF0795A" thickness="18" cap="ROUND"/></Arc></PartDraw>')
             scene += (f'<ComplicationSlot slotId="rim{_aid}" x="25" y="25" width="400" height="400" supportedTypes="SHORT_TEXT LONG_TEXT">'
@@ -755,7 +762,7 @@ def watchface(slug, digital_face, accent):
         for aid, mid, provider, ccw in [(0, 315, "EMPTY", False), (1, 45, "EMPTY", False), (2, 225, "EMPTY", True), (3, 135, "EMPTY", True)]:
             a0, a1 = (mid + 28, mid - 28) if ccw else (mid - 28, mid + 28)
             direction = "COUNTER_CLOCKWISE" if ccw else "CLOCKWISE"
-            circ = (f'<PartText x="0" y="0" width="400" height="400"><TextCircular centerX="200" centerY="200" width="380" height="380" '
+            circ = (f'<PartText x="0" y="0" width="400" height="400"><TextCircular centerX="200" centerY="200" width="388" height="388" '
                     f'startAngle="{a0}" endAngle="{a1}" direction="{direction}" align="CENTER">'
                     f'<Font family="facefont" size="17" weight="BOLD" color="[CONFIGURATION.themeColor.0]">'
                     f'<Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]"/></Template></Font></TextCircular></PartText>')
@@ -1316,7 +1323,7 @@ def preview_png(slug, is_digital, accent):
                 d.arc([18,18,432,432], _mid - 28 - 90, _mid + 28 - 90, fill=(56,102,114,255), width=5)
     for i, (x, y, s, *k) in enumerate(spec.get("slots", [])):
         if slug in ("shapes", "rotation", "reveal", "active", "chronograph", "analog_arcs", "abstract", "ink"): continue
-        if spec.get("bulb"): d.ellipse([x, y, x + s, y + s], fill=C(spec["bulb"]))  # preview of the slot-owned bulb disc
+        if spec.get("bulb"): d.ellipse([x, y, x + s, y + s], fill=C(spec["bulb"][0] if isinstance(spec["bulb"], tuple) else spec["bulb"]))  # preview of the slot-owned bulb disc
         if slug == "modular":
             d.ellipse([x, y, x + s, y + s], fill=(51,51,51,255))
             _cx, _cy = x + s/2, y + s/2
