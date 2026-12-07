@@ -4,6 +4,6 @@
   <Metadata key="CLOCK_TYPE" value="DIGITAL"/>
   <Metadata key="PREVIEW_TIME" value="10:09:36"/>
   <Scene backgroundColor="#FF000000">
-<PartImage x="0" y="0" width="450" height="450"><Image resource="bg"/></PartImage><DigitalClock x="0" y="0" width="450" height="450"><TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="104" y="73" width="200" height="72"><Variant mode="AMBIENT" target="alpha" value="190"/><Font family="facefont" size="64" weight="LIGHT" color="#FFFFFFFF"/></TimeText></DigitalClock>
+<PartImage x="0" y="0" width="450" height="450"><Image resource="bg"/></PartImage><DigitalClock x="0" y="0" width="450" height="450"><TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="104" y="73" width="200" height="72"><Variant mode="AMBIENT" target="alpha" value="190"/><Font family="facefont" size="64" weight="LIGHT" color="#FFFFFFFF"/></TimeText></DigitalClock><Group id="vistaSun" name="vistaSun" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.73"><Variant mode="AMBIENT" target="alpha" value="110"/><Transform target="angle" value="[HOUR_0_23] * 15 + [MINUTE] * 0.25 - 180"/><PartDraw x="336" y="104" width="34" height="34"><Ellipse x="0" y="0" width="34" height="34"><Fill color="#FFF6F7CD"/></Ellipse></PartDraw></Group>
   </Scene>
 </WatchFace>

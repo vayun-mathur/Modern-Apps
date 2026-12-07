@@ -836,6 +836,13 @@ def watchface(slug, digital_face, accent):
         # Stock: weekday plain, day number alone in the pill.
         scene += _parttext(139, 34, 84, 39, 30, "#FFE8EAED", "%s", ["[DAY_OF_WEEK_S]"], align="END")
         scene += _parttext(231, 34, 55, 39, 30, "#FFE8EAED", "%s", ["[DAY_Z]"])
+    if slug == "vista":
+        # Live sun (stock Artist scene): orbits the lake horizon with
+        # the hour instead of sitting static in bg.png.
+        scene += ('<Group id="vistaSun" name="vistaSun" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.73">'
+                  '<Variant mode="AMBIENT" target="alpha" value="110"/>'
+                  '<Transform target="angle" value="[HOUR_0_23] * 15 + [MINUTE] * 0.25 - 180"/>'
+                  '<PartDraw x="336" y="104" width="34" height="34"><Ellipse x="0" y="0" width="34" height="34"><Fill color="#FFF6F7CD"/></Ellipse></PartDraw></Group>')
     if slug == "bold_utility":
         scene += datetext(47, 199, 229, 59, "#FF82A0FA")
     if slug == "reveal":
@@ -884,6 +891,13 @@ def watchface(slug, digital_face, accent):
         scene += _parttext(178, 204, 100, 40, 22, "#FFE8EAED", "%s", ["[DAY_OF_WEEK_S]"])
         scene += _parttext(266, 204, 100, 40, 22, "#FFE8EAED", "%s %s", ["[MONTH_S]", "[DAY_Z]"])
         # Sweep second dot (stock SweepSecondHand: fg r5 in bg r10 at r152/456 -> r150/450)
+        # Stock analog hour/minute hands (Koru HourHand/
+        # SweepMinuteHand) centred on the dial beside the digital
+        # clock; drawn as rotating Groups (no hand PNGs in digital mode).
+        scene += ('<Group id="expHour" name="expHour" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="[HOUR_ANGLE]"/>'
+                  '<PartDraw x="219" y="140" width="12" height="85"><Rectangle x="0" y="0" width="12" height="85"><Fill color="#FFFFFFFF"/></Rectangle></PartDraw></Group>')
+        scene += ('<Group id="expMin" name="expMin" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="[MINUTE_ANGLE]"/>'
+                  '<PartDraw x="220" y="100" width="10" height="125"><Rectangle x="0" y="0" width="10" height="125"><Fill color="#FFC5FE4B"/></Rectangle></PartDraw></Group>')
         scene += ('<Group id="expSec" name="expSec" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="[SECOND] * 6"/>'
                   '<PartDraw x="215" y="65" width="20" height="20"><Ellipse x="0" y="0" width="20" height="20"><Fill color="#80C5FE4B"/></Ellipse>'
                   '<Ellipse x="5" y="5" width="10" height="10"><Fill color="#FFC5FE4B"/></Ellipse></PartDraw></Group>')
@@ -908,6 +922,17 @@ def watchface(slug, digital_face, accent):
         scene += subdial_hand(124, 225, "[HOUR_0_11] * 30 + [MINUTE] * 0.5")
         scene += subdial_hand(326, 225, "[MINUTE] * 6 + [SECOND] * 0.1")
         scene += subdial_hand(225, 326, "[SECOND] * 6")
+        # Central chrono sweep hand (stock #chrono-second-hand: long
+        # needle + centre circle, Koru main.css) + timer text at the
+        # stock -108 centre offset. WFF has no stopwatch source, so
+        # the hand sweeps on wall seconds with millisecond smoothing
+        # and the text reads the current minute:second.
+        scene += ('<Group id="chronoSweep" name="chronoSweep" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">'
+                  '<Variant mode="AMBIENT" target="alpha" value="0"/>'
+                  '<Transform target="angle" value="[SECOND] * 6 + [MILLISECOND] * 0.006"/>'
+                  '<PartDraw x="222" y="35" width="6" height="196"><Rectangle x="0" y="0" width="6" height="196"><Fill color="#FF202124"/></Rectangle></PartDraw>'
+                  '<PartDraw x="213" y="213" width="24" height="24"><Ellipse x="0" y="0" width="24" height="24"><Fill color="#FF202124"/></Ellipse></PartDraw></Group>')
+        scene += _parttext(155, 100, 140, 38, 30, "#FF202124", "%s:%s", ["[MINUTE]", "[SECOND_Z]"])
     if slug == "arts_culture":
         # Portrait layout (456 -> 450): month/day stacked at left centre,
         # weekday at right centre; artwork and arc time sit in bg/clocks.
@@ -1214,7 +1239,7 @@ def bg_png(slug):
         d.polygon(_lake, fill=(133,181,238,255))
         _fore = [(82 + i * 6, 368 - 18 * math.sin(i / 11)) for i in range(43)] + [(338, 392), (140, 421), (82, 378)]
         d.polygon(_fore, fill=(196,213,142,255))
-        d.ellipse([336,104,369,137], fill=(246,247,205,255))
+        pass  # sun is a live PartDraw (vistaSun) so it tracks the hour
         for (cx, cy, sc) in [(330,278,1.0),(368,258,0.82),(394,274,0.9)]:
             d.polygon([(cx-5*sc,cy+42*sc),(cx+5*sc,cy+42*sc),(cx+3*sc,cy-28*sc),(cx-3*sc,cy-28*sc)], fill=(10,14,12,255))
             for _ang, _ln in [(-155,36),(-110,40),(-65,38),(-25,34),(15,30)]:
@@ -1453,6 +1478,8 @@ def preview_png(slug, is_digital, accent):
     if slug in ("bedtime", "downtime", "school"):
         _mt = {"bedtime": ("BEDTIME",148,30), "downtime": ("DOWNTIME MODE",131,26), "school": ("SCHOOL MODE",131,26)}[slug]
         _arc_text(d, _mt[0], _mt[1], 0, _mt[2], _defcol, spacing=1.19)
+    if slug == "vista":
+        d.ellipse([336,104,370,138], fill=(246,247,205,255))  # live sun, sample position
     kind_sample = {"hr": "68", "steps": "5,275", "weather": "28°", "sec": "36", "generic": "68", "comp_hr": "68", "comp_steps": "5,275", "ring_hr": "68"}
     arc_sample = {"modular": ["78", "52-137", "5,275", "70"], "bold_utility": ["100", "5,275", "68", "28°"], "concentric": ["28°", "68", "5,275", "70"]}
     if slug in ("modular", "active", "bold_utility", "concentric"):
@@ -1730,9 +1757,12 @@ def preview_png(slug, is_digital, accent):
         _center_text(d, (225, 224), "THU", _font(21), W)
         _center_text(d, (311, 224), "MAY 24", _font(20), W)
     if slug == "expedition":
+        _ha = math.radians(305 - 90); d.line([225,225,225+78*math.cos(_ha),225+78*math.sin(_ha)], fill=(255,255,255,255), width=11)
+        _ma = math.radians(54 - 90); d.line([225,225,225+118*math.cos(_ma),225+118*math.sin(_ma)], fill=(197,254,75,255), width=9)
         _sa = math.radians(216 - 90); _sx2, _sy2 = 225 + 150 * math.cos(_sa), 225 + 150 * math.sin(_sa)
         d.ellipse([_sx2-10,_sy2-10,_sx2+10,_sy2+10], fill=(197,254,75,128)); d.ellipse([_sx2-5,_sy2-5,_sx2+5,_sy2+5], fill=(197,254,75,255))
     if slug == "chronograph":
+        _a = math.radians(36 - 90); d.line([225, 225, 225 + 185*math.cos(_a), 225 + 185*math.sin(_a)], fill=(32,33,36,255), width=5)
         _center_text(d, (225, 120), "MAY 24", _font(24), (32,33,36,255))
         _center_text(d, (225, 180), "28°", _font(20), (32,33,36,255))
         for (cx, cy, deg) in [(124, 225, 304), (326, 225, 54), (225, 326, 192)]:
