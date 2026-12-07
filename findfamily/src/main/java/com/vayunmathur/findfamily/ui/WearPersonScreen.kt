@@ -43,12 +43,11 @@ import com.vayunmathur.findfamily.domain.wearStaleLabel
 fun WearPersonScreen(
     store: WearFindFamilyStore,
     personId: Long,
-    onBack: () -> Unit,
 ) {
     val snapshot by store.snapshot.collectAsState()
     val person = snapshot.people.firstOrNull { it.id == personId }
     val self = snapshot.people.firstOrNull { it.isSelf }
-    WearPersonContent(person = person, self = self, nowMillis = System.currentTimeMillis(), onBack = onBack)
+    WearPersonContent(person = person, self = self, nowMillis = System.currentTimeMillis())
 }
 
 /** Stateless person detail behind [WearPersonScreen]: person/self/instant are parameters for previews. */
@@ -57,7 +56,6 @@ internal fun WearPersonContent(
     person: WearPerson?,
     self: WearPerson?,
     nowMillis: Long,
-    onBack: () -> Unit,
 ) {
     val now = nowMillis
     val listState = rememberScalingLazyListState()

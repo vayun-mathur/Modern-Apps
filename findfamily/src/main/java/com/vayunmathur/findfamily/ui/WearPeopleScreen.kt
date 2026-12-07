@@ -255,23 +255,21 @@ internal fun WearPeopleContent(
             )
         }
         item {
-            Chip(
+            WearFilledButton(
+                label = stringResource(R.string.wear_map),
                 onClick = onOpenMap,
-                label = { Text(stringResource(R.string.wear_map), maxLines = 1) },
-                colors = ChipDefaults.primaryChipColors(),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                icon = { com.vayunmathur.library.ui.IconMap(tint = LocalContentColor.current) },
             )
         }
         item {
-            Chip(
+            WearFilledButton(
+                label = stringResource(R.string.wear_stop_sharing),
                 onClick = {
                     scope.launch {
                         note = if (onStopSharing()) requestedText else noPhoneText
                     }
                 },
-                label = { Text(stringResource(R.string.wear_stop_sharing), maxLines = 1) },
-                colors = ChipDefaults.secondaryChipColors(),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                icon = { com.vayunmathur.library.ui.IconPause(tint = LocalContentColor.current) },
             )
         }
     }

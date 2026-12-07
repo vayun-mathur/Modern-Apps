@@ -57,7 +57,7 @@ class WearMetadataPreviews {
     @Composable
     fun Preview2PersonRound() {
         RoundPreview {
-            WearPersonContent(person = fixturePeople[1], self = fixturePeople[0], nowMillis = FIXED_NOW_MILLIS, onBack = {})
+            WearPersonContent(person = fixturePeople[1], self = fixturePeople[0], nowMillis = FIXED_NOW_MILLIS)
         }
     }
 
@@ -66,7 +66,7 @@ class WearMetadataPreviews {
     @Composable
     fun Preview3AllMapRound() {
         RoundPreview {
-            WearAllMapContent(snapshot = fixtureSnapshot, connected = true, nowMillis = FIXED_NOW_MILLIS, onOpenPerson = {}, onBack = {})
+            WearAllMapContent(snapshot = fixtureSnapshot, connected = true, nowMillis = FIXED_NOW_MILLIS, onOpenPerson = {})
         }
     }
 }

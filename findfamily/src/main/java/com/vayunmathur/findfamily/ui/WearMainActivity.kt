@@ -33,12 +33,10 @@ class WearMainActivity : WearShellActivity<WearRoute, WearFindFamilyStore>(WearR
             is WearRoute.Person -> WearPersonScreen(
                 store = store,
                 personId = current.personId,
-                onBack = { navigate(WearRoute.People) },
             )
             WearRoute.AllMap -> WearAllMapScreen(
                 store = store,
                 onOpenPerson = { navigate(WearRoute.Person(it)) },
-                onBack = { navigate(WearRoute.People) },
             )
         }
     }

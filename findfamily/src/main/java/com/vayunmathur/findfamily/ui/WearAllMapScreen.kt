@@ -5,9 +5,6 @@ import com.vayunmathur.library.ui.IconMobileArrowRight
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.launch
-import com.vayunmathur.library.ui.IconDelete
-import com.vayunmathur.library.wearlink.wearDeleteItem
-
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -42,11 +39,10 @@ import com.vayunmathur.library.wearlink.findfamily.WearFindFamilySnapshot
 fun WearAllMapScreen(
     store: WearFindFamilyStore,
     onOpenPerson: (Long) -> Unit,
-    onBack: () -> Unit,
 ) {
     val snapshot by store.snapshot.collectAsState()
     val connected by store.connected.collectAsState()
-    WearAllMapContent(snapshot = snapshot, connected = connected, nowMillis = System.currentTimeMillis(), onOpenPerson = onOpenPerson, onBack = onBack)
+    WearAllMapContent(snapshot = snapshot, connected = connected, nowMillis = System.currentTimeMillis(), onOpenPerson = onOpenPerson)
 }
 
 /** Stateless all-map behind [WearAllMapScreen]: snapshot/connection/instant are parameters for previews. */
@@ -56,7 +52,6 @@ internal fun WearAllMapContent(
     connected: Boolean,
     nowMillis: Long,
     onOpenPerson: (Long) -> Unit,
-    onBack: () -> Unit,
 ) {
     val now = nowMillis
     val listState = rememberScalingLazyListState()
@@ -127,6 +122,6 @@ internal fun WearAllMapContent(
                 )
             }
         }
-        wearOpenOnPhoneItem(onClick = { scope.launch { WearLinkBridge.get(context).sendMessage("/findfamily/open-on-phone", ByteArray(0)) } }, icon = { IconMobileArrowRight(tint = androidx.compose.ui.graphics.Color.White) })
+        wearOpenOnPhoneItem(onClick = { scope.launch { WearLinkBridge.get(context).sendMessage("/findfamily/open-on-phone", ByteArray(0)) } }, icon = { IconMobileArrowRight(tint = androidx.wear.compose.material.LocalContentColor.current) })
     }
 }
