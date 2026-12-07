@@ -70,7 +70,9 @@ class ParamountPlusPluginTest {
                     }
                     """{"sectionItems":{"itemCount":101,"itemList":[$fillers]}}"""
                 }
-                "irdeto-control/session-token.json" in url ->
+                // Matches both Topaz POST endpoints (session-token and
+                // anonymous-session-token share the suffix).
+                "session-token.json" in url ->
                     """{"success":true,"streamingUrl":"https://cdn.example/space-show.mpd","url":"https://lic.example/wv","ls_session":"tok-123"}"""
                 else -> return FetchResult(status = 404, bytes = ByteArray(0))
             }
@@ -904,6 +906,171 @@ class ParamountPlusPluginTest {
                 .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 9, episode = 9)
         }
         assertTrue(failure.message!!.contains("S9E9"), failure.message)
+    }
+    }
+
+    // ---------- Stateful user-journey bridge ----------
+    // A server with memory, not per-call stubs: it issues cookies on
+    // login, only honours the currently-valid cookie on the session
+    // Topaz endpoint, can expire that cookie server-side, counts wrong
+    // passwords toward a lockout, and serves free content on the
+    // anonymous Topaz endpoint the official app uses when logged out
+    // (hb6 anonymous-session-token, chosen by login flag in c9l.f).
+    private class StatefulJourneyBridge : NetworkBridge {
+        var totalFetches = 0
+        var logins = 0
+        var topazCalls = 0
+        var searches = 0
+        var wrongAttempts = 0
+        val topazUrls = mutableListOf<String>()
+        val topazCookies = mutableListOf<String>()
+        private var cookieGeneration = 0
+        var validCookie = ""
+            private set
+
+        fun expireCurrentCookie() {
+            validCookie = ""
+        }
+
+        override suspend fun fetch(
+            url: String,
+            method: String,
+            headers: Map<String, String>,
+            body: ByteArray?,
+        ): FetchResult {
+            totalFetches++
+            val bodyText = body?.toString(Charsets.UTF_8).orEmpty()
+            return when {
+                "apps/user/ip.json" in url -> FetchResult(
+                    status = 200,
+                    bytes = """{"success":true,"ip":"203.0.113.9","region":"US"}""".toByteArray(),
+                )
+                "auth/login.json" in url -> {
+                    logins++
+                    if ("j_password=secret" !in bodyText) {
+                        wrongAttempts++
+                        FetchResult(
+                            status = 200,
+                            bytes = """{"success":false,"maxLoginAttempts":${wrongAttempts >= 2},"errorCode":"INVALID_CREDENTIALS"}"""
+                                .toByteArray(),
+                        )
+                    } else {
+                        cookieGeneration++
+                        validCookie = "sess=tok-$cookieGeneration; uid=7"
+                        FetchResult(
+                            status = 200,
+                            bytes = """{"success":true}""".toByteArray(),
+                            headers = mapOf(
+                                "set-cookie" to listOf("sess=tok-$cookieGeneration; Path=/; HttpOnly", "uid=7; Path=/"),
+                            ),
+                        )
+                    }
+                }
+                "contentsearch/search.json" in url -> {
+                    searches++
+                    FetchResult(
+                        status = 200,
+                        bytes = """
+                            {"terms":[
+                              {"term_type":"show","show_id":42,"title":"Space Show"},
+                              {"term_type":"movie","movie_content_id":"mv-space","title":"Space Show: The Movie"}
+                            ]}
+                        """.trimIndent().toByteArray(),
+                    )
+                }
+                "menu.json" in url -> FetchResult(
+                    status = 200,
+                    bytes = """{"showMenu":[{"links":[{"title":"Episodes","videoConfigUniqueName":"SHOW_LANDING_EPISODES"}]}]}""".toByteArray(),
+                )
+                "videos/config/" in url -> FetchResult(
+                    status = 200,
+                    bytes = """{"sectionIds":[7]}""".toByteArray(),
+                )
+                "videos/section/" in url -> if ("begin=100" in url) {
+                    FetchResult(
+                        status = 200,
+                        bytes = """{"sectionItems":{"itemCount":101,"itemList":[{"contentId":"ep-s2e3","seasonNum":"2","episodeNum":"3","title":"The Turn"}]}}""".toByteArray(),
+                    )
+                } else {
+                    val fillers = (1..100).joinToString(",") { n ->
+                        """{"contentId":"ep-s1e$n","seasonNum":"1","episodeNum":"$n","title":"Episode $n"}"""
+                    }
+                    FetchResult(
+                        status = 200,
+                        bytes = """{"sectionItems":{"itemCount":101,"itemList":[$fillers]}}""".toByteArray(),
+                    )
+                }
+                "irdeto-control/" in url -> {
+                    topazCalls++
+                    topazUrls += url
+                    topazCookies += headers["Cookie"].orEmpty()
+                    val contentId = Regex(""""contentId":"([^"]+)"""").find(bodyText)?.groupValues?.get(1).orEmpty()
+                    val anonymous = "anonymous-session-token" in url
+                    when {
+                        // Free/clear title: the anonymous endpoint plays it with no account.
+                        anonymous && contentId == "mv-space" -> FetchResult(
+                            status = 200,
+                            bytes = """{"success":true,"streamingUrl":"https://cdn.example/space-show.mpd","url":"https://lic.example/wv","ls_session":"anon-tok"}""".toByteArray(),
+                        )
+                        anonymous -> FetchResult(
+                            status = 200,
+                            bytes = """{"success":false,"isLoggedIn":false,"errors":"User is not logged in please log in."}""".toByteArray(),
+                        )
+                        headers["Cookie"] == validCookie && validCookie.isNotEmpty() -> FetchResult(
+                            status = 200,
+                            bytes = """{"success":true,"streamingUrl":"https://cdn.example/space-show.mpd","url":"https://lic.example/wv","ls_session":"tok-123"}""".toByteArray(),
+                        )
+                        else -> FetchResult(
+                            status = 200,
+                            bytes = """{"success":false,"isLoggedIn":false,"message":"session expired"}""".toByteArray(),
+                        )
+                    }
+                }
+                else -> FetchResult(status = 404, bytes = ByteArray(0))
+            }
+        }
+    }
+
+    private fun journeyProvider(
+        bridge: StatefulJourneyBridge,
+        config: String,
+        onSaveConfig: (Map<String, String>) -> Unit = {},
+    ) = JsStreamProvider(
+        manifest = JsPluginManifest.parse(pluginSource()),
+        displayName = "Paramount+",
+        configJson = config,
+        network = bridge,
+        titleFor = { _, _ -> "Space Show" to 2024 },
+        onSaveConfig = onSaveConfig,
+    )
+
+    @Test
+    fun anonymous_free_movie_plays_via_anonymous_topaz_without_login() { runBlocking {
+        val bridge = StatefulJourneyBridge()
+        val source = journeyProvider(bridge, """{}""")
+            .resolve(tmdbId = 42, mediaType = MediaType.MOVIE, season = 0, episode = 0)
+        assertEquals("https://cdn.example/space-show.mpd", source.streamUrl)
+        assertEquals(0, bridge.logins)
+        assertEquals(1, bridge.topazCalls)
+        assertTrue(bridge.topazUrls.single().contains("anonymous-session-token"), bridge.topazUrls.toString())
+        assertEquals("", bridge.topazCookies.single())
+    }
+    }
+
+    @Test
+    fun anonymous_paid_episode_fails_sign_in_first_without_login() { runBlocking {
+        val bridge = StatefulJourneyBridge()
+        val failure = assertFailsWith<IllegalStateException> {
+            journeyProvider(bridge, """{}""")
+                .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        }
+        assertTrue(
+            failure.message!!.lowercase().contains("sign in") || failure.message!!.lowercase().contains("log in"),
+            failure.message,
+        )
+        assertEquals(0, bridge.logins)
+        assertEquals(1, bridge.topazCalls)
+        assertTrue(bridge.topazUrls.single().contains("anonymous-session-token"), bridge.topazUrls.toString())
     }
     }
 }

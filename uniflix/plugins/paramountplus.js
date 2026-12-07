@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.paramountplus name="Paramount+" version=1.6.2
+// @uniflix-plugin id=com.vayunmathur.uniflix.paramountplus name="Paramount+" version=1.6.3
 //
 // Paramount+ for UniFlix. Uses your own Paramount+ session: no credentials
 // are stored in this file and nothing is scraped from the official app.
@@ -511,8 +511,18 @@ var TOPAZ_VERSION = "v3.4";
 // licence url, and a session token sent as Bearer auth for licence (and
 // stream) requests. Returns {streamUrl, licenseUrl, licenseHeaders, headers}.
 function streamingUrl(c, contentId, canRelogin) {
-    var url = PPLUS_BASE + "/apps-api/" + TOPAZ_VERSION + "/" + c.deviceType +
-        "/irdeto-control/session-token.json";
+    // The app chooses session-token vs anonymous-session-token by its
+    // login-state flag (hb6: POST session-token.json vs POST
+    // anonymous-session-token.json, chosen in c9l.f, never retried across
+    // verbs): with a session cookie it calls the session endpoint, with
+    // no cookie it calls the anonymous endpoint, which is how free/clear
+    // titles play without an account. Mirror that choice here; after a
+    // re-login the retry recomputes it and lands on the session endpoint.
+    function topazUrl() {
+        return PPLUS_BASE + "/apps-api/" + TOPAZ_VERSION + "/" + c.deviceType +
+            "/irdeto-control/" + (c.cookie ? "session-token.json" : "anonymous-session-token.json");
+    }
+    var url = topazUrl();
     // One deviceId for the whole resolve: the sign-in and the playback
     // session must present the same device, so pin it before either call
     // (a fresh random id per call made a just-minted cookie look foreign).
@@ -672,6 +682,7 @@ function streamingUrl(c, contentId, canRelogin) {
         c.cookie = fresh.cookie;
         if (fresh.deviceId) c.deviceId = fresh.deviceId;
         headers["Cookie"] = c.cookie;
+        url = topazUrl();
         r = fetchRaw(url, "POST", headers, buildBody());
         if (!r || typeof r !== "object") {
             throw new Error("Paramount+ playback session failed: Topaz returned no response object for content " + contentId);
@@ -682,8 +693,18 @@ function streamingUrl(c, contentId, canRelogin) {
     if (failed) {
         // Surface the server reply verbatim: the wire flags explain the
         // failure (invalidIp/isInVPN/rulesMatched) when message is empty.
-        throw new Error("Paramount+ playback session failed: " +
-            (strField(j.message) || strField(j.errors) || "sign in again in the addon settings") +
+        // With no cookie this was an anonymous attempt: the honest next
+        // step is signing in for the first time, not "again".
+        var serverText = strField(j.message) || strField(j.errors);
+        var hint = c.cookie ? "sign in again in the addon settings" :
+            "sign in in the addon settings first to watch this title";
+        var detail = serverText || hint;
+        if (!c.cookie && serverText &&
+            serverText.toLowerCase().indexOf("sign in") < 0 &&
+            serverText.toLowerCase().indexOf("log in") < 0) {
+            detail = serverText + "; " + hint;
+        }
+        throw new Error("Paramount+ playback session failed: " + detail +
             " [status " + r.status + ", topaz=" + TOPAZ_VERSION +
             ", contentId=" + contentId + ", success=" + j.success +
             ", isLoggedIn=" + j.isLoggedIn +
