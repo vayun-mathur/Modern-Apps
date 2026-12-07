@@ -95,7 +95,7 @@ SPEC = {
  # minute hand path tip160 w24 color-b #b6d7fc (main.css:387-388,354);
  # hours-ring 155,308,130 @48 (main.css:329,339); bulbs 204,72,108 and
  # 296,224,108 arc-width4 (main.css:203-204,207).
- "corsa":        dict(mode="hybrid", dial="corsa", hh="#FFB6D7FC", mh="#FFB6D7FC", sh="#FFB6D7FC", hw=14, mw=23, hour_len=59, min_len=150, min_tail=32, sec_len=205, center=23, center_color="#FFB6D7FC", no_second=True, hide_hour=True, outline_m=True, digital=[("hh:mm",71,150,124,64,38,"#FF9DA8B2")], bulb=("#FF0E1116",["#FFB6D7FC"],4), slots=[(191,67,101,"generic"),(278,210,101,"generic")]),
+ "corsa":        dict(mode="hybrid", dial="corsa", hh="#FFB6D7FC", mh="#FFB6D7FC", sh="#FFB6D7FC", hw=14, mw=23, hour_len=59, min_len=150, min_tail=32, sec_len=205, center=23, center_color="#FFB6D7FC", no_second=True, hide_hour=True, outline_m=True, digital=[("hh:mm",71,150,124,64,38,"#FFDAE1F9")], bulb=("#FF0E1116",["#FFB6D7FC"],4), slots=[(191,67,101,"generic"),(278,210,101,"generic")]),
  # Rotation stock: RotationWatchFaceService/jrp case3 (192x2.34375);
  # hands jsd19 hour 75x19 q-10, jsd2 minute 93x11 q-6, jrz4 second
  # tip87+4 stroke2 (x2.34375: tips 152/204/204, widths 45/26/5);
@@ -1184,7 +1184,7 @@ def watchface(slug, digital_face, accent):
         scene += digit_part(84, 228, 122, 122, 32, "#FFB6D7FC", "[HOUR_1_12]")
         scene += ('<PartDraw x="392" y="204" width="56" height="41"><RoundRectangle x="0" y="0" width="56" height="41" cornerRadiusX="20" cornerRadiusY="20"><Fill color="#FF3A3A42"/></RoundRectangle></PartDraw>'
                   + _parttext(392, 204, 56, 41, 26, "#FFB6D7FC", "%s", ["[SECOND_Z]"], ambient=0))
-        scene += '<PartDraw x="214" y="321" width="71" height="56"><RoundRectangle x="0" y="0" width="71" height="56" cornerRadiusX="24" cornerRadiusY="24"><Fill color="#FF2E2A38"/></RoundRectangle></PartDraw>'
+        scene += '<PartDraw x="214" y="321" width="71" height="56"><RoundRectangle x="0" y="0" width="71" height="56" cornerRadiusX="24" cornerRadiusY="24"><Fill color="#FF343046"/></RoundRectangle></PartDraw>'
         scene += _parttext(214, 285, 71, 30, 26, "#FFB6D7FC", "%s", ["[DAY_OF_WEEK_S]"])
         scene += _parttext(214, 321, 71, 56, 34, "#FF6E869C", "%s", ["[DAY_Z]"])
     if slug == "curry":
@@ -1748,13 +1748,13 @@ def bg_png(slug):
         # #9da8b2 at r190@480 -> size26 r178 @450, tangential, opponent
         # pair per section; no numeral at top (top-triangle sits there).
         _ticks(d, (122,131,141,255), r_out=222, major=12, minor=6)
-        _numerals(d, [(f"{h*5:02d}", h % 12) for h in range(1, 12)], 178, 26, (157,168,178,255), rotate=True)
+        _numerals(d, [(f"{h*5:02d}", h % 12) for h in range(1, 12)], 190, 32, (233,236,242,255), rotate=True)
         # Even-second numerals live only on the rotating sec_bezel
         # (live PartImage), never duplicated as static bg art.
         # Digital pill only: centred on the live DigitalClock box
         # (71,150,124x64, centre 133,182). Bulbs, hour disc, date and
         # seconds pills are live slot/PartDraw elements, not bg art.
-        d.rounded_rectangle([71,150,195,214], radius=30, fill=(52,53,59,255))
+        d.rounded_rectangle([71,150,195,214], radius=30, fill=(31,32,36,255))
     elif dial == "curry":
         # Rim segments (PIL angles: 0=east, clockwise): dark track
         # per quadrant + salmon progress + peach end segment, as in
@@ -1971,7 +1971,7 @@ FACE_FONT_INSTANCES = {
     "bedtime":      ("GoogleSansFlex-800_W110_R100 (bedtimemode Clock; arc: -800_W90)", 800, 110, 100, 18),
     "downtime":     ("GoogleSansFlex-500_RW100 (downtimemode Clock)", 500, 100, 100, 18),
     "school":       ("GoogleSansFlex-1000_W110_R100 (schoolmode Clock; arc: -1000_W95)", 1000, 110, 100, 18),
-    "track":        ("GoogleSansFlex-500_W95_R100 (Jan Track2, preview-matched)", 500, 95, 100, 18),
+    "track":        ("GoogleSansFlex-620_W110_R100 (Jan Track2, preview-matched)", 620, 110, 100, 18),
     "time_in_time": ("GoogleSansFlex-700_RW100 (Jan bulbs/date)", 700, 100, 100, 18),
     "abstract":     ("GoogleSansFlex-600_RW100 (Jan default)", 600, 100, 100, 18),
     "arts_culture": ("GoogleSansFlex-600_R52_W120 (artsandculture clocks)", 600, 120, 52, 18),
@@ -2399,9 +2399,9 @@ def preview_png(slug, is_digital, accent):
         elif slug == "adventure" and kind == "comp_steps": _shoe(d, x + s/2, y + s - 22, (255,117,114,255))
         elif slug == "track" and kind == "comp_steps":
             _scx, _scy = x + s/2, y + 26
-            d.polygon([(_scx-17,_scy+9),(_scx-15,_scy+1),(_scx-6,_scy-3),(_scx+2,_scy-9),(_scx+9,_scy-13),(_scx+15,_scy-6),(_scx+17,_scy+4),(_scx+15,_scy+10),(_scx-8,_scy+12)], fill=(210,210,215,255))
-            d.line([_scx-8,_scy+2,_scx+6,_scy-6], fill=(36,36,40,255), width=3)
-            d.line([_scx-3,_scy+5,_scx+9,_scy-2], fill=(36,36,40,255), width=3)
+            d.polygon([(_scx-14,_scy+7),(_scx-12,_scy+1),(_scx-5,_scy-3),(_scx+2,_scy-7),(_scx+7,_scy-11),(_scx+12,_scy-5),(_scx+14,_scy+3),(_scx+12,_scy+8),(_scx-7,_scy+10)], fill=(210,210,215,255))
+            d.line([_scx-7,_scy+2,_scx+5,_scy-5], fill=(36,36,40,255), width=3)
+            d.line([_scx-2,_scy+4,_scx+7,_scy-2], fill=(36,36,40,255), width=3)
         elif kind in ("hr", "comp_hr"):
             hx, hy = x + s/2, y + s/2 + (33 if slug == "analog" else 24)
             d.ellipse([hx-11, hy-6, hx, hy+5], fill=C(spec.get("hh", "#FFFFFFFF"))); d.ellipse([hx, hy-6, hx+11, hy+5], fill=C(spec.get("hh", "#FFFFFFFF")))
@@ -2520,18 +2520,19 @@ def preview_png(slug, is_digital, accent):
             else:
                 _tc = (157,168,178,255) if slug == "corsa" else C(color) if color.startswith("#") else _defcol if _flav else (255,117,114,255)
                 if slug == "track":
-                    _glyph_text(d, (x + w/2, y + h/2), text, size, _tc, stroke=0, stretch=1.0)
+                    for _di, _ch in enumerate(text):
+                        _glyph_text(d, (x + w * (_di + 0.5) / len(text), y + h/2), _ch, size, _tc, stroke=0, stretch=1.0)
                 else:
                     _center_text(d, (x + w/2 - (17 if slug == "expedition" else 0), y + h/2), text, _font(size, weight=550) if slug == "modular" else _font(size, weight=800) if slug == "bold_utility" else _font(size, weight=800) if slug == "corsa" else _font(size, weight=750) if slug in ("active", "expedition") else _font(size), _tc, stroke=0 if slug in ("bold_utility", "active", "expedition") else 1 if slug == "adventure" else 0)
     if slug == "track":
         # Preview sample of track_arc_slot(): track sweep plus a
         # 62% progress sweep and its end indicator (PIL angles are
         # WFF angles - 90).
-        d.arc([11,11,439,439], -76.7, 256.7, fill=(38,38,40,255), width=22)
-        d.arc([11,11,439,439], -76.7, 100.0, fill=(189,189,197,255), width=22)
+        d.arc([0,0,450,450], -76.7, 256.7, fill=(38,38,40,255), width=22)
+        d.arc([0,0,450,450], -76.7, 100.0, fill=(189,189,197,255), width=22)
         _ta = math.radians(190)  # stock indicator sits ~190deg from top (just past bottom)
         _tx, _ty = 225 + 214 * math.sin(_ta), 225 - 214 * math.cos(_ta)
-        d.ellipse([_tx-11,_ty-11,_tx+11,_ty+11], fill=(0,0,0,255), outline=(189,189,197,255), width=3)
+        d.ellipse([_tx-8.5,_ty-8.5,_tx+8.5,_ty+8.5], fill=(0,0,0,255))
         d.ellipse([_tx-4,_ty-4,_tx+4,_ty+4], fill=(255,255,255,255))
     if spec.get("prime"):
         # Stock WordClock lines (jtn/jtm): hour LEFT, tens LEFT, unit
@@ -2750,11 +2751,11 @@ def preview_png(slug, is_digital, accent):
             _a = math.radians(_m * 15 - 90)
             d.line([328 + 44 * math.cos(_a), 260 + 44 * math.sin(_a), 328 + 49 * math.cos(_a), 260 + 49 * math.sin(_a)], fill=(125,130,145,255), width=2)
         d.ellipse([324,206,332,214], fill=(196,181,235,255))
-        d.rounded_rectangle([218,318,282,374], radius=24, fill=(42,38,52,255))
-        d.rounded_rectangle([392,204,448,245], radius=20, fill=(40,40,46,255), outline=(182,215,252,255), width=2)
+        d.rounded_rectangle([218,318,282,374], radius=24, fill=(52,48,70,255))
+        d.rounded_rectangle([392,204,448,245], radius=20, fill=(0,0,0,255), outline=(182,215,252,255), width=2)
         # Minute hand: stock tube = thick lavender outline, black core,
         # rounded ends; centre pin is a small grey ring.
-        _ma = math.radians(54 - 90); _mux, _muy = math.cos(_ma), math.sin(_ma)
+        _ma = math.radians(57.6 - 90); _mux, _muy = math.cos(_ma), math.sin(_ma)
         _tx0, _ty0 = 225 - 12*_mux, 225 - 12*_muy; _tx1, _ty1 = 225 + 146*_mux, 225 + 146*_muy
         d.line([_tx0, _ty0, _tx1, _ty1], fill=(178,198,240,255), width=21)
         d.ellipse([_tx0-10,_ty0-10,_tx0+10,_ty0+10], fill=(178,198,240,255)); d.ellipse([_tx1-10,_ty1-10,_tx1+10,_ty1+10], fill=(178,198,240,255))
