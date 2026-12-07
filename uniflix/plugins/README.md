@@ -48,7 +48,7 @@ encrypted on-device database. No plugin file in this directory holds
 a viewer's credentials, a session token, or a private API key, and no
 plugin logs credentials.
 
-### Max — `max.js` (version 1.1.0)
+### Max — `max.js` (version 1.2.0)
 
 1. Import `max.js`, open its detail screen, type the Max email and
    password, and tap **Sign in**.
@@ -60,7 +60,8 @@ plugin selects the account's default profile on its own when no
 profile is set.
 
 Limits: Max flags some sign-ins with an Arkose security challenge.
-On a phone, the app shows that challenge in-app; complete it there
+The plugin fetches a fred data-exchange blob for the challenge. On
+a phone, the app shows that challenge in-app; complete it there
 and sign-in retries automatically with the solved token. On TV, the
 app asks you to complete the challenge on your phone instead.
 

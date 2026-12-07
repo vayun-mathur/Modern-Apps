@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.max name="Max" version=1.1.0
+// @uniflix-plugin id=com.vayunmathur.uniflix.max name="Max" version=1.2.0
 //
 // Max (HBO Max) for UniFlix. Sign in with only your Max email + password
 // in the addon settings. Flow (reverse-engineered from com.wbd.stream):
@@ -9,7 +9,9 @@
 // playbackInfo -> DASH manifest + Widevine licence URL for the platform
 // CDM (DRM honoured, not bypassed). If the server demands an Arkose
 // challenge (arkoseRequired) this plugin emits an ARKOSE_CHALLENGE
-// marker carrying the labs site key and API domain; the host shows a
+// marker carrying the labs site key and API domain plus a fred
+// data-exchange blob (POST /fred/dx, fetched only for the challenge);
+// the host shows a
 // WebView challenge, and the solved token returns as the arkoseToken /
 // arkoseSiteKey config keys, sent on /login as X-disco-arkose-* headers.
 
@@ -272,6 +274,26 @@ function labsKey(c, anonRetried) {
         c.arkoseDisabled = aconf.disableArkose === true;
     }
 }
+// Fred data-exchange blob for the Arkose challenge page (the official
+// app's arkose.html passes it as data:{blob: ...}; without it the page
+// loads but its Continue action does nothing). POST /fred/dx on the
+// home-market host with the anonymous (or access) Bolt token and the
+// disco headers; no HMAC signing. Best-effort: any failure returns ""
+// so the blob never blocks emitting the challenge.
+function fredBlob(c) {
+    try {
+        var tok = c.accessToken || ensureAnon(c);
+        bootstrap(c, "/login");
+        var url = "https://default.any-" + (c.homeMarket || "amer") + ".prd.api.discomax.com/fred/dx";
+        var r = boltFetch(c, url, "POST",
+            discoHeaders(c, { "Authorization": "Bearer " + tok, "Content-Type": "application/json" }),
+            JSON.stringify({ data: { type: "arkoseDataExchange", attributes: { relativePath: "/login", styleTheme: "dark", phoneNumber: null } } }));
+        if (!r.ok) return "";
+        var j = softObj(r.text);
+        var blob = (((isObj(j.data) ? j.data : {}).attributes) || {}).blob || "";
+        return typeof blob === "string" ? blob : "";
+    } catch (e) { return ""; }
+}
 // Extract the Bolt JWT pair from a /v2_token or refresh response:
 // access = data.attributes.token; the refresh token lives in included[]
 // (prefer the entity the refreshToken relationship points at, then any
@@ -402,7 +424,9 @@ function doLogin(config) {
             if (suppliedArkoseToken) throw new Error("Max sign-in failed: arkose challenge token was rejected or expired — try Sign in again and complete the new challenge");
             throw new Error("ARKOSE_CHALLENGE " + JSON.stringify({
                 siteKey: c.arkoseSiteKey || suppliedArkoseSiteKey || "",
-                apiDomain: c.arkoseApiDomain || "https://client-api.arkoselabs.com"
+                apiDomain: c.arkoseApiDomain || "https://client-api.arkoselabs.com",
+                blob: fredBlob(c),
+                language: "en-US"
             }));
         }
         if (code === "invalidPassword") throw new Error("Max sign-in failed: invalidPassword — " + ((((Array.isArray(j.errors) ? j.errors : [])[0] || {}).detail) || "check your Max email and password in the addon settings"));

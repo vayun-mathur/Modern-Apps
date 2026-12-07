@@ -938,7 +938,96 @@ class MaxPluginTest {
         // The host wraps JS errors as "'Max' error: Error: <message>":
         // the plugin message itself is exactly the marker.
         assertTrue(
-            failure.message!!.endsWith("""ARKOSE_CHALLENGE {"siteKey":"site-key-123","apiDomain":"https://a4gds3vfh.hbomax.com/v2"}"""),
+            failure.message!!.endsWith("""ARKOSE_CHALLENGE {"siteKey":"site-key-123","apiDomain":"https://a4gds3vfh.hbomax.com/v2","blob":"","language":"en-US"}"""),
+            failure.message!!,
+        )
+    }
+    }
+
+    @Test
+    fun arkose_challenge_marker_carries_fred_blob() { runBlocking {
+        val fredUrls = mutableListOf<String>()
+        val fredBodies = mutableListOf<String>()
+        val fredHeaders = mutableListOf<Map<String, String>>()
+        val b = object : NetworkBridge {
+            override suspend fun fetch(
+                url: String,
+                method: String,
+                headers: Map<String, String>,
+                body: ByteArray?,
+            ): FetchResult {
+                val payload = when {
+                    "session-context/headwaiter" in url ->
+                        """{"routing":{"homeMarket":"emea","tenant":"beam"}}"""
+                    "v2_token" in url ->
+                        """{"data":{"attributes":{"anonymous":true,"realm":"bolt","token":"anon-tok"}}}"""
+                    "feature-flags/decisions" in url ->
+                        """{"config-hmac":{"config":{"id":"key-1","key":"c2VjcmV0"}},"arkose":{"config":{"apiDomain":"https://a4gds3vfh.hbomax.com/v2","disableArkose":false,"siteKeys":{"loginForm":"site-key-123"}}}}"""
+                    "/fred/dx" in url -> {
+                        fredUrls += url
+                        fredBodies += body?.decodeToString() ?: ""
+                        fredHeaders += headers
+                        """{"data":{"type":"arkoseDataExchange","attributes":{"blob":"fred-blob-xyz"}}}"""
+                    }
+                    "/login" in url -> return FetchResult(
+                        status = 400,
+                        bytes = """{"errors":[{"status":"400","code":"arkose.required","detail":"challenge required"}]}""".toByteArray(),
+                    )
+                    else -> return FetchResult(status = 404, bytes = ByteArray(0))
+                }
+                return FetchResult(status = 200, bytes = payload.toByteArray())
+            }
+        }
+        val failure = assertFailsWith<IllegalStateException> {
+            provider("""{"username":"viewer@example.com","password":"secret"}""", b).login()
+        }
+        assertTrue(
+            failure.message!!.endsWith("""ARKOSE_CHALLENGE {"siteKey":"site-key-123","apiDomain":"https://a4gds3vfh.hbomax.com/v2","blob":"fred-blob-xyz","language":"en-US"}"""),
+            failure.message!!,
+        )
+        // Fred runs on the home-market host from bootstrap, with the
+        // anonymous Bolt token and the exact data-exchange body.
+        assertEquals("https://default.any-emea.prd.api.discomax.com/fred/dx", fredUrls.single())
+        assertEquals(
+            """{"data":{"type":"arkoseDataExchange","attributes":{"relativePath":"/login","styleTheme":"dark","phoneNumber":null}}}""",
+            fredBodies.single(),
+        )
+        assertEquals("Bearer anon-tok", fredHeaders.single()["Authorization"])
+    }
+    }
+
+    @Test
+    fun arkose_challenge_marker_fred_failure_still_emits_with_empty_blob() { runBlocking {
+        val b = object : NetworkBridge {
+            override suspend fun fetch(
+                url: String,
+                method: String,
+                headers: Map<String, String>,
+                body: ByteArray?,
+            ): FetchResult {
+                val payload = when {
+                    "v2_token" in url ->
+                        """{"data":{"attributes":{"anonymous":true,"realm":"bolt","token":"anon-tok"}}}"""
+                    "feature-flags/decisions" in url ->
+                        """{"config-hmac":{"config":{"id":"key-1","key":"c2VjcmV0"}},"arkose":{"config":{"apiDomain":"https://a4gds3vfh.hbomax.com/v2","disableArkose":false,"siteKeys":{"loginForm":"site-key-123"}}}}"""
+                    "/fred/dx" in url -> return FetchResult(
+                        status = 500,
+                        bytes = """{"errors":[{"detail":"fred exploded"}]}""".toByteArray(),
+                    )
+                    "/login" in url -> return FetchResult(
+                        status = 400,
+                        bytes = """{"errors":[{"status":"400","code":"arkose.required","detail":"challenge required"}]}""".toByteArray(),
+                    )
+                    else -> return FetchResult(status = 404, bytes = ByteArray(0))
+                }
+                return FetchResult(status = 200, bytes = payload.toByteArray())
+            }
+        }
+        val failure = assertFailsWith<IllegalStateException> {
+            provider("""{"username":"viewer@example.com","password":"secret"}""", b).login()
+        }
+        assertTrue(
+            failure.message!!.endsWith("""ARKOSE_CHALLENGE {"siteKey":"site-key-123","apiDomain":"https://a4gds3vfh.hbomax.com/v2","blob":"","language":"en-US"}"""),
             failure.message!!,
         )
     }
@@ -1024,7 +1113,7 @@ class MaxPluginTest {
         // No labs Arkose flag and no config fallback: empty site key with
         // the default Arkose API domain in the exact challenge marker.
         assertTrue(
-            failure.message!!.endsWith("""ARKOSE_CHALLENGE {"siteKey":"","apiDomain":"https://client-api.arkoselabs.com"}"""),
+            failure.message!!.endsWith("""ARKOSE_CHALLENGE {"siteKey":"","apiDomain":"https://client-api.arkoselabs.com","blob":"","language":"en-US"}"""),
             failure.message!!,
         )
     }
