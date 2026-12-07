@@ -12,11 +12,14 @@ import com.vayunmathur.home.protocol.HomeContract
 import com.vayunmathur.home.protocol.HomeFraming
 import com.vayunmathur.home.protocol.HomeMessage
 import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -26,6 +29,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.net.InetSocketAddress
@@ -56,15 +62,23 @@ private const val RESOLVE_TIMEOUT_MS = 10_000L
  * `NetworkClient`, which exists for internet HTTPS and has no LAN role.
  * Open join: any phone on the same Wi-Fi can connect (the Kart model), so
  * no pairing code or credential is handled here.
+ *
+ * Threading: every blocking socket operation (bind, connect, read loop and
+ * framed writes) runs on [ioDispatcher], never on the caller's thread.
+ * [connect], [startServer], [HubConnection.send] and [HubServer.broadcast]
+ * are suspending for that reason; callers keep UI state on their own scope
+ * and read it back through flows. NSD registration/browse/resolve are
+ * binder calls issued by the platform, not socket I/O.
  */
 class Networking(
     context: Context,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     private val appContext = context.applicationContext
     private val nsdManager: NsdManager? =
         appContext.getSystemService(Context.NSD_SERVICE) as? NsdManager
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = CoroutineScope(SupervisorJob() + ioDispatcher)
 
     /**
      * True when the platform refused NSD, not when the network is empty.
@@ -357,28 +371,40 @@ class Networking(
     // --- Sockets ---
 
     /** Starts the hub TCP server. Sessions arrive on [HubServer.sessions]. */
-    fun startServer(): HubServer {
-        val server = HubServer(scope)
-        serverPort = server.port
-        return server
-    }
-
-    /** Connects to a hub. Throws when unreachable; the caller reports it. */
-    suspend fun connect(hub: DiscoveredHub): HubConnection {
-        val socket = Socket()
-        try {
-            socket.connect(InetSocketAddress(hub.host, hub.port), HomeContract.CONNECT_TIMEOUT_MS)
-        } catch (e: SecurityException) {
-            // API 37+ Local Network Protection also gates plain local sockets.
-            _localNetworkBlocked.value = true
-            runCatching { socket.close() }
-            throw e
-        } catch (e: java.io.IOException) {
-            runCatching { socket.close() }
-            throw e
+    suspend fun startServer(): HubServer =
+        withContext(ioDispatcher) {
+            val server = HubServer(scope, ioDispatcher)
+            serverPort = server.port
+            server
         }
-        return HubConnection(socket, scope)
-    }
+
+    /**
+     * Connects to a hub on [ioDispatcher], never on the caller's thread.
+     * Throws when unreachable; the caller reports it. Cancelling the calling
+     * coroutine closes the socket, so a blocked connect does not outlive it.
+     */
+    suspend fun connect(hub: DiscoveredHub): HubConnection =
+        withContext(ioDispatcher) {
+            val socket = Socket()
+            val cancellation =
+                currentCoroutineContext()[Job]?.invokeOnCompletion { cause ->
+                    if (cause is CancellationException) runCatching { socket.close() }
+                }
+            try {
+                socket.connect(InetSocketAddress(hub.host, hub.port), HomeContract.CONNECT_TIMEOUT_MS)
+            } catch (e: SecurityException) {
+                // API 37+ Local Network Protection also gates plain local sockets.
+                _localNetworkBlocked.value = true
+                runCatching { socket.close() }
+                throw e
+            } catch (e: java.io.IOException) {
+                runCatching { socket.close() }
+                throw e
+            } finally {
+                cancellation?.dispose()
+            }
+            HubConnection(socket, scope, ioDispatcher)
+        }
 
     fun close() {
         stopDiscovery()
@@ -395,10 +421,11 @@ class Networking(
 class HubConnection internal constructor(
     private val socket: Socket,
     private val scope: CoroutineScope,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     private val input = DataInputStream(socket.getInputStream().buffered())
     private val output = DataOutputStream(socket.getOutputStream().buffered())
-    private val sendLock = Any()
+    private val sendMutex = Mutex()
 
     private val _incoming = MutableSharedFlow<HomeMessage>(extraBufferCapacity = 64)
     val incoming: SharedFlow<HomeMessage> = _incoming.asSharedFlow()
@@ -408,10 +435,10 @@ class HubConnection internal constructor(
     val isClosed: Boolean get() = socket.isClosed
 
     fun startReading(onClosed: () -> Unit = {}) {
-        socket.tcpNoDelay = true
-        socket.soTimeout = HomeContract.READ_TIMEOUT_MS
         readerJob =
             scope.launch {
+                socket.tcpNoDelay = true
+                socket.soTimeout = HomeContract.READ_TIMEOUT_MS
                 try {
                     var open = true
                     while (open && isActive && !socket.isClosed) {
@@ -433,12 +460,16 @@ class HubConnection internal constructor(
             }
     }
 
-    fun send(message: HomeMessage) {
-        synchronized(sendLock) {
-            if (socket.isClosed) return
-            runCatching {
-                output.write(HomeFraming.encode(HomeCodec.encode(message)))
-                output.flush()
+    /** Writes one framed message on [ioDispatcher]; frames never interleave. */
+    suspend fun send(message: HomeMessage) {
+        if (socket.isClosed) return
+        withContext(ioDispatcher) {
+            sendMutex.withLock {
+                if (socket.isClosed) return@withLock
+                runCatching {
+                    output.write(HomeFraming.encode(HomeCodec.encode(message)))
+                    output.flush()
+                }
             }
         }
     }
@@ -452,6 +483,7 @@ class HubConnection internal constructor(
 /** The hub's listening socket: accepted phones arrive as [sessions]. */
 class HubServer internal constructor(
     private val scope: CoroutineScope,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     private val serverSocket = ServerSocket(0)
 
@@ -471,7 +503,7 @@ class HubServer internal constructor(
                 try {
                     while (isActive && !serverSocket.isClosed) {
                         val accepted = serverSocket.accept()
-                        val connection = HubConnection(accepted, scope)
+                        val connection = HubConnection(accepted, scope, ioDispatcher)
                         synchronized(connections) { connections.add(connection) }
                         _sessions.emit(connection)
                     }
@@ -481,8 +513,8 @@ class HubServer internal constructor(
             }
     }
 
-    /** Sends [message] to every connected phone. */
-    fun broadcast(message: HomeMessage) {
+    /** Sends [message] to every connected phone, each write on the IO dispatcher. */
+    suspend fun broadcast(message: HomeMessage) {
         val targets = synchronized(connections) { connections.filter { !it.isClosed } }
         targets.forEach { it.send(message) }
     }

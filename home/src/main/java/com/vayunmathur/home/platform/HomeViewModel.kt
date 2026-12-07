@@ -122,8 +122,8 @@ class HomeViewModel(
 
     fun disconnect() {
         sessionJob?.cancel()
-        connection?.send(HomeMessage.Bye)
-        connection?.close()
+        sessionJob = null
+        val active = connection
         connection = null
         _state.value =
             _state.value.copy(
@@ -132,6 +132,14 @@ class HomeViewModel(
                 snapshot = null,
                 busy = false,
             )
+        if (active != null) {
+            // The polite Bye is a socket write: it belongs on the IO
+            // dispatcher inside send(), launched here so a tap never blocks.
+            viewModelScope.launch {
+                runCatching { active.send(HomeMessage.Bye) }
+                active.close()
+            }
+        }
     }
 
     /** Sends one command to the connected hub. */
@@ -143,9 +151,11 @@ class HomeViewModel(
         args: Map<String, String> = emptyMap(),
     ) {
         val active = connection ?: return
-        active.send(
-            HomeMessage.InvokeCommand(nextRequestId++, nodeId, endpointId, clusterId, commandId, args),
-        )
+        val message =
+            HomeMessage.InvokeCommand(nextRequestId++, nodeId, endpointId, clusterId, commandId, args)
+        // Called from Compose toggles/sliders on the main thread: launch so
+        // the framed write happens on Networking's IO dispatcher, not here.
+        viewModelScope.launch { active.send(message) }
     }
 
     private suspend fun onMessage(
@@ -199,7 +209,11 @@ class HomeViewModel(
     }
 
     override fun onCleared() {
-        disconnect()
+        // viewModelScope is being torn down, so no Bye launch can be relied
+        // on here: closing the socket is the teardown signal the hub reads.
+        sessionJob?.cancel()
+        connection?.close()
+        connection = null
         networking.close()
         super.onCleared()
     }

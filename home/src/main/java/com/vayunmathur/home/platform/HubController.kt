@@ -69,7 +69,11 @@ class HubController private constructor(
 
     val controller: MatterController get() = endpointController
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    // IO, not Main: this scope seeds Room/DataStore state, actuates the TV
+    // through AudioManager, and drives Networking (whose socket work is on
+    // its own IO dispatcher). UI state leaves only through StateFlows, which
+    // the TV screens collect, so nothing here needs the main thread.
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private var server: HubServer? = null
 
