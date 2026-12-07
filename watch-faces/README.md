@@ -126,15 +126,35 @@ providers) or live built-in sources (`[HEART_RATE]`,
 Utility/Concentric are ranged-value arc slots, and Adventure
 exposes its seven stock colours as a `ColorConfiguration`.
 
-Remaining deltas (verified over two audit loops against the
-stock code): the other faces' flavour/layout options are not
-reproduced (a baked `bg.png` cannot recolour), Chronograph's
-stopwatch mode, Create's editor, Arts & Culture's info overlay,
-Reveal's tap-to-reveal, Expedition's compass/world-time styles
-and Corsa's rotating discs have no WFF equivalent, Concentric's
-rotating digit rings are static, word/digit typography differs
-from the originals' variable Google fonts, and ambient mode is
-limited to hiding seconds and dimming text.
+Colour flavours: Analog, Pilot, Pacific and Analog Bold split
+the dial into a fixed base layer plus a white accent layer the
+device tints from a `ColorConfiguration` (hour hand, second
+hand and centre follow the same option); Bedtime, Downtime and
+School tint their time, slot text and per-letter rotated mode
+arc text the same way. Layout options: Reveal offers Linear
+and Stacked, Create offers Stacked and Horizontal, and Weave
+offers Digital and Analog, each a `ListConfiguration`.
+Concentric's minute/second rings, Corsa's hour disc and
+seconds ring, Chronograph's three subdial needles and
+Rotation's hand-carried text all move live via `Transform`;
+Adventure's perimeter labels are curved `BoundingArc`
+complication slots. Ambient mode hides second hands, dims
+hands and text, and Arts & Culture swaps its arc clocks for a
+stacked ambient clock.
+
+Remaining deltas (verified over three audit loops against the
+stock code and the WFF v4 schema): Chronograph's stopwatch
+mode, Reveal's tap-to-reveal and other tap interactions have
+no WFF event source; Create's editor and Arts & Culture's
+info overlay have no WFF equivalent; Expedition's compass and
+world-time styles need data sources WFF does not expose, as
+does Bedtime's next-alarm time; the exact stock flavour
+palettes and style/layout variants for faces whose options
+change complication-slot counts (Bold Digital, Track, Modular,
+Active) cannot be expressed, because slots cannot be
+conditional; Concentric's ring numerals rotate with the ring
+instead of staying upright; and word/digit typography differs
+from the originals' variable Google fonts.
 
 ## Why the Jetpack faces remain
 
