@@ -910,6 +910,92 @@ class MaxPluginTest {
     } }
 
     @Test
+    fun arkose_challenge_marker_carries_labs_site_key_and_api_domain() { runBlocking {
+        val b = object : NetworkBridge {
+            override suspend fun fetch(
+                url: String,
+                method: String,
+                headers: Map<String, String>,
+                body: ByteArray?,
+            ): FetchResult {
+                val payload = when {
+                    "v2_token" in url ->
+                        """{"data":{"attributes":{"anonymous":true,"realm":"bolt","token":"anon-tok"}}}"""
+                    "feature-flags/decisions" in url ->
+                        """{"config-hmac":{"config":{"id":"key-1","key":"c2VjcmV0"}},"arkose":{"config":{"apiDomain":"https://a4gds3vfh.hbomax.com/v2","disableArkose":false,"siteKeys":{"loginForm":"site-key-123","createAccountForm":"other-key"},"useArkoseNativeSdk":true}}}"""
+                    "/login" in url -> return FetchResult(
+                        status = 400,
+                        bytes = """{"errors":[{"status":"400","code":"arkose.required","detail":"challenge required"}]}""".toByteArray(),
+                    )
+                    else -> return FetchResult(status = 404, bytes = ByteArray(0))
+                }
+                return FetchResult(status = 200, bytes = payload.toByteArray())
+            }
+        }
+        val failure = assertFailsWith<IllegalStateException> {
+            provider("""{"username":"viewer@example.com","password":"secret"}""", b).login()
+        }
+        // The host wraps JS errors as "'Max' error: Error: <message>":
+        // the plugin message itself is exactly the marker.
+        assertTrue(
+            failure.message!!.endsWith("""ARKOSE_CHALLENGE {"siteKey":"site-key-123","apiDomain":"https://a4gds3vfh.hbomax.com/v2"}"""),
+            failure.message!!,
+        )
+    }
+    }
+
+    @Test
+    fun login_with_arkose_token_sends_headers_and_does_not_return_token() { runBlocking {
+        val b = bridge()
+        val session = provider(
+            """{"username":"viewer@example.com","password":"secret","arkoseToken":"solved-token-1","arkoseSiteKey":"site-key-123"}""",
+            b,
+        ).login()
+        assertEquals("access-tok", session["accessToken"])
+        assertEquals("solved-token-1", b.loginHeaders.single()["X-disco-arkose-token"])
+        assertEquals("site-key-123", b.loginHeaders.single()["X-disco-arkose-sitekey"])
+        assertFalse(session.containsKey("arkoseToken"), session.toString())
+        assertFalse(session.values.any { it == "solved-token-1" }, session.toString())
+    }
+    }
+
+    @Test
+    fun arkose_required_with_supplied_token_is_rejected_or_expired() { runBlocking {
+        val b = object : NetworkBridge {
+            override suspend fun fetch(
+                url: String,
+                method: String,
+                headers: Map<String, String>,
+                body: ByteArray?,
+            ): FetchResult {
+                val payload = when {
+                    "v2_token" in url ->
+                        """{"data":{"attributes":{"anonymous":true,"realm":"bolt","token":"anon-tok"}}}"""
+                    "feature-flags/decisions" in url ->
+                        """{"config-hmac":{"config":{"id":"key-1","key":"c2VjcmV0"}},"arkose":{"config":{"apiDomain":"https://arkose.example/v2","disableArkose":false,"siteKeys":{"loginForm":"site-key-123"}}}}"""
+                    "/login" in url -> return FetchResult(
+                        status = 400,
+                        bytes = """{"errors":[{"status":"400","code":"arkoseRequired","detail":"challenge required"}]}""".toByteArray(),
+                    )
+                    else -> return FetchResult(status = 404, bytes = ByteArray(0))
+                }
+                return FetchResult(status = 200, bytes = payload.toByteArray())
+            }
+        }
+        val failure = assertFailsWith<IllegalStateException> {
+            provider(
+                """{"username":"viewer@example.com","password":"secret","arkoseToken":"stale-token","arkoseSiteKey":"site-key-123"}""",
+                b,
+            ).login()
+        }
+        assertTrue(
+            failure.message!!.endsWith("Max sign-in failed: arkose challenge token was rejected or expired — try Sign in again and complete the new challenge"),
+            failure.message!!,
+        )
+    }
+    }
+
+    @Test
     fun arkose_required_is_terminal_error() { runBlocking {
         val b = object : NetworkBridge {
             override suspend fun fetch(
@@ -935,7 +1021,12 @@ class MaxPluginTest {
         val failure = assertFailsWith<IllegalStateException> {
             provider("""{"username":"viewer@example.com","password":"secret"}""", b).login()
         }
-        assertTrue(failure.message!!.contains("arkoseRequired"), failure.message)
+        // No labs Arkose flag and no config fallback: empty site key with
+        // the default Arkose API domain in the exact challenge marker.
+        assertTrue(
+            failure.message!!.endsWith("""ARKOSE_CHALLENGE {"siteKey":"","apiDomain":"https://client-api.arkoselabs.com"}"""),
+            failure.message!!,
+        )
     }
     }
 
@@ -1157,7 +1248,7 @@ class MaxPluginTest {
         val arkoseFailure = assertFailsWith<IllegalStateException> {
             journeyProvider(mutableMapOf("username" to "viewer@example.com", "password" to "arkose-pw"), arkoseServer).login()
         }
-        assertTrue(arkoseFailure.message!!.contains("arkoseRequired"), arkoseFailure.message)
+        assertTrue(arkoseFailure.message!!.contains("ARKOSE_CHALLENGE "), arkoseFailure.message)
 
         val badPwServer = FakeMaxServer()
         val badPwFailure = assertFailsWith<IllegalStateException> {

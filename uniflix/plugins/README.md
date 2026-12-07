@@ -48,7 +48,7 @@ encrypted on-device database. No plugin file in this directory holds
 a viewer's credentials, a session token, or a private API key, and no
 plugin logs credentials.
 
-### Max — `max.js` (version 1.0.1)
+### Max — `max.js` (version 1.1.0)
 
 1. Import `max.js`, open its detail screen, type the Max email and
    password, and tap **Sign in**.
@@ -60,8 +60,9 @@ plugin selects the account's default profile on its own when no
 profile is set.
 
 Limits: Max flags some sign-ins with an Arkose security challenge.
-The plugin surfaces that challenge as an error and cannot complete
-it, so a flagged login stays blocked in UniFlix.
+On a phone, the app shows that challenge in-app; complete it there
+and sign-in retries automatically with the solved token. On TV, the
+app asks you to complete the challenge on your phone instead.
 
 ### Disney+ — `disneyplus.js` (version 0.3.1)
 
@@ -144,12 +145,20 @@ the detail screen. The exact texts below name the step that fails.
 
 ### Max
 
+- Arkose challenge — Max flags the login (the server codes
+  `arkoseRequired` and `arkose.required` both land here). On a phone
+  the app shows the challenge in-app and sign-in retries
+  automatically once you complete it; on TV the app asks you to
+  complete the challenge on your phone.
+- "Max sign-in failed: arkose challenge token was rejected or
+  expired — try Sign in again and complete the new challenge" — the
+  solved challenge token did not hold. Sign in again and complete
+  the new challenge.
 - "Max sign-in failed: arkoseRequired — Max asked for a security
   challenge this plugin cannot complete; sign in once in the official
-  Max app, then try again" — Max flags the login (the server codes
-  `arkoseRequired` and `arkose.required` both land here). Signing in
-  once in the official app clears some flags; a still-flagged login
-  stays blocked.
+  Max app, then try again" — Max reports Arkose as disabled for this
+  sign-in, so no in-app challenge is offered. Signing in once in the
+  official app may clear the flag.
 - "Max sign-in failed: the selected profile is PIN-locked; unlock it
   in the official Max app, then try again" and the "default profile"
   variant — the profile the plugin must use carries a PIN. The
@@ -264,6 +273,10 @@ Playback failures map to provider-actionable text:
   its tokens inside a playback call and saves the renewal. When
   recovery ends in a "session expired", "session was revoked", or
   player licence error above, sign in again on the detail screen.
+- **Max asks for a security challenge.** On a phone, complete the
+  in-app challenge the app shows and sign-in retries automatically.
+  On TV, complete the challenge on your phone when the TV asks, then
+  sign in again.
 - **A profile carries a PIN.** Max names a PIN-locked selected or
   default profile at sign-in (exact texts above); unlock it in the
   official Max app, then try again. No plugin asks for a profile PIN.

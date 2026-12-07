@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.max name="Max" version=1.0.1
+// @uniflix-plugin id=com.vayunmathur.uniflix.max name="Max" version=1.1.0
 //
 // Max (HBO Max) for UniFlix. Sign in with only your Max email + password
 // in the addon settings. Flow (reverse-engineered from com.wbd.stream):
@@ -8,8 +8,10 @@
 // JWT pair -> CMS search/episodes ->
 // playbackInfo -> DASH manifest + Widevine licence URL for the platform
 // CDM (DRM honoured, not bypassed). If the server demands an Arkose
-// challenge (arkoseRequired) this plugin cannot complete it and surfaces
-// that error.
+// challenge (arkoseRequired) this plugin emits an ARKOSE_CHALLENGE
+// marker carrying the labs site key and API domain; the host shows a
+// WebView challenge, and the solved token returns as the arkoseToken /
+// arkoseSiteKey config keys, sent on /login as X-disco-arkose-* headers.
 
 var BOLT = "https://default.any-any.prd.api.discomax.com";
 var LABS_PROJECT = "d8665e86-8706-415d-8d84-d55ceddccfb5";
@@ -31,6 +33,8 @@ function cfg(args) {
         keyId: str(raw.keyId), hmacKey: str(raw.hmacKey), profileId: str(raw.profileId),
         anonToken: str(raw.anonToken), homeMarket: str(raw.homeMarket),
         tenant: str(raw.tenant), sessionState: str(raw.sessionState), fingerprintId: str(raw.fingerprintId),
+        arkoseToken: str(raw.arkoseToken), arkoseSiteKey: str(raw.arkoseSiteKey),
+        arkoseApiDomain: str(raw.arkoseApiDomain), arkoseDisabled: false,
     };
 }
 function utf8(s) { var o=[]; var t=unescape(encodeURIComponent(s)); for (var i=0;i<t.length;i++) o.push(t.charCodeAt(i)&0xff); return new Uint8Array(o); }
@@ -253,6 +257,20 @@ function labsKey(c, anonRetried) {
     if (!isObj(conf)) conf = {};
     if (!conf.id || !conf.key) throw new Error("Max sign-in failed: labs config-hmac flag missing");
     c.keyId = conf.id; c.hmacKey = conf.key;
+    // Arkose flag rides the same decisions reply (live shape:
+    // {"config":{"apiDomain":"https://a4gds3vfh.hbomax.com/v2",
+    // "disableArkose":false,"siteKeys":{"loginForm":"..."}}}); parse it
+    // with the same tolerance as config-hmac. A missing flag/site key
+    // leaves the config-supplied fallbacks in place.
+    var aflag = isObj(j["arkose"]) ? j["arkose"] : {};
+    var aconf = isObj(aflag.config) ? aflag.config : (aflag.config || {});
+    if (typeof aconf === "string") { try { aconf = JSON.parse(aconf); } catch (e) { aconf = {}; } }
+    if (isObj(aconf)) {
+        if (typeof aconf.apiDomain === "string" && aconf.apiDomain) c.arkoseApiDomain = aconf.apiDomain;
+        var siteKeys = isObj(aconf.siteKeys) ? aconf.siteKeys : {};
+        if (typeof siteKeys.loginForm === "string" && siteKeys.loginForm) c.arkoseSiteKey = siteKeys.loginForm;
+        c.arkoseDisabled = aconf.disableArkose === true;
+    }
 }
 // Extract the Bolt JWT pair from a /v2_token or refresh response:
 // access = data.attributes.token; the refresh token lives in included[]
@@ -355,6 +373,11 @@ function doLogin(config) {
     // retry loop inside resolve.
     c._loginAttempts = 1;
     if (!c.username || !c.password) throw new Error("Enter your Max email and password, then Sign in");
+    // Capture the host-supplied Arkose solution before labsKey can
+    // overwrite arkoseSiteKey with the labs login-form key: the headers
+    // must carry the site key the solved token was minted for.
+    var suppliedArkoseToken = c.arkoseToken || "";
+    var suppliedArkoseSiteKey = c.arkoseSiteKey || "";
     ensureDevice(c);
     if (!c.keyId || !c.hmacKey) labsKey(c);
     var deviceId = c.deviceId;
@@ -364,13 +387,24 @@ function doLogin(config) {
     // re-fetch the key and retry the signed login exactly once.
     for (var attempt=0; attempt<2; attempt++) {
         var headers = discoHeaders(c, { "Content-Type": "application/json", "x-gisdk-auth-token-req": "true" });
+        if (suppliedArkoseToken && suppliedArkoseSiteKey) {
+            headers["X-disco-arkose-token"] = suppliedArkoseToken;
+            headers["X-disco-arkose-sitekey"] = suppliedArkoseSiteKey;
+        }
         if (c.anonToken || c.accessToken) headers["Authorization"] = "Bearer " + (c.accessToken || c.anonToken);
         var sig = signHeader(c, "POST", "/login", body); headers["x-disco-client-id"] = sig["x-disco-client-id"];
         r = boltFetch(c, boltUrl(c, "/login"), "POST", headers, body);
         j = softObj(r.text);
         if (r.ok && !(Array.isArray(j.errors) && j.errors.length)) break;
         var code = ((Array.isArray(j.errors) ? j.errors : [])[0] || {}).code || "";
-        if (code === "arkoseRequired" || code === "arkose.required") throw new Error("Max sign-in failed: arkoseRequired — Max asked for a security challenge this plugin cannot complete; sign in once in the official Max app, then try again");
+        if (code === "arkoseRequired" || code === "arkose.required") {
+            if (c.arkoseDisabled) throw new Error("Max sign-in failed: arkoseRequired — Max asked for a security challenge this plugin cannot complete; sign in once in the official Max app, then try again");
+            if (suppliedArkoseToken) throw new Error("Max sign-in failed: arkose challenge token was rejected or expired — try Sign in again and complete the new challenge");
+            throw new Error("ARKOSE_CHALLENGE " + JSON.stringify({
+                siteKey: c.arkoseSiteKey || suppliedArkoseSiteKey || "",
+                apiDomain: c.arkoseApiDomain || "https://client-api.arkoselabs.com"
+            }));
+        }
         if (code === "invalidPassword") throw new Error("Max sign-in failed: invalidPassword — " + ((((Array.isArray(j.errors) ? j.errors : [])[0] || {}).detail) || "check your Max email and password in the addon settings"));
         if ((code === "hmac.invalid.signature" || code === "invalidHmacSignature") && attempt === 0) { labsKey(c); continue; }
         throw boltError("Max sign-in failed", j, r.status, r);
