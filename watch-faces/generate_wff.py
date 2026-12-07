@@ -45,7 +45,7 @@ FACES = [
 # slots: (x, y, size) circular complication areas drawn on the dial;
 # preview renders sample values in them, the device shows the slot.
 SPEC = {
- "analog":       dict(mode="analog", dial="analog", hh="#FFA2C2F7", mh="#FFFFFFFF", sh="#FF2E5FB0", hw=46, mw=10, sw=3, hour_len=124, min_len=188, sec_len=204, center=12, slots=[(177,282,96,"hr")], ambient_dim=True, dial_accent="#FFA2C2F7", center_tint=2, flavor_opts=[("blue","Blue","#FFA2C2F7 #FFA2C2F7 #FF2E5FB0"),("sage","Sage","#FFCCE4DF #FFCCE4DF #FF9ECEC4"),("pink","Pink","#FFFABBFF #FFFABBFF #FFE040FB"),("amber","Amber","#FFFFD54F #FFFFD54F #FFF9AB78")]),
+ "analog":       dict(mode="analog", dial="analog", hh="#FFA2C2F7", mh="#FFFFFFFF", sh="#FF2E5FB0", hw=46, mw=13, sw=5, hour_len=124, min_len=188, sec_len=204, center=12, slots=[(177,282,96,"hr")], ambient_dim=True, dial_accent="#FFA2C2F7", center_tint=2, flavor_opts=[("blue","Blue","#FFA2C2F7 #FFA2C2F7 #FF2E5FB0"),("sage","Sage","#FFCCE4DF #FFCCE4DF #FF9ECEC4"),("pink","Pink","#FFFABBFF #FFFABBFF #FFE040FB"),("amber","Amber","#FFFFD54F #FFFFD54F #FFF9AB78")]),
  "pilot":        dict(mode="analog", dial="pilot", hh="#FFCCE4DF", mh="#FFFFFFFF", sh="#FF9ECEC4", hw=30, mw=10, sw=3, hour_len=102, min_len=180, sec_len=196, center=14, center_hollow=True, outline_h=True, ambient_dim=True, dial_accent="#FFCCE4DF", center_tint=0, flavor_opts=[("sage","Sage","#FFCCE4DF #FFCCE4DF #FF9ECEC4"),("blue","Blue","#FFA2C2F7 #FFA2C2F7 #FF2E5FB0"),("pink","Pink","#FFFABBFF #FFFABBFF #FFE040FB"),("amber","Amber","#FFFFD54F #FFFFD54F #FFF9AB78")]),
  "concentric":   dict(mode="digital", dial="concentric", digital=[("hh",45,135,210,180,110,"#FFE8E2D9"),("mm",268,192,124,64,38,"#FFE8E2D9")]),
  "digital_bold": dict(mode="digital", dial="plain", digital=[("quad",75,37,300,376,210,["#FFFFCBC9","#FFF99586","#FFFDB78F","#FFFFCAED"])]),
@@ -54,7 +54,7 @@ SPEC = {
  "analog_bold":  dict(mode="analog", dial="analogbold", hh="#FFFABBFF", mh="#FFFFFFFF", sh="#FFE040FB", hw=36, mw=10, sw=3, hour_len=112, min_len=172, sec_len=192, center=14, center_color="#FFFABBFF", ambient_dim=True, dial_accent="#FFA279A5", center_tint=1, flavor_opts=[("pink","Pink","#FFA279A5 #FFFABBFF #FFE040FB"),("blue","Blue","#FF7C9CD6 #FFA2C2F7 #FF2E5FB0"),("sage","Sage","#FF8FAE9F #FFCCE4DF #FF9ECEC4"),("amber","Amber","#FFC79A3B #FFFFD54F #FFF9AB78")]),
  "pilot_bold":   dict(mode="analog", dial="pilotbold", hh="#FFCCE4DF", mh="#FFFFFFFF", sh="#FF9ECEC4", hw=50, mw=10, sw=3, hour_len=98, min_len=172, sec_len=190, center=14, ambient_dim=True),
  "adventure":    dict(mode="digital", dial="adventure", flavor=True, digital=[("hh:mm",30,80,390,150,100,"[CONFIGURATION.themeColor.0]","SEMI_BOLD")], slots=[(80,254,122,"comp_hr"),(248,254,122,"comp_steps")]),
- "field":        dict(mode="analog", dial="field", hh="#FFFFBDF8", mh="#FFFFBDF8", sh="#FFFF51FA", hw=28, mw=28, sw=3, hour_len=112, min_len=150, sec_len=172, center=34, center_color="#FFFFBDF8", outline_h=True, outline_m=True, ambient_dim=True),
+ "field":        dict(mode="analog", dial="field", hh="#FFFFBDF8", mh="#FFFFBDF8", sh="#FFFF51FA", hw=28, mw=28, sw=3, hour_len=112, min_len=150, sec_len=172, center=42, center_color="#FFFFBDF8", outline_h=True, outline_m=True, ambient_dim=True),
  "expedition":   dict(mode="digital", dial="expedition", hh="#FFC5FE4B", digital=[("hh:mm",45,140,360,62,57,"#FFFFFFFF","MEDIUM")], slots=[(128,249,87,"generic"),(236,249,87,"steps")]),
  "pacific":      dict(mode="analog", dial="pacific", hh="#FFA2C2F7", mh="#FFFFFFFF", sh="#FF2E5FB0", hw=44, mw=10, sw=3, hour_len=102, min_len=188, sec_len=204, center=12, ambient_dim=True, dial_accent="#FFA2C2F7", center_tint=2, flavor_opts=[("blue","Blue","#FFA2C2F7 #FFA2C2F7 #FF2E5FB0"),("sage","Sage","#FFCCE4DF #FFCCE4DF #FF9ECEC4"),("pink","Pink","#FFFABBFF #FFFABBFF #FFE040FB"),("amber","Amber","#FFFFD54F #FFFFD54F #FFF9AB78")]),
  "chronograph":  dict(mode="hybrid", dial="chrono", hh="#FF5F6368", mh="#FF202124", sh="#FF202124", hw=19, mw=15, hour_len=122, min_len=161, sec_len=205, center=16, no_second=True, ambient_dim=True, digital=[("hh:mm",125,126,200,44,32,"#FF202124")], slots=[]),
@@ -136,23 +136,13 @@ def _parttext(x, y, w, h, size, color, template, params, align="CENTER", ambient
 
 ALL_SLOT_TYPES = "SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE"
 def comp_types(w, h, color="#FFFFFFFF", text_size=26, short_inner=None, framed=False, bulb=None):
-    # bulb=(disc #AARRGGBB, ring #AARRGGBB, ring thickness): the slot
-    # layout itself draws the bulb disc (every type) plus the ranged
-    # track/progress ring (RANGED_VALUE only), so an EMPTY slot still
-    # shows a clean empty bulb and a populated one has no double ring.
-    # bg.png must not paint discs/rings under bulb slots.
-    # One layout per complication type so any user-chosen provider app
-    # renders sensibly in the slot. Stock bulbs (reveal/active CSS:
-    # ComplicationBulb text 36px on a 100px bulb, icon ~26% below the
-    # value) put a large centred value in the upper-middle with the
-    # provider icon below it -- not a small icon on top pushing the
-    # value down. Every text box is >=1.25x its font size: facefont
-    # (Fredoka) line height is 1.22x size, so a shorter box clips
-    # glyphs on the real renderer even though the PIL preview (which
-    # centres the glyph bbox) looks fine. Wide/short slots (a linear
-    # complication, w >> h) cannot stack icon over text at all: the
-    # icon goes left of a single centred line, as in the stock
-    # downtime/school linear complication (24px icon + value).
+    # bulb=(disc #AARRGGBB, ring colours, ring thickness): the slot
+    # layout itself draws the bulb disc (every type except PHOTO) and
+    # the ranged track/progress ring, so an EMPTY slot still shows a
+    # clean empty bulb and a populated one has no double ring from
+    # bg.png (which must not paint discs/rings under bulb slots).
+    # Stock bulb layout: large centred value upper-middle, provider
+    # icon (~26% of bulb) below it; title over value for LONG_TEXT.
     d = min(w, h); ox, oy = (w - d)//2, (h - d)//2
     if w >= h * 1.8:  # linear slot: horizontal icon + value
         _is = max(18, h - 16)
@@ -167,51 +157,46 @@ def comp_types(w, h, color="#FFFFFFFF", text_size=26, short_inner=None, framed=F
         return (f'<Complication type="SHORT_TEXT">{short}</Complication><Complication type="LONG_TEXT">{long_}</Complication>'
                 f'<Complication type="MONOCHROMATIC_IMAGE">{mono}</Complication><Complication type="SMALL_IMAGE">{small}</Complication>'
                 f'<Complication type="PHOTO_IMAGE">{photo}</Complication><Complication type="RANGED_VALUE">{ranged}</Complication>')
-    # Round/square bulb: value upper-middle, icon below (stock bulb).
-    # Stock ComplicationBulb text is 36px on the 480 scaler (=34 on
-    # 450); Active small/medium/large bulbs are 32/40/48 (=30/38/45).
     ts = max(20, min(34, d // 3))
-    _disc = ""
-    if bulb:
-        _disc_col, _ring_col, _ring_th = bulb
-        _disc = (f'<PartDraw x="0" y="0" width="{w}" height="{h}">'
-                 f'<Ellipse x="0" y="0" width="{w}" height="{h}"><Fill color="{_disc_col}"/></Ellipse></PartDraw>')
+    _disc_col = bulb[0] if bulb else "#33333333"
+    disc = (f'<PartDraw x="0" y="0" width="{w}" height="{h}">'
+            f'<Ellipse x="0" y="0" width="{w}" height="{h}"><Fill color="{_disc_col}"/></Ellipse></PartDraw>')
     if short_inner is not None:
-        short = short_inner
+        short = disc + short_inner
     else:
-        # Stock icon: 26-27% of the bulb, top at ~68-73% (below value).
         _is = max(18, int(d * 0.26))
-        short = (_parttext(0, oy + int(d * 0.18), w, int(d * 0.44), ts, color, "%s", ["[COMPLICATION.TEXT]"])
+        short = (disc
+                 + _parttext(0, oy + int(d * 0.18), w, int(d * 0.44), ts, color, "%s", ["[COMPLICATION.TEXT]"])
                  + f'<PartImage x="{ox + (d - _is)//2}" y="{oy + int(d * 0.68)}" width="{_is}" height="{_is}"><Variant mode="AMBIENT" target="alpha" value="170"/><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>')
     _lts = max(13, d // 7)
-    long_ = (_parttext(0, oy + int(d * 0.16), w, int(d * 0.26), _lts, color, "%s", ["[COMPLICATION.TITLE]"])
+    long_ = (disc
+             + _parttext(0, oy + int(d * 0.16), w, int(d * 0.26), _lts, color, "%s", ["[COMPLICATION.TITLE]"])
              + _parttext(0, oy + int(d * 0.42), w, int(d * 0.44), max(16, ts - 6), color, "%s", ["[COMPLICATION.TEXT]"]))
-    mono = f'<PartImage x="{ox + d//5}" y="{oy + d//5}" width="{d*3//5}" height="{d*3//5}"><Variant mode="AMBIENT" target="alpha" value="170"/><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>'
-    small = f'<PartImage x="{ox + d//5}" y="{oy + d//5}" width="{d*3//5}" height="{d*3//5}"><Variant mode="AMBIENT" target="alpha" value="170"/><Image resource="[COMPLICATION.SMALL_IMAGE]"/></PartImage>'
+    _ms = int(d * 0.56); _mo = ox + (d - _ms)//2; _my = oy + (d - _ms)//2
+    mono = disc + f'<PartImage x="{_mo}" y="{_my}" width="{_ms}" height="{_ms}"><Variant mode="AMBIENT" target="alpha" value="170"/><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>'
+    small = disc + f'<PartImage x="{_mo}" y="{_my}" width="{_ms}" height="{_ms}"><Variant mode="AMBIENT" target="alpha" value="170"/><Image resource="[COMPLICATION.SMALL_IMAGE]"/></PartImage>'
     photo = f'<PartImage x="0" y="0" width="{w}" height="{h}"><Image resource="[COMPLICATION.PHOTO_IMAGE]"/></PartImage>'
-    dd = d - 8; ax, ay = (w - dd)//2, (h - dd)//2
     _ranged_text = _parttext(0, oy + d//2 - int(ts * 0.65), w, int(ts * 1.42), ts, color, "%s", ["[COMPLICATION.TEXT]"])
-    # Framed slots (Analog bulb, Analog Arcs hr/steps) already carry a
-    # static ring in bg.png; a second full ranged ring inside it reads
-    # as a double ring on device, so ranged shows the value only.
     if bulb:
-        _disc_col, _ring_col, _ring_th = bulb
-        _inset = 3  # stock arc x:3 y:3 width:100%-6 on the 480 scaler
+        _ring_col = bulb[1][0] if isinstance(bulb[1], (list, tuple)) else bulb[1]
+        _ring_th = bulb[2]
+        _inset = 3
         _track = (f'<PartDraw x="{_inset}" y="{_inset}" width="{w - 2*_inset}" height="{h - 2*_inset}">'
                   f'<Arc centerX="{(w - 2*_inset)/2}" centerY="{(h - 2*_inset)/2}" width="{w - 2*_inset - _ring_th}" height="{h - 2*_inset - _ring_th}" startAngle="0" endAngle="360"><Stroke color="#33FFFFFF" thickness="{_ring_th}" cap="ROUND"/></Arc>'
                   f'<Arc centerX="{(w - 2*_inset)/2}" centerY="{(h - 2*_inset)/2}" width="{w - 2*_inset - _ring_th}" height="{h - 2*_inset - _ring_th}" startAngle="0" endAngle="360">'
                   f'<Transform target="endAngle" value="([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) * 360 / max([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1)"/>'
                   f'<Stroke color="{_ring_col}" thickness="{_ring_th}" cap="ROUND"/></Arc></PartDraw>')
-        ranged = _disc + _track + _ranged_text
+        ranged = disc + _track + _ranged_text
     else:
-        ranged = _ranged_text if framed else (f'<PartDraw x="{ax}" y="{ay}" width="{dd}" height="{dd}">'
-              f'<Arc centerX="{dd/2}" centerY="{dd/2}" width="{dd-6}" height="{dd-6}" startAngle="0" endAngle="360"><Stroke color="#33FFFFFF" thickness="5" cap="ROUND"/></Arc>'
-              f'<Arc centerX="{dd/2}" centerY="{dd/2}" width="{dd-6}" height="{dd-6}" startAngle="0" endAngle="360">'
-              f'<Transform target="endAngle" value="([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) * 360 / max([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1)"/>'
-              f'<Stroke color="#FFFFFFFF" thickness="5" cap="ROUND"/></Arc></PartDraw>' + _ranged_text)
-    return (f'<Complication type="SHORT_TEXT">{_disc}{short}</Complication><Complication type="LONG_TEXT">{_disc}{long_}</Complication>'
-            f'<Complication type="MONOCHROMATIC_IMAGE">{_disc}{mono}</Complication><Complication type="SMALL_IMAGE">{_disc}{small}</Complication>'
-            f'<Complication type="PHOTO_IMAGE">{_disc}{photo}</Complication><Complication type="RANGED_VALUE">{ranged}</Complication>')
+        dd = d - 6; ax, ay = (w - dd)//2, (h - dd)//2
+        ranged = (disc + f'<PartDraw x="{ax}" y="{ay}" width="{dd}" height="{dd}">'
+                  f'<Arc centerX="{dd/2}" centerY="{dd/2}" width="{dd-6}" height="{dd-6}" startAngle="0" endAngle="360"><Stroke color="#33FFFFFF" thickness="6" cap="ROUND"/></Arc>'
+                  f'<Arc centerX="{dd/2}" centerY="{dd/2}" width="{dd-6}" height="{dd-6}" startAngle="0" endAngle="360">'
+                  f'<Transform target="endAngle" value="([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) * 360 / max([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1)"/>'
+                  f'<Stroke color="#FFFFFFFF" thickness="6" cap="ROUND"/></Arc></PartDraw>' + _ranged_text)
+    return (f'<Complication type="SHORT_TEXT">{short}</Complication><Complication type="LONG_TEXT">{long_}</Complication>'
+            f'<Complication type="MONOCHROMATIC_IMAGE">{mono}</Complication><Complication type="SMALL_IMAGE">{small}</Complication>'
+            f'<Complication type="PHOTO_IMAGE">{photo}</Complication><Complication type="RANGED_VALUE">{ranged}</Complication>')
 def slot_elements(spec):
     out = []
     providers = {"hr": "EMPTY", "steps": "EMPTY", "weather": "EMPTY", "comp_hr": "EMPTY", "comp_steps": "EMPTY"}
@@ -234,7 +219,7 @@ def slot_elements(spec):
                      + f'<PartImage x="{s//2 - 14}" y="{s - 42}" width="28" height="28"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>')
             out.append(f'<ComplicationSlot slotId="{i}" x="{x}" y="{y}" width="{s}" height="{s}" supportedTypes="{ALL_SLOT_TYPES}"><DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT"/><BoundingOval x="0" y="0" width="{s}" height="{s}"/>{comp_types(s, s, "#FFFFFFFF", 26, short_inner=inner)}</ComplicationSlot>')
             continue
-        if kind in ("comp_hr", "comp_steps", "hr"):
+        if kind in ("comp_hr", "comp_steps", "hr", "steps"):
             # Adventure bulbs show value + provider icon together
             # (orig previews); keep them in one combined layout and keep
             # Adventure's flavour colour on the value text. Track's bulb
@@ -398,8 +383,10 @@ def arc_slots(slug):
                   f'<Transform target="endAngle" value="{start} + ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) * {sweep} / max([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1)"/>'
                   f'<Stroke color="{_cols[q]}" thickness="{thick}" cap="ROUND"/></Arc></PartDraw>'
                   + _parttext(tx, ty, 84, 34, _ats, "#FFFFFFFF", "%s", ["[COMPLICATION.TEXT]"], angle=label_angle))
-        short = _parttext(tx, ty, 84, 34, _ats, "#FFFFFFFF", "%s", ["[COMPLICATION.TEXT]"], angle=label_angle)
-        long_ = _parttext(tx, ty, 84, 34, _ats - 2, "#FFFFFFFF", "%s", ["[COMPLICATION.TITLE]"], angle=label_angle)
+        _track = (f'<PartDraw x="0" y="0" width="{size}" height="{size}"><Arc centerX="{size/2}" centerY="{size/2}" width="{size-thick}" height="{size-thick}" startAngle="{start}" endAngle="{end}"><Stroke color="#4DFFFFFF" thickness="{thick}" cap="ROUND"/></Arc></PartDraw>')
+        _acol = "#FFE8C3A0" if slug == "concentric" else "#FFFFFFFF"
+        short = _track + _parttext(tx, ty, 84, 34, _ats, _acol, "%s", ["[COMPLICATION.TEXT]"], angle=label_angle)
+        long_ = _track + _parttext(tx, ty, 84, 34, _ats - 2, _acol, "%s", ["[COMPLICATION.TITLE]"], angle=label_angle)
         out.append(f'<ComplicationSlot slotId="arc{q}" x="{x0}" y="{x0}" width="{size}" height="{size}" supportedTypes="RANGED_VALUE SHORT_TEXT LONG_TEXT">'
                    f'<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="RANGED_VALUE"/>'
                    f'<BoundingArc centerX="{size/2}" centerY="{size/2}" width="{size}" height="{size}" thickness="{thick}" startAngle="{start}" endAngle="{end}"/>'
@@ -437,7 +424,8 @@ def arcs_outer_slots():
         a = math.radians(mid - 90)
         tx = int(225 + 202 * math.cos(a) - 42); ty = int(225 + 202 * math.sin(a) - 17)
         txt = _parttext(tx, ty, 84, 34, 20, "#FFFFFFFF", "%s", ["[COMPLICATION.TEXT]"], angle=mid if mid <= 90 or mid >= 270 else mid - 180)
-        out.append(f'<ComplicationSlot slotId="arc{aid}" x="10" y="10" width="430" height="430" supportedTypes="SHORT_TEXT LONG_TEXT"><DefaultProviderPolicy defaultSystemProvider="{provider}" defaultSystemProviderType="SHORT_TEXT"/><BoundingArc centerX="215" centerY="215" width="430" height="430" thickness="30" startAngle="{start}" endAngle="{end}"/><Complication type="SHORT_TEXT">{txt}</Complication><Complication type="LONG_TEXT">{txt}</Complication></ComplicationSlot>')
+        track = (f'<PartDraw x="0" y="0" width="430" height="430"><Arc centerX="215" centerY="215" width="414" height="414" startAngle="{start}" endAngle="{end}"><Stroke color="#386672" thickness="5" cap="ROUND"/></Arc></PartDraw>')
+        out.append(f'<ComplicationSlot slotId="arc{aid}" x="10" y="10" width="430" height="430" supportedTypes="SHORT_TEXT LONG_TEXT"><DefaultProviderPolicy defaultSystemProvider="{provider}" defaultSystemProviderType="SHORT_TEXT"/><BoundingArc centerX="215" centerY="215" width="430" height="430" thickness="30" startAngle="{start}" endAngle="{end}"/><Complication type="SHORT_TEXT">{track}{txt}</Complication><Complication type="LONG_TEXT">{track}{txt}</Complication></ComplicationSlot>')
     return "".join(out)
 def concentric_rings():
     # Upright numerals on rotating rings: a Group rotating with the
@@ -445,7 +433,7 @@ def concentric_rings():
     # whose own Transform counter-rotates (AbstractPartType allows
     # Transform + pivot), so digits travel but stay upright, as stock.
     out = []
-    for gname, expr, radius, size, col in [("secRing", "[SECOND] * 6", 195, 18, "#FFD2CDC3"), ("minRing", "[MINUTE] * 6 + [SECOND] / 10", 122, 16, "#FFAAA59B")]:
+    for gname, expr, radius, size, col in [("secRing", "[SECOND] * 6", 195, 20, "#FFD2CDC3"), ("minRing", "[MINUTE] * 6 + [SECOND] / 10", 122, 20, "#FFAAA59B")]:
         parts = []
         for h in range(12):
             val = h * 5
@@ -877,31 +865,31 @@ def bg_png(slug):
         _ticks(d, (204,228,223,255), major=10, minor=6, wmaj=3, wmin=2)
         # Stock Pilot numerals are tangential except 6/9, which stay
         # upright (a tangential 6 would read as 9 and vice versa).
-        _numerals(d, [(str(h), h % 12) for h in range(1,13) if h % 12 not in (3, 6, 9)], 142, 48, (204,228,223,255), rotate=True)
-        _numerals(d, [("6",6),("9",9)], 142, 48, (204,228,223,255))
+        _numerals(d, [(str(h), h % 12) for h in range(1,13) if h % 12 not in (3, 6, 9)], 128, 54, (204,228,223,255), rotate=True)
+        _numerals(d, [("6",6),("9",9)], 128, 54, (204,228,223,255))
         for h in (0,3,6,9):
             a = math.radians(h * 30 - 90); x, y = 225 + 202 * math.cos(a), 225 + 202 * math.sin(a)
             d.ellipse([x-9,y-9,x+9,y+9], fill=(204,228,223,255))
         d.rounded_rectangle([360,224,434,270], radius=12, outline=(220,238,232,255), width=4)
     elif dial == "pilotbold":
-        _ticks(d, (204,228,223,255), major=28, minor=10, wmaj=6, wmin=2); _numerals(d, [("12",0),("9",9),("6",6)], 130, 124, (204,228,223,255))
+        _ticks(d, (204,228,223,255), major=28, minor=10, wmaj=6, wmin=2); _numerals(d, [("12",0),("9",9),("6",6)], 122, 84, (204,228,223,255))
         d.rounded_rectangle([350,224,428,270], radius=12, outline=W, width=4)
     elif dial == "analogbold":
-        _numerals(d, [("12",0),("9",9),("6",6)], 126, 188, (162,121,165,255))
+        _numerals(d, [("12",0),("9",9),("6",6)], 128, 150, (162,121,165,255))
         d.rounded_rectangle([352,222,436,272], radius=12, outline=(250,187,255,255), width=4)
     elif dial == "pacific":
         _ticks(d, (140,165,200,255), major=14, minor=7)
         for h in range(12):
-            a = math.radians(h * 30 - 90); x, y = 225 + 152 * math.cos(a), 225 + 152 * math.sin(a)
-            if h in (0,): d.polygon([(x,y+18),(x-22,y-16),(x+22,y-16)], fill=(162,194,247,255))
-            elif h in (3,9): d.rounded_rectangle([x-30,y-14,x+30,y+14], radius=14, fill=(162,194,247,255))
-            elif h in (6,): d.rounded_rectangle([x-14,y-30,x+14,y+30], radius=14, fill=(162,194,247,255))
-            else: d.ellipse([x-20,y-20,x+20,y+20], fill=(48,58,74,255))
+            a = math.radians(h * 30 - 90); x, y = 225 + 141 * math.cos(a), 225 + 141 * math.sin(a)
+            if h in (0,): d.polygon([(x,y+21),(x-24,y-20),(x+24,y-20)], fill=(162,194,247,255))
+            elif h in (3,9): d.rounded_rectangle([x-27,y-13,x+27,y+13], radius=13, fill=(162,194,247,255))
+            elif h in (6,): d.rounded_rectangle([x-13,y-27,x+13,y+27], radius=13, fill=(162,194,247,255))
+            else: d.ellipse([x-17,y-17,x+17,y+17], fill=(48,58,74,255))
     elif dial == "field":
         for m in range(12):
             if m in (0, 3, 6, 9): continue
             a = math.radians(m * 30 - 90)
-            d.line([225 + 187 * math.cos(a), 225 + 187 * math.sin(a), 225 + 205 * math.cos(a), 225 + 205 * math.sin(a)], fill=(209,171,227,255), width=7)
+            d.line([225 + 181 * math.cos(a), 225 + 181 * math.sin(a), 225 + 202 * math.cos(a), 225 + 202 * math.sin(a)], fill=(209,171,227,255), width=9)
         _numerals(d, [("3",3),("6",6),("9",9)], 190, 56, (209,171,227,255))
         d.polygon([(212,20),(238,20),(225,40)], fill=(255,121,250,255))
     elif dial == "rotation":
@@ -946,10 +934,8 @@ def bg_png(slug):
     elif dial == "timeintime":
         d.ellipse([8,92,274,358], fill=(38,30,35,255))
     elif dial == "arcs":
-        # Perimeter arc-complication tracks (populated slots add text
-        # over these; EMPTY slots still read as the stock rim arcs).
-        for _mid in (315, 45, 225, 135):
-            d.arc([18,18,432,432], _mid - 28 - 90, _mid + 28 - 90, fill=(56,102,114,255), width=5)
+        # Perimeter arc tracks live in arcs_outer_slots() layouts,
+        # not bg (slot-owned bulb/arc visuals); dial rings stay.
         d.ellipse([13,13,437,437], outline=(176,228,236,255), width=3)
         d.ellipse([37,37,413,413], outline=(120,180,190,255), width=2)
         d.ellipse([75,75,375,375], outline=(70,100,105,255), width=2)
@@ -1138,7 +1124,7 @@ def bg_png(slug):
         d.polygon([(225,16),(236,37),(256,48),(236,59),(225,80),(214,59),(194,48),(214,37)], fill=(214,232,140,255))
     for _si, (x, y, s, *k) in enumerate(spec.get("slots", [])):
         if spec.get("bulb"): continue  # disc/ring live in the slot layout
-        if slug in ("abstract", "ink"): continue
+        if slug in ("abstract", "ink", "analog", "analog_arcs", "concentric", "pilot", "analog_bold", "pilot_bold", "pacific", "field"): continue  # slot layouts own bulb disc/ring; bg must not double-paint
         if k and k[0] == "date":
             d.ellipse([x, y, x + s, y + s], fill=(24,24,28,255)); continue
         if dial == "arcs" and k and k[0] in ("icon_hr", "generic"):
@@ -1281,6 +1267,17 @@ def preview_png(slug, is_digital, accent):
                 d.arc([x+3,y+3,x+s-3,y+s-3], -90, 60, fill=_pink, width=10); d.arc([x+3,y+3,x+s-3,y+s-3], 70, 150, fill=(200,190,195,255), width=10); d.arc([x+3,y+3,x+s-3,y+s-3], 160, 180, fill=W, width=10)
                 _center_text(d, (_cx,_cy-8), "28°", _font(26), W)
                 _center_text(d, (x+8, y+s-6), "16", _font(13), W); _center_text(d, (x+s-8, y+s-6), "34", _font(13), W)
+    if slug in ("analog", "analog_arcs"):
+        # Preview mirrors the slot-owned bulbs: disc under every bulb,
+        # sample progress ring on the ranged bulbs (analog hr,
+        # analog_arcs hr/steps), perimeter tracks on the arc slots.
+        for (x, y, s, *k) in spec.get("slots", []):
+            d.ellipse([x, y, x + s, y + s], fill=(36,36,40,255))
+            if (k and k[0] in ("hr", "steps")) or slug == "analog":
+                d.arc([x+3, y+3, x+s-3, y+s-3], -60, 200, fill=C(spec.get("hh", "#FFFFFFFF")), width=6)
+        if slug == "analog_arcs":
+            for _mid in (315, 45, 225, 135):
+                d.arc([18,18,432,432], _mid - 28 - 90, _mid + 28 - 90, fill=(56,102,114,255), width=5)
     for i, (x, y, s, *k) in enumerate(spec.get("slots", [])):
         if slug in ("shapes", "rotation", "reveal", "active", "chronograph", "analog_arcs", "abstract", "ink"): continue
         if slug == "modular":
@@ -1450,7 +1447,7 @@ def preview_png(slug, is_digital, accent):
         _heart(d, 225, 158, 18, (175,180,185,255))
         _center_text(d, (118, 246), "68", _font(34), W); _heart(d, 118, 278, 12, (176,228,236,255))
         _center_text(d, (335, 246), "THU", _font(20), W); _center_text(d, (335, 272), "MAY 24", _font(16), W)
-        _center_text(d, (225, 342), "5,275", _font(34), W); _shoe(d, 225, 374, (176,228,236,255))
+        _center_text(d, (225, 342), "5,275", _font(28), W); _shoe(d, 225, 374, (176,228,236,255))
         for txt, mid in [("6:32PM", 315), ("UV 3", 45), ("500", 225), ("28°", 135)]:
             _arc_text(d, txt, 228, mid, 19, (200,235,240,255), flip=mid in (135, 225))
     if slug == "analog":
@@ -1458,7 +1455,7 @@ def preview_png(slug, is_digital, accent):
         _a = math.radians(320 - 90)
         d.ellipse([_sx + _ss/2 + _ss//2*math.cos(_a) - 7, _sy + _ss/2 + _ss//2*math.sin(_a) - 7, _sx + _ss/2 + _ss//2*math.cos(_a) + 7, _sy + _ss/2 + _ss//2*math.sin(_a) + 7], fill=W)
     if slug == "field":
-        _center_text(d, (225, 282), "THU 24", _font(26), (238,205,248,255))
+        _center_text(d, (225, 280), "THU 24", _font(22), (238,205,248,255))
     if slug == "adventure":
         _center_text(d, (101, 211), "THU", _font(22), W)
         _center_text(d, (368, 211), "MAY 24", _font(20), W)
