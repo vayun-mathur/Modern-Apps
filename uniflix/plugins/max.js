@@ -371,6 +371,7 @@ function doLogin(config) {
         if (r.ok && !(Array.isArray(j.errors) && j.errors.length)) break;
         var code = ((Array.isArray(j.errors) ? j.errors : [])[0] || {}).code || "";
         if (code === "arkoseRequired" || code === "arkose.required") throw new Error("Max sign-in failed: arkoseRequired — Max asked for a security challenge this plugin cannot complete; sign in once in the official Max app, then try again");
+        if (code === "invalidPassword") throw new Error("Max sign-in failed: invalidPassword — " + ((((Array.isArray(j.errors) ? j.errors : [])[0] || {}).detail) || "check your Max email and password in the addon settings"));
         if ((code === "hmac.invalid.signature" || code === "invalidHmacSignature") && attempt === 0) { labsKey(c); continue; }
         throw boltError("Max sign-in failed", j, r.status, r);
     }
