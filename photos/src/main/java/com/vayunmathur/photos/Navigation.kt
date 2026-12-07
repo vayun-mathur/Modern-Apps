@@ -5,10 +5,17 @@ import com.vayunmathur.photos.ui.GalleryPage
 
 import android.net.Uri
 import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import com.vayunmathur.library.map.rememberCameraState
+import com.vayunmathur.photos.ui.PhotosMapHost
+import com.vayunmathur.photos.ui.PhotosMapState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.ListDetailPage
@@ -61,6 +68,16 @@ fun Navigation(
     RelockEffect(backStack, relockOnExit, vaultPhotoDao, secureFolderViewModel)
     IndexViewUriEffect(viewUri, galleryViewModel)
 
+    // The persistent basemap host (see PhotosMapHost): composed behind the
+    // NavDisplay from the first Map visit on, never disposed by tab
+    // switches, so returning to Map shows its last presented frame at once.
+    val mapCamera = rememberCameraState()
+    val mapState = remember(mapCamera) { PhotosMapState(mapCamera) }
+    val topRoute = backStack.backStack.lastOrNull()
+    LaunchedEffect(topRoute) {
+        if (topRoute is Route.Map) mapState.everOpened = true
+    }
+
     // PhotoPage pops itself when its last remaining photo is deleted. With the viewer as the root
     // there is nothing under it to pop to, and leaving the viewer here means leaving the app: hand
     // back to whoever sent us rather than hand NavDisplay an empty stack, which it rejects.
@@ -70,7 +87,11 @@ fun Navigation(
         return
     }
 
-    MainNavigation(backStack) {
+    Box(Modifier.fillMaxSize()) {
+        if (mapState.everOpened) {
+            PhotosMapHost(mapState, galleryViewModel, photoMapViewModel, Modifier.fillMaxSize())
+        }
+        MainNavigation(backStack, containerColor = Color.Transparent) {
         // List role for the gallery so medium widths pair it with the viewer; Sibling motion
         // kept so switching bottom-nav tabs still crossfades instead of sliding.
         entry<Route.Gallery>(metadata = ListPage() + SiblingPage()) {
@@ -78,7 +99,7 @@ fun Navigation(
         }
 
         entry<Route.Map>(metadata = SiblingPage()) {
-            MapPage(backStack, galleryViewModel, photoMapViewModel)
+            MapPage(backStack, galleryViewModel, photoMapViewModel, mapState)
         }
 
         entry<Route.People>(metadata = SiblingPage()) {
@@ -200,6 +221,7 @@ fun Navigation(
                 onCheckedChange = { checked -> secureFolderViewModel.setRelockOnExit(checked) },
                 onDismiss = { backStack.pop() },
             )
+        }
         }
     }
 }
