@@ -4,6 +4,6 @@
   <Metadata key="CLOCK_TYPE" value="DIGITAL"/>
   <Metadata key="PREVIEW_TIME" value="10:08:32"/>
   <Scene backgroundColor="#FF000000">
-<PartImage x="0" y="0" width="450" height="450"><Image resource="bg"/></PartImage><DigitalClock x="0" y="0" width="450" height="450"><TimeText format="hh" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="60" y="150" width="180" height="150"><Font family="facefont" size="120" weight="BOLD" color="#FFFFFFFF"/></TimeText></DigitalClock><DigitalClock x="0" y="0" width="450" height="450"><TimeText format="mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="245" y="185" width="150" height="80"><Font family="facefont" size="64" weight="BOLD" color="#FFFFFFFF"/></TimeText></DigitalClock>
+<PartImage x="0" y="0" width="450" height="450"><Image resource="bg"/></PartImage><DigitalClock x="0" y="0" width="450" height="450"><TimeText format="hh" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="85" y="145" width="180" height="160"><Font family="facefont" size="110" weight="BOLD" color="#FFE8E2D9"/></TimeText></DigitalClock><DigitalClock x="0" y="0" width="450" height="450"><TimeText format="mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="270" y="190" width="110" height="60"><Font family="facefont" size="36" weight="BOLD" color="#FFE8E2D9"/></TimeText></DigitalClock>
   </Scene>
 </WatchFace>
