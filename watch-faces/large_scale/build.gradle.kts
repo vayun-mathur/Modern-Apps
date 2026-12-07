@@ -41,14 +41,14 @@ extensions.configure<com.android.build.api.variant.ApplicationAndroidComponentsE
 
 android {
     enableKotlin = false
-    namespace = "com.vayunmathur.watch.face.largescale"
+    namespace = "com.vayunmathur.watch.watchfacepush.largescale"
     compileSdk {
         version = release(37) {
             minorApiLevel = 1
         }
     }
     defaultConfig {
-        applicationId = "com.vayunmathur.watch.face.largescale"
+        applicationId = "com.vayunmathur.watch.watchfacepush.largescale"
         minSdk = 36
         targetSdk = 36
         versionCode = appVersionCode

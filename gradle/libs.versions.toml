@@ -65,6 +65,9 @@ wearSupport = "1.3.0"
 # androidx.wear.watchface — WatchFaceService + CanvasRenderer2 for the Watch
 # app's own watch faces (first-party AndroidX, same family as wearTiles).
 wearWatchface = "1.2.1"
+# androidx.wear.watchfacepush — Watch Face Push client for the Watch app's
+# pushed WFF faces (first-party AndroidX, same family as wearTiles).
+wearWatchfacePush = "1.0.0"
 # TV Material: Material Design for a ten-foot UI, where Material 3's focus handling does not reach.
 tv = "1.1.0"
 
@@ -285,6 +288,7 @@ androidx-wear-compose-material = { group = "androidx.wear.compose", name = "comp
 androidx-wear-compose-foundation = { group = "androidx.wear.compose", name = "compose-foundation", version.ref = "wearComposeMaterial" }
 androidx-wear = { group = "androidx.wear", name = "wear", version.ref = "wearSupport" }
 androidx-wear-watchface = { group = "androidx.wear.watchface", name = "watchface", version.ref = "wearWatchface" }
+androidx-wear-watchfacepush = { group = "androidx.wear.watchfacepush", name = "watchfacepush", version.ref = "wearWatchfacePush" }
 # No `tv-foundation` companion: it was deprecated at 1.0.0 and its lazy lists moved into
 # `androidx.compose.foundation`, which the Compose BOM above already provides. Pinning the abandoned
 # artifact would drag compose 1.6 into the resolution for components nothing here uses.

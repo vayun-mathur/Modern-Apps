@@ -125,6 +125,14 @@ object WatchFacesBridge {
     /** Validate and act on one phone select request. Unknown faces are ignored, never opened. */
     fun handleOp(op: WatchFaceOp) {
         val context = appContext ?: return
+        if (op.kind == WatchFaceOpKind.PUSH_FACE) {
+            // Add-only from the phone app: push the named face into
+            // the system carousel; never sets the active face.
+            if (isKnownFaceOp(_state.value, op)) {
+                scope.launch { runCatching { WatchFacePushInstaller.pushFace(context, op.pushSlug) } }
+            }
+            return
+        }
         if (!isKnownFaceOp(_state.value, op)) return
         val component = if (op.kind == WatchFaceOpKind.OPEN_PICKER) "" else op.component
         // Via the trampoline activity, delivered by a background-launch-

@@ -80,10 +80,19 @@ Every other watch app reaches the phone through `WearLinkClientNode`.
   the clock itself).
 - Watch Face Format versions of all 34 faces live in `watch-faces/`
   (one resource-only APK per face, `:watch-faces-*`, WFF v4; see
-  `watch-faces/README.md`). The Jetpack services above remain the
-  installed faces until WFF package discovery is verified on a
-  Wear OS 6 device; the catalogue/picker paths below enumerate
-  wallpaper services, which WFF faces do not declare.
+  `watch-faces/README.md`). Delivery is Watch Face Push, initiated
+  only from the phone Watch app: its `PUSH_FACE` conduit op names a
+  face from `PushFaces` (`:library:wearlink` `watchfaces/`, generated
+  by `watch-faces/generate_wff.py`), and `service/WatchFacesBridge`
+  hands it to `service/WatchFacePushInstaller`, which adds/updates
+  the validated APK bundled from `watch-faces/apks/` (assets, with
+  its Push validation token) through `androidx.wear.watchfacepush`
+  under package `com.vayunmathur.watch.watchfacepush.<name>`. This
+  app has no add-face UI and never pushes on open; a pushed face
+  joins the system carousel and is selected there. The Jetpack
+  services above remain the catalogue/picker faces; the paths
+  below enumerate wallpaper services, which WFF faces do not
+  declare.
 - Face selection: `service/WatchFacesBridge` enumerates installed
   faces from public PackageManager metadata (disabled packages are
   not enumerated, so a disabled provider contributes no faces and is

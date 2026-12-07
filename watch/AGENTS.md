@@ -72,7 +72,12 @@ face sends a select request via `service/WatchFacesBridge`; the watch
 delivers the picker open through a background-launch-safe pending
 intent (tappable notification fallback) and the user confirms the
 switch there. No public Wear OS API lets a third-party app set the current
-face, so this app never claims to set it.
+face, so this app never claims to set it. The route is also the
+only place faces are added: its "Add a watch face" section lists
+the Watch Face Push faces (`PushFaces` in `:library:wearlink`
+`watchfaces/`), and "Add to watch" sends a `PUSH_FACE` op; the
+watch pushes its bundled validated APK into the system carousel.
+The watch app has no add-face UI and never pushes on open.
 **Entry points + reading order:** `Route` (`Status`) → `MainActivity.kt`
 → `Navigation.kt` → `ui/WatchStatusScreen.kt`; service side:
 `service/ConduitService.kt` → `:library:wearlink` conduit package.

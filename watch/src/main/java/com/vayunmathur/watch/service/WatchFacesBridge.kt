@@ -72,6 +72,21 @@ object WatchFacesBridge {
         }
     }
 
+    /** Ask the watch to add the Push face named [slug] to its face carousel. */
+    fun pushFace(slug: String) {
+        scope.launch {
+            runCatching {
+                node?.sendMessage(
+                    WearWatchFacesProtocol.OP_PATH,
+                    WearWatchFacesProtocol.json
+                        .encodeToString(
+                            WatchFaceOp(WatchFaceOpKind.PUSH_FACE, pushSlug = slug),
+                        ).encodeToByteArray(),
+                )
+            }
+        }
+    }
+
     /** Ask the watch to open its plain system face picker. */
     fun openPicker() {
         scope.launch {

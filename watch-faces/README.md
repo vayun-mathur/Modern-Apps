@@ -1,9 +1,13 @@
 # Watch Face Format (WFF) faces
 
-Resource-only WFF replacements for the Watch app's faces. Each face is
-its own APK, as the format requires; the conduit app (`:watch:wear`)
-keeps its legacy Jetpack faces until the WFF APKs are verified on a
-Wear OS 6 device (see "Blocker" below).
+Resource-only WFF faces for the Watch app, one APK per face as the
+format requires. Delivery is through the Watch Face Push API in the
+Watch app (`:watch:wear`), not standalone installation: each package
+is `com.vayunmathur.watch.watchfacepush.<name>`, the validated APKs
+and their Push validation tokens live in `apks/`, and the Watch app
+bundles that directory as assets and pushes faces on-device. The
+Jetpack faces in `:watch:wear` remain the catalogue/picker faces;
+pushed faces join the system carousel once pushed.
 
 ## Contract used (evidence, fetched 2026-12-06)
 
@@ -56,15 +60,21 @@ run against every face here).
 
 ## Layout
 
-- `generate_wff.py` — generator; owns the face table (slug, label,
-  digital/analog, accent) mirroring `watch-wear` `WatchFaceSpec`.
+- `generate_wff.py` — generator; owns the face table and the
+  per-face `SPEC` layouts (dial background rendered to
+  `res/drawable/bg.png`, hand colours/shapes, digital text layout,
+  complication slots) copied from the stock Create Watch Face
+  (rwf) previews/definitions, with our own fonts and artwork.
   Regenerate: `python3 watch-faces/generate_wff.py`
 - `validate_wff.py` — parses every `watchface.xml`, checks manifest
   contract, referenced hand/preview resources exist, labels match.
 - `<slug>/` — one resource-only module per face
   (`:watch-faces-<slug with underscores removed>`,
-  applicationId `com.vayunmathur.watch.face.<slug>`; `abstract` uses
-  `…face.abstractface` because `abstract` is a Java keyword).
+  applicationId `com.vayunmathur.watch.watchfacepush.<name>`;
+  `abstract` uses `…watchfacepush.abstractface`).
+- `apks/` — the validated APK per face plus `tokens.json` (Push
+  validation token per APK file); see `apks/README.md`. This
+  directory is bundled into `:watch:wear` as assets.
 
 ## Signing, build types and install
 
@@ -83,58 +93,77 @@ come from the root `version.txt` (not a hardcoded `1`/`"1.0"`), and
 version probe and byte-identical (size + SHA-256) skip work as for any
 other app.
 
-Install all 34 faces to the watch through the repo installer (release
-by default, like every install; use `./install dev --device=watch …`
-for the debug-signed dev variant):
-
-```
-./install --device=watch \
-  watch-faces-analog watch-faces-pilot watch-faces-concentric \
-  watch-faces-digitalbold watch-faces-modular watch-faces-analogarcs \
-  watch-faces-analogbold watch-faces-pilotbold watch-faces-adventure \
-  watch-faces-field watch-faces-expedition watch-faces-pacific \
-  watch-faces-chronograph watch-faces-vista watch-faces-largescale \
-  watch-faces-boldutility watch-faces-reveal watch-faces-prime \
-  watch-faces-corsa watch-faces-rotation watch-faces-create \
-  watch-faces-active watch-faces-bedtime watch-faces-downtime \
-  watch-faces-school watch-faces-track watch-faces-timeintime \
-  watch-faces-abstract watch-faces-artsculture watch-faces-colorform \
-  watch-faces-shapes watch-faces-ink watch-faces-weave watch-faces-curry
-```
-
-Faces are watch-only, so `./install` never includes them in `all`
-(a phone cannot install an `android.hardware.type.watch` APK); they
-are installed only when named explicitly, as above.
+Delivery: faces are added only from the phone Watch app ("Add a
+watch face"), which sends the face to `WatchFacePushInstaller`
+(`:watch:wear`); it adds the bundled APK through
+`WatchFacePushManager.addWatchFace` with the token from
+`apks/tokens.json` (or updates the existing slot for that
+package). The watch gives this app one Push slot, so adding a face
+replaces the previously pushed non-active face. The same APKs also
+work installed standalone (`adb install`), which puts every face
+in the carousel at once. Faces are watch-only, so `./install`
+never includes them in `all`.
 
 ## Per-face migration status and deltas
 
-All 34 faces are generated, XSD-validated (v4) and assemble. Looks
-are preserved at the level WFF primitives express: black background,
-white ticks/numerals/hands, per-face accent colour, digital
-`hh:mm` + weekday/date (+ seconds where the legacy face showed
-them), concentric/reveal/corsa progress arcs via Transform.
+All 34 faces are generated, Push-validated (all checks pass) and
+assemble. Each face reproduces its stock layout: a rendered dial
+background (`bg.png`: ticks, numerals, rings, subdials, art
+shapes, arc text), matching hand shapes/colours or digital text
+layout (single, stacked or split hour/minute), and complication
+slots where the stock face shows data (heart rate defaults; the
+device fills the slot, previews render sample values).
 
-Approximations (legacy Canvas-only effects WFF cannot express):
-Pilot's triangle marker becomes an accent dot; Chronograph subdials,
-Pacific waves, Vista hills, Track ovals, School rainbow ring,
-Colorform rainbow arcs, Shapes/Ink/Weave/Abstract/Create parametric
-patterns and Curry/Bedtime decorations are reduced to the shared
-tick/numeral/arc + hands/digital treatment in that face's accent.
-Arts & Culture and Create remain static/parametric redraws, as
-before. Each module's `watchface.xml` header names its accent/layout.
+All faces share one bundled rounded font (Fredoka SemiBold,
+OFL — `fonts/`), applied to every text element and preview.
+Digital Bold, Create and Colorform colour each digit
+individually (digit extraction via WFF arithmetic, with
+12/24-hour conditions); Prime renders the time as words
+("Ten Oh Nine") via WFF conditions; data circles are real
+complication slots (split text/image layouts, sensible default
+providers) or live built-in sources (`[HEART_RATE]`,
+`[SECOND_Z]`), quadrant arcs on Modular/Active/Bold
+Utility/Concentric are ranged-value arc slots, and Adventure
+exposes its seven stock colours as a `ColorConfiguration`.
 
-## Blocker for full replacement (why legacy Jetpack faces remain)
+Colour flavours: Analog, Pilot, Pacific and Analog Bold split
+the dial into a fixed base layer plus a white accent layer the
+device tints from a `ColorConfiguration` (hour hand, second
+hand and centre follow the same option); Bedtime, Downtime and
+School tint their time, slot text and per-letter rotated mode
+arc text the same way. Layout options: Reveal offers Linear
+and Stacked, Create offers Stacked and Horizontal, and Weave
+offers Digital and Analog, each a `ListConfiguration`.
+Concentric's minute/second rings, Corsa's hour disc and
+seconds ring, Chronograph's three subdial needles and
+Rotation's hand-carried text all move live via `Transform`;
+Adventure's perimeter labels are curved `BoundingArc`
+complication slots. Ambient mode hides second hands, dims
+hands and text, and Arts & Culture swaps its arc clocks for a
+stacked ambient clock.
 
-WFF faces have no `WallpaperService` component, so the existing
-catalogue path cannot enumerate them: `WatchFacesBridge` (watch) and
+Remaining deltas (verified over three audit loops against the
+stock code and the WFF v4 schema): Chronograph's stopwatch
+mode, Reveal's tap-to-reveal and other tap interactions have
+no WFF event source; Create's editor and Arts & Culture's
+info overlay have no WFF equivalent; Expedition's compass and
+world-time styles need data sources WFF does not expose, as
+does Bedtime's next-alarm time; the exact stock flavour
+palettes and style/layout variants for faces whose options
+change complication-slot counts (Bold Digital, Track, Modular,
+Active) cannot be expressed, because slots cannot be
+conditional; Concentric's ring numerals rotate with the ring
+instead of staying upright; and word/digit typography differs
+from the originals' variable Google fonts.
+
+## Why the Jetpack faces remain
+
+WFF faces have no `WallpaperService` component, so the catalogue
+path cannot enumerate them: `WatchFacesBridge` (watch) and
 `FacePreviews` (phone) key faces by wallpaper-service component /
 service simple class name, and `FacePickerOpener` preselects by
-live-wallpaper component. Removing the 34 Jetpack services from
-`:watch:wear` before reworking enumeration/preselection around WFF
-package discovery (format-version property + `watch_face_info.xml`)
-— which can only be confirmed against the Wear OS 6 picker on a
-device, and this task forbids device installs — would break the
-phone/watch catalogue and picker. Next step: on-device check of how
-Wear OS 6 enumerates these APKs, then adapt `WatchFaceCatalogueCheck`
-/ bridge to WFF packages, then delete `WatchFaceServices.kt`,
-renderers and the `androidx.wear.watchface` dependency.
+live-wallpaper component. The Jetpack services therefore remain the
+catalogue/picker faces in `:watch:wear`; Watch Face Push is the
+WFF delivery path, managed per-app through
+`WatchFacePushInstaller` (list/add/update/remove/set-active only
+affect faces this app pushed).

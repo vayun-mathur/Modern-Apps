@@ -20,5 +20,8 @@
     <string name="face_current">Current face</string>
     <string name="face_use">Use this face</string>
     <string name="face_open_picker">Open face picker on watch</string>
+    <string name="face_add_header">Add a watch face</string>
+    <string name="face_add_to_watch">Add to watch</string>
+    <string name="face_push_sent">Adding the face to your watch</string>
     <string name="face_confirm_on_watch">Confirm the switch in the picker on your watch</string>
 </resources>
