@@ -37,6 +37,30 @@ FACES = [
     ("weave", "Watch Weave", False, "#FFF9AB78"), ("curry", "Watch Stephen Curry", False, "#FFFF9800"),
 ]
 
+# Group B exact sources (2026-12-07 deobf loop; jadx=/tmp/deobf/out/sources,
+# rwf.apk resources via aapt2 dump xmltree, Koru=/tmp/wff2/assets):
+# - digital_bold (Jan BoldDigital, grid 192, x2.34375): bounds izu.java:14
+#   RectF(18.5,18.5,173.5,173.5); JUST_TIME size 86 izr.java:22 -> 202.
+# - adventure (Jan, grid 192): time ixd.java:14 RectF(49,45,143,87) q36
+#   fmm.java:244; day/date/DIGITAL/AMPM ixd.java:17-20 + iwy.java:46-97
+#   q8->19; digital bulbs (42,108,44x44) res/pL.xml (aapt2) -> (98,253,103).
+# - vista (Jan Artist): colon iyr.java:16 RectF(85.5,32.92,88.5,60.38),
+#   digit h 27.44, spacing 6 iyo.java:44 (l()); digit PNGs 36x56/19x56/
+#   colon 6x58 in rwf.apk (aapt2 res/mF,cg,GO.png) -> centre (204,110).
+# - large_scale (Jan Accessible): Circular time iwi.java:14
+#   RectF(0,36.67,192,96) size64 eeo.java:299 -> (0,86,450,139,150);
+#   bulb (59.03,99,73.94) res/Ig.xml -> (138,232,173).
+# - modular (Koru 480, x0.9375): Clock y104 h152 font144, bulbs
+#   (39,263,120),(180,329,120),(320,263,120) modular/main.css default.
+# - expedition (Koru 456, x0.98684): digital Clock y31.4%+4 h59 font58,
+#   local-time centres 141/228/315.6 y227 expedition/main.css:464-471;
+#   bulbs centres 38%/62%,65% size88 -> (128,249,87),(236,249,87).
+# - chronograph (Koru 480, x0.9375): HourHand svg 20x140 tip130,
+#   MinuteHand 16x180 tip172, subdial hand 12x66 y6, hole r4,
+#   centre text font28 chronograph/main.css:85,110-117,352.
+# - bold_utility (Koru 456, x0.98684): stacked (91.88,34,194x384)
+#   font150, sec (300,181.74,92) font56, bulb centres (167,348),
+#   (290,348) size88, date (48,202,232x50) font60 boldutility20/main.css.
 # Per-face layout specs copied from the stock Create Watch Face (rwf)
 # previews/definitions: dial style, hand colours/shapes and digital
 # text layout. Fonts and artwork are our own (DejaVu/system + PIL
@@ -48,19 +72,19 @@ SPEC = {
  "analog":       dict(mode="analog", dial="analog", hh="#FFA2C2F7", mh="#FFFFFFFF", sh="#FF2E5FB0", hw=46, mw=13, sw=5, hour_len=152, min_len=204, sec_len=206, center=12, slots=[(177,282,96,"hr")], ambient_dim=True, dial_accent="#FFA2C2F7", center_tint=2, flavor_opts=[("blue","Blue","#FFA2C2F7 #FFA2C2F7 #FF2E5FB0"),("sage","Sage","#FFCCE4DF #FFCCE4DF #FF9ECEC4"),("pink","Pink","#FFFABBFF #FFFABBFF #FFE040FB"),("amber","Amber","#FFFFD54F #FFFFD54F #FFF9AB78")]),
  "pilot":        dict(mode="analog", dial="pilot", hh="#FFCCE4DF", mh="#FFFFFFFF", sh="#FF9ECEC4", hw=30, mw=10, sw=3, hour_len=152, min_len=204, sec_len=206, center=14, center_hollow=True, outline_h=True, ambient_dim=True, dial_accent="#FFCCE4DF", center_tint=0, flavor_opts=[("sage","Sage","#FFCCE4DF #FFCCE4DF #FF9ECEC4"),("blue","Blue","#FFA2C2F7 #FFA2C2F7 #FF2E5FB0"),("pink","Pink","#FFFABBFF #FFFABBFF #FFE040FB"),("amber","Amber","#FFFFD54F #FFFFD54F #FFF9AB78")]),
  "concentric":   dict(mode="digital", dial="concentric", digital=[("hh",45,135,210,180,110,"#FFE8E2D9"),("mm",268,192,124,64,38,"#FFE8E2D9")]),
- "digital_bold": dict(mode="digital", dial="plain", digital=[("quad",109,88,226,272,210,["#FFFFCBC9","#FFF99586","#FFFDB78F","#FFFFCAED"])]),
- "modular":      dict(mode="digital", dial="modular", digital=[("hh:mm",25,98,400,143,135,"#FFFFFFFF","MEDIUM")], slots=[(37,247,113,"generic","HEART_RATE"),(169,308,113,"generic","EMPTY"),(300,247,113,"generic","EMPTY")]),
+ "digital_bold": dict(mode="digital", dial="plain", digital=[("quad",43,43,363,363,202,["#FFFFCBC9","#FFF99586","#FFFDB78F","#FFFFCAED"])]),
+ "modular":      dict(mode="digital", dial="modular", digital=[("hh:mm",0,98,450,143,135,"#FFFFFFFF","MEDIUM")], slots=[(37,247,113,"generic","HEART_RATE"),(169,308,113,"generic","EMPTY"),(300,247,113,"generic","EMPTY")]),
  "analog_arcs":  dict(mode="analog", dial="arcs", hh="#FFB0E8EC", mh="#FFFFFFFF", sh="#FF26C6DA", hw=30, mw=12, sw=4, hour_len=152, min_len=204, sec_len=206, center=14, outline_h=True, slots=[(178,111,94,"icon_hr"),(71,207,94,"hr"),(288,207,94,"generic","DATE"),(178,303,94,"steps")], ambient_dim=True),
  "analog_bold":  dict(mode="analog", dial="analogbold", analog_rect=(40, 40, 370, 370), hh="#FFFABBFF", mh="#FFFFFFFF", sh="#FFE040FB", hw=36, mw=10, sw=3, hour_len=152, min_len=204, sec_len=206, center=14, center_color="#FFFABBFF", ambient_dim=True, dial_accent="#FFA279A5", center_tint=1, flavor_opts=[("pink","Pink","#FFA279A5 #FFFABBFF #FFE040FB"),("blue","Blue","#FF7C9CD6 #FFA2C2F7 #FF2E5FB0"),("sage","Sage","#FF8FAE9F #FFCCE4DF #FF9ECEC4"),("amber","Amber","#FFC79A3B #FFFFD54F #FFF9AB78")]),
  "pilot_bold":   dict(mode="analog", dial="pilotbold", analog_rect=(35, 35, 380, 380), hh="#FFCCE4DF", mh="#FFFFFFFF", sh="#FF9ECEC4", hw=50, mw=10, sw=3, hour_len=152, min_len=204, sec_len=206, center=14, ambient_dim=True),
- "adventure":    dict(mode="digital", dial="adventure", flavor=True, digital=[("hh:mm",30,65,390,150,100,"[CONFIGURATION.themeColor.0]","SEMI_BOLD")], slots=[(89,258,122,"comp_hr"),(239,258,122,"comp_steps")]),
+ "adventure":    dict(mode="digital", dial="adventure", flavor=True, digital=[("hh:mm",115,105,220,98,84,"[CONFIGURATION.themeColor.0]")], slots=[(98,253,103,"comp_hr"),(248,253,103,"comp_steps")]),
  "field":        dict(mode="analog", dial="field", hh="#FFFFBDF8", mh="#FFFFBDF8", sh="#FFFF51FA", hw=28, mw=28, sw=3, hour_len=112, min_len=150, sec_len=172, center=42, center_color="#FFFFBDF8", outline_h=True, outline_m=True, ambient_dim=True),
  "expedition":   dict(mode="digital", dial="expedition", bulb_style="arc", hh="#FFC5FE4B", digital=[("hh:mm",45,145,360,58,57,"#FFFFFFFF","MEDIUM")], slots=[(128,249,87,"generic"),(236,249,87,"steps")]),
  "pacific":      dict(mode="analog", dial="pacific", hh="#FFA2C2F7", mh="#FFFFFFFF", sh="#FF2E5FB0", hw=44, mw=10, sw=3, hour_len=152, min_len=204, sec_len=206, center=12, ambient_dim=True, dial_accent="#FFA2C2F7", center_tint=2, flavor_opts=[("blue","Blue","#FFA2C2F7 #FFA2C2F7 #FF2E5FB0"),("sage","Sage","#FFCCE4DF #FFCCE4DF #FF9ECEC4"),("pink","Pink","#FFFABBFF #FFFABBFF #FFE040FB"),("amber","Amber","#FFFFD54F #FFFFD54F #FFF9AB78")]),
- "chronograph":  dict(mode="hybrid", dial="chrono", hh="#FF5F6368", mh="#FF202124", sh="#FF202124", hw=19, mw=15, hour_len=131, min_len=169, sec_len=205, center=8, no_second=True, ambient_dim=True, digital=[("hh:mm",125,126,200,44,26,"#FF202124")], slots=[]),
- "vista":        dict(mode="digital", dial="vista", digital=[("hh:mm",95,58,230,102,68,"#FFFFFFFF","LIGHT")]),
- "large_scale":  dict(mode="digital", dial="largescale", digital=[("hh:mm",5,65,440,180,150,"#FFC7FF81")], slots=[(139,232,172,"ring_hr")]),
- "bold_utility": dict(mode="digital", dial="boldutility", sec_color="#FFD9F99D", digital=[("hh",91,55,192,192,150,"#FFB8C5FF"),("mm",91,205,192,192,150,"#FFB8C5FF")], slots=[(308,180,98,"sec"),(121,299,88,"hr"),(242,299,88,"steps")]),
+ "chronograph":  dict(mode="hybrid", dial="chrono", hh="#FF5F6368", mh="#FF202124", sh="#FF202124", hw=19, mw=15, hour_len=122, min_len=161, sec_len=205, center=8, no_second=True, ambient_dim=True, digital=[("hh:mm",125,126,200,44,26,"#FF202124")], slots=[]),
+ "vista":        dict(mode="digital", dial="vista", digital=[("hh:mm",104,73,200,72,64,"#FFFFFFFF","LIGHT")]),
+ "large_scale":  dict(mode="digital", dial="largescale", digital=[("hh:mm",0,86,450,139,150,"#FFC7FF81")], slots=[(138,232,173,"ring_hr")]),
+ "bold_utility": dict(mode="digital", dial="boldutility", sec_color="#FFD9F99D", sec_size=55, digital=[("hh",91,34,191,189,148,"#FFB8C5FF"),("mm",91,223,191,189,148,"#FFB8C5FF")], slots=[(296,179,91,"sec"),(121,300,87,"hr"),(243,300,87,"steps")]),
  "reveal":       dict(mode="digital", dial="reveal", digital=[("hh:mm",25,182,400,77,75,"#FFFFFFFF")], slots=[(101,30,94,"generic","EMPTY"),(259,30,94,"generic","EMPTY"),(11,178,94,"generic","EMPTY"),(345,178,94,"generic","EMPTY"),(101,326,94,"generic","EMPTY"),(259,326,94,"generic","EMPTY")]),
  "prime":        dict(mode="digital", dial="plain", prime=True),
  "corsa":        dict(mode="hybrid", dial="corsa", hh="#FFC5CAE9", mh="#FFC5CAE9", sh="#FFC5CAE9", hw=14, mw=14, hour_len=59, min_len=172, sec_len=205, center=16, no_second=True, hide_hour=True, outline_m=True, digital=[("hh:mm",100,182,120,48,34,"#FFE8EAED")], bulb=("#FF181620",["#FFC5CAE9"],7), slots=[(278,218,104,"hr")]),
@@ -281,7 +305,7 @@ def slot_elements(spec):
             continue
         if kind == "sec":
             # Box must hold the 52px font metrics (~63px), not 48px.
-            out.append(_parttext(x, y + s//2 - 38, s, 76, 59, spec.get("sec_color", "#FFFFFFFF"), "%s", ["[SECOND_Z]"], ambient=0))
+            out.append(_parttext(x, y + s//2 - 38, s, 76, spec.get("sec_size", 59), spec.get("sec_color", "#FFFFFFFF"), "%s", ["[SECOND_Z]"], ambient=0))
             continue
         provider = "EMPTY"  # no defaults: the user picks every provider
         if spec.get("dial") == "arcs":
@@ -512,13 +536,13 @@ def subdial_hand(cx, cy, expr):
     # Transform/Variant/pivot per AbstractPartType in the v4 XSD.
     # Needle reaches ~46px from the pin: stock subdial needles stop
     # well inside the 60px-radius subdial rim, not at its edge.
-    return (f'<PartImage x="{cx - 6}" y="{cy - 60}" width="12" height="66" pivotX="0.5" pivotY="{60/66:.5f}"><Variant mode="AMBIENT" target="alpha" value="160"/>'
+    return (f'<PartImage x="{cx - 5}" y="{cy - 56}" width="11" height="62" pivotX="0.5" pivotY="{56/62:.5f}"><Variant mode="AMBIENT" target="alpha" value="160"/>'
             f'<Transform target="angle" value="{expr}"/><Image resource="subdial_hand"/></PartImage>')
 def subdial_hand_png():
     from PIL import Image, ImageDraw
     img = Image.new("RGBA", (36, 198), (0, 0, 0, 0)); d = ImageDraw.Draw(img)
     d.rounded_rectangle([9, 6, 27, 192], radius=9, fill=(200, 230, 80, 255))
-    return _png_bytes(img.resize((12, 66)))
+    return _png_bytes(img.resize((11, 62)))
 def sec_ring_png():
     from PIL import Image, ImageDraw
     img = Image.new("RGBA", (120, 120), (0, 0, 0, 0)); d = ImageDraw.Draw(img)
@@ -671,7 +695,7 @@ def watchface(slug, digital_face, accent):
         scene += _parttext(139, 34, 84, 39, 30, "#FFE8EAED", "%s", ["[DAY_OF_WEEK_S]"], align="END")
         scene += _parttext(231, 34, 55, 39, 30, "#FFE8EAED", "%s", ["[DAY_Z]"])
     if slug == "bold_utility":
-        scene += datetext(47, 188, 229, 59, "#FF82A0FA")
+        scene += datetext(47, 199, 229, 59, "#FF82A0FA")
     if slug == "reveal":
         scene += datetext(176, 145, 101, 22, "#FFE8EAED")
         _pill = lambda x, y, w, h, r: (f'<PartDraw x="{x}" y="{y}" width="{w}" height="{h}"><RoundRectangle x="0" y="0" width="{w}" height="{h}" cornerRadiusX="{r}" cornerRadiusY="{r}"><Fill color="#FF3C3C42"/></RoundRectangle></PartDraw>')
@@ -704,17 +728,17 @@ def watchface(slug, digital_face, accent):
     if slug in ("field",):
         scene += datewin_slot(slug)
     if slug == "adventure":
-        scene += _parttext(53, 221, 76, 33, 22, "#FFE8EAED", "%s", ["[DAY_OF_WEEK_S]"])
-        scene += _parttext(317, 221, 81, 33, 20, "#FFE8EAED", "%s %s", ["[MONTH_S]", "[DAY_Z]"])
-        scene += _parttext(136, 221, 173, 33, 19, "#FFE8EAED", "DIGITAL MODE", [])
+        scene += _parttext(61, 218, 53, 24, 19, "#FFE8EAED", "%s", ["[DAY_OF_WEEK_S]"])
+        scene += _parttext(312, 218, 77, 24, 19, "#FFE8EAED", "%s %s", ["[MONTH_S]", "[DAY_Z]"])
+        scene += _parttext(145, 218, 138, 24, 19, "#FFE8EAED", "DIGITAL MODE", [])
     if slug == "expedition":
         # Divider row (Koru y=227/456 -> 224/450): month | weekday | day.
         # The original left pill is "<zone>-AM/PM"; WFF has no zone-name
         # source, so the month takes that pill instead of a fake zone.
         scene += _parttext(288, 160, 39, 30, 22, "#FFC5FE4B", "%s", ["[AMPM_STRING_SHORT]"])
-        scene += _parttext(89, 204, 100, 40, 22, "#FFE8EAED", "%s-%s", ["[TIMEZONE_ABB]", "[AMPM_STRING_SHORT]"])
-        scene += _parttext(176, 204, 98, 40, 22, "#FFE8EAED", "%s", ["[DAY_OF_WEEK_S]"])
-        scene += _parttext(261, 204, 100, 40, 22, "#FFE8EAED", "%s %s", ["[MONTH_S]", "[DAY_Z]"])
+        scene += _parttext(91, 204, 100, 40, 22, "#FFE8EAED", "%s-%s", ["[TIMEZONE_ABB]", "[AMPM_STRING_SHORT]"])
+        scene += _parttext(178, 204, 100, 40, 22, "#FFE8EAED", "%s", ["[DAY_OF_WEEK_S]"])
+        scene += _parttext(266, 204, 100, 40, 22, "#FFE8EAED", "%s %s", ["[MONTH_S]", "[DAY_Z]"])
         # Sweep second dot (stock SweepSecondHand: fg r5 in bg r10 at r152/456 -> r150/450)
         scene += ('<Group id="expSec" name="expSec" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="[SECOND] * 6"/>'
                   '<PartDraw x="215" y="65" width="20" height="20"><Ellipse x="0" y="0" width="20" height="20"><Fill color="#80C5FE4B"/></Ellipse>'
@@ -733,7 +757,7 @@ def watchface(slug, digital_face, accent):
         # Centre stack: date above the hands' centre, digital time just
         # below it, weather complication text under that (Koru centre
         # container at 50%-88 with date -30 / time -14 offsets).
-        scene += _parttext(140, 103, 170, 34, 24, "#FF202124", "%s %s", ["[MONTH_S]", "[DAY_Z]"])
+        scene += _parttext(140, 103, 170, 34, 26, "#FF202124", "%s %s", ["[MONTH_S]", "[DAY_Z]"])
         scene += box_slot("wx", 150, 157, 150, 46, "EMPTY", color="#FF202124")
         # Functional subdials (small hours/minutes/seconds in time mode;
         # a stopwatch source does not exist in the v4 source list).
@@ -771,7 +795,7 @@ def watchface(slug, digital_face, accent):
                       f'<BoundingArc centerX="200" centerY="200" width="390" height="390" thickness="30" startAngle="{_a0}" endAngle="{_a1}"/>'
                       f'<Complication type="SHORT_TEXT">{_track}{_circ}</Complication><Complication type="LONG_TEXT">{_track}{_circ}</Complication></ComplicationSlot>')
     if slug == "adventure":
-        scene += _parttext(197, 80, 56, 30, 15, "#FFE8EAED", "%s", ["[AMPM_STRING_SHORT]"])
+        scene += _parttext(213, 70, 24, 28, 19, "#FFE8EAED", "%s", ["[AMPM_STRING_SHORT]"])
         # Perimeter arc complications from the original (sunset top-left,
         # UV top-right, calories bottom-left, battery bottom-right), as
         # BoundingArc slots with curved TextCircular complication text.
