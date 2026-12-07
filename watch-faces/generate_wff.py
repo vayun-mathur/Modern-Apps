@@ -1520,7 +1520,7 @@ def bg_png(slug):
             d.rounded_rectangle([317,_dy,398,_dy+33], radius=10, fill=(68,68,68,255))
     elif dial == "corsa":
         _ticks(d, (105,110,140,255), r_out=214, major=14, minor=7)
-        _numerals(d, [(f"{h*5:02d}", h % 12) for h in range(12)], 172, 26, (145,155,168,255))
+        _numerals(d, [(f"{h*5:02d}", h % 12) for h in range(12)], 170, 34, (215,220,230,255))
         # Even-second numerals live only on the rotating sec_bezel
         # (live PartImage), never duplicated as static bg art.
         # Digital pill only: centred on the live DigitalClock box
@@ -1528,14 +1528,16 @@ def bg_png(slug):
         # seconds pills are live slot/PartDraw elements, not bg art.
         d.rounded_rectangle([71,150,195,214], radius=30, fill=(36,40,44,255))
     elif dial == "curry":
-        # Rim segments (PIL angles: 0=east, clockwise); salmon + brown.
+        # Rim segments (PIL angles: 0=east, clockwise): dark track
+        # per quadrant + salmon progress + peach end segment, as in
+        # the stock preview (gaps at the quadrant boundaries).
         for (start,end,col) in [(195,240,(167,155,147,255)),(-70,-20,(240,121,90,255)),(15,65,(240,121,90,255)),(115,165,(240,121,90,255)),(70,95,(167,155,147,255))]:
             d.arc([7,7,443,443], start, end, fill=col, width=15)
         _ticks(d, (220,220,220,255), r_out=188, major=15, minor=7)
         _numerals(d, [(str(h), h % 12) for h in range(1,13)], 156, 30, (167,155,147,255), weight=800, stroke=1)
         for _lab, _hh in [(str(h*5 if h else 60), h % 12) for h in range(12)]:
             _a = math.radians(_hh * 30 - 90)
-            _center_text(d, (225 + 110 * math.cos(_a), 254 + 110 * math.sin(_a)), _lab, _font(15), (231,224,211,255))
+            _center_text(d, (225 + 108 * math.cos(_a), 225 + 108 * math.sin(_a)), _lab, _font(15), (231,224,211,255))
     elif dial == "modular":
         # Stock: only the day number sits in a pill (x200 y36 w140 h42
         # container on the 480 scaler); the weekday is plain text.
@@ -1671,9 +1673,9 @@ def preview_png(slug, is_digital, accent):
             # preview_png like school's.
             _arc_text(d, "MAGGIE", _mt[1], 180, _mt[2], (_defcol[0], _defcol[1], _defcol[2], 204), flip=True, spacing=1.19, weight=800, stroke=0)
     kind_sample = {"hr": "68", "steps": "5,275", "weather": "28°", "sec": "36", "generic": "68", "comp_hr": "68", "comp_steps": "5,275", "ring_hr": "68"}
-    arc_sample = {"modular": ["78", "52-137", "5,275", "70"], "bold_utility": ["100", "5,275", "68", "28°"], "concentric": ["28°", "55", "0.85", "65"], "expedition": ["28°", "100", "0.85", "65"]}
+    arc_sample = {"modular": ["78", "52-137", "5,275", "70"], "bold_utility": ["100", "5,275", "68", "28°"], "concentric": ["28°", "68", "0.85", "65"], "expedition": ["28°", "100", "0.85", "65"]}
     if slug in ("modular", "active", "bold_utility", "concentric", "expedition"):
-        _size, _thick, _col = {"modular": (420, 11, [(102,229,138,255),(255,110,110,255),(102,229,138,255),(255,196,107,255)]), "active": (416, 13, (255,126,156,255)), "bold_utility": (414, 6, (96,103,167,255)), "concentric": (355, 4, (157,168,178,255)), "expedition": (379, 6, (197,254,75,255))}[slug]
+        _size, _thick, _col = {"modular": (420, 11, [(102,229,138,255),(255,110,110,255),(102,229,138,255),(255,196,107,255)]), "active": (416, 13, (255,126,156,255)), "bold_utility": (414, 6, (96,103,167,255)), "concentric": (355, 4, (216,196,172,255)), "expedition": (379, 6, (197,254,75,255))}[slug]
         _cols = _col if isinstance(_col, list) else [_col] * 4
         _x0 = 225 - _size // 2; _r = _size / 2 - _thick / 2
         for _q in range(4):
@@ -1693,18 +1695,34 @@ def preview_png(slug, is_digital, accent):
         # Stock preview samples (varied providers, not uniform 68):
         # magenta 500, 6:32 PM, green steps, red heart rate,
         # teal weather, blue activity icon.
-        _rs = [("500", (255,64,180,255), None), ("6:32", (200,200,210,255), None),
+        _rs = [("500", (255,64,180,255), "drop"), ("6:32", (200,200,210,255), "sun"),
                ("5,275", (110,230,130,255), "shoe"), ("68", (255,90,90,255), "heart"),
-               ("28°", (110,200,190,255), None), ("", (120,170,255,255), "shoe")]
+               ("28°", (110,200,190,255), None), ("", (110,190,240,255), "runner")]
         for _i, (x, y, s, *k) in enumerate(spec.get("slots", [])):
             _txt, _col, _icon = _rs[_i % len(_rs)]
-            d.arc([x+3, y+3, x+s-3, y+s-3], -90, [-90+210, -90+150, -90+230, -90+200, -90+170, -90+130][_i % 6], fill=_col, width=7)
-            if _txt: _center_text(d, (x+s/2, y+s/2 - (6 if _icon else 0)), _txt, _font(24 if len(_txt) > 3 else 28), W)
-            if _i == 1: _center_text(d, (x+s/2, y+s/2 + 22), "PM", _font(16), W)
+            _cx, _cy = x+s/2, y+s/2
+            d.ellipse([x, y, x+s, y+s], fill=(44,44,48,255) if _i in (1, 5) else (0,0,0,255))
+            d.arc([x+4, y+4, x+s-4, y+s-4], 0, 360, fill=(70,72,76,255), width=11)
+            # Stock arcs start at top; sweeps estimated from stock preview.
+            _swp = [180, 70, 200, 260, 190, 160][_i % 6]
+            if _i in (0, 2):  # left-side arcs run counter-clockwise from top
+                d.arc([x+4, y+4, x+s-4, y+s-4], -90-_swp, -90, fill=_col, width=11)
+            else:
+                d.arc([x+4, y+4, x+s-4, y+s-4], -90, -90+_swp, fill=_col, width=11)
+            if _txt: _center_text(d, (_cx, _cy - (8 if _icon else 0)), _txt, _font(23 if len(_txt) > 3 else 27), W)
+            if _i == 1: _center_text(d, (_cx, _cy + 20), "PM", _font(15), W)
             if _i == 4:
-                _center_text(d, (x+s/2 - 18, y+s - 20), "16", _font(13), W); _center_text(d, (x+s/2 + 18, y+s - 20), "34", _font(13), W)
-            if _icon == "heart": _heart(d, x+s/2, y+s-28, 10, (255,90,90,255))
-            elif _icon == "shoe": _shoe(d, x+s/2, y+s-26, _col)
+                _center_text(d, (_cx - 18, y+s - 18), "16", _font(13), W); _center_text(d, (_cx + 18, y+s - 18), "34", _font(13), W)
+            if _icon == "heart": _heart(d, _cx, y+s-24, 9, (255,90,90,255))
+            elif _icon == "shoe": _shoe(d, _cx, y+s-24, _col)
+            elif _icon == "drop":
+                d.ellipse([_cx-5, y+s-30, _cx+5, y+s-20], fill=_col); d.polygon([(_cx-5,y+s-25),(_cx+5,y+s-25),(_cx,y+s-14)], fill=_col)
+            elif _icon == "sun":
+                d.ellipse([_cx-5, y+16, _cx+5, y+26], fill=(250,180,80,255))
+            elif _icon == "runner":
+                d.ellipse([_cx+2, _cy-14, _cx+11, _cy-5], fill=_col)
+                for _j in [((1,-5),(-5,2)), ((1,-5),(8,0)), ((8,0),(11,-5)), ((1,-5),(-9,-1)), ((-5,2),(2,9)), ((2,9),(9,11)), ((-5,2),(-10,9)), ((-10,9),(-6,13))]:
+                    d.line([_cx+_j[0][0], _cy+_j[0][1], _cx+_j[1][0], _cy+_j[1][1]], fill=_col, width=5)
     if slug == "active":
         # Live-stock layout: TL runner (no ring), TC steps ~270deg ring,
         # R larger HR bulb (arc+dot), BL broken heart, BC weather seg-arc.
@@ -1825,12 +1843,7 @@ def preview_png(slug, is_digital, accent):
         if slug == "adventure" and kind == "comp_hr": _heart(d, x + s/2, y + s - 18, 14, (255,117,114,255))
         elif slug == "adventure" and kind == "comp_steps": _shoe(d, x + s/2, y + s - 14, (255,117,114,255))
         elif slug == "track" and kind == "comp_steps":
-            _cx, _cy = x + s/2, y + 28
-            _pts = [(-19,9),(-19,3),(-13,-3),(-6,-11),(1,-14),(7,-9),(13,-4),(19,2),(19,9)]
-            _ca, _sa = math.cos(math.radians(-28)), math.sin(math.radians(-28))
-            d.polygon([(_cx+px*_ca-py*_sa, _cy+px*_sa+py*_ca) for px, py in _pts], fill=W)
-            _sole = [(-19,9),(19,9),(19,12),(-19,12)]
-            d.polygon([(_cx+px*_ca-py*_sa, _cy+px*_sa+py*_ca) for px, py in _sole], fill=W)
+            _shoe(d, x + s/2, y + 26, (210,210,215,255))
         elif kind in ("hr", "comp_hr"):
             hx, hy = x + s/2, y + s/2 + 24
             d.ellipse([hx-11, hy-6, hx, hy+5], fill=C(spec.get("hh", "#FFFFFFFF"))); d.ellipse([hx, hy-6, hx+11, hy+5], fill=C(spec.get("hh", "#FFFFFFFF")))
@@ -1868,7 +1881,12 @@ def preview_png(slug, is_digital, accent):
                     _pd.rectangle([0,_H2//2,_W2//2,_H2], fill=(74,222,128,255)); _pd.rectangle([_W2//2,_H2//2,_W2,_H2], fill=(96,165,250,255))
                     _patch.putalpha(_alpha); _tile = _patch; _td = _CDraw.Draw(_tile)
                 else:
-                    _solid = _CImg.new("RGBA", (_W2, _H2), col); _solid.putalpha(_alpha); _tile = _solid; _td = _CDraw.Draw(_tile)
+                    _grad = _CImg.new("RGBA", (_W2, _H2), (0,0,0,0)); _gp = _grad.load()
+                    for _yy in range(_H2):
+                        _f = _yy / max(_H2-1,1)
+                        _gc = tuple(max(0,min(255,int(col[k] * (1.10 - 0.20 * _f)))) for k in range(3))
+                        for _xx in range(_W2): _gp[_xx,_yy] = (*_gc, 255)
+                    _grad.putalpha(_alpha); _tile = _grad; _td = _CDraw.Draw(_tile)
                 _ap = _tile.load()
                 for _ in range(420):  # fur: short strokes just outside the glyph edge
                     _fx, _fy = _rng.randint(4,_W2-5), _rng.randint(4,_H2-5)
@@ -1931,10 +1949,9 @@ def preview_png(slug, is_digital, accent):
         # WFF angles - 90).
         d.arc([11,11,439,439], -76.7, 256.7, fill=(38,38,40,255), width=22)
         d.arc([11,11,439,439], -76.7, 100.0, fill=(189,189,197,255), width=22)
-        _ta = math.radians(13.263 + 0.53 * 333.474)
-        _tx, _ty = 225 + 214 * math.sin(_ta), 225 - 214 * math.cos(_ta)
-        d.ellipse([_tx-8,_ty-8,_tx+8,_ty+8], fill=(0,0,0,255))
-        d.ellipse([_tx-4,_ty-4,_tx+4,_ty+4], fill=W)
+        _ta = math.radians(100.0)
+        _tx, _ty = 225 + 214 * math.cos(_ta), 225 + 214 * math.sin(_ta)
+        d.ellipse([_tx-11,_ty-11,_tx+11,_ty+11], fill=(0,0,0,255), outline=(189,189,197,255), width=3)
     if spec.get("prime"):
         d.text((42, 116), "Ten", font=_font(75), fill=C("#FFF8908B"))
         d.text((42, 201), "Oh", font=_font(75), fill=W)
@@ -1987,7 +2004,8 @@ def preview_png(slug, is_digital, accent):
         else:
             if not spec.get("hide_hour"):
                 _draw_hand(304, spec.get("hour_len", 165), spec.get("hw", 22), C(spec["hh"]), spec.get("outline_h", False))
-            _draw_hand(54, spec.get("min_len", 195), spec.get("mw", 12), C(spec["mh"]), spec.get("outline_m", False))
+            if slug != "corsa":  # corsa minute tube is drawn in its own block below
+                _draw_hand(54, spec.get("min_len", 195), spec.get("mw", 12), C(spec["mh"]), spec.get("outline_m", False))
         if spec.get("sec_style") == "dot":
             a = __import__("math").radians(216 - 90)
             dx, dy = pcx + spec.get("sec_len", 205) * __import__("math").cos(a), pcy + spec.get("sec_len", 205) * __import__("math").sin(a)
@@ -2077,10 +2095,11 @@ def preview_png(slug, is_digital, accent):
         pass  # stock centre style shows only the four big digits + diamond
     if slug == "corsa":
         from PIL import Image as _CI
-        _hd = _CI.open(__import__("io").BytesIO(hour_disc_png())).rotate(305, resample=_CI.BICUBIC, center=(61,61))
+        _hd = _CI.open(__import__("io").BytesIO(hour_disc_png())).rotate(0, resample=_CI.BICUBIC, center=(61,61))
         img.paste(_hd, (84,228), _hd); d = ImageDraw.Draw(img); d._image = img
-        _sb = _CI.open(__import__("io").BytesIO(sec_bezel_png())).rotate(144, resample=_CI.BICUBIC, center=(225,225))
-        img.paste(_sb, (0,0), _sb); d = ImageDraw.Draw(img); d._image = img
+        for _sv in range(0, 60, 2):  # stock preview bezel numerals stay upright as they travel
+            _sa = math.radians(282 - _sv * 6)
+            _center_text(d, (225 + 214 * math.sin(_sa), 225 - 214 * math.cos(_sa)), f"{_sv:02d}", _font(19), (122,131,141,255))
         # Right bulb dashed tick ring (live bulb arc texture).
         for _m in range(24):
             _a = math.radians(_m * 15 - 90)
@@ -2093,10 +2112,9 @@ def preview_png(slug, is_digital, accent):
         _pts = [(225 - 32*_mux + 11*_mpx, 225 - 32*_muy + 11*_mpy), (225 + 148*_mux + 11*_mpx, 225 + 148*_muy + 11*_mpy),
                 (225 + 160*_mux, 225 + 160*_muy), (225 + 148*_mux - 11*_mpx, 225 + 148*_muy - 11*_mpy), (225 - 32*_mux - 11*_mpx, 225 - 32*_muy - 11*_mpy)]
         d.polygon(_pts, fill=(0,0,0,255), outline=(182,215,252,255))
-        d.ellipse([213,213,237,237], fill=(110,150,190,255)); d.ellipse([219,219,231,231], fill=(0,0,0,255))
-        d.line([145,289,108,303], fill=(196,181,235,255), width=11)  # hours-ring capsule hand, stock preview rest angle
-        d.line([145,289,108,303], fill=(0,0,0,255), width=5)
-        d.ellipse([140,284,150,294], fill=(20,20,24,255))
+        d.ellipse([216,216,234,234], fill=(110,150,190,255)); d.ellipse([221,221,229,229], fill=(0,0,0,255))
+        d.line([112,276,100,292], fill=(196,181,235,255), width=10)  # hours-ring capsule marker at the disc rim
+        d.line([112,276,100,292], fill=(20,20,24,255), width=4)
         _center_text(d, (145, 289), "10", _font(44), (157,168,178,255))
         _center_text(d, (420, 224), "36", _font(26), (182,215,252,255))
         _center_text(d, (249, 300), "THU", _font(26), (182,215,252,255))
@@ -2126,7 +2144,9 @@ def preview_png(slug, is_digital, accent):
         for _txt, _mid, _fl in [("34",348,False),("100",30,False),("28°",268,False),("68",196,True),("5,275",158,True)]: _arc_text(d, _txt, 216, _mid, 20, W, flip=_fl)
     if slug == "reveal":
         d.rounded_rectangle([191,271,255,305], radius=17, fill=(60,60,66,255))
-        _center_text(d, (227, 160), "THU 24", _font(22), W)
+        _center_text(d, (205, 160), "THU", _font(22), W)
+        d.rounded_rectangle([232,146,266,174], radius=8, fill=(96,98,104,255))
+        _center_text(d, (249, 160), "24", _font(20), W)
         _center_text(d, (223, 288), "36", _font(22), W)
     return _png_bytes(img)
 
