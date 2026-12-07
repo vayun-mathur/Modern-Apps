@@ -14,27 +14,38 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
+import com.vayunmathur.library.ui.Card
+import com.vayunmathur.library.ui.CardDefaults
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
+import com.vayunmathur.library.ui.IconWarning
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Switch
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.isMediumWidth
 import com.vayunmathur.uniflix.domain.AddonKind
 import com.vayunmathur.uniflix.platform.AddonRow
 import com.vayunmathur.uniflix.platform.configString
 import com.vayunmathur.uniflix.platform.isAddonSignedIn
 import com.vayunmathur.uniflix.platform.mergeConfigJson
 import com.vayunmathur.uniflix.platform.removeConfigKeys
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 
 /**
  * Stateless per-addon detail body: manifest identity, health, toggles and
  * settings JSON for one [AddonRow]. Split out of [AddonDetailScreen] so
  * screenshot captures render it from a literal row.
+ *
+ * On medium/expanded widths the identity/account column and the settings
+ * column sit side by side (the same Row split DetailContent uses for
+ * poster + overview), the container widens past the phone measure, and
+ * the config editor grows tall enough to edit JSON in place. On compact
+ * widths everything stacks in one column as before.
  */
 @Composable
 fun AddonDetailContent(
@@ -50,11 +61,15 @@ fun AddonDetailContent(
     onSignOut: (Long) -> Unit = {},
     signingIn: Boolean = false,
 ) {
+    val wide = isMediumWidth()
     AppScaffold(
         title = row?.entity?.name ?: "Addon",
         onNavigateBack = onBack,
     ) { padding ->
-        DesktopMaxWidthContainer(Modifier.padding(padding)) {
+        DesktopMaxWidthContainer(
+            Modifier.padding(padding),
+            maxWidth = if (wide) 1080.dp else 720.dp,
+        ) {
             if (row == null) {
                 Text("Addon not found.", modifier = Modifier.padding(16.dp))
                 return@DesktopMaxWidthContainer
@@ -69,132 +84,265 @@ fun AddonDetailContent(
                 if (entity.version.isNotBlank()) {
                     Text("Version: ${entity.version}")
                 }
-                entity.lastError?.let { Text("Last error: $it") }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text("Enabled")
-                    Switch(checked = entity.enabled, onCheckedChange = { onToggleEnabled(row) })
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text("Default addon")
-                    Switch(
-                        checked = row.isDefault,
-                        onCheckedChange = { onToggleDefault(row) },
-                    )
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { onTest(row) }) { Text("Test") }
-                    OutlinedButton(onClick = { onRefresh(row) }) { Text("Refresh manifest") }
-                }
-                if (entity.kind == AddonKind.JS) {
-                    var username by remember(entity.configJson) {
-                        mutableStateOf(configString(entity.configJson, "username") ?: "")
-                    }
-                    var password by remember(entity.dbId) { mutableStateOf("") }
-                    val signedIn = isAddonSignedIn(entity.configJson)
-                    Text("Account", style = MaterialTheme.typography.titleMedium)
-                    if (signedIn) {
-                        Text("Signed in — session saved on this device.")
-                    } else {
-                        Text("Not signed in.")
-                    }
-                    OutlinedTextField(
-                        value = username,
-                        onValueChange = { username = it },
+                entity.lastError?.let { error ->
+                    Card(
                         modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        label = { Text("Username or email") },
-                    )
-                    OutlinedTextField(
-                        value = password,
-                        onValueChange = { password = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        label = { Text("Password") },
-                        visualTransformation = PasswordVisualTransformation(),
-                    )
-                    Button(
-                        onClick = { onSignIn(entity.dbId, username, password) },
-                        enabled = !signingIn && username.isNotBlank() && password.isNotBlank(),
-                    ) { Text(if (signingIn) "Signing in…" else "Sign in") }
-                    if (signedIn) {
-                        OutlinedButton(onClick = { onSignOut(entity.dbId) }) { Text("Sign out") }
-                        Text(
-                            "Sign out clears the saved session on this device. " +
-                                "Your username and password stay saved, so signing back in needs no re-typing.",
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    }
-                    Text(
-                        "Your password is stored only in this app's encrypted on-device settings, " +
-                            "and is used to sign in and refresh the session.",
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                    if (entity.addonId.contains("netflix", ignoreCase = true)) {
-                        var viewableId by remember(entity.configJson) {
-                            mutableStateOf(configString(entity.configJson, "viewableId") ?: "")
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.errorContainer,
+                            contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                        ),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            IconWarning()
+                            Text(error, style = MaterialTheme.typography.bodyMedium)
                         }
-                        Text("Netflix (experimental)", style = MaterialTheme.typography.titleMedium)
-                        OutlinedTextField(
-                            value = viewableId,
-                            onValueChange = { newValue ->
-                                viewableId = newValue
-                                configDraft = if (newValue.isBlank()) {
-                                    removeConfigKeys(configDraft, setOf("viewableId"))
-                                } else {
-                                    mergeConfigJson(
-                                        configDraft, mapOf("viewableId" to newValue.trim()),
-                                    )
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            label = { Text("Netflix title ID (viewableId)") },
-                        )
-                        Text(
-                            "Netflix title ID for the experimental plugin; Netflix titles " +
-                                "cannot play in UniFlix yet. The number in the title's " +
-                                "netflix.com/title/<id> link. Save it with Save settings below. " +
-                                "Netflix may also need appKey, appId and appKeyVersion in the JSON below.",
-                            style = MaterialTheme.typography.bodySmall,
-                        )
                     }
                 }
-                Text(
-                    if (entity.kind == AddonKind.JS) {
-                        "Advanced settings (JSON, optional)"
-                    } else {
-                        "Addon settings (JSON)"
-                    },
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                if (entity.kind == AddonKind.JS) {
-                    Text(
-                        "Session keys are saved automatically when you sign in. Optional keys: " +
-                            "Netflix appKey / appId / appKeyVersion, Paramount+ deviceType / " +
-                            "appVersion / licenseUrl, Disney+ region / configUrl, Max profileId.",
-                        style = MaterialTheme.typography.bodySmall,
+                if (wide) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(24.dp),
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            AddonTogglesAndAccount(
+                                row = row,
+                                wide = true,
+                                signingIn = signingIn,
+                                onToggleEnabled = onToggleEnabled,
+                                onToggleDefault = onToggleDefault,
+                                onTest = onTest,
+                                onRefresh = onRefresh,
+                                onSignIn = onSignIn,
+                                onSignOut = onSignOut,
+                                onConfigDraftChange = { configDraft = it },
+                                configDraft = configDraft,
+                            )
+                        }
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            AddonSettingsColumn(
+                                row = row,
+                                wide = true,
+                                configDraft = configDraft,
+                                onConfigDraftChange = { configDraft = it },
+                                onSaveConfig = onSaveConfig,
+                                onRemove = onRemove,
+                            )
+                        }
+                    }
+                } else {
+                    AddonTogglesAndAccount(
+                        row = row,
+                        wide = false,
+                        signingIn = signingIn,
+                        onToggleEnabled = onToggleEnabled,
+                        onToggleDefault = onToggleDefault,
+                        onTest = onTest,
+                        onRefresh = onRefresh,
+                        onSignIn = onSignIn,
+                        onSignOut = onSignOut,
+                        onConfigDraftChange = { configDraft = it },
+                        configDraft = configDraft,
+                    )
+                    AddonSettingsColumn(
+                        row = row,
+                        wide = false,
+                        configDraft = configDraft,
+                        onConfigDraftChange = { configDraft = it },
+                        onSaveConfig = onSaveConfig,
+                        onRemove = onRemove,
                     )
                 }
-                OutlinedTextField(
-                    value = configDraft,
-                    onValueChange = { configDraft = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    minLines = 3,
-                )
-                Button(
-                    onClick = { onSaveConfig(entity.dbId, configDraft) },
-                    enabled = configDraft != entity.configJson,
-                ) { Text("Save settings") }
-                OutlinedButton(onClick = { onRemove(row) }) { Text("Remove addon") }
             }
         }
     }
+}
+
+@Composable
+private fun AddonTogglesAndAccount(
+    row: AddonRow,
+    wide: Boolean,
+    signingIn: Boolean,
+    onToggleEnabled: (AddonRow) -> Unit,
+    onToggleDefault: (AddonRow) -> Unit,
+    onTest: (AddonRow) -> Unit,
+    onRefresh: (AddonRow) -> Unit,
+    onSignIn: (Long, String, String) -> Unit,
+    onSignOut: (Long) -> Unit,
+    onConfigDraftChange: (String) -> Unit,
+    configDraft: String,
+) {
+    val entity = row.entity
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("Enabled")
+        Switch(checked = entity.enabled, onCheckedChange = { onToggleEnabled(row) })
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("Default addon")
+        Switch(
+            checked = row.isDefault,
+            onCheckedChange = { onToggleDefault(row) },
+        )
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(onClick = { onTest(row) }) { Text("Test") }
+        OutlinedButton(onClick = { onRefresh(row) }) { Text("Refresh manifest") }
+    }
+    if (entity.kind == AddonKind.JS) {
+        var username by remember(entity.configJson) {
+            mutableStateOf(configString(entity.configJson, "username") ?: "")
+        }
+        var password by remember(entity.dbId) { mutableStateOf("") }
+        val signedIn = isAddonSignedIn(entity.configJson)
+        Text("Account", style = MaterialTheme.typography.titleMedium)
+        if (signedIn) {
+            Text("Signed in — session saved on this device.")
+        } else {
+            Text("Not signed in.")
+        }
+        if (wide) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                OutlinedTextField(
+                    value = username,
+                    onValueChange = { username = it },
+                    modifier = Modifier.weight(1f),
+                    singleLine = true,
+                    label = { Text("Username or email") },
+                )
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = { password = it },
+                    modifier = Modifier.weight(1f),
+                    singleLine = true,
+                    label = { Text("Password") },
+                    visualTransformation = PasswordVisualTransformation(),
+                )
+            }
+        } else {
+            OutlinedTextField(
+                value = username,
+                onValueChange = { username = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text("Username or email") },
+            )
+            OutlinedTextField(
+                value = password,
+                onValueChange = { password = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text("Password") },
+                visualTransformation = PasswordVisualTransformation(),
+            )
+        }
+        Button(
+            onClick = { onSignIn(entity.dbId, username, password) },
+            enabled = !signingIn && username.isNotBlank() && password.isNotBlank(),
+        ) { Text(if (signingIn) "Signing in…" else "Sign in") }
+        if (signedIn) {
+            OutlinedButton(onClick = { onSignOut(entity.dbId) }) { Text("Sign out") }
+            Text(
+                "Sign out clears the saved session on this device. " +
+                    "Your username and password stay saved, so signing back in needs no re-typing.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        Text(
+            "Your password is stored only in this app's encrypted on-device settings, " +
+                "and is used to sign in and refresh the session.",
+            style = MaterialTheme.typography.bodySmall,
+        )
+        if (entity.addonId.contains("netflix", ignoreCase = true)) {
+            var viewableId by remember(entity.configJson) {
+                mutableStateOf(configString(entity.configJson, "viewableId") ?: "")
+            }
+            Text("Netflix (experimental)", style = MaterialTheme.typography.titleMedium)
+            OutlinedTextField(
+                value = viewableId,
+                onValueChange = { newValue ->
+                    viewableId = newValue
+                    onConfigDraftChange(
+                        if (newValue.isBlank()) {
+                            removeConfigKeys(configDraft, setOf("viewableId"))
+                        } else {
+                            mergeConfigJson(
+                                configDraft, mapOf("viewableId" to newValue.trim()),
+                            )
+                        },
+                    )
+                },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text("Netflix title ID (viewableId)") },
+            )
+            Text(
+                "Netflix title ID for the experimental plugin; Netflix titles " +
+                    "cannot play in UniFlix yet. The number in the title's " +
+                    "netflix.com/title/<id> link. Save it with Save settings. " +
+                    "Netflix may also need appKey, appId and appKeyVersion in the JSON.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+    }
+}
+
+@Composable
+private fun AddonSettingsColumn(
+    row: AddonRow,
+    wide: Boolean,
+    configDraft: String,
+    onConfigDraftChange: (String) -> Unit,
+    onSaveConfig: (Long, String) -> Unit,
+    onRemove: (AddonRow) -> Unit,
+) {
+    val entity = row.entity
+    Text(
+        if (entity.kind == AddonKind.JS) {
+            "Advanced settings (JSON, optional)"
+        } else {
+            "Addon settings (JSON)"
+        },
+        style = MaterialTheme.typography.titleMedium,
+    )
+    if (entity.kind == AddonKind.JS) {
+        Text(
+            "Session keys are saved automatically when you sign in. Optional keys: " +
+                "Netflix appKey / appId / appKeyVersion, Paramount+ deviceType / " +
+                "appVersion / licenseUrl, Disney+ region / configUrl, Max profileId.",
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+    OutlinedTextField(
+        value = configDraft,
+        onValueChange = onConfigDraftChange,
+        modifier = Modifier.fillMaxWidth(),
+        minLines = if (wide) 12 else 3,
+        maxLines = if (wide) 20 else 6,
+        textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+    )
+    Button(
+        onClick = { onSaveConfig(entity.dbId, configDraft) },
+        enabled = configDraft != entity.configJson,
+    ) { Text("Save settings") }
+    OutlinedButton(onClick = { onRemove(row) }) { Text("Remove addon") }
 }
