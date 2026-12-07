@@ -2,7 +2,10 @@ package com.vayunmathur.uniflix.data
 
 import com.vayunmathur.uniflix.domain.JsPluginManifest
 import com.vayunmathur.uniflix.domain.MediaType
+import com.vayunmathur.uniflix.platform.ADDON_SESSION_KEYS
+import com.vayunmathur.uniflix.platform.isAddonSignedIn
 import com.vayunmathur.uniflix.platform.pluginErrorText
+import com.vayunmathur.uniflix.platform.removeConfigKeys
 import java.io.File
 import java.util.Base64
 import javax.crypto.Cipher
@@ -1089,6 +1092,234 @@ class NetflixPluginTest {
             provider.resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
         }
         assertTrue(failure.message!!.contains("licenseResponseBase64"), failure.message)
+    }
+    }
+
+    // ---------- LOOP7 user journeys (stubbed CDM + network) ----------
+
+    private val renewedTokendata: String
+        get() = b64("""{"renewalwindow":9999999999,"expiration":9999999999,"sequencenumber":2,"serialnumber":1}""".toByteArray())
+
+    /** Handshake -> userauth -> playback; playback renews the master token. */
+    private fun journeyBridge(
+        crypto: FakeWidevineCrypto,
+        playbackPayload: () -> String,
+    ) = RecordingBridge { body ->
+        val objs = splitObjects(body)
+        val first = objs.first()
+        when {
+            first.containsKey("entityauthdata") -> ok(
+                mslResponse(crypto, handshakeHeaderJson(), payloadJson = null, plaintextHeader = true),
+            )
+            else -> {
+                val headerPlain = decryptEnvelope(
+                    crypto,
+                    first.getValue("headerdata").jsonPrimitive.content,
+                    first.getValue("signature").jsonPrimitive.content,
+                ).toString(Charsets.UTF_8)
+                if ("EMAIL_PASSWORD" in headerPlain) {
+                    ok(
+                        mslResponse(
+                            crypto,
+                            """{"useridtoken":{"tokendata":"dXQ=","signature":"c2ln"}}""",
+                            payloadJson = null, plaintextHeader = false,
+                        ),
+                    )
+                } else {
+                    val (hdata, hsig) = encryptEnvelope(crypto, "{}".toByteArray())
+                    val headerPart = """{"mastertoken":{"tokendata":"$renewedTokendata","signature":"c2ln"},""" +
+                        """"headerdata":"$hdata","signature":"$hsig"}"""
+                    val chunkPlain = """{"sequencenumber":1,"messageid":1,"endofmsg":true,""" +
+                        """"data":"${b64(playbackPayload().toByteArray())}"}"""
+                    val (pdata, psig) = encryptEnvelope(crypto, chunkPlain.toByteArray())
+                    ok(headerPart + """{"payload":"$pdata","signature":"$psig"}""")
+                }
+            }
+        }
+    }
+
+    private fun mergedConfig(base: String, vararg overlays: Map<String, String>): String {
+        val obj = json.parseToJsonElement(base).jsonObject
+        val merged = obj.toMutableMap()
+        for (overlay in overlays) for ((k, v) in overlay) {
+            merged[k] = kotlinx.serialization.json.JsonPrimitive(v)
+        }
+        return JsonObject(merged).toString()
+    }
+
+    @Test
+    fun journey1_triple_viewable_login_resolve_renew_signout_resolve() { runBlocking {
+        val crypto = fakeCrypto()
+        val saved = mutableListOf<Map<String, String>>()
+        val bridge = journeyBridge(crypto) {
+            """{"result":[{"movieId":801001,"streamUrl":"https://cdn.example/netflix.mpd"}]}"""
+        }
+        fun provider(config: String) = JsStreamProvider(
+            manifest = manifest(), displayName = "Netflix", configJson = config,
+            network = bridge, titleFor = { _, _ -> "Space Show" to 2024 },
+            onSaveConfig = { saved += it },
+            widevineKeyRequest = { widevineFixture }, widevineCrypto = crypto,
+        )
+        // login: handshake + userauth, CDM closed exactly once.
+        val login = provider(loginConfig).login()
+        assertTrue(login["masterToken"]!!.contains("dG9rZW4="), login.toString())
+        assertTrue(login["userIdToken"]!!.contains("dXQ="), login.toString())
+        assertEquals(2, bridge.bodies.size)
+        assertEquals(1, crypto.closedSessions.size)
+        // resolve with the host-merged login session: fresh handshake.
+        var config = mergedConfig(loginConfig, login)
+        val first = provider(config).resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        assertEquals("https://cdn.example/netflix.mpd", first.streamUrl)
+        assertEquals(5, bridge.bodies.size)
+        assertEquals(3, crypto.closedSessions.size)
+        assertTrue(
+            splitObjects(bridge.bodies[2]).first().containsKey("entityauthdata"),
+            "resolve must start with a fresh handshake",
+        )
+        // Master-token renewal mid-journey is adopted + persisted.
+        assertTrue(
+            saved.any { it["masterToken"]?.contains(renewedTokendata) == true },
+            "renewed master token must be saved: $saved",
+        )
+        config = mergedConfig(config, saved.last())
+        // resolve again: another fresh handshake, CDM closed again.
+        val second = provider(config).resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        assertEquals("https://cdn.example/netflix.mpd", second.streamUrl)
+        assertEquals(8, bridge.bodies.size)
+        assertEquals(5, crypto.closedSessions.size)
+        assertTrue(splitObjects(bridge.bodies[5]).first().containsKey("entityauthdata"))
+        // Sign-out (user action): session keys removed, credentials/options kept.
+        val signedOut = removeConfigKeys(config, ADDON_SESSION_KEYS)
+        assertTrue(!isAddonSignedIn(signedOut), signedOut)
+        val signedOutObj = json.parseToJsonElement(signedOut).jsonObject
+        for (key in ADDON_SESSION_KEYS) {
+            assertTrue(!signedOutObj.containsKey(key), "$key must be removed by sign-out: $signedOut")
+        }
+        assertEquals("a@b.c", signedOutObj.getValue("username").jsonPrimitive.content)
+        assertEquals("801001", signedOutObj.getValue("viewableId").jsonPrimitive.content)
+        assertTrue(signedOutObj.containsKey("appKey"), signedOut)
+        // Resolve after sign-out re-handshakes from credentials.
+        val third = provider(signedOut).resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        assertEquals("https://cdn.example/netflix.mpd", third.streamUrl)
+        assertEquals(11, bridge.bodies.size)
+        assertEquals(7, crypto.closedSessions.size)
+        assertTrue(
+            splitObjects(bridge.bodies[8]).first().containsKey("entityauthdata"),
+            "post-sign-out resolve must re-handshake",
+        )
+    }
+    }
+
+    @Test
+    fun journey2_no_triple_signin_refused_before_any_network() { runBlocking {
+        val bridge = journeyBridge(fakeCrypto()) { """{"result":[]}""" }
+        val provider = JsStreamProvider(
+            manifest = manifest(), displayName = "Netflix",
+            configJson = """{"username":"viewer@example.com","password":"hunter2-secret"}""",
+            network = bridge, titleFor = { _, _ -> "Space Show" to 2024 },
+            widevineKeyRequest = { widevineFixture }, widevineCrypto = fakeCrypto(),
+        )
+        val failure = assertFailsWith<IllegalStateException> { provider.login() }
+        val text = pluginErrorText(failure, "viewer@example.com", "hunter2-secret")
+        assertTrue(text.length <= 280, "was ${text.length}: $text")
+        assertTrue(!text.endsWith("…"), text)
+        for (key in listOf("appId", "appKeyVersion", "appKey")) {
+            assertTrue(text.contains(key), "missing $key in: $text")
+        }
+        assertTrue(!text.contains("hunter2-secret"), text)
+        assertEquals(0, bridge.bodies.size, "refusal must happen before any MSL POST")
+    }
+    }
+
+    @Test
+    fun journey3_triple_no_viewable_login_ok_resolve_names_field_no_half_session() { runBlocking {
+        val crypto = fakeCrypto()
+        val saved = mutableListOf<Map<String, String>>()
+        val bridge = journeyBridge(crypto) { """{"result":[]}""" }
+        val noIdConfig = """{"username":"a@b.c","password":"pw","appKey":"dGVzdC1hcHAta2V5"}"""
+        fun provider(config: String) = JsStreamProvider(
+            manifest = manifest(), displayName = "Netflix", configJson = config,
+            network = bridge, titleFor = { _, _ -> "Space Show" to 2024 },
+            onSaveConfig = { saved += it },
+            widevineKeyRequest = { widevineFixture }, widevineCrypto = crypto,
+        )
+        // Login succeeds and returns a complete session (not a half one).
+        val login = provider(noIdConfig).login()
+        assertTrue(login["masterToken"]!!.isNotBlank(), login.toString())
+        assertTrue(login["userIdToken"]!!.isNotBlank(), login.toString())
+        assertEquals(1, crypto.closedSessions.size)
+        val bodiesAfterLogin = bridge.bodies.size
+        // Resolve fails naming the viewableId field; it stores no new
+        // (half) session from its internal re-login and closes its CDM.
+        val failure = assertFailsWith<IllegalStateException> {
+            provider(noIdConfig).resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        }
+        assertTrue(failure.message!!.contains("Netflix title ID (viewableId)"), failure.message)
+        assertTrue(saved.isEmpty(), "failed resolve must not store a session: $saved")
+        assertEquals(2, crypto.closedSessions.size)
+        assertEquals(bodiesAfterLogin + 2, bridge.bodies.size)
+    }
+    }
+
+    @Test
+    fun journey4_licence_bytes_only_named_unplayable_and_session_persisted_for_retry() { runBlocking {
+        val crypto = fakeCrypto()
+        val saved = mutableListOf<Map<String, String>>()
+        var licenceOnly = true
+        val bridge = journeyBridge(crypto) {
+            if (licenceOnly) """{"result":[{"movieId":801001,"licenseResponseBase64":"AQIDBA=="}]}"""
+            else """{"result":[{"movieId":801001,"streamUrl":"https://cdn.example/netflix.mpd"}]}"""
+        }
+        fun provider(config: String) = JsStreamProvider(
+            manifest = manifest(), displayName = "Netflix", configJson = config,
+            network = bridge, titleFor = { _, _ -> "Space Show" to 2024 },
+            onSaveConfig = { saved += it },
+            widevineKeyRequest = { widevineFixture }, widevineCrypto = crypto,
+        )
+        val failure = assertFailsWith<IllegalStateException> {
+            provider(loginConfig).resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        }
+        assertTrue(failure.message!!.contains("licenseResponseBase64"), failure.message)
+        assertTrue(failure.message!!.contains("no playable stream URL"), failure.message)
+        assertEquals(2, crypto.closedSessions.size)
+        // The (renewed) session from this journey is persisted, so a
+        // retry starts from the saved session state, not a blank slate.
+        assertTrue(
+            saved.any { it["masterToken"]?.contains(renewedTokendata) == true },
+            "licence failure must still persist the renewed session: $saved",
+        )
+        licenceOnly = false
+        val config = mergedConfig(loginConfig, saved.last())
+        val retry = provider(config).resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        assertEquals("https://cdn.example/netflix.mpd", retry.streamUrl)
+    }
+    }
+
+    @Test
+    fun journey5_wrong_password_encrypted_userauth_errordata_verbatim_cdm_closed() { runBlocking {
+        val crypto = fakeCrypto()
+        val errJson = """{"errorcode":"USERAUTH_INVALID_PASSWORD","errormsg":"Invalid password for this account","internalcode":5007}"""
+        val bridge = RecordingBridge { body ->
+            val objs = splitObjects(body)
+            val first = objs.first()
+            if (first.containsKey("entityauthdata")) {
+                ok(mslResponse(crypto, handshakeHeaderJson(), payloadJson = null, plaintextHeader = true))
+            } else {
+                val (edata, esig) = encryptEnvelope(crypto, errJson.toByteArray())
+                ok("""{"errordata":"$edata","signature":"$esig"}""")
+            }
+        }
+        val provider = JsStreamProvider(
+            manifest = manifest(), displayName = "Netflix", configJson = loginConfig,
+            network = bridge, titleFor = { _, _ -> "Space Show" to 2024 },
+            widevineKeyRequest = { widevineFixture }, widevineCrypto = crypto,
+        )
+        val failure = assertFailsWith<IllegalStateException> { provider.login() }
+        assertTrue(failure.message!!.contains("USERAUTH_INVALID_PASSWORD"), failure.message)
+        assertTrue(failure.message!!.contains("Invalid password for this account"), failure.message)
+        assertTrue(failure.message!!.contains("5007"), failure.message)
+        assertEquals(2, bridge.bodies.size, "handshake + userauth only, no playback call")
+        assertEquals(1, crypto.closedSessions.size)
     }
     }
 }

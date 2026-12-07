@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.netflix name="Netflix" version=0.3.2
+// @uniflix-plugin id=com.vayunmathur.uniflix.netflix name="Netflix" version=0.3.3
 //
 // Netflix for UniFlix — experimental. Replays the official Android app's
 // own requests (com.netflix.mediaclient 9.95.0), as decompiled:
@@ -715,6 +715,22 @@ function ensureSession(c) {
     throw new Error("Sign in to Netflix in the addon settings first");
 }
 
+// Persist a fresh/renewed session mid-call, so a playback response that
+// turns out unplayable (licence bytes only, no stream URL) still leaves
+// the saved session correct for a retry instead of losing the tokens
+// this call's handshake/renewal established when resolve() throws.
+function saveSession(c) {
+    try {
+        if (!c._sessionDirty || !c.masterToken) return;
+        if (typeof __usaveconfig === "function") {
+            __usaveconfig(JSON.stringify({
+                masterToken: c.masterToken, userIdToken: c.userIdToken || "",
+                esn: c.esn || "", securityLevel: c.securityLevel || "",
+            }));
+        }
+    } catch (e) { /* host without persistence: success path still returns session */ }
+}
+
 function extractStreamUrl(entry) {
     if (!entry || typeof entry !== "object") return "";
     if (entry.streamUrl) return entry.streamUrl;
@@ -772,6 +788,7 @@ function resolve(args) {
         params: [perViewable],
     };
     var resp = mslSend(c, false, null, payload, PLAYBACK_PATH, "licensedManifest");
+    saveSession(c);
     var j = {};
     try { j = JSON.parse(resp.payloadText || "{}"); } catch (e) { j = {}; }
     // Response (o/kGK.java): { common, result: [ { movieId, ... } ] }.
