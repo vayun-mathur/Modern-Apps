@@ -101,7 +101,7 @@ SPEC = {
  # tip87+4 stroke2 (x2.34375: tips 152/204/204, widths 45/26/5);
  # colours Skyrise A02 f/i/l #D4DDFF/#323AFF/#FD7272 (jry/jrp case6);
  # slots APK res/kk.xml left/top/right/bottom (36,74,80,118) etc.
- "rotation":     dict(mode="analog", dial="rotation", hh="#FFD4DDFF", mh="#FF323AFF", sh="#FFFD7272", hw=45, mw=26, sw=5, hour_len=152, min_len=204, sec_len=204, hour_tail=23, min_tail=14, sec_tail=9, center=0, ambient_dim=True, slots=[(84,173,103,"generic"),(173,84,103,"generic"),(263,173,103,"generic"),(173,263,103,"generic")]),
+ "rotation":     dict(mode="analog", dial="rotation", hh="#FFD4DDFF", mh="#FF323AFF", sh="#FFFD7272", hw=45, mw=26, sw=5, hour_len=152, min_len=204, sec_len=183, hour_tail=23, min_tail=14, sec_tail=9, center=0, ambient_dim=True, slots=[(84,173,103,"generic"),(173,84,103,"generic"),(263,173,103,"generic"),(173,263,103,"generic")]),
  # Create stock = BananaFonts Koru (480x0.9375): stacked digit images
  # 159x200 centres (150,131),(299,131),(150,319),(299,319) ->
  # quad bbox 76,37,298x375 (bananafonts digital_clock.defs:9-18).
@@ -706,7 +706,7 @@ def rotation_index_disc():
     return (f'<Group id="indexDisc" name="indexDisc" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5"><Variant mode="AMBIENT" target="alpha" value="0"/><Transform target="angle" value="{_step}"/>'
             '<PartDraw x="190" y="5" width="70" height="70"><Ellipse x="0" y="0" width="70" height="70"><Fill color="#FF323AFF"/></Ellipse></PartDraw>'
             f'<PartText x="190" y="15" width="70" height="50" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="0 - ({_step})"/><Text align="CENTER">'
-            f'<Font family="facefont" size="38" weight="BOLD" color="#FF000000"><Template><![CDATA[%d]]><Parameter expression="{_num}"/></Template></Font></Text></PartText></Group>')
+            f'<Font family="facefont" size="50" weight="BOLD" color="#FF000000"><Template><![CDATA[%d]]><Parameter expression="{_num}"/></Template></Font></Text></PartText></Group>')
 def subdial_hand(cx, cy, expr):
     # Live subdial needle (Koru hand_subdial 12x66): PartImage supports
     # Transform/Variant/pivot per AbstractPartType in the v4 XSD.
@@ -773,6 +773,8 @@ GOO_PATHS = {
  9: [([(0.40,0.40),(0.24,0.36),(0.16,0.24),(0.22,0.12),(0.38,0.05),(0.60,0.04),(0.79,0.11),(0.89,0.27),(0.87,0.47),(0.77,0.64),(0.60,0.79),(0.40,0.90),(0.24,0.95)], False)],
 }
 GOO_TUBE_W = {0:0.20, 1:0.20, 2:0.20, 3:0.20, 4:0.20, 5:0.20, 6:0.20, 7:0.20, 8:0.20, 9:0.20}
+GOO_BOX = {}  # per-digit boxes; empty = default (0.02,0.02,0.92,0.98) in digit_bitmap (was undefined: colorform regen crashed)
+HAND_SHADOW = {}  # slugs with a stock hand-shadow layer in preview; empty = none (was undefined: analog preview regen crashed)
 def _goo_alpha(v, W, H, tube_w=None, box=(0.03,0.02,0.97,0.98)):
     # Alpha mask of digit v as thick rounded tubes along GOO_PATHS.
     from PIL import Image, ImageDraw
@@ -1357,10 +1359,10 @@ def _ticks(d, color, r_out=212, major=26, minor=12, wmaj=5, wmin=2, rin_major=No
         a = math.radians(m * 6 - 90)
         d.line([225 + (r_out - ln) * math.cos(a), 225 + (r_out - ln) * math.sin(a),
                 225 + r_out * math.cos(a), 225 + r_out * math.sin(a)], fill=color, width=wmaj if is_major else wmin)
-def _numerals(d, labels, dist=150, size=44, color=(255,255,255,255), rotate=False, weight=None, stroke=0, ry=None, stretch=1.0):
+def _numerals(d, labels, dist=150, size=44, color=(255,255,255,255), rotate=False, weight=None, stroke=0, ry=None, stretch=1.0, dx=0, dy=0):
     for label, hour in labels:
         a = math.radians(hour * 30 - 90)
-        x, y = 225 + dist * math.cos(a), 225 + (ry if ry is not None else dist) * math.sin(a)
+        x, y = 225 + dist * math.cos(a) + dx, 225 + (ry if ry is not None else dist) * math.sin(a) + dy
         if weight is not None and not rotate:
             _glyph_text(d, (x, y), label, size, color, weight=weight, stroke=stroke, stretch=stretch); continue
         if rotate:
@@ -1489,9 +1491,16 @@ def bg_png(slug):
         # google_sans_flex wght500/wdth100/ROND100 (jrp case0).
         for _m in range(60):
             _a = math.radians(_m * 6 - 90); _maj = _m % 5 == 0
-            _ln = 30 if _maj else 10
-            d.line([225 + (218-_ln) * math.cos(_a), 225 + (218-_ln) * math.sin(_a), 225 + 218 * math.cos(_a), 225 + 218 * math.sin(_a)], fill=(204,228,223,255), width=10 if _maj else 3)
-        _numerals(d, [("12",0),("9",9),("6",6)], 141, 115, (204,228,223,255), weight=500, ry=131)
+            _ln = 20 if _maj else 10
+            d.line([225 + (221-_ln) * math.cos(_a), 225 + (221-_ln) * math.sin(_a), 225 + 221 * math.cos(_a), 225 + 221 * math.sin(_a)], fill=(204,228,223,255), width=5 if _maj else 2)
+        # Jan radii (60,56) -> (141,131) rechecked against the one
+        # hand-free numeral on the stock preview: "6" ink is 70x76 at
+        # centre (225,354) (450 scale), which the (141,131) placement
+        # already matches; the shipped wght500/ROND100 instance is
+        # exact, so the shortfall is width only - size 118 with
+        # horizontal stretch 1.22 (stock text boxes scale glyphs
+        # non-uniformly to their box).
+        _numerals(d, [("12",0),("9",9),("6",6)], 141, 118, (204,228,223,255), weight=500, ry=131, stretch=1.22)
         d.rounded_rectangle([342,205,403,246], radius=12, outline=W, width=4)
     elif dial == "analogbold":
         # Stock (ixn/ixm, 192 grid x2.34375): hour-digits radii
@@ -1610,7 +1619,7 @@ def bg_png(slug):
         # as tangential textArc at r238 @480 -> r211 @450, font22 -> 21;
         # lime dot r4 at cy-210 @480 -> r195 @450 in every value section.
         _bezel = [(60,0),(500,43),(400,54),(300,72),(240,90),(200,108),(180,120),(160,135),(150,144),(140,156),(130,166),(120,180),(110,196),(100,216),(90,240),(85,255),(80,270),(75,288),(70,309),(65,332)]
-        _arc_text(d, "TACHYMETER", 211, 22.5, 20, (72,82,66,255), spacing=0.75)
+        _arc_text(d, "TACHYMETER", 211, 22.5, 20, (72,82,66,255), spacing=0.55)
         for val, deg in _bezel:
             _arc_text(d, str(val), 211, deg, 19, (72,82,66,255), flip=90 < deg < 270, spacing=0.62)
             _ha = math.radians(deg - 90); _hx, _hy = 225 + 195 * math.cos(_ha), 225 + 195 * math.sin(_ha)
@@ -1632,7 +1641,7 @@ def bg_png(slug):
         for (cx, cy, labs, angs) in [(124,225,["12","3","6","9"],[0,90,180,270]),(326,225,["30","10","20"],[0,90,270]),(225,326,["60","15","30","45"],[0,90,180,270])]:
             d.ellipse([cx-56,cy-56,cx+56,cy+56], fill=(41,50,42,255))
             for lab, ang in zip(labs, angs):
-                a = math.radians(ang - 90); _center_text(d, (cx + 30*math.cos(a), cy + 30*math.sin(a)), lab, _font(23), (198,208,198,255))
+                a = math.radians(ang - 90); _center_text(d, (cx + 28*math.cos(a), cy + 28*math.sin(a)), lab, _font(23), (198,208,198,255))
             for _tm in range(12):
                 _ta = math.radians(_tm * 30 - 90)
                 d.line([cx + 40 * math.cos(_ta), cy + 40 * math.sin(_ta), cx + 51 * math.cos(_ta), cy + 51 * math.sin(_ta)], fill=(198,208,198,255), width=4)
@@ -1756,7 +1765,8 @@ def bg_png(slug):
             _tile = __import__("PIL.Image", fromlist=["Image"]).new("RGBA", (_pw + 4, _ph + 4), (0,0,0,0))
             _td = ImageDraw.Draw(_tile)
             _g = int(90 + 120 * _op)
-            _td.rounded_rectangle([2, 2, _pw + 1, _ph + 1], radius=_ph // 2, fill=(int(_g * 0.48), int(_g * 0.68), int(_g * 0.28), 255))
+            _sw = max(0.0, min(1.0, ((225 - _px) + (_py - 225)) / 450)) * 0.6  # stock pills fade to pale sage toward the bottom-left
+            _td.rounded_rectangle([2, 2, _pw + 1, _ph + 1], radius=_ph // 2, fill=(int(_g * (0.48 + 0.52 * _sw)), int(_g * (0.68 + 0.32 * _sw)), int(_g * (0.28 + 0.72 * _sw)), 255))
             _tile = _tile.rotate(-_rot, resample=__import__("PIL.Image", fromlist=["Image"]).BICUBIC, expand=True)
             img.paste(_tile, (int(_px - _tile.width / 2), int(_py - _tile.height / 2)), _tile)
         d = ImageDraw.Draw(img); d._image = img
@@ -2671,7 +2681,7 @@ def preview_png(slug, is_digital, accent):
         # upright. Live equivalent is rotation_index_disc().
         _ia = math.radians(210 - 90); _ix, _iy = 225 + 186 * math.cos(_ia), 225 + 186 * math.sin(_ia)
         d.ellipse([_ix-35,_iy-35,_ix+35,_iy+35], fill=(50,58,255,255))
-        _center_text(d, (_ix, _iy), "7", _font(38), (0,0,0,255))
+        _center_text(d, (_ix, _iy), "7", _font(50), (0,0,0,255))
     if spec["mode"] in ("analog", "hybrid"):
         rx, ry, rw, rh = spec.get("analog_rect", (0, 0, 450, 450))
         pcx, pcy = rx + rw // 2, ry + rh // 2
@@ -2680,8 +2690,8 @@ def preview_png(slug, is_digital, accent):
                 # Rounded capsule outline (stock hour-hand-outline:
                 # stroke with round caps at both ends), not a rectangle.
                 a = __import__("math").radians(deg - 90)
-                ux, uy = __import__("math").cos(a), __import__("math").sin(a); px, py = -uy, ux; hw2 = width / 2
-                _b = (pcx - 12*ux, pcy - 12*uy); _t = (pcx + length*ux, pcy + length*uy)
+                ux, uy = __import__("math").cos(a), __import__("math").sin(a); px, py = -uy, ux; hw2 = width / 2 - spec.get("outline_wt", 3) / 2
+                _b = (pcx - 12*ux, pcy - 12*uy); _t = (pcx + (length - width / 2)*ux, pcy + (length - width / 2)*uy)
                 d.line([(_b[0] + hw2*px, _b[1] + hw2*py), (_t[0] + hw2*px, _t[1] + hw2*py)], fill=fill, width=spec.get("outline_wt", 3))
                 d.line([(_b[0] - hw2*px, _b[1] - hw2*py), (_t[0] - hw2*px, _t[1] - hw2*py)], fill=fill, width=spec.get("outline_wt", 3))
                 _ad = deg - 90
@@ -2846,7 +2856,7 @@ def preview_png(slug, is_digital, accent):
         # path inner rect 8 wide from y28, MinuteHand 4 wide from y26
         # @480 -> @450): repaint the slot in dial colour over the
         # solid preview hands.
-        for _deg, _l0, _l1, _sw, _sf in [(304.8, 24, 108, 7, (186,196,188,255)), (57.6, 23, 148, 4, (112,118,112,255))]:
+        for _deg, _l0, _l1, _sw, _sf in [(304.8, 24, 108, 7, (155,167,155,255)), (57.6, 23, 148, 4, (116,124,112,255))]:
             _ha = math.radians(_deg - 90); _ux, _uy = math.cos(_ha), math.sin(_ha)
             d.line([225 + _l0 * _ux, 225 + _l0 * _uy, 225 + _l1 * _ux, 225 + _l1 * _uy], fill=_sf, width=_sw)
         _center_text(d, (225, 106), "MAY 24", _font(23), (72,82,66,255))
@@ -2915,7 +2925,7 @@ def preview_png(slug, is_digital, accent):
         # value as textArc (font 24, r 50%-6, anchor start) in white,
         # min/max at the ends in grey. Angles are from north, clockwise;
         # bottom quadrants flip. NW progress is a yellow->orange gradient.
-        _r_arc = 210
+        _r_arc = 216  # bbox radius: PIL stroke grows inward, centreline stays at the measured 210
         for _seg in range(12):
             _a0 = 285 + _seg * 4.0
             _f = _seg / 11
