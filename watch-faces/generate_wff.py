@@ -121,7 +121,7 @@ def _parttext(x, y, w, h, size, color, template, params, align="CENTER"):
             f'{inner}</Font></Text></PartText>')
 def slot_elements(spec):
     out = []
-    providers = {"hr": "HEART_RATE", "steps": "STEP_COUNT", "weather": "WEATHER"}
+    providers = {"hr": "HEART_RATE", "steps": "STEP_COUNT", "weather": "EMPTY"}
     for i, slot in enumerate(spec.get("slots", [])):
         x, y, s, kind = slot[:4]
         if kind == "date":
