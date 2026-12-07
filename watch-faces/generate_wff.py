@@ -66,7 +66,7 @@ SPEC = {
  "corsa":        dict(mode="hybrid", dial="corsa", hh="#FFC5CAE9", mh="#FFC5CAE9", sh="#FFC5CAE9", hw=14, mw=14, hour_len=59, min_len=172, sec_len=205, center=16, no_second=True, hide_hour=True, outline_m=True, digital=[("hh:mm",100,182,120,48,34,"#FFE8EAED")], bulb=("#FF181620",["#FFC5CAE9"],7), slots=[(278,218,104,"hr")]),
  "rotation":     dict(mode="analog", dial="rotation", hh="#FFD4DDFF", mh="#FF323AFF", sh="#FFFD7272", hw=46, mw=34, sw=3, hour_len=130, min_len=190, sec_len=190, center=44, ambient_dim=True, bulb=("#FF323AFF",["#FFFFFFFF"],5), slots=[(72,339,62,"generic")]),
  "create":       dict(mode="digital", dial="plain", layout=True, digital=[("quad",40,25,370,390,152,["#FFA8E063","#FFF6C177","#FFF2994A","#FFD96BD9"])], slots=[]),
- "active":       dict(mode="digital", dial="active", digital=[("hh:mm",38,178,221,94,68,"#FFE1BEE7")], bulb=("#FF221A26",["#FFF082B4"],11), slots=[(94,73,90,"generic","EMPTY"),(206,47,113,"generic","EMPTY"),(281,159,131,"generic","EMPTY"),(94,287,90,"generic","EMPTY"),(206,291,113,"generic","EMPTY")]),
+ "active":       dict(mode="digital", dial="active", digital=[("hh:mm",38,178,221,94,68,"#FFE1BEE7")], bulb=("#FF322B42",["#FFBC6076"],11), slots=[(94,73,90,"generic","EMPTY"),(206,47,113,"generic","EMPTY"),(281,159,131,"generic","EMPTY"),(94,287,90,"generic","EMPTY"),(206,291,113,"generic","EMPTY")]),
  "bedtime":      dict(mode="digital", dial="bedtime", flavor_default="default", flavor_opts=[("default","Default","#FFA62639"),("vermillion","Vermillion","#FFFA3D5F")], digital=[("hh:mm",15,140,420,170,131,"[CONFIGURATION.themeColor.0]","EXTRA_BOLD")]),
  "downtime":     dict(mode="digital", dial="downtime", flavor_default="default", flavor_opts=[("default","Default","#FFC0CB7E"),("jade","Jade","#FFFDECA0")], digital=[("hh:mm",15,140,420,170,131,"[CONFIGURATION.themeColor.0]","MEDIUM")]),
  "school":       dict(mode="digital", dial="school", flavor_default="marigold", flavor_opts=[("marigold","Marigold","#FFFFD786"),("cream","Cream","#FFFFE5B2")], digital=[("hh:mm",15,140,420,170,131,"[CONFIGURATION.themeColor.0]","BLACK")]),
@@ -166,19 +166,24 @@ def comp_types(w, h, color="#FFFFFFFF", text_size=26, short_inner=None, framed=F
                 f'<Complication type="PHOTO_IMAGE">{photo}</Complication><Complication type="RANGED_VALUE">{ranged}</Complication>'
                 f'<Complication type="GOAL_PROGRESS">{ranged}</Complication>')
     if isinstance(bulb, str): bulb = (bulb, ["#FFFFFFFF"], 6)
-    _disc_col = bulb[0] if bulb else "#33333333"
+    _disc_col = bulb[0] if bulb else "#FF2B2733"
     _ring_col = ring_color or (bulb[1][0] if bulb and isinstance(bulb[1], (list, tuple)) else bulb[1] if bulb else "#FFFFFFFF")
     _ring_th = bulb[2] if bulb else max(3, round(d * 6 / 92))
     disc = (f'<PartDraw x="0" y="0" width="{w}" height="{h}">'
             f'<Ellipse x="0" y="0" width="{w}" height="{h}"><Fill color="{_disc_col}"/></Ellipse></PartDraw>')
     _in = 3
     track = (f'<PartDraw x="{ox + _in}" y="{oy + _in}" width="{d - 2*_in}" height="{d - 2*_in}">'
-             f'<Arc centerX="{(d - 2*_in)/2}" centerY="{(d - 2*_in)/2}" width="{d - 2*_in - _ring_th}" height="{d - 2*_in - _ring_th}" startAngle="0" endAngle="360"><Stroke color="#33FFFFFF" thickness="{_ring_th}" cap="ROUND"/></Arc></PartDraw>')
+             f'<Arc centerX="{(d - 2*_in)/2}" centerY="{(d - 2*_in)/2}" width="{d - 2*_in - _ring_th}" height="{d - 2*_in - _ring_th}" startAngle="0" endAngle="360"><Stroke color="{'#33' + _ring_col[3:] if len(_ring_col) == 9 else '#33FFFFFF'}" thickness="{_ring_th}" cap="ROUND"/></Arc></PartDraw>')
     progress = (f'<PartDraw x="{ox + _in}" y="{oy + _in}" width="{d - 2*_in}" height="{d - 2*_in}">'
                 f'<Arc centerX="{(d - 2*_in)/2}" centerY="{(d - 2*_in)/2}" width="{d - 2*_in - _ring_th}" height="{d - 2*_in - _ring_th}" startAngle="0" endAngle="360">'
                 f'<Transform target="endAngle" value="([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) * 360 / max([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1)"/>'
                 f'<Stroke color="{_ring_col}" thickness="{_ring_th}" cap="ROUND"/></Arc></PartDraw>')
     bg = track if style == "arc" else disc
+    _frac = "([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / max([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1)"
+    _ro = max(4, round(d * 10 / 92)); _ri = max(3, round(d * 7 / 92))
+    _ind = (f'<Group name="ind" x="0" y="0" width="{w}" height="{h}" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="{_frac} * 360"/>'
+            f'<PartDraw x="{ox + d//2 - _ro}" y="{oy + _in}" width="{2*_ro}" height="{2*_ro}"><Ellipse x="0" y="0" width="{2*_ro}" height="{2*_ro}"><Fill color="#FF000000"/></Ellipse>'
+            f'<Ellipse x="{_ro - _ri}" y="{_ro - _ri}" width="{2*_ri}" height="{2*_ri}"><Fill color="{_ring_col}"/></Ellipse></PartDraw></Group>')
     ts = max(18, min(34, round(d * 32 / 92)))
     if short_inner is not None:
         short = bg + short_inner
@@ -198,7 +203,7 @@ def comp_types(w, h, color="#FFFFFFFF", text_size=26, short_inner=None, framed=F
     _ps = int(d * 0.707); _po = ox + (d - _ps)//2; _py = oy + (d - _ps)//2
     photo = f'<PartImage x="{_po}" y="{_py}" width="{_ps}" height="{_ps}"><Image resource="[COMPLICATION.PHOTO_IMAGE]"/></PartImage>'
     _ranged_text = _parttext(0, oy + int(d * 0.36), w, int(d * 0.40), ts, color, "%s", ["[COMPLICATION.TEXT]"])
-    ranged = track + progress + _ranged_text
+    ranged = track + progress + _ind + _ranged_text
     weighted = track + _ranged_text
     return (f'<Complication type="SHORT_TEXT">{short}</Complication><Complication type="LONG_TEXT">{long_}</Complication>'
             f'<Complication type="MONOCHROMATIC_IMAGE">{mono}</Complication><Complication type="SMALL_IMAGE">{small}</Complication>'
@@ -402,6 +407,8 @@ def arc_slots(slug):
                   f'<Arc centerX="{size/2}" centerY="{size/2}" width="{size-thick}" height="{size-thick}" startAngle="{start}" endAngle="{end}">'
                   f'<Transform target="endAngle" value="{start} + ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) * {sweep} / max([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1)"/>'
                   f'<Stroke color="{_cols[q]}" thickness="{thick}" cap="ROUND"/></Arc></PartDraw>'
+                  + (f'<Group name="arcind{q}" x="0" y="0" width="{size}" height="{size}" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="{start} + ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) * {sweep} / max([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1)"/>'
+                     f'<PartDraw x="{size//2 - 10}" y="0" width="20" height="20"><Ellipse x="0" y="0" width="20" height="20"><Fill color="#FF000000"/></Ellipse><Ellipse x="3" y="3" width="14" height="14"><Fill color="{_cols[q]}"/></Ellipse></PartDraw></Group>')
                   + _arc_circ(size, mid, sweep, _ats, _acol, "[COMPLICATION.TEXT]"))
         short = _arc_circ(size, mid, sweep, _ats, _acol, "[COMPLICATION.TEXT]") + _icon
         long_ = _arc_circ(size, mid, sweep, _ats - 2, _acol, "[COMPLICATION.TITLE]")
