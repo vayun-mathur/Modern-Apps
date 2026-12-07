@@ -64,9 +64,9 @@ _Install: ./install youpipe (dev by default)._
 - com/vayunmathur/youpipe/domain/Recommender.kt
 - com/vayunmathur/youpipe/domain/AiModels.kt — `TranscriptCue`, `AiSegment`, `ClickbaitResult`, `RepresentativeFrame`, `AiCategories`, `SegmentAction`
 - com/vayunmathur/youpipe/domain/VttParser.kt — WebVTT timed-caption parsing (rolling-caption dedupe)
-- com/vayunmathur/youpipe/domain/TrainedModels.kt — trained hashed uni/bi-gram logistic models loaded from `assets/youpipe_ai.bin` (164 KB): per-category segment weights + clickbait (trained offline in `analysis/ai-train/train_models.py` on SponsorBlock-labeled caption windows and the Chakrabarty headline corpus), title ranker and keyphrase log-odds (DeArrow title pairs); feature hashing/tokenization matches the trainer exactly
+- com/vayunmathur/youpipe/domain/TrainedModels.kt — trained hashed n-gram logistic models loaded from `assets/youpipe_ai.bin` (508 KB, format v3): per-category segment weights (16384 buckets, word uni/bi/tri-grams + character 4-grams + window-context tokens, log-count/L2 scaling, for categories with enough training data; rare categories keep 4096-bucket v2 weights) + clickbait, title ranker and keyphrase log-odds (v2 weights carried over verbatim, so clickbait/title behaviour is unchanged); trained offline by `youpipe/tools/ai-train/train_models.py` on SponsorBlock-labeled caption windows; feature hashing/tokenization matches the trainer exactly
 - com/vayunmathur/youpipe/domain/TitleGenerator.kt — generated titles: transcript keyphrases/chapter/sentence candidates composed and picked by the trained title ranker (no language model)
-- com/vayunmathur/youpipe/domain/SponsorSegmentDetector.kt — ~20 s windows, per-category thresholds, intro/outro positional gates, merge + snap to cue edges, skip/notify/off decision
+- com/vayunmathur/youpipe/domain/SponsorSegmentDetector.kt — 10 s windows scored per category, then sequence decoding (smoothing, hysteresis at 0.6x threshold, minimum durations, merge + snap to cue edges), intro/outro positional gates, higher-confidence category wins overlaps, skip/notify/off decision
 - com/vayunmathur/youpipe/domain/ClickbaitAnalyzer.kt — title-style clickbait score; honest title = first content chapter title or first content sentence (never generated)
 - com/vayunmathur/youpipe/domain/FramePicker.kt — representative frame = extractor chapter preview at the midpoint of the longest content range
 ### ui/ — tabs, feed, search, library
@@ -141,6 +141,36 @@ _Install: ./install youpipe (dev by default)._
 - com/vayunmathur/youpipe/network/sabr/SabrLocalDomPoTokenUtil.kt
 - com/vayunmathur/youpipe/network/sabr/SharedWebViewRuntime.kt
 - com/vayunmathur/youpipe/network/sabr/YoutubePageAttestationBootstrap.kt
+
+## On-device AI quality (measured 2026-12-06)
+
+Held-out test split (23 videos, 24888-window corpus of 146 captioned
+SponsorBlock-labeled videos, video-level 70/15/15 split, seed 42;
+segment match = IoU >= 0.3, trainer in `youpipe/tools/ai-train/`):
+
+| category | shipped P/R/F1 | v3 P/R/F1 |
+| :--- | :--- | :--- |
+| sponsor | 0.08 / 0.11 / 0.09 | 0.37 / 0.58 / 0.45 |
+| selfpromo | 0.17 / 0.11 / 0.13 | gated (see below) |
+| interaction | 0.11 / 0.22 / 0.14 | gated |
+| intro | 0.00 / 0.00 / 0.00 | gated |
+| outro | 0.14 / 0.20 / 0.17 | gated |
+| preview | 0.01 / 0.33 / 0.01 (212 FP) | gated |
+| music_offtopic | 0.00 / 0.00 / 0.00 (137 FP) | gated |
+| filler | 0.00 / 0.00 / 0.00 | gated |
+
+Only sponsor had enough held-out matches to tune (375 positive train
+windows); every other category is exported with a 0.92 precision gate —
+it fires rarely instead of flooding false positives like the shipped
+preview/music_offtopic models did. Remaining limits: sponsor precision
+is still only ~0.37 (sponsor-adjacent content, e.g. a travel video
+praising a city card it sells, is the top false positive); segments
+shorter than ~12 s and uncaptioned videos are undetectable from
+transcripts; brands never seen in training are caught only via generic
+phrases ("sponsored by", "use code", "link in the description").
+Inference over a 30-minute synthetic transcript takes ~60 ms in unit
+tests. Clickbait F1 and title ranking are unchanged by construction
+(weights carried over verbatim).
 
 ## Verify (this module only)
 ```

@@ -11,7 +11,6 @@ import java.nio.ByteOrder
 
 /** Deterministic fixtures only: fixed cue timestamps and texts (FixtureDeterminism). */
 class AiDetectionTest {
-
     /**
      * A synthetic trained model with hand-set weights on known buckets, in
      * the exact exported binary format, so detector tests exercise the real
@@ -19,34 +18,45 @@ class AiDetectionTest {
      */
     private fun syntheticModels(): TrainedModels {
         val buckets = TrainedModels.FEATURE_BUCKETS
-        fun category(bias: Float, threshold: Float, weights: Map<String, Float>): Triple<Float, Float, FloatArray> {
+
+        fun category(
+            bias: Float,
+            threshold: Float,
+            weights: Map<String, Float>,
+        ): Triple<Float, Float, FloatArray> {
             val array = FloatArray(buckets)
             for ((feature, weight) in weights) {
                 array[TrainedModels.hashBucket(feature)] = weight
             }
             return Triple(bias, threshold, array)
         }
-        val sponsor = category(
-            -1.0f, 0.5f,
-            mapOf("w:sponsored" to 40f, "w:nordvpn" to 40f, "b:use code" to 40f, "w:percent" to 10f),
-        )
+        val sponsor =
+            category(
+                -1.0f,
+                0.5f,
+                mapOf("w:sponsored" to 40f, "w:nordvpn" to 40f, "b:use code" to 40f, "w:percent" to 10f),
+            )
         val empty = category(-3.0f, 0.9f, emptyMap())
-        val clickbait = category(
-            -1.0f, 0.5f,
-            mapOf("w:shocking" to 40f, "w:believe" to 20f, "b:what happens" to 40f),
-        )
-        val categories = listOf(
-            AiCategories.SPONSOR to sponsor,
-            AiCategories.SELFPROMO to empty,
-            AiCategories.INTERACTION to empty,
-            AiCategories.INTRO to empty,
-            AiCategories.OUTRO to empty,
-            AiCategories.PREVIEW to empty,
-            AiCategories.MUSIC_OFFTOPIC to empty,
-            AiCategories.FILLER to empty,
-        )
-        val size = 4 + 2 + 2 + categories.sumOf { 1 + it.first.length + 8 + buckets * 4 } +
-            8 + buckets * 4 + 8 * 4 + buckets * 4
+        val clickbait =
+            category(
+                -1.0f,
+                0.5f,
+                mapOf("w:shocking" to 40f, "w:believe" to 20f, "b:what happens" to 40f),
+            )
+        val categories =
+            listOf(
+                AiCategories.SPONSOR to sponsor,
+                AiCategories.SELFPROMO to empty,
+                AiCategories.INTERACTION to empty,
+                AiCategories.INTRO to empty,
+                AiCategories.OUTRO to empty,
+                AiCategories.PREVIEW to empty,
+                AiCategories.MUSIC_OFFTOPIC to empty,
+                AiCategories.FILLER to empty,
+            )
+        val size =
+            4 + 2 + 2 + categories.sumOf { 1 + it.first.length + 8 + buckets * 4 } +
+                8 + buckets * 4 + 8 * 4 + buckets * 4
         val buffer = ByteBuffer.allocate(size).order(ByteOrder.LITTLE_ENDIAN)
         buffer.put("YPAI".toByteArray())
         buffer.putShort(2)
@@ -75,29 +85,34 @@ class AiDetectionTest {
 
     private val models = syntheticModels()
 
-    private fun cue(startMs: Long, text: String, lengthMs: Long = 4_000) =
-        TranscriptCue(startMs, startMs + lengthMs, text)
+    private fun cue(
+        startMs: Long,
+        text: String,
+        lengthMs: Long = 4_000,
+    ) = TranscriptCue(startMs, startMs + lengthMs, text)
 
     private fun sponsorCues(): List<TranscriptCue> {
         val cues = mutableListOf<TranscriptCue>()
         var at = 0L
-        val content = listOf(
-            "today we are looking at how bridges are built",
-            "the first step is surveying the river banks",
-            "engineers then sink the foundation piers deep",
-            "steel cables carry most of the load here",
-            "the deck is poured in sections over weeks",
-        )
+        val content =
+            listOf(
+                "today we are looking at how bridges are built",
+                "the first step is surveying the river banks",
+                "engineers then sink the foundation piers deep",
+                "steel cables carry most of the load here",
+                "the deck is poured in sections over weeks",
+            )
         for (line in content) {
             cues += cue(at, line)
             at += 4_000
         }
-        val read = listOf(
-            "but first this video is sponsored by nordvpn",
-            "use code bridge to get percent off your plan",
-            "go to nordvpn dot com slash bridge today",
-            "thanks to our sponsor for supporting the channel",
-        )
+        val read =
+            listOf(
+                "but first this video is sponsored by nordvpn",
+                "use code bridge to get percent off your plan",
+                "go to nordvpn dot com slash bridge today",
+                "thanks to our sponsor for supporting the channel",
+            )
         for (line in read) {
             cues += cue(at, line)
             at += 4_000
@@ -111,7 +126,7 @@ class AiDetectionTest {
 
     @Test
     fun `hash buckets match the trainer`() {
-        // Computed by analysis/ai-train/train_models.py (FNV-1a, 4096 buckets).
+        // Computed by youpipe/tools/ai-train/train_models.py (FNV-1a, 4096 buckets).
         assertEquals(587, TrainedModels.hashBucket("w:sponsored"))
         assertEquals(1111, TrainedModels.hashBucket("w:the"))
         assertEquals(1841, TrainedModels.hashBucket("b:use code"))
@@ -119,8 +134,66 @@ class AiDetectionTest {
     }
 
     @Test
+    fun `hash buckets match the trainer at 16384 buckets`() {
+        // Computed by youpipe/tools/ai-train/train_models.py (FNV-1a, 16384 buckets).
+        assertEquals(11136, TrainedModels.hashBucket("t:this video is", 16384))
+        assertEquals(14510, TrainedModels.hashBucket("c:spon", 16384))
+        assertEquals(8533, TrainedModels.hashBucket("x:pos0", 16384))
+    }
+
+    @Test
+    fun `hysteresis decode bridges a one window dip but not a gap`() {
+        val wins =
+            (0 until 8).map { i ->
+                SponsorSegmentDetector.Window(i * 10_000L, (i + 1) * 10_000L, "w")
+            }
+        val bridged =
+            SponsorSegmentDetector.decode(
+                AiCategories.SPONSOR,
+                floatArrayOf(0.1f, 0.9f, 0.4f, 0.9f, 0.1f, 0.1f, 0.1f, 0.1f),
+                wins,
+                0.5f,
+            )
+        assertEquals(1, bridged.size)
+        assertEquals(10_000L, bridged[0].startMs)
+        assertEquals(50_000L, bridged[0].endMs)
+        val split =
+            SponsorSegmentDetector.decode(
+                AiCategories.SPONSOR,
+                floatArrayOf(0.9f, 0.9f, 0.1f, 0.1f, 0.1f, 0.9f, 0.9f, 0.1f),
+                wins,
+                0.5f,
+            )
+        assertEquals(2, split.size)
+    }
+
+    @Test
+    fun `inference over a thirty minute transcript stays cheap`() {
+        // 30 min of fixed 4 s cues cycling content and one sponsor read.
+        val cues = mutableListOf<TranscriptCue>()
+        var at = 0L
+        while (at < 1_800_000L) {
+            val text =
+                if (at in 600_000L..700_000L) {
+                    "this video is sponsored by nordvpn use code bridge percent off today"
+                } else {
+                    "engineers then sink the foundation piers deep into the river bed"
+                }
+            cues += cue(at, text)
+            at += 4_000L
+        }
+        val started = System.nanoTime()
+        val segments = SponsorSegmentDetector.detect(models, cues, 1_800_000L)
+        val elapsedMs = (System.nanoTime() - started) / 1_000_000
+        println("detect over ${cues.size} cues took ${elapsedMs}ms -> $segments")
+        assertTrue("detect took ${elapsedMs}ms", elapsedMs < 5_000)
+        assertTrue(segments.any { it.category == AiCategories.SPONSOR })
+    }
+
+    @Test
     fun `vtt parser reads timed cues and strips tags`() {
-        val vtt = """
+        val vtt =
+            """
             WEBVTT
 
             00:00:01.000 --> 00:00:04.000
@@ -128,7 +201,7 @@ class AiDetectionTest {
 
             00:00:04.000 --> 00:00:08.500
             second line here
-        """.trimIndent()
+            """.trimIndent()
         val cues = VttParser.parse(vtt)
         assertEquals(2, cues.size)
         assertEquals(1_000L, cues[0].startMs)
@@ -138,7 +211,8 @@ class AiDetectionTest {
 
     @Test
     fun `vtt parser collapses rolling caption repeats`() {
-        val vtt = """
+        val vtt =
+            """
             WEBVTT
 
             00:00:00.000 --> 00:00:02.000
@@ -147,7 +221,7 @@ class AiDetectionTest {
             00:00:02.000 --> 00:00:04.000
             hello there
             general kenobi
-        """.trimIndent()
+            """.trimIndent()
         val cues = VttParser.parse(vtt)
         assertEquals(listOf("hello there", "general kenobi"), cues.map { it.text })
     }
@@ -179,10 +253,11 @@ class AiDetectionTest {
     @Test
     fun `merge snaps to cue edges and drops short segments`() {
         val cues = listOf(cue(0, "a"), cue(4_000, "b"), cue(8_000, "c"), cue(12_000, "d"))
-        val raw = listOf(
-            AiSegment(AiCategories.INTRO, 4_100, 11_900, 0.9f),
-            AiSegment(AiCategories.INTRO, 30_000, 31_000, 0.9f),
-        )
+        val raw =
+            listOf(
+                AiSegment(AiCategories.INTRO, 4_100, 11_900, 0.9f),
+                AiSegment(AiCategories.INTRO, 30_000, 31_000, 0.9f),
+            )
         val merged = SponsorSegmentDetector.mergeAndSnap(raw, cues)
         assertEquals(1, merged.size)
         assertEquals(4_000L, merged[0].startMs)
@@ -192,13 +267,19 @@ class AiDetectionTest {
     @Test
     fun `skip decision honours per category actions`() {
         val segments = listOf(AiSegment(AiCategories.SPONSOR, 10_000, 20_000, 0.9f))
-        val skip = SponsorSegmentDetector.actionAt(
-            15_000, segments, mapOf(AiCategories.SPONSOR to SegmentAction.SKIP),
-        )
+        val skip =
+            SponsorSegmentDetector.actionAt(
+                15_000,
+                segments,
+                mapOf(AiCategories.SPONSOR to SegmentAction.SKIP),
+            )
         assertEquals(SegmentAction.SKIP, skip?.second)
-        val off = SponsorSegmentDetector.actionAt(
-            15_000, segments, mapOf(AiCategories.SPONSOR to SegmentAction.OFF),
-        )
+        val off =
+            SponsorSegmentDetector.actionAt(
+                15_000,
+                segments,
+                mapOf(AiCategories.SPONSOR to SegmentAction.OFF),
+            )
         assertNull(off)
         assertNull(SponsorSegmentDetector.actionAt(25_000, segments, mapOf(AiCategories.SPONSOR to SegmentAction.SKIP)))
     }
@@ -223,10 +304,15 @@ class AiDetectionTest {
     @Test
     fun `generator composes a title that beats the clickbait original`() {
         val cues = sponsorCues()
-        val generated = TitleGenerator.generate(
-            models, "You WON'T BELIEVE what happens next SHOCKING",
-            emptyList(), cues, emptyList(), 60_000,
-        )
+        val generated =
+            TitleGenerator.generate(
+                models,
+                "You WON'T BELIEVE what happens next SHOCKING",
+                emptyList(),
+                cues,
+                emptyList(),
+                60_000,
+            )
         assertNotNull("expected a generated title", generated)
     }
 
@@ -243,17 +329,59 @@ class AiDetectionTest {
 
     @Test
     fun `frame pick is null without chapter previews`() {
-        val frame = FramePicker.pick(
-            listOf(0 to "Start"), listOf(0 to null), emptyList(), 60_000,
-        )
+        val frame =
+            FramePicker.pick(
+                listOf(0 to "Start"),
+                listOf(0 to null),
+                emptyList(),
+                60_000,
+            )
         assertNull(frame)
     }
 
     @Test
+    fun `v3 format parses with per model buckets and trigram weights`() {
+        val buckets = 16384
+        val weights = FloatArray(buckets)
+        weights[TrainedModels.hashBucket("t:this video is", buckets)] = 30f
+        weights[TrainedModels.hashBucket("w:sponsored", buckets)] = 30f
+        val size = 4 + 2 + 2 + (1 + 7 + 4 + 4 + 4 + buckets * 4) + 4 + 4 + 4 + 4096 * 4 + 8 * 4 + 4096 * 4
+        val buffer = ByteBuffer.allocate(size).order(ByteOrder.LITTLE_ENDIAN)
+        buffer.put("YPAI".toByteArray())
+        buffer.putShort(3)
+        buffer.putShort(1)
+        buffer.put(7.toByte())
+        buffer.put("sponsor".toByteArray())
+        buffer.putInt(buckets)
+        buffer.putFloat(-1f)
+        buffer.putFloat(0.5f)
+        weights.forEach { buffer.putFloat(it) }
+        buffer.putInt(4096)
+        buffer.putFloat(-1f)
+        buffer.putFloat(0.5f)
+        repeat(4096) { buffer.putFloat(0f) }
+        repeat(8) { buffer.putFloat(0f) }
+        repeat(4096) { buffer.putFloat(0f) }
+        val parsed = TrainedModels.parse(buffer.array())
+        assertNotNull(parsed)
+        assertTrue(parsed!!.usesV3Features(AiCategories.SPONSOR))
+        assertTrue(
+            parsed.segmentProbability(AiCategories.SPONSOR, "this video is sponsored by someone") >
+                parsed.segmentProbability(AiCategories.SPONSOR, "the river flows under the bridge"),
+        )
+    }
+
+    @Test
     fun `preferred caption track prefers manual english`() {
-        val auto = com.vayunmathur.youpipe.ui.SubtitleTrack("u1", "en", "English (auto)", true, "text/vtt")
-        val manual = com.vayunmathur.youpipe.ui.SubtitleTrack("u2", "en", "English", false, "text/vtt")
-        val picked = com.vayunmathur.youpipe.network.TranscriptFetcher.preferredTrack(listOf(auto, manual))
+        val auto =
+            com.vayunmathur.youpipe.ui
+                .SubtitleTrack("u1", "en", "English (auto)", true, "text/vtt")
+        val manual =
+            com.vayunmathur.youpipe.ui
+                .SubtitleTrack("u2", "en", "English", false, "text/vtt")
+        val picked =
+            com.vayunmathur.youpipe.network.TranscriptFetcher
+                .preferredTrack(listOf(auto, manual))
         assertEquals("u2", picked?.url)
     }
 }
