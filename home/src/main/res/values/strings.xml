@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Home</string>
+
+    <string name="hub_channel_name">Home hub</string>
+    <string name="hub_channel_desc">Shown while this TV serves as the home hub</string>
+    <string name="hub_running">Hub is serving on this network</string>
+
+    <string name="picker_hint">Hubs on this Wi-Fi. Open Home on your TV first; it appears here with no pairing code.</string>
+    <string name="picker_none_title">No hub found</string>
+    <string name="picker_none_body">No TV hub is advertising on this network yet. Open Home on the TV, join the same Wi-Fi here, then search again.</string>
+    <string name="picker_retry">Search again</string>
+    <string name="picker_connect">Connect</string>
+    <string name="picker_last_hub">Last hub: %1$s</string>
+
+    <string name="hub_disconnect">Disconnect</string>
+    <string name="hub_waiting">Connecting to the hub…</string>
+    <string name="hub_no_devices">The hub has no devices yet.</string>
+    <string name="hub_open">Open</string>
+
+    <string name="device_title">Device</string>
+    <string name="device_missing">This device is no longer on the hub.</string>
+    <string name="device_power">Power</string>
+    <string name="device_level">Level</string>
+    <string name="device_level_value">Level %1$d of 254</string>
+    <string name="device_no_controls">This device reports no controls.</string>
+
+    <string name="tv_devices">Devices</string>
+    <string name="tv_level_down">Level down</string>
+    <string name="tv_level_up">Level up</string>
+    <string name="tv_back">Back</string>
+</resources>

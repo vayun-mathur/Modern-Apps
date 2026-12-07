@@ -18,7 +18,7 @@ app. The Gradle module layout must mirror the package ownership below.
 ### 1.2 Shared-library and SDK profile
 
 `com.vayunmathur.library.*`, `com.vayunmathur.sdk.*`, and the two wire-format
-packages `com.vayunmathur.cast.protocol` and `com.vayunmathur.auto.protocol`
+packages `com.vayunmathur.cast.protocol`, `com.vayunmathur.auto.protocol` and `com.vayunmathur.home.protocol`
 are shared-library packages, not app packages. Their first segment names the
 library or wire module. Files inside them still follow the responsibility
 rules in §4–§10: transport code in the networking library, persistence code

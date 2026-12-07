@@ -1,0 +1,291 @@
+package com.vayunmathur.home.platform
+
+import android.content.Context
+import com.vayunmathur.home.data.HomePrefs
+import com.vayunmathur.home.data.HomeRepository
+import com.vayunmathur.home.data.RememberedHub
+import com.vayunmathur.home.domain.DeviceBackend
+import com.vayunmathur.home.domain.HubAttributeState
+import com.vayunmathur.home.domain.HubDeviceState
+import com.vayunmathur.home.domain.HubReducer
+import com.vayunmathur.home.domain.HubRoom
+import com.vayunmathur.home.domain.HubState
+import com.vayunmathur.home.domain.MatterController
+import com.vayunmathur.home.network.HubConnection
+import com.vayunmathur.home.network.HubServer
+import com.vayunmathur.home.network.Networking
+import com.vayunmathur.home.protocol.AttributeDto
+import com.vayunmathur.home.protocol.ClusterId
+import com.vayunmathur.home.protocol.DeviceDto
+import com.vayunmathur.home.protocol.EndpointDto
+import com.vayunmathur.home.protocol.HomeContract
+import com.vayunmathur.home.protocol.HomeMessage
+import com.vayunmathur.home.protocol.HubSnapshotDto
+import com.vayunmathur.home.protocol.LevelAttribute
+import com.vayunmathur.home.protocol.OnOffAttribute
+import com.vayunmathur.home.protocol.RoomDto
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+
+private const val TAG = "HubController"
+
+/** Live hub status for the TV UI. */
+data class HubStatus(
+    val running: Boolean = false,
+    val hubName: String = HomePrefs.DEFAULT_HUB_NAME,
+    val addressLabel: String = "",
+    val connectedPhones: Int = 0,
+    val localNetworkBlocked: Boolean = false,
+)
+
+/**
+ * The TV hub engine (process-wide, owned by HubService's lifetime).
+ *
+ * Owns the persisted registry (HomeRepository), the LAN server and NSD
+ * advertisement (Networking), and command routing: a phone command runs
+ * through HubReducer for meaning and TvEndpointController for actuation,
+ * then the new state is persisted and broadcast to every phone. The hub's
+ * first device is the TV itself (node [TV_NODE_ID], endpoint 1 with
+ * OnOff + LevelControl over its volume/mute). No CHIP controller exists in
+ * the repo today, so Matter control of external nodes stops at the
+ * MatterController interface; see home/AGENTS.md.
+ */
+class HubController private constructor(
+    context: Context,
+) {
+    private val appContext = context.applicationContext
+    private val repository = HomeRepository.get(appContext)
+    private val prefs = HomePrefs(appContext)
+    private val networking = Networking(appContext)
+    private val endpointController = TvEndpointController(appContext)
+
+    val controller: MatterController get() = endpointController
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
+    private var server: HubServer? = null
+
+    private val _status = MutableStateFlow(HubStatus())
+    val status: StateFlow<HubStatus> = _status.asStateFlow()
+
+    private val _state = MutableStateFlow(HubState())
+    val state: StateFlow<HubState> = _state.asStateFlow()
+
+    private var hubId: String = ""
+
+    fun start() {
+        if (server != null) return
+        scope.launch {
+            hubId =
+                prefs.hubId.first().ifBlank {
+                    val created = "hub-${(100000..999999).random()}"
+                    prefs.setHubIdentity(created, prefs.hubName.first())
+                    created
+                }
+            val hubName = prefs.hubName.first()
+            seedTvDeviceIfNeeded()
+            val hubServer = networking.startServer()
+            server = hubServer
+            hubServer.start()
+            networking.advertise(hubId, hubName, hubServer.port)
+            _status.value =
+                HubStatus(
+                    running = true,
+                    hubName = hubName,
+                    addressLabel = "Port ${hubServer.port}",
+                    connectedPhones = 0,
+                    localNetworkBlocked = networking.localNetworkBlocked,
+                )
+            launch { repository.state.collect { _state.value = it } }
+            launch {
+                hubServer.sessions.collect { connection -> serve(connection) }
+            }
+        }
+    }
+
+    fun stop() {
+        server?.close()
+        server = null
+        networking.stopAdvertise()
+        _status.value = _status.value.copy(running = false, connectedPhones = 0)
+        scope.cancel()
+    }
+
+    /** Applies a local (TV UI) command through the same path as a phone's. */
+    fun applyLocalCommand(
+        nodeId: Long,
+        endpointId: Int,
+        clusterId: Int,
+        commandId: Int,
+        args: Map<String, String> = emptyMap(),
+    ) {
+        scope.launch {
+            applyCommand(nodeId, endpointId, clusterId, commandId, args)
+        }
+    }
+
+    private suspend fun seedTvDeviceIfNeeded() {
+        val current = repository.state.first()
+        if (current.devices.any { it.nodeId == TV_NODE_ID }) return
+        repository.upsertRoom(HubRoom(LIVING_ROOM_ID, "Living room"))
+        repository.upsertDevice(
+            HubDeviceState(
+                nodeId = TV_NODE_ID,
+                name = "This TV",
+                roomId = LIVING_ROOM_ID,
+                backend = DeviceBackend.TV_SELF,
+                endpoints = mapOf(TV_ENDPOINT_ID to listOf(ClusterId.ON_OFF, ClusterId.LEVEL_CONTROL)),
+            ),
+        )
+        repository.upsertAttribute(
+            HubAttributeState(
+                TV_NODE_ID,
+                TV_ENDPOINT_ID,
+                ClusterId.LEVEL_CONTROL,
+                LevelAttribute.CURRENT_LEVEL,
+                endpointController.currentLevel().toString(),
+            ),
+        )
+        repository.upsertAttribute(
+            HubAttributeState(
+                TV_NODE_ID,
+                TV_ENDPOINT_ID,
+                ClusterId.ON_OFF,
+                OnOffAttribute.ON_OFF,
+                (!endpointController.isMuted()).toString(),
+            ),
+        )
+    }
+
+    private fun serve(connection: HubConnection) {
+        scope.launch {
+            var greeted = false
+            connection.startReading {
+                _status.value = _status.value.copy(connectedPhones = server?.clientCount() ?: 0)
+            }
+            _status.value = _status.value.copy(connectedPhones = server?.clientCount() ?: 0)
+            connection.incoming.collect { message ->
+                when (message) {
+                    is HomeMessage.Hello -> {
+                        if (message.protocolVersion != HomeContract.PROTOCOL_VERSION) {
+                            connection.send(HomeMessage.Refused("Protocol version mismatch."))
+                        } else {
+                            greeted = true
+                            connection.send(
+                                HomeMessage.HelloAck(
+                                    HomeContract.PROTOCOL_VERSION,
+                                    hubId,
+                                    _status.value.hubName,
+                                    capabilities = listOf("onoff", "level"),
+                                ),
+                            )
+                            connection.send(HomeMessage.Snapshot(snapshotDto(_state.value)))
+                        }
+                    }
+                    is HomeMessage.RequestSnapshot -> {
+                        if (greeted) connection.send(HomeMessage.Snapshot(snapshotDto(_state.value)))
+                    }
+                    is HomeMessage.InvokeCommand -> {
+                        val result =
+                            applyCommand(
+                                message.nodeId,
+                                message.endpointId,
+                                message.clusterId,
+                                message.commandId,
+                                message.args,
+                            )
+                        connection.send(
+                            HomeMessage.CommandResult(message.requestId, result.applied, result.detail),
+                        )
+                    }
+                    is HomeMessage.Ping -> connection.send(HomeMessage.Pong(message.nonce))
+                    else -> Unit
+                }
+            }
+        }
+    }
+
+    private suspend fun applyCommand(
+        nodeId: Long,
+        endpointId: Int,
+        clusterId: Int,
+        commandId: Int,
+        args: Map<String, String>,
+    ): com.vayunmathur.home.domain.ReduceResult {
+        val before = _state.value
+        val reduced = HubReducer.applyCommand(before, nodeId, endpointId, clusterId, commandId, args)
+        if (!reduced.applied) return reduced
+        val device = before.device(nodeId) ?: return reduced
+        val accepted = endpointController.applyCommand(device, endpointId, clusterId, commandId, args)
+        if (!accepted) {
+            return com.vayunmathur.home.domain.ReduceResult(
+                before,
+                applied = false,
+                detail = "Device refused the command.",
+            )
+        }
+        val changed =
+            reduced.state.attributes.filter { attr ->
+                before.attribute(attr.nodeId, attr.endpointId, attr.clusterId, attr.attributeId) !=
+                    attr.value
+            }
+        changed.forEach { attr ->
+            repository.upsertAttribute(attr)
+            server?.broadcast(HomeMessage.StateChanged(attr.toDto()))
+        }
+        return reduced
+    }
+
+    private fun snapshotDto(state: HubState): HubSnapshotDto =
+        HubSnapshotDto(
+            hubId = hubId,
+            hubName = _status.value.hubName,
+            rooms = state.rooms.map { RoomDto(it.id, it.name) },
+            devices =
+                state.devices.map { device ->
+                    DeviceDto(
+                        nodeId = device.nodeId,
+                        name = device.name,
+                        roomId = device.roomId,
+                        endpoints = device.endpoints.map { (id, clusters) -> EndpointDto(id, clusters) },
+                        reachable = device.reachable,
+                    )
+                },
+            attributes = state.attributes.map { it.toDto() },
+        )
+
+    /** Constants and factories for this type. */
+    companion object {
+        const val TV_NODE_ID: Long = 1L
+        const val TV_ENDPOINT_ID: Int = 1
+        const val LIVING_ROOM_ID: String = "living-room"
+
+        @Volatile
+        private var instance: HubController? = null
+
+        fun get(context: Context): HubController =
+            instance ?: synchronized(this) {
+                instance ?: HubController(context.applicationContext).also { instance = it }
+            }
+    }
+}
+
+/** Remembers [hub] as the phone's last hub (shared with the client path). */
+suspend fun rememberHub(
+    prefs: HomePrefs,
+    hubId: String,
+    name: String,
+    host: String,
+    port: Int,
+) {
+    prefs.rememberHub(RememberedHub(hubId, name, host, port))
+}
+
+private fun HubAttributeState.toDto(): AttributeDto = AttributeDto(nodeId, endpointId, clusterId, attributeId, value)

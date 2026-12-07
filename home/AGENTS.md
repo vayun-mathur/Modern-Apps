@@ -1,0 +1,67 @@
+# AGENTS.md — home/ (':home', ':home:protocol')
+
+> Scoped supplement. Global rules in root `AGENTS.md` apply. Stay inside `home/` + `home/protocol/` + allowed shared modules. Do not root-scan.
+
+_Install: ./install home (release by default). One APK for TV and phone._
+- TV banner: `android:banner="@drawable/banner"` on the application and on `MainActivity` (Modern-Apps banner family PNGs in `drawable-xhdpi`/`drawable-xxhdpi`: shared #17191F background, blue accent chip with the `home` launcher-icon symbol, white "Home" wordmark).
+- Gradle: :home / dir: home/ ; :home:protocol / dir: home/protocol/
+- Package roots present: ui, data, domain, platform, network, service
+- Entry files: MainActivity.kt, Route.kt, Navigation.kt
+- Deps: :home:protocol, :library:room, :library:tv
+- Metadata: metadata_data/home.md (present)
+- Rust: no / screenshotTest: no
+
+## Overview
+**Purpose:** One APK, two roles. On a TV it is the home hub: it advertises on the LAN, keeps the device registry, and serves phones. On a phone it discovers that hub and controls its devices live. No account, no cloud, no pairing code (open LAN join, the Kart model).
+**Key features:**
+- NSD discovery/advertising on `_ma-home._tcp` (home/protocol contract; TXT name/version/hub id), versioned JSON protocol over framed TCP
+- Hub registry in Room (rooms/devices/attributes, Matter-shaped node/endpoint/cluster ids) behind `HomeRepository`; hub state transitions are pure in `domain/HubReducer`
+- The hub's first real device is the TV itself (node 1, endpoint 1): LevelControl drives its music-stream volume, OnOff drives mute (a TV cannot power itself off from an app, so standby is never claimed)
+- TV hub UI (`TvHubScreen`/`TvDeviceScreen`, D-pad cards) and phone client UI (hub picker, hub devices, device controls) in the same module
+**Architecture / data-flow:** TV: `MainActivity` (FormFactor TV) → `service/HubService` → `platform/HubController` (registry + server + command routing) → `network/Networking` server/NSD → phones. Phone: `ui/` picker/hub/device → `platform/HomeViewModel` → `network/Networking` discovery/client → hub. Wire DTOs and framing live in `:home:protocol`; `network/Networking` is the only class touching NSD or sockets.
+**Entry points + reading order:** `Route` → `MainActivity.kt` → `Navigation.kt` → TV: `platform/HubController.kt` + `platform/TvEndpointController.kt`; phone: `platform/HomeViewModel.kt`; wire: `home/protocol/HomeContract.kt` + `HomeMessages.kt`.
+**Matter status (honest):** The domain model, registry and protocol are Matter-shaped, and `domain/MatterController` is the control seam. There is **no real Matter/CHIP control today**: no connectedhomeip/CHIP controller SDK is available as a repo dependency (nothing in `gradle/libs.versions.toml` or any module provides it, and adding the native SDK is a supply-chain decision, not a code change). What works end-to-end now is the LAN hub: commissioning/control of external Matter nodes, Thread, and Matter-over-Wi-Fi discovery are absent. Real Matter still needs: (1) the CHIP controller native SDK vendored as a guarded `platform/*Native` wrapper with its `.so` per ABI (including armv7 for Google TV), (2) a `MatterController` implementation mapping commissioned nodes onto the existing registry, (3) an external Thread border router for Thread devices (the hub does not provide one), and (4) commissioning UI/flow. Until then the UI says only what the LAN hub does; it never claims Matter support.
+**Gotchas:**
+- Role is decided once in `MainActivity.onCreateBeforeContent` (UiMode TV or leanback without touchscreen); the wrong role's stack is never initialised
+- `HubController` is process-wide and owned by `HubService`; the TV UI only reads its flows
+- Hub ids are created once and persisted by `HomePrefs`; phones remember the last hub the same way
+- Level 0..254 is Matter scale everywhere on the wire; conversion to stream volume happens only in `TvEndpointController`/`LevelScale`
+
+## Key files
+### Root — entry + navigation
+- com/vayunmathur/home/MainActivity.kt
+- com/vayunmathur/home/Navigation.kt
+- com/vayunmathur/home/Route.kt
+### protocol/ (:home:protocol) — LAN wire
+- com/vayunmathur/home/protocol/HomeContract.kt — version, service type, TXT keys, cluster/command ids
+- com/vayunmathur/home/protocol/HomeMessages.kt — hello/snapshot/state/command DTOs, JSON codec, framing
+### data/ — registry + prefs
+- com/vayunmathur/home/data/HomeDatabase.kt — rooms/devices/attributes rows, DAOs, converters
+- com/vayunmathur/home/data/HomeRepository.kt — RoomRepository owner; whole-home state flow
+- com/vayunmathur/home/data/HomePrefs.kt — sole prefs owner (last hub, hub identity)
+### domain/ — pure model + rules
+- com/vayunmathur/home/domain/MatterModel.kt — hub state types, level scale, value parsing
+- com/vayunmathur/home/domain/HubReducer.kt — command/state transitions + MatterController seam
+### network/ — single LAN entry point
+- com/vayunmathur/home/network/Networking.kt — NSD advertise/discover, hub server, client connections
+### platform/ — role engines
+- com/vayunmathur/home/platform/FormFactor.kt — TV vs phone role
+- com/vayunmathur/home/platform/HubController.kt — TV hub engine (registry, server, routing)
+- com/vayunmathur/home/platform/TvEndpointController.kt — TV volume/mute MatterController
+- com/vayunmathur/home/platform/HomeViewModel.kt — phone discovery/session/commands
+### service/ — hub lifetime
+- com/vayunmathur/home/service/HubService.kt — foreground hub service (TV role)
+### ui/ — phone + TV surfaces
+- com/vayunmathur/home/ui/HubPickerScreen.kt — phone hub list + no-hub retry
+- com/vayunmathur/home/ui/HubScreen.kt — phone devices on the connected hub
+- com/vayunmathur/home/ui/DeviceScreen.kt — phone on/off + level controls
+- com/vayunmathur/home/ui/TvHubScreen.kt — TV hub status + device grid
+- com/vayunmathur/home/ui/TvDeviceScreen.kt — TV-local device controls
+- com/vayunmathur/home/ui/HomeTvTheme.kt — TV theme (shared MaTvTheme)
+
+## Verify (this module only)
+```
+./gradlew :home:lint :home:lintVitalRelease :home:testDevUnitTest
+./gradlew :home:assembleDev
+./check home
+```

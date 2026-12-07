@@ -18,6 +18,9 @@ package com.vayunmathur.lint
  *  - `com.vayunmathur.cast.protocol` - the MA Cast wire format (`cast/protocol`), shared by the
  *      phone and the TV app. A flat protocol package like `e2ee`, not an app root: it holds no
  *      screens, and `protocol` is the module name rather than a package the app chose.
+ *  - `com.vayunmathur.home.protocol` - the Home LAN hub wire format (`home/protocol`), shared by
+ *      the TV hub and the phone client in the one :home APK. Same shape and same reasoning as
+ *      `cast.protocol`: versioned DTOs and framing, free of Android and of screens.
  *  - `com.vayunmathur.auto.protocol` - the Google Automotive Link wire format
  *      (`auto/protocol`). Same shape and same reasoning as `cast.protocol`: framing, TLS and
  *      the generated protobuf, deliberately free of Android and of screens.
@@ -33,6 +36,7 @@ object LintPackageExclusions {
         "com.vayunmathur.e2ee",
         "com.vayunmathur.sdk",
         "com.vayunmathur.cast.protocol",
+        "com.vayunmathur.home.protocol",
         "com.vayunmathur.auto.protocol",
         "com.vayunmathur.games",
         "com.vayunmathur.tools",
