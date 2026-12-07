@@ -25,6 +25,9 @@ import com.vayunmathur.uniflix.ui.dialogs.AddAddonDialog
 /** Phone-shaped, roughly 1080x2340 at xxhdpi — comfortably above the F-Droid minimum. */
 private const val PHONE = "spec:width=411dp,height=891dp,dpi=420"
 
+/** Tablet-shaped: 800dp wide, past the 600dp medium breakpoint. */
+private const val TABLET = "spec:width=800dp,height=1280dp,dpi=240"
+
 /**
  * Store listing images for `:uniflix`, rendered from Compose previews instead
  * of from an instrumented test on a device.
@@ -314,6 +317,114 @@ class MetadataPreviews {
                 ),
                 onBack = {},
             )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "14-tablet-addons-list", device = TABLET, group = "tablet", showSystemUi = true)
+    @Composable
+    fun Preview14TabletAddonsList() {
+        DynamicTheme(darkTheme = true) {
+            AddonsContent(
+                rows = listOf(
+                    AddonRow(
+                        entity = AddonEntity(
+                            dbId = 1,
+                            manifestUrl = "https://example.com/manifest.json",
+                            baseUrl = "https://example.com",
+                            addonId = "example.streams",
+                            name = "Example Streams",
+                            version = "1.2.0",
+                            enabled = true,
+                            priority = 0,
+                            updatedAt = 0L,
+                        ),
+                        isDefault = true,
+                    ),
+                    AddonRow(
+                        entity = AddonEntity(
+                            dbId = 2,
+                            manifestUrl = "https://other.example/manifest.json",
+                            baseUrl = "https://other.example",
+                            addonId = "other.streams",
+                            name = "Other Streams",
+                            version = "0.9.1",
+                            enabled = false,
+                            priority = 1,
+                            lastError = "Could not reach https://other.example",
+                            updatedAt = 0L,
+                        ),
+                        isDefault = false,
+                    ),
+                    AddonRow(
+                        entity = AddonEntity(
+                            dbId = 3,
+                            manifestUrl = "js:com.vayunmathur.uniflix.netflix",
+                            baseUrl = "",
+                            addonId = "com.vayunmathur.uniflix.netflix",
+                            name = "Netflix",
+                            version = "0.3.0",
+                            enabled = true,
+                            priority = 2,
+                            kind = "js",
+                            configJson = """{"username":"viewer@example.com"}""",
+                            updatedAt = 0L,
+                        ),
+                        isDefault = false,
+                    ),
+                ),
+                adding = false,
+                refreshing = false,
+                onBack = {},
+                onAddClick = {},
+                onImportJsClick = {},
+                onToggle = {},
+                onSetDefault = {},
+                onClearDefault = {},
+                onMoveUp = {},
+                onMoveDown = {},
+                onRemove = {},
+                onRefresh = {},
+                onRefreshAll = {},
+                onOpenDetail = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "15-tablet-addon-detail-js", device = TABLET, group = "tablet", showSystemUi = true)
+    @Composable
+    fun Preview15TabletAddonDetailJs() {
+        DynamicTheme(darkTheme = true) {
+            AddonDetailContent(
+                row = AddonRow(
+                    entity = AddonEntity(
+                        dbId = 3,
+                        manifestUrl = "js:com.vayunmathur.uniflix.netflix",
+                        baseUrl = "",
+                        addonId = "com.vayunmathur.uniflix.netflix",
+                        name = "Netflix",
+                        version = "0.3.0",
+                        enabled = true,
+                        priority = 0,
+                        kind = "js",
+                        configJson = """{"username":"viewer@example.com","viewableId":"80000001"}""",
+                        lastError = "Sign-in failed: check your password",
+                        updatedAt = 0L,
+                    ),
+                    isDefault = false,
+                ),
+                onBack = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "16-tablet-movies", device = TABLET, group = "tablet", showSystemUi = true)
+    @Composable
+    fun Preview16TabletMovies() {
+        DynamicTheme(darkTheme = true) {
+            MediaGridScreen(title = "Movies", loading = false, items = movies, onBack = {}, onOpenDetail = {})
         }
     }
 
