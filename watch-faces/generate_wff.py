@@ -1091,7 +1091,7 @@ def watchface(slug, digital_face, accent):
         # Live seconds circle (stock Clock#second-digits circle,
         # fill color-d at 20%): a live PartDraw, not bg art.
         scene += ('<PartDraw x="296" y="179" width="91" height="91"><Ellipse x="0" y="0" width="91" height="91"><Fill color="#33D9F99D"/></Ellipse></PartDraw>')
-        scene += datetext(57, 199, 213, 55, "#FF82A0FA")
+        scene += datetext(57, 199, 213, 55, "#FF7286E4")  # orig THU glyph (114,134,228)
     if slug == "large_scale":
         # Stock Accessible top-linear slot (iwi.h), EMPTY by default
         # (invisible until the user assigns a provider).
@@ -2170,7 +2170,7 @@ def preview_png(slug, is_digital, accent):
         for _sy in range(450):
             for _sx in range(450):
                 _sr = (((_sx-225)/210)**2 + ((_sy-225)/230)**2) ** 0.5
-                if _sr < 1: _sp[_sx, _sy] = (0, 0, 0, int(150 * (1 - _sr**2)))
+                if _sr < 1: _sp[_sx, _sy] = (0, 0, 0, int(230 * (1 - _sr**2)))  # orig centre pill field reads near-black behind the digits
         img.paste(_scr, (0, 0), _scr); d = ImageDraw.Draw(img); d._image = img
     if slug == "time_in_time":
         d.ellipse([12,89,284,361], fill=(38,30,35,255))  # live main disc, under the hands
