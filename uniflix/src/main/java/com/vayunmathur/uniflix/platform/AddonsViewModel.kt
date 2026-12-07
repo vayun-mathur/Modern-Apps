@@ -1,6 +1,7 @@
 package com.vayunmathur.uniflix.platform
 
 import android.app.Application
+import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -9,6 +10,7 @@ import androidx.lifecycle.viewModelScope
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.friendlyError
 import com.vayunmathur.library.util.AppMessages
+import com.vayunmathur.uniflix.R
 import com.vayunmathur.uniflix.data.AddonEntity
 import com.vayunmathur.uniflix.data.AddonPrefs
 import com.vayunmathur.uniflix.data.AddonStreamProvider
@@ -168,9 +170,13 @@ internal fun removeConfigKeys(configJson: String, keys: Set<String>): String {
  * replace it with a generic string and hide why sign-in failed, so JS-addon
  * failures use this instead. URL-addon failures keep `friendlyError`.
  */
-internal fun pluginErrorText(error: Throwable?, vararg secrets: String): String {
+internal fun pluginErrorText(
+    error: Throwable?,
+    vararg secrets: String,
+    fallback: String = "The addon failed without an error message.",
+): String {
     var text = error?.message?.trim().orEmpty()
-    if (text.isBlank()) text = "The addon failed without an error message."
+    if (text.isBlank()) text = fallback
     // Longest first so a short secret cannot partially unmask a longer one.
     for (secret in secrets.filter { it.isNotBlank() }.sortedByDescending { it.length }) {
         text = text.replace(secret, "•••")
@@ -212,6 +218,10 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
     private val repository = UniflixRepository.get(app)
     private val prefs = AddonPrefs(app)
 
+    /** Resource string via the Application context (same plumbing as [friendlyError]). */
+    private fun string(@StringRes resId: Int, vararg formatArgs: Any): String =
+        getApplication<Application>().getString(resId, *formatArgs)
+
     var adding by mutableStateOf(false)
         private set
     var refreshing by mutableStateOf(false)
@@ -249,7 +259,7 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
                         updatedAt = System.currentTimeMillis(),
                     ),
                 )
-                AppMessages.show("Added ${manifest.name}")
+                AppMessages.show(string(R.string.addon_added, manifest.name))
             }.onFailure {
                 Log.error(TAG, "Add addon failed: ${it.message}", it)
                 AppMessages.show(getApplication<Application>().friendlyError(it))
@@ -289,14 +299,14 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
                 // Re-importing the same plugin id replaces its source in
                 // place (config, enabled, priority and dbId are preserved
                 // by the copy above), so say so instead of "Added".
-                val versionSuffix = manifest.version.ifBlank { "" }.let { v ->
-                    if (v.isBlank()) "" else " v$v"
-                }
                 AppMessages.show(
-                    if (existing != null) {
-                        "Updated ${manifest.name}$versionSuffix"
-                    } else {
-                        "Added ${manifest.name}$versionSuffix"
+                    when {
+                        existing != null && manifest.version.isNotBlank() ->
+                            string(R.string.addon_updated_versioned, manifest.name, manifest.version)
+                        existing != null -> string(R.string.addon_updated, manifest.name)
+                        manifest.version.isNotBlank() ->
+                            string(R.string.addon_added_versioned, manifest.name, manifest.version)
+                        else -> string(R.string.addon_added, manifest.name)
                     },
                 )
             }.onFailure {
@@ -377,9 +387,9 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
             }
             refreshing = false
             val message = if (failures == 0) {
-                "Refreshed ${rows.size} addons"
+                string(R.string.addons_refreshed, rows.size)
             } else {
-                "$failures of ${rows.size} addons failed to refresh"
+                string(R.string.addons_refresh_failed, failures, rows.size)
             }
             AppMessages.show(message)
         }
@@ -388,7 +398,7 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
     /** Re-fetches the manifest; updates identity, clears or sets [AddonEntity.lastError]. */
     fun refreshManifest(row: AddonRow) {
         if (row.entity.kind == AddonKind.JS) {
-            AppMessages.show("Re-import the .js file to update ${row.entity.name}")
+            AppMessages.show(string(R.string.addon_reimport_js, row.entity.name))
             return
         }
         viewModelScope.launch {
@@ -405,7 +415,7 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
                         updatedAt = System.currentTimeMillis(),
                     ),
                 )
-                AppMessages.show("Refreshed ${manifest.name}")
+                AppMessages.show(string(R.string.addon_refreshed, manifest.name))
             }.onFailure {
                 val message = getApplication<Application>().friendlyError(it)
                 repository.setAddonError(row.entity.dbId, message)
@@ -425,7 +435,7 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
             runCatching {
                 AddonStreamProvider.fetchManifest(row.entity.manifestUrl)
                 repository.setAddonError(row.entity.dbId, null)
-                AppMessages.show("${row.entity.name} is reachable")
+                AppMessages.show(string(R.string.addon_reachable, row.entity.name))
             }.onFailure {
                 val message = getApplication<Application>().friendlyError(it)
                 repository.setAddonError(row.entity.dbId, message)
@@ -449,11 +459,16 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
                 )
                 val servers = provider.servers()
                 repository.setAddonError(row.entity.dbId, null)
-                val detail = if (servers.isEmpty()) "no servers listed" else "${servers.size} server(s)"
-                AppMessages.show("${row.entity.name} works ($detail)")
+                val detail = if (servers.isEmpty()) {
+                    string(R.string.no_servers_listed)
+                } else {
+                    string(R.string.server_count, servers.size)
+                }
+                AppMessages.show(string(R.string.addon_works, row.entity.name, detail))
             }.onFailure {
                 val message = pluginErrorText(
                     it, *configSecretValues(row.entity.configJson).toTypedArray(),
+                    fallback = string(R.string.addon_failed_no_message),
                 )
                 repository.setAddonError(row.entity.dbId, message)
                 // Redacted text only, no throwable: the raw message/stack
@@ -487,7 +502,7 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
             val entity = repository.addonById(dbId) ?: return@launch
             repository.setAddonConfig(dbId, removeConfigKeys(entity.configJson, ADDON_SESSION_KEYS))
             repository.setAddonError(dbId, null)
-            AppMessages.show("Signed out of ${entity.name}")
+            AppMessages.show(string(R.string.signed_out_of, entity.name))
         }
     }
 
@@ -521,7 +536,7 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
                     mapOf("username" to username, "password" to password) + session,
                 )
                 repository.setAddonError(dbId, null)
-                AppMessages.show("Signed in to ${entity.name}")
+                AppMessages.show(string(R.string.signed_in_to, entity.name))
             }.onFailure {
                 // Verbatim plugin/server text, persisted on the row badge
                 // (lastError) as well as shown, so it survives the message.
@@ -529,7 +544,10 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
                 // already stored in the config: a server reply quoting its
                 // own issued token/cookie back must not persist either.
                 val secrets = listOf(username, password) + configSecretValues(storedConfigJson)
-                val message = pluginErrorText(it, *secrets.toTypedArray())
+                val message = pluginErrorText(
+                    it, *secrets.toTypedArray(),
+                    fallback = string(R.string.addon_failed_no_message),
+                )
                 repository.setAddonError(dbId, message)
                 Log.error(TAG, "Addon sign-in failed: $message")
                 AppMessages.show(message)
