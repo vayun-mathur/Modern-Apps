@@ -437,3 +437,92 @@ class MetadataPreviews {
         }
     }
 }
+
+@Preview(name = "14-addons-list-js-signed-in", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview17AddonsListJsSignedIn() {
+        DynamicTheme(darkTheme = true) {
+            AddonsContent(
+                rows = listOf(
+                    AddonRow(
+                        entity = AddonEntity(
+                            dbId = 3,
+                            manifestUrl = "js:com.vayunmathur.uniflix.netflix",
+                            baseUrl = "",
+                            addonId = "com.vayunmathur.uniflix.netflix",
+                            name = "Netflix",
+                            version = "0.3.0",
+                            enabled = true,
+                            priority = 0,
+                            kind = "js",
+                            configJson = """{"username":"viewer@example.com","masterToken":"fixture-session","viewableId":"80000001"}""",
+                            updatedAt = 0L,
+                        ),
+                        isDefault = true,
+                    ),
+                    AddonRow(
+                        entity = AddonEntity(
+                            dbId = 4,
+                            manifestUrl = "js:com.vayunmathur.uniflix.disneyplus",
+                            baseUrl = "",
+                            addonId = "com.vayunmathur.uniflix.disneyplus",
+                            name = "Disney+",
+                            version = "0.2.0",
+                            enabled = true,
+                            priority = 1,
+                            kind = "js",
+                            configJson = """{"username":"viewer@example.com"}""",
+                            lastError = "Sign-in failed: the server replied 401 with a long " +
+                                "explanation that the saved session has expired and the " +
+                                "account needs to sign in again before playback can continue.",
+                            updatedAt = 0L,
+                        ),
+                        isDefault = false,
+                    ),
+                ),
+                adding = false,
+                refreshing = false,
+                onBack = {},
+                onAddClick = {},
+                onImportJsClick = {},
+                onToggle = {},
+                onSetDefault = {},
+                onClearDefault = {},
+                onMoveUp = {},
+                onMoveDown = {},
+                onRemove = {},
+                onRefresh = {},
+                onRefreshAll = {},
+                onOpenDetail = {},
+            )
+        }
+    }
+
+@Preview(name = "15-addon-detail-js-long-error", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview18AddonDetailJsLongError() {
+        DynamicTheme(darkTheme = true) {
+            AddonDetailContent(
+                row = AddonRow(
+                    entity = AddonEntity(
+                        dbId = 4,
+                        manifestUrl = "js:com.vayunmathur.uniflix.disneyplus",
+                        baseUrl = "",
+                        addonId = "com.vayunmathur.uniflix.disneyplus",
+                        name = "Disney+",
+                        version = "0.2.0",
+                        enabled = true,
+                        priority = 1,
+                        kind = "js",
+                        configJson = """{"username":"viewer@example.com","cookie":"fixture-session"}""",
+                        lastError = "Sign-in failed: the server replied 401 with a long " +
+                            "explanation that the saved session has expired and the " +
+                            "account needs to sign in again before playback can continue.",
+                        updatedAt = 0L,
+                    ),
+                    isDefault = false,
+                ),
+                onBack = {},
+            )
+        }
+    }
