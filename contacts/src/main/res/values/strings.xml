@@ -193,6 +193,12 @@
     <string name="add_group">Add Group</string>
     <!-- Hint text for group name input field -->
     <string name="enter_group_name">Enter group name</string>
+    <!-- Dialog title and overflow action to rename a group -->
+    <string name="rename_group">Rename group</string>
+    <!-- Text field label for a group name -->
+    <string name="group_name">Group name</string>
+    <!-- Error shown when renaming a group fails -->
+    <string name="rename_group_failed">Couldn\'t rename group</string>
     <!-- Dialog title for deleting a group -->
     <string name="delete_group_title">Delete group</string>
     <!-- Confirmation message for deleting group, contacts not deleted -->

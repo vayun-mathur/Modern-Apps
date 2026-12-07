@@ -9,6 +9,11 @@ import com.vayunmathur.contacts.ui.dialogs.AddAccountDialog
 import com.vayunmathur.contacts.ui.dialogs.AddGroupDialog
 import com.vayunmathur.contacts.ui.dialogs.AddToGroupDialog
 import com.vayunmathur.contacts.ui.dialogs.DeleteGroupDialog
+import com.vayunmathur.contacts.ui.dialogs.RenameGroupDialog
+import com.vayunmathur.contacts.platform.renameGroup
+import com.vayunmathur.library.util.AppMessages
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.getValue
 import com.vayunmathur.contacts.ui.dialogs.DeleteSelectedContactsDialog
 import com.vayunmathur.contacts.ui.dialogs.DeleteAccountDialog
 import com.vayunmathur.contacts.ui.dialogs.EventDatePickerDialog
@@ -114,6 +119,24 @@ internal fun NavGraphEntries(
                     backStack.pop()
                 },
             )
+        }
+
+        entry<Route.RenameGroupDialog>(metadata = DialogPage()) { key ->
+            val groups by viewModel.groups.collectAsStateWithLifecycle()
+            val group = groups.find { it.id == key.groupId }
+            val renameFailedMessage = stringResource(R.string.rename_group_failed)
+            // Groups flow may still be loading on entry; render once the group lands.
+            if (group != null) {
+                RenameGroupDialog(
+                    currentName = group.name,
+                    onDismiss = { backStack.pop() },
+                    onConfirm = { name ->
+                        viewModel.renameGroup(key.groupId, name) { ok ->
+                            if (!ok) AppMessages.show(renameFailedMessage)
+                        }
+                    },
+                )
+            }
         }
 
         entry<Route.DeleteGroupDialog>(metadata = DialogPage()) { key ->

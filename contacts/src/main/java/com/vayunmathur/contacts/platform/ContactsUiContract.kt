@@ -73,6 +73,9 @@ interface ContactsActions {
     /** Opens the add-group dialog destination (the groups FAB). */
     fun openAddGroup() {}
 
+    /** Opens the rename-group dialog destination for [groupId]. */
+    fun openRenameGroup(groupId: Long) {}
+
     /** Opens the delete-group confirmation dialog destination for [groupId]. */
     fun openDeleteGroup(groupId: Long) {}
 

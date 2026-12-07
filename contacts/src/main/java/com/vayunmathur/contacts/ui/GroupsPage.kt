@@ -84,6 +84,10 @@ fun GroupsPage(viewModel: ContactViewModel, backStack: NavBackStack<Route>, expa
                 backStack.add(Route.AddGroupDialog)
             }
 
+            override fun openRenameGroup(groupId: Long) {
+                backStack.add(Route.RenameGroupDialog(groupId))
+            }
+
             override fun openDeleteGroup(groupId: Long) {
                 backStack.add(Route.DeleteGroupDialog(groupId))
             }

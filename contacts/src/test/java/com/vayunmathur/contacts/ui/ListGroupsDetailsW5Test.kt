@@ -43,10 +43,13 @@ class ListGroupsDetailsW5Test {
         val opened = mutableListOf<Contact>()
         val addedGroups = mutableListOf<String>()
         val deletedGroups = mutableListOf<Long>()
+        val renamedGroups = mutableListOf<Long>()
         var addContactCalls = 0
         override fun openContact(contact: Contact) { opened += contact }
         override fun addGroup(name: String) { addedGroups += name }
         override fun deleteGroup(groupId: Long) { deletedGroups += groupId }
+        override fun openRenameGroup(groupId: Long) { renamedGroups += groupId }
+        override fun openDeleteGroup(groupId: Long) { deletedGroups += groupId }
         override fun addContact() { addContactCalls++ }
     }
 
@@ -149,6 +152,26 @@ class ListGroupsDetailsW5Test {
         rule.waitForIdle()
         clickText("Cancel")
         rule.waitForIdle()
+    }
+
+    @Test
+    fun groupOverflowRenameOpensRenameForThatGroup() {
+        val actions = RecordingActions()
+        val state = GroupsUiState(
+            groups = listOf(GroupWithContacts(family, listOf(aisha, bob)))
+        )
+        rule.setContent {
+            DynamicTheme { GroupsScreen(state, actions) }
+        }
+        rule.waitForIdle()
+        val more = rule.onAllNodes(
+            androidx.compose.ui.test.hasContentDescription("More")
+        )
+        assertTrue(more.fetchSemanticsNodes().isNotEmpty())
+        more[0].performClick()
+        rule.waitForIdle()
+        clickText("Rename")
+        assertEquals(listOf(1L), actions.renamedGroups)
     }
 
     @Test

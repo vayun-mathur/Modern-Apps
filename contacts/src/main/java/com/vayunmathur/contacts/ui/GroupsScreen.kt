@@ -49,9 +49,11 @@ import com.vayunmathur.contacts.platform.ContactsActions
 import com.vayunmathur.contacts.platform.GroupWithContacts
 import com.vayunmathur.contacts.platform.GroupsUiState
 import com.vayunmathur.library.ui.IconAdd
-import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconDelete
+import com.vayunmathur.library.ui.IconEdit
 import com.vayunmathur.library.ui.IconGroup
+import com.vayunmathur.library.ui.IconMoreVert
+import com.vayunmathur.library.ui.OverflowMenu
 import com.vayunmathur.library.util.NavBackStack
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
@@ -156,8 +158,17 @@ fun GroupsScreen(state: GroupsUiState, actions: ContactsActions, expandGroupId: 
                                     }
                                 },
                                 trailingContent = {
-                                    IconButton(onClick = { actions.openDeleteGroup(group.id) }) {
-                                        IconDelete()
+                                    OverflowMenu(icon = { IconMoreVert() }) {
+                                        Item(
+                                            text = stringResource(UiR.string.rename),
+                                            leadingIcon = { IconEdit() },
+                                            onClick = { actions.openRenameGroup(group.id) }
+                                        )
+                                        Item(
+                                            text = stringResource(UiR.string.delete),
+                                            leadingIcon = { IconDelete() },
+                                            onClick = { actions.openDeleteGroup(group.id) }
+                                        )
                                     }
                                 },
                                 colors = ListItemDefaults.colors(containerColor = Color.Transparent))

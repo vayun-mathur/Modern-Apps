@@ -89,15 +89,19 @@ class FakeProviderPass2Test {
             cursor.addMappedRow(cols, row)
         }
 
+        // Stateful so rename updates are visible to later group queries.
+        private val groupRows = mutableListOf(
+            11L to "Family",
+            12L to null,
+        )
+
         private fun fillGroups(cursor: MatrixCursor, cols: Array<String>) {
-            cursor.addMappedRow(
-                cols,
-                mapOf(ContactsContract.Groups._ID to 11L, ContactsContract.Groups.TITLE to "Family")
-            )
-            cursor.addMappedRow(
-                cols,
-                mapOf(ContactsContract.Groups._ID to 12L, ContactsContract.Groups.TITLE to null)
-            )
+            for ((id, title) in groupRows) {
+                cursor.addMappedRow(
+                    cols,
+                    mapOf(ContactsContract.Groups._ID to id, ContactsContract.Groups.TITLE to title)
+                )
+            }
         }
 
         private fun fillData(
@@ -131,7 +135,16 @@ class FakeProviderPass2Test {
             android.content.ContentUris.withAppendedId(uri, nextId++)
 
         override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int = 1
-        override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?): Int = 1
+        override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?): Int {
+            if (uri.toString().contains("groups") && values != null) {
+                val id = uri.lastPathSegment?.toLongOrNull() ?: return 0
+                val index = groupRows.indexOfFirst { it.first == id }
+                if (index < 0) return 0
+                groupRows[index] = id to values.getAsString(ContactsContract.Groups.TITLE)
+                return 1
+            }
+            return 1
+        }
         override fun getType(uri: Uri): String? = null
     }
 

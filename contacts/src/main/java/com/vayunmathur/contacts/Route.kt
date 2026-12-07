@@ -15,6 +15,7 @@ import kotlinx.serialization.Serializable
 // SCREENSHOT COVERAGE EXCEPTION: EventDeleteConfirmDialog: dialog deletes through the ViewModel contacts provider; no stateless slice for Layoutlib
 // SCREENSHOT COVERAGE EXCEPTION: AddAccountDialog: dialog creates accounts through the ViewModel account framework; no stateless slice
 // SCREENSHOT COVERAGE EXCEPTION: RenameAccountDialog: dialog renames through the ViewModel account framework; no stateless slice
+// SCREENSHOT COVERAGE EXCEPTION: RenameGroupDialog: dialog renames through the ViewModel contacts provider; no stateless slice
 // SCREENSHOT COVERAGE EXCEPTION: DeleteAccountDialog: dialog deletes through the ViewModel account framework; no stateless slice
 /** Navigation destinations for the contacts host: sibling tab routes, the rest push onto the back stack. */
 sealed interface Route: NavKey {
@@ -66,6 +67,10 @@ sealed interface Route: NavKey {
     @Serializable
     /** Dialog destination for creating a new group (FAB on [GroupsList]). */
     object AddGroupDialog : Route
+
+    @Serializable
+    /** Rename dialog destination for the group with [groupId] (current name read from the groups flow). */
+    data class RenameGroupDialog(val groupId: Long) : Route
 
     @Serializable
     /** Confirmation dialog destination for deleting the group with [groupId]. */

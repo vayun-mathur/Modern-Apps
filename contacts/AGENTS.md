@@ -13,11 +13,11 @@ _Install: ./install contacts (dev by default)._
 ## Overview
 **Purpose:** Offline system contacts app — Google Contacts replacement minus cloud sync; handles system pick/view/edit/create intents, vCard import/export, SIM contacts, groups.
 **Key features:**
-- List/detail/edit with groups, favorites, photo crop, birthdays/dates, per-account storage via `platform/Authenticator`
+- List/detail/edit with groups (create/rename/delete on the Groups tab), favorites, photo crop, birthdays/dates, per-account storage via `platform/Authenticator`
 - vCard import/export + SIM import; quick actions into WhatsApp/Telegram; assistant read/add via `intents/`
 - WhatsApp/Signal/Telegram provider accounts (`data/MessengerAccounts`) never appear in Settings or as contacts; their data rows only join a visible contact through the provider aggregate for call/message actions
 - Optional calendar birthday sync (`CalendarSyncHelper` + `CalendarWorker`); everysync is the sync story, not this app
-**Architecture / data-flow:** `ui/` list/detail/edit pages (+ `ui/dialogs/`) → `util/ContactViewModel` (+ split `Accounts`/`Draft` helpers, `ContactsUiContract`) → `data/` models over the system contacts provider (`Contact`/`ContactGroup`, `ContactPrefill`, `SimContacts`); persistence is the provider, not Room — there is no database here.
+**Architecture / data-flow:** `ui/` list/detail/edit pages (+ `ui/dialogs/`) → `util/ContactViewModel` (+ split `Accounts`/`Draft` helpers, `ContactsUiContract`) → `data/` models over the system contacts provider (`Contact`/`ContactGroup`, `ContactPrefill`, `SimContacts`); persistence is the provider, not Room — there is no database here. Groups are system-provider groups (`ContactsContract.Groups`, referenced by id from membership rows); renaming a group updates only its `TITLE` via `platform/ContactViewModelGroups.renameGroup` (name rules in `domain/GroupRename`: trimmed, non-blank, duplicate titles allowed like create), so memberships are preserved. Groups do not appear in the watch snapshot, so renaming is phone-only and the watch list is unaffected.
 **Entry points + reading order:** `MainActivity.kt` → `ui/ContactListScreen.kt` → `ui/ContactDetailsPage.kt` → `ui/EditContactPage.kt` → `util/ContactViewModel.kt` → `data/Contact.kt`.
 
 ## One APK, two form factors (phone + watch)
@@ -118,6 +118,7 @@ open-on-phone receivers in `sync/` (both `CONDUIT` signature permission).
 - com/vayunmathur/contacts/ui/dialogs/EventDatePickerDialog.kt
 - com/vayunmathur/contacts/ui/dialogs/EventDeleteConfirmDialog.kt
 - com/vayunmathur/contacts/ui/dialogs/AddGroupDialog.kt
+- com/vayunmathur/contacts/ui/dialogs/RenameGroupDialog.kt
 - com/vayunmathur/contacts/ui/dialogs/DeleteGroupDialog.kt
 - com/vayunmathur/contacts/ui/dialogs/DeleteSelectedContactsDialog.kt
 ### Watch experience (ui/ + data/ + sync/)
