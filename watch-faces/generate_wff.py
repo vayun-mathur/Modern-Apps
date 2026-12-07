@@ -79,7 +79,7 @@ SPEC = {
  "shapes":       dict(mode="analog", dial="shapes", hh="#FFEA4335", mh="#FFFFFFFF", sh="#FFF8BBD0", hw=36, mw=10, sw=3, hour_len=138, min_len=190, sec_len=200, center=12, slots=[(159,257,104,"generic")]),
  "ink":          dict(mode="analog", dial="ink", hh="#FFFFFFFF", mh="#FFFFFFFF", sh="#FFE8EAED", hw=28, mw=10, sw=3, hour_len=120, min_len=190, sec_len=205, center=12, outline_h=True),
  "weave":        dict(mode="digital", dial="weave", hh="#FF8BC34A", digital=[("hh",115,62,220,170,180,"#FFC6FF00"),("mm",115,232,220,170,180,"#FFC6FF00")], slots=[(22,169,113,"generic"),(315,169,113,"generic")]),
- "curry":        dict(mode="hybrid", dial="curry", hh="#FFC2C6D2", mh="#FFC2C6D2", sh="#FFF0795A", hw=16, mw=8, hour_len=165, min_len=195, sec_len=205, center=16, digital=[("hh:mm",135,232,180,38,28,"#FFF0795A")], slots=[]),
+ "curry":        dict(mode="hybrid", dial="curry", hh="#FFC2C6D2", mh="#FFC2C6D2", sh="#FFF0795A", hw=16, mw=8, hour_len=134, min_len=172, sec_len=178, center=16, digital=[("hh:mm",135,232,180,38,28,"#FFF0795A")], slots=[]),
 }
 def C(color):  # #AARRGGBB -> (R, G, B, A)
     return tuple(int(color[i:i + 2], 16) for i in (3, 5, 7, 1))
