@@ -66,7 +66,7 @@ SPEC = {
  "corsa":        dict(mode="hybrid", dial="corsa", hh="#FFC5CAE9", mh="#FFC5CAE9", sh="#FFC5CAE9", hw=14, mw=14, hour_len=59, min_len=195, sec_len=205, center=16, no_second=True, outline_h=True, outline_m=True, digital=[("hh:mm",45,180,165,62,46,"#FFE8EAED")], slots=[(265,215,105,"hr")]),
  "rotation":     dict(mode="analog", dial="rotation", hh="#FFD4DDFF", mh="#FF323AFF", sh="#FFFD7272", hw=50, mw=48, sw=6, hour_len=136, min_len=190, sec_len=190, center=44, slots=[(97,351,70,"generic")]),
  "create":       dict(mode="digital", dial="plain", digital=[("quad",55,30,340,380,190,["#FFA8E063","#FFF6C177","#FFF2994A","#FFD96BD9"])], slots=[(169,318,112,"generic")]),
- "active":       dict(mode="digital", dial="active", digital=[("hh:mm",37,178,221,94,68,"#FFE1BEE7")], slots=[(94,73,90,"generic","EMPTY"),(206,47,112,"generic","EMPTY"),(94,287,90,"generic","EMPTY"),(206,291,112,"generic","EMPTY"),(281,159,131,"generic","HEART_RATE")]),
+ "active":       dict(mode="digital", dial="active", digital=[("hh:mm",37,178,221,94,68,"#FFE1BEE7")], slots=[(94,73,90,"generic","EMPTY"),(206,47,112,"generic","EMPTY"),(94,287,90,"generic","EMPTY"),(206,291,112,"generic","EMPTY"),(281,159,131,"plain_hr")]),
  "bedtime":      dict(mode="digital", dial="bedtime", digital=[("hh:mm",15,155,420,140,132,"#FFA62639")]),
  "downtime":     dict(mode="digital", dial="downtime", digital=[("hh:mm",15,155,420,140,131,"#FFC0CB7E")]),
  "school":       dict(mode="digital", dial="school", digital=[("hh:mm",15,155,420,140,131,"#FFFFD786")]),
@@ -113,13 +113,13 @@ def analogclock(spec):
             f'<MinuteHand resource="minute_hand" x="{cx - mw // 2}" y="{cy - ml}" width="{mw}" height="{ml + mt}" pivotX="0.5" pivotY="{ml / (ml + mt):.5f}"/>'
             f'{sec}</AnalogClock>'
             + centre)
-def _parttext(x, y, w, h, size, color, template, params, align="CENTER"):
+def _parttext(x, y, w, h, size, color, template, params, align="CENTER", ambient=220):
     if not params:
         inner = f'<![CDATA[{template}]]>'
     else:
         ps = "".join(f'<Parameter expression="{p}"/>' for p in params)
         inner = f'<Template><![CDATA[{template}]]>{ps}</Template>'
-    return (f'<PartText x="{x}" y="{y}" width="{w}" height="{h}"><Variant mode="AMBIENT" target="alpha" value="220"/><Text align="{align}"><Font family="facefont" size="{size}" weight="BOLD" color="{color}">'
+    return (f'<PartText x="{x}" y="{y}" width="{w}" height="{h}"><Variant mode="AMBIENT" target="alpha" value="{ambient}"/><Text align="{align}"><Font family="facefont" size="{size}" weight="BOLD" color="{color}">'
             f'{inner}</Font></Text></PartText>')
 def slot_elements(spec):
     out = []
@@ -145,7 +145,12 @@ def slot_elements(spec):
             out.append(_parttext(x, y + s//2 - 20, s, 40, 26, "#FFFFFFFF", "%s %s", ["[MONTH_S]", "[DAY_Z]"]))
             continue
         if kind == "sec":
-            out.append(_parttext(x, y + s//2 - 24, s, 48, 32, "#FFFFFFFF", "%s", ["[SECOND_Z]"]))
+            out.append(_parttext(x, y + s//2 - 24, s, 48, 32, "#FFFFFFFF", "%s", ["[SECOND_Z]"], ambient=0))
+            continue
+        if kind == "plain_hr":
+            # Plain (non-editable) heart-rate text, used where a face
+            # would otherwise exceed the WFF 8-slot limit (Active).
+            out.append(_parttext(x, y + s//2 - 24, s, 48, 32, "#FFFFFFFF", "%s", ["[HEART_RATE]"]))
             continue
         provider = slot[4] if len(slot) > 4 else providers.get(kind, "EMPTY")
         text_inner = _parttext(0, s//2 - 22, s, 44, 26, "#FFFFFFFF", "%s", ["[COMPLICATION.TEXT]"])
@@ -191,6 +196,35 @@ def prime_elements():
         comps += f'<Compare expression="m{v}">{body}</Compare>'
     out.append(f'<Condition><Expressions>{exprs}</Expressions>{comps}</Condition>')
     return "".join(out)
+ARC_SLOTS = {
+    # slug: (outer size, stroke thickness, progress colour) on the 450 canvas,
+    # scaled from the stock ComplicationArc geometry (start 15, sweep 60
+    # per quadrant, quadrants at 0/90/180/270 with 0 at 12 o'clock).
+    "modular": (420, 11, "#FFB0B0B0"), "active": (416, 13, "#FFF082B4"),
+    "bold_utility": (414, 18, "#FF8A9AFF"), "concentric": (355, 4, "#FF9DA8B2"),
+}
+def arc_slots(slug):
+    size, thick, col = ARC_SLOTS[slug]
+    x0 = 225 - size // 2
+    out = []
+    for q in range(4):
+        start = q * 90 + 15; end = start + 60; mid = start + 30
+        r_text = size / 2 - thick / 2
+        a = math.radians(mid)
+        tx = int(size/2 + r_text * math.sin(a) - 42); ty = int(size/2 - r_text * math.cos(a) - 17)
+        sweep = end - start
+        ranged = (f'<PartDraw x="0" y="0" width="{size}" height="{size}">'
+                  f'<Arc centerX="{size/2}" centerY="{size/2}" width="{size-thick}" height="{size-thick}" startAngle="{start}" endAngle="{end}"><Stroke color="#33FFFFFF" thickness="{thick}" cap="ROUND"/></Arc>'
+                  f'<Arc centerX="{size/2}" centerY="{size/2}" width="{size-thick}" height="{size-thick}" startAngle="{start}" endAngle="{end}">'
+                  f'<Transform target="endAngle" value="{start} + ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) * {sweep} / max([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1)"/>'
+                  f'<Stroke color="{col}" thickness="{thick}" cap="ROUND"/></Arc></PartDraw>'
+                  + _parttext(tx, ty, 84, 34, 20, "#FFFFFFFF", "%s", ["[COMPLICATION.TEXT]"]))
+        short = _parttext(tx, ty, 84, 34, 20, "#FFFFFFFF", "%s", ["[COMPLICATION.TEXT]"])
+        out.append(f'<ComplicationSlot slotId="arc{q}" x="{x0}" y="{x0}" width="{size}" height="{size}" supportedTypes="RANGED_VALUE SHORT_TEXT">'
+                   f'<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="RANGED_VALUE"/>'
+                   f'<BoundingArc centerX="{size/2}" centerY="{size/2}" width="{size}" height="{size}" thickness="{thick}" startAngle="{start}" endAngle="{end}"/>'
+                   f'<Complication type="RANGED_VALUE">{ranged}</Complication><Complication type="SHORT_TEXT">{short}</Complication></ComplicationSlot>')
+    return "".join(out)
 def box_slot(slot_id, x, y, w, h, provider):
     text_inner = _parttext(0, 0, w, h, 24, "#FFFFFFFF", "%s", ["[COMPLICATION.TEXT]"])
     image_inner = f'<PartImage x="{w//2 - 12}" y="{h//2 - 12}" width="24" height="24"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>'
@@ -202,6 +236,7 @@ def watchface(slug, digital_face, accent):
     spec = SPEC[slug]
     scene = '<PartImage x="0" y="0" width="450" height="450"><Image resource="bg"/></PartImage>'
     scene += slot_elements(spec)
+    if slug in ARC_SLOTS: scene += arc_slots(slug)
     for el in spec.get("digital", []):
         scene += quad_elements(*el[1:]) if el[0] == "quad" else dclock(*el)
     if spec.get("prime"):
@@ -216,7 +251,7 @@ def watchface(slug, digital_face, accent):
         scene += datetext(47, 202, 229, 44, "#FF82A0FA")
     if slug == "reveal":
         scene += datetext(176, 145, 101, 22, "#FFE8EAED")
-        scene += _parttext(191, 271, 64, 34, 22, "#FFE8EAED", "%s", ["[SECOND_Z]"])
+        scene += _parttext(191, 271, 64, 34, 22, "#FFE8EAED", "%s", ["[SECOND_Z]"], ambient=0)
     if slug == "bedtime":
         # Original bottom complication (next-alarm style arc slot in the
         # stock face) has no WFF alarm expression; an editable box slot
@@ -519,7 +554,7 @@ def bg_png(slug):
         # The stock edge arcs are quadrant arc complications, not
         # decoration; they are not drawn as fake static arcs.
         d.rounded_rectangle([188,34,319,73], radius=8, fill=(44,46,52,255))
-        for (x,y,s,*k) in spec.get("slots", []): _slot(d, x, y, s, ring=None)
+        for (x,y,s,*k) in spec.get("slots", []): _slot(d, x, y, s, ring=None, fillc=(36,36,42,255))
     elif dial in ("active","reveal","boldutility","largescale","track"):
         if dial == "largescale":
             _slot(d, 139, 229, 172, ring=(128,253,213,255), width=14)
@@ -538,7 +573,7 @@ def bg_png(slug):
             d.rounded_rectangle([124,130,327,319], radius=47, fill=(38,38,42,255))
             d.rounded_rectangle([191,271,255,305], radius=17, fill=(60,60,66,255))
         if dial in ("active","reveal"):
-            for (x,y,s,*k) in spec.get("slots", []): _slot(d, x, y, s, ring=(240,130,180,255) if dial=="active" else (120,130,140,255))
+            for (x,y,s,*k) in spec.get("slots", []): _slot(d, x, y, s, ring=(240,130,180,255) if dial=="active" else (120,130,140,255), fillc=(30,30,36,255))
         if dial == "active": d.rounded_rectangle([30,175,280,283], radius=40, fill=(52,32,42,255))
     elif dial in ("downtime","bedtime","school"):
         col = C(spec["digital"][0][6])
@@ -604,6 +639,15 @@ def preview_png(slug, is_digital, accent):
     d = ImageDraw.Draw(img); d._image = img
     spec = SPEC[slug]; W = (255,255,255,255)
     kind_sample = {"hr": "68", "steps": "5,275", "weather": "28°", "sec": "36", "generic": "68", "comp_hr": "68", "comp_steps": "5,275", "ring_hr": "68"}
+    if slug in ("modular", "active", "bold_utility", "concentric"):
+        _size, _thick, _col = {"modular": (420, 11, (176,176,176,255)), "active": (416, 13, (240,130,180,255)), "bold_utility": (414, 18, (138,154,255,255)), "concentric": (355, 4, (157,168,178,255))}[slug]
+        _x0 = 225 - _size // 2; _r = _size / 2 - _thick / 2
+        for _q in range(4):
+            _s = _q * 90 + 15; _m = _s + 30
+            d.arc([225-_r, 225-_r, 225+_r, 225+_r], _s - 90, _s + 60 - 90, fill=(80,80,80,255), width=_thick)
+            d.arc([225-_r, 225-_r, 225+_r, 225+_r], _s - 90, _s + 36 - 90, fill=_col, width=_thick)
+            _a = math.radians(_m); _rt = _r
+            _center_text(d, (225 + _rt * math.sin(_a), 225 - _rt * math.cos(_a)), "68", _font(20), W)
     for i, (x, y, s, *k) in enumerate(spec.get("slots", [])):
         if slug in ("shapes", "rotation"): continue
         kind = k[0] if k else "generic"
