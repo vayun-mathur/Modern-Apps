@@ -438,7 +438,7 @@ class MetadataPreviews {
     }
 }
 
-@Preview(name = "14-addons-list-js-signed-in", device = PHONE, group = "phone", showSystemUi = true)
+@Preview(name = "17-addons-list-js-signed-in", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview17AddonsListJsSignedIn() {
         DynamicTheme(darkTheme = true) {
@@ -498,7 +498,7 @@ class MetadataPreviews {
         }
     }
 
-@Preview(name = "15-addon-detail-js-long-error", device = PHONE, group = "phone", showSystemUi = true)
+@Preview(name = "18-addon-detail-js-long-error", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview18AddonDetailJsLongError() {
         DynamicTheme(darkTheme = true) {
