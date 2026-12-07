@@ -3,8 +3,6 @@
 package com.vayunmathur.openassistant.util
 
 import android.annotation.SuppressLint
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -14,12 +12,13 @@ import android.os.Bundle
 import android.os.IBinder
 import android.os.ResultReceiver
 import com.vayunmathur.library.log.Log
-import androidx.core.app.NotificationCompat
 import androidx.core.content.IntentCompat
 import com.vayunmathur.library.util.SecureResultReceiver
 import com.vayunmathur.library.util.DataStoreUtils
 import com.vayunmathur.library.downloadservice.ModelUrls
 import com.vayunmathur.openassistant.platform.AssistantTools
+import com.vayunmathur.openassistant.service.WearInferenceRunner
+import com.vayunmathur.openassistant.service.startInferenceForegroundTask
 import com.vayunmathur.openassistant.platform.AssistantCatalog
 import com.vayunmathur.openassistant.platform.ChatRequest
 import com.vayunmathur.openassistant.platform.ChatResult
@@ -98,6 +97,16 @@ class InferenceService : Service() {
         const val KEY_SYSTEM_PROMPT = "system_prompt"
         private const val RESULT_ERROR_CODE = -1
         private const val RESULT_OK_CODE = 0
+
+        /**
+         * Boolean intent extra marking a watch-originated spoken query:
+         * with a RECEIVER and no schema, the request runs the tool-enabled
+         * chat engine and answers with plain text (`text_result`) instead
+         * of structured extraction. Additive: older senders never set it,
+         * and the pre-existing receiver-without-schema error is unchanged
+         * for everyone else.
+         */
+        const val EXTRA_WEAR_QUERY = "wear_query"
         private const val STANDARD_INFERENCE_TIMEOUT_MILLIS = 300_000L
 
         /**
@@ -125,6 +134,7 @@ class InferenceService : Service() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val standardQueue = Channel<InferenceJob.Standard>(Channel.UNLIMITED)
     private val intentQueue = Channel<InferenceJob.Intent>(Channel.UNLIMITED)
+    private val wearQueue = Channel<InferenceJob.Wear>(Channel.UNLIMITED)
 
     private var engine: MamlChatEngine? = null
     private val engineLock = Mutex()
@@ -171,7 +181,7 @@ class InferenceService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        startForegroundTask()
+        startInferenceForegroundTask()
         serviceScope.launch {
             try {
                 ensureEngineInitialized()
@@ -180,6 +190,7 @@ class InferenceService : Service() {
             }
         }
         launchJobLoop()
+        startWearRunner()
     }
 
     private fun launchJobLoop() {
@@ -245,6 +256,24 @@ class InferenceService : Service() {
         }
     }
 
+    // Watch queries run through their own runner (tool-enabled chat,
+    // plain-text reply, nothing persisted); see WearInferenceRunner.
+    private fun startWearRunner() {
+        WearInferenceRunner(
+            scope = serviceScope,
+            turnGate = turnGate,
+            timeoutMillis = intentInferenceTimeoutMillis,
+            nowMillis = nowMillis,
+            ensureEngineReady = { ensureEngineInitialized() },
+            engineOrThrow = { engine ?: failEngine() },
+            tools = { tools },
+            systemPrompt = { systemPrompt() },
+            timeoutError = { getString(R.string.error_inference_timeout) },
+            emptyReplyError = { getString(R.string.error_empty_reply) },
+            engineFailedError = { getString(R.string.error_ai_engine_failed) },
+        ).start(wearQueue)
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         Log.debug("InferenceService", "onStartCommand received intent")
         if (intent == null) return START_STICKY
@@ -296,6 +325,11 @@ class InferenceService : Service() {
                 if (receiver != null && schema != null) {
                     Log.status("InferenceService", "Queueing Intent Inference request")
                     intentQueue.trySend(InferenceJob.Intent(userText, imagePaths, schema, receiver, nowMillis()))
+                } else if (receiver != null && intent.getBooleanExtra(EXTRA_WEAR_QUERY, false)) {
+                    // Watch-originated spoken query: tool-enabled chat, plain-text
+                    // reply, nothing persisted as a chat conversation.
+                    Log.status("InferenceService", "Queueing Wear Inference request")
+                    wearQueue.trySend(InferenceJob.Wear(userText, receiver, nowMillis()))
                 } else if (conversationId != -1L) {
                     Log.dev("InferenceService", "Queueing standard inference for conversation: $conversationId")
                     standardQueue.trySend(
@@ -331,38 +365,6 @@ class InferenceService : Service() {
         }
 
         return START_STICKY
-    }
-
-    private fun startForegroundTask() {
-        val channelId = "inference_service"
-        val manager = getSystemService(NotificationManager::class.java)
-        val channel = NotificationChannel(
-            channelId,
-            getString(R.string.inference_service),
-            NotificationManager.IMPORTANCE_LOW,
-        )
-        manager?.createNotificationChannel(channel)
-
-        val notification = NotificationCompat.Builder(this, channelId)
-            .setContentTitle(getString(R.string.app_name))
-            .setContentText(getString(R.string.processing_ai_inference))
-            .setSmallIcon(android.R.drawable.stat_notify_sync)
-            .setOngoing(true)
-            .build()
-
-        // FOREGROUND_SERVICE_TYPE_SPECIAL_USE only exists from API 34. Below that the platform has
-        // no notion of the type, and an untyped foreground start is the equivalent.
-        val serviceType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
-        } else {
-            0
-        }
-        androidx.core.app.ServiceCompat.startForeground(
-            this,
-            1,
-            notification,
-            serviceType,
-        )
     }
 
     private suspend fun executeIntentInference(job: InferenceJob.Intent) {

@@ -10,6 +10,13 @@ launcherIcon {
     symbol = "robot_2"
 }
 
+// Pixel Watch is armeabi-v7a (32-bit) only: an arm64-only APK is rejected at install.
+// The watch experience never loads the Gemma engine (it answers on the phone),
+// so no armv7 native build is needed — the filter only makes the APK installable.
+nativeAbis {
+    armv7 = true
+}
+
 android {
     defaultConfig {
         applicationId = "com.vayunmathur.openassistant"
@@ -104,6 +111,18 @@ dependencies {
 
     // web search/reading via api.maproj.org (Phase W)
     implementation(project(":library:network"))
+
+    // Wear OS experience (voice query companion) lives in this one APK:
+    // phone side sync/WearAssistantSync, watch side sync/WearLinkBridge +
+    // ui/Wear*, same applicationId and signing on both form factors;
+    // FEATURE_WATCH (platform/FormFactor) picks the side at runtime.
+    // Watch conduit client transport (WearLinkClientNode) with no Play
+    // services; the watch never loads the Gemma engine.
+    implementation(project(":library:wearlink"))
+    // Watch experience (ui/Wear*): Wear Compose + the repo log facade the
+    // watch sync/voice code writes through.
+    implementation(libs.androidx.wear.compose.material)
+    implementation(project(":library:log"))
 
     // generative UI: the model emits A2UI components, rendered natively in chat
     implementation(libs.androidx.a2ui.model)

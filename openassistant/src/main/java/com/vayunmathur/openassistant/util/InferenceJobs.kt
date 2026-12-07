@@ -39,6 +39,32 @@ internal sealed class InferenceJob {
         }
     }
 
+    /**
+     * One watch-originated spoken query: runs the tool-enabled chat engine
+     * with no conversation history and answers with plain text (bundle key
+     * `text_result`), never persisted chat. Same one-terminal-reply guard
+     * as [Intent]: the generation, the timeout and the watchdog race, the
+     * first reply wins.
+     */
+    data class Wear(
+        val userText: String,
+        val receiver: ResultReceiver,
+        val enqueuedTime: Long = System.currentTimeMillis(),
+    ) : InferenceJob() {
+        val replied = AtomicBoolean(false)
+
+        /** Sends the job's one terminal reply; false when one already went out. */
+        fun trySendResult(
+            resultCode: Int,
+            data: Bundle?,
+        ): Boolean {
+            if (!replied.compareAndSet(false, true)) return false
+            return runCatching { receiver.send(resultCode, data) }
+                .onFailure { Log.error("InferenceService", "Failed to deliver wear result", it) }
+                .isSuccess
+        }
+    }
+
     data class Standard(
         val conversationId: Long,
         val userText: String,

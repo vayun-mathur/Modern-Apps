@@ -42,4 +42,17 @@
     <!-- Button in Settings that restores the system prompt to its built-in default value -->
     <string name="reset_to_default">Reset to default</string>
     <string name="inference_service_label">Access Inference Service</string>
+
+    <!-- Wear: idle hint while the phone is reachable. The watch takes voice only -->
+    <string name="wear_tap_to_talk">Tap the mic and ask</string>
+    <!-- Wear: idle state when the Watch conduit app is missing on the watch -->
+    <string name="wear_watch_app_missing">Watch app not installed on this watch</string>
+    <!-- Wear: idle state when the paired phone cannot be reached -->
+    <string name="wear_phone_unreachable">Phone not reachable</string>
+    <!-- Wear: recognizer is live with no partial transcript yet -->
+    <string name="wear_listening">Listening&#8230;</string>
+    <!-- Wear: query sent, phone engine is working -->
+    <string name="wear_thinking">Thinking&#8230;</string>
+    <!-- Wear: answer is being spoken -->
+    <string name="wear_speaking">Speaking&#8230;</string>
 </resources>

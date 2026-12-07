@@ -1,27 +1,40 @@
 package com.vayunmathur.openassistant
 
 import android.content.Intent
+import android.os.Bundle
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.downloadservice.InitialModelDownloadChecker
 import com.vayunmathur.library.downloadservice.ModelUrls
-import com.vayunmathur.library.util.DataStoreUtils
-import com.vayunmathur.library.util.IntentLauncher
 import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.network.TrustBundle
+import com.vayunmathur.library.ui.MaActivity
+import com.vayunmathur.library.util.DataStoreUtils
+import com.vayunmathur.library.util.IntentLauncher
 import com.vayunmathur.openassistant.data.OpenAssistantRepository
 import com.vayunmathur.openassistant.platform.AssistantViewModel
+import com.vayunmathur.openassistant.platform.FormFactor
+import com.vayunmathur.openassistant.sync.WearAssistantSync
+import com.vayunmathur.openassistant.ui.WearMainActivity
 
-/** Main Activity: a ma activity implementation for main activity. */
+/**
+ * Sole launcher entry of the single merged OpenAssistant APK, hosting the
+ * chat on a phone. On a watch (the `android.hardware.type.watch` system
+ * feature, see [FormFactor]) it hands off to [WearMainActivity] and
+ * finishes before any phone state (the [AssistantViewModel], the model
+ * download gate, the phone wear sync) is touched; the watch experience
+ * is voice-only and never loads the on-device model.
+ */
 class MainActivity : MaActivity() {
-
     /** Shared constants and helpers for MainActivity. */
     companion object {
         lateinit var intentLauncher: IntentLauncher
     }
+
+    /** True on a watch, where this activity only forwards to [WearMainActivity]. */
+    private var routedToWear = false
 
     private val assistantViewModel: AssistantViewModel by viewModels {
         viewModelFactory {
@@ -31,14 +44,35 @@ class MainActivity : MaActivity() {
         }
     }
 
+    override fun onCreate(savedInstanceState: Bundle?) {
+        routedToWear = FormFactor.isWatch(this)
+        super.onCreate(savedInstanceState)
+        if (routedToWear) {
+            startActivity(Intent(this, WearMainActivity::class.java))
+            finish()
+        }
+    }
+
     override fun onCreateBeforeContent() {
+        if (routedToWear) return
         NetworkClient.init(this, TrustBundle.FIRST_PARTY)
         intentLauncher = IntentLauncher(this)
         readAssistScreenContext(intent)
+        // Wear OS companion (voice queries answered by this phone's
+        // engine over the Watch conduit client): lifecycle-bound to this
+        // process — nothing wakes a dead phone app for the watch. No
+        // Bluetooth prompt here: the Watch app owns the conduit link
+        // and its permission.
+        deferAfterFirstFrame {
+            WearAssistantSync.get(this).start()
+        }
     }
 
     @Composable
     override fun Content() {
+        // On a watch this activity is finishing towards WearMainActivity;
+        // compose nothing (and touch no phone state) in the meantime.
+        if (routedToWear) return
         val ds = DataStoreUtils.getInstance(this)
         // No OfflineAware banner here: download gating already surfaces
         // offline state via InitialModelDownloadChecker, and web tools
@@ -50,6 +84,7 @@ class MainActivity : MaActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (routedToWear) return
         setIntent(intent)
         readAssistScreenContext(intent)
     }
@@ -60,6 +95,7 @@ class MainActivity : MaActivity() {
      * the ViewModel so it seeds the next inference turn as context.
      */
     private fun readAssistScreenContext(intent: Intent?) {
+        if (routedToWear) return
         val screenText = intent?.getStringExtra("assist_screen_text")
         if (!screenText.isNullOrBlank()) {
             assistantViewModel.setScreenContext(screenText)

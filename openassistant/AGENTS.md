@@ -4,9 +4,9 @@
 
 _Install: ./install openassistant (dev by default)._
 - Gradle: :openassistant / dir: openassistant/
-- Package roots present: ui, data, domain, platform, network, service, util
-- Entry files: MainActivity.kt, Route.kt, Navigation.kt
-- Deps: :library:room, :library:image, :library:ml, :library:downloadservice, androidx.a2ui (model + engine)
+- Package roots present: ui, data, domain, platform, network, service, sync, util
+- Entry files: MainActivity.kt (sole launcher; routes watches to WearMainActivity), Route.kt, Navigation.kt, ui/WearMainActivity.kt
+- Deps: :library:room, :library:image, :library:ml, :library:downloadservice, :library:wearlink, :library:log, Wear Compose material, androidx.a2ui (model + engine)
 - Metadata: metadata_data/openassistant.md (present)
 - Rust: no / screenshotTest: yes
 
@@ -20,6 +20,19 @@ _Install: ./install openassistant (dev by default)._
 - Generative UI: replies can carry an A2UI block (cards, forms, buttons) rendered natively; button events come back to the model as user turns
 **Architecture / data-flow:** `ui/LiteRTChatUi` → `platform/AssistantViewModel` → `data/OpenAssistantRepository` (Room) + `util/InferenceService` → `platform/MamlChatEngine` (Gemma 4 on `:library:ml`'s `Gemma4Handle`; own tool loop, max 6 rounds) with `platform/AssistantTools` (explicit registry over `domain/AssistantToolSpecs`) dispatching IPC tool calls. Turns for different conversations run concurrently in the service (`domain/TurnGate`, max 3 active, same conversation serialised); the engine lock covers model calls only, never tool execution, and streamed replies flow through the bounded `domain/ReplyStreamBuffer` to the DB writer. Pure logic (tool-call parsing/markup stripping, tool loop, WAV decode, history fitting) lives in `domain/` with unit tests. `onCreateBeforeContent` only wires the `IntentLauncher` and picks up Assist-API screen context; `Content()` gates on the initial model download before the chat renders.
 **Entry points + reading order:** `Route` (`ConversationPage(id)` / `SettingsPage`) → `MainActivity.kt` → `ui/LiteRTChatUi.kt` → `platform/AssistantViewModel.kt` → `util/InferenceService.kt` → `platform/MamlChatEngine.kt` → `data/OpenAssistantRepository.kt`.
+
+## One APK, two form factors (phone + watch)
+This module is the single OpenAssistant APK for phones and watches: same `applicationId = "com.vayunmathur.openassistant"` and signing on both. The manifest deliberately declares no `android.hardware.type.watch` feature (required=true would block phones; required=false is disallowed for this feature) and carries `com.google.android.wearable.standalone=false`; distribution is sideload/F-Droid, not Play's watch channel, so the APK installs on phones and watches alike (the `armeabi-v7a` ABI filter in `build.gradle.kts` makes it installable on the 32-bit Pixel Watch; the watch experience never loads the Gemma engine). `platform/FormFactor.kt` reads `PackageManager.FEATURE_WATCH` at runtime: `MainActivity` (the sole launcher entry) forwards watches to `ui/WearMainActivity` before any phone state (ViewModel, model download gate, phone wear sync) is touched; phones get the chat UI.
+
+## Wear sync (Watch conduit client)
+**Protocol:** shared wire types live in `:library:wearlink` at `com.vayunmathur.library.wearlink.openassistant.WearAssistantProtocol`; the golden-JSON tests in this module (`sync/WearAssistantProtocolTest`) pin the shared code's wire format.
+- Query: conduit message (`/openassistant/query`, watch -> phone) carrying the transcribed text with a correlation id
+- Answer: conduit message (`/openassistant/answer`, phone -> watch) carrying the finished answer text (or an error) for that id
+- **Transport: Watch conduit client** — phone side `sync/WearAssistantSync.kt` and watch side `sync/WearLinkBridge.kt` both use `WearLinkClientNode` (Messenger to the Watch app's `watch_conduit` service, appId `openassistant`); this app owns no RFCOMM link and holds no Bluetooth permission for this channel, so neither entry activity prompts for Bluetooth. With the Watch app absent the node reports `NotInstalled`/`Unavailable` and the sync stays idle. Phone side: `sync/WearAssistantSync` runs each query through `util/InferenceService`'s `wear_query` entry (additive boolean extra with a `ResultReceiver` and no schema), which queues an `InferenceJob.Wear` executed by `service/WearInferenceRunner` — the tool-enabled `MamlChatEngine.chat` loop with no history and nothing persisted; a `ChatResult.Pending` (WRITE_CONFIRM awaiting on-phone confirmation) is reported to the watch as needing phone confirmation, never executed from the watch. Watch side state is in-memory only in `data/WearAssistantStore` (no offline copy: nothing is answerable without the phone).
+
+## Watch experience (in this module)
+- `ui/WearMainActivity` (a `WearShellActivity`, `exported=false`, entered only via `MainActivity`'s watch routing) routes `ui/WearRoute` over exactly one screen, `ui/WearAssistantScreen`: audio in, spoken answer out, no typing surface. The flow is the pure state machine in `domain/WearQueryState.kt` (Idle → Listening → Thinking → Speaking → Idle, every failure in `Failed` with an already-arrived answer kept readable). Mic input is the system speech recognizer via `platform/WearVoiceInput` (on-device recognizer preferred on API 31+; availability checked with `SpeechRecognizer.isRecognitionAvailable`, creation failure surfaces an honest unavailable state — when the repo `speech` app is the device recognition service its offline Whisper backs this surface). Answers are spoken by the system text-to-speech via `platform/WearVoiceOutput` (init/voice availability checked; an unready engine fails the speaking state honestly and the answer stays captioned on screen; tapping while speaking stops it). `RECORD_AUDIO` is requested at runtime on the watch. With no phone reachable the screen says so and send failures land in `Failed`, never queued as asked.
+- Watch listing screenshots are the `group = "wear"` previews in `src/screenshotTest/.../ui/WearMetadataPreviews.kt`, collected by `:openassistant:metadata` into `metadata_data/photos/openassistant/wear/`.
 **Gotchas:**
 - Chat UI files are `LiteRT*` in `ui/`; device tools and tool intents are in `platform/`, `JsonSchemaValidator` is in `domain/`; the engine entry is `platform/MamlChatEngine`
 - `MainActivity.intentLauncher` is a shared static other apps mirror (maps/taxi pattern) — keep it initialized in `onCreateBeforeContent`
@@ -87,14 +100,28 @@ _Install: ./install openassistant (dev by default)._
 - com/vayunmathur/openassistant/platform/A2uiController.kt — owns the A2UI engine; events → user turns
 - com/vayunmathur/openassistant/platform/A2uiComposeState.kt — snapshot-state registry + data model
 ### util/ — inference service
-- com/vayunmathur/openassistant/util/InferenceService.kt — cross-app intent inference (300 s whole-job budget covering queue/engine-init/generation, one terminal reply per request via the job's replied guard plus a watchdog) — `onStartCommand` reads cross-app extras defensively: an unmarshallable/mistyped extra is logged and dropped (with an error result when the receiver itself read cleanly), never a process crash
+- com/vayunmathur/openassistant/util/InferenceService.kt — cross-app intent inference (300 s whole-job budget covering queue/engine-init/generation, one terminal reply per request via the job's replied guard plus a watchdog) — `onStartCommand` reads cross-app extras defensively: an unmarshallable/mistyped extra is logged and dropped (with an error result when the receiver itself read cleanly), never a process crash; the additive `wear_query` extra (RECEIVER, no schema) queues an `InferenceJob.Wear` instead of structured extraction
 - com/vayunmathur/openassistant/util/MessageStore.kt — message/pending-call persistence for InferenceService
-- com/vayunmathur/openassistant/util/InferenceJobs.kt — queued job types (intent job carries the one-terminal-reply guard), the default system-prompt text, and the extraction system prompt
+- com/vayunmathur/openassistant/util/InferenceJobs.kt — queued job types (intent and wear jobs carry the one-terminal-reply guard), the default system-prompt text, and the extraction system prompt
+### service/ — wear inference + foreground (plus the system assistant surfaces above)
+- com/vayunmathur/openassistant/service/WearInferenceRunner.kt — wear job discipline for InferenceService: gated tool-enabled chat, plain-text `text_result` reply, timeout/watchdog, Pending reported as needing phone confirmation
+- com/vayunmathur/openassistant/service/InferenceForeground.kt — InferenceService's foreground notification promotion
+### Watch experience (ui/ + data/ + domain/ + platform/ + sync/)
+- com/vayunmathur/openassistant/ui/WearMainActivity.kt — watch entry (WearShellActivity): voice orchestration, RECORD_AUDIO runtime request
+- com/vayunmathur/openassistant/ui/WearRoute.kt, WearAssistantScreen.kt — the single voice-query screen (mic button, partial transcript, answer caption)
+- com/vayunmathur/openassistant/domain/WearQueryState.kt — pure query state machine (unit-tested)
+- com/vayunmathur/openassistant/data/WearAssistantStore.kt — watch link + query state (in-memory only)
+- com/vayunmathur/openassistant/platform/FormFactor.kt — watch detection (`FEATURE_WATCH`)
+- com/vayunmathur/openassistant/platform/WearVoiceInput.kt — system SpeechRecognizer wrapper (availability-checked, partial results)
+- com/vayunmathur/openassistant/platform/WearVoiceOutput.kt — system TextToSpeech wrapper (availability-checked, tap-to-stop)
+- com/vayunmathur/openassistant/sync/WearAssistantSync.kt — phone conduit client node; query -> InferenceService wear entry -> answer message
+- com/vayunmathur/openassistant/sync/WearLinkBridge.kt — watch conduit client node; query send, answer receive into the store
 
 ## Verify (this module only)
 ```
 ./gradlew :openassistant:compileDevKotlin
 ./gradlew :openassistant:testDevUnitTest
-./gradlew :openassistant:lint
+./gradlew :openassistant:lint :openassistant:lintVitalRelease
 ./gradlew :openassistant:checkMetadata
+./gradlew :openassistant:metadata   # regenerate listing screenshots (phone + wear) after UI changes
 ```

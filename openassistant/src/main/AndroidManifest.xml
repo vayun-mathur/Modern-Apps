@@ -37,6 +37,19 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
 
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Single APK for phone and watch. Deliberately NO
+         android.hardware.type.watch uses-feature here: required="true"
+         would block every phone install, and required="false" is
+         disallowed for this feature (lint InvalidWearFeatureAttribute;
+         Google's packaging model does not support one APK for Wear and
+         non-Wear via Play). This app does not distribute through Play's
+         watch channel — it is sideloaded / F-Droid-installed, where no
+         feature declaration is needed to install on a watch — so the
+         APK carries no watch feature filter at all and
+         FormFactor.isWatch (PackageManager.FEATURE_WATCH, still
+         reported by watch hardware at runtime) routes the experience. -->
+    <!-- Watch voice interaction wakes the watch CPU while listening/speaking. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="com.vayunmathur.astronomy.permissions.ACCESS_ASTRONOMY" />
     <uses-permission android:name="com.vayunmathur.appstore.permissions.ACCESS_APPSTORE" />
     <uses-permission android:name="com.vayunmathur.travel.permissions.ACCESS_TRAVEL" />
@@ -97,6 +110,21 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+        <!-- Watch experience is paired with the phone app, not standalone. -->
+        <meta-data
+            android:name="com.google.android.wearable.standalone"
+            android:value="false" />
+        <!-- Watch experience: entered only via MainActivity's watch routing
+             (no launcher filter of its own). Inert on a phone: it is
+             reached only from MainActivity's FEATURE_WATCH forward, its
+             WearLinkBridge is created only by this activity, and the
+             phone-side WearAssistantSync starts only on the phone path
+             of MainActivity. -->
+        <activity
+            android:name=".ui.WearMainActivity"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Material.NoActionBar" />
         <service
             android:name=".util.InferenceService"
             android:exported="true"
