@@ -2030,7 +2030,7 @@ FACE_FONT_INSTANCES = {
     "modular":      ("GoogleSansFlex-450 (modular Clock)", 450, 100, 0, 18),
     "analog_arcs":  ("GoogleSansFlex-700_RW100 (arc/bulb text)", 700, 100, 100, 18),
     "analog_bold":  ("GoogleSansFlex Rounded wght1000/wdth80/ROND100 (iwy case20)", 1000, 80, 100, 18),
-    "pilot_bold":   ("google_sans_flex wght500/wdth100/ROND100 (jrp case0)", 500, 100, 100, 18),
+    "pilot_bold":   ("gwvariablebeta_vf wght450/wdth120/ROND50 (jpo case14, numeral default; sweep 200-450 in hru.k)", 450, 120, 50, 18),
     "adventure":    ("GoogleSansFlex-550_W110_R100 (Jan, preview-matched)", 550, 110, 100, 18),
     "field":        ("GoogleSansFlex-700_RW100 (Jan numerals/date)", 700, 100, 100, 18),
     "expedition":   ("GoogleSansFlex-500_RW100 (expedition Clock)", 500, 100, 100, 18),
