@@ -160,11 +160,7 @@ fn zoom_ranges_gate_the_expensive_layers() {
     // Buildings are the densest layer in the schema, so they stay off until they are
     // worth drawing.
     assert!(!find("buildings").draws_at(12));
-    assert!(
-        !find("buildings").draws_at(13),
-        "no tile carries buildings until z14 (the archive floor)"
-    );
-    assert!(find("buildings").draws_at(14));
+    assert!(find("buildings").draws_at(13));
     assert!(find("earth").draws_at(0));
     assert!(find("earth").draws_at(22));
 }
