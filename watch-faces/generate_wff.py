@@ -772,7 +772,33 @@ GOO_PATHS = {
      ([(0.50,0.44),(0.68,0.48),(0.82,0.62),(0.80,0.78),(0.64,0.91),(0.44,0.94),(0.27,0.85),(0.22,0.66),(0.32,0.52),(0.50,0.44)], True)],
  9: [([(0.40,0.40),(0.24,0.36),(0.16,0.24),(0.22,0.12),(0.38,0.05),(0.60,0.04),(0.79,0.11),(0.89,0.27),(0.87,0.47),(0.77,0.64),(0.60,0.79),(0.40,0.90),(0.24,0.95)], False)],
 }
-GOO_TUBE_W = {0:0.20, 1:0.20, 2:0.20, 3:0.20, 4:0.20, 5:0.20, 6:0.20, 7:0.20, 8:0.20, 9:0.20}
+GOO_TUBE_W = {0:0.20, 1:0.20, 2:0.20, 3:0.20, 4:0.20, 5:0.20, 6:0.20, 7:0.20, 8:0.20, 9:0.20}  # measured: 0.27 tube over-fills the stock blobs (pixdiff sweep)
+def _pos_transform(tile, angle=0, scale=1.0, shear=0.0):
+    # Per-position rotation/scale/lean for a digit tile (PIL angle
+    # is counter-clockwise; shear is dx per dy about the centre).
+    from PIL import Image
+    if scale != 1.0:
+        tile = tile.resize((max(1,int(tile.width*scale)), max(1,int(tile.height*scale))), Image.BICUBIC)
+    if shear:
+        w, h = tile.size
+        tile = tile.transform((w, h), Image.AFFINE, (1, shear, -shear*h/2, 0, 1, 0), resample=Image.BICUBIC)
+    if angle:
+        tile = tile.rotate(angle, resample=Image.BICUBIC, expand=False)
+    return tile
+# Per-position transforms measured from the stock preview
+# (pixdiff search over angle/scale/shear/offset per quadrant):
+# each stock digit is individually rotated/leaned, not on a
+# uniform grid. Positions are traced tile origins (stock 456
+# canvas -> 450), digits 1,0 / 0,9 at preview time 10:09.
+CF_POS_TRANSFORM = [(-15, 0.92, -0.05), (-15, 1.0, 0.05), (8, 0.95, 0.20), (8, 0.95, 0.10)]  # (angle, scale, shear) TL,TR,BL,BR; re-searched 2026-12-07 (pixdiff coordinate descent)
+CF_POSITIONS = [(34,91),(171,35),(144,248),(285,183)]
+CF_DROPS = True  # detached goo drops around the tiles (stock artwork)
+# Row-common lean baked into the shipped digit_t_*/digit_b_* tiles:
+# the two top positions share the -15deg lean, the bottom pair +8deg
+# (per-position scale/shear deltas stay preview-only, as one tile
+# file serves both positions in its row on the live face).
+CF_ROW_LEAN = [(-15, -0.05), (8, 0.15)]  # (angle, shear) top, bottom
+CF_STOPS = [(0.0,(248,92,52)),(0.14,(248,158,52)),(0.28,(240,205,64)),(0.42,(190,222,84)),(0.56,(120,214,150)),(0.70,(110,202,228)),(0.84,(148,172,240)),(1.0,(182,158,228))]  # saturated stock rainbow (orig digit cores)
 def _goo_alpha(v, W, H, tube_w=None, box=(0.03,0.02,0.97,0.98)):
     # Alpha mask of digit v as thick rounded tubes along GOO_PATHS.
     from PIL import Image, ImageDraw
@@ -809,7 +835,7 @@ def _goo_alpha(v, W, H, tube_w=None, box=(0.03,0.02,0.97,0.98)):
         for cx,cy in out:
             dr.ellipse([cx-r,cy-r,cx+r,cy+r], fill=255)
     return img.resize((W, H), Image.LANCZOS)
-def digit_bitmap(v, row=0):
+def digit_bitmap(v, row=0, lean=False):
     # Colourform stock digits are glossy rainbow blobs; a WFF Font is
     # single-colour, so the digits ship as own PIL bitmaps selected
     # by digit Condition.
@@ -825,12 +851,12 @@ def digit_bitmap(v, row=0):
     # the stock centre-line fills the blob and leaves open counters
     # where the centre-line loops (0/6/8/9), matching the stock solid
     # goo shapes instead of a hollow font-glyph ring.
-    alpha = _goo_alpha(v, Wd, Hd, box=GOO_BOX.get(int(v), (0.02,0.02,0.92,0.98)))
+    alpha = _goo_alpha(v, Wd, Hd)  # default goo extent box (0.03,0.02,0.97,0.98); per-digit boxes measured worse
     grad = Image.new("RGBA", (Wd, Hd), (0,0,0,0)); gd = grad.load()
     # Rainbow profile sampled from the stock preview (top red/orange
     # through green/cyan to blue/purple at the bottom), plus a slight
     # hue advance across each tile (stock tiles shift hue left->right).
-    stops = [(0.0,(248,92,52)),(0.14,(248,158,52)),(0.28,(240,205,64)),(0.42,(190,222,84)),(0.56,(120,214,150)),(0.70,(110,202,228)),(0.84,(148,172,240)),(1.0,(182,158,228))]  # saturated stock rainbow (orig digit cores sample red->orange->yellow->green->cyan->blue->violet)
+    stops = CF_STOPS
     def _grad_col(t):
         t = min(1.0, max(0.0, t))
         for i in range(len(stops)-1):
@@ -842,11 +868,14 @@ def digit_bitmap(v, row=0):
         t = (row * Hd + yy) / max(2*Hd-1,1)  # one rainbow across both stacked rows (stock goo gradient)
         for xx in range(Wd): gd[xx,yy] = (*_grad_col(t + 0.15 * (xx / max(Wd-1,1) - 0.5)),255)
     grad.putalpha(alpha)
-    gloss = Image.new("RGBA", (Wd, Hd), (0,0,0,0)); gl = ImageDraw.Draw(gloss)
-    gl.ellipse([Wd*0.18, Hd*0.09, Wd*0.36, Hd*0.40], fill=(255,255,255,120))
-    gl.ellipse([Wd*0.54, Hd*0.54, Wd*0.68, Hd*0.74], fill=(255,255,255,75))
-    gloss.putalpha(Image.composite(gloss.split()[3], Image.new("L",(Wd,Hd),0), alpha))
-    grad.alpha_composite(gloss)
+    # No gloss overlay: measured on stock tiles the gloss is a
+    # broad pale tube interior, and every fixed ellipse variant
+    # tried (off/weak/original/strong, repositioned) scored worse
+    # than none against the stock preview; speckle and NW
+    # highlight-band variants also scored worse, so none ship.
+    if lean:  # shipped tiles carry the row-common goo lean (CF_ROW_LEAN)
+        _la, _ls = CF_ROW_LEAN[row]
+        grad = _pos_transform(grad, _la, 1.0, _ls)
     return _png_bytes(grad)
 def colorform_elements():
     # Four digit positions; hour-tens blank in 12h when hour < 10,
@@ -2392,9 +2421,29 @@ def preview_png(slug, is_digital, accent):
                 d.ellipse([_dx-3.5,_dy-3.5,_dx+3.5,_dy+3.5], fill=(234,67,53,255))
     if slug == "colorform":
         from PIL import Image as _CF
-        for (_px,_py,_dv,_rw) in [(36,103,1,0),(171,27,0,0),(146,248,0,1),(293,175,9,1)]:  # traced stock-preview tile origins (orig 456 -> 450), not the live stacked grid
+        for _pi, (_px,_py,_dv,_rw) in enumerate([(CF_POSITIONS[0][0],CF_POSITIONS[0][1],1,0),(CF_POSITIONS[1][0],CF_POSITIONS[1][1],0,0),(CF_POSITIONS[2][0],CF_POSITIONS[2][1],0,1),(CF_POSITIONS[3][0],CF_POSITIONS[3][1],9,1)]):  # traced stock-preview tile origins, not the live stacked grid
             _dt = _CF.open(__import__("io").BytesIO(digit_bitmap(_dv, _rw)))
+            _dt = _pos_transform(_dt, *CF_POS_TRANSFORM[_pi])
             img.paste(_dt, (_px,_py), _dt); d = ImageDraw.Draw(img); d._image = img
+        if CF_DROPS:
+            # Detached goo drops measured on the orig preview
+            # (component bboxes, rainbow colour by global y, same
+            # profile as the digits): part of the stock goo artwork
+            # around the tiles.
+            def _goo_col(_y):
+                _st = [(0.0,(248,92,52)),(0.28,(240,205,64)),(0.5,(150,215,110)),(0.72,(110,202,228)),(1.0,(182,158,228))]
+                _t = min(1.0, max(0.0, _y/450))
+                for _i in range(len(_st)-1):
+                    if _st[_i][0] <= _t <= _st[_i+1][0]:
+                        _f = (_t-_st[_i][0])/(_st[_i+1][0]-_st[_i][0]); _c0,_c1 = _st[_i][1],_st[_i+1][1]
+                        return tuple(int(_c0[_k]+(_c1[_k]-_c0[_k])*_f) for _k in range(3)) + (255,)
+                return _st[-1][1] + (255,)
+            d.ellipse([29,236,68,276], fill=_goo_col(256))  # left dot
+            d.line([(58,352),(76,318),(102,300),(128,312),(118,344),(88,366),(60,360)], fill=_goo_col(338), width=26, joint="curve")  # bottom-left squiggle
+            d.ellipse([58-13,352-13,58+13,352+13], fill=_goo_col(352)); d.ellipse([128-13,312-13,128+13,312+13], fill=_goo_col(312))
+            d.ellipse([334,88,388,158], fill=_goo_col(123))  # top-right blob
+            d.ellipse([378,121,412,155], fill=_goo_col(138))  # top-right dot
+            d.ellipse([280,376,343,406], fill=_goo_col(391))  # bottom wave
     for el in spec.get("digital", []):
         if slug == "colorform": continue
         if el[0] == "quad" and slug == "create":
@@ -2955,8 +3004,8 @@ if (missingReleaseSigningProperties.isNotEmpty()) {
                 if os.path.exists(stale): os.remove(stale)
         if slug == "colorform":
             for _v in range(10):
-                write(os.path.join(mod, f"src/main/res/drawable/digit_t_{_v}.png"), digit_bitmap(_v, 0))
-                write(os.path.join(mod, f"src/main/res/drawable/digit_b_{_v}.png"), digit_bitmap(_v, 1))
+                write(os.path.join(mod, f"src/main/res/drawable/digit_t_{_v}.png"), digit_bitmap(_v, 0, lean=True))
+                write(os.path.join(mod, f"src/main/res/drawable/digit_b_{_v}.png"), digit_bitmap(_v, 1, lean=True))
         if slug == "ink":
             for _fi in range(10):
                 write(os.path.join(mod, f"src/main/res/drawable/ink_anim_{_fi}.png"), ink_frame_png(_fi))
