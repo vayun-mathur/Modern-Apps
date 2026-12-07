@@ -95,7 +95,7 @@ SPEC = {
  # minute hand path tip160 w24 color-b #b6d7fc (main.css:387-388,354);
  # hours-ring 155,308,130 @48 (main.css:329,339); bulbs 204,72,108 and
  # 296,224,108 arc-width4 (main.css:203-204,207).
- "corsa":        dict(mode="hybrid", dial="corsa", hh="#FFB6D7FC", mh="#FFB6D7FC", sh="#FFB6D7FC", hw=14, mw=23, hour_len=59, min_len=150, min_tail=32, sec_len=205, center=23, center_color="#FFB6D7FC", no_second=True, hide_hour=True, outline_m=True, digital=[("hh:mm",71,150,124,64,38,"#FF9DA8B2")], bulb=("#FF0E1116",["#FFB6D7FC"],4), slots=[(191,67,101,"generic"),(278,210,101,"generic")]),
+ "corsa":        dict(mode="hybrid", dial="corsa", hh="#FFB6D7FC", mh="#FFB6D7FC", sh="#FFB6D7FC", hw=14, mw=23, hour_len=59, min_len=150, min_tail=32, sec_len=205, center=23, center_color="#FFB6D7FC", no_second=True, hide_hour=True, outline_m=True, digital=[("hh:mm",71,150,124,64,38,"#FFDAE1F9")], bulb=("#FF0E1116",["#FFB6D7FC"],4), slots=[(191,67,101,"generic"),(278,210,101,"generic")]),  # digital colour measured on stock preview (218,225,249); #9da8b2 is only the rushhour theme fallback
  # Rotation stock: RotationWatchFaceService/jrp case3 (192x2.34375);
  # hands jsd19 hour 75x19 q-10, jsd2 minute 93x11 q-6, jrz4 second
  # tip87+4 stroke2 (x2.34375: tips 152/204/204, widths 45/26/5);
@@ -1677,7 +1677,7 @@ def bg_png(slug):
             _tile = __import__("PIL.Image", fromlist=["Image"]).new("RGBA", (_pw + 4, _ph + 4), (0,0,0,0))
             _td = ImageDraw.Draw(_tile)
             _g = int(90 + 120 * _op)
-            _td.rounded_rectangle([2, 2, _pw + 1, _ph + 1], radius=_ph // 2, fill=(int(_g * 0.48), int(_g * 0.68), int(_g * 0.28), 255))
+            _td.rounded_rectangle([2, 2, _pw + 1, _ph + 1], radius=_ph // 2, fill=(int(_g * 0.50), int(_g * 0.68), int(_g * 0.36), 255))  # blue ratio measured on stock pills (~0.5 of green, was 0.41: pills read too saturated)
             _tile = _tile.rotate(-_rot, resample=__import__("PIL.Image", fromlist=["Image"]).BICUBIC, expand=True)
             img.paste(_tile, (int(_px - _tile.width / 2), int(_py - _tile.height / 2)), _tile)
         d = ImageDraw.Draw(img); d._image = img
@@ -1746,7 +1746,11 @@ def bg_png(slug):
         # #9da8b2 at r190@480 -> size26 r178 @450, tangential, opponent
         # pair per section; no numeral at top (top-triangle sits there).
         _ticks(d, (122,131,141,255), r_out=222, major=12, minor=6)
-        _numerals(d, [(f"{h*5:02d}", h % 12) for h in range(1, 12)], 178, 26, (157,168,178,255), rotate=True)
+        # Bold minute numerals measure r190/size32/near-white on
+        # the stock preview ('30' ink centre r202 @480, cap height
+        # 25 @480, reads ~(230,235,245)); r178/26/grey-blue sat
+        # inside, small and dark.
+        _numerals(d, [(f"{h*5:02d}", h % 12) for h in range(1, 12)], 190, 32, (230,235,245,255), rotate=True)
         # Even-second numerals live only on the rotating sec_bezel
         # (live PartImage), never duplicated as static bg art.
         # Digital pill only: centred on the live DigitalClock box
@@ -1969,7 +1973,7 @@ FACE_FONT_INSTANCES = {
     "bedtime":      ("GoogleSansFlex-800_W110_R100 (bedtimemode Clock; arc: -800_W90)", 800, 110, 100, 18),
     "downtime":     ("GoogleSansFlex-500_RW100 (downtimemode Clock)", 500, 100, 100, 18),
     "school":       ("GoogleSansFlex-1000_W110_R100 (schoolmode Clock; arc: -1000_W95)", 1000, 110, 100, 18),
-    "track":        ("GoogleSansFlex-500_W95_R100 (Jan Track2, preview-matched)", 500, 95, 100, 18),
+    "track":        ("GoogleSansFlex-620_W110_R100 (Jan Track2; digit bbox/stem measured on stock preview: '10' 118px wide, stems 13-14px vs 97/10 at 500_W95)", 620, 110, 100, 18),
     "time_in_time": ("GoogleSansFlex-700_RW100 (Jan bulbs/date)", 700, 100, 100, 18),
     "abstract":     ("GoogleSansFlex-600_RW100 (Jan default)", 600, 100, 100, 18),
     "arts_culture": ("GoogleSansFlex-600_R52_W120 (artsandculture clocks)", 600, 120, 52, 18),
@@ -2321,7 +2325,7 @@ def preview_png(slug, is_digital, accent):
                         # the top rim reads desaturated grey-green, the
                         # bottom rim saturated green (measured on orig).
                         _top = max(0.0, (s/2 - _wy) / (s/2)) * _wr
-                        _gr, _gg, _gb = (_gr + (59 - _gr) * _top * 0.55, _gg + (71 - _gg) * _top * 0.55, _gb + (54 - _gb) * _top * 0.55)
+                        _gr, _gg, _gb = (_gr + (59 - _gr) * _top * 0.8, _gg + (71 - _gg) * _top * 0.8, _gb + (54 - _gb) * _top * 0.8)  # stock bulb top rim reads grey (22,25,23); 0.55 left it too green (38,60,31)
                         _wp[_wx, _wy] = (int(_gr), int(_gg), int(_gb), 255)
             img.paste(_wg, (x, y), _wg); d = ImageDraw.Draw(img); d._image = img
             _icx, _icy = x + s/2, y + s/2
@@ -2370,14 +2374,12 @@ def preview_png(slug, is_digital, accent):
         if slug == "large_scale":
             _glyph_text(d, (x + s/2, y + s/2 - 8), _txt, 44, W, weight=800, stroke=0)
         else:
-            _center_text(d, (x + s/2, y + s/2 + (8 if slug == "adventure" else 16 if slug == "track" else -6 if slug == "expedition" else -(8 if kind in ("hr", "comp_hr") else 0))), _txt, _font(32, weight=700) if slug == "time_in_time" else _font(52, weight=700) if (slug == "bold_utility" and kind == "sec") else _font(44 if (slug == "bold_utility" and kind == "sec") else 28 if s < 120 else 40), (255,117,114,255) if slug == "adventure" else (217,249,157,255) if (slug == "bold_utility" and kind == "sec") else (211,215,211,255) if slug == "expedition" else W)
+            _center_text(d, (x + s/2, y + s/2 + (8 if slug == "adventure" else 27 if slug == "track" else -6 if slug == "expedition" else -(8 if kind in ("hr", "comp_hr") else 0))), _txt, _font(32, weight=700) if slug == "time_in_time" else _font(52, weight=700) if (slug == "bold_utility" and kind == "sec") else _font(44 if (slug == "bold_utility" and kind == "sec") else 28 if s < 120 else 40), (255,117,114,255) if slug == "adventure" else (217,249,157,255) if (slug == "bold_utility" and kind == "sec") else (211,215,211,255) if slug == "expedition" else W)  # track value centre measures slot centre +27 on the stock preview (bbox bottom 136)
         if slug == "adventure" and kind == "comp_hr": _heart(d, x + s/2, y + s - 18, 14, (255,117,114,255))
         elif slug == "adventure" and kind == "comp_steps": _shoe(d, x + s/2, y + s - 14, (255,117,114,255))
         elif slug == "track" and kind == "comp_steps":
-            _scx, _scy = x + s/2, y + 26
-            d.polygon([(_scx-17,_scy+9),(_scx-15,_scy+1),(_scx-6,_scy-3),(_scx+2,_scy-9),(_scx+9,_scy-13),(_scx+15,_scy-6),(_scx+17,_scy+4),(_scx+15,_scy+10),(_scx-8,_scy+12)], fill=(210,210,215,255))
-            d.line([_scx-8,_scy+2,_scx+6,_scy-6], fill=(36,36,40,255), width=3)
-            d.line([_scx-3,_scy+5,_scx+9,_scy-2], fill=(36,36,40,255), width=3)
+            _scx, _scy = x + s/2, y + 37  # stock icon bbox y82-98 @450 (28px mono box, centre 90)
+            _shoe_glyph(d, _scx, _scy, 28, (210,210,215,255))
         elif kind in ("hr", "comp_hr"):
             hx, hy = x + s/2, y + s/2 + 24
             d.ellipse([hx-11, hy-6, hx, hy+5], fill=C(spec.get("hh", "#FFFFFFFF"))); d.ellipse([hx, hy-6, hx+11, hy+5], fill=C(spec.get("hh", "#FFFFFFFF")))
@@ -2464,7 +2466,16 @@ def preview_png(slug, is_digital, accent):
             if slug == "weave":
                 from PIL import Image as _VImg
                 _vt = _VImg.new("RGBA", (300, 220), (0,0,0,0)); _vd = ImageDraw.Draw(_vt)
-                _center_text(_vd, (150, 110), text, _font(size), (210,252,0,255))
+                if text == "10":
+                    # Stock '10' digit centres measure 66px apart
+                    # (196/262 @450); the condensed instance's '1'
+                    # advance gives 57. Draw the pair per-digit at
+                    # the measured centres (preview only; the live
+                    # TimeText keeps the single-element layout).
+                    _center_text(_vd, (117, 110), "1", _font(size), (210,252,0,255))
+                    _center_text(_vd, (183, 110), "0", _font(size), (210,252,0,255))
+                else:
+                    _center_text(_vd, (150, 110), text, _font(size), (210,252,0,255))
                 img.paste(_vt, (int(x + w/2 - 150), int(y + h/2 - 114)), _vt); d = ImageDraw.Draw(img); d._image = img  # stock preview glyph tops sit 4px above the box centre (measured bbox)
             elif slug in ("school", "bedtime", "downtime"):
                 # Per-face stock Clock font (Koru main.css): bedtime
@@ -2494,20 +2505,36 @@ def preview_png(slug, is_digital, accent):
                 # Reveal Clock is GoogleSansFlex-450 (reveal/main.css).
                 _glyph_text(d, (x + w/2, y + h/2), text, size, W, stroke=0, stretch=1.0)
             else:
-                _tc = (157,168,178,255) if slug == "corsa" else C(color) if color.startswith("#") else _defcol if _flav else (255,117,114,255)
+                _tc = (218,225,249,255) if slug == "corsa" else C(color) if color.startswith("#") else _defcol if _flav else (255,117,114,255)  # corsa digital reads (218,225,249) on the stock preview, not the #9da8b2 theme fallback
                 if slug == "track":
-                    _glyph_text(d, (x + w/2, y + h/2), text, size, _tc, stroke=0, stretch=1.0)
+                    if fmt == "hh":
+                        # Stock '10' centres measure (199,264) @450
+                        # (pair centre +4, spacing 64); the instance's
+                        # '1' advance centres the pair at 194/250.
+                        # Per-digit preview placement at the measured
+                        # centres; '09' already matches as one string.
+                        _glyph_text(d, (x + w/2 - 35, y + h/2), "1", size, _tc, stroke=0, stretch=1.0)  # ink centre measures 6px right of the advance centre
+                        _glyph_text(d, (x + w/2 + 36, y + h/2), "0", size, _tc, stroke=0, stretch=1.0)
+                    else:
+                        _glyph_text(d, (x + w/2, y + h/2), text, size, _tc, stroke=0, stretch=1.0)
                 else:
-                    _center_text(d, (x + w/2, y + h/2), text, _font(size, weight=550) if slug == "modular" else _font(size, weight=800) if slug == "bold_utility" else _font(size, weight=800) if slug == "corsa" else _font(size, weight=750) if slug in ("active", "expedition") else _font(size), _tc, stroke=0 if slug in ("bold_utility", "active", "expedition") else 1 if slug == "adventure" else 0)
+                    _center_text(d, (x + w/2 + (8 if slug == "corsa" else 0), y + h/2 + (1 if slug == "corsa" else 0)), text, _font(size, weight=550) if slug == "modular" else _font(size, weight=800) if slug == "bold_utility" else _font(size, weight=800) if slug == "corsa" else _font(size, weight=750) if slug in ("active", "expedition") else _font(size), _tc, stroke=0 if slug in ("bold_utility", "active", "expedition") else 1 if slug == "adventure" else 0)  # corsa stock text ink centres at (141,183) @450, 8px right of the SPEC box centre
     if slug == "track":
         # Preview sample of track_arc_slot(): track sweep plus a
         # 62% progress sweep and its end indicator (PIL angles are
         # WFF angles - 90).
-        d.arc([11,11,439,439], -76.7, 256.7, fill=(38,38,40,255), width=22)
-        d.arc([11,11,439,439], -76.7, 100.0, fill=(189,189,197,255), width=22)
+        # PIL arc bbox is the OUTER edge (stroke extends inward);
+        # the live Arc centreline 428 + 22 stroke is flush with the
+        # 450 edge, as is the stock ring (measured: ring pixels at
+        # x=0/y=449 on the stock preview), so the preview bbox is
+        # the full canvas, not inset by the stroke width.
+        d.arc([0,0,449,449], -76.7, 256.7, fill=(38,38,40,255), width=22)
+        d.arc([0,0,449,449], -76.7, 100.0, fill=(189,189,197,255), width=22)
         _ta = math.radians(190)  # stock indicator sits ~190deg from top (just past bottom)
         _tx, _ty = 225 + 214 * math.sin(_ta), 225 - 214 * math.cos(_ta)
-        d.ellipse([_tx-11,_ty-11,_tx+11,_ty+11], fill=(0,0,0,255), outline=(189,189,197,255), width=3)
+        # Live indicator is a 17px black disc with an 8px white core
+        # (_track_body), no coloured outline ring.
+        d.ellipse([_tx-8,_ty-8,_tx+9,_ty+9], fill=(0,0,0,255))
         d.ellipse([_tx-4,_ty-4,_tx+4,_ty+4], fill=(255,255,255,255))
     if spec.get("prime"):
         # Stock WordClock lines (jtn/jtm): hour LEFT, tens LEFT, unit
@@ -2706,11 +2733,11 @@ def preview_png(slug, is_digital, accent):
             _a = math.radians(_m * 15 - 90)
             d.line([328 + 44 * math.cos(_a), 260 + 44 * math.sin(_a), 328 + 49 * math.cos(_a), 260 + 49 * math.sin(_a)], fill=(125,130,145,255), width=2)
         d.ellipse([324,206,332,214], fill=(196,181,235,255))
-        d.rounded_rectangle([218,318,282,374], radius=24, fill=(42,38,52,255))
-        d.rounded_rectangle([392,204,448,245], radius=20, fill=(40,40,46,255), outline=(182,215,252,255), width=2)
+        d.rounded_rectangle([221,322,285,370], radius=24, fill=(42,38,52,255))  # centred on the measured stock date value (253,346)
+        d.rounded_rectangle([392,204,448,245], radius=20, fill=(40,40,46,255), outline=(98,104,136,255), width=2)  # stock pill rim reads (98,104,136), not hand lavender
         # Minute hand: stock tube = thick lavender outline, black core,
         # rounded ends; centre pin is a small grey ring.
-        _ma = math.radians(54 - 90); _mux, _muy = math.cos(_ma), math.sin(_ma)
+        _ma = math.radians(57.6 - 90); _mux, _muy = math.cos(_ma), math.sin(_ma)  # 10:09:36 minute angle, as the generic preview hands; measured rail centres at r90/110 sit on the 57.6deg line (54deg left them 5px off)
         _tx0, _ty0 = 225 - 12*_mux, 225 - 12*_muy; _tx1, _ty1 = 225 + 146*_mux, 225 + 146*_muy
         d.line([_tx0, _ty0, _tx1, _ty1], fill=(178,198,240,255), width=21)
         d.ellipse([_tx0-10,_ty0-10,_tx0+10,_ty0+10], fill=(178,198,240,255)); d.ellipse([_tx1-10,_ty1-10,_tx1+10,_ty1+10], fill=(178,198,240,255))
@@ -2721,8 +2748,8 @@ def preview_png(slug, is_digital, accent):
         d.line([112,276,100,292], fill=(20,20,24,255), width=4)
         _center_text(d, (145, 289), "10", _font(32), (182,215,252,255))
         _center_text(d, (420, 224), "36", _font(26), (182,215,252,255))
-        _center_text(d, (249, 300), "THU", _font(26), (182,215,252,255))
-        _center_text(d, (249, 349), "24", _font(36), (110,134,156,255))
+        _center_text(d, (254, 272), "THU", _font(26), (182,215,252,255))  # stock THU ink centres at (254,270) @450
+        _center_text(d, (253, 346), "24", _font(36), (174,161,235,255))  # stock date value reads (174,161,235), ink centre (253,346)
         _heart(d, 328, 298, 13, (196,181,235,255))  # comp-w-icon: 24% of the 101 bulb, below the value
         # top bulb: sparkle glyph only (stock preview), no value text;
         # mono image 48x47 @480 centred in the bulb.
