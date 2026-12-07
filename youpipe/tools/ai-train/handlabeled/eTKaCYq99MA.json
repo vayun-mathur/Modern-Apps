@@ -1,0 +1,27 @@
+{
+ "videoID": "eTKaCYq99MA",
+ "title": "Only Murders in the Building | Season 5, Official Podcast Episode 1 | Hulu",
+ "duration": 1913.0,
+ "channel": "Hulu",
+ "source": "hand-labeled by agent from captions 2026-12-06; SponsorBlock labels not consulted at labeling time",
+ "segments": [
+  {
+   "category": "intro",
+   "start": 3.19,
+   "end": 46.15,
+   "rationale": "Intro: 'welcome to Hulu's Only Murders official podcast I am your host'"
+  },
+  {
+   "category": "preview",
+   "start": 65.76,
+   "end": 111.99,
+   "rationale": "Preview/recap: 'quick recap of episode 1'"
+  },
+  {
+   "category": "outro",
+   "start": 1860.64,
+   "end": 1914.559,
+   "rationale": "Outro: thanks subscribe/follow next episode tease"
+  }
+ ]
+}

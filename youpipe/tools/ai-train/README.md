@@ -12,10 +12,28 @@ Nothing here runs on device; it produces the weights the Kotlin runtime
    `<id>.json` (SponsorBlock ground truth) + `<id>.*.vtt` per video into
    `data/` (set `YOUPIPE_AI_DATA` elsewhere; data is never committed).
 2. `train_models.py --old-bin <shipped.bin> --out <new.bin>` — video-level
-   70/15/15 split (seed 42), trains per-category logistic regressions,
-   tunes thresholds on validation, evaluates segment-level IoU P/R/F1 on the
-   held-out test split for the shipped bin (baseline) and the new models,
-   and exports format v3. Writes `metrics.json` beside it.
+   70/15/15 split (seed 42) of the SponsorBlock corpus, trains per-category
+   logistic regressions, tunes thresholds on validation, evaluates
+   segment-level IoU P/R/F1 per category on the held-out test split, and
+   exports format v3. Writes `metrics.json` beside it. `--old-bin` may be
+   the shipped v2 bin (adds the old-decode baseline) or the current v3 bin
+   (baseline skipped; compare the v3 runs before/after on the same test
+   split — the test video ids are printed and recorded in `metrics.json`).
+
+## Hand-labeled data
+
+`handlabeled/` is a small hand-made dataset (40 videos, captions included,
+committed because it is small and is itself the asset; the bulk `data/`
+corpus stays uncommitted). It was labeled by reading transcripts directly,
+without consulting SponsorBlock labels, under the rules in
+`handlabeled/README.md`. The trainer loads it automatically
+(`YOUPIPE_AI_HAND_DATA` overrides the location) and assigns its videos
+85/15 to train/validation only (seed 43) — never to the held-out test
+split — so adding it cannot leak into the reported metric. To extend it:
+fetch English captions for a new video, label its segments at cue
+granularity with a per-segment rationale, add `<id>.json` + `<id>.en.vtt`
+here, and re-run the trainer with the original corpus in
+`YOUPIPE_AI_DATA`.
 
 ## Format v3
 

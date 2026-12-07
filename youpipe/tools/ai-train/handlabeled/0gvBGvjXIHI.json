@@ -1,0 +1,27 @@
+{
+ "videoID": "0gvBGvjXIHI",
+ "title": "Alienware Area 51 Full Review! - Is This Gaming Desktop Worth It?",
+ "duration": 1363.0,
+ "channel": "Just!N Tech",
+ "source": "hand-labeled by agent from captions 2026-12-06; SponsorBlock labels not consulted at labeling time",
+ "segments": [
+  {
+   "category": "sponsor",
+   "start": 1146.72,
+   "end": 1162.549,
+   "rationale": "Affiliate sponsor code Corsair: 'use my code Justin50-S $50 off' - creator code for third-party retailer, counted sponsor/affiliate segment"
+  },
+  {
+   "category": "selfpromo",
+   "start": 1293.84,
+   "end": 1336.39,
+   "rationale": "Selfpromo affiliate: 'use my affiliate links ... small commission keeping channel going'"
+  },
+  {
+   "category": "interaction",
+   "start": 1334.4,
+   "end": 1351.19,
+   "rationale": "Interaction: like/comment/subscribe notifications"
+  }
+ ]
+}

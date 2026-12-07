@@ -172,6 +172,24 @@ Inference over a 30-minute synthetic transcript takes ~60 ms in unit
 tests. Clickbait F1 and title ranking are unchanged by construction
 (weights carried over verbatim).
 
+A hand-labeled set lives in `tools/ai-train/handlabeled/` (40 videos
+labeled from captions without consulting SponsorBlock labels; 77
+segments: sponsor 16, selfpromo 13, interaction 26, intro 9, outro 11,
+preview 2; 27 videos sponsor-negative; method, rules and a post-labeling
+SponsorBlock spot-check — 7/7 sponsor segments agreeing at IoU >= 0.3 —
+are in its README). The trainer assigns those videos to train/validation
+only, so the held-out test split above is unchanged. Retraining with
+them (sponsor positive train windows 375 -> 451) gives, on that same
+test split: sponsor 0.345 / 0.526 / 0.417, selfpromo 0.143 / 0.053 /
+0.077, interaction 0.000 / 0.000 / 0.000, intro 0.000 / 0.000 / 0.000,
+outro 0.167 / 0.200 / 0.182, preview 0.000 / 0.000 / 0.000, filler
+0.000 / 0.000 / 0.000, music_offtopic not evaluated by the trainer
+(no positive windows). Sponsor F1 does not improve over the shipped
+0.45, so the shipped `youpipe_ai.bin` stays; every category keeps its
+own per-category model and threshold/gate in the exported format
+(nothing is collapsed to a binary sponsor label), and
+`TrainedModels`/`AiLabelCache` keep keying behaviour per category.
+
 ## Verify (this module only)
 ```
 ./gradlew :youpipe:compileDevKotlin

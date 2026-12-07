@@ -13,6 +13,7 @@ import argparse, html, json, math, os, random, re, struct, sys
 import numpy as np
 
 DATA = os.environ.get("YOUPIPE_AI_DATA", os.path.join(os.path.dirname(os.path.abspath(__file__)), "data"))
+HAND_DATA = os.environ.get("YOUPIPE_AI_HAND_DATA", os.path.join(os.path.dirname(os.path.abspath(__file__)), "handlabeled"))
 CATEGORIES = ["sponsor", "selfpromo", "interaction", "intro", "outro", "preview", "music_offtopic", "filler"]
 WINDOW_S = 10.0
 
@@ -123,17 +124,19 @@ def video_bigram_counts(wins):
     return c
 
 # ---------------------------------------------------------------- dataset
-def load_dataset():
+def load_dataset(data_dir=DATA, hand=False):
     videos = []
-    for f in sorted(os.listdir(DATA)):
+    if not os.path.isdir(data_dir):
+        return videos
+    for f in sorted(os.listdir(data_dir)):
         if not f.endswith(".json"):
             continue
-        meta = json.load(open(os.path.join(DATA, f)))
+        meta = json.load(open(os.path.join(data_dir, f)))
         vid = meta["videoID"]
-        vtts = [x for x in os.listdir(DATA) if x.startswith(vid) and x.endswith(".vtt")]
+        vtts = [x for x in os.listdir(data_dir) if x.startswith(vid) and x.endswith(".vtt")]
         if not vtts:
             continue
-        cues = parse_vtt(os.path.join(DATA, vtts[0]))
+        cues = parse_vtt(os.path.join(data_dir, vtts[0]))
         duration = meta.get("duration") or (cues[-1]["end"] if cues else 0)
         if not cues or not duration:
             continue
@@ -150,7 +153,7 @@ def load_dataset():
                 if overlap >= 0.5 * (w["end"] - w["start"]):
                     w["labels"].add(s["category"])
         videos.append({"id": vid, "title": meta.get("title"), "duration": duration,
-                       "cues": cues, "wins": wins, "gt": meta["segments"]})
+                       "cues": cues, "wins": wins, "gt": meta["segments"], "hand": hand})
     return videos
 
 def split_videos(videos, seed=42):
@@ -158,6 +161,17 @@ def split_videos(videos, seed=42):
     n = len(idx); ntr, nva = int(0.70 * n), int(0.15 * n)
     return ([videos[i] for i in idx[:ntr]], [videos[i] for i in idx[ntr:ntr + nva]],
             [videos[i] for i in idx[ntr + nva:]])
+
+def split_with_hand(orig, hand, seed=42):
+    """Original videos keep the exact seed-42 70/15/15 split (held-out test
+    is unchanged); hand-labeled videos are train/validation only (85/15,
+    seed 43), never test, so the held-out metric stays honest."""
+    train, val, test = split_videos(orig, seed=seed)
+    idx = list(range(len(hand))); random.Random(43).shuffle(idx)
+    nva = max(1, int(0.15 * len(idx))) if len(idx) >= 7 else 0
+    val_hand = [hand[i] for i in idx[:nva]]
+    train_hand = [hand[i] for i in idx[nva:]]
+    return train + train_hand, val + val_hand, test
 
 # ---------------------------------------------------------------- model
 def design(videos, cats, mode, buckets):
@@ -272,14 +286,25 @@ def read_bin(path):
     magic = data[:4]; off = 4
     version, count = take("hh")
     cats = {}
+    buckets_by_cat = {}
     for _ in range(count):
         (nl,) = take("b"); name = data[off:off + nl].decode(); off += nl
-        bias, thr = take("ff"); w = np.frombuffer(data, "<f4", 4096, off).copy(); off += 4096 * 4
-        cats[name] = (bias, thr, w)
-    bias, thr = take("ff"); cb = np.frombuffer(data, "<f4", 4096, off).copy(); off += 4096 * 4
+        if version == 3:
+            (buckets, bias, thr) = take("iff")
+        else:
+            buckets = 4096; bias, thr = take("ff")
+        w = np.frombuffer(data, "<f4", buckets, off).copy(); off += buckets * 4
+        cats[name] = (bias, thr, w); buckets_by_cat[name] = buckets
+    if version == 3:
+        cb_buckets, bias, thr = take("iff")
+    else:
+        cb_buckets = 4096; bias, thr = take("ff")
+    cb = np.frombuffer(data, "<f4", cb_buckets, off).copy(); off += cb_buckets * 4
     title = np.frombuffer(data, "<f4", 8, off).copy(); off += 32
-    kp = np.frombuffer(data, "<f4", 4096, off).copy()
-    return {"version": version, "cats": cats, "clickbait": (bias, thr, cb), "title": title, "keyphrase": kp}
+    kp = np.frombuffer(data, "<f4", cb_buckets, off).copy()
+    return {"version": version, "cats": cats, "buckets": buckets_by_cat,
+            "clickbait": (bias, thr, cb), "clickbait_buckets": cb_buckets,
+            "title": title, "keyphrase": kp}
 
 def write_bin_v3(path, seg_models, shipped):
     """seg_models: {cat: (bias, thr, weights, buckets)}; clickbait/title/keyphrase copied."""
@@ -300,10 +325,12 @@ def main():
     ap.add_argument("--old-bin", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "youpipe/src/main/assets/youpipe_ai.bin"))
     ap.add_argument("--out", default="")
     args = ap.parse_args()
-    videos = load_dataset()
-    print(f"videos={len(videos)} windows={sum(len(v['wins']) for v in videos)}")
-    train, val, test = split_videos(videos)
-    print(f"split train={len(train)} val={len(val)} test={len(test)}")
+    orig = load_dataset()
+    hand = load_dataset(HAND_DATA, hand=True)
+    videos = orig + hand
+    print(f"videos={len(videos)} (orig={len(orig)} hand={len(hand)}) windows={sum(len(v['wins']) for v in videos)}")
+    train, val, test = split_with_hand(orig, hand)
+    print(f"split train={len(train)} val={len(val)} test={len(test)} test_ids={[v['id'] for v in test]}")
     shipped = read_bin(args.old_bin)
     gt_test = {v["id"]: v["gt"] for v in test}; gt_val = {v["id"]: v["gt"] for v in val}
 
@@ -322,10 +349,16 @@ def main():
         for cat, m in res.items(): print(f"  {cat:14s} P={m['P']:.3f} R={m['R']:.3f} F1={m['F1']:.3f} tp={m['tp']} fp={m['fp']} fn={m['fn']} {m['errors'][:2]}")
         return res
 
-    # Baseline A: shipped bin, v2 features, old decode (argmax-free per-category view)
-    shipped_models = {c: (v[2], v[0], v[1]) for c, v in shipped["cats"].items()}  # (w,b,thr)
-    old_dec = lambda sc, wins, thr, cat: [(s, e, 0.0) for s, e in decode_old(sc, wins, thr, 18.0 if cat in ("sponsor", "selfpromo") else 8.0)]
-    baseA = eval_config("BASELINE shipped-bin v2+old-decode TEST", "v2", 4096, shipped_models, old_dec, test, gt_test)
+    # Baseline A: shipped v2 bin, v2 features, old decode. Skipped for a v3
+    # shipped bin (its per-category bucket counts differ); the v3 before/after
+    # comparison is the NEW v3 evaluation on the same test split.
+    if shipped.get("version") == 3:
+        print("== BASELINE shipped-bin is v3: skipping v2 baseline (compare NEW v3 runs on identical test split)")
+        baseA = {}
+    else:
+        shipped_models = {c: (v[2], v[0], v[1]) for c, v in shipped["cats"].items()}  # (w,b,thr)
+        old_dec = lambda sc, wins, thr, cat: [(s, e, 0.0) for s, e in decode_old(sc, wins, thr, 18.0 if cat in ("sponsor", "selfpromo") else 8.0)]
+        baseA = eval_config("BASELINE shipped-bin v2+old-decode TEST", "v2", 4096, shipped_models, old_dec, test, gt_test)
 
     # Train v2 and v3 per category (only cats with >=20 positive train windows videos)
     results = {}
@@ -364,10 +397,14 @@ def main():
                 w, b, thr = v3_models[cat][0], v3_models[cat][1], v3_models[cat][2]
                 seg[cat] = (b, 0.92, w, 16384)
             else:
-                bias, thr, w = shipped["cats"][cat]; seg[cat] = (bias, 0.92, w, 4096)
+                bias, thr, w = shipped["cats"][cat]
+                seg[cat] = (bias, 0.92, w, shipped.get("buckets", {}).get(cat, 4096))
         size = write_bin_v3(args.out, seg, shipped)
         print(f"exported {args.out} bytes={size}")
-        json.dump({"baseline_shipped": baseA, "v3": results["v3"], "v2": results["v2"]},
+        json.dump({"baseline_shipped": baseA, "v3": results["v3"], "v2": results["v2"],
+                   "dataset": {"orig_videos": len(orig), "hand_videos": len(hand),
+                               "train": len(train), "val": len(val), "test": len(test),
+                               "test_ids": [v["id"] for v in test]}},
                   open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "metrics.json"), "w"), indent=1)
 
 if __name__ == "__main__":

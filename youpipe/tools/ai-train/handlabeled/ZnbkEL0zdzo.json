@@ -1,0 +1,21 @@
+{
+ "videoID": "ZnbkEL0zdzo",
+ "title": "I Tested Every New Foldable - Here's the Best One Of 2025",
+ "duration": 1316.0,
+ "channel": "GOT good old tech",
+ "source": "hand-labeled by agent from captions 2026-12-06; SponsorBlock labels not consulted at labeling time",
+ "segments": [
+  {
+   "category": "intro",
+   "start": 1.67,
+   "end": 21.91,
+   "rationale": "Intro: 'Hello welcome back' + premise"
+  },
+  {
+   "category": "interaction",
+   "start": 1268.72,
+   "end": 1310.52,
+   "rationale": "Interaction outro: comments + next video"
+  }
+ ]
+}

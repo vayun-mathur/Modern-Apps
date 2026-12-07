@@ -1,0 +1,27 @@
+{
+ "videoID": "kaAF3fUospk",
+ "title": "All\u2019s Fair Official Podcast | Episode 1 (feat. S2E1 + S2E2): Kim Kardashian",
+ "duration": 1394.0,
+ "channel": "Hulu",
+ "source": "hand-labeled by agent from captions 2026-12-06; SponsorBlock labels not consulted at labeling time",
+ "segments": [
+  {
+   "category": "intro",
+   "start": 23.8,
+   "end": 67.83,
+   "rationale": "Intro: 'welcome to official podcast I'm your host' + spoiler warning"
+  },
+  {
+   "category": "preview",
+   "start": 67.84,
+   "end": 133.682,
+   "rationale": "Preview/recap: season finale recap + episodes teased"
+  },
+  {
+   "category": "outro",
+   "start": 1308.985,
+   "end": 1381.866,
+   "rationale": "Outro: thanks/next episode/streaming sign-off"
+  }
+ ]
+}

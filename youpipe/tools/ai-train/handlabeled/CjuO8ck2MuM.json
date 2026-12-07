@@ -1,0 +1,21 @@
+{
+ "videoID": "CjuO8ck2MuM",
+ "title": "Best Phones 2025 | I've Tested Over 75 Smartphones, Here's My Favourites!",
+ "duration": 1166.0,
+ "channel": "Tech Spurt",
+ "source": "hand-labeled by agent from captions 2026-12-06; SponsorBlock labels not consulted at labeling time",
+ "segments": [
+  {
+   "category": "intro",
+   "start": 3.03,
+   "end": 47.19,
+   "rationale": "Intro: December greeting + best-phones premise"
+  },
+  {
+   "category": "interaction",
+   "start": 1104.72,
+   "end": 1136.549,
+   "rationale": "Interaction outro: comments/subscribe/bell"
+  }
+ ]
+}

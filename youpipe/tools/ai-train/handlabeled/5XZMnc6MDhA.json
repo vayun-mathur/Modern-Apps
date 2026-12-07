@@ -1,0 +1,27 @@
+{
+ "videoID": "5XZMnc6MDhA",
+ "title": "This Phone is Better than THREE iPhones* - Oukitel WP100 Titan",
+ "duration": 743.0,
+ "channel": "ShortCircuit",
+ "source": "hand-labeled by agent from captions 2026-12-06; SponsorBlock labels not consulted at labeling time",
+ "segments": [
+  {
+   "category": "sponsor",
+   "start": 249.2,
+   "end": 295.35,
+   "rationale": "Sponsor War Thunder: 'message from our sponsor Thanks to War Thunder sponsoring ... link in description'"
+  },
+  {
+   "category": "selfpromo",
+   "start": 359.12,
+   "end": 403.27,
+   "rationale": "Selfpromo LMG store: deals + 'visit lmg.gg/lime'"
+  },
+  {
+   "category": "interaction",
+   "start": 733.279,
+   "end": 743.959,
+   "rationale": "Interaction outro: 'subscribe to Short Circuit'"
+  }
+ ]
+}

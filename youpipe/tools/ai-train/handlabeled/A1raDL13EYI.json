@@ -1,0 +1,21 @@
+{
+ "videoID": "A1raDL13EYI",
+ "title": "I Bought a MAXED Out Gaming Setup From Microcenter!",
+ "duration": 955.0,
+ "channel": "SamsonGG",
+ "source": "hand-labeled by agent from captions 2026-12-06; SponsorBlock labels not consulted at labeling time",
+ "segments": [
+  {
+   "category": "sponsor",
+   "start": 401.24,
+   "end": 487.23,
+   "rationale": "Sponsor XREAL 1S: 'shout-out to XREAL they sent brand new XREAL 1S' + feature pitch"
+  },
+  {
+   "category": "interaction",
+   "start": 935.6,
+   "end": 956.28,
+   "rationale": "Interaction outro: like/subscribe"
+  }
+ ]
+}

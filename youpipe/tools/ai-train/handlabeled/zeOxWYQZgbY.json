@@ -1,0 +1,27 @@
+{
+ "videoID": "zeOxWYQZgbY",
+ "title": "These Smartphones Should NOT Be This Cheap",
+ "duration": 1035.0,
+ "channel": "Gadget Evolution",
+ "source": "hand-labeled by agent from captions 2026-12-06; SponsorBlock labels not consulted at labeling time",
+ "segments": [
+  {
+   "category": "interaction",
+   "start": 41.44,
+   "end": 64.39,
+   "rationale": "Interaction/affiliate prompt: 'check links in description for best deals'"
+  },
+  {
+   "category": "interaction",
+   "start": 361.039,
+   "end": 385.029,
+   "rationale": "Interaction: like/subscribe mid"
+  },
+  {
+   "category": "outro",
+   "start": 1008.16,
+   "end": 1033.959,
+   "rationale": "Outro: next-video prompt"
+  }
+ ]
+}

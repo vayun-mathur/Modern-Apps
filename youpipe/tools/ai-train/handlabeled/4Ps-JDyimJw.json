@@ -1,0 +1,27 @@
+{
+ "videoID": "4Ps-JDyimJw",
+ "title": "The Gaming King CPU - AMD Ryzen 7 9850X3D Review",
+ "duration": 517.0,
+ "channel": "Linus Tech Tips",
+ "source": "hand-labeled by agent from captions 2026-12-06; SponsorBlock labels not consulted at labeling time",
+ "segments": [
+  {
+   "category": "sponsor",
+   "start": 62.457,
+   "end": 80.608,
+   "rationale": "Sponsor Jawa teaser: 'our sponsor Jawa ... link below'"
+  },
+  {
+   "category": "selfpromo",
+   "start": 303.078,
+   "end": 325.873,
+   "rationale": "Selfpromo LTT Store: 'cables from lttstore.com link in description'"
+  },
+  {
+   "category": "sponsor",
+   "start": 429.167,
+   "end": 517.283,
+   "rationale": "Sponsor Jawa main: 'turn to our sponsor Jawa ... jawa.link/lttjan26'"
+  }
+ ]
+}

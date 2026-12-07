@@ -1,0 +1,21 @@
+{
+ "videoID": "8rWtLqyQm6E",
+ "title": "The $150 dollar smartphone they don't want you to know about",
+ "duration": 589.0,
+ "channel": "JerryRigEverything",
+ "source": "hand-labeled by agent from captions 2026-12-06; SponsorBlock labels not consulted at labeling time",
+ "segments": [
+  {
+   "category": "sponsor",
+   "start": 180.72,
+   "end": 252.8,
+   "rationale": "Sponsor Surfshark: 'today's sponsor Surfshark ... link in description $2/mo'"
+  },
+  {
+   "category": "outro",
+   "start": 567.92,
+   "end": 588.398,
+   "rationale": "Outro: comments + Surfshark reminder + 'Thanks a ton for watching I'll see you around' (sponsor reminder noted, primary close)"
+  }
+ ]
+}

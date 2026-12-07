@@ -1,0 +1,33 @@
+{
+ "videoID": "k5FgEYmSsWs",
+ "title": "Episode 2 - Unfold Your Story Podcast | Samsung",
+ "duration": 1234.0,
+ "channel": "Samsung Philippines",
+ "source": "hand-labeled by agent from captions 2026-12-06; SponsorBlock labels not consulted at labeling time",
+ "segments": [
+  {
+   "category": "intro",
+   "start": 35.44,
+   "end": 65.83,
+   "rationale": "Intro: 'Welcome to Unfold Your Story presented by Samsung' show intro"
+  },
+  {
+   "category": "sponsor",
+   "start": 168.879,
+   "end": 311.43,
+   "rationale": "Sponsor Samsung Galaxy AI demo: Gemini Live introduces guest / restaurant search demo"
+  },
+  {
+   "category": "sponsor",
+   "start": 1137.76,
+   "end": 1210.63,
+   "rationale": "Sponsor Samsung Galaxy AI acting challenge demo"
+  },
+  {
+   "category": "outro",
+   "start": 1221.039,
+   "end": 1232.52,
+   "rationale": "Outro: 'Thank you for watching Unfold Your Story presented by Samsung see you next episode'"
+  }
+ ]
+}

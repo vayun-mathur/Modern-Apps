@@ -1,0 +1,27 @@
+{
+ "videoID": "Mks7xPjHy4s",
+ "title": "5 Best Smartphones That Destroyed iPhone 17 Pro Max",
+ "duration": 549.0,
+ "channel": "Gadget Evolution",
+ "source": "hand-labeled by agent from captions 2026-12-06; SponsorBlock labels not consulted at labeling time",
+ "segments": [
+  {
+   "category": "interaction",
+   "start": 21.8,
+   "end": 45.51,
+   "rationale": "Interaction: 'links in description ... leave a comment below'"
+  },
+  {
+   "category": "interaction",
+   "start": 382.919,
+   "end": 406.909,
+   "rationale": "Interaction: 'give it a like and don't forget to subscribe'"
+  },
+  {
+   "category": "outro",
+   "start": 529.2,
+   "end": 545.72,
+   "rationale": "Outro: 'watch this next video' end prompt"
+  }
+ ]
+}
