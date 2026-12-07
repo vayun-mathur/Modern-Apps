@@ -155,17 +155,21 @@ class HubController private constructor(
 
     private suspend fun seedTvDeviceIfNeeded() {
         val current = repository.state.first()
-        if (current.devices.any { it.nodeId == TV_NODE_ID }) return
-        repository.upsertRoom(HubRoom(LIVING_ROOM_ID, "Living room"))
-        repository.upsertDevice(
-            HubDeviceState(
-                nodeId = TV_NODE_ID,
-                name = "This TV",
-                roomId = LIVING_ROOM_ID,
-                backend = DeviceBackend.TV_SELF,
-                endpoints = mapOf(TV_ENDPOINT_ID to listOf(ClusterId.ON_OFF, ClusterId.LEVEL_CONTROL)),
-            ),
-        )
+        if (current.devices.none { it.nodeId == TV_NODE_ID }) {
+            repository.upsertRoom(HubRoom(LIVING_ROOM_ID, "Living room"))
+            repository.upsertDevice(
+                HubDeviceState(
+                    nodeId = TV_NODE_ID,
+                    name = "This TV",
+                    roomId = LIVING_ROOM_ID,
+                    backend = DeviceBackend.TV_SELF,
+                    endpoints = mapOf(TV_ENDPOINT_ID to listOf(ClusterId.ON_OFF, ClusterId.LEVEL_CONTROL)),
+                ),
+            )
+        }
+        // Seed from the hardware on every hub start, not only the first:
+        // a persisted level/mute can be a value a fixed-volume TV never
+        // took, and a restart must not resurrect it as the reported state.
         repository.upsertAttribute(
             HubAttributeState(
                 TV_NODE_ID,
@@ -281,10 +285,28 @@ class HubController private constructor(
                     ),
                 )
         }
+        // The TV's read-back is published even when it equals the state the
+        // hub already held: on a fixed-volume TV a command that changed
+        // nothing still has to resync every screen (the sender's slider in
+        // particular) to the real level/mute instead of the requested one.
         val changed =
-            effective.attributes.filter { attr ->
-                before.attribute(attr.nodeId, attr.endpointId, attr.clusterId, attr.attributeId) !=
-                    attr.value
+            if (device.backend == DeviceBackend.TV_SELF) {
+                effective.attributes.filter { attr ->
+                    attr.nodeId == nodeId &&
+                        attr.endpointId == endpointId &&
+                        (
+                            (
+                                attr.clusterId == ClusterId.LEVEL_CONTROL &&
+                                    attr.attributeId == LevelAttribute.CURRENT_LEVEL
+                            ) ||
+                                (attr.clusterId == ClusterId.ON_OFF && attr.attributeId == OnOffAttribute.ON_OFF)
+                        )
+                }
+            } else {
+                effective.attributes.filter { attr ->
+                    before.attribute(attr.nodeId, attr.endpointId, attr.clusterId, attr.attributeId) !=
+                        attr.value
+                }
             }
         changed.forEach { attr ->
             repository.upsertAttribute(attr)
