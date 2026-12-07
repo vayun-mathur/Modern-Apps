@@ -1,6 +1,7 @@
 package com.vayunmathur.home.data
 
 import android.content.Context
+import com.vayunmathur.home.domain.CommissioningState
 import com.vayunmathur.home.domain.DeviceBackend
 import com.vayunmathur.home.domain.HubAttributeState
 import com.vayunmathur.home.domain.HubDeviceState
@@ -40,6 +41,13 @@ class HomeRepository private constructor(
                                 runCatching { DeviceBackend.valueOf(row.backend) }
                                     .getOrDefault(DeviceBackend.HUB_STATE),
                             endpoints = parseEndpoints(row.endpointsJson),
+                            fabricId = row.fabricId,
+                            vendorId = row.vendorId,
+                            productId = row.productId,
+                            deviceType = row.deviceType,
+                            commissioningState =
+                                runCatching { CommissioningState.valueOf(row.commissioningState) }
+                                    .getOrDefault(CommissioningState.OPERATIONAL),
                         )
                     },
                 attributes =
@@ -60,6 +68,11 @@ class HomeRepository private constructor(
                 backend = device.backend.name,
                 endpointsJson = HomeConverters().fromEndpoints(device.endpoints),
                 reachable = device.reachable,
+                fabricId = device.fabricId,
+                vendorId = device.vendorId,
+                productId = device.productId,
+                deviceType = device.deviceType,
+                commissioningState = device.commissioningState.name,
             ),
         )
 

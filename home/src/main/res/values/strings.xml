@@ -28,6 +28,14 @@
     <string name="device_level_value">Level %1$d of 254</string>
     <string name="device_no_controls">This device reports no controls.</string>
 
+    <string name="matter_state_discovered">Discovered — not commissioned</string>
+    <string name="matter_state_commissioning">Commissioning…</string>
+    <string name="matter_state_operational">Commissioned</string>
+    <string name="matter_state_failed">Commissioning did not complete</string>
+    <string name="matter_commission">Commission this device</string>
+    <string name="matter_vendor_product">Vendor %1$d · Product %2$d</string>
+    <string name="matter_unavailable">Matter control is not available on this hub yet.</string>
+
     <string name="tv_devices">Devices</string>
     <string name="tv_level_down">Level down</string>
     <string name="tv_level_up">Level up</string>

@@ -4,13 +4,17 @@ import android.content.Context
 import com.vayunmathur.home.data.HomePrefs
 import com.vayunmathur.home.data.HomeRepository
 import com.vayunmathur.home.data.RememberedHub
+import com.vayunmathur.home.domain.CommissioningEvent
+import com.vayunmathur.home.domain.CommissioningState
 import com.vayunmathur.home.domain.DeviceBackend
 import com.vayunmathur.home.domain.HubAttributeState
 import com.vayunmathur.home.domain.HubDeviceState
 import com.vayunmathur.home.domain.HubReducer
 import com.vayunmathur.home.domain.HubRoom
 import com.vayunmathur.home.domain.HubState
+import com.vayunmathur.home.domain.MatterCommissioning
 import com.vayunmathur.home.domain.MatterController
+import com.vayunmathur.home.network.DiscoveredMatterNode
 import com.vayunmathur.home.network.HubConnection
 import com.vayunmathur.home.network.HubServer
 import com.vayunmathur.home.network.Networking
@@ -44,6 +48,8 @@ data class HubStatus(
     val connectedPhones: Int = 0,
     val localNetworkBlocked: Boolean = false,
     val advertiseFailed: Boolean = false,
+    /** Latest commissioning outcome detail for a Matter node, when any. */
+    val matterDetail: String = "",
 )
 
 /**
@@ -54,9 +60,11 @@ data class HubStatus(
  * through HubReducer for meaning and TvEndpointController for actuation,
  * then the new state is persisted and broadcast to every phone. The hub's
  * first device is the TV itself (node [TV_NODE_ID], endpoint 1 with
- * OnOff + LevelControl over its volume/mute). No CHIP controller exists in
- * the repo today, so Matter control of external nodes stops at the
- * MatterController interface; see home/AGENTS.md.
+ * OnOff + LevelControl over its volume/mute). Matter nodes discovered on
+ * the LAN are registered here and commissioned through
+ * [MatterNodeController]; without a vendored CHIP transport that
+ * controller reports unavailability and no state is recorded for it;
+ * see home/AGENTS.md.
  */
 class HubController private constructor(
     context: Context,
@@ -66,8 +74,12 @@ class HubController private constructor(
     private val prefs = HomePrefs(appContext)
     private val networking = Networking(appContext)
     private val endpointController = TvEndpointController(appContext)
+    private val matterNodeController = MatterNodeController()
 
     val controller: MatterController get() = endpointController
+
+    /** The controller for real external Matter nodes (honestly unavailable without CHIP). */
+    val matterController: MatterNodeController get() = matterNodeController
 
     // IO, not Main: this scope seeds Room/DataStore state, actuates the TV
     // through AudioManager, and drives Networking (whose socket work is on
@@ -125,6 +137,10 @@ class HubController private constructor(
                 }
             }
             launch { repository.state.collect { _state.value = it } }
+            networking.startMatterDiscovery()
+            launch {
+                networking.matterNodes.collect { nodes -> nodes.forEach { registerDiscovered(it) } }
+            }
             launch {
                 hubServer.sessions.collect { connection -> serve(connection) }
             }
@@ -134,10 +150,85 @@ class HubController private constructor(
     fun stop() {
         server?.close()
         server = null
+        networking.stopMatterDiscovery()
         networking.stopAdvertise()
         _status.value = _status.value.copy(running = false, connectedPhones = 0)
         scope.cancel()
         scope = newScope()
+    }
+
+    /**
+     * Registers one discovered Matter node in the registry (idempotent by
+     * node id). Commissionable nodes enter as DISCOVERED under their
+     * provisional id; operational nodes enter as OPERATIONAL with their
+     * real fabric/node ids. Existing records are left untouched, so a
+     * rediscovery never resets a lifecycle the hub already advanced.
+     */
+    private suspend fun registerDiscovered(discovered: DiscoveredMatterNode) {
+        val current = _state.value
+        when (discovered) {
+            is DiscoveredMatterNode.Commissionable -> {
+                val node = discovered.node
+                if (current.device(node.provisionalNodeId) != null) return
+                repository.upsertDevice(
+                    HubDeviceState(
+                        nodeId = node.provisionalNodeId,
+                        name = "Matter device",
+                        backend = DeviceBackend.MATTER_NODE,
+                        reachable = true,
+                        vendorId = node.vendorId,
+                        productId = node.productId,
+                        deviceType = node.deviceType,
+                        commissioningState = CommissioningState.DISCOVERED,
+                    ),
+                )
+            }
+
+            is DiscoveredMatterNode.Operational -> {
+                val node = discovered.node
+                if (current.device(node.nodeId) != null) return
+                repository.upsertDevice(
+                    HubDeviceState(
+                        nodeId = node.nodeId,
+                        name = "Matter node",
+                        backend = DeviceBackend.MATTER_NODE,
+                        reachable = true,
+                        fabricId = node.fabricId,
+                        commissioningState = CommissioningState.OPERATIONAL,
+                    ),
+                )
+            }
+        }
+    }
+
+    /**
+     * Starts commissioning for one registry Matter node (TV UI action).
+     * The lifecycle moves DISCOVERED/FAILED -> COMMISSIONING -> OPERATIONAL
+     * or FAILED through the pure state machine, and the outcome detail is
+     * published on [HubStatus.matterDetail]. Without a CHIP transport the
+     * attempt ends FAILED with the honest unavailable reason; no state is
+     * ever claimed operational without the controller accepting it.
+     */
+    fun commissionNode(nodeId: Long) {
+        scope.launch {
+            val device = _state.value.device(nodeId) ?: return@launch
+            val commissioning =
+                MatterCommissioning.transition(device.commissioningState, CommissioningEvent.BEGIN)
+                    ?: run {
+                        _status.value =
+                            _status.value.copy(matterDetail = "This device cannot be commissioned now.")
+                        return@launch
+                    }
+            repository.upsertDevice(device.copy(commissioningState = commissioning))
+            val outcome = matterNodeController.commission(device)
+            val finished =
+                MatterCommissioning.transition(
+                    commissioning,
+                    if (outcome.applied) CommissioningEvent.SUCCEED else CommissioningEvent.FAIL,
+                ) ?: CommissioningState.FAILED
+            repository.upsertDevice(device.copy(commissioningState = finished))
+            _status.value = _status.value.copy(matterDetail = outcome.detail)
+        }
     }
 
     /** Applies a local (TV UI) command through the same path as a phone's. */
@@ -246,9 +337,24 @@ class HubController private constructor(
         args: Map<String, String>,
     ): com.vayunmathur.home.domain.ReduceResult {
         val before = _state.value
+        val device =
+            before.device(nodeId)
+                ?: return com.vayunmathur.home.domain
+                    .ReduceResult(before, applied = false, detail = "No such device.")
+        // Matter nodes never go through the TV endpoint controller (which
+        // would accept hub-state commands with no actuator behind them):
+        // their controller reports transport unavailability honestly, and
+        // no attribute state is recorded for a command no device took.
+        if (device.backend == DeviceBackend.MATTER_NODE) {
+            val accepted = matterNodeController.applyCommand(device, endpointId, clusterId, commandId, args)
+            return com.vayunmathur.home.domain.ReduceResult(
+                before,
+                applied = accepted,
+                detail = if (accepted) "" else MatterCommissioning.TRANSPORT_UNAVAILABLE,
+            )
+        }
         val reduced = HubReducer.applyCommand(before, nodeId, endpointId, clusterId, commandId, args)
         if (!reduced.applied) return reduced
-        val device = before.device(nodeId) ?: return reduced
         val accepted = endpointController.applyCommand(device, endpointId, clusterId, commandId, args)
         if (!accepted) {
             return com.vayunmathur.home.domain.ReduceResult(
@@ -329,6 +435,12 @@ class HubController private constructor(
                         roomId = device.roomId,
                         endpoints = device.endpoints.map { (id, clusters) -> EndpointDto(id, clusters) },
                         reachable = device.reachable,
+                        backend = device.backend.name,
+                        commissioningState = device.commissioningState.name,
+                        fabricId = device.fabricId,
+                        vendorId = device.vendorId,
+                        productId = device.productId,
+                        deviceType = device.deviceType,
                     )
                 },
             attributes = state.attributes.map { it.toDto() },

@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.vayunmathur.home.R
+import com.vayunmathur.home.domain.DeviceBackend
 import com.vayunmathur.home.domain.HubState
 import com.vayunmathur.home.protocol.ClusterId
 import com.vayunmathur.home.protocol.LevelAttribute
@@ -65,6 +66,10 @@ fun TvDeviceScreen(
             Text(stringResource(R.string.device_missing))
         } else {
             val clusters = device.endpoints.values.flatten()
+            if (device.backend == DeviceBackend.MATTER_NODE) {
+                Text(matterStateText(device.commissioningState))
+                Text(stringResource(R.string.matter_unavailable))
+            }
             if (ClusterId.ON_OFF in clusters) {
                 TvSwitchRow(
                     headline = stringResource(R.string.device_power),

@@ -29,6 +29,14 @@ data class DeviceDto(
     val roomId: String? = null,
     val endpoints: List<EndpointDto> = emptyList(),
     val reachable: Boolean = true,
+    // Matter node record, carried so phones show the same lifecycle the
+    // TV does. Defaults keep older snapshots decoding identically.
+    val backend: String = "HUB_STATE",
+    val commissioningState: String = "OPERATIONAL",
+    val fabricId: Long? = null,
+    val vendorId: Int? = null,
+    val productId: Int? = null,
+    val deviceType: Int? = null,
 )
 
 /** One attribute value. Values are typed strings ("true", "128", "21.5"). */

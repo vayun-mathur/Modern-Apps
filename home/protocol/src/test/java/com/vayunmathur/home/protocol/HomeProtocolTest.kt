@@ -42,6 +42,31 @@ class HomeProtocolTest {
     }
 
     @Test
+    fun matterDeviceSnapshotRoundTrips() {
+        val snapshot =
+            HubSnapshotDto(
+                hubId = "hub-100001",
+                hubName = "TV Hub",
+                devices =
+                    listOf(
+                        DeviceDto(
+                            nodeId = 1_003_840L,
+                            name = "Matter device",
+                            endpoints = emptyList(),
+                            reachable = true,
+                            backend = "MATTER_NODE",
+                            commissioningState = "DISCOVERED",
+                            vendorId = 0xFFF1,
+                            productId = 0x8000,
+                            deviceType = 256,
+                        ),
+                    ),
+            )
+        val decoded = HomeCodec.decode(HomeCodec.encode(HomeMessage.Snapshot(snapshot)))
+        assertEquals(HomeMessage.Snapshot(snapshot), decoded)
+    }
+
+    @Test
     fun commandRoundTrips() {
         val message =
             HomeMessage.InvokeCommand(

@@ -22,6 +22,16 @@ fun TvNavigation() {
                 status = status,
                 state = state,
                 onOpenDevice = { nodeId -> backStack.add(Route.TvDevice(nodeId)) },
+                onOpenMatter = { nodeId -> backStack.add(Route.TvCommission(nodeId)) },
+            )
+        }
+        entry<Route.TvCommission> { route ->
+            TvCommissionScreen(
+                state = state,
+                nodeId = route.nodeId,
+                matterDetail = status.matterDetail,
+                onNavigateBack = { backStack.pop() },
+                onCommission = controller::commissionNode,
             )
         }
         entry<Route.TvDevice> { route ->

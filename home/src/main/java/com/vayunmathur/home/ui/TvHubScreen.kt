@@ -10,6 +10,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
 import com.vayunmathur.home.R
+import com.vayunmathur.home.domain.CommissioningState
+import com.vayunmathur.home.domain.DeviceBackend
 import com.vayunmathur.home.domain.HubState
 import com.vayunmathur.home.platform.HubStatus
 import com.vayunmathur.home.protocol.ClusterId
@@ -34,6 +36,7 @@ fun TvHubScreen(
     status: HubStatus,
     state: HubState,
     onOpenDevice: (Long) -> Unit,
+    onOpenMatter: (Long) -> Unit = onOpenDevice,
 ) {
     val focusRequester = remember { FocusRequester() }
     TvInitialFocus(focusRequester, key = state.devices.size)
@@ -69,13 +72,26 @@ fun TvHubScreen(
                 val detail =
                     listOfNotNull(
                         state.rooms.firstOrNull { it.id == device.roomId }?.name,
+                        if (device.backend == DeviceBackend.MATTER_NODE) {
+                            matterStateText(device.commissioningState)
+                        } else {
+                            null
+                        },
                         onOff?.let { if (it == "true") "On" else "Off" },
                         level?.let { "Level $it" },
                     ).joinToString(" · ")
                 TvInfoCard(
                     title = device.name,
                     subtitle = detail.ifBlank { null },
-                    onClick = { onOpenDevice(device.nodeId) },
+                    onClick = {
+                        if (device.backend == DeviceBackend.MATTER_NODE &&
+                            device.commissioningState != CommissioningState.OPERATIONAL
+                        ) {
+                            onOpenMatter(device.nodeId)
+                        } else {
+                            onOpenDevice(device.nodeId)
+                        }
+                    },
                     leading = { IconTv() },
                     modifier = if (index == 0) Modifier.focusRequester(focusRequester) else Modifier,
                 )

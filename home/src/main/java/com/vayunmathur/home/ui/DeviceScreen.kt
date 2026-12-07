@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.home.R
+import com.vayunmathur.home.domain.CommissioningState
 import com.vayunmathur.home.domain.LevelScale
 import com.vayunmathur.home.protocol.ClusterId
 import com.vayunmathur.home.protocol.HubSnapshotDto
@@ -84,6 +85,18 @@ fun DeviceScreen(
                 Text(stringResource(R.string.device_missing))
             } else {
                 val clusters = device.endpoints.flatMap { it.clusterIds }
+                if (device.backend == "MATTER_NODE") {
+                    val matterState =
+                        runCatching { CommissioningState.valueOf(device.commissioningState) }
+                            .getOrDefault(CommissioningState.OPERATIONAL)
+                    Text(matterStateText(matterState))
+                    val vendorId = device.vendorId
+                    val productId = device.productId
+                    if (vendorId != null && productId != null) {
+                        Text(stringResource(R.string.matter_vendor_product, vendorId, productId))
+                    }
+                    Text(stringResource(R.string.matter_unavailable))
+                }
                 if (ClusterId.ON_OFF in clusters) {
                     ListItem(
                         headlineContent = { Text(stringResource(R.string.device_power)) },

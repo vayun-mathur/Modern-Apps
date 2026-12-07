@@ -38,4 +38,10 @@ sealed interface Route : NavKey {
     data class TvDevice(
         val nodeId: Long,
     ) : Route
+
+    /** TV: one discovered Matter node's commissioning detail and action. */
+    @Serializable
+    data class TvCommission(
+        val nodeId: Long,
+    ) : Route
 }

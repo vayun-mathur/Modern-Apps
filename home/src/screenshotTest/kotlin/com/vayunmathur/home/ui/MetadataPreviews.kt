@@ -3,6 +3,7 @@ package com.vayunmathur.home.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
+import com.vayunmathur.home.domain.CommissioningState
 import com.vayunmathur.home.domain.DeviceBackend
 import com.vayunmathur.home.domain.HubAttributeState
 import com.vayunmathur.home.domain.HubDeviceState
@@ -139,6 +140,34 @@ class MetadataPreviews {
                     ),
                 state = fixtureHubState,
                 onOpenDevice = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "3-tv-commission", device = TV, group = "tv")
+    @Composable
+    fun Preview3TvCommission() {
+        HomeTvTheme {
+            TvCommissionScreen(
+                state =
+                    fixtureHubState.copy(
+                        devices =
+                            fixtureHubState.devices +
+                                HubDeviceState(
+                                    nodeId = 1_003_840L,
+                                    name = "Matter device",
+                                    backend = DeviceBackend.MATTER_NODE,
+                                    vendorId = 0xFFF1,
+                                    productId = 0x8000,
+                                    deviceType = 256,
+                                    commissioningState = CommissioningState.DISCOVERED,
+                                ),
+                    ),
+                nodeId = 1_003_840L,
+                matterDetail = "",
+                onNavigateBack = {},
+                onCommission = {},
             )
         }
     }

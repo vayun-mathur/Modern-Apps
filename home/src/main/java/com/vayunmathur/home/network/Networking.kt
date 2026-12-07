@@ -6,7 +6,12 @@ import android.net.Network
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.os.SystemClock
+import com.vayunmathur.home.domain.CommissionableNode
+import com.vayunmathur.home.domain.MatterService
+import com.vayunmathur.home.domain.OperationalNode
 import com.vayunmathur.home.domain.ResolveGate
+import com.vayunmathur.home.domain.parseCommissionable
+import com.vayunmathur.home.domain.parseOperational
 import com.vayunmathur.home.protocol.HomeCodec
 import com.vayunmathur.home.protocol.HomeContract
 import com.vayunmathur.home.protocol.HomeFraming
@@ -53,6 +58,29 @@ data class DiscoveredHub(
 
 /** A resolve that has not answered in this long is abandoned and may be retried. */
 private const val RESOLVE_TIMEOUT_MS = 10_000L
+
+/** One Matter node found on the LAN: parsed discovery plus where it was heard. */
+sealed interface DiscoveredMatterNode {
+    val instanceName: String
+    val host: String
+    val port: Int
+
+    data class Commissionable(
+        val node: CommissionableNode,
+        override val host: String,
+        override val port: Int,
+    ) : DiscoveredMatterNode {
+        override val instanceName: String get() = node.instanceName
+    }
+
+    data class Operational(
+        val node: OperationalNode,
+        override val host: String,
+        override val port: Int,
+    ) : DiscoveredMatterNode {
+        override val instanceName: String get() = node.instanceName
+    }
+}
 
 /**
  * The single networking entry point for :home.
@@ -407,8 +435,126 @@ class Networking(
             HubConnection(socket, scope, ioDispatcher)
         }
 
+    // --- Matter mDNS discovery (hub role) ---
+    //
+    // Real Matter-over-Wi-Fi discovery over the same NSD machinery as the
+    // LAN hub browse: commissionable `_matterc._udp` and operational
+    // `_matter._tcp` advertisements are resolved, their TXT/instance data
+    // is parsed by the pure domain parsers, and the results land on
+    // [matterNodes]. No CHIP stack is involved in finding nodes.
+
+    private val _matterNodes = MutableStateFlow<List<DiscoveredMatterNode>>(emptyList())
+    val matterNodes: StateFlow<List<DiscoveredMatterNode>> = _matterNodes.asStateFlow()
+
+    private val matterListeners = mutableListOf<NsdManager.DiscoveryListener>()
+
+    fun startMatterDiscovery() {
+        val manager =
+            nsdManager ?: run {
+                Log.status(TAG, "NsdManager unavailable; cannot discover Matter nodes")
+                return
+            }
+        if (matterListeners.isNotEmpty()) return
+        watchNetwork()
+        listOf(MatterService.COMMISSIONABLE, MatterService.OPERATIONAL).forEach { serviceType ->
+            val listener =
+                object : NsdManager.DiscoveryListener {
+                    override fun onDiscoveryStarted(type: String) = Unit
+
+                    override fun onServiceFound(serviceInfo: NsdServiceInfo) =
+                        resolveMatter(manager, serviceType, serviceInfo)
+
+                    override fun onServiceLost(serviceInfo: NsdServiceInfo) {
+                        _matterNodes.update { nodes ->
+                            nodes.filter { it.instanceName != serviceInfo.serviceName }
+                        }
+                    }
+
+                    override fun onDiscoveryStopped(type: String) = Unit
+
+                    override fun onStartDiscoveryFailed(
+                        type: String,
+                        errorCode: Int,
+                    ) {
+                        matterListeners.remove(this)
+                        Log.status(TAG, "Matter discovery start failed for $type: $errorCode")
+                    }
+
+                    override fun onStopDiscoveryFailed(
+                        type: String,
+                        errorCode: Int,
+                    ) = Unit
+                }
+            matterListeners += listener
+            try {
+                manager.discoverServices(serviceType, NsdManager.PROTOCOL_DNS_SD, listener)
+            } catch (e: SecurityException) {
+                _localNetworkBlocked.value = true
+                matterListeners.remove(listener)
+                Log.status(TAG, "local network access refused for Matter discovery", e)
+            } catch (e: IllegalArgumentException) {
+                matterListeners.remove(listener)
+                Log.status(TAG, "discoverServices threw for $serviceType", e)
+            }
+        }
+    }
+
+    fun stopMatterDiscovery() {
+        val listeners = matterListeners.toList()
+        matterListeners.clear()
+        listeners.forEach { listener -> runCatching { nsdManager?.stopServiceDiscovery(listener) } }
+    }
+
+    private fun resolveMatter(
+        manager: NsdManager,
+        serviceType: String,
+        found: NsdServiceInfo,
+    ) {
+        try {
+            @Suppress("DEPRECATION")
+            manager.resolveService(
+                found,
+                object : NsdManager.ResolveListener {
+                    override fun onServiceResolved(resolved: NsdServiceInfo) {
+                        val host = resolved.host?.hostAddress ?: return
+                        val instance = resolved.serviceName ?: return
+                        val txt =
+                            resolved.attributes.mapValues { (_, value) ->
+                                value?.decodeToString() ?: ""
+                            }
+                        val discovered: DiscoveredMatterNode =
+                            if (serviceType == MatterService.OPERATIONAL) {
+                                val parsed = parseOperational(instance, txt) ?: return
+                                DiscoveredMatterNode.Operational(parsed, host, resolved.port)
+                            } else {
+                                val parsed = parseCommissionable(instance, txt) ?: return
+                                DiscoveredMatterNode.Commissionable(parsed, host, resolved.port)
+                            }
+                        _matterNodes.update { nodes ->
+                            (nodes.filter { it.instanceName != instance } + discovered)
+                                .sortedBy { it.instanceName }
+                        }
+                    }
+
+                    override fun onResolveFailed(
+                        serviceInfo: NsdServiceInfo,
+                        errorCode: Int,
+                    ) {
+                        Log.status(TAG, "Matter resolve failed for ${serviceInfo.serviceName}: $errorCode")
+                    }
+                },
+            )
+        } catch (e: SecurityException) {
+            _localNetworkBlocked.value = true
+            Log.status(TAG, "local network access refused for Matter resolve", e)
+        } catch (e: IllegalArgumentException) {
+            Log.status(TAG, "Matter resolveService threw", e)
+        }
+    }
+
     fun close() {
         stopDiscovery()
+        stopMatterDiscovery()
         stopAdvertise()
         unwatchNetwork()
         scope.cancel()

@@ -20,6 +20,28 @@ enum class DeviceBackend {
 
     /** State kept by the hub and reflected in its UI; no external actuator. */
     HUB_STATE,
+
+    /**
+     * A real external Matter node on the hub's own fabric. Discovery and
+     * the registry record are real today; command/control still needs the
+     * CHIP controller transport (see [CommissioningState]).
+     */
+    MATTER_NODE,
+}
+
+/** Where a Matter node sits in its commissioning lifecycle. */
+enum class CommissioningState {
+    /** Seen on the LAN (commissionable or operational mDNS) but not commissioned. */
+    DISCOVERED,
+
+    /** Commissioning was started and has not finished. */
+    COMMISSIONING,
+
+    /** Commissioned into the hub fabric and expected to answer commands. */
+    OPERATIONAL,
+
+    /** Commissioning was attempted and did not complete. */
+    FAILED,
 }
 
 /** One device in hub state, as the UI and wire snapshot both consume it. */
@@ -31,6 +53,16 @@ data class HubDeviceState(
     val backend: DeviceBackend = DeviceBackend.HUB_STATE,
     /** endpointId to cluster ids on that endpoint. */
     val endpoints: Map<Int, List<Int>> = emptyMap(),
+    /** Matter fabric id for [DeviceBackend.MATTER_NODE] devices; null otherwise. */
+    val fabricId: Long? = null,
+    /** Matter vendor id (from discovery VP or BasicInformation); null when unknown. */
+    val vendorId: Int? = null,
+    /** Matter product id (from discovery VP); null when unknown. */
+    val productId: Int? = null,
+    /** Matter device type of the primary endpoint; null when unknown. */
+    val deviceType: Int? = null,
+    /** Commissioning lifecycle for Matter nodes; OPERATIONAL for hub-local devices. */
+    val commissioningState: CommissioningState = CommissioningState.OPERATIONAL,
 )
 
 /** One attribute value in hub state. */

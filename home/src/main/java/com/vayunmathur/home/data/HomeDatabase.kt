@@ -10,6 +10,7 @@ import androidx.room3.Query
 import androidx.room3.RoomDatabase
 import androidx.room3.Upsert
 import androidx.room3.migration.Migration
+import androidx.sqlite.execSQL
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -36,6 +37,13 @@ data class HubDeviceRow(
     val backend: String,
     val endpointsJson: String,
     val reachable: Boolean = true,
+    // Matter node records (v2): fabric/vendor/product/device-type plus the
+    // commissioning lifecycle name. Null/absent for hub-local devices.
+    val fabricId: Long? = null,
+    val vendorId: Int? = null,
+    val productId: Int? = null,
+    val deviceType: Int? = null,
+    val commissioningState: String = "OPERATIONAL",
 )
 
 /** A persisted attribute value (the hub's current state for one attribute). */
@@ -110,7 +118,7 @@ interface HubAttributeDao {
 /** Hub database: homes/rooms/devices/endpoints with Matter-shaped state. */
 @Database(
     entities = [HubRoomRow::class, HubDeviceRow::class, HubAttributeRow::class],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 @ColumnTypeConverters(HomeConverters::class)
@@ -123,6 +131,20 @@ abstract class HomeDatabase : RoomDatabase() {
 
     /** Constants and factories for this type. */
     companion object {
-        val migrations: List<Migration> = emptyList()
+        // v2 adds the Matter node record columns. Existing rows are
+        // hub-local devices: nullable ids stay null and the lifecycle
+        // default keeps them OPERATIONAL, exactly as v1 behaved.
+        val MIGRATION_1_2: Migration =
+            Migration(1, 2) {
+                it.execSQL("ALTER TABLE `HubDeviceRow` ADD COLUMN `fabricId` INTEGER")
+                it.execSQL("ALTER TABLE `HubDeviceRow` ADD COLUMN `vendorId` INTEGER")
+                it.execSQL("ALTER TABLE `HubDeviceRow` ADD COLUMN `productId` INTEGER")
+                it.execSQL("ALTER TABLE `HubDeviceRow` ADD COLUMN `deviceType` INTEGER")
+                it.execSQL(
+                    "ALTER TABLE `HubDeviceRow` ADD COLUMN `commissioningState` TEXT NOT NULL DEFAULT 'OPERATIONAL'",
+                )
+            }
+
+        val migrations: List<Migration> = listOf(MIGRATION_1_2)
     }
 }
