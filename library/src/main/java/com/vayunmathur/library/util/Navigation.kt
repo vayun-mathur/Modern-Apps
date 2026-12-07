@@ -529,6 +529,11 @@ fun <T : NavKey> MainNavigation(
     val sceneStrategy: ListDetailSceneStrategy<T> = rememberListDetailSceneStrategy()
     val resultRegistry = remember { NavResultRegistry() }
     val snackbarHostState = remember { SnackbarHostState() }
+    // One bridge per navigation host: OverlayPage entries publish their
+    // panel content here and the host entry underneath renders it from its
+    // OverlayHostSlot, so the host (and its panel/sheet state) is composed
+    // exactly once no matter how overlays come and go. See NavigationOverlay.kt.
+    val overlayHostState = remember { OverlayHostState() }
     val transitions = rememberNavTransitions()
 
     // Matches the width at which the list-detail strategy starts showing two panes at once.
@@ -568,6 +573,7 @@ fun <T : NavKey> MainNavigation(
         topMotion = topMotion,
         backStack = backStack,
         sceneStrategy = sceneStrategy,
+        overlayHostState = overlayHostState,
         transitions = transitions,
         entryProvider = entryProvider,
         bottomBar = bottomBar,
@@ -628,6 +634,7 @@ private fun <T : NavKey> NavHostChrome(
     topMotion: NavMotion,
     backStack: NavBackStack<T>,
     sceneStrategy: ListDetailSceneStrategy<T>,
+    overlayHostState: OverlayHostState,
     transitions: NavTransitions,
     entryProvider: EntryProviderScope<T>.() -> Unit,
     bottomBar: @Composable () -> Unit,
@@ -668,6 +675,7 @@ private fun <T : NavKey> NavHostChrome(
             LocalSnackbarHostState provides snackbarHostState,
             LocalHostScaffoldInfo provides true,
             LocalHostOwnsBottomInsets provides hostOwnsBottomInsets,
+            LocalOverlayHostState provides overlayHostState,
             LocalContentColor provides resolvedContentColor,
         ) {
             // Lets a component morph into its counterpart on the next screen instead of the two
@@ -699,7 +707,7 @@ private fun <T : NavKey> NavHostChrome(
                                     Modifier
                                 },
                             ),
-                            sceneStrategies = listOf(DialogSceneStrategy(), sceneStrategy),
+                            sceneStrategies = listOf(DialogSceneStrategy(), OverlaySceneStrategy(), sceneStrategy),
                             // The destination decides: the motion is read off the entry the user is
                             // arriving at when pushing, and off the one they are leaving when popping,
                             // so a route animates the same way in both directions.
