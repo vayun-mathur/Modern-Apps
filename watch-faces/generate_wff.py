@@ -72,7 +72,7 @@ SPEC = {
  "analog":       dict(mode="analog", dial="analog", center_hollow=True, hh="#FFA2C2F7", mh="#FFFFFFFF", sh="#FF2E5FB0", hw=46, mw=13, sw=5, hour_len=152, min_len=204, sec_len=206, center=12, slots=[(175,281,101,"hr")], ambient_dim=True, dial_accent="#FFA2C2F7", center_tint=2, flavor_opts=[("blue","Blue","#FFA2C2F7 #FFA2C2F7 #FF2E5FB0"),("sage","Sage","#FFCCE4DF #FFCCE4DF #FF9ECEC4"),("pink","Pink","#FFFABBFF #FFFABBFF #FFE040FB"),("amber","Amber","#FFFFD54F #FFFFD54F #FFF9AB78")]),
  "pilot":        dict(mode="analog", dial="pilot", hh="#FFCCE4DF", mh="#FFFFFFFF", sh="#FF9ECEC4", hw=30, mw=10, sw=3, hour_len=152, min_len=204, sec_len=206, center=14, center_hollow=True, outline_h=True, ambient_dim=True, dial_accent="#FFCCE4DF", center_tint=0, flavor_opts=[("sage","Sage","#FFCCE4DF #FFCCE4DF #FF9ECEC4"),("blue","Blue","#FFA2C2F7 #FFA2C2F7 #FF2E5FB0"),("pink","Pink","#FFFABBFF #FFFABBFF #FFE040FB"),("amber","Amber","#FFFFD54F #FFFFD54F #FFF9AB78")]),
  "concentric":   dict(mode="digital", dial="concentric", digital=[("hh",106,135,210,180,110,"#FFE8E2D9"),("mm",268,192,124,64,38,"#FFE8E2D9")]),
- "digital_bold": dict(mode="digital", dial="plain", flavor_default="bubblegum", digital=[("quad",43,43,363,363,202,["[CONFIGURATION.themeColor.0]","[CONFIGURATION.themeColor.1]","[CONFIGURATION.themeColor.2]","[CONFIGURATION.themeColor.3]"])], flavor_opts=[("bubblegum","Bubble Gum","#FFFFCBC9 #FFF99586 #FFFDB78F #FFFFCAED"),("a28","A28","#FFFFEECE #FFFFB94F #FFFDB78F #FFFFD786"),("a10","A10","#FFF1FFB7 #FFB0B692 #FFD0D9AA #FFD8EC81"),("a16","A16","#FFB5D093 #FFD3FF9B #FFADF7B9 #FF699D87"),("a33","A33","#FF99F3FF #FFA2C2F7 #FFAEB4FF #FF9DFFE8"),("a22","A22","#FFC2F8FF #FFFFD3AB #FFFFE7AB #FFFFB999")]),
+ "digital_bold": dict(mode="digital", dial="plain", flavor_default="bubblegum", digital=[("quad",115,86,226,284,202,["[CONFIGURATION.themeColor.0]","[CONFIGURATION.themeColor.1]","[CONFIGURATION.themeColor.2]","[CONFIGURATION.themeColor.3]"])], flavor_opts=[("bubblegum","Bubble Gum","#FFFFCBC9 #FFF99586 #FFFDB78F #FFFFCAED"),("a28","A28","#FFFFEECE #FFFFB94F #FFFDB78F #FFFFD786"),("a10","A10","#FFF1FFB7 #FFB0B692 #FFD0D9AA #FFD8EC81"),("a16","A16","#FFB5D093 #FFD3FF9B #FFADF7B9 #FF699D87"),("a33","A33","#FF99F3FF #FFA2C2F7 #FFAEB4FF #FF9DFFE8"),("a22","A22","#FFC2F8FF #FFFFD3AB #FFFFE7AB #FFFFB999")]),
  "modular":      dict(mode="digital", dial="modular", digital=[("hh:mm",0,98,450,143,135,"#FFFFFFFF","MEDIUM")], slots=[(37,247,113,"generic"),(169,308,113,"generic"),(300,247,113,"generic")]),
  "analog_arcs":  dict(mode="analog", dial="arcs", hh="#FFB0E8EC", mh="#FFFFFFFF", sh="#FF26C6DA", hw=32, mw=12, sw=4, hour_len=152, min_len=204, sec_len=206, center=14, outline_h=True, slots=[], ambient_dim=True),
  "analog_bold":  dict(mode="analog", dial="analogbold", center_hollow=True, analog_rect=(40, 40, 370, 370), hh="#FFFABBFF", mh="#FFFFFFFF", sh="#FFE040FB", hw=36, mw=10, sw=3, hour_len=152, min_len=204, sec_len=206, center=14, center_color="#FFFABBFF", ambient_dim=True, dial_accent="#FFA279A5", center_tint=1, flavor_opts=[("pink","Pink","#FFA279A5 #FFFABBFF #FFE040FB"),("blue","Blue","#FF7C9CD6 #FFA2C2F7 #FF2E5FB0"),("sage","Sage","#FF8FAE9F #FFCCE4DF #FF9ECEC4"),("amber","Amber","#FFC79A3B #FFFFD54F #FFF9AB78")]),
@@ -392,9 +392,9 @@ def datewin_slot(slug):
     return (f'<ComplicationSlot slotId="datewin" x="{x}" y="{y}" width="{w}" height="{h}" supportedTypes="{ALL_SLOT_TYPES}">'
             f'<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT"/>'
             f'<BoundingBox x="0" y="0" width="{w}" height="{h}"/>{types}</ComplicationSlot>')
-def digit_part(x, y, w, h, size, color, expr):
-    return _parttext(x, y, w, h, size, color, "%d", [expr])
-def quad_elements(x, y, w, h, size, colors, pad12=False):
+def digit_part(x, y, w, h, size, color, expr, weight="BOLD"):
+    return _parttext(x, y, w, h, size, color, "%d", [expr], weight=weight)
+def quad_elements(x, y, w, h, size, colors, pad12=False, weight="BOLD"):
     dw, dh = w // 2, h // 2
     # Each digit's PartText box must hold the font metrics
     # (~1.21*size tall, ~0.55*size wide): the old dw x dh box
@@ -404,23 +404,23 @@ def quad_elements(x, y, w, h, size, colors, pad12=False):
     # boxes overlap, glyphs do not.
     _bw, _bh = int(size * 0.95), int(size * 1.28)
     _orig_digit_part = digit_part
-    def _cell(cx, cy, col, expr):
-        return _orig_digit_part(cx - _bw//2, cy - _bh//2, _bw, _bh, size, col, expr)
+    def _cell(cx, cy, col, expr, weight="BOLD"):
+        return _orig_digit_part(cx - _bw//2, cy - _bh//2, _bw, _bh, size, col, expr, weight)
     try:
-        globals()["digit_part"] = lambda px, py, pw, ph, psz, col, expr: _cell(px + pw//2, py + ph//2, col, expr)
-        return _quad_body(x, y, w, h, size, colors, dw, dh, pad12)
+        globals()["digit_part"] = lambda px, py, pw, ph, psz, col, expr, weight="BOLD": _cell(px + pw//2, py + ph//2, col, expr, weight)
+        return _quad_body(x, y, w, h, size, colors, dw, dh, pad12, weight)
     finally:
         globals()["digit_part"] = _orig_digit_part
-def _quad_body(x, y, w, h, size, colors, dw, dh, pad12=False):
-    minutes = (digit_part(x, y + dh, dw, dh, size, colors[2], "floor([MINUTE]/10)")
-               + digit_part(x + dw, y + dh, dw, dh, size, colors[3], "[MINUTE]%10"))
-    ht12 = digit_part(x, y, dw, dh, size, colors[0], "floor([HOUR_1_12]/10)")
+def _quad_body(x, y, w, h, size, colors, dw, dh, pad12=False, weight="BOLD"):
+    minutes = (digit_part(x, y + dh, dw, dh, size, colors[2], "floor([MINUTE]/10)", weight)
+               + digit_part(x + dw, y + dh, dw, dh, size, colors[3], "[MINUTE]%10", weight))
+    ht12 = digit_part(x, y, dw, dh, size, colors[0], "floor([HOUR_1_12]/10)", weight)
     if not pad12:
         ht12 = (f'<Condition><Expressions><Expression name="ht">[HOUR_1_12] &gt;= 10</Expression></Expressions>'
                 f'<Compare expression="ht">{ht12}</Compare></Condition>')
-    quad12 = ht12 + digit_part(x + dw, y, dw, dh, size, colors[1], "[HOUR_1_12]%10") + minutes
-    quad24 = (digit_part(x, y, dw, dh, size, colors[0], "floor([HOUR_0_23]/10)")
-              + digit_part(x + dw, y, dw, dh, size, colors[1], "[HOUR_0_23]%10") + minutes)
+    quad12 = ht12 + digit_part(x + dw, y, dw, dh, size, colors[1], "[HOUR_1_12]%10", weight) + minutes
+    quad24 = (digit_part(x, y, dw, dh, size, colors[0], "floor([HOUR_0_23]/10)", weight)
+              + digit_part(x + dw, y, dw, dh, size, colors[1], "[HOUR_0_23]%10", weight) + minutes)
     return (f'<Condition><Expressions><Expression name="q12">[IS_24_HOUR_MODE] == 0</Expression>'
             f'<Expression name="q24">[IS_24_HOUR_MODE] == 1</Expression></Expressions>'
             f'<Compare expression="q12">{quad12}</Compare><Compare expression="q24">{quad24}</Compare></Condition>')
@@ -723,18 +723,21 @@ def sec_bezel_png():
         a = math.radians(s * 6 - 90); x, y = 225 + 210 * math.cos(a), 225 + 210 * math.sin(a)
         _center_text(d, (x, y), f"{s:02d}", _font(13), (157, 168, 178, 255))
     return _png_bytes(img)
-def digit_bitmap(v):
+def digit_bitmap(v, row=0):
     # Colourform stock digits are glossy rainbow blobs; a WFF Font is
     # single-colour, so the digits ship as own PIL bitmaps (repo
     # facefont glyph used as the mask) selected by digit Condition.
     from PIL import Image, ImageDraw
     Wd, Hd = 149, 188  # Banana digit image 159x200 @480 -> 450 (bananafonts/symbols/digital_clock.defs)
+    # Goo digits: Google Sans Flex at wght 1000 with a fat stroke,
+    # rendered 3x then shrunk, blurred + re-thresholded so strokes
+    # swell into rounded blobs filling the Banana digit tile.
     tile = Image.new("RGBA", (Wd, Hd), (0,0,0,0)); td = ImageDraw.Draw(tile)
     _center_text(td, (Wd/2, Hd/2), str(v), _font(176), (255,255,255,255))
     alpha = tile.split()[3]
     grad = Image.new("RGBA", (Wd, Hd), (0,0,0,0)); gd = grad.load()
     for yy in range(Hd):
-        t = yy / max(Hd-1,1)
+        t = (row * Hd + yy) / max(2*Hd-1,1)  # one rainbow across both stacked rows (stock goo gradient)
         # red/orange -> green -> cyan -> purple (stock rainbow)
         stops = [(0.0,(242,80,60)),(0.35,(250,180,60)),(0.55,(168,224,99)),(0.78,(126,211,232)),(1.0,(179,157,219))]
         for i in range(len(stops)-1):
@@ -745,8 +748,8 @@ def digit_bitmap(v):
         for xx in range(Wd): gd[xx,yy] = (*col,255)
     grad.putalpha(alpha)
     gloss = Image.new("RGBA", (Wd, Hd), (0,0,0,0)); gl = ImageDraw.Draw(gloss)
-    gl.ellipse([Wd*0.18, Hd*0.08, Wd*0.42, Hd*0.42], fill=(255,255,255,110))
-    gl.ellipse([Wd*0.55, Hd*0.55, Wd*0.68, Hd*0.72], fill=(255,255,255,70))
+    gl.ellipse([Wd*0.18, Hd*0.09, Wd*0.36, Hd*0.40], fill=(255,255,255,120))
+    gl.ellipse([Wd*0.54, Hd*0.54, Wd*0.68, Hd*0.74], fill=(255,255,255,75))
     gloss.putalpha(Image.composite(gloss.split()[3], Image.new("L",(Wd,Hd),0), alpha))
     grad.alpha_composite(gloss)
     return _png_bytes(grad)
@@ -757,7 +760,7 @@ def colorform_elements():
     def digits(x,y,expr,blank_lt10=False):
         out=[]
         for v in range(10):
-            img=f'<PartImage x="{x}" y="{y}" width="149" height="188"><Image resource="digit_{v}"/></PartImage>'
+            img=f'<PartImage x="{x}" y="{y}" width="149" height="188"><Image resource="digit_{"t" if y < 100 else "b"}_{v}"/></PartImage>'
             out.append((v,img))
         exprs=""; comps=""
         for v,img in out:
@@ -863,7 +866,7 @@ def watchface(slug, digital_face, accent):
         clocks = colorform_elements()
     for el in spec.get("digital", []):
         if slug in ("reveal", "colorform"): continue
-        clocks += quad_elements(*el[1:], pad12=(slug=="digital_bold")) if el[0] == "quad" else dclock(*el, ambient=slug in ("adventure", "vista", "large_scale", "track", "concentric", "weave", "modular", "bold_utility", "expedition", "chronograph", "bedtime", "downtime", "school"), width="EXTRA_CONDENSED" if slug == "weave" else None)
+        clocks += quad_elements(*el[1:], pad12=(slug=="digital_bold"), weight="BLACK" if slug=="digital_bold" else "BOLD") if el[0] == "quad" else dclock(*el, ambient=slug in ("adventure", "vista", "large_scale", "track", "concentric", "weave", "modular", "bold_utility", "expedition", "chronograph", "bedtime", "downtime", "school"), width="EXTRA_CONDENSED" if slug == "weave" else None)
     if slug == "create":
         stacked = clocks + (_parttext(23, 188, 76, 30, 26, "#FFFCEC96", "%s", ["[MONTH_S]"])
                             + _parttext(23, 214, 76, 30, 26, "#FFFCEC96", "%s", ["[DAY_Z]"])
@@ -1430,7 +1433,7 @@ def bg_png(slug):
             _tile = __import__("PIL.Image", fromlist=["Image"]).new("RGBA", (_pw + 4, _ph + 4), (0,0,0,0))
             _td = ImageDraw.Draw(_tile)
             _g = int(90 + 120 * _op)
-            _td.rounded_rectangle([2, 2, _pw + 1, _ph + 1], radius=_ph // 2, fill=(int(_g * 0.55), _g, 36, 255))
+            _td.rounded_rectangle([2, 2, _pw + 1, _ph + 1], radius=_ph // 2, fill=(int(_g * 0.52), int(_g * 0.62), int(_g * 0.48), 255))
             _tile = _tile.rotate(-_rot, resample=__import__("PIL.Image", fromlist=["Image"]).BICUBIC, expand=True)
             img.paste(_tile, (int(_px - _tile.width / 2), int(_py - _tile.height / 2)), _tile)
         d = ImageDraw.Draw(img); d._image = img
@@ -1521,7 +1524,7 @@ def bg_png(slug):
         d.polygon([(225,16),(236,37),(256,48),(236,59),(225,80),(214,59),(194,48),(214,37)], fill=(214,232,140,255))
     for _si, (x, y, s, *k) in enumerate(spec.get("slots", [])):
         if spec.get("bulb"): continue  # disc/ring live in the slot layout
-        if slug in ("abstract", "ink", "analog", "analog_arcs", "concentric", "pilot", "analog_bold", "pilot_bold", "pacific", "field", "adventure", "expedition", "modular", "bold_utility", "large_scale", "chronograph", "vista", "digital_bold"): continue  # slot layouts own bulb disc/ring; bg must not double-paint
+        if slug in ("abstract", "ink", "analog", "analog_arcs", "concentric", "pilot", "analog_bold", "pilot_bold", "pacific", "field", "adventure", "expedition", "modular", "bold_utility", "large_scale", "chronograph", "vista", "digital_bold", "colorform"): continue  # slot layouts own bulb disc/ring; bg must not double-paint
         if k and k[0] == "date":
             d.ellipse([x, y, x + s, y + s], fill=(24,24,28,255)); continue
         if dial == "arcs" and k and k[0] in ("icon_hr", "generic"):
@@ -1545,7 +1548,7 @@ def _shoe(d, cx, cy, color):
     # Side-profile shoe: flat sole, low sloping upper (no centre peak).
     d.polygon([(cx-13, cy+5),(cx-13, cy-1),(cx-5, cy-4),(cx+3, cy-3),(cx+10, cy+1),(cx+13, cy+5)], fill=color)
     d.rectangle([cx-13, cy+5, cx+13, cy+8], fill=color)
-def _font(size, bold=True):
+def _font(size, bold=True, weight=None):
     from PIL import ImageFont
     names = [
         os.path.join(ROOT, "fonts", "facefont.ttf"),
@@ -1556,7 +1559,11 @@ def _font(size, bold=True):
     ]
     for n in names:
         if os.path.exists(n):
-            return ImageFont.truetype(n, size)
+            f = ImageFont.truetype(n, size)
+            if weight is not None:
+                try: f.set_variation_by_axes([weight])
+                except Exception: pass
+            return f
     return ImageFont.load_default()
 
 def _rgba(color):
@@ -1672,8 +1679,10 @@ def preview_png(slug, is_digital, accent):
             for _mid in (315, 45, 225, 135, 0, 180):
                 d.arc([18,18,432,432], _mid - 28 - 90, _mid + 28 - 90, fill=(56,102,114,255), width=5)
     for i, (x, y, s, *k) in enumerate(spec.get("slots", [])):
-        if slug in ("shapes", "rotation", "reveal", "active", "chronograph", "analog_arcs", "abstract", "ink"): continue
-        if spec.get("bulb"): d.ellipse([x, y, x + s, y + s], fill=C(spec["bulb"][0] if isinstance(spec["bulb"], tuple) else spec["bulb"]))  # preview of the slot-owned bulb disc
+        if slug in ("shapes", "rotation", "reveal", "active", "chronograph", "analog_arcs", "abstract", "ink", "colorform"): continue
+        if slug == "weave":
+            pass  # side bulbs are gradient discs drawn in the weave branch below; no bottom bulb in the digital layout
+        elif spec.get("bulb"): d.ellipse([x, y, x + s, y + s], fill=C(spec["bulb"][0] if isinstance(spec["bulb"], tuple) else spec["bulb"]))  # preview of the slot-owned bulb disc
         if slug == "modular":
             d.ellipse([x, y, x + s, y + s], fill=(51,51,51,255))
             _cx, _cy = x + s/2, y + s/2
@@ -1683,6 +1692,16 @@ def preview_png(slug, is_digital, accent):
                 d.polygon([(_cx,_cy-18),(_cx+5,_cy-5),(_cx+18,_cy-4),(_cx+7,_cy+4),(_cx+10,_cy+17),(_cx,_cy+9),(_cx-10,_cy+17),(_cx-7,_cy+4),(_cx-18,_cy-4),(_cx-5,_cy-5)], fill=(255,200,80,255))
             continue
         if slug == "weave":
+            if i == 2: continue  # bottom bulb belongs to the analog layout only
+            from PIL import Image as _WImg
+            _wg = _WImg.new("RGBA", (s, s), (0,0,0,0)); _wp = _wg.load()
+            for _wy in range(s):
+                for _wx in range(s):
+                    _wr = (( _wx - s/2) ** 2 + (_wy - s/2) ** 2) ** 0.5 / (s/2)
+                    if _wr <= 1:
+                        _wt = _wr ** 1.5
+                        _wp[_wx, _wy] = (int(8 + 62 * _wt), int(14 + 116 * _wt), int(8 + 38 * _wt), 255)
+            img.paste(_wg, (x, y), _wg); d = ImageDraw.Draw(img); d._image = img
             _icx, _icy = x + s/2, y + s/2
             if i == 0:  # sparkle
                 d.polygon([(_icx,_icy-22),(_icx+6,_icy-6),(_icx+22,_icy),(_icx+6,_icy+6),(_icx,_icy+22),(_icx-6,_icy+6),(_icx-22,_icy),(_icx-6,_icy-6)], fill=W)
@@ -1720,8 +1739,8 @@ def preview_png(slug, is_digital, accent):
             for _cc in range(4): d.ellipse([203+_cc*15,315+_r*15,211+_cc*15,323+_r*15], fill=(255,110,70,255))
     if slug == "colorform":
         from PIL import Image as _CF
-        for (_px,_py,_dv) in [(76,38,1),(225,38,0),(76,225,0),(225,225,9)]:
-            _dt = _CF.open(__import__("io").BytesIO(digit_bitmap(_dv)))
+        for (_px,_py,_dv,_rw) in [(76,38,1,0),(225,38,0,0),(76,225,0,1),(225,225,9,1)]:
+            _dt = _CF.open(__import__("io").BytesIO(digit_bitmap(_dv, _rw)))
             img.paste(_dt, (_px,_py), _dt); d = ImageDraw.Draw(img); d._image = img
     for el in spec.get("digital", []):
         if slug == "colorform": continue
@@ -1744,12 +1763,16 @@ def preview_png(slug, is_digital, accent):
             _last9 = "9" if slug == "digital_bold" else "8"
             _defquad = ["#FFFFCBC9", "#FFF99586", "#FFFDB78F", "#FFFFCAED"]
             for _qi, (dx, dy, txt, col) in enumerate([(x, y, "1", colors[0]), (x + w/2, y, "0", colors[1]), (x, y + h/2, "0", colors[2]), (x + w/2, y + h/2, _last9, colors[3])]):
-                _center_text(d, (dx + w/4, dy + h/4), txt, _font(size), C(col) if col.startswith("#") else C(_defquad[_qi]))
+                _center_text(d, (dx + w/4, dy + h/4), txt, _font(size, weight=1000) if slug=="digital_bold" else _font(size), C(col) if col.startswith("#") else C(_defquad[_qi]))
         else:
             fmt, x, y, w, h, size, color = el[:7]
             text = {"hh": "10", "mm": "09", "hh:mm": "10:09", "hh:mm:ss": "10:09:36 AM" if slug == "curry" else "10:09:36"}[fmt]
             if slug == "weave":
-                continue  # default layout is analog; preview hands drawn below
+                from PIL import Image as _VImg
+                _vt = _VImg.new("RGBA", (300, 220), (0,0,0,0)); _vd = ImageDraw.Draw(_vt)
+                _center_text(_vd, (150, 110), text, _font(size, weight=900), (210,252,0,255))
+                _vt = _vt.resize((150, 220))
+                img.paste(_vt, (int(x + w/2 - 75), int(y + h/2 - 110)), _vt); d = ImageDraw.Draw(img); d._image = img
             else:
                 _center_text(d, (x + w/2, y + h/2), text, _font(size), C(color) if color.startswith("#") else _defcol if _flav else (255,117,114,255))
     if slug == "track":
@@ -1771,10 +1794,19 @@ def preview_png(slug, is_digital, accent):
         for txt, mid, flip in [("6:32PM", 315, False), ("UV 3", 45, False), ("1,500", 225, True), ("FULL", 135, True)]:
             _arc_text(d, txt, 190, mid, 17, (255,117,114,255), flip=flip)
     if slug == "colorform":
-        _center_text(d, (60, 213), "MAY", _font(26), C("#FFF2994A"))
-        _center_text(d, (60, 237), "24", _font(26), C("#FFF2994A"))
-        _center_text(d, (390, 225), "THU", _font(26), C("#FFF2994A"))
-    if spec["mode"] in ("analog", "hybrid") or slug == "weave":
+        # Stock editor preview: weekday + day-of-month tilted at the
+        # top-left over the hour digits, white sparkles in the gaps.
+        from PIL import Image as _DImg
+        _dtile = _DImg.new("RGBA", (190, 60), (0,0,0,0)); _dd = ImageDraw.Draw(_dtile)
+        for _li, (_ch, _lc) in enumerate(zip("THU", [(242,153,74,255),(168,224,99,255),(126,211,232,255)])):
+            _dd.text((4 + _li * 26, 14), _ch, font=_font(30, weight=800), fill=_lc)
+        _dd.rounded_rectangle([88, 10, 138, 46], radius=16, fill=(37,37,61,255))
+        _center_text(_dd, (113, 28), "24", _font(24, weight=800), (174,146,236,255))
+        _dtile = _dtile.rotate(28, resample=_DImg.BICUBIC, expand=True)
+        img.paste(_dtile, (18, 22), _dtile); d = ImageDraw.Draw(img); d._image = img
+        for (_sx, _sy, _sr) in [(178, 252, 13), (330, 172, 10), (382, 318, 12)]:
+            d.polygon([(_sx,_sy-_sr),(_sx+3,_sy-3),(_sx+_sr,_sy),(_sx+3,_sy+3),(_sx,_sy+_sr),(_sx-3,_sy+3),(_sx-_sr,_sy),(_sx-3,_sy-3)], fill=(255,255,255,235))
+    if spec["mode"] in ("analog", "hybrid"):
         rx, ry, rw, rh = spec.get("analog_rect", (0, 0, 450, 450))
         pcx, pcy = rx + rw // 2, ry + rh // 2
         def _draw_hand(deg, length, width, fill, outline=False):
@@ -2094,7 +2126,8 @@ if (missingReleaseSigningProperties.isNotEmpty()) {
                 if os.path.exists(stale): os.remove(stale)
         if slug == "colorform":
             for _v in range(10):
-                write(os.path.join(mod, f"src/main/res/drawable/digit_{_v}.png"), digit_bitmap(_v))
+                write(os.path.join(mod, f"src/main/res/drawable/digit_t_{_v}.png"), digit_bitmap(_v, 0))
+                write(os.path.join(mod, f"src/main/res/drawable/digit_b_{_v}.png"), digit_bitmap(_v, 1))
         if slug == "ink":
             for _fi in range(10):
                 write(os.path.join(mod, f"src/main/res/drawable/ink_anim_{_fi}.png"), ink_frame_png(_fi))
