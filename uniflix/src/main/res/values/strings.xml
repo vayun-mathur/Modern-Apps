@@ -114,4 +114,6 @@
     <string name="signed_out_of">Signed out of %1$s</string>
     <string name="signed_in_to">Signed in to %1$s</string>
     <string name="addon_failed_no_message">The addon failed without an error message.</string>
+    <string name="copy_diagnostics">Copy diagnostics</string>
+    <string name="diagnostics_copied">Diagnostics copied</string>
 </resources>

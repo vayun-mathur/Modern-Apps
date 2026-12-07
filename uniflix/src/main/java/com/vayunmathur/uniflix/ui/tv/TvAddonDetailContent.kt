@@ -35,6 +35,7 @@ import com.vayunmathur.library.tv.TvScreenHeader
 import com.vayunmathur.library.tv.TvSwitchRow
 import com.vayunmathur.library.tv.TvTextField
 import com.vayunmathur.library.tv.tvContentStart
+import com.vayunmathur.library.ui.IconCopy
 import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.ui.IconRefresh
 import com.vayunmathur.library.ui.IconUpload
@@ -66,6 +67,7 @@ fun TvAddonDetailContent(
     onSignOut: (Long) -> Unit,
     onImportJs: () -> Unit,
     onSaveConfig: (Long, String) -> Unit,
+    onCopyDiagnostics: (AddonRow) -> Unit = {},
     initialPassword: String = "",
     firstFocusRequester: FocusRequester? = null,
 ) {
@@ -239,6 +241,11 @@ fun TvAddonDetailContent(
                         text = stringResource(R.string.refresh),
                         onClick = { onRefresh(row) },
                         icon = { IconRefresh() },
+                    )
+                    TvButton(
+                        text = stringResource(R.string.copy_diagnostics),
+                        onClick = { onCopyDiagnostics(row) },
+                        icon = { IconCopy() },
                     )
                     TvButton(
                         text = stringResource(R.string.remove_addon),

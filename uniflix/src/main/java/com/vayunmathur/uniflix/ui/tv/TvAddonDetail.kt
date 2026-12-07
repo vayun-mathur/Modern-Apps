@@ -91,5 +91,6 @@ fun TvAddonDetailPage(backStack: NavBackStack<TvRoute>, addonDbId: Long) {
         onSignOut = { vm.signOutAddon(it) },
         onImportJs = importJs,
         onSaveConfig = { dbId, config -> vm.updateConfig(dbId, config) },
+        onCopyDiagnostics = { vm.copyAddonDiagnostics(it) },
     )
 }

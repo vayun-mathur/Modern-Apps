@@ -26,6 +26,7 @@ fun AddonDetailScreen(addonDbId: Long, onBack: () -> Unit) {
         onRemove = { vm.remove(it); onBack() },
         onSignIn = { dbId, username, password -> vm.signInAddon(dbId, username, password) },
         onSignOut = { dbId -> vm.signOutAddon(dbId) },
+        onCopyDiagnostics = { vm.copyAddonDiagnostics(it) },
         signingIn = vm.signingInDbId == addonDbId,
     )
 }

@@ -28,6 +28,7 @@ import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.CardDefaults
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
+import com.vayunmathur.library.ui.IconCopy
 import com.vayunmathur.library.ui.IconWarning
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
@@ -66,6 +67,7 @@ fun AddonDetailContent(
     onRemove: (AddonRow) -> Unit = {},
     onSignIn: (Long, String, String) -> Unit = { _, _, _ -> },
     onSignOut: (Long) -> Unit = {},
+    onCopyDiagnostics: (AddonRow) -> Unit = {},
     signingIn: Boolean = false,
 ) {
     val wide = isMediumWidth()
@@ -134,6 +136,7 @@ fun AddonDetailContent(
                                 onRefresh = onRefresh,
                                 onSignIn = onSignIn,
                                 onSignOut = onSignOut,
+                                onCopyDiagnostics = onCopyDiagnostics,
                                 onConfigDraftChange = { configDraft = it },
                                 configDraft = configDraft,
                             )
@@ -163,6 +166,7 @@ fun AddonDetailContent(
                         onRefresh = onRefresh,
                         onSignIn = onSignIn,
                         onSignOut = onSignOut,
+                        onCopyDiagnostics = onCopyDiagnostics,
                         onConfigDraftChange = { configDraft = it },
                         configDraft = configDraft,
                     )
@@ -191,6 +195,7 @@ private fun AddonTogglesAndAccount(
     onRefresh: (AddonRow) -> Unit,
     onSignIn: (Long, String, String) -> Unit,
     onSignOut: (Long) -> Unit,
+    onCopyDiagnostics: (AddonRow) -> Unit,
     onConfigDraftChange: (String) -> Unit,
     configDraft: String,
 ) {
@@ -217,6 +222,10 @@ private fun AddonTogglesAndAccount(
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(onClick = { onTest(row) }) { Text(stringResource(R.string.test)) }
         OutlinedButton(onClick = { onRefresh(row) }) { Text(stringResource(R.string.refresh_manifest)) }
+        OutlinedButton(onClick = { onCopyDiagnostics(row) }) {
+            IconCopy()
+            Text(stringResource(R.string.copy_diagnostics))
+        }
     }
     if (entity.kind == AddonKind.JS) {
         var username by remember(entity.configJson) {

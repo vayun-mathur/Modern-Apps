@@ -1,6 +1,7 @@
 package com.vayunmathur.uniflix.platform
 
 import android.app.Application
+import android.os.Build
 import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -8,6 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.ui.ExternalIntents
 import com.vayunmathur.library.ui.friendlyError
 import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.uniflix.R
@@ -34,6 +36,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
+import java.time.Instant
 
 private val configJsonFormat = Json { ignoreUnknownKeys = true }
 
@@ -204,6 +207,73 @@ internal fun configSecretValues(configJson: String): List<String> = runCatching 
         if (secretKey && text.length >= 4) text else null
     }
 }.getOrDefault(emptyList())
+
+/** Every string value stored in [configJson], for export-time redaction. */
+internal fun configAllValues(configJson: String): List<String> = runCatching {
+    configJsonFormat.parseToJsonElement(configJson).jsonObject.values
+        .mapNotNull { (it as? JsonPrimitive)?.content }
+        .filter { it.length >= 4 }
+}.getOrDefault(emptyList())
+
+/**
+ * Redacted diagnostic block for one addon, safe to paste into a bug report.
+ *
+ * Contains only: plugin id and version (for a JS plugin, re-read from the
+ * `jsSource` header so a stale stored version cannot mislead), whether the
+ * addon is signed in (a boolean — never which session key, and never any
+ * config key or value), the stored [AddonEntity.lastError], the UniFlix app
+ * version, the device model and Android version, and [timestampIso].
+ *
+ * The stored error was already redacted by [pluginErrorText] when it was
+ * written; it is redacted again here with every stored config value (not
+ * only the known secret keys) as defence in depth, so a server reply that
+ * quoted a credential, cookie, token or any other config value back into
+ * the error text cannot leak through the export either. The username is
+ * redacted the same way. No username, password, cookie, token, config JSON
+ * or catalog (TMDB) data is ever included.
+ */
+internal fun buildAddonDiagnostics(
+    entity: AddonEntity,
+    appVersion: String,
+    deviceModel: String,
+    androidRelease: String,
+    androidSdk: Int,
+    timestampIso: String,
+): String {
+    val header = if (entity.kind == AddonKind.JS && entity.jsSource.isNotBlank()) {
+        runCatching { JsPluginManifest.parse(entity.jsSource) }.getOrNull()
+    } else {
+        null
+    }
+    val pluginId = header?.id ?: entity.addonId
+    val pluginVersion = header?.version ?: entity.version
+    val secrets = (
+        configSecretValues(entity.configJson) +
+            configAllValues(entity.configJson) +
+            listOfNotNull(configString(entity.configJson, "username"))
+        )
+        .filter { it.length >= 4 }
+        .distinct()
+        .sortedByDescending { it.length }
+    var lastError = entity.lastError?.trim().orEmpty()
+    for (secret in secrets) {
+        lastError = lastError.replace(secret, "•••")
+    }
+    return buildString {
+        appendLine("UniFlix diagnostics")
+        appendLine("Timestamp: $timestampIso")
+        appendLine("App version: ${appVersion.ifBlank { "unknown" }}")
+        appendLine(
+            "Device: ${deviceModel.ifBlank { "unknown" }} " +
+                "(Android ${androidRelease.ifBlank { "unknown" }}, SDK $androidSdk)",
+        )
+        appendLine("Plugin ID: $pluginId")
+        appendLine("Plugin version: ${pluginVersion.ifBlank { "unknown" }}")
+        appendLine("Plugin type: ${entity.kind}")
+        appendLine("Signed in: ${isAddonSignedIn(entity.configJson)}")
+        appendLine("Last error: ${lastError.ifBlank { "none" }}")
+    }.trimEnd()
+}
 
 /** One addon row in the manager: entity plus whether it is the default. */
 data class AddonRow(
@@ -477,6 +547,31 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
                 AppMessages.show(message)
             }
         }
+    }
+
+    /** Redacted diagnostics for [row] on this device, at this moment. */
+    fun addonDiagnostics(row: AddonRow): String {
+        val app = getApplication<Application>()
+        val appVersion = runCatching {
+            @Suppress("DEPRECATION")
+            app.packageManager.getPackageInfo(app.packageName, 0).versionName
+        }.getOrNull().orEmpty()
+        return buildAddonDiagnostics(
+            entity = row.entity,
+            appVersion = appVersion,
+            deviceModel = Build.MODEL.orEmpty(),
+            androidRelease = Build.VERSION.RELEASE.orEmpty(),
+            androidSdk = Build.VERSION.SDK_INT,
+            timestampIso = Instant.now().toString(),
+        )
+    }
+
+    /** Copies [addonDiagnostics] to the clipboard and confirms via the messenger. */
+    fun copyAddonDiagnostics(row: AddonRow) {
+        ExternalIntents.copyToClipboard(
+            getApplication(), addonDiagnostics(row), "UniFlix diagnostics",
+        )
+        AppMessages.show(string(R.string.diagnostics_copied))
     }
 
     fun updateConfig(dbId: Long, config: String) {
