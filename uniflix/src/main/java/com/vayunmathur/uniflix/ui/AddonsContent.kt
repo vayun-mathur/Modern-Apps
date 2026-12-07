@@ -2,11 +2,15 @@ package com.vayunmathur.uniflix.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -53,12 +57,12 @@ fun AddonsContent(
             IconButton(onClick = onAddClick) { IconAdd() }
         },
     ) { padding ->
-        DesktopMaxWidthContainer(Modifier.padding(padding)) {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(16.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                if (rows.isEmpty()) {
+        DesktopMaxWidthContainer(Modifier.padding(padding), maxWidth = 1080.dp) {
+            if (rows.isEmpty()) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
                     Text(
                         "No stream addons yet. Add one to enable playback.",
                         style = MaterialTheme.typography.bodyMedium,
@@ -67,9 +71,20 @@ fun AddonsContent(
                         Button(onClick = onAddClick, enabled = !adding) { Text("Add addon") }
                         OutlinedButton(onClick = onImportJsClick, enabled = !adding) { Text("Import .js") }
                     }
-                    return@Column
                 }
-                rows.forEach { row ->
+                return@DesktopMaxWidthContainer
+            }
+            // Same adaptive-grid pattern as MediaGridScreen/SearchScreen:
+            // one column on a phone, two side by side on tablet width so
+            // the list uses the width instead of stretching one card.
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(320.dp),
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                items(rows, key = { it.entity.dbId }) { row ->
                     AddonCard(
                         row = row,
                         onToggle = { onToggle(row) },
@@ -82,7 +97,9 @@ fun AddonsContent(
                         onOpenDetail = { onOpenDetail(row.entity.dbId) },
                     )
                 }
-                if (refreshing) Text("Loading\u2026")
+                if (refreshing) {
+                    item(span = { GridItemSpan(maxLineSpan) }) { Text("Loading\u2026") }
+                }
             }
         }
     }
