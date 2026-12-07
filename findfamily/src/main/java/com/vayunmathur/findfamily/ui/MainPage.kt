@@ -171,9 +171,11 @@ fun MainPage(
     ffViewModel: FindFamilyViewModel,
 ) {
     // Selection lives in the back stack: the top destination (if it is a
-    // person/waypoint route) supplies the ids the map/camera react to, and
-    // this page's bottom panel swaps from the family list to that route's
-    // content. The routes are hosted here, not as dialogs.
+    // person/waypoint overlay route) supplies the ids the map/camera react
+    // to, as data. The panel content itself is not built here — the overlay
+    // route's entry delivers it into this host's sheet (see
+    // Navigation.kt / MainSheetContent), and this page is composed once as
+    // the single host underneath any overlay.
     val topRoute = backStack.backStack.lastOrNull()
     val selectedUserId = (topRoute as? Route.PersonSheet)?.userId
     val selectedWaypointId = (topRoute as? Route.WaypointSheet)?.waypointId
@@ -247,16 +249,6 @@ fun MainPage(
         state = state,
         familyActions = familyActions,
         actions = mainActions,
-        personContent = {
-            if (selectedUserId != null) {
-                PersonSheet(backStack, ffViewModel, platform, selectedUserId)
-            }
-        },
-        waypointContent = {
-            if (selectedWaypointId != null) {
-                WaypointSheet(backStack, ffViewModel, selectedWaypointId)
-            }
-        },
         map = {
             MainMapSlot(
                 ffViewModel = ffViewModel,

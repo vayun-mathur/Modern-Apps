@@ -24,12 +24,14 @@ import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.library.util.NavBackStack
 
 /**
- * Bottom-panel content for one waypoint (`Route.WaypointSheet`). The route
+ * Bottom-panel content for one waypoint (`Route.WaypointSheet`, an
+ * `OverlayPage` route). The route
  * argument is the selection (0 = create a new place); the editable form
  * state itself (name / range / coordinate) lives in `MapPageState` and is
  * prefilled by `beginCreateWaypoint` / `beginEditWaypoint` before this
- * route is pushed. It is hosted in the map page's bottom panel, not a
- * dialog, and back returns the panel to the family list.
+ * route is pushed. The navigation layer delivers it into the one
+ * persistent map host's bottom panel, not a dialog, and back returns
+ * the panel to the family list.
  *
  * The coordinate follows the map centre while the panel is open (the map
  * behind the panel keeps reporting its dragged centre for the selected

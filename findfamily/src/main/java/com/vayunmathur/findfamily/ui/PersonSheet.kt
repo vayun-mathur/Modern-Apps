@@ -30,10 +30,11 @@ import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.NavBackStack
 
 /**
- * Bottom-panel content for one person (`Route.PersonSheet`). The route
- * argument is the selection: this content is hosted in the map page's
- * bottom panel (see `MainSheetContent`) while a person is selected, and
- * back returns the panel to the family list. It is not a dialog.
+ * Bottom-panel content for one person (`Route.PersonSheet`, an
+ * `OverlayPage` route). The route argument is the selection: the
+ * navigation layer delivers this content into the one persistent map
+ * host's bottom panel (see `MainSheetContent`), and back returns the
+ * panel to the family list. It is not a dialog.
  *
  * Hosts the person detail sheet. Find Nearby lives in the map's
  * transparent top bar and entering history on the history FAB, which

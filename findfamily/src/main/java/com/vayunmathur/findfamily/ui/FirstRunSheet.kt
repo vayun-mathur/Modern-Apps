@@ -11,7 +11,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import com.vayunmathur.findfamily.R
 import com.vayunmathur.findfamily.Route
 import com.vayunmathur.findfamily.domain.FirstRun
@@ -59,8 +58,9 @@ fun FirstRunSheet(
         messenger.show(locationDeniedMessage)
     }
 
-    Dialog(onDismissRequest = { backStack.pop() }) {
-        FirstRunSheetContent(
+    // Overlay panel content: the host sheet (or the overlay scene's bottom
+    // panel) provides the chrome, so no Dialog window of our own.
+    FirstRunSheetContent(
             stage = stage,
             onLater = { backStack.pop() },
             onAddPerson = { backStack.add(Route.AddPersonDialog()) },
@@ -76,7 +76,6 @@ fun FirstRunSheet(
                 backStack.pop()
             },
         )
-    }
 }
 
 /**

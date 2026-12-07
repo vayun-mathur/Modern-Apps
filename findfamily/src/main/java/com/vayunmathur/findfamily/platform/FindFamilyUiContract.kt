@@ -122,9 +122,10 @@ interface PersonActions {
  * data only — no ViewModel — so both the real app and the store-listing previews can build it.
  *
  * The selected person/place lives in the back stack (`Route.PersonSheet` /
- * `Route.WaypointSheet`); those routes render in the map page's bottom panel
- * (see `MainSheetContent`), so this state carries the selected ids to let the
- * panel swap between the family list and the person/waypoint content.
+ * `Route.WaypointSheet` overlay routes); their entries deliver the panel
+ * content into the host's bottom panel (see `MainSheetContent`), so this
+ * state carries the selected ids only as map data (highlight, camera, FAB,
+ * top bar, sheet sizing) — never to swap panel content itself.
  *
  * The map itself is passed to `MainPageContent` as a slot, so this state deliberately says
  * nothing about map tiles or the camera.
@@ -132,9 +133,9 @@ interface PersonActions {
 data class MainPageUiState(
     val usingGpsFallback: Boolean = false,
     val familyList: FamilyListUiState = FamilyListUiState(),
-    /** Person selected via `Route.PersonSheet`, or null for the family list. */
+    /** Person of the `Route.PersonSheet` overlay on top (map highlight/camera), or null. */
     val selectedUserId: Long? = null,
-    /** Waypoint selected via `Route.WaypointSheet` (0 = new place), or null. */
+    /** Waypoint of the `Route.WaypointSheet` overlay on top (0 = new place), or null. */
     val selectedWaypointId: Long? = null,
     /** True when Find Nearby (UWB) can be offered for the selected person. */
     val canFindNearby: Boolean = false,

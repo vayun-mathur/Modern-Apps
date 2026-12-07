@@ -125,6 +125,7 @@ import com.vayunmathur.findfamily.platform.UwbSessionManager
 import com.vayunmathur.library.map.GeoPoint
 import com.vayunmathur.library.map.rememberCameraState
 import com.vayunmathur.library.util.NavBackStack
+import com.vayunmathur.library.util.OverlayHostSlot
 import com.vayunmathur.library.ui.IconClose
 import com.vayunmathur.library.ui.IconCopy
 import com.vayunmathur.library.ui.IconDelete
@@ -153,8 +154,10 @@ import kotlin.time.Instant
 internal fun MainSheetContent(
     state: MainPageUiState,
     familyActions: FamilyListActions,
-    personContent: @Composable () -> Unit = {},
-    waypointContent: @Composable () -> Unit = {},
+    // Explicit panel content for previews/tests, which compose this host
+    // without a navigation graph. In the app this is null and the panel
+    // content arrives from the current OverlayPage route entry instead.
+    overlayContent: (@Composable () -> Unit)? = null,
 ) {
     // The sheet's own content is kept taller than the peek: the free-height
     // sheet learns its expansion ceiling from how tall its content measures,
@@ -162,16 +165,20 @@ internal fun MainSheetContent(
     // past it. A fresh install has no family members, so FamilyListSheet is
     // close to empty without this floor.
     //
-    // Bottom-panel host for the selection routes: Route.PersonSheet /
-    // Route.WaypointSheet swap this panel to the person/waypoint content
-    // (v2.6.11b behaviour) instead of opening a dialog over the map, so the
+    // Bottom-panel host for the overlay routes: Route.PersonSheet /
+    // Route.WaypointSheet (and Route.FirstRunSheet) are OverlayPage entries
+    // whose content the navigation layer delivers into this slot, so the
     // map stays reachable — in particular to drag a saved place to a new
-    // centre. With no selection the panel shows the family list.
+    // centre — while this sheet (and its state, owned by MainPageContent)
+    // is composed exactly once. With no overlay up, the panel shows the
+    // family list. Selection itself is not read here: it is the route.
     Box(Modifier.heightIn(min = SheetPeekHeight + SheetMinContentMargin)) {
-        when {
-            state.selectedUserId != null -> personContent()
-            state.selectedWaypointId != null -> waypointContent()
-            else -> FamilyListSheet(state.familyList, familyActions)
+        if (overlayContent != null) {
+            overlayContent()
+        } else {
+            OverlayHostSlot {
+                FamilyListSheet(state.familyList, familyActions)
+            }
         }
     }
 }

@@ -220,8 +220,8 @@ class MetadataPreviews {
     @Composable
     fun Preview2Person() {
         DynamicTheme(darkTheme = true) {
-            // Route.PersonSheet renders in the map page's bottom panel:
-            // preview the real panel host with the person content swapped in.
+            // Route.PersonSheet is an overlay route: preview the real panel
+            // host with the person panel content supplied as the overlay.
             MainPageContent(
                 state = MainPageUiState(
                     familyList = sampleFamilyList(),
@@ -231,7 +231,7 @@ class MetadataPreviews {
                 familyActions = FamilyListActions.Noop,
                 actions = MainPageActions.Noop,
                 map = { StaticMapBackdrop() },
-                personContent = {
+                overlayContent = {
                     PersonDetailSheet(
                         PersonUiState(user = maya, location = mayaLocation, waypoints = sampleWaypoints),
                         PersonActions.Noop,
@@ -295,7 +295,7 @@ class MetadataPreviews {
     @Composable
     fun Preview6WaypointSheet() {
         DynamicTheme(darkTheme = true) {
-            // Route.WaypointSheet renders in the bottom panel, same host.
+            // Route.WaypointSheet is an overlay route in the same host panel.
             MainPageContent(
                 state = MainPageUiState(
                     familyList = sampleFamilyList(),
@@ -304,7 +304,7 @@ class MetadataPreviews {
                 familyActions = FamilyListActions.Noop,
                 actions = MainPageActions.Noop,
                 map = { StaticMapBackdrop() },
-                waypointContent = {
+                overlayContent = {
                     WaypointSheetContent(
                         name = "Home",
                         range = "150",

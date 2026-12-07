@@ -8,6 +8,8 @@ import com.vayunmathur.findfamily.platform.FindFamilyViewModel
 import com.vayunmathur.findfamily.platform.Platform
 import com.vayunmathur.findfamily.ui.FirstRunSheet
 import com.vayunmathur.findfamily.ui.MainPage
+import com.vayunmathur.findfamily.ui.PersonSheet
+import com.vayunmathur.findfamily.ui.WaypointSheet
 import com.vayunmathur.findfamily.ui.PersonHistoryPage
 import com.vayunmathur.findfamily.ui.UwbRangingScreen
 import com.vayunmathur.findfamily.ui.DeviceFindScreen
@@ -26,7 +28,7 @@ import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.library.ui.dialog.DatePickerDialog
 import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.MainNavigation
-import com.vayunmathur.library.util.SiblingPage
+import com.vayunmathur.library.util.OverlayPage
 import com.vayunmathur.library.util.rememberNavBackStack
 import kotlin.time.Clock
 import kotlinx.datetime.TimeZone
@@ -99,17 +101,17 @@ fun Navigation(
         entry<Route.MainPage> {
             MainPage(platform, backStack, ffViewModel)
         }
-        // Person/waypoint routes are not dialogs: they render the map page
-        // itself, whose bottom panel swaps from the family list to that
-        // route's content (PersonSheet / WaypointSheet hosted by MainPage).
-        // SiblingPage crossfades instead of sliding, since the map stays put
-        // and only the panel content changes. Back pops to MainPage, which
-        // returns the panel to the family list.
-        entry<Route.PersonSheet>(metadata = SiblingPage()) {
-            MainPage(platform, backStack, ffViewModel)
+        // Person/waypoint routes are overlay panels on the one persistent
+        // MainPage host: OverlayPage keeps MainPage composed underneath in
+        // the same scene and delivers this entry's panel content into its
+        // bottom sheet (side panel on expanded width), so the sheet state
+        // is created once and the map never re-enters. Back pops the
+        // overlay and the panel returns to the family list.
+        entry<Route.PersonSheet>(metadata = OverlayPage()) {
+            PersonSheet(backStack, ffViewModel, platform, it.userId)
         }
-        entry<Route.WaypointSheet>(metadata = SiblingPage()) {
-            MainPage(platform, backStack, ffViewModel)
+        entry<Route.WaypointSheet>(metadata = OverlayPage()) {
+            WaypointSheet(backStack, ffViewModel, it.waypointId)
         }
         // History is a separate full screen with its own map, not a mode of
         // the map page: it pushes like any other screen and back pops to the
@@ -137,7 +139,9 @@ fun Navigation(
         entry<Route.MissingFeaturesDialog>(metadata = DialogPage()) {
             MissingFeaturesDialog(backStack)
         }
-        entry<Route.FirstRunSheet>(metadata = DialogPage()) {
+        // First run is a staged panel over the map, not a modal dialog:
+        // same overlay kind, delivered into the host's sheet.
+        entry<Route.FirstRunSheet>(metadata = OverlayPage()) {
             FirstRunSheet(backStack, ffViewModel, onFinished = onFirstRunFinished)
         }
         entry<Route.UwbRangingPage> {

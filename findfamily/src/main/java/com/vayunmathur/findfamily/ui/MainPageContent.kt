@@ -40,10 +40,14 @@ fun MainPageContent(
     familyActions: FamilyListActions,
     actions: MainPageActions,
     map: @Composable () -> Unit,
-    personContent: @Composable () -> Unit = {},
-    waypointContent: @Composable () -> Unit = {},
+    // The one sheet state for this host. Owned here (or hoisted by a test)
+    // and created exactly once: MainPage is the single persistent host
+    // entry, and OverlayPage routes deliver their panel content into its
+    // sheet instead of re-entering this page, so nothing recreates it.
+    sheetState: com.vayunmathur.library.ui.FreeHeightSheetState = rememberFreeHeightSheetState(),
+    // Explicit panel content for previews/tests only (see MainSheetContent).
+    overlayContent: (@Composable () -> Unit)? = null,
 ) {
-    val sheetState = rememberFreeHeightSheetState()
 
     // Under Layoutlib (store-listing previews) there is no frame clock or real layout pass,
     // so animation/offset-driven effects either no-op or hang the render. Skip them in
@@ -107,8 +111,7 @@ fun MainPageContent(
                     MainSheetContent(
                         state = state,
                         familyActions = familyActions,
-                        personContent = personContent,
-                        waypointContent = waypointContent,
+                        overlayContent = overlayContent,
                     )
                 }
             },
@@ -127,15 +130,16 @@ fun MainPageContent(
         state = sheetState,
         sheetPeekHeight = peekHeight,
         sheetContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        // Selection swaps the panel content; a new key makes the sheet re-probe
-        // how tall the new content may grow instead of capping it at the old.
+        // The overlay panel content changes with the route on top; a new key
+        // makes the sheet re-probe how tall the new content may grow instead
+        // of capping it at the old. The ids are the route's arguments, read
+        // as data for the map — the panel itself comes from the route entry.
         contentKey = state.selectedUserId ?: state.selectedWaypointId,
         sheetContent = {
             MainSheetContent(
                 state = state,
                 familyActions = familyActions,
-                personContent = personContent,
-                waypointContent = waypointContent,
+                overlayContent = overlayContent,
             )
         }
     ) { _ ->

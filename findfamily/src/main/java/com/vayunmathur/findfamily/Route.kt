@@ -8,19 +8,19 @@ import kotlinx.serialization.Serializable
 /** Navigation destinations for FindFamily's single-activity graph. */
 sealed interface Route: NavKey {
     @Serializable
-    /** Map home destination; its bottom panel shows the family list. Selection lives in [PersonSheet]/[WaypointSheet], which swap that panel's content. */
+    /** Map home destination and the single persistent host: its bottom panel shows the family list, and overlay routes ([PersonSheet]/[WaypointSheet]/[FirstRunSheet]) deliver their panel content into its sheet. */
     data object MainPage: Route
 
     @Serializable
-    /** Staged first-run sheet (pair family, then enable location sharing), shown over the map only for new users. */
+    /** Staged first-run sheet (pair family, then enable location sharing): an overlay panel over the map, only for new users. */
     data object FirstRunSheet: Route
 
     @Serializable
-    /** Person for the map page's bottom panel: tapping a person swaps the panel from the family list to this person's content; back returns it to the list. Not a dialog. */
+    /** Person panel over the map: an overlay route whose content replaces the family list in the host's bottom panel; back returns the panel to the list. Not a dialog. */
     data class PersonSheet(val userId: Long): Route
 
     @Serializable
-    /** Waypoint (0 = create a new one) for the map page's bottom panel: swaps the panel to the saved-place editor while the map stays reachable to move the place; back returns it to the family list. Not a dialog. */
+    /** Waypoint (0 = create a new one) panel over the map: an overlay route rendering the saved-place editor in the host's bottom panel while the map stays reachable to move the place; back returns the panel to the family list. Not a dialog. */
     data class WaypointSheet(val waypointId: Long): Route
 
     @Serializable
