@@ -773,6 +773,8 @@ GOO_PATHS = {
  9: [([(0.40,0.40),(0.24,0.36),(0.16,0.24),(0.22,0.12),(0.38,0.05),(0.60,0.04),(0.79,0.11),(0.89,0.27),(0.87,0.47),(0.77,0.64),(0.60,0.79),(0.40,0.90),(0.24,0.95)], False)],
 }
 GOO_TUBE_W = {0:0.20, 1:0.20, 2:0.20, 3:0.20, 4:0.20, 5:0.20, 6:0.20, 7:0.20, 8:0.20, 9:0.20}
+GOO_BOX = {}  # per-digit boxes; empty = default (0.02,0.02,0.92,0.98) in digit_bitmap (was undefined: colorform regen crashed)
+HAND_SHADOW = {}  # slugs with a stock hand-shadow layer in preview; empty = none (was undefined: analog preview regen crashed)
 def _goo_alpha(v, W, H, tube_w=None, box=(0.03,0.02,0.97,0.98)):
     # Alpha mask of digit v as thick rounded tubes along GOO_PATHS.
     from PIL import Image, ImageDraw
