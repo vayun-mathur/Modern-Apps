@@ -7,8 +7,10 @@ use crate::tile::arrow::ArrowInstance;
 /// Component segments are one line per graph vertex pair — roughly the whole drivable
 /// network duplicated — so they are only worth building where a traffic overlay is legible.
 /// WS2 zoom-gates emission in the archive too, so a coarser tile simply carries no traffic
-/// layer; this is the matching cost gate on the render side.
-pub const TRAFFIC_MIN_ZOOM: u8 = 12;
+/// layer; this is the matching cost gate on the render side. It matches the archive's own
+/// floor (`mamaps_build::schema::traffic::MIN_ZOOM`, 13): below it no tile carries traffic,
+/// so tessellating there could only ever produce an empty mesh.
+pub const TRAFFIC_MIN_ZOOM: u8 = 13;
 
 /// The shallowest zoom the per-lane road detail (the carriageway surface and its turn arrows) is
 /// built at.
@@ -232,7 +234,7 @@ pub struct TileMesh {
     pub x: u32,
     pub y: u32,
     pub meshes: Vec<LayerMesh>,
-    /// The tile's extruded 3D buildings, or an empty mesh below z13 / where the tile has none.
+    /// The tile's extruded 3D buildings, or an empty mesh below z14 / where the tile has none.
     /// Drawn depth-tested through the building pipeline, not in the flat layer loop.
     pub buildings: BuildingMesh,
     /// The tile's DEM-displaced ground grid (WS-G), or an empty mesh where the tile carries no

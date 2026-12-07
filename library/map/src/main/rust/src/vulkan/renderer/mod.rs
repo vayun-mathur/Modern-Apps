@@ -116,7 +116,7 @@ pub(crate) struct ResidentTile {
     /// Pooled-path arena ranges, released to the pool when the tile leaves the retiring queue.
     arena_ranges: Vec<upload_pool::ArenaRange>,
     layers: Vec<LayerBuffers>,
-    /// The tile's extruded 3D buildings, or `None` below z13 / where the tile has none. Drawn in
+    /// The tile's extruded 3D buildings, or `None` below z14 / where the tile has none. Drawn in
     /// its own depth-tested pass ([`Renderer::record_buildings`]), not the flat layer loop.
     /// One combined mesh per tile, so this keeps its own buffer pair — nothing to pool.
     buildings: Option<BuildingBuffers>,
@@ -200,7 +200,7 @@ struct CarriagewayBuffers {
 ///
 /// One combined mesh per tile — every building in the tile, walls and roofs — in the 7-float
 /// `tess::roof` vertex format, drawn depth-tested through [`Pipelines::building`]. `None` on a tile
-/// with no buildings, which is every tile below z13.
+/// with no buildings, which is every tile below z14.
 struct BuildingBuffers {
     vertices: Buffer,
     indices: Buffer,
@@ -387,7 +387,11 @@ const TRAFFIC_WIDTH_DP: f32 = 4.0;
 /// `minzoom`. A tile may carry building geometry as a deeper-zoom ancestor stand-in, but the pass
 /// is gated on the camera's own zoom so buildings appear only once the map is zoomed in far enough
 /// for the extruded detail to read — below it the map is the flat basemap it always was.
-const BUILDINGS_DRAW_MIN_ZOOM: f64 = 13.0;
+/// It also matches the archive's own floor (`mamaps_build::schema::buildings::MIN_ZOOM`,
+/// 14): below it no tile carries a building at all, so drawing there could only ever
+/// show buildings in the tiles that happen to be overzoomed stand-ins and cut them off
+/// at the border of every tile still at its exact zoom.
+const BUILDINGS_DRAW_MIN_ZOOM: f64 = 14.0;
 
 /// One placed label as the pick path sees it: everything `pickLabels` needs
 /// to answer without touching tiles, layers, or the camera.

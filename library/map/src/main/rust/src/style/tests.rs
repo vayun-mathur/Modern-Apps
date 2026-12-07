@@ -101,7 +101,7 @@ fn the_landuse_park_family_is_gated_off_at_world_zoom() {
 #[test]
 fn only_a_declared_cost_floor_gates_a_fill_by_zoom() {
     for l in layers().iter().filter(|l| l.kind == LayerKind::Fill) {
-        let expected = if l.id == "buildings" { 13 } else { 0 };
+        let expected = if l.id == "buildings" { 14 } else { 0 };
         assert_eq!(
             (l.min_zoom, l.max_zoom),
             (expected, paint::MAX_ZOOM),

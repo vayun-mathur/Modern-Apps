@@ -190,7 +190,7 @@ impl Renderer {
         let carriageways = upload_tail::build_carriageways(&mesh, &ribbon_first);
         // The tile's 3D buildings, if any: one combined mesh, uploaded fresh — 2 allocs
         // when present, counted below. Buildings and terrain stay on the fresh path
-        // deliberately: they are single meshes per tile (not packed groups), rare (z13+
+        // deliberately: they are single meshes per tile (not packed groups), rare (z14+
         // with extruded detail only), and pooling them would complicate the arena
         // bookkeeping for no steady-state gain — the packed groups are the per-frame cost.
         let buildings = if mesh.buildings.indices.is_empty() {

@@ -100,6 +100,9 @@ fn traffic_is_gated_off_unless_the_toggle_is_on() {
 /// when the toggle is on — the render-side half of WS2's archive zoom gate.
 #[test]
 fn traffic_is_gated_below_its_min_zoom() {
+    // The render floor matches the archive's (`schema::traffic::MIN_ZOOM`): below 13 no
+    // tile carries traffic, so a lower floor would only tessellate empty meshes.
+    assert_eq!(TRAFFIC_MIN_ZOOM, 13, "traffic's floor is the archive's z13");
     let body = traffic_body(&[Some(1)], true);
     // deepest = z + ANCESTOR_DEPTH(4); at z0 that is 4, well below the floor.
     let coarse = build_toggled(&body, &[], 0, 0, 0, false, traffic_on(), &KindFilter::all(), 1);
@@ -270,7 +273,7 @@ fn a_building_with_no_side_table_still_extrudes_a_default_box() {
 #[test]
 fn buildings_are_not_extruded_far_below_their_zoom() {
     use tilecodec::mamaps::body::BuildingAttrs;
-    // A coarse tile outside the z13 ancestor window carries no buildings at all, the same gate
+    // A coarse tile outside the z14 ancestor window carries no buildings at all, the same gate
     // every zoomed-in layer uses.
     let coarse = build(
         &building_body(Some(BuildingAttrs { height: 300, ..Default::default() })),
@@ -286,15 +289,21 @@ fn buildings_are_not_extruded_far_below_their_zoom() {
 #[test]
 fn buildings_enter_the_ancestor_window_exactly_at_the_style_floor() {
     use tilecodec::mamaps::body::BuildingAttrs;
-    // deepest = z + ANCESTOR_DEPTH(4): a z9 tile stands in for zooms up to z13, so it must
-    // carry buildings for the z13 floor; a z8 tile tops out at z12 and must not.
+    // deepest = z + ANCESTOR_DEPTH(4): a z10 tile stands in for zooms up to z14, so it must
+    // carry buildings for the z14 floor; a z9 tile tops out at z13 and must not. The floor is
+    // the archive's (`schema::buildings::MIN_ZOOM`): a tile shallower than it carries no
+    // buildings at all, so a floor below it would draw buildings only in overzoomed
+    // stand-ins and cut them off at every exact tile's border.
     let body = building_body(Some(BuildingAttrs { height: 300, ..Default::default() }));
     let layers = style::layers();
-    let at_edge = build(&body, layers, 9, 0, 256, false);
-    assert!(!at_edge.buildings.indices.is_empty(), "a z9 ancestor of a z13 view carries buildings");
-    let below = build(&body, layers, 8, 0, 128, false);
+    let at_edge = build(&body, layers, 10, 0, 512, false);
+    assert!(
+        !at_edge.buildings.indices.is_empty(),
+        "a z10 ancestor of a z14 view carries buildings"
+    );
+    let below = build(&body, layers, 9, 0, 256, false);
     assert!(
         below.buildings.indices.is_empty(),
-        "a z8 tile never stands in at z13, so carries none"
+        "a z9 tile never stands in at z14, so carries none"
     );
 }

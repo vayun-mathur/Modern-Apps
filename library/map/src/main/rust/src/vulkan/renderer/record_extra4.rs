@@ -118,7 +118,7 @@ impl Renderer {
         );
         self.step_times.borrow_mut().record(Step::RecordCarriageways, nanos_since(step_start));
         // 3D buildings: after the flat basemap so they paint over it, depth-tested so they occlude
-        // one another. Gated to z13+; at pitch 0 the building matrix collapses height to the
+        // one another. Gated to z14+; at pitch 0 the building matrix collapses height to the
         // footprint, so the flat overhead map is unchanged. Before the deferred symbols, so POI
         // icons and labels are not buried behind a tower.
         let step_start = std::time::Instant::now();

@@ -183,7 +183,7 @@ impl Renderer {
     /// shared by every tile. `line.x` carries the tile's world-px span, the scale that turns the
     /// mesh's tile-normalised heights into the world-px height the WS0 matrix's `z` input expects.
     /// Distance-fogged per tile toward the earth land colour like the flat layers (buildings keep their
-    /// per-vertex colours and are deliberately not fogged — no shader change for a z13+-only
+    /// per-vertex colours and are deliberately not fogged — no shader change for a z14+-only
     /// layer whose tiles sit inside the near ramp anyway).
     ///
     /// Since v8 the `earth` fill arm reads source `landtype` (matched by style id, because the
@@ -302,7 +302,7 @@ impl Renderer {
 
     /// Draw the extruded 3D buildings: each resident tile's combined building mesh, depth-tested so
     /// buildings occlude one another and sit above the flat basemap drawn before them. Only at
-    /// z13+, where the extruded detail is legible; below that nothing is drawn and the map is the
+    /// z14+, where the extruded detail is legible; below that nothing is drawn and the map is the
     /// flat basemap it always was. At pitch 0 the building vertex shader collapses height to the
     /// footprint, so from directly overhead the buildings read as their 2D outline.
     ///

@@ -292,7 +292,7 @@
       "light": "#cccccc",
       "dark": "#3c4048",
       "opacity": 0.5,
-      "minzoom": 13
+      "minzoom": 14
     },
     {
       "id": "roads-minor-casing",
