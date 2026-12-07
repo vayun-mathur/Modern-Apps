@@ -63,7 +63,7 @@ Limits: Max flags some sign-ins with an Arkose security challenge.
 The plugin surfaces that challenge as an error and cannot complete
 it, so a flagged login stays blocked in UniFlix.
 
-### Disney+ — `disneyplus.js` (version 0.2.6)
+### Disney+ — `disneyplus.js` (version 0.2.9)
 
 1. Import `disneyplus.js`, open its detail screen, type the Disney+
    email and password, and tap **Sign in**.
@@ -80,7 +80,7 @@ sign-in contexts. The plugin cannot complete that check, so such a
 sign-in stays blocked in UniFlix. Email-code and consent steps carry
 the same limit.
 
-### Netflix — `netflix.js` (version 0.3.2, experimental)
+### Netflix — `netflix.js` (version 0.3.3, experimental)
 
 Netflix titles cannot play in UniFlix yet. This plugin covers
 sign-in and playback experimentation only: its playback call returns
@@ -103,7 +103,7 @@ Setup takes three values beyond the shared sign-in fields:
    is the **Signed in** state above; it confirms the sign-in session,
    not playback.
 
-### Paramount+ — `paramountplus.js` (version 1.6.2)
+### Paramount+ — `paramountplus.js` (version 1.6.3)
 
 1. Import `paramountplus.js`, open its detail screen, type the
    Paramount+ email and password, and tap **Sign in**.
