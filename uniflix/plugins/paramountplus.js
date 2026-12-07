@@ -199,7 +199,17 @@ function doLogin(config) {
             throw new Error("Paramount+ sign-in failed: too many login attempts, try again later" +
                 (j.errorCode ? " (" + j.errorCode + ")" : ""));
         }
-        throw new Error("Paramount+ sign-in failed: " + (j.errorCode || "check email and password"));
+        // Name the failure in words, not only the server's token: a bad
+        // password must read as invalid credentials end-to-end while
+        // keeping the verbatim errorCode for diagnosis.
+        var code = strField(j.errorCode);
+        if (!code) {
+            throw new Error("Paramount+ sign-in failed: invalid credentials, check email and password");
+        }
+        if (code.toUpperCase().indexOf("CREDENTIAL") >= 0) {
+            throw new Error("Paramount+ sign-in failed: invalid credentials (" + code + ")");
+        }
+        throw new Error("Paramount+ sign-in failed: " + code);
     }
     // The login body carries no cookie on the wire ({success,
     // maxLoginAttempts, errorCode} only); the session arrives solely as

@@ -1058,6 +1058,40 @@ class ParamountPlusPluginTest {
     }
 
     @Test
+    fun wrong_password_names_invalid_credentials_burns_no_topaz_and_locks_out() { runBlocking {
+        val bridge = StatefulJourneyBridge()
+        val wrong = """{"username":"viewer@example.com","password":"wrong"}"""
+        val first = assertFailsWith<IllegalStateException> { journeyProvider(bridge, wrong).login() }
+        assertTrue(first.message!!.contains("invalid credentials"), first.message)
+        assertTrue(first.message!!.contains("INVALID_CREDENTIALS"), first.message)
+        assertEquals(0, bridge.topazCalls)
+        assertEquals(0, bridge.searches)
+
+        // The stateful server flags the repeated bad attempt as the
+        // lockout; the plugin surfaces that text verbatim in meaning.
+        val second = assertFailsWith<IllegalStateException> { journeyProvider(bridge, wrong).login() }
+        assertTrue(second.message!!.contains("too many login attempts"), second.message)
+        assertTrue(second.message!!.contains("try again later"), second.message)
+        assertEquals(0, bridge.topazCalls)
+
+        // A resolve with wrong credentials fails at the lazy sign-in,
+        // before any catalogue or Topaz call is burned.
+        val loginsBefore = bridge.logins
+        val viaResolve = assertFailsWith<IllegalStateException> {
+            journeyProvider(bridge, wrong).resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        }
+        assertTrue(
+            viaResolve.message!!.contains("invalid credentials") ||
+                viaResolve.message!!.contains("too many login attempts"),
+            viaResolve.message,
+        )
+        assertEquals(loginsBefore + 1, bridge.logins)
+        assertEquals(0, bridge.topazCalls)
+        assertEquals(0, bridge.searches)
+    }
+    }
+
+    @Test
     fun anonymous_paid_episode_fails_sign_in_first_without_login() { runBlocking {
         val bridge = StatefulJourneyBridge()
         val failure = assertFailsWith<IllegalStateException> {
