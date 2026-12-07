@@ -103,10 +103,12 @@ class MainActivity : MaFragmentActivity() {
                 .distinctUntilChanged()
                 .collect { dataStore.setLong(COLUMN_COUNT_KEY, it.toLong()) }
         }
-        // No OfflineAware banner: photos is offline-first and takes no
-        // :library:network dependency, so the connectivity-monitor UI (which
-        // needs ACCESS_NETWORK_STATE from :library:network) cannot live here
-        // without reintroducing the #884 leak. Failures surface per-screen.
+        // No OfflineAware banner: photos is offline-first (its only network
+        // use is basemap tile ranges behind the map view, via the
+        // :library:network dependency :library:map's renderer requires),
+        // so a process-wide offline banner would misdescribe the gallery.
+        // Failures surface per-screen (the map shows its unavailable
+        // message; everything else is local).
         CompositionLocalProvider(LocalColumnCount provides columnCount) {
             PermissionsWrapper(viewUri = if (intent?.action == Intent.ACTION_VIEW) intent?.data else null)
         }

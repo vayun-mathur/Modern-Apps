@@ -6,7 +6,7 @@ _Install: ./install photos (dev by default)._
 - Gradle: :photos / dir: photos/
 - Package roots present: ui, data, domain, platform, service, widget, intents
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
-- Deps: :library:map, :library:image, :library:ml, :library:room, :library:ink, :library:widgets, :library:biometric, :library:ocr, :library:downloadservice
+- Deps: :library:map, :library:network (required by :library:map's renderer — its Rust core resolves `NativeHttpBridge` from the host classpath and will not start without it; also supplies the map's live online signal), :library:image, :library:ml, :library:room, :library:ink, :library:widgets, :library:biometric, :library:ocr, :library:downloadservice
 - Metadata: metadata_data/photos.md (present)
 - Rust: yes / screenshotTest: yes
 

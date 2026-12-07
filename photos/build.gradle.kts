@@ -146,6 +146,15 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.fragment.ktx)
     implementation(project(":library:map"))
+    // Required by :library:map: its Rust renderer resolves
+    // com.vayunmathur.library.network.NativeHttpBridge from the host app's
+    // classpath at create() time (jni_http::init) and refuses to start
+    // (create returns 0 -> MapRenderState.Unavailable) when the class is
+    // absent. Every other map host already carries this edge; without it
+    // the Photos basemap can never fetch planet5 tile ranges. This also
+    // provides the live ConnectivityMonitor online signal MapPage passes
+    // to VectorMap. The gallery itself stays offline-first.
+    implementation(project(":library:network"))
     implementation(project(":library:image"))
     implementation(libs.androidx.exifinterface)
     // No ncnn and no onnxruntime anywhere in this APK. Face detection (SCRFD 500M), face

@@ -154,6 +154,41 @@ class PhotosPagesRealRepoTest {
         Unit
     }
 
+    @Test fun mapPageShowsUnavailableMessageWhenRendererCannotStart() {
+        // Regression for the flat-dark-basemap report: MapPage passed no
+        // VectorMap fallback, so a renderer that cannot start showed a
+        // silent empty rectangle with only the Compose cluster markers on
+        // top. MapPage now wires PhotosMapFallback (the themed
+        // MapUnavailableMessage) as VectorMap's fallback. Composed
+        // directly because Robolectric never fires the TextureView
+        // surface callback that flips a real renderer to Unavailable.
+        setContent {
+            DynamicTheme {
+                com.vayunmathur.photos.ui.PhotosMapFallback(
+                    com.vayunmathur.library.map.MapRenderState.Unavailable(
+                        com.vayunmathur.library.map.MapRenderState.Reason.RendererStartFailed,
+                    ),
+                )
+            }
+        }
+        rule.waitForIdle()
+        assertTrue(
+            rule.onAllNodesWithText("can't be displayed on this device", substring = true)
+                .fetchSemanticsNodes().isNotEmpty(),
+        )
+    }
+
+    @Test fun basemapBridgeClassesAreOnPhotosClasspath() {
+        // Root cause of the missing basemap: :library:map's Rust renderer
+        // resolves NativeHttpBridge from the host app's classpath in
+        // create() (jni_http::init) and returns 0 — renderer Unavailable —
+        // when it is absent. Photos must therefore carry :library:network
+        // itself; this pins that dependency so removing it fails a test
+        // instead of silently blanking the map on device.
+        assertTrue(runCatching { Class.forName("com.vayunmathur.library.network.NativeHttpBridge") }.isSuccess)
+        assertTrue(runCatching { Class.forName("com.vayunmathur.library.util.ConnectivityMonitor") }.isSuccess)
+    }
+
     @Test fun navigationBarSwitchesRoutes() = runBlocking {
         seedLibrary()
         val backStack = NavBackStack(arrayOf<Route>(Route.Gallery))

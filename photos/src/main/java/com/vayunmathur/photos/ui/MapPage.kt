@@ -18,8 +18,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.MapUnavailableMessage
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.util.ConnectivityMonitor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -30,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -51,6 +54,7 @@ import androidx.compose.runtime.snapshotFlow
 import com.vayunmathur.library.map.GeoPoint
 import com.vayunmathur.library.map.GestureOptions
 import com.vayunmathur.library.map.MapOptions
+import com.vayunmathur.library.map.MapRenderState
 import com.vayunmathur.library.map.VectorMap
 import com.vayunmathur.library.map.rememberCameraState
 
@@ -86,6 +90,14 @@ fun MapPage(
     }
 
     val cameraState = rememberCameraState()
+
+    // Seed the process-wide connectivity monitor (same pattern as
+    // library:network's rememberIsOnline) so the StateFlow passed to
+    // VectorMap below reports validated internet rather than its
+    // never-started false default, which would pin the renderer to its
+    // (initially empty) tile cache forever.
+    val context = LocalContext.current
+    remember(context) { ConnectivityMonitor.start(context); true }
 
     // Clusters managed by VM (CPU-bound generation on Dispatchers.Default)
     val generatedClusters by photoMapViewModel.generatedClusters.collectAsState()
@@ -134,9 +146,16 @@ fun MapPage(
                 onMapClick = {
                     selectedCluster = null
                 },
-                // Photos has no :library:network dependency (offline-first
-                // gallery) so it keeps the constant-online default: its map
-                // content is local photos plus cached tiles (#884).
+                // Live online signal for the renderer's tile policy, and
+                // the themed message when the renderer cannot start at
+                // all (missing native library / Vulkan or bridge failure):
+                // without a fallback that failure was a silent flat
+                // rectangle with only the Compose cluster markers visible.
+                // Photos depends on :library:network for exactly this
+                // (the renderer's NativeHttpBridge lives there); the
+                // gallery's own content remains local photos.
+                online = ConnectivityMonitor.isOnline,
+                fallback = { PhotosMapFallback(it) },
             ) {
                 // Chips are centre-anchored, which is a deliberate 25 dp shift: this used to
                 // offset a 50 dp chip by the raw projected point, so every cluster was drawn
@@ -196,4 +215,20 @@ fun MapPage(
             }
         }
     }
+}
+
+/**
+ * What [MapPage] shows when the vector-map renderer cannot start (missing
+ * native library, or Vulkan/bridge failure at create). Factored out of the
+ * `VectorMap` fallback lambda so unit tests can compose it directly —
+ * Robolectric never fires the TextureView surface callback that would flip
+ * the renderer to [MapRenderState.Unavailable] on a real device.
+ */
+@Composable
+@Suppress("UNUSED_PARAMETER")
+internal fun PhotosMapFallback(state: MapRenderState.Unavailable) {
+    // The reason (library missing vs start failed) is a developer
+    // distinction logged under MapRenderer; neither is user-actionable,
+    // so both get the same themed message, as MapUnavailableMessage intends.
+    MapUnavailableMessage()
 }
