@@ -553,7 +553,7 @@ ARC_SLOTS = {
     # per quadrant, quadrants at 0/90/180/270 with 0 at 12 o'clock).
     "modular": (432, 11, ["#FF66E58A", "#FFFF6E6E", "#FF66E58A", "#FFFFE664"]), "active": (416, 13, "#FFFF7E9C"),
     "bold_utility": (414, 18, "#FF8A9AFF"), "concentric": (355, 4, "#FF9DA8B2"),
-    "expedition": (379, 6, "#FFC5FE4B"),
+    "expedition": (379, 6, "#FF91AE83"),
 }
 def _arc_circ(size, mid, sweep, font, color, expr):
     # Stock ComplicationArc textArc: r = 50% - 6 of the container,
@@ -2122,7 +2122,7 @@ def preview_png(slug, is_digital, accent):
             # then the dark track runs to the quadrant end. Active
             # track is the bulb disc colour; Expedition has no track.
             _prog = {"active": [(33, 43), (118, 152), (208, 228), (298, 338)],
-                     "expedition": [(50, 65), (130, 163), (225, 252), (320, 345)]}[slug]
+                     "expedition": [(50, 65), (126, 166), (220, 256), (303, 346)]}[slug]
             _darkend = [68, 162, 240, 342]
             for _q in range(4):
                 _s = _q * 90 + 15; _ps, _pe = _prog[_q]
@@ -2135,7 +2135,23 @@ def preview_png(slug, is_digital, accent):
                         d.arc([225-_r, 225-_r, 225+_r, 225+_r], _pe - 90, _darkend[_q] - 90, fill=(50,25,31,255), width=_thick)
                         d.arc([225-_r, 225-_r, 225+_r, 225+_r], _ps - 90, _pe - 90, fill=(255,126,156,255), width=_thick)
                 else:
-                    d.arc([225-_r, 225-_r, 225+_r, 225+_r], _ps - 90, _pe - 90, fill=(165,195,160,255), width=_thick)
+                    # Expedition gradient progress (colour stops measured
+                    # along each orig arc, 450 scale, centreline r189):
+                    # NW head (217,255,196) at 303-317 fading to the
+                    # dominant sage (145,174,131); SW tail darkens to
+                    # (43,51,38) over its last quarter; NE/SE stay sage.
+                    _er = 189
+                    _nseg = max(2, (_pe - _ps) // 2)
+                    for _si in range(_nseg):
+                        _a0 = _ps + (_pe - _ps) * _si / _nseg; _a1 = _ps + (_pe - _ps) * (_si + 1) / _nseg
+                        _t = (_si + 0.5) / _nseg
+                        if _q == 3:
+                            _c = (217,255,196,255) if _t < 0.32 else (145,174,131,255)
+                        elif _q == 2:
+                            _c = (tuple(int((145,174,131)[_k] + ((43,51,38)[_k] - (145,174,131)[_k]) * max(0.0, (_t - 0.72) / 0.28)) for _k in range(3)) + (255,)) if _t > 0.72 else (145,174,131,255)
+                        else:
+                            _c = (145,174,131,255)
+                        d.arc([225-_er, 225-_er, 225+_er, 225+_er], _a0 - 90, _a1 - 90 + 0.6, fill=_c, width=_thick)
             # Tangential value/max labels just outside the arc
             # (stock textArc), incl. the SE arc the live face omits
             # for the 8-slot cap: the preview draws all four arcs.
@@ -2506,7 +2522,7 @@ def preview_png(slug, is_digital, accent):
                 if slug == "track":
                     _glyph_text(d, (x + w/2, y + h/2), text, size, _tc, stroke=0, stretch=1.0)
                 else:
-                    _center_text(d, (x + w/2, y + h/2), text, _font(size, weight=550) if slug == "modular" else _font(size, weight=800) if slug == "bold_utility" else _font(size, weight=800) if slug == "corsa" else _font(size, weight=750) if slug in ("active", "expedition") else _font(size), _tc, stroke=0 if slug in ("bold_utility", "active", "expedition") else 1 if slug == "adventure" else 0)
+                    _center_text(d, (x + w/2 - (17 if slug == "expedition" else 0), y + h/2), text, _font(size, weight=550) if slug == "modular" else _font(size, weight=800) if slug == "bold_utility" else _font(size, weight=800) if slug == "corsa" else _font(size, weight=750) if slug in ("active", "expedition") else _font(size), _tc, stroke=0 if slug in ("bold_utility", "active", "expedition") else 1 if slug == "adventure" else 0)
     if slug == "track":
         # Preview sample of track_arc_slot(): track sweep plus a
         # 62% progress sweep and its end indicator (PIL angles are
