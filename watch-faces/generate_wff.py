@@ -1256,14 +1256,22 @@ def watchface(slug, digital_face, accent):
                     else userconf.replace('</UserConfigurations>', decl + '</UserConfigurations>'))
     return (f'<?xml version="1.0"?>\n<!-- Original WFF redraw matching the stock {slug} face layout; own fonts/artwork. -->\n'
             f'<WatchFace width="450" height="450">\n  <Metadata key="CLOCK_TYPE" value="{clock}"/>\n  <Metadata key="PREVIEW_TIME" value="10:09:36"/>{userconf}\n  <Scene backgroundColor="#FF000000">\n{scene}\n  </Scene>\n</WatchFace>\n')
-def segment_hand_png(w, h, color, seg):
+def segment_hand_png(w, h, color, seg, shadow=None):
     # Only the top `seg` fraction of the bitmap is painted; the rest is
     # transparent, so the hand reads as a floating segment (Abstract).
+    # shadow as in hand_png (HAND_SHADOW).
     from PIL import Image, ImageDraw
     s = 3
     img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     seg_h = max(6, int(h * seg))
+    if shadow:
+        from PIL import ImageFilter as _IF
+        _sa, _sb, _sdx, _sdy = shadow
+        _sh = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0)); _sd = ImageDraw.Draw(_sh)
+        _sd.rounded_rectangle([_sdx * s, _sdy * s, w * s + _sdx * s, seg_h * s + _sdy * s], radius=(w // 2) * s, fill=(0, 0, 0, _sa))
+        _sh = _sh.filter(_IF.GaussianBlur(_sb * s))
+        img.paste(_sh, (0, 0), _sh); d = ImageDraw.Draw(img)
     d.rounded_rectangle([0, 0, w * s, seg_h * s], radius=(w // 2) * s, fill=C(color))
     return _png_bytes(img.resize((w, h)))
 def dot_hand_png(w, h, color):
@@ -1507,13 +1515,13 @@ def bg_png(slug):
             _sd.ellipse([_cx-_w,_cy-_h,_cx+_w,_cy+_h], fill=(200,200,215,_ir.randint(14,42)))
         # Bright curl: a soft arc band along the bottom rim (r~200,
         # SE quadrant), the one bright element in the stock frame.
-        _sd.arc([28,28,422,422], 42, 108, fill=(232,232,242,95), width=17)
-        _sd.arc([45,45,405,405], 48, 102, fill=(215,215,228,60), width=10)
+        _sd.arc([28,28,422,422], 42, 108, fill=(232,232,242,150), width=17)
+        _sd.arc([45,45,405,405], 48, 102, fill=(215,215,228,95), width=10)
         for _i in range(10):  # bright rim curl along the lower edge
             _a = math.radians(_ir.uniform(18,100)); _rr = _ir.uniform(150,198)
             _cx, _cy = 225 + _rr*math.cos(_a), 225 + _rr*math.sin(_a)
             _sd.ellipse([_cx-32,_cy-11,_cx+32,_cy+11], fill=(228,228,240,_ir.randint(30,65)))
-        _sheen = _sheen.filter(_IF.GaussianBlur(11))
+        _sheen = _sheen.filter(_IF.GaussianBlur(6))
         img.paste(_sheen, (0,0), _sheen)
         _void = _II.new("RGBA", (450,450), (0,0,0,0)); _vd = ImageDraw.Draw(_void)
         for _i in range(16):  # dark swirl voids inside the pool
@@ -2601,6 +2609,33 @@ def preview_png(slug, is_digital, accent):
                 d.arc([_b[0]-hw2, _b[1]-hw2, _b[0]+hw2, _b[1]+hw2], _ad+90, _ad+270, fill=fill, width=spec.get("outline_wt", 3))
             else:
                 _hand(d, pcx, pcy, deg, length, width, fill)
+        if slug in HAND_SHADOW:
+            # Preview shadow layer (stock Jan analog_hand_shadow_* /
+            # Koru hand_*_shadow.png, see HAND_SHADOW): the same
+            # hands in black on their own layer, Gaussian-blurred and
+            # pasted under the real hands.
+            from PIL import Image as _ShI, ImageFilter as _ShF
+            _sa, _sb, _sdx, _sdy = HAND_SHADOW[slug]
+            _shimg = _ShI.new("RGBA", (450, 450), (0, 0, 0, 0)); _shd = ImageDraw.Draw(_shimg)
+            if slug == "abstract":
+                for deg, length, gap, width in [(305, spec["hour_len"], spec["hour_gap"], spec["hw"]), (58, spec["min_len"], spec["min_gap"], spec["mw"])]:
+                    _a2 = math.radians(deg - 90); _ux2, _uy2 = math.cos(_a2), math.sin(_a2)
+                    _sx2, _sy2 = pcx + _sdx + gap * _ux2, pcy + _sdy + gap * _uy2
+                    _ex2, _ey2 = pcx + _sdx + length * _ux2, pcy + _sdy + length * _uy2
+                    _shd.line([_sx2, _sy2, _ex2, _ey2], fill=(0, 0, 0, _sa), width=width)
+                    _shd.ellipse([_ex2-width/2, _ey2-width/2, _ex2+width/2, _ey2+width/2], fill=(0, 0, 0, _sa))
+            else:
+                if not spec.get("hide_hour"):
+                    _hand(_shd, pcx + _sdx, pcy + _sdy, 304.8, spec.get("hour_len", 165), spec.get("hw", 22), (0, 0, 0, _sa))
+                _hand(_shd, pcx + _sdx, pcy + _sdy, 57.6, spec.get("min_len", 195), spec.get("mw", 12), (0, 0, 0, _sa))
+                if spec.get("sec_style") == "dot":
+                    _a2 = math.radians(216 - 90); _r2 = spec.get("sw", 26) // 2
+                    _dx2, _dy2 = pcx + _sdx + spec.get("sec_len", 205) * math.cos(_a2), pcy + _sdy + spec.get("sec_len", 205) * math.sin(_a2)
+                    _shd.ellipse([_dx2 - _r2, _dy2 - _r2, _dx2 + _r2, _dy2 + _r2], fill=(0, 0, 0, int(_sa * 0.85)))
+                elif not spec.get("no_second"):
+                    _hand(_shd, pcx + _sdx, pcy + _sdy, 216, spec.get("sec_len", 205), spec.get("sw", 5), (0, 0, 0, int(_sa * 0.85)))
+            _shimg = _shimg.filter(_ShF.GaussianBlur(_sb))
+            img.paste(_shimg, (0, 0), _shimg); d = ImageDraw.Draw(img); d._image = img
         if slug == "abstract":
             for deg, length, gap, width, col in [(305, spec["hour_len"], spec["hour_gap"], spec["hw"], spec["hh"]), (58, spec["min_len"], spec["min_gap"], spec["mw"], spec["mh"])]:
                 a = __import__("math").radians(deg - 90)
