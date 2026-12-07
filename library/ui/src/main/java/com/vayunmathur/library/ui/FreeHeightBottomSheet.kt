@@ -145,7 +145,6 @@ fun FreeHeightBottomSheetScaffold(
     val nestedScroll = remember(state, scope) { sheetNestedScroll(state, scope) }
     val peekDp = with(density) { peekPx.toDp() }
     val contentPadding = remember(peekDp) { PaddingValues(bottom = peekDp) }
-    val navBarDp = with(density) { navBarPx.toDp() }
 
     Layout(
         modifier = modifier.fillMaxSize().onSizeChanged { containerHeightPx = it.height },
@@ -184,7 +183,17 @@ fun FreeHeightBottomSheetScaffold(
                         modifier = Modifier.fillMaxWidth().clipToBounds(),
                         header = sheetHeader,
                     )
-                    Column(Modifier.weight(1f, fill = false).padding(bottom = navBarDp)) {
+                    // No bottom inset padding here: the sheet's height already
+                    // counts the navigation bar exactly once (see peekPx), so
+                    // the content area ends at the sheet's own bottom edge.
+                    // Sheet content owns its end inset — scrollable content
+                    // puts the navigation-bar clearance plus its design
+                    // padding in its LazyColumn contentPadding.bottom (so the
+                    // gap appears only at the end of the scroll), and fixed
+                    // content ends with its own bottom padding. Padding here
+                    // as well would count the navigation bar twice under
+                    // every sheet.
+                    Column(Modifier.weight(1f, fill = false)) {
                         Column(
                             Modifier.onSizeChanged { sheetContentHeightPx = it.height },
                             content = sheetContent,

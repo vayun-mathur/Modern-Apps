@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
@@ -75,5 +76,31 @@ class FreeHeightBottomSheetSliceTest {
             }
         }
         rule.onNodeWithText("Maya Chen").assertIsDisplayed()
+    }
+
+    @Test fun sheetContentEndsAtSheetBottomEdge() {
+        // The scaffold counts the navigation bar once, in the sheet height
+        // itself; it must not also pad the sheet content above the bottom
+        // edge. Bottom-aligned sheet content therefore reaches the window's
+        // bottom edge (Robolectric reports a zero navigation-bar inset, so
+        // the sheet bottom is the window bottom), and sheet content owns
+        // any further end inset in its own contentPadding/end padding.
+        rule.setContent {
+            MaterialTheme {
+                FreeHeightBottomSheetScaffold(
+                    sheetPeekHeight = 200.dp,
+                    sheetContent = {
+                        Box(Modifier.fillMaxSize()) {
+                            Text("Bottom edge", Modifier.align(androidx.compose.ui.Alignment.BottomStart))
+                        }
+                    },
+                ) { _ ->
+                    Box(Modifier.fillMaxSize())
+                }
+            }
+        }
+        val windowBottom = rule.onRoot().fetchSemanticsNode().boundsInWindow.bottom
+        val contentBottom = rule.onNodeWithText("Bottom edge").fetchSemanticsNode().boundsInWindow.bottom
+        kotlin.test.assertEquals(windowBottom, contentBottom, 1f)
     }
 }
