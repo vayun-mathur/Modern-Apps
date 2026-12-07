@@ -81,7 +81,7 @@ SPEC = {
  "field":        dict(mode="analog", dial="field", hh="#FFFFBDF8", mh="#FFFFBDF8", sh="#FFFF51FA", hw=19, mw=19, sw=3, hour_len=134, min_len=172, sec_len=195, center=45, center_color="#FFFFBDF8", center_dot="#FFFF51FA", center_dot_d=20, outline_h=True, outline_m=True, outline_wt=5, ambient_dim=True),
  "expedition":   dict(mode="digital", dial="expedition", bulb_style="arc", hh="#FFC5FE4B", digital=[("hh:mm",45,145,360,58,57,"#FFD3D7D3","MEDIUM")], slots=[(128,249,87,"generic"),(236,249,87,"steps")]),
  "pacific":      dict(mode="analog", dial="pacific", hh="#FFA2C2F7", mh="#FFFFFFFF", sh="#FF2E5FB0", hw=38, mw=12, sw=3, hour_len=122, min_len=204, sec_len=206, center=12, ambient_dim=True, dial_accent="#FFA2C2F7", center_tint=2, slots=[(28,183,84,"generic"),(338,183,84,"generic")], flavor_opts=[("blue","Blue","#FFA2C2F7 #FFA2C2F7 #FF2E5FB0"),("sage","Sage","#FFCCE4DF #FFCCE4DF #FF9ECEC4"),("pink","Pink","#FFFABBFF #FFFABBFF #FFE040FB"),("amber","Amber","#FFFFD54F #FFFFD54F #FFF9AB78")]),
- "chronograph":  dict(mode="hybrid", dial="chrono", hh="#FF9AA79B", mh="#FF757A6F", sh="#FF757A6F", hw=19, mw=15, hour_len=122, min_len=161, sec_len=205, center=14, no_second=True, ambient_dim=True, digital=[("hh:mm",125,126,200,44,26,"#FF202124")], slots=[]),
+ "chronograph":  dict(mode="hybrid", dial="chrono", hh="#FF9AA79B", mh="#FF39413A", sh="#FF757A6F", hw=19, mw=15, hour_len=122, min_len=161, sec_len=205, center=14, no_second=True, ambient_dim=True, digital=[("hh:mm",125,126,200,44,26,"#FF202124")], slots=[]),
  "vista":        dict(mode="digital", dial="vista", digital=[("hh:mm",104,73,200,72,64,"#FFFFFFFF","LIGHT")]),
  "large_scale":  dict(mode="digital", dial="largescale", digital=[("hh:mm",0,86,450,139,150,"#FFC7FF81")], slots=[(138,232,173,"ring_hr")]),
  "bold_utility": dict(mode="digital", dial="boldutility", sec_color="#FFD9F99D", sec_size=55, digital=[("hh",92,34,194,192,150,"#FFB8C5FF"),("mm",92,226,194,192,150,"#FFB8C5FF")], slots=[(296,179,91,"sec"),(121,300,87,"generic"),(243,300,87,"generic")]),
@@ -1549,7 +1549,7 @@ def bg_png(slug):
         d.ellipse([83,83,367,367], outline=(70,100,105,255), width=2)
         _ticks(d, (122,178,188,255), r_out=202, major=30, minor=30, wmaj=4, wmin=2)
     elif dial == "chrono":
-        d.ellipse([0,0,450,450], fill=(150,160,153,255))
+        d.ellipse([0,0,450,450], fill=(162,178,168,255))
         d.ellipse([40,40,410,410], fill=(214,225,212,255))
         _arc_text(d, "TACHYMETER", 198, 0, 16, (32,33,36,255))
         # Tachymeter scale on the outer bezel (value at clockwise degrees
@@ -1559,7 +1559,6 @@ def bg_png(slug):
             from PIL import Image as _BImg, ImageDraw as _BDraw
             _bt = _BImg.new("RGBA", (44, 26), (0,0,0,0)); _bd2 = _BDraw.Draw(_bt)
             _center_text(_bd2, (22, 13), str(val), _font(17), (32,33,36,255))
-            _bt = _bt.rotate(-deg, resample=_BImg.BICUBIC, expand=True)
             d._image.paste(_bt, (int(x - _bt.width/2), int(y - _bt.height/2)), _bt)
         # Lime hour dots on the bezel (stock preview markers).
         for _hd in range(12):
@@ -1640,7 +1639,7 @@ def bg_png(slug):
             _col = (168,205,190,255) if _i % 6 else (225,220,190,255)
             d.arc([_x-30,_y-13,_x+30,_y+13], _r.randint(0,180), _r.randint(200,340), fill=_col, width=3)
         d.arc([282,100,312,130], 300, 140, fill=(240,225,150,255), width=4)  # crescent
-        for _i in range(16):  # cream cloud mass, right of cypress
+        for _i in range(24):  # cream cloud mass, right of cypress
             _x, _y = 282+_r.randint(-24,34), 205+_r.randint(-32,44)
             d.ellipse([_x-36,_y-15,_x+36,_y+15], fill=(226,219,192,255))
         d.polygon([(225,268),(285,248),(333,262),(333,330),(225,330)], fill=(104,124,118,255))  # blue hills
@@ -1659,7 +1658,7 @@ def bg_png(slug):
                 t = i / 14; yv = top + (base-top)*t; wv = 6 + halfw*0.72*_m.sin(t*_m.pi)**0.65
                 pts.append((cx0 + wv + 7*_m.cos(t*7), yv))
             d.polygon(pts, fill=col)
-            for _i in range(300):  # cypress impasto: short low-contrast strokes
+            for _i in range(450):  # cypress impasto: short low-contrast strokes
                 _x, _y = cx0+_r.randint(-52,52), _r.randint(top+8, base-6)
                 _hw = 6 + halfw*_m.sin(max(0.0, min(1.0, (_y-top)/max(base-top,1)))*_m.pi)**0.65
                 if abs(_x-cx0) > _hw: continue
@@ -1753,6 +1752,12 @@ def bg_png(slug):
         # (71,150,124x64, centre 133,182). Bulbs, hour disc, date and
         # seconds pills are live slot/PartDraw elements, not bg art.
         d.rounded_rectangle([71,150,195,214], radius=30, fill=(52,53,59,255))
+        # Top triangle marker (rushhour #top-triangle 40x28 at y24
+        # @480 -> (225,31)@450, circles r8/r4; orig sample white
+        # (216,222,246) at top centre).
+        d.polygon([(213,28),(237,28),(225,50)], fill=(216,222,246,255))
+        d.ellipse([217,24,233,40], fill=(216,222,246,255))
+        d.ellipse([221,28,229,36], fill=(24,24,30,255))
     elif dial == "curry":
         # Rim segments (PIL angles: 0=east, clockwise): dark track
         # per quadrant + salmon progress + peach end segment, as in
@@ -2205,12 +2210,12 @@ def preview_png(slug, is_digital, accent):
                         _wp[_wx, _wy] = (int(8 + 62 * _wt), int(14 + 116 * _wt), int(8 + 38 * _wt), 255)
             img.paste(_wg, (x, y), _wg); d = ImageDraw.Draw(img); d._image = img
             _icx, _icy = x + s/2, y + s/2
-            if i == 0:  # sparkle: concave 4-point star (stock mono glyph)
-                d.polygon([(_icx,_icy-33),(_icx+9,_icy-6),(_icx+28,_icy),(_icx+9,_icy+6),(_icx,_icy+33),(_icx-9,_icy+6),(_icx-28,_icy),(_icx-9,_icy-6)], fill=W)
-            else:  # runner: head + torso/arm/leg joints (stock mono glyph)
-                d.ellipse([_icx+7,_icy-31,_icx+25,_icy-13], fill=W)
-                for _j in [((6,-9),(-6,7)), ((6,-9),(20,3)), ((20,3),(28,-7)), ((6,-9),(-18,-3)), ((-6,7),(9,19)), ((9,19),(23,23)), ((-6,7),(-19,20)), ((-19,20),(-9,31))]:
-                    d.line([_icx+_j[0][0],_icy+_j[0][1],_icx+_j[1][0],_icy+_j[1][1]], fill=W, width=8)
+            if i == 0:  # sparkle: concave 4-point star (stock mono glyph, orig bbox 53px@480 -> 50px@450)
+                d.polygon([(_icx,_icy-25),(_icx+7,_icy-5),(_icx+22,_icy),(_icx+7,_icy+5),(_icx,_icy+25),(_icx-7,_icy+5),(_icx-22,_icy),(_icx-7,_icy-5)], fill=W)
+            else:  # runner: head + torso/arm/leg joints (stock mono glyph, orig bbox 53x47@480, thin strokes)
+                d.ellipse([_icx+5,_icy-23,_icx+19,_icy-9], fill=W)
+                for _j in [((5,-7),(-5,5)), ((5,-7),(15,2)), ((15,2),(21,-5)), ((5,-7),(-14,-2)), ((-5,5),(7,14)), ((7,14),(17,17)), ((-5,5),(-14,15)), ((-14,15),(-7,23))]:
+                    d.line([_icx+_j[0][0],_icy+_j[0][1],_icx+_j[1][0],_icy+_j[1][1]], fill=W, width=6)
             continue
         kind = k[0] if k else "generic"
         if kind in ("date", "date_slot"): continue
@@ -2257,10 +2262,12 @@ def preview_png(slug, is_digital, accent):
         if slug == "adventure" and kind == "comp_hr": _heart(d, x + s/2, y + s - 18, 14, (255,117,114,255))
         elif slug == "adventure" and kind == "comp_steps": _shoe(d, x + s/2, y + s - 14, (255,117,114,255))
         elif slug == "track" and kind == "comp_steps":
-            _scx, _scy = x + s/2, y + 26
-            d.polygon([(_scx-17,_scy+9),(_scx-15,_scy+1),(_scx-6,_scy-3),(_scx+2,_scy-9),(_scx+9,_scy-13),(_scx+15,_scy-6),(_scx+17,_scy+4),(_scx+15,_scy+10),(_scx-8,_scy+12)], fill=(210,210,215,255))
-            d.line([_scx-8,_scy+2,_scx+6,_scy-6], fill=(36,36,40,255), width=3)
-            d.line([_scx-3,_scy+5,_scx+9,_scy-2], fill=(36,36,40,255), width=3)
+            # Stock steps glyph: small grey sneaker (orig sample
+            # (180,180,185) at bulb top), not a white flag.
+            _scx, _scy = x + s/2, y + 24
+            from PIL import Image as _TImg, ImageDraw as _TDraw
+            _st = _TImg.new("RGBA", (44, 30), (0,0,0,0)); _sd = _TDraw.Draw(_st); _shoe(_sd, 22, 14, (180,180,185,255))
+            _st = _st.rotate(-25, resample=_TImg.BICUBIC, expand=True); img.paste(_st, (int(_scx-_st.width/2), int(_scy-_st.height/2)), _st); d = ImageDraw.Draw(img); d._image = img
         elif kind in ("hr", "comp_hr"):
             hx, hy = x + s/2, y + s/2 + 24
             d.ellipse([hx-11, hy-6, hx, hy+5], fill=C(spec.get("hh", "#FFFFFFFF"))); d.ellipse([hx, hy-6, hx+11, hy+5], fill=C(spec.get("hh", "#FFFFFFFF")))
@@ -2418,8 +2425,8 @@ def preview_png(slug, is_digital, accent):
         # Preview sample of track_arc_slot(): track sweep plus a
         # 62% progress sweep and its end indicator (PIL angles are
         # WFF angles - 90).
-        d.arc([11,11,439,439], -76.7, 256.7, fill=(38,38,40,255), width=22)
-        d.arc([11,11,439,439], -76.7, 100.0, fill=(189,189,197,255), width=22)
+        d.arc([5,5,445,445], -76.7, 256.7, fill=(38,38,40,255), width=22)
+        d.arc([5,5,445,445], -76.7, 100.0, fill=(189,189,197,255), width=22)
         _ta = math.radians(190)  # stock indicator sits ~190deg from top (just past bottom)
         _tx, _ty = 225 + 214 * math.sin(_ta), 225 - 214 * math.cos(_ta)
         d.ellipse([_tx-11,_ty-11,_tx+11,_ty+11], fill=(0,0,0,255), outline=(189,189,197,255), width=3)
