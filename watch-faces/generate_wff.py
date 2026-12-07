@@ -65,6 +65,13 @@ FACES = [
 # previews/definitions: dial style, hand colours/shapes and digital
 # text layout. Fonts and artwork are our own (DejaVu/system + PIL
 # geometry); no stock assets ship. Colours are #AARRGGBB.
+# Clock-anchor audit (Koru main.css / Jan jadx, 2026-12-07):
+# split hh END + colon + mm START: expedition, vista (bedtime/
+# downtime/school in the mode-face wave); truly centred single
+# TimeText/DateText: modular, adventure, active, chronograph,
+# curry, large_scale, reveal-linear, corsa-pill; already separate
+# (stacked/quad/per-digit): bold_utility, digital_bold, track,
+# reveal-stacked. Centred faces keep one centred hh:mm clock.
 # digital: list of (format, x, y, w, h, size, colour) DigitalClocks.
 # slots: (x, y, size) circular complication areas drawn on the dial;
 # preview renders sample values in them, the device shows the slot.
@@ -132,6 +139,15 @@ def dclock(fmt, x, y, w, h, size, color, weight="BOLD", ambient=False, width=Non
     wat = f' width="{width}"' if width else ""
     return (f'<DigitalClock x="0" y="0" width="450" height="450"><TimeText format="{fmt}" hourFormat="SYNC_TO_DEVICE" align="{align}" x="{x}" y="{y}" width="{w}" height="{h}">'
             f'{var}<Font family="facefont" size="{size}" weight="{weight}"{wat} color="{color}"/></TimeText></DigitalClock>')
+def split_clock(y, h, size, color, weight, hend, colon_cx, mstart, ambient=True):
+    # Stock split-anchor clock: hh right-anchored ending at hend,
+    # a separate centred colon PartText, mm left-anchored starting
+    # at mstart (all in 450-face px). A single centred hh:mm
+    # TimeText cannot reproduce this: its colon/digits drift with
+    # hour width (1-digit hours shift the minute digits).
+    return (dclock("hh", hend - 170, y, 170, h, size, color, weight=weight, ambient=ambient, align="END")
+            + _parttext(colon_cx - 18, y, 36, h, size, color, ":", [], weight=weight)
+            + dclock("mm", mstart, y, 170, h, size, color, weight=weight, ambient=ambient, align="START"))
 def datetext(x, y, w, size=28, color="#FFE8EAED"):
     return (f'<PartText x="{x}" y="{y}" width="{w}" height="{size + 14}"><Text align="CENTER"><Font family="facefont" size="{size}" weight="BOLD" color="{color}">'
             f'<Template><![CDATA[%s %s]]><Parameter expression="[DAY_OF_WEEK_S]"/><Parameter expression="[DAY_Z]"/></Template></Font></Text></PartText>')
@@ -933,6 +949,26 @@ def watchface(slug, digital_face, accent):
             clocks += dclock("hh", _he - 170, el[2], 170, el[4], _sz, "[CONFIGURATION.themeColor.0]", weight=_wt, ambient=True, align="END")
             clocks += _parttext(_sp - 18, el[2], 36, el[4], _sz, "[CONFIGURATION.themeColor.0]", ":", [], weight=_wt)
             clocks += dclock("mm", _ms, el[2], 170, el[4], _sz, "[CONFIGURATION.themeColor.0]", weight=_wt, ambient=True, align="START")
+            continue
+        if slug == "expedition" and el[0] == "hh:mm":
+            # Expedition Koru digital (456 -> 450): hour text-anchor
+            # end, separator centred, minute start (main.css:560-587).
+            # 12h: hh ends 50%-29, colon ~50%-23.5, mm starts 50%-15;
+            # 24h: hh ends 50%-10, colon 50%, mm starts 50%+10.
+            _wt = el[7] if len(el) > 7 else "BOLD"
+            _c12 = split_clock(el[2], el[4], el[5], el[6], _wt, 196, 202, 210)
+            _c24 = split_clock(el[2], el[4], el[5], el[6], _wt, 215, 225, 235)
+            clocks += (f'<Condition><Expressions><Expression name="ex12">[IS_24_HOUR_MODE] == 0</Expression>'
+                       f'<Expression name="ex24">[IS_24_HOUR_MODE] == 1</Expression></Expressions>'
+                       f'<Compare expression="ex12">{_c12}</Compare><Compare expression="ex24">{_c24}</Compare></Condition>')
+            continue
+        if slug == "vista" and el[0] == "hh:mm":
+            # Vista Jan ArtistDigitalTimeElement: digits expand from
+            # the colon RectF(85.5,32.92,88.5,60.38)@192 (centre 204
+            # in 450, spacing 6 device px) - hh ends 194, mm starts
+            # 214, colon centred 204 (measured on stock preview).
+            _wt = el[7] if len(el) > 7 else "BOLD"
+            clocks += split_clock(el[2], el[4], el[5], el[6], _wt, 194, 204, 214)
             continue
         if slug in ("reveal", "colorform"): continue
         if slug == "concentric" and el[0] in ("hh", "mm"):
@@ -2308,7 +2344,19 @@ def preview_png(slug, is_digital, accent):
             elif slug == "vista":
                 # Artist stock digits are thin/narrow (live Font is
                 # already LIGHT); the bold facefont preview lied.
-                _glyph_text(d, (x + w/2, y + h/2), text, size, W, stroke=0, stretch=1.0)
+                # Split anchors: hh ends 194, colon centre 204, mm
+                # starts 214 (see live split_clock call).
+                _f = _font(size)
+                _glyph_text(d, (194 - _f.getlength("10") / 2, y + h/2), "10", size, W, stroke=0, stretch=1.0)
+                _glyph_text(d, (204, y + h/2), ":", size, W, stroke=0, stretch=1.0)
+                _glyph_text(d, (214 + _f.getlength("09") / 2, y + h/2), "09", size, W, stroke=0, stretch=1.0)
+            elif slug == "expedition":
+                # Split anchors, 12h sample: hh ends 196, colon
+                # centre 202, mm starts 210 (see live split_clock).
+                _f = _font(size, weight=750); _tc2 = C(color)
+                _center_text(d, (196 - _f.getlength("10") / 2, y + h/2), "10", _f, _tc2, stroke=0)
+                _center_text(d, (202, y + h/2), ":", _f, _tc2, stroke=0)
+                _center_text(d, (210 + _f.getlength("09") / 2, y + h/2), "09", _f, _tc2, stroke=0)
             elif slug == "reveal":
                 # Reveal Clock is GoogleSansFlex-450 (reveal/main.css).
                 _glyph_text(d, (x + w/2, y + h/2), text, size, W, stroke=0, stretch=1.0)

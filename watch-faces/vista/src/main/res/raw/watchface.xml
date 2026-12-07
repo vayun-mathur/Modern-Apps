@@ -4,6 +4,6 @@
   <Metadata key="CLOCK_TYPE" value="DIGITAL"/>
   <Metadata key="PREVIEW_TIME" value="10:09:36"/>
   <Scene backgroundColor="#FF000000">
-<PartImage x="0" y="0" width="450" height="450"><Image resource="bg"/></PartImage><DigitalClock x="0" y="0" width="450" height="450"><TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="104" y="73" width="200" height="72"><Variant mode="AMBIENT" target="alpha" value="190"/><Font family="facefont" size="64" weight="LIGHT" color="#FFFFFFFF"/></TimeText></DigitalClock>
+<PartImage x="0" y="0" width="450" height="450"><Image resource="bg"/></PartImage><DigitalClock x="0" y="0" width="450" height="450"><TimeText format="hh" hourFormat="SYNC_TO_DEVICE" align="END" x="24" y="73" width="170" height="72"><Variant mode="AMBIENT" target="alpha" value="190"/><Font family="facefont" size="64" weight="LIGHT" color="#FFFFFFFF"/></TimeText></DigitalClock><PartText x="186" y="73" width="36" height="72"><Variant mode="AMBIENT" target="alpha" value="220"/><Text align="CENTER"><Font family="facefont" size="64" weight="LIGHT" color="#FFFFFFFF"><![CDATA[:]]></Font></Text></PartText><DigitalClock x="0" y="0" width="450" height="450"><TimeText format="mm" hourFormat="SYNC_TO_DEVICE" align="START" x="214" y="73" width="170" height="72"><Variant mode="AMBIENT" target="alpha" value="190"/><Font family="facefont" size="64" weight="LIGHT" color="#FFFFFFFF"/></TimeText></DigitalClock>
   </Scene>
 </WatchFace>
