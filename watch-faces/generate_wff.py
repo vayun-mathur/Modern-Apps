@@ -1723,39 +1723,97 @@ def _shoe(d, cx, cy, color):
     # Side-profile shoe: flat sole, low sloping upper (no centre peak).
     d.polygon([(cx-13, cy+5),(cx-13, cy-1),(cx-5, cy-4),(cx+3, cy-3),(cx+10, cy+1),(cx+13, cy+5)], fill=color)
     d.rectangle([cx-13, cy+5, cx+13, cy+8], fill=color)
-FACE_FONTS = {
-    # digital_bold stock typeface is google_sans_flex.ttf at
-    # opsz144/wdth120/wght1000/ROND0 (izq.java:30, assets font with
-    # exactly those pinned axes): sharp, wide, black digits.
-    "digital_bold": "facefont-digitalbold.ttf",
-    # prime stock typeface is R.font.google_sans_bold (jtn.java case0)
-    # = GoogleSans-Bold; rotation bulbs/hand text use the same
-    # google_sans_bold (jse.java:36 cases 5-8).
-    "prime": "facefont-prime.ttf",
-    "rotation": "facefont-prime.ttf",
+# Per-face stock font instances (systemic font fix, 2026-12-07).
+# Sources: Koru CSS in /tmp/wff2/assets (<face>/main.css Clock rules,
+# filename axes in /tmp/wff2/assets/fonts: <wght>_W<wdth>_R<ROND>,
+# RW100=ROND100/wdth100, plain -<wght>=wdth100/ROND0), Jan (jadx)
+# typeface assignments in the comments at each SPEC/dial site, and the
+# APK font filenames (google_sans_clock_* == a Flex instance: Clock-500
+# outlines match Flex wght500/opsz18 near-exactly, checked with
+# fontTools). Only the primary Clock/time instance ships per face: a
+# WFF face has one font family, so secondary stock fonts (minute,
+# arc, complication) are noted where they differ. A static Google
+# Sans Bold/Clock need is met by instancing Flex (Bold -> wght700/
+# ROND0), never by copying a stock font file.
+# Each entry: (stock font name, wght, wdth, ROND, opsz).
+FACE_FONT_INSTANCES = {
+    "analog":       ("GoogleSansFlex-600_RW100 (Jan default)", 600, 100, 100, 18),
+    "pilot":        ("GoogleSansFlex-800_RW100 (Jan numerals)", 800, 100, 100, 18),
+    "concentric":   ("GoogleSans-Clock-500 (minute: -600)", 500, 100, 0, 18),
+    "digital_bold": ("google_sans_flex izq.java opsz144/wdth120/wght1000/ROND0 (already shipped)", 1000, 120, 0, 144),
+    "modular":      ("GoogleSansFlex-450 (modular Clock)", 450, 100, 0, 18),
+    "analog_arcs":  ("GoogleSansFlex-700_RW100 (arc/bulb text)", 700, 100, 100, 18),
+    "analog_bold":  ("GoogleSansFlex Rounded wght1000/wdth80/ROND100 (iwy case20)", 1000, 80, 100, 18),
+    "pilot_bold":   ("google_sans_flex wght500/wdth100/ROND100 (jrp case0)", 500, 100, 100, 18),
+    "adventure":    ("GoogleSansFlex-550_W110_R100 (Jan, preview-matched)", 550, 110, 100, 18),
+    "field":        ("GoogleSansFlex-700_RW100 (Jan numerals/date)", 700, 100, 100, 18),
+    "expedition":   ("GoogleSansFlex-500_RW100 (expedition Clock)", 500, 100, 100, 18),
+    "pacific":      ("GoogleSansFlex-600_RW100 (Jan default)", 600, 100, 100, 18),
+    "chronograph":  ("GoogleSansFlex-600_R100_W70 (hour markers)", 600, 70, 100, 18),
+    "vista":        ("GoogleSansFlex-300 narrow (Jan Artist LIGHT redraw)", 300, 85, 0, 18),
+    "large_scale":  ("GoogleSansFlex-600_RW100 (Jan Accessible, preview-matched)", 600, 100, 100, 18),
+    "bold_utility": ("GoogleSansFlex-stacked wght800/wdth100/ROND100", 800, 100, 100, 18),
+    "reveal":       ("GoogleSansFlex-450 (reveal Clock)", 450, 100, 0, 18),
+    "prime":        ("GoogleSans-Bold -> Flex wght700/ROND0 (jtn case0)", 700, 100, 0, 18),
+    "corsa":        ("GoogleSansFlex-600_R100_W60 (rushhour Clock)", 600, 60, 100, 18),
+    "rotation":     ("GoogleSans-Bold -> Flex wght700/ROND0 (jse cases 5-8)", 700, 100, 0, 18),
+    "create":       ("GoogleSansFlex-stacked wght800/wdth100/ROND100 (bananafonts)", 800, 100, 100, 18),
+    "active":       ("GoogleSansFlex-700_RW100 (active filled Clock)", 700, 100, 100, 18),
+    "bedtime":      ("GoogleSansFlex-800_W110_R100 (bedtimemode Clock; arc: -800_W90)", 800, 110, 100, 18),
+    "downtime":     ("GoogleSansFlex-500_RW100 (downtimemode Clock)", 500, 100, 100, 18),
+    "school":       ("GoogleSansFlex-1000_W110_R100 (schoolmode Clock; arc: -1000_W95)", 1000, 110, 100, 18),
+    "track":        ("GoogleSansFlex-500_W95_R100 (Jan Track2, preview-matched)", 500, 95, 100, 18),
+    "time_in_time": ("GoogleSansFlex-700_RW100 (Jan bulbs/date)", 700, 100, 100, 18),
+    "abstract":     ("GoogleSansFlex-600_RW100 (Jan default)", 600, 100, 100, 18),
+    "arts_culture": ("GoogleSansFlex-600_R52_W120 (artsandculture clocks)", 600, 120, 52, 18),
+    "colorform":    ("GoogleSansFlex-stacked wght800/wdth100/ROND100 (bananafonts)", 800, 100, 100, 18),
+    "shapes":       ("GoogleSansFlex-700_RW100 (Jan bulb text)", 700, 100, 100, 18),
+    "ink":          ("GoogleSansFlex-600_RW100 (Jan numerals/bulbs)", 600, 100, 100, 18),
+    "weave":        ("GoogleSansFlex-550_W30 (tubes vertical Clock)", 550, 30, 0, 18),
+    "curry":        ("GoogleSansFlex-700_RW100 (scanalog filled Clock)", 700, 100, 100, 18),
 }
+def _face_font_file(slug):
+    return "facefont-" + slug.replace("_", "") + ".ttf"
+def ensure_face_fonts():
+    # (Re)build fonts/facefont-<slug>.ttf from the variable source by
+    # pinning the face's instance and subsetting to the shipped
+    # charset (printable ASCII + deg/cross/dashes/quotes/ellipsis,
+    # the old facefont.ttf cmap). Stock font files are never copied:
+    # only their axis values are used. When the variable source is
+    # absent the committed per-face files are used as-is.
+    src = "/tmp/GoogleSansFlex.ttf"
+    if not os.path.exists(src): return
+    from fontTools.ttLib import TTFont
+    from fontTools.varLib.instancer import instantiateVariableFont
+    from fontTools import subset as _subset
+    unicodes = list(range(0x20, 0x7F)) + [0xB0, 0xD7, 0x2013, 0x2014, 0x2019, 0x201C, 0x201D, 0x2026]
+    _gen_mtime = os.path.getmtime(__file__)
+    for slug, (_stock, wght, wdth, rond, opsz) in FACE_FONT_INSTANCES.items():
+        if slug == "digital_bold": continue  # already shipped instanced+subset (izq.java axes)
+        _out = os.path.join(ROOT, "fonts", _face_font_file(slug))
+        if os.path.exists(_out) and os.path.getmtime(_out) >= max(os.path.getmtime(src), _gen_mtime): continue
+        font = TTFont(src)
+        instantiateVariableFont(font, {"opsz": opsz, "wdth": wdth, "wght": wght, "ROND": rond, "slnt": 0}, inplace=True)
+        opts = _subset.Options(layout_features="*", name_IDs="*", notdef_outline=True)
+        st = _subset.Subsetter(options=opts); st.populate(unicodes=unicodes); st.subset(font)
+        font.save(_out)
 _FONT_SLUG = [None]
 def _font(size, bold=True, weight=None):
+    # Preview text must render with the same instance the device
+    # gets: the per-face instanced file. `weight` is kept for call
+    # compatibility but ignored - the instance IS the weight (stock
+    # faces ship one instance; WFF has one family per face).
     from PIL import ImageFont
     names = [
-        os.path.join(ROOT, "fonts", FACE_FONTS.get(_FONT_SLUG[0], "facefont.ttf")),
+        os.path.join(ROOT, "fonts", _face_font_file(_FONT_SLUG[0])) if _FONT_SLUG[0] in FACE_FONT_INSTANCES else None,
         "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold
         else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
         "/usr/share/fonts/google-droid-sans-fonts/DroidSans-Bold.ttf" if bold
         else "/usr/share/fonts/google-droid-sans-fonts/DroidSans.ttf",
     ]
     for n in names:
-        if os.path.exists(n):
-            f = ImageFont.truetype(n, size)
-            if weight is not None:
-                try:
-                    _axes = f.get_variation_axes()
-                    _wi = [i for i, a in enumerate(_axes) if a.get("name") in (b"Weight", "Weight", b"wght", "wght")]
-                    if _wi:
-                        _vals = [a["default"] for a in _axes]; _vals[_wi[0]] = weight
-                        f.set_variation_by_axes(_vals)
-                except Exception: pass
-            return f
+        if n and os.path.exists(n):
+            return ImageFont.truetype(n, size)
     return ImageFont.load_default()
 
 def _rgba(color):
@@ -1767,11 +1825,10 @@ def _center_text(draw, xy, text, font, fill, stroke=0):
               text, font=font, fill=fill, stroke_width=stroke, stroke_fill=fill)
 
 def _glyph_text(d, xy, text, size, color, weight=1000, stroke=0, stretch=1.0):
-    # Stock digit glyphs rendered with the shipped facefont (Google Sans
-    # Flex) at the stock weight: school/bedtime Clock font is
-    # GoogleSansFlex-1000_W110 (schoolmode/main.css, bedtimemode at
-    # W110 weight 800+); Jan bold-face numerals are the same family at
-    # heavy weight. Tile-render then paste so preview and bg share it.
+    # Stock digit glyphs rendered with the face's shipped instance
+    # (FACE_FONT_INSTANCES; e.g. school/bedtime Clock fonts are
+    # GoogleSansFlex-1000_W110 / -800_W110_R100 in the Koru CSS).
+    # Tile-render then paste so preview and bg share it.
     from PIL import Image, ImageDraw
     font = _font(size, weight=weight)
     pad = stroke + 6
@@ -2184,37 +2241,35 @@ def preview_png(slug, is_digital, accent):
             if slug == "weave":
                 from PIL import Image as _VImg
                 _vt = _VImg.new("RGBA", (300, 220), (0,0,0,0)); _vd = ImageDraw.Draw(_vt)
-                _center_text(_vd, (150, 110), text, _font(size, weight=900), (210,252,0,255))
-                _vt = _vt.resize((190, 220))
-                img.paste(_vt, (int(x + w/2 - 95), int(y + h/2 - 110)), _vt); d = ImageDraw.Draw(img); d._image = img
+                _center_text(_vd, (150, 110), text, _font(size), (210,252,0,255))
+                img.paste(_vt, (int(x + w/2 - 150), int(y + h/2 - 110)), _vt); d = ImageDraw.Draw(img); d._image = img
             elif slug in ("school", "bedtime", "downtime"):
                 # Per-face stock Clock font (Koru main.css): bedtime
-                # GoogleSansFlex-800_W110 @120 (<=450) opacity .9,
+                # GoogleSansFlex-800_W110_R100 @120 (<=450) opacity .9,
                 # downtime 500_RW100 @140 opacity .8, school
-                # 1000_W110 @140 opacity 1 (480 scaler -> 450 size in
-                # SPEC). No stroke in stock; stretch is the W axis
-                # rendered on the narrower shipped facefont, so the
-                # measured values (1.30/1.0/1.22) differ per face.
-                _mw, _ms, _ma = {"bedtime": (800, 1.30, 230), "downtime": (500, 0.90, 240), "school": (1000, 1.22, 255)}[slug]
+                # 1000_W110_R100 @140 opacity 1 (480 scaler -> 450 size
+                # in SPEC). The wdth/weight live in the face instance
+                # (FACE_FONT_INSTANCES); no synthetic stretch.
+                _ma = {"bedtime": 230, "downtime": 240, "school": 255}[slug]
                 _mc = _defcol if _flav else C(color)
-                _glyph_text(d, (x + w/2, y + h/2), text, size, (_mc[0], _mc[1], _mc[2], _ma), weight=_mw, stroke=0, stretch=_ms)
+                _glyph_text(d, (x + w/2, y + h/2), text, size, (_mc[0], _mc[1], _mc[2], _ma), stroke=0, stretch=1.0)
             elif slug == "adventure":
-                _glyph_text(d, (x + w/2, y + h/2), text, size, (255,117,114,255), weight=550, stroke=0, stretch=1.15)
+                _glyph_text(d, (x + w/2, y + h/2), text, size, (255,117,114,255), stroke=0, stretch=1.0)
             elif slug == "concentric":
-                _glyph_text(d, (x + w/2, y + h/2), text, size, C(color), weight=450 if fmt == "hh" else 600, stroke=0, stretch=1.0)
+                _glyph_text(d, (x + w/2, y + h/2), text, size, C(color), stroke=0, stretch=1.0)
             elif slug == "large_scale":
-                _glyph_text(d, (x + w/2, y + h/2), text, size, C(color), weight=800, stroke=0, stretch=1.10)
+                _glyph_text(d, (x + w/2, y + h/2), text, size, C(color), stroke=0, stretch=1.0)
             elif slug == "vista":
                 # Artist stock digits are thin/narrow (live Font is
                 # already LIGHT); the bold facefont preview lied.
-                _glyph_text(d, (x + w/2, y + h/2), text, size, W, weight=300, stroke=0, stretch=0.84)
+                _glyph_text(d, (x + w/2, y + h/2), text, size, W, stroke=0, stretch=1.0)
             elif slug == "reveal":
                 # Reveal Clock is GoogleSansFlex-450 (reveal/main.css).
-                _glyph_text(d, (x + w/2, y + h/2), text, size, W, weight=450, stroke=0, stretch=0.92)
+                _glyph_text(d, (x + w/2, y + h/2), text, size, W, stroke=0, stretch=1.0)
             else:
                 _tc = (240,244,250,255) if slug == "corsa" else C(color) if color.startswith("#") else _defcol if _flav else (255,117,114,255)
                 if slug == "track":
-                    _glyph_text(d, (x + w/2, y + h/2), text, size, _tc, weight=500, stroke=0, stretch=0.95)
+                    _glyph_text(d, (x + w/2, y + h/2), text, size, _tc, stroke=0, stretch=1.0)
                 else:
                     _center_text(d, (x + w/2, y + h/2), text, _font(size, weight=550) if slug == "modular" else _font(size, weight=800) if slug == "bold_utility" else _font(size, weight=800) if slug == "corsa" else _font(size, weight=750) if slug in ("active", "expedition") else _font(size), _tc, stroke=0 if slug in ("bold_utility", "active", "expedition") else 1 if slug == "adventure" else 0)
     if slug == "track":
@@ -2476,6 +2531,7 @@ def write(path, content):
     else:
         open(path, "w").write(content)
 def main():
+    ensure_face_fonts()
     only = sys.argv[1:] or [f[0] for f in FACES]
     for slug, label, is_digital, accent in FACES:
         if slug not in only: continue
@@ -2618,7 +2674,7 @@ if (missingReleaseSigningProperties.isNotEmpty()) {
             _base, _dial = dial_layers(slug)
             write(os.path.join(mod, "src/main/res/drawable/dial_base.png"), _base)
             write(os.path.join(mod, "src/main/res/drawable/dial.png"), _dial)
-        write(os.path.join(mod, "src/main/res/font/facefont.ttf"), open(os.path.join(ROOT, "fonts", FACE_FONTS.get(slug, "facefont.ttf")), "rb").read())
+        write(os.path.join(mod, "src/main/res/font/facefont.ttf"), open(os.path.join(ROOT, "fonts", _face_font_file(slug)), "rb").read())
         # Bitmap preview: the face-selection UI casts the preview
         # Icon to BitmapDrawable and crashes on vector drawables.
         write(os.path.join(mod, "src/main/res/drawable/preview.png"), preview_png(slug, is_digital, accent))
