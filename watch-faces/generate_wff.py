@@ -60,7 +60,7 @@ SPEC = {
  "pacific":      dict(mode="analog", dial="pacific", hh="#FF8AB4F8", mh="#FFFFFFFF", sh="#FF4285F4", hw=34),
  "chronograph":  dict(mode="hybrid", dial="chrono", hh="#FF5F6368", mh="#FF202124", sh="#FF202124", hw=20, mw=16, hour_len=138, min_len=172, sec_len=205, center=16, digital=[("hh:mm",125,150,200,44,34,"#FF202124")]),
  "vista":        dict(mode="digital", dial="vista", digital=[("hh:mm",85,65,270,95,86,"#FFFFFFFF","LIGHT")]),
- "large_scale":  dict(mode="digital", dial="largescale", digital=[("hh:mm",5,85,440,180,178,"#FFC7FF81")], slots=[(139,229,172,"hr")]),
+ "large_scale":  dict(mode="digital", dial="largescale", digital=[("hh:mm",5,85,440,180,178,"#FFC7FF81")], slots=[(139,229,172,"ring_hr")]),
  "bold_utility": dict(mode="digital", dial="boldutility", digital=[("hh",70,76,230,150,178,"#FFB8C5FF"),("mm",70,226,230,150,178,"#FFB8C5FF")], slots=[(310,176,99,"sec")]),
  "reveal":       dict(mode="digital", dial="reveal", digital=[("hh:mm",25,182,400,77,75,"#FFFFFFFF")], slots=[(101,30,94,"generic","EMPTY"),(259,30,94,"generic","EMPTY"),(11,178,94,"generic","EMPTY"),(345,178,94,"generic","EMPTY"),(101,326,94,"generic","EMPTY"),(259,326,94,"generic","EMPTY")]),
  "prime":        dict(mode="digital", dial="plain", prime=True),
@@ -124,6 +124,21 @@ def slot_elements(spec):
     providers = {"hr": "HEART_RATE", "steps": "STEP_COUNT", "weather": "EMPTY", "comp_hr": "HEART_RATE", "comp_steps": "STEP_COUNT"}
     for i, slot in enumerate(spec.get("slots", [])):
         x, y, s, kind = slot[:4]
+        if kind in ("comp_hr", "comp_steps"):
+            # Adventure/Track bulbs show value + provider icon together
+            # (orig previews); keep them in one combined layout and keep
+            # Adventure's flavour colour on the value text.
+            provider = providers[kind]
+            tcol = "[CONFIGURATION.themeColor.0]" if spec.get("flavor") else "#FFFFFFFF"
+            inner = (_parttext(0, s//6, s, 44, 30 if s < 120 else 38, tcol, "%s", ["[COMPLICATION.TEXT]"])
+                     + f'<PartImage x="{s//2 - 14}" y="{s - 42}" width="28" height="28"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>')
+            out.append(f'<ComplicationSlot slotId="{i}" x="{x}" y="{y}" width="{s}" height="{s}" supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE"><DefaultProviderPolicy defaultSystemProvider="{provider}" defaultSystemProviderType="SHORT_TEXT"/><BoundingOval x="0" y="0" width="{s}" height="{s}"/><Complication type="SHORT_TEXT">{inner}</Complication><Complication type="MONOCHROMATIC_IMAGE">{inner}</Complication></ComplicationSlot>')
+            continue
+        if kind == "ring_hr":
+            # Large Scale: value sits inside the static bg progress ring;
+            # a system complication would duplicate the ring metaphor.
+            out.append(_parttext(x, y + s//2 - 24, s, 48, 42, "#FFFFFFFF", "%s", ["[HEART_RATE]"]))
+            continue
         if kind == "date":
             out.append(_parttext(x, y + s//2 - 20, s, 40, 26, "#FFFFFFFF", "%s %s", ["[MONTH_S]", "[DAY_Z]"]))
             continue
@@ -586,12 +601,12 @@ def preview_png(slug, is_digital, accent):
     img = Image.open(__import__("io").BytesIO(bg_png(slug))).convert("RGBA")
     d = ImageDraw.Draw(img); d._image = img
     spec = SPEC[slug]; W = (255,255,255,255)
-    kind_sample = {"hr": "68", "steps": "5,275", "weather": "28°", "sec": "36", "generic": "68", "comp_hr": "68", "comp_steps": "5,275"}
+    kind_sample = {"hr": "68", "steps": "5,275", "weather": "28°", "sec": "36", "generic": "68", "comp_hr": "68", "comp_steps": "5,275", "ring_hr": "68"}
     for i, (x, y, s, *k) in enumerate(spec.get("slots", [])):
         if slug in ("shapes", "rotation"): continue
         kind = k[0] if k else "generic"
         if kind == "date": continue
-        _center_text(d, (x + s/2, y + s/2 + (-14 if slug == "adventure" else -16 if slug == "track" else -(8 if kind in ("hr", "comp_hr") else 0))), kind_sample.get(kind, "68"), _font(28 if s < 120 else 40), (255,117,114,255) if slug == "adventure" else W)
+        _center_text(d, (x + s/2, y + s/2 + (-14 if slug == "adventure" else 16 if slug == "track" else -(8 if kind in ("hr", "comp_hr") else 0))), kind_sample.get(kind, "68"), _font(28 if s < 120 else 40), (255,117,114,255) if slug == "adventure" else W)
         if slug == "adventure" and kind == "comp_hr": _heart(d, x + s/2, y + s - 34, 11, (255,117,114,255))
         elif slug == "adventure" and kind == "comp_steps": _shoe(d, x + s/2, y + s - 30, (255,117,114,255))
         elif slug == "track" and kind == "comp_steps": _shoe(d, x + s/2, y + 24, W)
