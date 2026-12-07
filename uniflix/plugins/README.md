@@ -63,7 +63,7 @@ Limits: Max flags some sign-ins with an Arkose security challenge.
 The plugin surfaces that challenge as an error and cannot complete
 it, so a flagged login stays blocked in UniFlix.
 
-### Disney+ — `disneyplus.js` (version 0.2.9)
+### Disney+ — `disneyplus.js` (version 0.3.0)
 
 1. Import `disneyplus.js`, open its detail screen, type the Disney+
    email and password, and tap **Sign in**.
