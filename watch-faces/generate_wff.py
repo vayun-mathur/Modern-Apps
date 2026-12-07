@@ -66,7 +66,7 @@ SPEC = {
  "corsa":        dict(mode="hybrid", dial="corsa", hh="#FFC5CAE9", mh="#FFC5CAE9", sh="#FFC5CAE9", hw=14, mw=14, hour_len=59, min_len=195, sec_len=205, center=16, no_second=True, hide_hour=True, outline_m=True, digital=[("hh:mm",90,178,200,56,44,"#FFE8EAED")], slots=[(278,218,104,"hr")]),
  "rotation":     dict(mode="analog", dial="rotation", hh="#FFD4DDFF", mh="#FF323AFF", sh="#FFFD7272", hw=46, mw=42, sw=3, hour_len=136, min_len=190, sec_len=190, center=44, ambient_dim=True, slots=[(97,351,70,"generic")]),
  "create":       dict(mode="digital", dial="plain", layout=True, digital=[("quad",40,25,370,390,205,["#FFA8E063","#FFF6C177","#FFF2994A","#FFD96BD9"])], slots=[]),
- "active":       dict(mode="digital", dial="active", digital=[("hh:mm",37,178,221,94,68,"#FFE1BEE7")], slots=[(94,73,90,"generic","EMPTY"),(206,47,112,"generic","EMPTY"),(94,287,90,"generic","EMPTY"),(206,291,112,"generic","EMPTY"),(281,159,131,"plain_hr")]),
+ "active":       dict(mode="digital", dial="active", digital=[("hh:mm",37,178,221,94,68,"#FFE1BEE7")], slots=[(94,73,90,"generic","EMPTY"),(206,47,112,"generic","EMPTY"),(94,287,90,"generic","EMPTY"),(206,291,112,"generic","EMPTY")]),
  "bedtime":      dict(mode="digital", dial="bedtime", flavor_default="default", flavor_opts=[("default","Default","#FFA62639"),("vermillion","Vermillion","#FFFA3D5F")], digital=[("hh:mm",15,155,420,140,132,"[CONFIGURATION.themeColor.0]","EXTRA_BOLD")]),
  "downtime":     dict(mode="digital", dial="downtime", flavor_default="default", flavor_opts=[("default","Default","#FFC0CB7E"),("jade","Jade","#FFFDECA0")], digital=[("hh:mm",15,155,420,140,131,"[CONFIGURATION.themeColor.0]","MEDIUM")]),
  "school":       dict(mode="digital", dial="school", flavor_default="marigold", flavor_opts=[("marigold","Marigold","#FFFFD786"),("cream","Cream","#FFFFE5B2")], digital=[("hh:mm",15,155,420,140,131,"[CONFIGURATION.themeColor.0]","BLACK")]),
@@ -132,31 +132,41 @@ def _parttext(x, y, w, h, size, color, template, params, align="CENTER", ambient
 ALL_SLOT_TYPES = "SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE"
 def comp_types(w, h, color="#FFFFFFFF", text_size=26, short_inner=None):
     # One layout per complication type so any user-chosen provider app
-    # renders sensibly in the slot (editor customisation parity).
-    short = short_inner if short_inner is not None else _parttext(0, h//2 - 22, w, 44, text_size, color, "%s", ["[COMPLICATION.TEXT]"])
-    long_ = (_parttext(0, max(0, h//2 - 36), w, 28, 15, color, "%s", ["[COMPLICATION.TITLE]"])
-             + _parttext(0, h//2 - 8, w, 38, 22, color, "%s", ["[COMPLICATION.TEXT]"]))
+    # renders sensibly in the slot: icon above a large centred value
+    # for SHORT_TEXT (the layout complication providers are designed
+    # for), title over text for LONG_TEXT, centred images, a photo
+    # fill, and a progress ring around the value for RANGED_VALUE.
     d = min(w, h); ox, oy = (w - d)//2, (h - d)//2
-    mono = f'<PartImage x="{ox + d//4}" y="{oy + d//4}" width="{d//2}" height="{d//2}"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>'
-    small = f'<PartImage x="{ox + d//4}" y="{oy + d//4}" width="{d//2}" height="{d//2}"><Image resource="[COMPLICATION.SMALL_IMAGE]"/></PartImage>'
+    ts = max(16, min(text_size, w // 4 if w >= 80 else text_size))
+    if short_inner is not None:
+        short = short_inner
+    else:
+        _is = max(18, d // 4)
+        short = (f'<PartImage x="{ox + (d - _is)//2}" y="{oy + d//10}" width="{_is}" height="{_is}"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>'
+                 + _parttext(0, oy + d//2 - 4, w, d//2, ts, color, "%s", ["[COMPLICATION.TEXT]"]))
+    long_ = (_parttext(0, max(0, oy + d//6), w, 26, 14, color, "%s", ["[COMPLICATION.TITLE]"])
+             + _parttext(0, oy + d//2 - 6, w, d//2, max(16, ts - 4), color, "%s", ["[COMPLICATION.TEXT]"]))
+    mono = f'<PartImage x="{ox + d//5}" y="{oy + d//5}" width="{d*3//5}" height="{d*3//5}"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>'
+    small = f'<PartImage x="{ox + d//5}" y="{oy + d//5}" width="{d*3//5}" height="{d*3//5}"><Image resource="[COMPLICATION.SMALL_IMAGE]"/></PartImage>'
     photo = f'<PartImage x="0" y="0" width="{w}" height="{h}"><Image resource="[COMPLICATION.PHOTO_IMAGE]"/></PartImage>'
     dd = d - 8; ax, ay = (w - dd)//2, (h - dd)//2
+    _ranged_text = _parttext(0, oy + d//2 - 22, w, 44, ts, color, "%s", ["[COMPLICATION.TEXT]"])
     ranged = (f'<PartDraw x="{ax}" y="{ay}" width="{dd}" height="{dd}">'
               f'<Arc centerX="{dd/2}" centerY="{dd/2}" width="{dd-6}" height="{dd-6}" startAngle="0" endAngle="360"><Stroke color="#33FFFFFF" thickness="5" cap="ROUND"/></Arc>'
               f'<Arc centerX="{dd/2}" centerY="{dd/2}" width="{dd-6}" height="{dd-6}" startAngle="0" endAngle="360">'
               f'<Transform target="endAngle" value="([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) * 360 / max([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1)"/>'
-              f'<Stroke color="#FFFFFFFF" thickness="5" cap="ROUND"/></Arc></PartDraw>' + short)
+              f'<Stroke color="#FFFFFFFF" thickness="5" cap="ROUND"/></Arc></PartDraw>' + _ranged_text)
     return (f'<Complication type="SHORT_TEXT">{short}</Complication><Complication type="LONG_TEXT">{long_}</Complication>'
             f'<Complication type="MONOCHROMATIC_IMAGE">{mono}</Complication><Complication type="SMALL_IMAGE">{small}</Complication>'
             f'<Complication type="PHOTO_IMAGE">{photo}</Complication><Complication type="RANGED_VALUE">{ranged}</Complication>')
 def slot_elements(spec):
     out = []
-    providers = {"hr": "HEART_RATE", "steps": "STEP_COUNT", "weather": "EMPTY", "comp_hr": "HEART_RATE", "comp_steps": "STEP_COUNT"}
+    providers = {"hr": "EMPTY", "steps": "EMPTY", "weather": "EMPTY", "comp_hr": "EMPTY", "comp_steps": "EMPTY"}
     for i, slot in enumerate(spec.get("slots", [])):
         x, y, s, kind = slot[:4]
         if kind == "icon_hr":
             # Stock Analog Arcs top bulb: provider icon only, no value.
-            provider = "HEART_RATE"
+            provider = "EMPTY"
             inner = f'<PartImage x="{s//2 - 20}" y="{s//2 - 20}" width="40" height="40"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>'
             out.append(f'<ComplicationSlot slotId="{i}" x="{x}" y="{y}" width="{s}" height="{s}" supportedTypes="{ALL_SLOT_TYPES}"><DefaultProviderPolicy defaultSystemProvider="{provider}" defaultSystemProviderType="MONOCHROMATIC_IMAGE"/><BoundingOval x="0" y="0" width="{s}" height="{s}"/>{comp_types(s, s, "#FFFFFFFF", 26, short_inner=inner)}</ComplicationSlot>')
             continue
@@ -174,14 +184,14 @@ def slot_elements(spec):
             # Large Scale: value sits inside the static bg progress ring;
             # a real slot keeps the ring metaphor while letting the user
             # pick the provider (default stays heart rate).
-            provider = "HEART_RATE"
+            provider = "EMPTY"
             out.append(f'<ComplicationSlot slotId="{i}" x="{x}" y="{y}" width="{s}" height="{s}" supportedTypes="{ALL_SLOT_TYPES}"><DefaultProviderPolicy defaultSystemProvider="{provider}" defaultSystemProviderType="SHORT_TEXT"/><BoundingOval x="0" y="0" width="{s}" height="{s}"/>{comp_types(s, s, "#FFFFFFFF", 40)}</ComplicationSlot>')
             continue
         if kind == "date_slot":
             # Editable date bubble (TimeInTime centre-right circle):
             # a real slot with a DATE default, not static text, so the
             # stock editor can reassign it like the other two bubbles.
-            out.append(f'<ComplicationSlot slotId="{i}" x="{x}" y="{y}" width="{s}" height="{s}" supportedTypes="{ALL_SLOT_TYPES}"><DefaultProviderPolicy defaultSystemProvider="DATE" defaultSystemProviderType="SHORT_TEXT"/><BoundingOval x="0" y="0" width="{s}" height="{s}"/>{comp_types(s, s)}</ComplicationSlot>')
+            out.append(f'<ComplicationSlot slotId="{i}" x="{x}" y="{y}" width="{s}" height="{s}" supportedTypes="{ALL_SLOT_TYPES}"><DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT"/><BoundingOval x="0" y="0" width="{s}" height="{s}"/>{comp_types(s, s)}</ComplicationSlot>')
             continue
         if kind == "date":
             out.append(_parttext(x, y + s//2 - 20, s, 40, 26, "#FFFFFFFF", "%s %s", ["[MONTH_S]", "[DAY_Z]"]))
@@ -189,12 +199,7 @@ def slot_elements(spec):
         if kind == "sec":
             out.append(_parttext(x, y + s//2 - 24, s, 48, 52, spec.get("sec_color", "#FFFFFFFF"), "%s", ["[SECOND_Z]"], ambient=0))
             continue
-        if kind == "plain_hr":
-            # Plain (non-editable) heart-rate text, used where a face
-            # would otherwise exceed the WFF 8-slot limit (Active).
-            out.append(_parttext(x, y + s//2 - 24, s, 48, 32, "#FFFFFFFF", "%s", ["[HEART_RATE]"]))
-            continue
-        provider = slot[4] if len(slot) > 4 else providers.get(kind, "EMPTY")
+        provider = "EMPTY"  # no defaults: the user picks every provider
         out.append(f'<ComplicationSlot slotId="{i}" x="{x}" y="{y}" width="{s}" height="{s}" supportedTypes="{ALL_SLOT_TYPES}"><DefaultProviderPolicy defaultSystemProvider="{provider}" defaultSystemProviderType="SHORT_TEXT"/><BoundingOval x="0" y="0" width="{s}" height="{s}"/>{comp_types(s, s)}</ComplicationSlot>')
     return "".join(out)
 def digit_part(x, y, w, h, size, color, expr):
@@ -269,7 +274,7 @@ def arc_slots(slug):
     return "".join(out)
 def box_slot(slot_id, x, y, w, h, provider, color="#FFFFFFFF"):
     return (f'<ComplicationSlot slotId="{slot_id}" x="{x}" y="{y}" width="{w}" height="{h}" supportedTypes="{ALL_SLOT_TYPES}">'
-            f'<DefaultProviderPolicy defaultSystemProvider="{provider}" defaultSystemProviderType="SHORT_TEXT"/>'
+            f'<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT"/>'
             f'<BoundingBox x="0" y="0" width="{w}" height="{h}"/>'
             f'{comp_types(w, h, color, 22)}</ComplicationSlot>')
 def arcs_arc_slot():
@@ -294,7 +299,7 @@ def arcs_outer_slots():
     # tick ring. BoundingArc + tangential PartText, XSD complication/
     # boundingElement.xsd and group/part/abstractPartType.xsd (angle).
     out = []
-    for aid, mid, provider in [(0, 315, "SUNRISE_SUNSET"), (1, 45, "EMPTY"), (2, 225, "EMPTY"), (3, 135, "WATCH_BATTERY")]:
+    for aid, mid, provider in [(0, 315, "EMPTY"), (1, 45, "EMPTY"), (2, 225, "EMPTY"), (3, 135, "EMPTY")]:
         start, end = mid - 28, mid + 28
         a = math.radians(mid - 90)
         tx = int(225 + 202 * math.cos(a) - 42); ty = int(225 + 202 * math.sin(a) - 17)
@@ -483,7 +488,7 @@ def watchface(slug, digital_face, accent):
         # below it, weather complication text under that (Koru centre
         # container at 50%-88 with date -30 / time -14 offsets).
         scene += _parttext(140, 100, 170, 34, 22, "#FF202124", "%s %s", ["[MONTH_S]", "[DAY_Z]"])
-        scene += _parttext(165, 164, 120, 30, 20, "#FF202124", "%s°", ["[WEATHER.TEMPERATURE]"])
+        scene += box_slot("wx", 150, 156, 150, 46, "EMPTY", color="#FF202124")
         # Functional subdials (small hours/minutes/seconds in time mode;
         # a stopwatch source does not exist in the v4 source list).
         scene += subdial_hand(117, 225, "[HOUR_0_11] * 30 + [MINUTE] * 0.5")
@@ -510,10 +515,10 @@ def watchface(slug, digital_face, accent):
         # Centre stack (480 -> 450): numeric month-day, then the digital
         # time from SPEC below centre, then weather/complication text.
         scene += _parttext(140, 133, 170, 36, 26, "#FFF0795A", "%s-%s", ["[MONTH_Z]", "[DAY_Z]"])
-        scene += _parttext(165, 190, 120, 30, 20, "#FFF0795A", "%s°", ["[WEATHER.TEMPERATURE]"])
+        scene += box_slot("wx", 150, 182, 150, 46, "EMPTY", color="#FFF0795A")
         # Perimeter arc complications (stock rim values), BoundingArc +
         # curved text like Adventure's proven pattern.
-        for _aid, (_mid, _prov) in enumerate([(305, "EMPTY"), (45, "HEART_RATE"), (135, "STEP_COUNT"), (182, "HEART_RATE")]):
+        for _aid, (_mid, _prov) in enumerate([(305, "EMPTY"), (45, "EMPTY"), (135, "EMPTY"), (182, "EMPTY")]):
             _a0, _a1 = _mid - 26, _mid + 26
             _circ = (f'<PartText x="0" y="0" width="400" height="400"><TextCircular centerX="200" centerY="200" width="376" height="376" startAngle="{_a0}" endAngle="{_a1}" direction="CLOCKWISE" align="CENTER">'
                      f'<Font family="facefont" size="18" weight="BOLD" color="#FFF0795A"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]"/></Template></Font></TextCircular></PartText>')
@@ -527,7 +532,7 @@ def watchface(slug, digital_face, accent):
         # Perimeter arc complications from the original (sunset top-left,
         # UV top-right, calories bottom-left, battery bottom-right), as
         # BoundingArc slots with curved TextCircular complication text.
-        for aid, mid, provider, ccw in [(0, 315, "SUNRISE_SUNSET", False), (1, 45, "EMPTY", False), (2, 225, "EMPTY", True), (3, 135, "WATCH_BATTERY", True)]:
+        for aid, mid, provider, ccw in [(0, 315, "EMPTY", False), (1, 45, "EMPTY", False), (2, 225, "EMPTY", True), (3, 135, "EMPTY", True)]:
             a0, a1 = (mid + 28, mid - 28) if ccw else (mid - 28, mid + 28)
             direction = "COUNTER_CLOCKWISE" if ccw else "CLOCKWISE"
             circ = (f'<PartText x="0" y="0" width="400" height="400"><TextCircular centerX="200" centerY="200" width="380" height="380" '
@@ -1016,8 +1021,6 @@ def preview_png(slug, is_digital, accent):
             elif _i == 2: _heart(d, x+s/2, y+s/2 + 8, 13, (240,130,180,255))
             elif _i == 3:
                 _center_text(d, (x+s/2 - 16, y+s - 12), "16", _font(13), W); _center_text(d, (x+s/2 + 16, y+s - 12), "34", _font(13), W)
-        # Right large bulb (plain heart-rate text in the live face)
-        _center_text(d, (346, 214), "68", _font(34), W); _heart(d, 346, 248, 12, (240,130,180,255))
     for i, (x, y, s, *k) in enumerate(spec.get("slots", [])):
         if slug in ("shapes", "rotation", "reveal", "active", "chronograph"): continue
         if slug == "modular":
