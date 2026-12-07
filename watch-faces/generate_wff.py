@@ -55,17 +55,18 @@ SPEC = {
  "pilot_bold":   dict(mode="analog", dial="pilotbold", hh="#FFCCE4DF", mh="#FFFFFFFF", sh="#FF9ECEC4", hw=42, mw=10, sw=3, hour_len=130, min_len=192, sec_len=208, center=14),
  "adventure":    dict(mode="digital", dial="adventure", digital=[("hh:mm",25,95,400,130,112,"#FFF28B82")], slots=[(95,255,120,"hr"),(235,255,120,"steps")]),
  "field":        dict(mode="analog", dial="field", hh="#FFFFBDF8", mh="#FFFFBDF8", sh="#FFFF51FA", hw=28, mw=24, sw=3, hour_len=120, min_len=168, sec_len=200, center=24, center_color="#FFFFBDF8", outline_h=True, outline_m=True),
- "expedition":   dict(mode="digital", dial="expedition", digital=[("hh:mm",45,135,360,110,92,"#FFD9EAD3")], slots=[(105,265,110,"generic"),(235,265,110,"steps")]),
- "pacific":      dict(mode="analog", dial="pacific", hh="#FFA2C2F7", mh="#FFFFFFFF", sh="#FF2E5FB0", hw=38, mw=10, sw=3, hour_len=120, min_len=188, sec_len=204, center=12),
- "chronograph":  dict(mode="hybrid", dial="chrono", hh="#FF5F6368", mh="#FF202124", sh="#FF202124", hw=18, digital=[("hh:mm",125,95,200,50,38,"#FF202124")]),
+ "field":        dict(mode="analog", dial="field", hh="#FFF8BBF0", mh="#FFF8BBF0", sh="#FFF48FB1", hw=16, outline_h=True, outline_m=True),
+ "expedition":   dict(mode="digital", dial="expedition", hh="#FFC5FE4B", digital=[("hh:mm",45,125,360,110,96,"#FFFFFFFF")], slots=[(115,240,110,"generic"),(225,240,110,"steps")]),
+ "pacific":      dict(mode="analog", dial="pacific", hh="#FF8AB4F8", mh="#FFFFFFFF", sh="#FF4285F4", hw=34),
+ "chronograph":  dict(mode="hybrid", dial="chrono", hh="#FF5F6368", mh="#FF202124", sh="#FF202124", hw=20, mw=16, hour_len=138, min_len=172, sec_len=205, center=16, digital=[("hh:mm",125,150,200,44,34,"#FF202124")]),
  "vista":        dict(mode="digital", dial="vista", digital=[("hh:mm",65,45,320,110,96,"#FFFFFFFF")]),
  "large_scale":  dict(mode="digital", dial="largescale", digital=[("hh:mm",10,55,430,170,168,"#FFB9F27E")], slots=[(150,250,150,"hr")]),
  "bold_utility": dict(mode="digital", dial="boldutility", digital=[("hh",70,76,230,150,178,"#FFB8C5FF"),("mm",70,226,230,150,178,"#FFB8C5FF")], slots=[(310,176,99,"sec")]),
  "reveal":       dict(mode="digital", dial="reveal", digital=[("hh:mm",25,182,400,77,75,"#FFFFFFFF")], slots=[(101,30,94,"generic","EMPTY"),(259,30,94,"generic","EMPTY"),(11,178,94,"generic","EMPTY"),(345,178,94,"generic","EMPTY"),(101,326,94,"generic","EMPTY"),(259,326,94,"generic","EMPTY")]),
  "prime":        dict(mode="digital", dial="plain", prime=True),
- "corsa":        dict(mode="hybrid", dial="corsa", hh="#FFC5CAE9", mh="#FFC5CAE9", sh="#FFC5CAE9", hw=14, outline_h=True, outline_m=True, digital=[("hh:mm",35,185,170,60,46,"#FFE8EAED")], slots=[(255,250,110,"hr"),(150,285,95,"generic")]),
+ "corsa":        dict(mode="hybrid", dial="corsa", hh="#FFC5CAE9", mh="#FFC5CAE9", sh="#FFC5CAE9", hw=14, mw=14, hour_len=59, min_len=195, sec_len=205, center=16, no_second=True, outline_h=True, outline_m=True, digital=[("hh:mm",45,180,165,62,46,"#FFE8EAED")], slots=[(265,215,105,"hr")]),
  "rotation":     dict(mode="analog", dial="rotation", hh="#FFD4DDFF", mh="#FF323AFF", sh="#FFFD7272", hw=50, mw=48, sw=6, hour_len=136, min_len=190, sec_len=190, center=44, slots=[(97,351,70,"generic")]),
- "create":       dict(mode="digital", dial="plain", digital=[("quad",35,40,380,370,205,["#FFA8E063","#FFF6C177","#FFF2994A","#FFD96BD9"])]),
+ "create":       dict(mode="digital", dial="plain", digital=[("quad",55,30,340,380,190,["#FFA8E063","#FFF6C177","#FFF2994A","#FFD96BD9"])], slots=[(169,318,112,"generic")]),
  "active":       dict(mode="digital", dial="active", digital=[("hh:mm",37,178,221,94,68,"#FFE1BEE7")], slots=[(94,73,90,"generic","EMPTY"),(206,47,112,"generic","EMPTY"),(94,287,90,"generic","EMPTY"),(206,291,112,"generic","EMPTY"),(281,159,131,"generic","HEART_RATE")]),
  "bedtime":      dict(mode="digital", dial="bedtime", digital=[("hh:mm",15,155,420,140,132,"#FFA62639")]),
  "downtime":     dict(mode="digital", dial="downtime", digital=[("hh:mm",15,155,420,140,131,"#FFC0CB7E")]),
@@ -73,12 +74,12 @@ SPEC = {
  "track":        dict(mode="digital", dial="track", digital=[("hh",125,140,200,120,118,"#FFE3F7C5"),("mm",125,255,200,120,118,"#FF6FE3F7")], slots=[(165,35,120,"steps")]),
  "time_in_time": dict(mode="analog", dial="timeintime", hh="#FFFFCAED", mh="#FFFFFFFF", sh="#FFF48FB1", hw=30, mw=10, sw=3, hour_len=82, min_len=126, sec_len=104, center=16, analog_rect=(8,92,266,266), slots=[(268,42,114,"weather"),(298,155,98,"date"),(268,268,114,"hr")]),
  "abstract":     dict(mode="analog", dial="plain", hh="#FF949494", mh="#FFFFFFFF", sh="#FFB0B0B0", hw=42, mw=16, sw=26, hour_len=140, min_len=170, sec_len=205, center=0, sec_style="dot", hour_gap=28, min_gap=128),
- "arts_culture": dict(mode="digital", dial="arts", digital=[("hh:mm",230,15,210,90,72,"#FFD9F27E")]),
+ "arts_culture": dict(mode="digital", dial="arts", digital=[("hh",272,6,118,74,58,"#FFCDE8A0"),("mm",318,74,118,74,58,"#FF9FD4E8")]),
  "colorform":    dict(mode="digital", dial="plain", digital=[("quad",35,60,380,330,195,["#FFF2994A","#FFA8E063","#FF7ED3E8","#FFB39DDB"])]),
  "shapes":       dict(mode="analog", dial="shapes", hh="#FFEA4335", mh="#FFFFFFFF", sh="#FFF8BBD0", hw=36, mw=10, sw=3, hour_len=138, min_len=190, sec_len=200, center=12, slots=[(159,257,104,"generic")]),
  "ink":          dict(mode="analog", dial="ink", hh="#FFFFFFFF", mh="#FFFFFFFF", sh="#FFE8EAED", hw=28, mw=10, sw=3, hour_len=120, min_len=190, sec_len=205, center=12, outline_h=True),
- "weave":        dict(mode="digital", dial="weave", digital=[("hh",115,70,220,170,180,"#FFC6FF00"),("mm",115,235,220,170,180,"#FFC6FF00")], slots=[(25,175,110,"generic"),(315,175,110,"generic")]),
- "curry":        dict(mode="hybrid", dial="curry", hh="#FFFFFFFF", mh="#FFFFFFFF", sh="#FFFF7043", hw=16, digital=[("hh:mm",145,140,160,40,30,"#FFFF7043")], slots=[]),
+ "weave":        dict(mode="digital", dial="weave", hh="#FF8BC34A", digital=[("hh",115,62,220,170,180,"#FFC6FF00"),("mm",115,232,220,170,180,"#FFC6FF00")], slots=[(22,169,113,"generic"),(315,169,113,"generic")]),
+ "curry":        dict(mode="hybrid", dial="curry", hh="#FFC2C6D2", mh="#FFC2C6D2", sh="#FFF0795A", hw=16, mw=8, hour_len=165, min_len=195, sec_len=205, center=16, digital=[("hh:mm",135,232,180,38,28,"#FFF0795A")], slots=[]),
 }
 def C(color):  # #AARRGGBB -> (R, G, B, A)
     return tuple(int(color[i:i + 2], 16) for i in (3, 5, 7, 1))
@@ -95,6 +96,7 @@ def analogclock(spec):
     rx, ry, rw, rh = spec.get("analog_rect", (0, 0, 450, 450))
     cx, cy = rx + rw // 2, ry + rh // 2
     ht, mt, st = 15, 20, 35
+    sec = "" if spec.get("no_second") else (f'<SecondHand resource="second_hand" x="{cx - sw // 2}" y="{cy - sl}" width="{sw}" height="{sl + st}" pivotX="0.5" pivotY="{sl / (sl + st):.5f}" tintColor="{sh}"><Variant mode="AMBIENT" target="alpha" value="0"/></SecondHand>')
     centre = ""
     cd = spec.get("center", 16)
     if cd:
@@ -107,7 +109,7 @@ def analogclock(spec):
     return (f'<AnalogClock x="{rx}" y="{ry}" width="{rw}" height="{rh}">'
             f'<HourHand resource="hour_hand" x="{cx - hw // 2}" y="{cy - hl}" width="{hw}" height="{hl + ht}" pivotX="0.5" pivotY="{hl / (hl + ht):.5f}"/>'
             f'<MinuteHand resource="minute_hand" x="{cx - mw // 2}" y="{cy - ml}" width="{mw}" height="{ml + mt}" pivotX="0.5" pivotY="{ml / (ml + mt):.5f}"/>'
-            f'<SecondHand resource="second_hand" x="{cx - sw // 2}" y="{cy - sl}" width="{sw}" height="{sl + st}" pivotX="0.5" pivotY="{sl / (sl + st):.5f}" tintColor="{sh}"><Variant mode="AMBIENT" target="alpha" value="0"/></SecondHand></AnalogClock>'
+            f'{sec}</AnalogClock>'
             + centre)
 def _parttext(x, y, w, h, size, color, template, params, align="CENTER"):
     if not params:
@@ -115,7 +117,7 @@ def _parttext(x, y, w, h, size, color, template, params, align="CENTER"):
     else:
         ps = "".join(f'<Parameter expression="{p}"/>' for p in params)
         inner = f'<Template><![CDATA[{template}]]>{ps}</Template>'
-    return (f'<PartText x="{x}" y="{y}" width="{w}" height="{h}"><Text align="{align}"><Font family="facefont" size="{size}" weight="BOLD" color="{color}">'
+    return (f'<PartText x="{x}" y="{y}" width="{w}" height="{h}"><Variant mode="AMBIENT" target="alpha" value="220"/><Text align="{align}"><Font family="facefont" size="{size}" weight="BOLD" color="{color}">'
             f'{inner}</Font></Text></PartText>')
 def slot_elements(spec):
     out = []
@@ -203,16 +205,46 @@ def watchface(slug, digital_face, accent):
         scene += box_slot(slug, 112, 118, 226, 40, "STEP_COUNT")
     if slug in ("field",):
         scene += datetext(150, 258, 150, 26, "#FFFFFFFF")
-    if slug in ("adventure", "expedition"):
+    if slug == "adventure":
         scene += _parttext(52, 214, 98, 36, 22, "#FFE8EAED", "%s", ["[DAY_OF_WEEK_S]"])
         scene += _parttext(325, 214, 85, 36, 20, "#FFE8EAED", "%s %s", ["[MONTH_S]", "[DAY_Z]"])
-        if slug == "adventure":
-            scene += _parttext(165, 214, 145, 36, 19, "#FFE8EAED", "DIGITAL MODE", [])
+        scene += _parttext(165, 214, 145, 36, 19, "#FFE8EAED", "DIGITAL MODE", [])
+    if slug == "expedition":
+        # Divider row (Koru y=227/456 -> 224/450): month | weekday | day.
+        # The original left pill is "<zone>-AM/PM"; WFF has no zone-name
+        # source, so the month takes that pill instead of a fake zone.
+        scene += _parttext(52, 206, 98, 36, 20, "#FFE8EAED", "%s", ["[MONTH_S]"])
+        scene += _parttext(176, 206, 98, 36, 22, "#FFE8EAED", "%s", ["[DAY_OF_WEEK_S]"])
+        scene += _parttext(300, 206, 98, 36, 22, "#FFE8EAED", "%s", ["[DAY_Z]"])
     if slug == "chronograph":
-        scene += _parttext(140, 62, 170, 34, 22, "#FF202124", "%s %s", ["[MONTH_S]", "[DAY_Z]"])
-        scene += _parttext(165, 150, 120, 30, 20, "#FF202124", "%s°", ["[WEATHER.TEMPERATURE]"])
-    if slug in ("arts_culture", "curry"):
-        scene += datetext(150, 55 if slug != "curry" else 105, 150, 26, spec.get("digital", [[0]*6 + ["#FFE8EAED"]])[0][6] if spec.get("digital") else "#FFE8EAED")
+        # Centre stack: date above the hands' centre, digital time just
+        # below it, weather complication text under that (Koru centre
+        # container at 50%-88 with date -30 / time -14 offsets).
+        scene += _parttext(140, 118, 170, 34, 22, "#FF202124", "%s %s", ["[MONTH_S]", "[DAY_Z]"])
+        scene += _parttext(165, 196, 120, 30, 20, "#FF202124", "%s°", ["[WEATHER.TEMPERATURE]"])
+    if slug == "arts_culture":
+        # Portrait layout (456 -> 450): month/day stacked at left centre,
+        # weekday at right centre; artwork and arc time sit in bg/clocks.
+        scene += _parttext(18, 178, 84, 32, 26, "#FFBFE8F5", "%s", ["[MONTH_S]"])
+        scene += _parttext(18, 206, 84, 32, 26, "#FFBFE8F5", "%s", ["[DAY_Z]"])
+        scene += _parttext(348, 252, 84, 32, 24, "#FFC8E88A", "%s", ["[DAY_OF_WEEK_S]"])
+    if slug == "create":
+        # Stacked layout side dates (480 -> 450): month/day left centre,
+        # weekday right centre; bottom bulb is a real slot (see SPEC).
+        scene += _parttext(16, 188, 76, 30, 22, "#FFFCEC96", "%s", ["[MONTH_S]"])
+        scene += _parttext(16, 214, 76, 30, 22, "#FFFCEC96", "%s", ["[DAY_Z]"])
+        scene += _parttext(358, 201, 76, 30, 22, "#FFFCEC96", "%s", ["[DAY_OF_WEEK_S]"])
+    if slug == "corsa":
+        # Rotating discs approximated statically: current hour numeral in
+        # the lower-left disc, weekday centre, day numeral in bottom pill.
+        scene += _parttext(88, 248, 68, 48, 34, "#FFE8EAED", "%d", ["[HOUR_1_12]"])
+        scene += _parttext(192, 258, 66, 34, 22, "#FFE8EAED", "%s", ["[DAY_OF_WEEK_S]"])
+        scene += _parttext(192, 322, 66, 44, 30, "#FFE8EAED", "%s", ["[DAY_Z]"])
+    if slug == "curry":
+        # Centre stack (480 -> 450): numeric month-day, then the digital
+        # time from SPEC below centre, then weather/complication text.
+        scene += _parttext(150, 190, 150, 36, 26, "#FFF0795A", "%s-%s", ["[MONTH_Z]", "[DAY_Z]"])
+        scene += _parttext(165, 274, 120, 30, 20, "#FFF0795A", "%s°", ["[WEATHER.TEMPERATURE]"])
     clock = "DIGITAL" if spec["mode"] == "digital" else "ANALOG"
     return (f'<?xml version="1.0"?>\n<!-- Original WFF redraw matching the stock {slug} face layout; own fonts/artwork. -->\n'
             f'<WatchFace width="450" height="450">\n  <Metadata key="CLOCK_TYPE" value="{clock}"/>\n  <Metadata key="PREVIEW_TIME" value="10:08:32"/>\n  <Scene backgroundColor="#FF000000">\n{scene}\n  </Scene>\n</WatchFace>\n')
@@ -353,12 +385,22 @@ def bg_png(slug):
     elif dial == "chrono":
         d.ellipse([8,8,442,442], fill=(178,188,182,255))
         d.ellipse([55,55,395,395], fill=(242,243,238,255))
-        _arc_text(d, "TACHYMETER", 196, 20, 20, (32,33,36,255))
-        _numerals(d, [(str(h), h % 12) for h in range(1,13)], 150, 26, (32,33,36,255))
-        for (x,y) in [(95,180),(265,180),(180,265)]:
-            d.ellipse([x,y,x+80,y+80], fill=(24,24,26,255))
-            d.line([x+40,y+40,x+40,y+12], fill=(200,230,80,255), width=4)
-            d.line([x+40,y+40,x+62,y+40], fill=(200,230,80,255), width=3)
+        _arc_text(d, "TACHYMETER", 205, 10, 15, (32,33,36,255))
+        # Tachymeter scale on the outer bezel (value at clockwise degrees
+        # from top, 450-scaled from the 468 bezel): 60 at top, 120 bottom.
+        for val, deg in [(60,0),(500,42),(400,55),(300,68),(240,88),(200,108),(180,124),(160,142),(140,158),(120,180),(110,202),(100,218),(90,232),(85,246),(80,258),(75,276),(70,296),(65,316)]:
+            a = math.radians(deg - 90); x, y = 225 + 184 * math.cos(a), 225 + 184 * math.sin(a)
+            _center_text(d, (x, y), str(val), _font(14), (32,33,36,255))
+        _ticks(d, (90,96,92,255), r_out=178, major=14, minor=7)
+        _numerals(d, [(str(h), h % 12) for h in range(1,13)], 148, 24, (32,33,36,255))
+        # Subdials are 120px at centre +/-108 (Koru) -> centres below.
+        for (cx, cy, labs) in [(117,225,["12","3","6","9"]),(333,225,["30","10","20"]),(225,333,["60","15","30","45"])]:
+            d.ellipse([cx-60,cy-60,cx+60,cy+60], fill=(24,24,26,255))
+            for lab, ang in zip(labs, [0,90,180,270][:len(labs)]):
+                a = math.radians(ang - 90); _center_text(d, (cx + 38*math.cos(a), cy + 38*math.sin(a)), lab, _font(13), (230,230,225,255))
+            d.line([cx,cy,cx,cy-34], fill=(200,230,80,255), width=4)
+            d.line([cx,cy,cx+22,cy], fill=(200,230,80,255), width=3)
+            d.ellipse([cx-5,cy-5,cx+5,cy+5], fill=(200,230,80,255))
     elif dial == "vista":
         d.polygon([(30,190),(150,120),(300,150),(430,185),(430,215),(30,225)], fill=(110,160,118,255))
         d.polygon([(25,235),(425,225),(425,320),(330,330),(300,290),(90,300),(25,275)], fill=(120,175,235,255))
@@ -367,7 +409,9 @@ def bg_png(slug):
         for i, (bx, bh) in enumerate([(330,150),(360,190),(395,170),(420,140)]):
             d.polygon([(bx,330),(bx+10,330-bh),(bx+22,330)], fill=(16,22,18,255))
     elif dial == "arts":
-        d.rectangle([105,85,330,385], fill=(96,150,160,255))
+        # Artwork window 220x312 at (50%,80) on 456 -> (115,78,218x308) on 450.
+        # Date/weekday are live PartTexts now; only the painting lives here.
+        d.rectangle([115,78,333,386], fill=(96,150,160,255))
         import math as _m
         for (cx0, top, base, col) in [(215,95,385,(38,86,44,255)), (185,140,385,(52,110,52,255))]:
             pts = []
@@ -379,18 +423,26 @@ def bg_png(slug):
                 pts.append((cx0 + wv + 6*_m.cos(t*7), yv))
             d.polygon(pts, fill=col)
         for (bbox, a0, a1) in [((120,100,300,190),20,300),((150,120,320,210),40,320)]:
-            d.arc(bbox, a0, a1, fill=(210,235,225,160), width=5)
-        d.polygon([(105,330),(330,300),(330,385),(105,385)], fill=(150,160,86,255))
-        _center_text(d, (55,225), "MAY", _font(30), (170,220,235,255)); _center_text(d, (55,258), "24", _font(30), (170,220,235,255))
-        _center_text(d, (395,235), "THU", _font(28), (190,230,140,255))
+            d.arc(bbox, a0, a1, fill=(210,235,225,90), width=3)
+        d.polygon([(115,330),(333,300),(333,386),(115,386)], fill=(150,160,86,255))
+        _center_text(d, (225,418), "&", _font(28), (110,122,84,255))
     elif dial == "weave":
+        # Concentric pill vortex (317 pills in the original): short
+        # tangential dashes on rings, brighter towards the centre,
+        # leaving the side-bulb discs readable.
         import random
         rnd = random.Random(7)
-        for i in range(420):
-            a = rnd.uniform(0, 360); r = rnd.uniform(95, 215)
-            x, y = 225 + r*math.cos(math.radians(a)), 225 + r*math.sin(math.radians(a))
-            shade = rnd.choice([(70,90,30,255),(96,124,38,255),(130,160,52,255)])
-            d.line([x,y,x+16*math.cos(math.radians(a+40)),y+16*math.sin(math.radians(a+40))], fill=shade, width=5)
+        for ring in range(9):
+            r = 52 + ring * 19
+            n = max(10, int(2 * math.pi * r / 17))
+            bright = max(46, 150 - ring * 13)
+            for k in range(n):
+                a = 2 * math.pi * k / n + ring * 0.35 + rnd.uniform(-0.03, 0.03)
+                x, y = 225 + r * math.cos(a), 225 + r * math.sin(a)
+                # Skip dashes hidden under the centre digits column.
+                if abs(x - 225) < 62 and ring < 6: continue
+                shade = (bright - 18, bright + 28, 30, 255)
+                d.line([x, y, x + 15*math.cos(a + math.pi/2), y + 15*math.sin(a + math.pi/2)], fill=shade, width=6)
     elif dial == "concentric":
         _ticks(d, (120,120,128,255), r_out=214, major=18, minor=8)
         _numerals(d, [(f"{h*5:02d}", h % 12) for h in range(12)], 195, 20, (210,205,195,255))
@@ -408,15 +460,17 @@ def bg_png(slug):
     elif dial == "corsa":
         _ticks(d, (105,110,140,255), r_out=214, major=14, minor=7)
         _numerals(d, [(f"{h*5:02d}", h % 12) for h in range(12)], 184, 26, (190,195,220,255))
-        d.ellipse([150,35,270,155], fill=(26,24,34,255)); d.polygon([(225,70),(238,100),(225,130),(212,100)], fill=(196,181,235,255))
-        d.rounded_rectangle([28,182,212,248], radius=30, fill=(38,38,44,255))
-        d.ellipse([115,270,215,370], fill=(30,28,38,255))
+        # Top bulb, digital pill, hour disc and date pill (480 -> 450).
+        d.ellipse([170,40,280,150], fill=(26,24,34,255)); d.polygon([(225,68),(239,95),(225,122),(211,95)], fill=(196,181,235,255))
+        d.rounded_rectangle([38,176,218,248], radius=30, fill=(38,38,44,255))
+        d.ellipse([80,230,164,314], fill=(30,28,38,255))
+        d.rounded_rectangle([185,318,265,372], radius=24, fill=(52,48,66,255))
     elif dial == "curry":
         for (start,end) in [(200,260),(300,350),(20,80),(120,160)]:
             d.arc([16,16,434,434], start, end, fill=(255,112,67,255), width=16)
         _ticks(d, (220,220,220,255), r_out=196, major=16, minor=8)
         _numerals(d, [(str(h), h % 12) for h in range(1,13)], 168, 26, W)
-        _numerals(d, [(str(h*5), h % 12) for h in range(12)], 128, 18, (180,180,184,255))
+        _numerals(d, [(str(h*5 if h else 60), h % 12) for h in range(12)], 128, 18, (180,180,184,255))
     elif dial == "modular":
         # Date pill only (x200 y36 w140 h42 on the 480 scaler -> 450).
         # The stock edge arcs are quadrant arc complications, not
@@ -541,7 +595,7 @@ def preview_png(slug, is_digital, accent):
             dx, dy = pcx + spec.get("sec_len", 205) * __import__("math").cos(a), pcy + spec.get("sec_len", 205) * __import__("math").sin(a)
             r = spec.get("sw", 26) // 2
             d.ellipse([dx - r, dy - r, dx + r, dy + r], fill=C(spec["sh"]))
-        else:
+        elif not spec.get("no_second"):
             _draw_hand(192, spec.get("sec_len", 205), spec.get("sw", 5), C(spec["sh"]))
         if slug == "rotation":
             from PIL import Image as _Im, ImageDraw as _ID
@@ -567,13 +621,32 @@ def preview_png(slug, is_digital, accent):
         _center_text(d, (329, 204), "MAY 24", _font(22), W)
     if slug == "field":
         _center_text(d, (225, 272), "THU 24", _font(26), W)
-    if slug in ("adventure", "expedition"):
+    if slug == "adventure":
         _center_text(d, (101, 225), "THU", _font(22), W)
         _center_text(d, (368, 225), "MAY 24", _font(20), W)
-        if slug == "adventure": _center_text(d, (237, 225), "DIGITAL MODE", _font(19), W)
+        _center_text(d, (237, 225), "DIGITAL MODE", _font(19), W)
+    if slug == "expedition":
+        _center_text(d, (101, 224), "MAY", _font(20), W)
+        _center_text(d, (225, 224), "THU", _font(22), W)
+        _center_text(d, (349, 224), "24", _font(22), W)
     if slug == "chronograph":
-        _center_text(d, (225, 78), "MAY 24", _font(22), (32,33,36,255))
-        _center_text(d, (225, 165), "28°", _font(20), (32,33,36,255))
+        _center_text(d, (225, 135), "MAY 24", _font(22), (32,33,36,255))
+        _center_text(d, (225, 211), "28°", _font(20), (32,33,36,255))
+    if slug == "arts_culture":
+        _center_text(d, (60, 194), "MAY", _font(26), (191,232,245,255))
+        _center_text(d, (60, 222), "24", _font(26), (191,232,245,255))
+        _center_text(d, (390, 268), "THU", _font(24), (200,232,138,255))
+    if slug == "create":
+        _center_text(d, (54, 203), "MAY", _font(22), (252,236,150,255))
+        _center_text(d, (54, 229), "24", _font(22), (252,236,150,255))
+        _center_text(d, (396, 216), "THU", _font(22), (252,236,150,255))
+    if slug == "corsa":
+        _center_text(d, (122, 272), "10", _font(34), W)
+        _center_text(d, (225, 275), "THU", _font(22), W)
+        _center_text(d, (225, 344), "24", _font(30), W)
+    if slug == "curry":
+        _center_text(d, (225, 208), "05-24", _font(26), (240,121,90,255))
+        _center_text(d, (225, 289), "28°", _font(20), (240,121,90,255))
     if slug == "modular":
         _center_text(d, (254, 53), "THU 24", _font(30), W)
     if slug in ("bedtime",):
