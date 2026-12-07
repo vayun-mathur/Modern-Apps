@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -28,6 +29,7 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Switch
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
+import com.vayunmathur.uniflix.R
 import com.vayunmathur.uniflix.domain.AddonKind
 import com.vayunmathur.uniflix.platform.AddonRow
 import com.vayunmathur.uniflix.platform.isAddonSignedIn
@@ -56,21 +58,26 @@ fun AddonCard(
                 Column(Modifier.weight(1f)) {
                     Text(entity.name, style = MaterialTheme.typography.titleMedium)
                     if (entity.version.isNotBlank()) {
-                        Text("v${entity.version}", style = MaterialTheme.typography.bodySmall)
+                        Text(stringResource(R.string.version_prefix, entity.version), style = MaterialTheme.typography.bodySmall)
                     }
                     if (entity.kind == AddonKind.JS) {
                         Text(
-                            if (isAddonSignedIn(entity.configJson)) "Signed in" else "Not signed in",
+                            stringResource(if (isAddonSignedIn(entity.configJson)) R.string.signed_in else R.string.not_signed_in),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
                 }
+                val defaultLabel = stringResource(
+                    if (row.isDefault) R.string.clear_default_addon else R.string.set_as_default_addon,
+                )
+                val defaultState = stringResource(
+                    if (row.isDefault) R.string.default_addon else R.string.not_default_addon,
+                )
                 IconButton(
                     onClick = { if (row.isDefault) onClearDefault() else onSetDefault() },
                     modifier = Modifier.semantics {
-                        contentDescription =
-                            if (row.isDefault) "Clear default addon" else "Set as default addon"
-                        stateDescription = if (row.isDefault) "Default addon" else "Not default addon"
+                        contentDescription = defaultLabel
+                        stateDescription = defaultState
                         selected = row.isDefault
                     },
                 ) {
@@ -94,30 +101,28 @@ fun AddonCard(
                     }
                 }
             }
+            val moveUpLabel = stringResource(R.string.move_addon_up, entity.name)
+            val moveDownLabel = stringResource(R.string.move_addon_down, entity.name)
+            val refreshLabel = stringResource(R.string.refresh_addon_named, entity.name)
+            val removeLabel = stringResource(R.string.remove_addon_named, entity.name)
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 IconButton(
                     onClick = onMoveUp,
-                    modifier = Modifier.semantics { contentDescription = "Move ${entity.name} up" },
+                    modifier = Modifier.semantics { contentDescription = moveUpLabel },
                 ) { IconArrowUpward() }
                 IconButton(
                     onClick = onMoveDown,
-                    modifier = Modifier.semantics {
-                        contentDescription = "Move ${entity.name} down"
-                    },
+                    modifier = Modifier.semantics { contentDescription = moveDownLabel },
                 ) { IconArrowDownward() }
                 IconButton(
                     onClick = onRefresh,
-                    modifier = Modifier.semantics {
-                        contentDescription = "Refresh ${entity.name}"
-                    },
+                    modifier = Modifier.semantics { contentDescription = refreshLabel },
                 ) { IconRefresh() }
                 IconButton(
                     onClick = onRemove,
-                    modifier = Modifier.semantics {
-                        contentDescription = "Remove ${entity.name}"
-                    },
+                    modifier = Modifier.semantics { contentDescription = removeLabel },
                 ) { IconDelete() }
-                TextButton(onClick = onOpenDetail) { Text("Details") }
+                TextButton(onClick = onOpenDetail) { Text(stringResource(R.string.details)) }
             }
         }
     }

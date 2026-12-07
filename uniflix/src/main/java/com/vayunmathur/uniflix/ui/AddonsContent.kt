@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -26,6 +27,7 @@ import com.vayunmathur.library.ui.IconUpload
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.uniflix.R
 import com.vayunmathur.uniflix.platform.AddonRow
 
 /**
@@ -50,21 +52,24 @@ fun AddonsContent(
     onRefreshAll: () -> Unit,
     onOpenDetail: (addonDbId: Long) -> Unit,
 ) {
+    val refreshAllLabel = stringResource(R.string.refresh_all_addons)
+    val importJsLabel = stringResource(R.string.import_js_plugin)
+    val addLabel = stringResource(R.string.add_addon)
     AppScaffold(
-        title = "Stream addons",
+        title = stringResource(R.string.stream_addons),
         onNavigateBack = onBack,
         actions = {
             IconButton(
                 onClick = onRefreshAll, enabled = !refreshing,
-                modifier = Modifier.semantics { contentDescription = "Refresh all addons" },
+                modifier = Modifier.semantics { contentDescription = refreshAllLabel },
             ) { IconRefresh() }
             IconButton(
                 onClick = onImportJsClick,
-                modifier = Modifier.semantics { contentDescription = "Import .js plugin" },
+                modifier = Modifier.semantics { contentDescription = importJsLabel },
             ) { IconUpload() }
             IconButton(
                 onClick = onAddClick,
-                modifier = Modifier.semantics { contentDescription = "Add addon" },
+                modifier = Modifier.semantics { contentDescription = addLabel },
             ) { IconAdd() }
         },
     ) { padding ->
@@ -75,12 +80,12 @@ fun AddonsContent(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Text(
-                        "No stream addons yet. Add one to enable playback.",
+                        stringResource(R.string.no_addons_yet),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = onAddClick, enabled = !adding) { Text("Add addon") }
-                        OutlinedButton(onClick = onImportJsClick, enabled = !adding) { Text("Import .js") }
+                        Button(onClick = onAddClick, enabled = !adding) { Text(stringResource(R.string.add_addon)) }
+                        OutlinedButton(onClick = onImportJsClick, enabled = !adding) { Text(stringResource(R.string.import_js)) }
                     }
                 }
                 return@DesktopMaxWidthContainer
@@ -109,7 +114,7 @@ fun AddonsContent(
                     )
                 }
                 if (refreshing) {
-                    item(span = { GridItemSpan(maxLineSpan) }) { Text("Loading\u2026") }
+                    item(span = { GridItemSpan(maxLineSpan) }) { Text(stringResource(R.string.loading)) }
                 }
             }
         }
