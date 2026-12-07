@@ -23,6 +23,18 @@ class LevelScaleTest {
     }
 
     @Test
+    fun fieldStreamValuesAreExact() {
+        // The field TV's 0..25 stream: stream max is Matter 254 exactly in
+        // both directions (never 255, never 253), and the exact midpoint
+        // 127 (12.5 stream steps) rounds half-up to 13, not to the even 12.
+        assertEquals(0, LevelScale.matterToStream(0, 25))
+        assertEquals(13, LevelScale.matterToStream(127, 25))
+        assertEquals(25, LevelScale.matterToStream(254, 25))
+        assertEquals(0, LevelScale.streamToMatter(0, 25))
+        assertEquals(254, LevelScale.streamToMatter(25, 25))
+    }
+
+    @Test
     fun outOfRangeInputsClamp() {
         assertEquals(25, LevelScale.matterToStream(999, 25))
         assertEquals(0, LevelScale.matterToStream(-5, 25))

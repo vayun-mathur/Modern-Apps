@@ -74,6 +74,18 @@ class TvVolumePolicyTest {
     }
 
     @Test
+    fun streamMuteFallbackOnlyWhenTheReadBackDisagrees() {
+        // Off requested but still sounding, on requested but still muted:
+        // ADJUST_MUTE/ADJUST_UNMUTE did not take, so the CEC toggle fires.
+        assertTrue(TvVolumePolicy.shouldFallbackToCecMute(requestedOn = false, mutedAfterStreamAttempt = false))
+        assertTrue(TvVolumePolicy.shouldFallbackToCecMute(requestedOn = true, mutedAfterStreamAttempt = true))
+        // The stream took the command: no CEC key, which would toggle the
+        // downstream device away from the requested state.
+        assertFalse(TvVolumePolicy.shouldFallbackToCecMute(requestedOn = true, mutedAfterStreamAttempt = false))
+        assertFalse(TvVolumePolicy.shouldFallbackToCecMute(requestedOn = false, mutedAfterStreamAttempt = true))
+    }
+
+    @Test
     fun cecMuteOnlyWhenItMovesTowardTheRequest() {
         // Off while sounding, and on while muted: the toggle helps.
         assertTrue(TvVolumePolicy.shouldSendCecMute(requestedOn = false, currentlyMuted = false))

@@ -81,4 +81,19 @@ object TvVolumePolicy {
         requestedOn: Boolean,
         currentlyMuted: Boolean,
     ): Boolean = requestedOn == currentlyMuted
+
+    /**
+     * Whether a stream mute/unmute just attempted under the stream-volume
+     * strategy must fall back to one CEC mute key. The stream read-back is
+     * the judge, symmetric with the level path's unapplied-set detection:
+     * on means unmuted and off means muted, so a read-back that still shows
+     * the opposite means `ADJUST_MUTE`/`ADJUST_UNMUTE` did not take (the
+     * output behaves fixed even though `isVolumeFixed` said variable) and
+     * the CEC toggle — which moves the known mute state toward the request
+     * exactly in that case — is the remaining path.
+     */
+    fun shouldFallbackToCecMute(
+        requestedOn: Boolean,
+        mutedAfterStreamAttempt: Boolean,
+    ): Boolean = shouldSendCecMute(requestedOn, mutedAfterStreamAttempt)
 }

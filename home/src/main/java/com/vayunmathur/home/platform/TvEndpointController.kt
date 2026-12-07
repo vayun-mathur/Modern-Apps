@@ -51,8 +51,9 @@ import java.lang.reflect.Method
  * value, so on a fixed-volume TV whose stream (and therefore read-back)
  * never moves — and whose downstream volume cannot be read back — screens
  * show the stream's real level, never a level the box did not take. The
- * same read-back mismatch that leaves a set unapplied also marks the
- * output fixed for later commands, for devices whose [AudioManager
+ * same read-back mismatch that leaves a set or a mute unapplied also
+ * marks the output fixed for later commands (and, for a mute, sends one
+ * CEC mute key in the same command), for devices whose [AudioManager
  * .isVolumeFixed] does not say so.
  *
  * HUB_STATE devices change no hardware: the controller accepts the command
@@ -149,12 +150,22 @@ class TvEndpointController(
                 else -> return false
             }
         when (strategy(manager)) {
-            TvVolumeStrategy.STREAM_VOLUME ->
+            TvVolumeStrategy.STREAM_VOLUME -> {
                 manager.adjustStreamVolume(
                     AudioManager.STREAM_MUSIC,
                     if (on) AudioManager.ADJUST_UNMUTE else AudioManager.ADJUST_MUTE,
                     0,
                 )
+                // Symmetric with applyLevel's unapplied-set detection: a
+                // mute that does not read back marks this output fixed and
+                // falls back to one CEC mute key in the same command, so an
+                // effectively-fixed HDMI output gets the downstream toggle
+                // instead of only an honest-but-inert read-back.
+                if (TvVolumePolicy.shouldFallbackToCecMute(on, manager.isStreamMute(AudioManager.STREAM_MUSIC))) {
+                    observedFixedVolume = true
+                    sendVolumeKey(manager, KeyEvent.KEYCODE_VOLUME_MUTE)
+                }
+            }
             TvVolumeStrategy.CEC_STEPS -> {
                 // One mute key toggles downstream mute; send it only when it
                 // moves the known mute state toward the request.

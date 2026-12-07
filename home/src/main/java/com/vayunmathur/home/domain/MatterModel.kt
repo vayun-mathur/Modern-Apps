@@ -85,7 +85,14 @@ object LevelScale {
         max: Int,
     ): Int {
         if (max <= 0) return 0
-        return (matterToFraction(level) * max).roundToInt().coerceIn(0, max)
+        // Integer half-up rounding, not Float roundToInt: the Float path
+        // rounds exact midpoints to the even neighbour (127 over a 0..25
+        // stream is exactly 12.5 and landed on 12), so the midpoint drifted
+        // one stream step low depending on the max. Half-up is the rounding
+        // the rest of the hub assumes, and the endpoints stay exact:
+        // 0 -> 0 and 254 -> max, with every stream index round-tripping.
+        val clamped = level.coerceIn(0, MATTER_MAX)
+        return (clamped * max + MATTER_MAX / 2) / MATTER_MAX
     }
 
     fun streamToMatter(
@@ -93,7 +100,8 @@ object LevelScale {
         max: Int,
     ): Int {
         if (max <= 0) return 0
-        return fractionToMatter(current.coerceIn(0, max).toFloat() / max.toFloat())
+        val clamped = current.coerceIn(0, max)
+        return (clamped * MATTER_MAX + max / 2) / max
     }
 
     /**
