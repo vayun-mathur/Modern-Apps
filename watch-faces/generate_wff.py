@@ -95,7 +95,7 @@ SPEC = {
  # minute hand path tip160 w24 color-b #b6d7fc (main.css:387-388,354);
  # hours-ring 155,308,130 @48 (main.css:329,339); bulbs 204,72,108 and
  # 296,224,108 arc-width4 (main.css:203-204,207).
- "corsa":        dict(mode="hybrid", dial="corsa", hh="#FFB6D7FC", mh="#FFB6D7FC", sh="#FFB6D7FC", hw=14, mw=23, hour_len=59, min_len=150, min_tail=32, sec_len=205, center=23, center_color="#FFB6D7FC", no_second=True, hide_hour=True, digital=[("hh:mm",71,150,124,64,38,"#FF9DA8B2")], bulb=("#FF181620",["#FFB6D7FC"],4), slots=[(191,67,101,"generic"),(278,210,101,"generic")]),
+ "corsa":        dict(mode="hybrid", dial="corsa", hh="#FFB6D7FC", mh="#FFB6D7FC", sh="#FFB6D7FC", hw=14, mw=23, hour_len=59, min_len=150, min_tail=32, sec_len=205, center=23, center_color="#FFB6D7FC", no_second=True, hide_hour=True, outline_m=True, digital=[("hh:mm",71,150,124,64,38,"#FF9DA8B2")], bulb=("#FF181620",["#FFB6D7FC"],4), slots=[(191,67,101,"generic"),(278,210,101,"generic")]),
  # Rotation stock: RotationWatchFaceService/jrp case3 (192x2.34375);
  # hands jsd19 hour 75x19 q-10, jsd2 minute 93x11 q-6, jrz4 second
  # tip87+4 stroke2 (x2.34375: tips 152/204/204, widths 45/26/5);
@@ -502,7 +502,7 @@ def _track_body(cx, cy, aw, ah, sw):
     # aw/ah the centreline size, sw the sweep in degrees.
     _A0, _A1 = 13.263, f"{13.263 + sw:.3f}"
     _frac = "([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1, 1000000)"
-    _track = (f'<PartDraw x="0" y="0" width="450" height="450"><Arc centerX="{cx}" centerY="{cy}" width="{aw}" height="{ah}" startAngle="{_A0}" endAngle="{_A1}"><Stroke color="#FF84848A" thickness="22" cap="ROUND"/></Arc></PartDraw>')
+    _track = (f'<PartDraw x="0" y="0" width="450" height="450"><Arc centerX="{cx}" centerY="{cy}" width="{aw}" height="{ah}" startAngle="{_A0}" endAngle="{_A1}"><Stroke color="#FF26262B" thickness="22" cap="ROUND"/></Arc></PartDraw>')
     _prog = (f'<PartDraw x="0" y="0" width="450" height="450"><Arc centerX="{cx}" centerY="{cy}" width="{aw}" height="{ah}" startAngle="{_A0}" endAngle="{_A1}">'
              f'<Transform target="endAngle" value="{_A0} + {_frac} * {sw}"/><Stroke color="#FFBDBDC5" thickness="22" cap="ROUND"/></Arc></PartDraw>')
     _ind = (f'<Group name="trackInd" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="{_A0} + {_frac} * {sw}"/>'
@@ -707,15 +707,15 @@ def sec_ring_png():
         d.line([60 + r0 * math.cos(a), 60 + r0 * math.sin(a), 60 + r1 * math.cos(a), 60 + r1 * math.sin(a)], fill=(197, 202, 233, 255), width=2)
     return _png_bytes(img)
 def hour_disc_png():
-    # Corsa hours-ring disc (130px @480 -> 122px): numerals 1-12 on a
-    # transparent disc; live rotation comes from the PartImage
-    # Transform in watchface(), so numerals are drawn at angle 0.
+    # Corsa hours-ring-hand disc (130px @480 -> 122px): 12 tick
+    # rects (6x14 at r65, digital_clock.defs HipowerLopowerTick
+    # groups) on a transparent disc; the current hour value is the
+    # separate live centre text, not ring numerals.
     from PIL import Image, ImageDraw
     img = Image.new("RGBA", (122, 122), (0, 0, 0, 0)); d = ImageDraw.Draw(img)
-    d.ellipse([3, 3, 119, 119], outline=(182, 215, 252, 255), width=3)
-    for h in range(1, 13):
-        a = math.radians(h * 30 - 90); x, y = 61 + 44 * math.cos(a), 61 + 44 * math.sin(a)
-        _center_text(d, (x, y), str(h), _font(20), (232, 234, 237, 255))
+    for h in range(12):
+        a = math.radians(h * 30 - 90)
+        d.line([61 + 48 * math.cos(a), 61 + 48 * math.sin(a), 61 + 58 * math.cos(a), 61 + 58 * math.sin(a)], fill=(232, 234, 237, 255), width=5)
     return _png_bytes(img)
 def sec_bezel_png():
     # Corsa SweepSecondHand bezel (rushhour main.css digits-00..58):
@@ -1063,18 +1063,18 @@ def watchface(slug, digital_face, accent):
         # current-second rect 448,50%,60x44 @28 color-b -> 392,204,56x41
         # @26 (main.css:175,179); date container 228,304,76x98 day @28
         # color-b over date @36 color-d -> 214,285,71x92 (main.css:190-200).
-        # Rotating hour disc (stock hours-ring, 130px @480 -> 122px
-        # at 145,289): the disc PartImage counter-rotates with the
+        # Rotating hour disc (stock hours-ring centre 155,308 @480
+        # -> centre 145,289, 122px box at 84,228): the disc PartImage counter-rotates with the
         # hour angle so the current hour numeral stays at the top
         # marker; the centre text shows the same hour as a value.
-        scene += ('<PartImage x="145" y="289" width="122" height="122" pivotX="0.5" pivotY="0.5">'
+        scene += ('<PartImage x="84" y="228" width="122" height="122" pivotX="0.5" pivotY="0.5">'
                   '<Variant mode="AMBIENT" target="alpha" value="150"/><Transform target="angle" value="0 - [HOUR_ANGLE]"/><Image resource="hour_disc"/></PartImage>')
         # Rotating seconds bezel (stock SweepSecondHand digits
         # 00..58 at the rim, max-angle -360): full-face PartImage
         # counter-rotating with the second hand, hidden in ambient.
         scene += ('<PartImage x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">'
                   '<Variant mode="AMBIENT" target="alpha" value="0"/><Transform target="angle" value="0 - [SECOND] * 6"/><Image resource="sec_bezel"/></PartImage>')
-        scene += digit_part(145, 289, 122, 122, 32, "#FFB6D7FC", "[HOUR_1_12]")
+        scene += digit_part(84, 228, 122, 122, 32, "#FFB6D7FC", "[HOUR_1_12]")
         scene += ('<PartDraw x="392" y="204" width="56" height="41"><RoundRectangle x="0" y="0" width="56" height="41" cornerRadiusX="20" cornerRadiusY="20"><Fill color="#FF3A3A42"/></RoundRectangle></PartDraw>'
                   + _parttext(392, 204, 56, 41, 26, "#FFB6D7FC", "%s", ["[SECOND_Z]"], ambient=0))
         scene += '<PartDraw x="214" y="285" width="71" height="92"><RoundRectangle x="0" y="0" width="71" height="92" cornerRadiusX="24" cornerRadiusY="24"><Fill color="#FF2E2A38"/></RoundRectangle></PartDraw>'
@@ -1382,22 +1382,28 @@ def bg_png(slug):
         # Stock silhouettes scaled from the 480 original (hill
         # 48,133-398,201; lake 27,210-441,339; fore 87,365-360,449;
         # sun centre 376,129 d37): smooth blobs, palm silhouettes.
-        _hill = [(45 + i * 6, 188 - 63 * math.sin((i * 6) / 328 * math.pi) ** 1.2 - i * 0.05) for i in range(55)] + [(373, 200), (45, 206)]
+        # Flat-topped hill (stock Ocean scene): low plateau, not a
+        # peak; long right taper. Bounds above (480 -> 450).
+        _hill = [(48,168),(52,148),(72,133),(110,126),(160,122),(215,123),(265,128),(310,140),(345,155),(370,172),(373,186),(300,190),(200,191),(110,190),(60,186),(48,180)]
         d.polygon(_hill, fill=(122,165,128,255))
-        _lake = [(25, 216)] + [(25 + i * 6, 214 + 14 * math.sin(i / 9)) for i in range(65)] + [(414, 292), (338, 318), (282, 282), (197, 300), (113, 290), (25, 268)]
+        # Lake: straight top edge, shallow wavy bottom, wide span.
+        _lake = [(27,200),(120,198),(240,199),(340,201),(412,204),(414,240),(400,272),(360,292),(300,306),(235,298),(175,308),(115,296),(60,282),(28,258),(25,224)]
         d.polygon(_lake, fill=(133,181,238,255))
-        _fore = [(82 + i * 6, 368 - 18 * math.sin(i / 11)) for i in range(43)] + [(338, 392), (140, 421), (82, 378)]
+        # Foreground mound: single low blob at the bottom.
+        _fore = [(84,362),(110,348),(160,342),(215,344),(270,350),(315,362),(336,380),(330,402),(280,416),(200,421),(130,414),(92,396),(82,378)]
         d.polygon(_fore, fill=(196,213,142,255))
         # Sun is scene art inside the stock Ocean scene (top-right,
         # centre ~376,129 d37 on 480 -> 353,121 d35 on 450): static
         # bg art, not a live hour-driven element.
-        d.ellipse([336,104,370,138], fill=(246,247,205,255))
-        for (cx, cy, sc) in [(330,278,1.0),(368,258,0.82),(394,274,0.9)]:
-            d.polygon([(cx-5*sc,cy+42*sc),(cx+5*sc,cy+42*sc),(cx+3*sc,cy-28*sc),(cx-3*sc,cy-28*sc)], fill=(10,14,12,255))
-            for _ang, _ln in [(-155,36),(-110,40),(-65,38),(-25,34),(15,30)]:
-                _a = math.radians(_ang); _mx, _my = cx + _ln*0.62*sc*math.cos(_a), cy - 26*sc + _ln*0.62*sc*math.sin(_a)*0.6
-                _ex, _ey = cx + _ln*sc*math.cos(_a), _my + 14*sc
-                d.line([(cx, cy - 26*sc), (_mx, _my), (_ex, _ey)], fill=(10,14,12,255), width=max(4, int(6*sc)), joint="curve")
+        d.ellipse([337,105,369,137], fill=(246,247,205,255))
+        # Palm silhouettes: black fronds only (no trunks), rooted at
+        # the lake's lower-right shore and fanning up over the water.
+        for (bx, by, ln, ang) in [(318,318,120,-78),(318,318,132,-52),(318,318,126,-28),(318,318,104,-6),(352,322,118,-70),(352,322,128,-44),(352,322,110,-18),(386,318,104,-62),(386,318,112,-36),(386,318,92,-12)]:
+            _a = math.radians(ang); _ux, _uy = math.cos(_a), math.sin(_a); _px, _py = -_uy, _ux
+            _mx, _my = bx + _ux * ln * 0.55, by + _uy * ln * 0.55 - 7
+            _ex, _ey = bx + _ux * ln, by + _uy * ln + 16
+            _w0, _w1 = 7, 2
+            d.polygon([(bx-_px*_w0,by-_py*_w0),(bx+_px*_w0,by+_py*_w0),(_mx+_px*_w1,_my+_py*_w1),(_ex,_ey),(_mx-_px*_w1,_my-_py*_w1)], fill=(8,12,10,255))
     elif dial == "arts":
         # Artwork window exact (artsandculture/main.css:251, 456 grid):
         # #art-container 220x312 at x50% y80 top-middle -> (117,79,
@@ -1497,12 +1503,9 @@ def bg_png(slug):
             d.rounded_rectangle([317,_dy,398,_dy+33], radius=10, fill=(68,68,68,255))
     elif dial == "corsa":
         _ticks(d, (105,110,140,255), r_out=214, major=14, minor=7)
-        _numerals(d, [(f"{h*5:02d}", h % 12) for h in range(12)], 178, 30, (200,205,228,255))
-        # Minor minute numerals (even minutes) on the outer rim.
-        for _m in range(0, 60, 2):
-            if _m % 5 == 0: continue
-            _a = math.radians(_m * 6 - 90); _x, _y = 225 + 200 * math.cos(_a), 225 + 200 * math.sin(_a)
-            _center_text(d, (_x, _y), f"{_m:02d}", _font(13), (140,145,168,255))
+        _numerals(d, [(f"{h*5:02d}", h % 12) for h in range(12)], 172, 28, (200,205,228,255))
+        # Even-second numerals live only on the rotating sec_bezel
+        # (live PartImage), never duplicated as static bg art.
         # Digital pill only: centred on the live DigitalClock box
         # (71,150,124x64, centre 133,182). Bulbs, hour disc, date and
         # seconds pills are live slot/PartDraw elements, not bg art.
@@ -1643,7 +1646,7 @@ def preview_png(slug, is_digital, accent):
                 d.ellipse([_dx-7,_dy-7,_dx+7,_dy+7], fill=(0,0,0,255)); d.ellipse([_dx-3,_dy-3,_dx+3,_dy+3], fill=W)
             _a = math.radians(_m); _rt = _r
             _alab = ({"active": ["500", "2K", "8", "7mi"], "corsa": ["68", "5,275", "28°", "70"]} | arc_sample).get(slug, ["68"]*4)[_q]
-            _lr = (_rt + 16) if slug == "active" else (_rt - 2) if slug == "concentric" else (_rt + 20) if slug in ("bold_utility", "expedition") else (_rt - 18)
+            _lr = (_rt + 16) if slug == "active" else (_rt - 2) if slug in ("concentric", "modular") else (_rt + 20) if slug in ("bold_utility", "expedition") else (_rt - 18)
             _center_text(d, (225 + _lr * math.sin(_a), 225 - _lr * math.cos(_a)), _alab, _font(18 if slug == "active" else 20), (232,195,160,255) if slug == "concentric" else W)
     if slug == "reveal":
         d.rounded_rectangle([124,130,327,320], radius=47, fill=(38,38,42,255))  # live simple-rect
@@ -1757,10 +1760,12 @@ def preview_png(slug, is_digital, accent):
         if slug == "adventure" and kind == "comp_hr": _heart(d, x + s/2, y + s - 34, 11, (255,117,114,255))
         elif slug == "adventure" and kind == "comp_steps": _shoe(d, x + s/2, y + s - 30, (255,117,114,255))
         elif slug == "track" and kind == "comp_steps":
-            _cx, _cy = x + s/2, y + 26
-            _pts = [(-17,6),(-15,-2),(-8,-7),(-2,-13),(4,-7),(10,-3),(17,2),(17,7)]
+            _cx, _cy = x + s/2, y + 28
+            _pts = [(-19,9),(-19,3),(-13,-3),(-6,-11),(1,-14),(7,-9),(13,-4),(19,2),(19,9)]
             _ca, _sa = math.cos(math.radians(-28)), math.sin(math.radians(-28))
             d.polygon([(_cx+px*_ca-py*_sa, _cy+px*_sa+py*_ca) for px, py in _pts], fill=W)
+            _sole = [(-19,9),(19,9),(19,12),(-19,12)]
+            d.polygon([(_cx+px*_ca-py*_sa, _cy+px*_sa+py*_ca) for px, py in _sole], fill=W)
         elif kind in ("hr", "comp_hr"):
             hx, hy = x + s/2, y + s/2 + 24
             d.ellipse([hx-11, hy-6, hx, hy+5], fill=C(spec.get("hh", "#FFFFFFFF"))); d.ellipse([hx, hy-6, hx+11, hy+5], fill=C(spec.get("hh", "#FFFFFFFF")))
@@ -1832,14 +1837,16 @@ def preview_png(slug, is_digital, accent):
                 _vt = _vt.resize((150, 220))
                 img.paste(_vt, (int(x + w/2 - 75), int(y + h/2 - 110)), _vt); d = ImageDraw.Draw(img); d._image = img
             else:
-                _center_text(d, (x + w/2, y + h/2), text, _font(size), C(color) if color.startswith("#") else _defcol if _flav else (255,117,114,255), stroke=max(2, size//16) if slug in ("active", "expedition", "bold_utility") else 0)
+                _tc = C(color) if color.startswith("#") else _defcol if _flav else (255,117,114,255)
+                for _ox, _oy in ([(0,0),(1,0),(0,1),(1,1)] if slug == "track" else [(0,0)]):
+                    _center_text(d, (x + w/2 + _ox, y + h/2 + _oy), text, _font(size), _tc, stroke=max(2, size//16) if slug in ("active", "expedition", "bold_utility") else 0)
     if slug == "track":
         # Preview sample of track_arc_slot(): track sweep plus a
         # 62% progress sweep and its end indicator (PIL angles are
         # WFF angles - 90).
-        d.arc([11,11,439,439], -76.7, 256.7, fill=(132,132,138,255), width=22)
-        d.arc([11,11,439,439], -76.7, 130.0, fill=(189,189,197,255), width=22)
-        _ta = math.radians(13.263 + 0.62 * 333.474)
+        d.arc([11,11,439,439], -76.7, 256.7, fill=(38,38,40,255), width=22)
+        d.arc([11,11,439,439], -76.7, 100.0, fill=(189,189,197,255), width=22)
+        _ta = math.radians(13.263 + 0.53 * 333.474)
         _tx, _ty = 225 + 214 * math.sin(_ta), 225 - 214 * math.cos(_ta)
         d.ellipse([_tx-8,_ty-8,_tx+8,_ty+8], fill=(0,0,0,255))
         d.ellipse([_tx-4,_ty-4,_tx+4,_ty+4], fill=W)
@@ -1979,12 +1986,17 @@ def preview_png(slug, is_digital, accent):
     if slug == "corsa":
         from PIL import Image as _CI
         _hd = _CI.open(__import__("io").BytesIO(hour_disc_png())).rotate(305, resample=_CI.BICUBIC, center=(61,61))
-        img.paste(_hd, (145,289), _hd); d = ImageDraw.Draw(img); d._image = img
+        img.paste(_hd, (84,228), _hd); d = ImageDraw.Draw(img); d._image = img
         _sb = _CI.open(__import__("io").BytesIO(sec_bezel_png())).rotate(216, resample=_CI.BICUBIC, center=(225,225))
         img.paste(_sb, (0,0), _sb); d = ImageDraw.Draw(img); d._image = img
+        # Right bulb dashed tick ring (live bulb arc texture).
+        for _m in range(24):
+            _a = math.radians(_m * 15 - 90)
+            d.line([328 + 44 * math.cos(_a), 260 + 44 * math.sin(_a), 328 + 49 * math.cos(_a), 260 + 49 * math.sin(_a)], fill=(200,200,210,255), width=3)
+        d.ellipse([324,206,332,214], fill=(196,181,235,255))
         d.rounded_rectangle([214,285,285,377], radius=24, fill=(46,42,56,255))
         d.rounded_rectangle([392,204,448,245], radius=20, fill=(58,58,66,255))
-        _center_text(d, (206, 350), "10", _font(32), W)
+        _center_text(d, (145, 289), "10", _font(32), W)
         _center_text(d, (420, 224), "36", _font(26), W)
         _center_text(d, (249, 300), "THU", _font(26), W)
         _center_text(d, (249, 349), "24", _font(34), W)
