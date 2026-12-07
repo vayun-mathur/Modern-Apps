@@ -12,6 +12,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.image.compose.AsyncImage
 import com.vayunmathur.library.ui.AppScaffold
@@ -137,7 +140,11 @@ fun DetailContent(
                     }
                 }
                 state.resolveError?.let { error ->
-                    Text("Resolve failed: $error", style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        "Resolve failed: $error",
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
                 }
                 state.source?.let { source ->
                     Text("Resolved: ${source.title}", style = MaterialTheme.typography.bodySmall)

@@ -23,6 +23,9 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.media3.common.util.UnstableApi
@@ -219,17 +222,19 @@ fun TvWatchPage(
             )
         }
         if (loadFailed) {
-            TvEmptyState(
-                title = state.resolveError ?: stringResource(R.string.no_results),
-                isError = true,
-                action = {
-                    TvButton(
-                        text = stringResource(UiR.string.retry),
-                        onClick = { vm.resolve(type, tmdbId, season, episode) },
-                        primary = true,
-                    )
-                },
-            )
+            Box(Modifier.fillMaxSize().semantics { liveRegion = LiveRegionMode.Polite }) {
+                TvEmptyState(
+                    title = state.resolveError ?: stringResource(R.string.no_results),
+                    isError = true,
+                    action = {
+                        TvButton(
+                            text = stringResource(UiR.string.retry),
+                            onClick = { vm.resolve(type, tmdbId, season, episode) },
+                            primary = true,
+                        )
+                    },
+                )
+            }
         }
         playerState.playerError?.let { error ->
             TvPlaybackErrorPanel(
@@ -300,16 +305,18 @@ fun TvWatchPage(
  */
 @Composable
 internal fun TvPlaybackErrorPanel(error: String, onRetry: () -> Unit) {
-    TvEmptyState(
-        title = stringResource(R.string.playback_failed),
-        body = error,
-        isError = true,
-        action = {
-            TvButton(
-                text = stringResource(UiR.string.retry),
-                onClick = onRetry,
-                primary = true,
-            )
-        },
-    )
+    Box(Modifier.fillMaxSize().semantics { liveRegion = LiveRegionMode.Polite }) {
+        TvEmptyState(
+            title = stringResource(R.string.playback_failed),
+            body = error,
+            isError = true,
+            action = {
+                TvButton(
+                    text = stringResource(UiR.string.retry),
+                    onClick = onRetry,
+                    primary = true,
+                )
+            },
+        )
+    }
 }

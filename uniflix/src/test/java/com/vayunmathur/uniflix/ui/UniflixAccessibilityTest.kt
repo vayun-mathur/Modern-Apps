@@ -45,6 +45,20 @@ class UniflixAccessibilityTest {
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentType, ContentType.Password))
     }
 
+    @Test fun lastErrorBannerIsLiveRegion() {
+        composeRule.setContent {
+            DynamicTheme {
+                AddonDetailContent(row = jsRow(lastError = "HTTP 401 bad credentials"), onBack = {})
+            }
+        }
+        composeRule.onNodeWithText("HTTP 401 bad credentials")
+            .assert(
+                SemanticsMatcher.expectValue(
+                    SemanticsProperties.LiveRegion, LiveRegionMode.Polite,
+                ),
+            )
+    }
+
     @Test fun configFieldHasLabel() {
         composeRule.setContent {
             DynamicTheme { AddonDetailContent(row = jsRow(), onBack = {}) }
