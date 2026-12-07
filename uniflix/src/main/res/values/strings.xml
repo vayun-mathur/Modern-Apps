@@ -116,4 +116,11 @@
     <string name="addon_failed_no_message">The addon failed without an error message.</string>
     <string name="copy_diagnostics">Copy diagnostics</string>
     <string name="diagnostics_copied">Diagnostics copied</string>
+    <!-- Arkose security check (Max sign-in challenge). Provider-neutral copy. -->
+    <string name="arkose_security_check_title">Security check</string>
+    <string name="arkose_security_check_body">Max asked for a security check. Complete it to finish signing in.</string>
+    <string name="arkose_security_check_cancelled">Security check cancelled — sign in not completed</string>
+    <string name="arkose_security_check_failed">Security check failed: %1$s</string>
+    <string name="arkose_security_check_unavailable">The security check could not be shown on this device. Sign in not completed.</string>
+    <string name="arkose_tv_phone_sign_in">Max asked for a security check. Complete Max sign-in in UniFlix on your phone, then this TV can use the saved session.</string>
 </resources>

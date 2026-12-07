@@ -87,7 +87,9 @@ fun TvAddonDetailPage(backStack: NavBackStack<TvRoute>, addonDbId: Long) {
         onTest = { vm.testAddon(it) },
         onRefresh = { vm.refreshManifest(it) },
         onRemove = { vm.remove(it); backStack.pop() },
-        onSignIn = { dbId, username, password -> vm.signInAddon(dbId, username, password) },
+        // TV has no WebView challenge UI: isTv makes a demanded Arkose
+        // challenge land as the phone sign-in guidance in lastError instead.
+        onSignIn = { dbId, username, password -> vm.signInAddon(dbId, username, password, isTv = true) },
         onSignOut = { vm.signOutAddon(it) },
         onImportJs = importJs,
         onSaveConfig = { dbId, config -> vm.updateConfig(dbId, config) },
