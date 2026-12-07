@@ -224,6 +224,15 @@ internal fun rememberMainPageActions(
             val userId = (backStack.backStack.lastOrNull() as? Route.PersonSheet)?.userId ?: return
             backStack.add(Route.PersonHistory(userId))
         }
+        override fun addPerson() { backStack.add(Route.AddPersonDialog()) }
+        override fun beginCreateWaypoint() {
+            ffViewModel.mapState.beginCreateWaypoint()
+            backStack.pushOrReplace(Route.WaypointSheet(0L)) {
+                it is Route.PersonSheet || it is Route.WaypointSheet
+            }
+        }
+        override fun addLink() { backStack.add(Route.AddLinkDialog) }
+        override fun addTracker() { backStack.add(Route.AddTrackerDialog) }
     }
     return Pair(familyActions, mainActions)
 }

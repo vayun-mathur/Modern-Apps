@@ -178,7 +178,7 @@ location sharing never starts there.
 - com/vayunmathur/findfamily/ui/MainMapSlot.kt
 - com/vayunmathur/findfamily/ui/MainSheetContent.kt
 - com/vayunmathur/findfamily/ui/MapView.kt
-- com/vayunmathur/findfamily/ui/MainFabOverlay.kt — history FAB over the map (selected person only; pushes `Route.PersonHistory`; the history screen itself shows no FAB)
+- com/vayunmathur/findfamily/ui/MainFabOverlay.kt — FAB over the map: plus (add person/place/link, dev-only tracker) menu while the family list shows, replaced by the history FAB while a person is selected (pushes `Route.PersonHistory`; the history screen itself shows no FAB)
 - com/vayunmathur/findfamily/ui/MainPageOverlays.kt — transparent `TopAppBarOverlay` over the map: back button for a selection plus the Find Nearby action for a selected non-self UWB person and the GPS warning
 - com/vayunmathur/findfamily/ui/FamilyListSheet.kt
 - com/vayunmathur/findfamily/ui/PersonDetailSheet.kt

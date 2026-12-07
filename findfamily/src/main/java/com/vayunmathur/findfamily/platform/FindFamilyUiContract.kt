@@ -148,15 +148,21 @@ data class MainPageUiState(
  * Map-overlay and FAB callbacks for the map page. Same no-op-default arrangement as the sheet
  * action interfaces so [Noop] is all a preview needs. The stateful `MainPage` wires these to
  * the ViewModel and nav back stack. The transparent top bar carries back
- * navigation and Find Nearby for a selected person; the FAB opens that
- * person's history screen (`Route.PersonHistory`). Add-person/place/link
- * creation is not on this page's FAB.
+ * navigation and Find Nearby for a selected person. The FAB is the plus
+ * (add) menu while the family list is showing — add person, new place,
+ * temporary link, and (dev builds only) tracker — and is replaced by the
+ * history FAB while a person is selected, which opens that person's
+ * history screen (`Route.PersonHistory`).
  */
 interface MainPageActions {
     fun onGpsWarningClick() {}
     fun onNavigateBack() {}
     fun findNearby() {}
     fun showHistory() {}
+    fun addPerson() {}
+    fun beginCreateWaypoint() {}
+    fun addLink() {}
+    fun addTracker() {}
 
     /** No-op [MainPageActions] for previews. */
     companion object {

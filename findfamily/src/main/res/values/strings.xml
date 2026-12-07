@@ -93,6 +93,19 @@
     <!-- Add Tracker dialog: shown when binding fails -->
     <string name="add_tracker_failed">Could not bind to that tracker. Try again.</string>
 
+    <!-- MainPage: Plus FAB menu item to add a person. Noun phrase -->
+    <string name="fab_person">Person</string>
+    <!-- MainPage: Plus FAB menu item to create a saved place. Noun phrase -->
+    <string name="fab_location">Location</string>
+    <!-- MainPage: Plus FAB menu item to create a temporary link. Noun phrase -->
+    <string name="fab_link">Link</string>
+    <!-- MainPage: Plus FAB menu item to bind a tracker (dev builds only). Noun phrase -->
+    <string name="fab_tracker">Tracker</string>
+    <!-- MainPage: Empty family panel guidance. Sentence -->
+    <string name="family_empty">No family yet. Tap + to add a person, save a place, or share a temporary link.</string>
+    <!-- PersonSheet: Shown when the selected person no longer exists. Sentence -->
+    <string name="person_not_found">This person is no longer in your family.</string>
+
     <!-- MainPage: Section header for pending location-sharing requests list. Noun phrase -->
     <string name="section_location_sharing_requests">Location Sharing Requests</string>
     <!-- MainPage: Section header for temporary links grid. Noun phrase -->
