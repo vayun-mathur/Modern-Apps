@@ -91,6 +91,24 @@ class FreeHeightSheetState(private val initialValue: SheetValue) {
     internal val offsetPx: Float
         get() = offset.value
 
+    /** True once [onMeasured] has landed and [offsetPx] is authoritative. */
+    internal val isMeasured: Boolean
+        get() = measured
+
+    /**
+     * The height this sheet rests at before [onMeasured] lands, for hosts
+     * whose first layout pass runs without effects (listing renders) or
+     * whose effect is starved: without it such a sheet measures at zero,
+     * is never placed, and — since [growBy] is a no-op at zero — no drag
+     * can ever bring it back.
+     */
+    internal fun initialHeightPx(peek: Float, available: Float): Float =
+        when (initialValue) {
+            SheetValue.Hidden -> 0f
+            SheetValue.PartiallyExpanded -> peek
+            else -> available
+        }
+
     /**
      * How far above its resting place map chrome must sit to clear the sheet, in
      * pixels. `0` while the sheet is hidden.

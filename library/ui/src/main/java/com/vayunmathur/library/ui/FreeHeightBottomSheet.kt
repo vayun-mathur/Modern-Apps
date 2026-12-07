@@ -197,7 +197,19 @@ fun FreeHeightBottomSheetScaffold(
         val width = constraints.maxWidth
         val height = constraints.maxHeight
         // Read in the layout phase, so a drag remeasures without recomposing.
-        val offered = state.offsetPx.toInt().coerceIn(0, height)
+        // Before the state's first measurement lands the Animatable is still
+        // at zero, which would measure (and, via the placement guard below,
+        // permanently hide) a sheet that is supposed to rest at its peek:
+        // fall back to the state's initial resting height so the very first
+        // pass already lays the sheet out where it will settle.
+        val rawOffered = state.offsetPx.toInt()
+        val offered = (
+            if (rawOffered == 0 && !state.isMeasured) {
+                state.initialHeightPx(peekPx.toFloat(), availablePx.toFloat()).toInt()
+            } else {
+                rawOffered
+            }
+            ).coerceIn(0, height)
         val body = measurables[0].measure(constraints)
         // A maximum, not an exact height: a short sheet wraps its content instead of
         // padding itself out with blank surface.
@@ -212,7 +224,14 @@ fun FreeHeightBottomSheetScaffold(
             // with no information in it. Measured, so the next pass sees it grow, but not
             // drawn. The header counts, because at the peek the content column is squeezed
             // to nothing by design and the header is the whole sheet.
-            if (sheetContentHeightPx > 0 || headerHeightPx > 0) {
+            //
+            // The measured sheet height is checked beside the reported heights: it is
+            // known in this same pass, whereas the reported content height reaches this
+            // lambda through state written during the sheet's own measurement, so a
+            // first pass must not depend on that round trip to place a non-empty sheet.
+            if (sheetContentHeightPx > 0 || headerHeightPx > 0 ||
+                sheet.height > peekRegionPx + navBarPx
+            ) {
                 sheet.place(0, height - sheet.height)
             }
         }
