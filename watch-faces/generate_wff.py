@@ -114,8 +114,8 @@ SPEC = {
  "bedtime":      dict(mode="digital", dial="bedtime", flavor_default="vermillion", flavor_opts=[("vermillion","Vermillion","#FFFA3D5F")], digital=[("hh:mm",15,140,420,170,120,"[CONFIGURATION.themeColor.0]","EXTRA_BOLD")]),
  "downtime":     dict(mode="digital", dial="downtime", flavor_default="jade", flavor_opts=[("jade","Jade","#FFFDECA0")], digital=[("hh:mm",15,140,420,170,131,"[CONFIGURATION.themeColor.0]","MEDIUM")]),
  "school":       dict(mode="digital", dial="school", flavor_default="marigold", flavor_opts=[("marigold","Marigold","#FFFFD786")], digital=[("hh:mm",15,140,420,170,131,"[CONFIGURATION.themeColor.0]","BLACK")]),
- "track":        dict(mode="digital", dial="track", bulb="#FF242428", layout=True, digital=[("hh",164,178,128,97,107,"#FFDEFFCE"),("mm",159,276,132,97,107,"#FF7FF0FF")], slots=[]),  # Track2: jtc.java:9-13 stacked RectFs font54, grid228; perimeter tracker is track_arc_slot() (jtl aA/W/U)
- "time_in_time": dict(mode="analog", dial="timeintime", bulb="#FF2A2128", hh="#FFFFCAED", mh="#FFFFFFFF", sh="#FFF48FB1", hw=21, mw=5, sw=2, hour_len=83, min_len=121, sec_len=125, center=6, ambient_dim=True, analog_rect=(12,89,272,272), slots=[(258,47,101,"weather"),(310,174,101,"date_slot"),(258,302,101,"hr")]),  # TimeInTime subdial jsu.java:109-137, 192 grid
+ "track":        dict(mode="digital", dial="track", bulb="#FF242428", layout=True, digital=[("hh",164,178,128,97,107,"#FFDEFFCE"),("mm",159,276,132,97,107,"#FF7FF0FF")], slots=[(183,53,84,"comp_steps")]),  # Track2: jtc.java:9-13 stacked RectFs font54, grid228; perimeter tracker is track_arc_slot() (jtl aA/W/U)
+ "time_in_time": dict(mode="analog", dial="timeintime", bulb=("#FF2B2733",["#FFF48FB1"],7), hh="#FFFFCAED", mh="#FFFFFFFF", sh="#FFF48FB1", hw=21, mw=5, sw=2, hour_len=83, min_len=121, sec_len=125, center=6, ambient_dim=True, analog_rect=(12,89,272,272), slots=[(258,47,101,"weather"),(310,174,101,"date_slot"),(258,302,101,"hr")]),  # TimeInTime subdial jsu.java:109-137, 192 grid
  "abstract":     dict(mode="analog", dial="plain", bulb="#FF242428", hh="#FF949494", mh="#FFFFFFFF", sh="#FFB0B0B0", hw=32, mw=14, sw=27, hour_len=135, min_len=191, sec_len=207, center=0, sec_style="dot", hour_gap=18, min_gap=138, ambient_dim=True, slots=[(175,281,101,"generic")]),  # Abstract fmm case14, 192 grid
  "arts_culture": dict(mode="digital", dial="arts", arts_digits=True, digital=[]),
  "colorform":    dict(mode="digital", dial="colorform", layout=True, digital=[("quad",76,38,298,375,188,["#FFF2994A","#FFA8E063","#FF7ED3E8","#FFB39DDB"])], slots=[(169,311,113,"generic")]),  # BananaFonts stacked digits 159x200 on 480 canvas (bananafonts/symbols/digital_clock.defs), 480->450
@@ -282,8 +282,9 @@ def slot_elements(spec):
             out.append(f'<ComplicationSlot slotId="{i}" x="{x}" y="{y}" width="{s}" height="{s}" supportedTypes="{ALL_SLOT_TYPES}"><DefaultProviderPolicy defaultSystemProvider="{provider}" defaultSystemProviderType="MONOCHROMATIC_IMAGE"/><BoundingOval x="0" y="0" width="{s}" height="{s}"/>{comp_types(s, s, "#FFFFFFFF", 26, short_inner=inner, style=spec.get("bulb_style", "stock"))}</ComplicationSlot>')
             continue
         if kind == "weather":
-            # TimeInTime top bulb (stock): value over provider glyph.
-            inner = (_parttext(0, s//6, s, 44, 30 if s < 120 else 38, "#FFFFFFFF", "%s", ["[COMPLICATION.TEXT]"])
+            # TimeInTime top bulb (stock): pink arc track + value over provider glyph.
+            _ring = (f'<PartDraw x="3" y="3" width="{s-6}" height="{s-6}"><Arc centerX="{(s-6)//2}" centerY="{(s-6)//2}" width="{s-13}" height="{s-13}" startAngle="0" endAngle="360"><Stroke color="#33F48FB1" thickness="7" cap="ROUND"/></Arc></PartDraw>') if spec.get("dial") == "timeintime" else ""
+            inner = (_ring + _parttext(0, s//6, s, 44, 30 if s < 120 else 38, "#FFFFFFFF", "%s", ["[COMPLICATION.TEXT]"])
                      + f'<PartImage x="{s//2 - 14}" y="{s - 42}" width="28" height="28"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>')
             out.append(f'<ComplicationSlot slotId="{i}" x="{x}" y="{y}" width="{s}" height="{s}" supportedTypes="{ALL_SLOT_TYPES}"><DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT"/><BoundingOval x="0" y="0" width="{s}" height="{s}"/>{comp_types(s, s, "#FFFFFFFF", 26, short_inner=inner, style=spec.get("bulb_style", "stock"))}</ComplicationSlot>')
             continue
@@ -299,7 +300,8 @@ def slot_elements(spec):
                          + _parttext(0, s//2 - 2, s, 44, 26, tcol, "%s", ["[COMPLICATION.TEXT]"]))
                 out.append(f'<ComplicationSlot slotId="{i}" x="{x}" y="{y}" width="{s}" height="{s}" supportedTypes="{ALL_SLOT_TYPES}"><DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT"/><BoundingOval x="0" y="0" width="{s}" height="{s}"/>{comp_types(s, s, tcol, 26, short_inner=inner, style=spec.get("bulb_style", "stock"))}</ComplicationSlot>')
                 continue
-            inner = (_parttext(0, s//6, s, 52, 30 if s < 120 else 38, tcol, "%s", ["[COMPLICATION.TEXT]"])
+            _ring = (f'<PartDraw x="3" y="3" width="{s-6}" height="{s-6}"><Arc centerX="{(s-6)//2}" centerY="{(s-6)//2}" width="{s-13}" height="{s-13}" startAngle="0" endAngle="360"><Stroke color="#33F48FB1" thickness="7" cap="ROUND"/></Arc></PartDraw>') if spec.get("dial") == "timeintime" else ""
+            inner = (_ring + _parttext(0, s//6, s, 52, 30 if s < 120 else 38, tcol, "%s", ["[COMPLICATION.TEXT]"])
                      + f'<PartImage x="{s//2 - 14}" y="{s - 42}" width="28" height="28"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>')
             out.append(f'<ComplicationSlot slotId="{i}" x="{x}" y="{y}" width="{s}" height="{s}" supportedTypes="{ALL_SLOT_TYPES}"><DefaultProviderPolicy defaultSystemProvider="{provider}" defaultSystemProviderType="SHORT_TEXT"/><BoundingOval x="0" y="0" width="{s}" height="{s}"/>{comp_types(s, s, tcol, 26, short_inner=inner, framed=spec.get("dial") in ("analog", "arcs"), style=spec.get("bulb_style", "stock"))}</ComplicationSlot>')
             continue
@@ -531,7 +533,7 @@ ARC_SLOTS = {
     # scaled from the stock ComplicationArc geometry (start 15, sweep 60
     # per quadrant, quadrants at 0/90/180/270 with 0 at 12 o'clock).
     "modular": (420, 11, ["#FF66E58A", "#FFFF6E6E", "#FF66E58A", "#FFFFC46B"]), "active": (416, 13, "#FFF082B4"),
-    "bold_utility": (414, 18, "#FF8A9AFF"), "concentric": (355, 4, "#FF9DA8B2"), "corsa": (434, 11, "#FFB6D7FC"),
+    "bold_utility": (414, 18, "#FF8A9AFF"), "concentric": (355, 4, "#FF9DA8B2"),
 }
 def _arc_circ(size, mid, sweep, font, color, expr):
     # Stock ComplicationArc textArc: r = 50% - 6 of the container,
@@ -652,11 +654,11 @@ def rotation_text():
     # PartText laid along the hand (angle 270). Stock flip/scale
     # animation (jrt 0.42/0.17 interpolators) has no WFF equivalent.
     hour = ('<Group id="hourHandText" name="hourHandText" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5"><Variant mode="AMBIENT" target="alpha" value="0"/><Transform target="angle" value="[HOUR_ANGLE]"/>'
-            '<PartText x="131" y="137" width="188" height="47" pivotX="0.5" pivotY="0.5" angle="270"><Text align="CENTER">'
-            '<Font family="facefont" size="38" weight="BOLD" color="#FF14141E"><Template><![CDATA[%s %s]]><Parameter expression="[MONTH_S]"/><Parameter expression="[DAY_Z]"/></Template></Font></Text></PartText></Group>')
+            '<PartText x="150" y="145" width="150" height="30" pivotX="0.5" pivotY="0.5" angle="270"><Text align="CENTER">'
+            '<Font family="facefont" size="20" weight="BOLD" color="#FF14141E"><Template><![CDATA[%s %s]]><Parameter expression="[MONTH_S]"/><Parameter expression="[DAY_Z]"/></Template></Font></Text></PartText></Group>')
     minute = ('<Group id="minuteHandText" name="minuteHandText" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5"><Variant mode="AMBIENT" target="alpha" value="0"/><Transform target="angle" value="[MINUTE_ANGLE]"/>'
-              '<PartText x="115" y="107" width="220" height="47" pivotX="0.5" pivotY="0.5" angle="270"><Text align="CENTER">'
-              '<Font family="facefont" size="38" weight="BOLD" color="#FFFFFFFF"><Template><![CDATA[%s]]><Parameter expression="[DAY_OF_WEEK_S]"/></Template></Font></Text></PartText></Group>')
+              '<PartText x="125" y="115" width="200" height="30" pivotX="0.5" pivotY="0.5" angle="270"><Text align="CENTER">'
+              '<Font family="facefont" size="20" weight="BOLD" color="#FFFFFFFF"><Template><![CDATA[%s]]><Parameter expression="[DAY_OF_WEEK_S]"/></Template></Font></Text></PartText></Group>')
     # Second-hand tail rect (jrz case2: 22x8 at q-22 -> 52x19 tail) and
     # centre circles (jrz case3/5: r8 black disc -> d38, r3 ring).
     sectail = ('<Group id="secTail" name="secTail" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5"><Variant mode="AMBIENT" target="alpha" value="0"/><Transform target="angle" value="[SECOND] * 6"/>'
@@ -705,8 +707,8 @@ def sec_bezel_png():
     from PIL import Image, ImageDraw
     img = Image.new("RGBA", (450, 450), (0, 0, 0, 0)); d = ImageDraw.Draw(img)
     for s in range(0, 60, 2):
-        a = math.radians(s * 6 - 90); x, y = 225 + 199 * math.cos(a), 225 + 199 * math.sin(a)
-        _center_text(d, (x, y), f"{s:02d}", _font(16), (157, 168, 178, 255))
+        a = math.radians(s * 6 - 90); x, y = 225 + 210 * math.cos(a), 225 + 210 * math.sin(a)
+        _center_text(d, (x, y), f"{s:02d}", _font(13), (157, 168, 178, 255))
     return _png_bytes(img)
 def digit_bitmap(v):
     # Colourform stock digits are glossy rainbow blobs; a WFF Font is
@@ -917,9 +919,6 @@ def watchface(slug, digital_face, accent):
         horiz = (_horiz_digits
                  + _parttext(150, 83, 150, 36, 34, "#FFFCEC96", "%s %s", ["[MONTH_S]", "[DAY_Z]"]))
         scene += quad_arc_slots("createArc", "#FFFCEC96")
-        scene += (f'<ComplicationSlot slotId="createBulb" x="170" y="170" width="110" height="110" supportedTypes="{ALL_SLOT_TYPES}">'
-                  f'<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT"/>'
-                  f'<BoundingOval x="0" y="0" width="110" height="110"/>{comp_types(110, 110, "#FFFCEC96", 26)}</ComplicationSlot>')
         scene += (f'<ListConfiguration id="layout"><ListOption id="stacked"><Group name="createStacked" x="0" y="0" width="450" height="450">{stacked}</Group></ListOption>'
                   f'<ListOption id="horizontal"><Group name="createHorizontal" x="0" y="0" width="450" height="450">{horiz}</Group></ListOption></ListConfiguration>')
     elif slug == "modular":
@@ -977,6 +976,8 @@ def watchface(slug, digital_face, accent):
     scene += audit_extras(slug)
     if spec.get("prime"):
         scene += prime_elements() + prime_slot()
+    if slug == "time_in_time":
+        scene += ('<PartDraw x="12" y="89" width="272" height="272"><Ellipse x="0" y="0" width="272" height="272"><Fill color="#FF261E23"/></Ellipse></PartDraw>')
     if spec["mode"] in ("analog", "hybrid"):
         scene += analogclock(spec)
     if slug == "rotation":
@@ -1113,6 +1114,7 @@ def watchface(slug, digital_face, accent):
         scene += digit_part(145, 289, 122, 122, 32, "#FFB6D7FC", "[HOUR_1_12]")
         scene += ('<PartDraw x="392" y="204" width="56" height="41"><RoundRectangle x="0" y="0" width="56" height="41" cornerRadiusX="20" cornerRadiusY="20"><Fill color="#FF3A3A42"/></RoundRectangle></PartDraw>'
                   + _parttext(392, 204, 56, 41, 26, "#FFB6D7FC", "%s", ["[SECOND_Z]"], ambient=0))
+        scene += '<PartDraw x="214" y="285" width="71" height="92"><RoundRectangle x="0" y="0" width="71" height="92" cornerRadiusX="24" cornerRadiusY="24"><Fill color="#FF2E2A38"/></RoundRectangle></PartDraw>'
         scene += _parttext(214, 285, 71, 30, 26, "#FFB6D7FC", "%s", ["[DAY_OF_WEEK_S]"])
         scene += _parttext(214, 321, 71, 56, 34, "#FF6E869C", "%s", ["[DAY_Z]"])
     if slug == "curry":
@@ -1378,16 +1380,7 @@ def bg_png(slug):
         img.paste(_sheen, (0,0), _sheen); d = ImageDraw.Draw(img); d._image = img
         _numerals(d, [("12",0),("3",3),("6",6),("9",9)], 196, 31, (215,215,215,255))
     elif dial == "timeintime":
-        d.ellipse([12,89,284,361], fill=(38,30,35,255))  # subdial r58 centre (63,96) on 192 grid -> 450 (jsu.java:109-110)
-        d.ellipse([16,93,280,357], outline=(200,170,200,255), width=3)
-        for _m in range(60):
-            _a = math.radians(_m * 6 - 90); _maj = _m % 5 == 0
-            _r0, _r1 = (112, 128) if _maj else (120, 128)
-            d.line([148 + _r0 * math.cos(_a), 225 + _r0 * math.sin(_a), 148 + _r1 * math.cos(_a), 225 + _r1 * math.sin(_a)], fill=(232,210,230,255), width=4 if _maj else 2)
-        _numerals_at = [("12",0),("3",3),("6",6),("9",9)]
-        for _lab, _h in _numerals_at:
-            _a = math.radians(_h * 30 - 90)
-            _center_text(d, (148 + 92 * math.cos(_a), 225 + 92 * math.sin(_a)), _lab, _font(28), (232,210,230,255))
+        pass  # main disc + hands are live PartDraw/AnalogClock elements; bg stays black
     elif dial == "arcs":
         # Perimeter arc tracks live in arcs_outer_slots() layouts,
         # not bg (slot-owned bulb/arc visuals); dial rings stay.
@@ -1529,23 +1522,10 @@ def bg_png(slug):
             if _m % 5 == 0: continue
             _a = math.radians(_m * 6 - 90); _x, _y = 225 + 200 * math.cos(_a), 225 + 200 * math.sin(_a)
             _center_text(d, (_x, _y), f"{_m:02d}", _font(13), (140,145,168,255))
-        # Top bulb with a four-point sparkle, digital pill, hour
-        # subdial (dotted rim), heart-rate subdial and date pill.
-        d.ellipse([175,55,275,155], fill=(26,24,34,255))
-        d.polygon([(225,66),(234,85),(253,94),(234,103),(225,122),(216,103),(197,94),(216,85)], fill=(196,181,235,255))
-        d.rounded_rectangle([95,180,225,232], radius=26, fill=(52,52,58,255))
-        d.ellipse([145,289,267,411], fill=(24,22,32,255))
-        for _m in range(24):
-            _a = math.radians(_m * 15 - 90); _x, _y = 206 + 52 * math.cos(_a), 350 + 52 * math.sin(_a)
-            d.ellipse([_x-2,_y-2,_x+2,_y+2], fill=(150,150,170,255))
-        # HR subdial fill lives in the slot layout (bulb=); bg keeps
-        # only the dotted rim below (dial art continuous with the dial).
-        pass
-        for _m in range(24):
-            _a = math.radians(_m * 15 - 90); _x, _y = 330 + 46 * math.cos(_a), 270 + 46 * math.sin(_a)
-            d.ellipse([_x-2,_y-2,_x+2,_y+2], fill=(150,150,170,255))
-        d.rounded_rectangle([185,300,265,348], radius=24, fill=(74,64,96,255))
-        d.rounded_rectangle([392,204,448,245], radius=20, fill=(58,58,66,255))
+        # Digital pill only: centred on the live DigitalClock box
+        # (71,150,124x64, centre 133,182). Bulbs, hour disc, date and
+        # seconds pills are live slot/PartDraw elements, not bg art.
+        d.rounded_rectangle([65,144,201,220], radius=26, fill=(52,52,58,255))
     elif dial == "curry":
         # Rim segments (PIL angles: 0=east, clockwise); salmon + brown.
         for (start,end,col) in [(195,240,(167,155,147,255)),(-70,-20,(240,121,90,255)),(15,65,(240,121,90,255)),(115,165,(240,121,90,255)),(70,95,(167,155,147,255))]:
@@ -1575,7 +1555,7 @@ def bg_png(slug):
         # not bg.png: EMPTY slots show the slot's own empty bulb and
         # populated slots have no double ring/disc. Only the clock
         # pill (dial art, not under a slot) stays in bg.
-        if dial == "active": d.rounded_rectangle([35,182,255,272], radius=39, fill=(240,130,180,51), outline=(216,180,216,255), width=3)
+        if dial == "active": d.rounded_rectangle([35,182,255,272], radius=39, fill=(50,25,31,255), outline=(216,180,216,255), width=3)
     elif dial in ("downtime","bedtime","school"):
         pass  # mode arc text is live PartText letters (flavour-coloured)
     if slug == "abstract":
@@ -1654,6 +1634,8 @@ def preview_png(slug, is_digital, accent):
     img = Image.open(__import__("io").BytesIO(bg_png(slug))).convert("RGBA")
     d = ImageDraw.Draw(img); d._image = img
     spec = SPEC[slug]; W = (255,255,255,255)
+    if slug == "time_in_time":
+        d.ellipse([12,89,284,361], fill=(38,30,35,255))  # live main disc, under the hands
     _flav = {o[0]: o[2] for o in spec.get("flavor_opts", [])}
     _defcol = C(_flav[spec.get("flavor_default", spec["flavor_opts"][0][0])].split()[0]) if _flav else W
     if slug == "concentric":
@@ -1669,14 +1651,14 @@ def preview_png(slug, is_digital, accent):
                 _center_text(d, (225 + _r * math.cos(_a), 225 + _r * math.sin(_a)), f"{_h*5:02d}", _font(_fs), _col)
         d.rounded_rectangle([268,190,436,262], radius=36, fill=(0,0,0,255), outline=(200,195,185,255), width=5)
     if slug in ("bedtime", "downtime", "school"):
-        _mt = {"bedtime": ("BEDTIME",148,30), "downtime": ("DOWNTIME MODE",131,26), "school": ("SCHOOL MODE",131,26)}[slug]
+        _mt = {"bedtime": ("BEDTIME",148,32), "downtime": ("DOWNTIME MODE",131,28), "school": ("SCHOOL MODE",131,28)}[slug]
         _arc_text(d, _mt[0], _mt[1], 0, _mt[2], _defcol, spacing=1.19)
     if slug == "vista":
         d.ellipse([336,104,370,138], fill=(246,247,205,255))  # live sun, sample position
     kind_sample = {"hr": "68", "steps": "5,275", "weather": "28°", "sec": "36", "generic": "68", "comp_hr": "68", "comp_steps": "5,275", "ring_hr": "68"}
     arc_sample = {"modular": ["78", "52-137", "5,275", "70"], "bold_utility": ["100", "5,275", "68", "28°"], "concentric": ["28°", "68", "5,275", "70"]}
-    if slug in ("modular", "active", "bold_utility", "concentric", "corsa"):
-        _size, _thick, _col = {"modular": (420, 11, [(102,229,138,255),(255,110,110,255),(102,229,138,255),(255,196,107,255)]), "active": (416, 13, (240,130,180,255)), "bold_utility": (414, 18, (138,154,255,255)), "concentric": (355, 4, (157,168,178,255)), "corsa": (434, 11, (182,215,252,255))}[slug]
+    if slug in ("modular", "active", "bold_utility", "concentric"):
+        _size, _thick, _col = {"modular": (420, 11, [(102,229,138,255),(255,110,110,255),(102,229,138,255),(255,196,107,255)]), "active": (416, 13, (240,130,180,255)), "bold_utility": (414, 18, (138,154,255,255)), "concentric": (355, 4, (157,168,178,255))}[slug]
         _cols = _col if isinstance(_col, list) else [_col] * 4
         _x0 = 225 - _size // 2; _r = _size / 2 - _thick / 2
         for _q in range(4):
@@ -1801,7 +1783,7 @@ def preview_png(slug, is_digital, accent):
             # sparkles. Seeded PIL fuzz (own art) approximates the fur.
             import random as _cr
             _rng = _cr.Random(42)
-            for (cx, cy, txt, col) in [(192, 159, "0", (168,224,99,255)), (314, 164, "4", (246,193,151,255)), (192, 309, "2", (242,153,74,255)), (314, 314, "8", (217,107,217,255))]:
+            for (cx, cy, txt, col) in [(192, 159, "1", (168,224,99,255)), (314, 164, "0", (246,193,151,255)), (192, 309, "0", (242,153,74,255)), (314, 314, "9", (217,107,217,255))]:
                 for _ in range(140):
                     _ox, _oy = _rng.randint(-52,52), _rng.randint(-62,62)
                     if (_ox/52)**2 + (_oy/62)**2 > 1: continue
@@ -1837,7 +1819,6 @@ def preview_png(slug, is_digital, accent):
         _tx, _ty = 225 + 214 * math.sin(_ta), 225 - 214 * math.cos(_ta)
         d.ellipse([_tx-8,_ty-8,_tx+8,_ty+8], fill=(0,0,0,255))
         d.ellipse([_tx-4,_ty-4,_tx+4,_ty+4], fill=W)
-        _center_text(d, (225, 112), "5,275", _font(28), W)
     if spec.get("prime"):
         d.text((42, 116), "Ten", font=_font(75), fill=C("#FFF8908B"))
         d.text((42, 201), "Oh", font=_font(75), fill=W)
@@ -1890,12 +1871,12 @@ def preview_png(slug, is_digital, accent):
             r = spec.get("sw", 26) // 2
             d.ellipse([dx - r, dy - r, dx + r, dy + r], fill=C(spec["sh"]))
         elif not spec.get("no_second"):
-            _draw_hand(228 if slug == "rotation" else 192, spec.get("sec_len", 205), spec.get("sw", 5), C(spec["sh"]))
+            _draw_hand(216 if slug == "rotation" else 192, spec.get("sec_len", 205), spec.get("sw", 5), C(spec["sh"]))
         if slug == "rotation":
             from PIL import Image as _Im, ImageDraw as _ID
             for txt, deg, length, col in [("MAY 24", 304, spec.get("hour_len", 136), (20,20,30,255)), ("THURSDAY", 51, spec.get("min_len", 190), (255,255,255,255))]:
-                tile = _Im.new("RGBA", (150, 30), (0,0,0,0)); td = _ID.Draw(tile)
-                _center_text(td, (75, 15), txt, _font(38), col)
+                tile = _Im.new("RGBA", (230, 36), (0,0,0,0)); td = _ID.Draw(tile)
+                _center_text(td, (115, 18), txt, _font(20), col)
                 tile = tile.rotate(deg - 90 if deg < 180 else -(deg - 270), resample=_Im.BICUBIC, expand=True)
                 a = __import__("math").radians(deg - 90)
                 tx, ty = pcx + length*0.60*__import__("math").cos(a), pcy + length*0.60*__import__("math").sin(a)
@@ -1913,9 +1894,9 @@ def preview_png(slug, is_digital, accent):
     if slug in ("pilot_bold", "analog_bold", "pilot"):
         _dc = {"pilot": (397, 247), "pilot_bold": (389, 247), "analog_bold": (394, 247)}[slug]
         _center_text(d, _dc, "24", _font(32), (250,187,255,255) if slug == "analog_bold" else W)
-    if slug == "rotation":
-        _center_text(d, (225, 314), "7", _font(48), (0,0,0,255))
     if slug == "time_in_time":
+        for _bx, _by in [(258,47),(258,302)]:
+            d.arc([_bx+3,_by+3,_bx+98,_by+98], -90, 180, fill=(244,143,177,255), width=7)
         _center_text(d, (361, 214), "MAY", _font(25), W)
         _center_text(d, (361, 240), "24", _font(22), W)
         d.rounded_rectangle([352,182,370,198], radius=3, outline=W, width=2)
@@ -1975,10 +1956,22 @@ def preview_png(slug, is_digital, accent):
     if slug == "create":
         pass  # stock centre style shows only the four big digits + diamond
     if slug == "corsa":
+        from PIL import Image as _CI
+        _hd = _CI.open(__import__("io").BytesIO(hour_disc_png())).rotate(305, resample=_CI.BICUBIC, center=(61,61))
+        img.paste(_hd, (145,289), _hd); d = ImageDraw.Draw(img); d._image = img
+        _sb = _CI.open(__import__("io").BytesIO(sec_bezel_png())).rotate(216, resample=_CI.BICUBIC, center=(225,225))
+        img.paste(_sb, (0,0), _sb); d = ImageDraw.Draw(img); d._image = img
+        d.rounded_rectangle([214,285,285,377], radius=24, fill=(46,42,56,255))
+        d.rounded_rectangle([392,204,448,245], radius=20, fill=(58,58,66,255))
         _center_text(d, (206, 350), "10", _font(32), W)
         _center_text(d, (420, 224), "36", _font(26), W)
         _center_text(d, (249, 300), "THU", _font(26), W)
         _center_text(d, (249, 349), "24", _font(34), W)
+        _heart(d, 328, 288, 12, (196,181,235,255))
+        # top bulb: sparkle glyph only (stock preview), no value text
+        d.ellipse([191,67,292,168], fill=(24,22,32,255))
+        _cx, _cy = 241, 117
+        d.polygon([(_cx,_cy-26),(_cx+7,_cy-7),(_cx+26,_cy),(_cx+7,_cy+7),(_cx,_cy+26),(_cx-7,_cy+7),(_cx-26,_cy),(_cx-7,_cy-7)], fill=(196,181,235,255))
     if slug == "curry":
         _center_text(d, (225, 126), "05-24", _font(26), (240,121,90,255))
         _center_text(d, (225, 171), "28°", _font(20), (240,121,90,255))
@@ -1988,8 +1981,6 @@ def preview_png(slug, is_digital, accent):
         _center_text(d, (195, 71), "THU", _font(28), W); _center_text(d, (255, 71), "24", _font(28), W)
     if slug in ("bedtime",):
         _arc_text(d, "7:30AM", 142, 180, 26, _defcol, flip=True)
-        d.ellipse([168,342,192,366], outline=_defcol, width=3)
-        d.line([180,354,180,346], fill=_defcol, width=3); d.line([180,354,187,358], fill=_defcol, width=3)
     if slug in ("downtime", "school"):
         _shoe(d, 186, 140, _defcol)
         _center_text(d, (232, 137), "5,275", _font(24), _defcol)
