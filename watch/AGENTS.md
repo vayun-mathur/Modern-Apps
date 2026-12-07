@@ -76,6 +76,11 @@ face, so this app never claims to set it.
   both require one identity.
 - Do not add Bluetooth permissions anywhere else. wearlink declares
   none; this app and :watch:wear are the only Bluetooth holders.
+- This APK packages arm64-v8a + armeabi-v7a (`nativeAbis { armv7 = true }`):
+  its datastore/graphics-path .so's otherwise ship arm64-only, and the
+  fleet install pushes this APK to the 32-bit Pixel Watch 5, which rejects
+  an arm64-only APK at install. `:watch:wear` carries the armeabi-v7a
+  graphics-path lib via its own `abiFilters`.
 
 ## Key files
 ### Root — entry + navigation
