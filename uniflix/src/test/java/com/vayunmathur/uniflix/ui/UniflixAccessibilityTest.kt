@@ -84,6 +84,16 @@ class UniflixAccessibilityTest {
         composeRule.onNodeWithText("Not signed in").assertExists()
     }
 
+    @Test fun longErrorIsFullyPresentInBanner() {
+        val longError = "E".repeat(280)
+        composeRule.setContent {
+            DynamicTheme {
+                AddonDetailContent(row = jsRow(lastError = longError), onBack = {})
+            }
+        }
+        composeRule.onNodeWithText(longError).assertExists()
+    }
+
     @Test fun configFieldHasLabel() {
         composeRule.setContent {
             DynamicTheme { AddonDetailContent(row = jsRow(), onBack = {}) }

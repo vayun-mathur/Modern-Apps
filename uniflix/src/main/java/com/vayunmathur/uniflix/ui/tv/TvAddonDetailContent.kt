@@ -97,14 +97,22 @@ fun TvAddonDetailContent(
                         )
                     }
                     entity.lastError?.let { error ->
-                        TvListRow(
-                            headline = stringResource(R.string.last_error_label),
-                            onClick = {}, enabled = false,
-                            supporting = error,
-                            modifier = Modifier.semantics {
-                                liveRegion = LiveRegionMode.Polite
-                            },
-                        )
+                        // Not a TvListRow: its supporting text truncates at
+                        // 3 lines, cutting off long provider errors. The
+                        // detail column scrolls, so show the full text.
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            androidx.tv.material3.Text(
+                                text = stringResource(R.string.last_error_label),
+                                style = androidx.tv.material3.MaterialTheme.typography.titleMedium,
+                            )
+                            androidx.tv.material3.Text(
+                                text = error,
+                                style = androidx.tv.material3.MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.semantics {
+                                    liveRegion = LiveRegionMode.Polite
+                                },
+                            )
+                        }
                     }
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

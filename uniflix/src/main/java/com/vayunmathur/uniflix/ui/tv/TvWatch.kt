@@ -9,6 +9,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -27,6 +30,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.media3.common.util.UnstableApi
@@ -301,30 +305,39 @@ fun TvWatchPage(
 }
 
 /**
- * Playback-failure panel: the shared player's provider-actionable error text
- * ([com.vayunmathur.uniflix.ui.playbackErrorText], via
- * `WatchPlayerState.playerError`) as the body under a short title, with a
- * Retry that resumes from the position reached before the failure. Rendered
- * instead of the transport overlay, which would otherwise cover it and keep
- * the D-pad focus.
+ * Playback-failure panel: provider-actionable error text under a short title,
+ * with a Retry that resumes from the pre-failure position. Rendered instead of
+ * the transport overlay. Scrollable: a 280-char error at large fonts would
+ * otherwise push Retry off-screen.
  */
 @Composable
 internal fun TvPlaybackErrorPanel(error: String, onRetry: () -> Unit) {
     val retryFocus = remember { FocusRequester() }
     TvInitialFocus(retryFocus, key = error)
-    Box(Modifier.fillMaxSize().semantics { liveRegion = LiveRegionMode.Polite }) {
-        TvEmptyState(
-            title = stringResource(R.string.playback_failed),
-            body = error,
-            isError = true,
-            action = {
-                TvButton(
-                    text = stringResource(UiR.string.retry),
-                    onClick = onRetry,
-                    primary = true,
-                    modifier = Modifier.focusRequester(retryFocus),
-                )
-            },
-        )
+    Box(
+        Modifier.fillMaxSize().semantics { liveRegion = LiveRegionMode.Polite }
+            .padding(horizontal = 48.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            Modifier.widthIn(max = 640.dp).verticalScroll(rememberScrollState())
+                .padding(vertical = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.playback_failed),
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center,
+            )
+            Text(
+                text = error, style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
+            )
+            TvButton(
+                text = stringResource(UiR.string.retry), onClick = onRetry, primary = true,
+                modifier = Modifier.focusRequester(retryFocus).padding(top = 12.dp),
+            )
+        }
     }
 }
