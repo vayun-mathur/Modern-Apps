@@ -86,14 +86,34 @@ SPEC = {
  "large_scale":  dict(mode="digital", dial="largescale", digital=[("hh:mm",0,86,450,139,150,"#FFC7FF81")], slots=[(138,232,173,"ring_hr")]),
  "bold_utility": dict(mode="digital", dial="boldutility", sec_color="#FFD9F99D", sec_size=55, digital=[("hh",91,34,191,189,148,"#FFB8C5FF"),("mm",91,223,191,189,148,"#FFB8C5FF")], slots=[(296,179,91,"sec"),(121,300,87,"hr"),(243,300,87,"steps")]),
  "reveal":       dict(mode="digital", dial="reveal", digital=[("hh:mm",25,182,400,77,75,"#FFFFFFFF")], slots=[(101,30,94,"generic","EMPTY"),(259,30,94,"generic","EMPTY"),(11,178,94,"generic","EMPTY"),(345,178,94,"generic","EMPTY"),(101,326,94,"generic","EMPTY"),(259,326,94,"generic","EMPTY")]),
- "prime":        dict(mode="digital", dial="plain", prime=True),
- "corsa":        dict(mode="hybrid", dial="corsa", hh="#FFC5CAE9", mh="#FFC5CAE9", sh="#FFC5CAE9", hw=14, mw=14, hour_len=59, min_len=172, sec_len=205, center=16, no_second=True, hide_hour=True, outline_m=True, digital=[("hh:mm",100,182,120,48,34,"#FFE8EAED")], bulb=("#FF181620",["#FFC5CAE9"],7), slots=[(278,218,104,"hr")]),
- "rotation":     dict(mode="analog", dial="rotation", hh="#FFD4DDFF", mh="#FF323AFF", sh="#FFFD7272", hw=46, mw=34, sw=3, hour_len=130, min_len=190, sec_len=190, center=44, ambient_dim=True, bulb=("#FF323AFF",["#FFFFFFFF"],5), slots=[(72,339,62,"generic")]),
- "create":       dict(mode="digital", dial="plain", layout=True, digital=[("quad",40,25,370,390,152,["#FFA8E063","#FFF6C177","#FFF2994A","#FFD96BD9"])], slots=[]),
+ # Prime stock: WordClockWatchFaceService/jtn case2 (192 grid x2.34375);
+ # hour colour = colourway color-b, default Pomelo #F8908B (jac.java:142),
+ # flavours A06/A16/A33/A24 color-b below (jac.java:142,162,178,194).
+ "prime":        dict(mode="digital", dial="plain", prime=True, flavor_default="pomelo", flavor_opts=[("pomelo","Pomelo","#FFF8908B"),("spearmint","Spearmint","#FF9DF8AB"),("aqua","Aqua","#FF99F3FF"),("peach","Peach","#FFFFB891")]),
+ # Corsa stock = RushHour Koru (480 scaler x0.9375): digital 76,160,132x68
+ # @40 color-a (rushhour/main.css:75,84-85, theme fallback #9da8b2);
+ # minute hand path tip160 w24 color-b #b6d7fc (main.css:387-388,354);
+ # hours-ring 155,308,130 @48 (main.css:329,339); bulbs 204,72,108 and
+ # 296,224,108 arc-width4 (main.css:203-204,207).
+ "corsa":        dict(mode="hybrid", dial="corsa", hh="#FFB6D7FC", mh="#FFB6D7FC", sh="#FFB6D7FC", hw=14, mw=23, hour_len=59, min_len=150, min_tail=32, sec_len=205, center=23, center_color="#FFB6D7FC", no_second=True, hide_hour=True, digital=[("hh:mm",71,150,124,64,38,"#FF9DA8B2")], bulb=("#FF181620",["#FFB6D7FC"],4), slots=[(191,67,101,"generic"),(278,210,101,"generic")]),
+ # Rotation stock: RotationWatchFaceService/jrp case3 (192x2.34375);
+ # hands jsd19 hour 75x19 q-10, jsd2 minute 93x11 q-6, jrz4 second
+ # tip87+4 stroke2 (x2.34375: tips 152/204/204, widths 45/26/5);
+ # colours Skyrise A02 f/i/l #D4DDFF/#323AFF/#FD7272 (jry/jrp case6);
+ # slots APK res/kk.xml left/top/right/bottom (36,74,80,118) etc.
+ "rotation":     dict(mode="analog", dial="rotation", hh="#FFD4DDFF", mh="#FF323AFF", sh="#FFFD7272", hw=45, mw=26, sw=5, hour_len=152, min_len=204, sec_len=204, hour_tail=23, min_tail=14, sec_tail=9, center=19, center_color="#FF000000", ambient_dim=True, slots=[(84,173,103,"generic"),(173,84,103,"generic"),(263,173,103,"generic"),(173,263,103,"generic")]),
+ # Create stock = BananaFonts Koru (480x0.9375): stacked digit images
+ # 159x200 centres (150,131),(299,131),(150,319),(299,319) ->
+ # quad bbox 76,37,298x375 (bananafonts digital_clock.defs:9-18).
+ "create":       dict(mode="digital", dial="plain", layout=True, digital=[("quad",76,37,298,375,152,["#FFA8E063","#FFF6C177","#FFF2994A","#FFD96BD9"])], slots=[]),
  "active":       dict(mode="digital", dial="active", digital=[("hh:mm",38,178,221,94,68,"#FFE1BEE7")], bulb=("#FF322B42",["#FFBC6076"],11), slots=[(94,73,90,"generic","EMPTY"),(206,47,113,"generic","EMPTY"),(281,159,131,"generic","EMPTY"),(94,287,90,"generic","EMPTY"),(206,291,113,"generic","EMPTY")]),
- "bedtime":      dict(mode="digital", dial="bedtime", flavor_default="default", flavor_opts=[("default","Default","#FFA62639"),("vermillion","Vermillion","#FFFA3D5F")], digital=[("hh:mm",15,140,420,170,131,"[CONFIGURATION.themeColor.0]","EXTRA_BOLD")]),
- "downtime":     dict(mode="digital", dial="downtime", flavor_default="default", flavor_opts=[("default","Default","#FFC0CB7E"),("jade","Jade","#FFFDECA0")], digital=[("hh:mm",15,140,420,170,131,"[CONFIGURATION.themeColor.0]","MEDIUM")]),
- "school":       dict(mode="digital", dial="school", flavor_default="marigold", flavor_opts=[("marigold","Marigold","#FFFFD786"),("cream","Cream","#FFFFE5B2")], digital=[("hh:mm",15,140,420,170,131,"[CONFIGURATION.themeColor.0]","BLACK")]),
+ # Mode faces Koru: bedtime clock @120 at width<=450 (bedtimemode/
+ # main.css:24-27), arc text @32 r33%; downtime/school @140 on 480 ->
+ # 131 (main.css:7), mode arc @28 r140->131 (main.css:4). Only the
+ # theme.css fallback colour the clock actually uses ships as a flavour.
+ "bedtime":      dict(mode="digital", dial="bedtime", flavor_default="vermillion", flavor_opts=[("vermillion","Vermillion","#FFFA3D5F")], digital=[("hh:mm",15,140,420,170,120,"[CONFIGURATION.themeColor.0]","EXTRA_BOLD")]),
+ "downtime":     dict(mode="digital", dial="downtime", flavor_default="jade", flavor_opts=[("jade","Jade","#FFFDECA0")], digital=[("hh:mm",15,140,420,170,131,"[CONFIGURATION.themeColor.0]","MEDIUM")]),
+ "school":       dict(mode="digital", dial="school", flavor_default="marigold", flavor_opts=[("marigold","Marigold","#FFFFD786")], digital=[("hh:mm",15,140,420,170,131,"[CONFIGURATION.themeColor.0]","BLACK")]),
  "track":        dict(mode="digital", dial="track", bulb="#FF242428", digital=[("hh",110,132,230,100,100,"#FFDEFFCE"),("mm",110,232,230,100,100,"#FF7FF0FF")], slots=[(180,67,91,"comp_steps")]),
  "time_in_time": dict(mode="analog", dial="timeintime", bulb="#FF2A2128", hh="#FFFFCAED", mh="#FFFFFFFF", sh="#FFF48FB1", hw=22, mw=6, sw=2, hour_len=78, min_len=115, sec_len=110, center=16, ambient_dim=True, analog_rect=(8,92,266,266), slots=[(258,47,101,"weather"),(310,174,101,"date_slot"),(258,302,101,"hr")]),
  "abstract":     dict(mode="analog", dial="plain", bulb="#FF242428", hh="#FF949494", mh="#FFFFFFFF", sh="#FFB0B0B0", hw=34, mw=13, sw=26, hour_len=142, min_len=205, sec_len=205, center=0, sec_style="dot", hour_gap=40, min_gap=158, ambient_dim=True, slots=[(175,281,101,"generic")]),
@@ -120,7 +140,7 @@ def analogclock(spec):
     hl, ml, sl = spec.get("hour_len", 165), spec.get("min_len", 195), spec.get("sec_len", 205)
     rx, ry, rw, rh = spec.get("analog_rect", (0, 0, 450, 450))
     cx, cy = rx + rw // 2, ry + rh // 2
-    ht, mt, st = 15, 20, 35
+    ht, mt, st = spec.get("hour_tail", 15), spec.get("min_tail", 20), spec.get("sec_tail", 35)
     flav = bool(spec.get("flavor_opts"))
     sec_tint = "[CONFIGURATION.themeColor.2]" if flav else sh
     hour_tint = ' tintColor="[CONFIGURATION.themeColor.1]"' if flav else ""
@@ -208,7 +228,7 @@ def comp_types(w, h, color="#FFFFFFFF", text_size=26, short_inner=None, framed=F
     _ind = (f'<Group name="ind" x="0" y="0" width="{w}" height="{h}" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="{_frac} * 360"/>'
             f'<PartDraw x="{ox + d//2 - _ro}" y="{oy + _in}" width="{2*_ro}" height="{2*_ro}"><Ellipse x="0" y="0" width="{2*_ro}" height="{2*_ro}"><Fill color="#FF000000"/></Ellipse>'
             f'<Ellipse x="{_ro - _ri}" y="{_ro - _ri}" width="{2*_ri}" height="{2*_ri}"><Fill color="{_ring_col}"/></Ellipse></PartDraw></Group>')
-    ts = max(18, min(34, round(d * 32 / 92)))
+    ts = max(18, min(46, round(d * 32 / 92)))
     if short_inner is not None:
         short = bg + short_inner
     elif bulb:
@@ -315,10 +335,14 @@ def slot_elements(spec):
             out.append(f'<ComplicationSlot slotId="{i}" x="{x}" y="{y}" width="{s}" height="{s}" supportedTypes="{ALL_SLOT_TYPES}"><DefaultProviderPolicy defaultSystemProvider="{provider}" defaultSystemProviderType="SHORT_TEXT"/><BoundingOval x="0" y="0" width="{s}" height="{s}"/>{comp_types(s, s, "#FFFFFFFF", 26, short_inner=inner, style=spec.get("bulb_style", "stock"))}</ComplicationSlot>')
             continue
         if spec.get("dial") == "rotation":
+            # Stock bulb types (APK res/kk.xml bulb_supported_types):
+            # no LONG_TEXT/PHOTO_IMAGE. Bulb internals are the opaque
+            # versioned provider (jse cases5-8 set only id+font), so the
+            # generic layout stands; text colour follows the slot.
             inner = _parttext(0, 10, s, 50, 34, "#FF000000", "%s", ["[COMPLICATION.TEXT]"])
-            out.append(f'<ComplicationSlot slotId="{i}" x="{x}" y="{y}" width="{s}" height="{s}" supportedTypes="{ALL_SLOT_TYPES}"><DefaultProviderPolicy defaultSystemProvider="{provider}" defaultSystemProviderType="SHORT_TEXT"/><BoundingOval x="0" y="0" width="{s}" height="{s}"/>{comp_types(s, s, "#FF000000", 26, short_inner=inner, bulb=_bulb)}</ComplicationSlot>')
+            out.append(f'<ComplicationSlot slotId="{i}" x="{x}" y="{y}" width="{s}" height="{s}" supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS"><DefaultProviderPolicy defaultSystemProvider="{provider}" defaultSystemProviderType="SHORT_TEXT"/><BoundingOval x="0" y="0" width="{s}" height="{s}"/>{comp_types(s, s, "#FF000000", 26, short_inner=inner, bulb=_bulb)}</ComplicationSlot>')
             continue
-        out.append(f'<ComplicationSlot slotId="{i}" x="{x}" y="{y}" width="{s}" height="{s}" supportedTypes="{ALL_SLOT_TYPES}"><DefaultProviderPolicy defaultSystemProvider="{provider}" defaultSystemProviderType="SHORT_TEXT"/><BoundingOval x="0" y="0" width="{s}" height="{s}"/>{comp_types(s, s, style=spec.get("bulb_style", "stock"))}</ComplicationSlot>')
+        out.append(f'<ComplicationSlot slotId="{i}" x="{x}" y="{y}" width="{s}" height="{s}" supportedTypes="{ALL_SLOT_TYPES}"><DefaultProviderPolicy defaultSystemProvider="{provider}" defaultSystemProviderType="SHORT_TEXT"/><BoundingOval x="0" y="0" width="{s}" height="{s}"/>{comp_types(s, s, style=spec.get("bulb_style", "stock"), bulb=_bulb if spec.get("dial") in ("active", "corsa") else None)}</ComplicationSlot>')
     return "".join(out)
 DATEWIN = {"pilot": (342, 205, 61, 41), "pilot_bold": (342, 205, 61, 41), "analog_bold": (328, 200, 81, 53), "field": (140, 255, 170, 50)}  # pilot/pilotbold: jrd.b/jrl.b RectF(145.83,87.5,171.83,105); analogbold: ixm.b RectF(139.93,85.2,174.37,107.72); x2.34375
 def datewin_slot(slug):
@@ -381,28 +405,54 @@ def _minute_word(v):
     tens = ["","","Twenty","Thirty","Forty","Fifty"][v // 10]
     return tens + (" " + small[v % 10] if v % 10 else "")
 def prime_elements():
+    # Stock WordClock (jtm.java:90-205): one element, bounds
+    # RectF(17,78,175,118) on the 192 grid (jtn.java:40) -> x40 w370,
+    # base size 32 -> 75px (jtn.java:43), line step 32*1.125=36 ->
+    # 84px (jsz.java:278), google_sans_bold -> BOLD. Three lines around
+    # the bounds centre (225,230): hour LEFT on L1, tens/"Oh" LEFT on
+    # L2, unit/"Clock" RIGHT on L3; a single-word minute (10-19 and
+    # round tens) sits on the half-step line L3' (jtm.java:145-205).
+    # Words: hour i[] and tens j[] tables (jtm.java:39-89, resources
+    # wordclock_* in rwf.apk); minute colour is hard-coded white
+    # (jtm.java:98,105), hour colour is colourway color-b.
+    _HC = "[CONFIGURATION.themeColor.0]"; _MC = "#FFFFFFFF"
+    def _row(y, size, color, word, align):
+        return _parttext(40, y, 370, 100, size, color, word, [], align, ambient=255, weight="BOLD")
     out = []
     exprs = "".join(f'<Expression name="h{v}">[HOUR_1_12] == {v}</Expression>' for v in range(1, 13))
-    comps = "".join(f'<Compare expression="h{v}">{_parttext(38, 112, 380, 100, 84, "#FFF8908B", WORDS[v % 12], [], "START", weight="MEDIUM")}</Compare>' for v in range(1, 13))
+    comps = "".join(f'<Compare expression="h{v}">{_row(100, 75, _HC, WORDS[v % 12], "START")}</Compare>' for v in range(1, 13))
     out.append(f'<Condition><Expressions>{exprs}</Expressions>{comps}</Condition>')
+    _tens = ["", "Ten", "Twenty", "Thirty", "Forty", "Fifty"]
     exprs = "".join(f'<Expression name="m{v}">[MINUTE] == {v}</Expression>' for v in range(60))
     comps = ""
     for v in range(60):
-        _mw = _minute_word(v)
-        # Long words ("Twenty Three", "Seventeen") at 74px need
-        # ~450px in Fredoka and overflow the 365px right-aligned box,
-        # clipping on device; step the size down with word length.
-        _ms = 56 if len(_mw) > 8 else 64 if len(_mw) > 6 else 72
         if v == 0:
-            body = _parttext(35, 268, 365, 100, 72, "#FFFFFFFF", "O'Clock", [], "END", weight="MEDIUM")
+            body = _row(185, 75, _MC, "Oh", "START") + _row(269, 75, _MC, "Clock", "END")
         elif v < 10:
-            body = (_parttext(38, 198, 220, 92, 68, "#FFFFFFFF", "Oh", [], "START", weight="MEDIUM")
-                    + _parttext(35, 268, 365, 100, _ms, "#FFFFFFFF", _mw, [], "END", weight="MEDIUM"))
+            body = _row(185, 75, _MC, "Oh", "START") + _row(269, 75, _MC, ["Zero","One","Two","Three","Four","Five","Six","Seven","Eight","Nine"][v], "END")
+        elif v < 20 or v % 10 == 0:
+            _w = _minute_word(v)
+            body = _row(227, 56 if len(_w) > 8 else 75, _MC, _w, "END")
         else:
-            body = _parttext(35, 268, 365, 100, _ms, "#FFFFFFFF", _mw, [], "END", weight="MEDIUM")
+            body = (_row(185, 75, _MC, _tens[v // 10], "START")
+                    + _row(269, 75, _MC, ["Zero","One","Two","Three","Four","Five","Six","Seven","Eight","Nine"][v % 10], "END"))
         comps += f'<Compare expression="m{v}">{body}</Compare>'
     out.append(f'<Condition><Expressions>{exprs}</Expressions>{comps}</Condition>')
     return "".join(out)
+def prime_slot():
+    # Stock top linear slot (APK res/HY.xml watch_face_wordclock):
+    # bounds left50 top16 right144 bottom30 on 192 grid -> 117,38,220x33;
+    # types SHORT_TEXT|WEIGHTED_ELEMENTS|GOAL_PROGRESS|RANGED_VALUE|
+    # MONOCHROMATIC_IMAGE (linear_supported_types). EMPTY by repo rule.
+    _all = comp_types(220, 33, "#FFFFFFFF", 26)
+    _keep = ("SHORT_TEXT", "WEIGHTED_ELEMENTS", "GOAL_PROGRESS", "RANGED_VALUE", "MONOCHROMATIC_IMAGE")
+    _parts = []
+    for _t in _keep:
+        _m = _all.split(f'<Complication type="{_t}">')
+        if len(_m) > 1: _parts.append(f'<Complication type="{_t}">' + _m[1].split('</Complication>')[0] + '</Complication>')
+    return (f'<ComplicationSlot slotId="0" x="117" y="38" width="220" height="33" supportedTypes="{" ".join(_keep)}">'
+            f'<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT"/>'
+            f'<BoundingBox x="0" y="0" width="220" height="33"/>{"".join(_parts)}</ComplicationSlot>')
 ARC_SLOTS = {
     # slug: (outer size, stroke thickness, progress colour) on the 450 canvas,
     # scaled from the stock ComplicationArc geometry (start 15, sweep 60
@@ -520,17 +570,28 @@ def concentric_rings():
         out.append(f'<Group id="{gname}" name="{gname}" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="{expr}"/>{"".join(parts)}</Group>')
     return "".join(out)
 def rotation_text():
-    # Dynamic text ON the hands: a Group rotating with [HOUR_ANGLE] /
-    # [MINUTE_ANGLE] (Transform on Group, pivot at face centre) carries a
-    # PartText laid along the hand. XSD: groupElement allows Transform;
-    # AbstractPartType allows angle+pivot on PartText.
+    # Dynamic text ON the hands (jru builders: hour jse case2 x20 y76,
+    # minute jsd case5 x12 y94 on the 192 grid; paints size16 ->
+    # 37.5px, HandTextAnimationElement: date MMMd on hour, weekday
+    # EEEE on minute). A Group rotating with the hand angle carries a
+    # PartText laid along the hand (angle 270). Stock flip/scale
+    # animation (jrt 0.42/0.17 interpolators) has no WFF equivalent.
     hour = ('<Group id="hourHandText" name="hourHandText" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="[HOUR_ANGLE]"/>'
-            '<PartText x="165" y="122" width="120" height="36" pivotX="0.5" pivotY="0.5" angle="270"><Text align="CENTER">'
-            '<Font family="facefont" size="19" weight="BOLD" color="#FF14141E"><Template><![CDATA[%s %s]]><Parameter expression="[MONTH_S]"/><Parameter expression="[DAY_Z]"/></Template></Font></Text></PartText></Group>')
+            '<PartText x="131" y="137" width="188" height="47" pivotX="0.5" pivotY="0.5" angle="270"><Text align="CENTER">'
+            '<Font family="facefont" size="38" weight="BOLD" color="#FF14141E"><Template><![CDATA[%s %s]]><Parameter expression="[MONTH_S]"/><Parameter expression="[DAY_Z]"/></Template></Font></Text></PartText></Group>')
     minute = ('<Group id="minuteHandText" name="minuteHandText" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="[MINUTE_ANGLE]"/>'
-              '<PartText x="155" y="90" width="140" height="36" pivotX="0.5" pivotY="0.5" angle="270"><Text align="CENTER">'
-              '<Font family="facefont" size="19" weight="BOLD" color="#FFFFFFFF"><Template><![CDATA[%s]]><Parameter expression="[DAY_OF_WEEK_S]"/></Template></Font></Text></PartText></Group>')
-    return hour + minute
+              '<PartText x="115" y="107" width="220" height="47" pivotX="0.5" pivotY="0.5" angle="270"><Text align="CENTER">'
+              '<Font family="facefont" size="38" weight="BOLD" color="#FFFFFFFF"><Template><![CDATA[%s]]><Parameter expression="[DAY_OF_WEEK_S]"/></Template></Font></Text></PartText></Group>')
+    # Second-hand tail rect (jrz case2: 22x8 at q-22 -> 52x19 tail) and
+    # centre circles (jrz case3/5: r8 black disc -> d38, r3 ring).
+    sectail = ('<Group id="secTail" name="secTail" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="[SECOND] * 6"/>'
+               '<PartDraw x="216" y="225" width="19" height="52"><Rectangle x="0" y="0" width="19" height="52"><Fill color="#FFFD7272"/></Rectangle></PartDraw></Group>')
+    centre = ('<PartDraw x="206" y="206" width="38" height="38"><Ellipse x="0" y="0" width="38" height="38"><Fill color="#FF000000"/></Ellipse></PartDraw>')
+    # AOD-lite digital time (ipf case16 via hru.p: RectF(21.66,71,
+    # 170.34,121) size50 white centred -> 51,166,349x117 @117).
+    aod = ('<Group name="rotationAod" x="0" y="0" width="450" height="450" alpha="0"><Variant mode="AMBIENT" target="alpha" value="255"/>'
+           + dclock("hh:mm", 51, 166, 349, 117, 117, "#FFFFFFFF", weight="LIGHT") + '</Group>')
+    return hour + minute + sectail + centre + aod
 def subdial_hand(cx, cy, expr):
     # Live subdial needle (Koru hand_subdial 12x66): PartImage supports
     # Transform/Variant/pivot per AbstractPartType in the v4 XSD.
@@ -639,7 +700,7 @@ def watchface(slug, digital_face, accent):
         scene += ('<PartDraw x="272" y="194" width="164" height="64"><Rectangle x="0" y="0" width="164" height="64">'
                   '<Fill color="#FF000000"/></Rectangle></PartDraw>')
     if slug in ("bedtime", "downtime", "school"):
-        _mode = {"bedtime": ("BEDTIME", 148, 30), "downtime": ("DOWNTIME MODE", 131, 26), "school": ("SCHOOL MODE", 131, 26)}[slug]
+        _mode = {"bedtime": ("BEDTIME", 148, 32), "downtime": ("DOWNTIME MODE", 131, 28), "school": ("SCHOOL MODE", 131, 28)}[slug]
         _txt, _rad, _sz = _mode
         _total = len(_txt) * _sz * 0.88  # stock letter-spacing widens the arc vs Fredoka advance
         _step = math.degrees(_total / _rad) / max(len(_txt), 1)
@@ -659,8 +720,11 @@ def watchface(slug, digital_face, accent):
         stacked = clocks + (_parttext(23, 188, 76, 30, 26, "#FFFCEC96", "%s", ["[MONTH_S]"])
                             + _parttext(23, 214, 76, 30, 26, "#FFFCEC96", "%s", ["[DAY_Z]"])
                             + _parttext(358, 201, 76, 30, 26, "#FFFCEC96", "%s", ["[DAY_OF_WEEK_S]"]))
-        horiz = (dclock("hh:mm", 25, 160, 400, 130, 104, "#FFFCEC96")
-                 + _parttext(150, 76, 150, 36, 26, "#FFFCEC96", "%s %s", ["[MONTH_S]", "[DAY_Z]"]))
+        # Horizontal layout (horizontal_layout.defs): digit images
+        # 100x180 -> 94x169, total w428 -> 401 from x21; month-date
+        # @36 -> 34 at y88 -> 83 (bananafonts/main.css:244).
+        horiz = (dclock("hh:mm", 21, 140, 401, 169, 140, "#FFFCEC96")
+                 + _parttext(150, 83, 150, 36, 34, "#FFFCEC96", "%s %s", ["[MONTH_S]", "[DAY_Z]"]))
         scene += (f'<ListConfiguration id="layout"><ListOption id="stacked"><Group name="createStacked" x="0" y="0" width="450" height="450">{stacked}</Group></ListOption>'
                   f'<ListOption id="horizontal"><Group name="createHorizontal" x="0" y="0" width="450" height="450">{horiz}</Group></ListOption></ListConfiguration>')
     elif slug == "weave":
@@ -683,7 +747,7 @@ def watchface(slug, digital_face, accent):
     else:
         scene += clocks
     if spec.get("prime"):
-        scene += prime_elements()
+        scene += prime_elements() + prime_slot()
     if spec["mode"] in ("analog", "hybrid"):
         scene += analogclock(spec)
     if slug == "rotation":
@@ -714,13 +778,15 @@ def watchface(slug, digital_face, accent):
         # valid slot bound (complication/boundingElement.xsd), so
         # the curved editable slot is expressible; only the stock
         # alarm glyph/provider has no WFF data source.
-        _circ = ('<PartText x="0" y="0" width="400" height="400"><TextCircular centerX="200" centerY="200" width="260" height="260" '
+        # Stock complication-0: textArc @32, radius 50%-6 of the face
+        # (bedtimemode/main.css:11-13, widgets/complication.css:344).
+        _circ = ('<PartText x="0" y="0" width="400" height="400"><TextCircular centerX="200" centerY="200" width="380" height="380" '
                  'startAngle="208" endAngle="152" direction="COUNTER_CLOCKWISE" align="CENTER">'
-                 '<Font family="facefont" size="26" weight="BOLD" color="[CONFIGURATION.themeColor.0]">'
+                 '<Font family="facefont" size="32" weight="BOLD" color="[CONFIGURATION.themeColor.0]">'
                  '<Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]"/></Template></Font></TextCircular></PartText>')
         scene += (f'<ComplicationSlot slotId="bedtimeArc" x="25" y="25" width="400" height="400" supportedTypes="SHORT_TEXT LONG_TEXT">'
                   f'<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT"/>'
-                  f'<BoundingArc centerX="200" centerY="200" width="260" height="260" thickness="36" startAngle="152" endAngle="208"/>'
+                  f'<BoundingArc centerX="200" centerY="200" width="380" height="380" thickness="36" startAngle="152" endAngle="208"/>'
                   f'<Complication type="SHORT_TEXT">{_circ}</Complication><Complication type="LONG_TEXT">{_circ}</Complication></ComplicationSlot>')
     if slug in ("downtime", "school"):
         # Original linear complication centred at 50%/30% (480 scaler).
@@ -771,13 +837,16 @@ def watchface(slug, digital_face, accent):
         scene += _parttext(39, 200, 52, 28, 24, "#FFBFE8F5", "%s", ["[DAY_Z]"], align="END")
         scene += _parttext(353, 266, 72, 28, 24, "#FFC8E88A", "%s", ["[DAY_OF_WEEK_S]"], align="START")
     if slug == "corsa":
-        # Live discs: hour-numeral disc and seconds tick-ring rotate via
-        # Transform (AbstractPartType); weekday/day stay as live text.
-        scene += digit_part(120, 264, 60, 56, 34, "#FFFFFFFF", "[HOUR_1_12]")
-        scene += ('<PartDraw x="388" y="196" width="58" height="46"><RoundRectangle x="0" y="0" width="58" height="46" cornerRadiusX="23" cornerRadiusY="23"><Fill color="#FF3A3A42"/></RoundRectangle></PartDraw>'
-                  + _parttext(388, 196, 58, 46, 22, "#FFE8EAED", "%s", ["[SECOND_Z]"], ambient=0))
-        scene += _parttext(192, 258, 66, 34, 22, "#FFE8EAED", "%s", ["[DAY_OF_WEEK_S]"])
-        scene += _parttext(192, 330, 66, 48, 30, "#FFE8EAED", "%s", ["[DAY_Z]"])
+        # RushHour (480x0.9375): hours-ring current hour @34 color-b in
+        # the 155,308,130 ring -> 145,289,122 @32 (main.css:368,339);
+        # current-second rect 448,50%,60x44 @28 color-b -> 392,204,56x41
+        # @26 (main.css:175,179); date container 228,304,76x98 day @28
+        # color-b over date @36 color-d -> 214,285,71x92 (main.css:190-200).
+        scene += digit_part(145, 289, 122, 122, 32, "#FFB6D7FC", "[HOUR_1_12]")
+        scene += ('<PartDraw x="392" y="204" width="56" height="41"><RoundRectangle x="0" y="0" width="56" height="41" cornerRadiusX="20" cornerRadiusY="20"><Fill color="#FF3A3A42"/></RoundRectangle></PartDraw>'
+                  + _parttext(392, 204, 56, 41, 26, "#FFB6D7FC", "%s", ["[SECOND_Z]"], ambient=0))
+        scene += _parttext(214, 285, 71, 30, 26, "#FFB6D7FC", "%s", ["[DAY_OF_WEEK_S]"])
+        scene += _parttext(214, 321, 71, 56, 34, "#FF6E869C", "%s", ["[DAY_Z]"])
     if slug == "curry":
         # Centre stack (480 -> 450): numeric month-day, then the digital
         # time from SPEC below centre, then weather/complication text.
@@ -1164,9 +1233,9 @@ def bg_png(slug):
         d.ellipse([175,55,275,155], fill=(26,24,34,255))
         d.polygon([(225,66),(234,85),(253,94),(234,103),(225,122),(216,103),(197,94),(216,85)], fill=(196,181,235,255))
         d.rounded_rectangle([95,180,225,232], radius=26, fill=(52,52,58,255))
-        d.ellipse([98,240,202,344], fill=(24,22,32,255))
+        d.ellipse([145,289,267,411], fill=(24,22,32,255))
         for _m in range(24):
-            _a = math.radians(_m * 15 - 90); _x, _y = 150 + 44 * math.cos(_a), 292 + 44 * math.sin(_a)
+            _a = math.radians(_m * 15 - 90); _x, _y = 206 + 52 * math.cos(_a), 350 + 52 * math.sin(_a)
             d.ellipse([_x-2,_y-2,_x+2,_y+2], fill=(150,150,170,255))
         # HR subdial fill lives in the slot layout (bulb=); bg keeps
         # only the dotted rim below (dial art continuous with the dial).
@@ -1175,7 +1244,7 @@ def bg_png(slug):
             _a = math.radians(_m * 15 - 90); _x, _y = 330 + 46 * math.cos(_a), 270 + 46 * math.sin(_a)
             d.ellipse([_x-2,_y-2,_x+2,_y+2], fill=(150,150,170,255))
         d.rounded_rectangle([185,300,265,348], radius=24, fill=(74,64,96,255))
-        d.rounded_rectangle([378,188,450,234], radius=23, fill=(58,58,66,255))
+        d.rounded_rectangle([392,204,448,245], radius=20, fill=(58,58,66,255))
     elif dial == "curry":
         # Rim segments (PIL angles: 0=east, clockwise); salmon + brown.
         for (start,end,col) in [(195,240,(167,155,147,255)),(-70,-20,(240,121,90,255)),(15,65,(240,121,90,255)),(115,165,(240,121,90,255)),(70,95,(167,155,147,255))]:
@@ -1449,9 +1518,9 @@ def preview_png(slug, is_digital, accent):
             else:
                 _center_text(d, (x + w/2, y + h/2), text, _font(size), C(color) if color.startswith("#") else _defcol if _flav else (255,117,114,255))
     if spec.get("prime"):
-        d.text((42, 128), "Ten", font=_font(88), fill=C("#FFF8908B"))
-        d.text((42, 218), "Oh", font=_font(84), fill=W)
-        _center_text(d, (330, 315), "Nine", _font(88), W)
+        d.text((42, 116), "Ten", font=_font(75), fill=C("#FFF8908B"))
+        d.text((42, 201), "Oh", font=_font(75), fill=W)
+        _center_text(d, (330, 315), "Nine", _font(75), W)
     if slug == "adventure":
         _center_text(d, (225, 95), "AM", _font(15), W)
         for txt, mid, flip in [("6:32PM", 315, False), ("UV 3", 45, False), ("1,500", 225, True), ("FULL", 135, True)]:
@@ -1505,7 +1574,7 @@ def preview_png(slug, is_digital, accent):
             from PIL import Image as _Im, ImageDraw as _ID
             for txt, deg, length, col in [("MAY 24", 304, spec.get("hour_len", 136), (20,20,30,255)), ("THURSDAY", 51, spec.get("min_len", 190), (255,255,255,255))]:
                 tile = _Im.new("RGBA", (150, 30), (0,0,0,0)); td = _ID.Draw(tile)
-                _center_text(td, (75, 15), txt, _font(19), col)
+                _center_text(td, (75, 15), txt, _font(38), col)
                 tile = tile.rotate(deg - 90 if deg < 180 else -(deg - 270), resample=_Im.BICUBIC, expand=True)
                 a = __import__("math").radians(deg - 90)
                 tx, ty = pcx + length*0.60*__import__("math").cos(a), pcy + length*0.60*__import__("math").sin(a)
@@ -1524,7 +1593,7 @@ def preview_png(slug, is_digital, accent):
         _dc = {"pilot": (397, 247), "pilot_bold": (389, 247), "analog_bold": (394, 247)}[slug]
         _center_text(d, _dc, "24", _font(32), (250,187,255,255) if slug == "analog_bold" else W)
     if slug == "rotation":
-        _center_text(d, (103, 370), "7", _font(48), (0,0,0,255))
+        _center_text(d, (225, 314), "7", _font(48), (0,0,0,255))
     if slug == "time_in_time":
         _center_text(d, (361, 214), "MAY", _font(25), W)
         _center_text(d, (361, 240), "24", _font(22), W)
@@ -1582,10 +1651,10 @@ def preview_png(slug, is_digital, accent):
     if slug == "create":
         pass  # stock centre style shows only the four big digits + diamond
     if slug == "corsa":
-        _center_text(d, (150, 292), "10", _font(34), W)
-        _center_text(d, (415, 211), "36", _font(24), W)
-        _center_text(d, (260, 272), "THU", _font(22), W)
-        _center_text(d, (225, 324), "24", _font(30), W)
+        _center_text(d, (206, 350), "10", _font(32), W)
+        _center_text(d, (420, 224), "36", _font(26), W)
+        _center_text(d, (249, 300), "THU", _font(26), W)
+        _center_text(d, (249, 349), "24", _font(34), W)
     if slug == "curry":
         _center_text(d, (225, 126), "05-24", _font(26), (240,121,90,255))
         _center_text(d, (225, 171), "28°", _font(20), (240,121,90,255))
@@ -1766,7 +1835,7 @@ if (missingReleaseSigningProperties.isNotEmpty()) {
         if os.path.exists(stale_preview): os.remove(stale_preview)
         if SPEC[slug]["mode"] in ("analog", "hybrid") or slug == "weave":
             _spec = SPEC[slug]
-            for name, w, h, c, ol in [("hour_hand", _spec.get("hw", 22), _spec.get("hour_len", 165) + 15, _spec["hh"], _spec.get("outline_h", False)), ("minute_hand", _spec.get("mw", 16), _spec.get("min_len", 195) + 20, _spec["mh"], _spec.get("outline_m", False)), ("second_hand", _spec.get("sw", 6), _spec.get("sec_len", 205) + 35, "#FFFFFFFF", False)]:
+            for name, w, h, c, ol in [("hour_hand", _spec.get("hw", 22), _spec.get("hour_len", 165) + _spec.get("hour_tail", 15), _spec["hh"], _spec.get("outline_h", False)), ("minute_hand", _spec.get("mw", 16), _spec.get("min_len", 195) + _spec.get("min_tail", 20), _spec["mh"], _spec.get("outline_m", False)), ("second_hand", _spec.get("sw", 6), _spec.get("sec_len", 205) + _spec.get("sec_tail", 35), "#FFFFFFFF", False)]:
                 if name == "second_hand" and _spec.get("sec_style") == "dot":
                     blob = dot_hand_png(w, h, "#FFFFFFFF")
                 elif slug == "abstract" and name == "hour_hand":
