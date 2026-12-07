@@ -547,7 +547,7 @@ ARC_SLOTS = {
     # slug: (outer size, stroke thickness, progress colour) on the 450 canvas,
     # scaled from the stock ComplicationArc geometry (start 15, sweep 60
     # per quadrant, quadrants at 0/90/180/270 with 0 at 12 o'clock).
-    "modular": (420, 11, ["#FF66E58A", "#FFFF6E6E", "#FF66E58A", "#FFFFC46B"]), "active": (416, 13, "#FFFF7E9C"),
+    "modular": (432, 11, ["#FF66E58A", "#FFFF6E6E", "#FF66E58A", "#FFFFE664"]), "active": (416, 13, "#FFFF7E9C"),
     "bold_utility": (414, 18, "#FF8A9AFF"), "concentric": (355, 4, "#FF9DA8B2"),
     "expedition": (379, 6, "#FFC5FE4B"),
 }
@@ -1685,7 +1685,7 @@ def preview_png(slug, is_digital, accent):
     kind_sample = {"hr": "68", "steps": "5,275", "weather": "28°", "sec": "36", "generic": "68", "comp_hr": "68", "comp_steps": "5,275", "ring_hr": "68"}
     arc_sample = {"modular": ["78", "52-137", "5,275", "70"], "bold_utility": ["100", "5,275", "68", "28°"], "concentric": ["28°", "68", "0.85", "65"], "expedition": ["28°", "100", "0.85", "65"]}
     if slug in ("modular", "active", "bold_utility", "concentric", "expedition"):
-        _size, _thick, _col = {"modular": (420, 11, [(102,229,138,255),(255,110,110,255),(102,229,138,255),(255,196,107,255)]), "active": (416, 13, (255,126,156,255)), "bold_utility": (414, 6, (96,103,167,255)), "concentric": (355, 4, (216,196,172,255)), "expedition": (379, 6, (197,254,75,255))}[slug]
+        _size, _thick, _col = {"modular": (432, 11, [(103,255,139,255),(255,90,90,255),(103,255,139,255),(255,230,100,255)]), "active": (416, 13, (255,126,156,255)), "bold_utility": (414, 6, (96,103,167,255)), "concentric": (355, 4, (216,196,172,255)), "expedition": (379, 6, (197,254,75,255))}[slug]
         _cols = _col if isinstance(_col, list) else [_col] * 4
         _x0 = 225 - _size // 2; _r = _size / 2 - _thick / 2
         if slug in ("active", "expedition"):
@@ -1816,8 +1816,8 @@ def preview_png(slug, is_digital, accent):
         # analog_arcs hr/steps), perimeter tracks on the arc slots.
         for (x, y, s, *k) in spec.get("slots", []):
             if slug == "analog_arcs":
-                # Stock bulbs: no filled disc; ranged bulbs carry a
-                # bottom progress arc only.
+                # Stock bulbs sit on dark discs (orig sample (21,27,28)).
+                d.ellipse([x, y, x + s, y + s], fill=(24,30,32,255))
                 if k and k[0] in ("hr", "steps"):
                     d.arc([x+3, y+3, x+s-3, y+s-3], 30, 200, fill=C(spec.get("hh", "#FFFFFFFF")), width=5)
                 continue
@@ -1881,8 +1881,8 @@ def preview_png(slug, is_digital, accent):
         if slug == "bold_utility" and kind == "sec": d.ellipse([x, y, x + s, y + s], fill=(45,52,30,255))
         if slug == "adventure":
             d.ellipse([x, y, x + s, y + s], fill=(0,0,0,255))
-            d.arc([x+4, y+4, x+s-4, y+s-4], -90, 230, fill=(235,235,235,255), width=5)
-            d.arc([x+4, y+4, x+s-4, y+s-4], 240, 265, fill=(70,70,74,255), width=5)
+            d.arc([x+1, y+1, x+s-1, y+s-1], -90, 230, fill=(235,235,235,255), width=6)
+            d.arc([x+1, y+1, x+s-1, y+s-1], 240, 265, fill=(70,70,74,255), width=6)
             _da = math.radians(-215); _dx2, _dy2 = x + s/2 + (s/2-4) * math.cos(_da), y + s/2 + (s/2-4) * math.sin(_da)
             d.ellipse([_dx2-6, _dy2-6, _dx2+6, _dy2+6], fill=(0,0,0,255)); d.ellipse([_dx2-4, _dy2-4, _dx2+4, _dy2+4], fill=(255,117,114,255))
         elif slug in ("expedition", "bold_utility"):
