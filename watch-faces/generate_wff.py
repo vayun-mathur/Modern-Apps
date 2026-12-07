@@ -1357,17 +1357,17 @@ def bg_png(slug):
         d.ellipse([75,75,375,375], outline=(70,100,105,255), width=2)
         _ticks(d, (176,228,236,255), r_out=212, major=16, minor=8)
     elif dial == "chrono":
-        d.ellipse([8,8,442,442], fill=(178,188,182,255))
-        d.ellipse([55,55,395,395], fill=(242,243,238,255))
+        d.ellipse([0,0,450,450], fill=(178,188,182,255))
+        d.ellipse([40,40,410,410], fill=(242,243,238,255))
         _arc_text(d, "TACHYMETER", 205, 10, 15, (32,33,36,255))
         # Tachymeter scale on the outer bezel (value at clockwise degrees
         # from top, 450-scaled from the 468 bezel): 60 at top, 120 bottom.
         for val, deg in [(60,0),(500,42),(400,55),(300,68),(240,88),(200,108),(180,124),(160,142),(140,158),(120,180),(110,202),(100,218),(90,232),(85,246),(80,258),(75,276),(70,296),(65,316)]:
-            a = math.radians(deg - 90); x, y = 225 + 184 * math.cos(a), 225 + 184 * math.sin(a)
-            _center_text(d, (x, y), str(val), _font(14), (32,33,36,255))
-        _ticks(d, (90,96,92,255), r_out=188, major=19, minor=11)
+            a = math.radians(deg - 90); x, y = 225 + 202 * math.cos(a), 225 + 202 * math.sin(a)
+            _center_text(d, (x, y), str(val), _font(15), (32,33,36,255))
+        _ticks(d, (90,96,92,255), r_out=182, major=19, minor=11)
         # Stock hour markers omit 3/6/9 (subdials sit there).
-        _numerals(d, [(str(h), h % 12) for h in range(1,13) if h % 12 not in (3, 6, 9)], 178, 26, (32,33,36,255))
+        _numerals(d, [(str(h), h % 12) for h in range(1,13) if h % 12 not in (3, 6, 9)], 152, 24, (32,33,36,255))
         # Subdials are 120px at centre +/-108 (Koru) -> centres below.
         for (cx, cy, labs, angs) in [(124,225,["12","3","6","9"],[0,90,180,270]),(326,225,["30","10","20"],[0,90,270]),(225,326,["60","15","30","45"],[0,90,180,270])]:
             d.ellipse([cx-56,cy-56,cx+56,cy+56], fill=(24,24,26,255))
@@ -1751,6 +1751,11 @@ def preview_png(slug, is_digital, accent):
         if slug == "expedition":
             d.ellipse([x, y, x + s, y + s], fill=(0,0,0,255))
             d.arc([x+3,y+3,x+s-3,y+s-3], -90, (160 if i == 0 else 110), fill=(220,240,220,255) if i == 0 else (197,254,75,255), width=6)
+            if i == 0:
+                d.arc([x+s/2-14, y+s-34, x+s/2+2, y+s-22], 0, 180, fill=(220,240,220,255), width=3)
+                d.arc([x+s/2, y+s-34, x+s/2+16, y+s-22], 0, 180, fill=(220,240,220,255), width=3)
+            elif i == 1:
+                _shoe(d, x + s/2, y + s - 24, (197,254,75,255))
         if slug == "large_scale":
             d.arc([x, y, x + s, y + s], -90, 230, fill=(128,253,213,255), width=14)
             d.ellipse([173,246,189,262], fill=(255,255,255,255))
@@ -1829,7 +1834,7 @@ def preview_png(slug, is_digital, accent):
                 _center_text(d, (dx + w/4, dy + h/4), txt, _font(size, weight=1000) if slug=="digital_bold" else _font(size), C(col) if col.startswith("#") else C(_defquad[_qi]))
         else:
             fmt, x, y, w, h, size, color = el[:7]
-            text = {"hh": "10", "mm": "09", "hh:mm": "10:09", "hh:mm:ss": "10:09:36 AM" if slug == "curry" else "10:09:36"}[fmt]
+            text = {"hh": "10", "mm": "09", "hh:mm": "10:09 AM" if slug == "chronograph" else "10:09", "hh:mm:ss": "10:09:36 AM" if slug == "curry" else "10:09:36"}[fmt]
             if slug == "weave":
                 from PIL import Image as _VImg
                 _vt = _VImg.new("RGBA", (300, 220), (0,0,0,0)); _vd = ImageDraw.Draw(_vt)
@@ -1839,7 +1844,7 @@ def preview_png(slug, is_digital, accent):
             else:
                 _tc = C(color) if color.startswith("#") else _defcol if _flav else (255,117,114,255)
                 for _ox, _oy in ([(0,0),(1,0),(0,1),(1,1)] if slug == "track" else [(0,0)]):
-                    _center_text(d, (x + w/2 + _ox, y + h/2 + _oy), text, _font(size), _tc, stroke=max(2, size//16) if slug in ("active", "expedition", "bold_utility") else 0)
+                    _center_text(d, (x + w/2 + _ox, y + h/2 + _oy), text, _font(size), _tc, stroke=max(2, size//16) if slug in ("active", "bold_utility") else 0)
     if slug == "track":
         # Preview sample of track_arc_slot(): track sweep plus a
         # 62% progress sweep and its end indicator (PIL angles are
@@ -1869,7 +1874,7 @@ def preview_png(slug, is_digital, accent):
         _center_text(_dd, (113, 28), "24", _font(24, weight=800), (174,146,236,255))
         _dtile = _dtile.rotate(28, resample=_DImg.BICUBIC, expand=True)
         img.paste(_dtile, (18, 22), _dtile); d = ImageDraw.Draw(img); d._image = img
-        for (_sx, _sy, _sr) in [(178, 252, 13), (330, 172, 10), (382, 318, 12)]:
+        for (_sx, _sy, _sr) in [(185, 70, 12), (158, 238, 11), (330, 172, 9), (398, 308, 12)]:
             d.polygon([(_sx,_sy-_sr),(_sx+3,_sy-3),(_sx+_sr,_sy),(_sx+3,_sy+3),(_sx,_sy+_sr),(_sx-3,_sy+3),(_sx-_sr,_sy),(_sx-3,_sy-3)], fill=(255,255,255,235))
     if spec["mode"] in ("analog", "hybrid"):
         rx, ry, rw, rh = spec.get("analog_rect", (0, 0, 450, 450))
@@ -1895,7 +1900,7 @@ def preview_png(slug, is_digital, accent):
         else:
             if not spec.get("hide_hour"):
                 _draw_hand(304, spec.get("hour_len", 165), spec.get("hw", 22), C(spec["hh"]), spec.get("outline_h", False))
-            _draw_hand(60, spec.get("min_len", 195), spec.get("mw", 12), C(spec["mh"]), spec.get("outline_m", False))
+            _draw_hand(54, spec.get("min_len", 195), spec.get("mw", 12), C(spec["mh"]), spec.get("outline_m", False))
         if spec.get("sec_style") == "dot":
             a = __import__("math").radians(216 - 90)
             dx, dy = pcx + spec.get("sec_len", 205) * __import__("math").cos(a), pcy + spec.get("sec_len", 205) * __import__("math").sin(a)
@@ -1954,7 +1959,7 @@ def preview_png(slug, is_digital, accent):
         _center_text(d, (357, 238), "MAY 24", _font(18), W)
         _center_text(d, (222, 238), "DIGITAL MODE", _font(18), W)
     if slug == "expedition":
-        d.rounded_rectangle([137,95,313,131], radius=18, fill=(72,86,72,255))
+        d.rounded_rectangle([137,95,313,131], radius=18, fill=(32,40,32,255))
         _center_text(d, (232, 113), "10:10AM", _font(20), W); d.ellipse([148,103,168,123], outline=W, width=2)
         _center_text(d, (338, 173), "AM", _font(16), (197,254,75,255))
         _center_text(d, (139, 224), "PDT-AM", _font(18), W)
