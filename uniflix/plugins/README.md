@@ -111,6 +111,11 @@ Setup takes three values beyond the shared sign-in fields:
    by catalog title and season/episode and plays with a Widevine
    licence when the playback session returns a licence address;
    clear streams play with no licence address.
+3. With no saved cookie and no saved credentials, playback uses the
+   anonymous Topaz endpoint (`anonymous-session-token.json`) instead
+   of the signed-in one (`session-token.json`): free/clear titles can
+   play with no sign-in at all, while a paid title fails asking you
+   to sign in in the addon settings first (see Troubleshooting).
 
 Optional config keys: `deviceType` (default `androidphone`),
 `appVersion` (default `17.5.0`) and `licenseUrl` in Advanced settings
@@ -249,7 +254,9 @@ Playback failures map to provider-actionable text:
   **Refresh manifest** on a JS addon only reminds the viewer to
   re-import the `.js` file.
 - **The session expires.** Playback first recovers on its own:
-  Paramount+ signs in again when no cookie sits in the config and
+  Paramount+ signs in again when no cookie sits in the config (only
+  when credentials are saved — with neither cookie nor credentials
+  it uses the anonymous Topaz endpoint above) and
   once more when a stored cookie's playback session fails in an
   auth-shaped way; Disney+ exchanges or refreshes its token and
   signs in again when no usable token remains; Max refreshes its
@@ -336,8 +343,10 @@ implements this contract for every maintained plugin:
   `__uwasm_read`/`__uwasm_call`/`__uwasm_free` (max 8 live instances,
   8 MiB per module/allocation), `__uaesgcm_open`, `__uaescbc_seal`,
   `__urand`, `__usha256`, `__uhmac_sha256`,
-  `__udrm_widevine_keyrequest` (streaming key request only, never a
-  provision request; max 4 open CDM sessions per call), the CDM
+  `__udrm_widevine_keyrequest` (returns a streaming `keyRequest`
+  and a distinct `provisionRequest`, plus `duid`/`sessionId`/
+  `securityLevel` — maintained plugins use only the streaming
+  request; max 4 open CDM sessions per call), the CDM
   CryptoSession family `__uwv_provide`/`__uwv_encrypt`/`__uwv_decrypt`/
   `__uwv_sign`/`__uwv_verify`/`__uwv_close` (session keys never leave
   the CDM), and `__usaveconfig(json)`.
