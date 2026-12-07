@@ -65,7 +65,7 @@ SPEC = {
  "prime":        dict(mode="digital", dial="plain", prime=True),
  "corsa":        dict(mode="hybrid", dial="corsa", hh="#FFC5CAE9", mh="#FFC5CAE9", sh="#FFC5CAE9", hw=14, mw=14, hour_len=59, min_len=195, sec_len=205, center=16, no_second=True, outline_h=True, outline_m=True, digital=[("hh:mm",45,180,165,62,46,"#FFE8EAED")], slots=[(265,215,105,"hr")]),
  "rotation":     dict(mode="analog", dial="rotation", hh="#FFD4DDFF", mh="#FF323AFF", sh="#FFFD7272", hw=50, mw=48, sw=6, hour_len=136, min_len=190, sec_len=190, center=44, ambient_dim=True, slots=[(97,351,70,"generic")]),
- "create":       dict(mode="digital", dial="plain", digital=[("quad",55,30,340,380,190,["#FFA8E063","#FFF6C177","#FFF2994A","#FFD96BD9"])], slots=[(169,318,112,"generic")]),
+ "create":       dict(mode="digital", dial="plain", layout=True, digital=[("quad",55,30,340,380,190,["#FFA8E063","#FFF6C177","#FFF2994A","#FFD96BD9"])], slots=[(169,318,112,"generic")]),
  "active":       dict(mode="digital", dial="active", digital=[("hh:mm",37,178,221,94,68,"#FFE1BEE7")], slots=[(94,73,90,"generic","EMPTY"),(206,47,112,"generic","EMPTY"),(94,287,90,"generic","EMPTY"),(206,291,112,"generic","EMPTY"),(281,159,131,"plain_hr")]),
  "bedtime":      dict(mode="digital", dial="bedtime", flavor_default="default", flavor_opts=[("default","Default","#FFA62639"),("vermillion","Vermillion","#FFFA3D5F")], digital=[("hh:mm",15,155,420,140,132,"[CONFIGURATION.themeColor.0]")]),
  "downtime":     dict(mode="digital", dial="downtime", flavor_default="default", flavor_opts=[("default","Default","#FFC0CB7E"),("jade","Jade","#FFFDECA0")], digital=[("hh:mm",15,155,420,140,131,"[CONFIGURATION.themeColor.0]")]),
@@ -77,7 +77,7 @@ SPEC = {
  "colorform":    dict(mode="digital", dial="colorform", digital=[("quad",25,45,400,395,225,["#FFF2994A","#FFA8E063","#FF7ED3E8","#FFB39DDB"])]),
  "shapes":       dict(mode="analog", dial="shapes", hh="#FFEA4335", mh="#FFFFFFFF", sh="#FFF8BBD0", hw=36, mw=10, sw=3, hour_len=138, min_len=190, sec_len=200, center=12, ambient_dim=True, slots=[(159,257,104,"generic")]),
  "ink":          dict(mode="analog", dial="ink", hh="#FFFFFFFF", mh="#FFFFFFFF", sh="#FFE8EAED", hw=28, mw=10, sw=3, hour_len=120, min_len=190, sec_len=205, center=14, center_hollow=True, outline_h=True, ambient_dim=True),
- "weave":        dict(mode="digital", dial="weave", hh="#FF8BC34A", digital=[("hh",115,62,220,170,180,"#FFC6FF00"),("mm",115,232,220,170,180,"#FFC6FF00")], slots=[(22,169,113,"generic"),(315,169,113,"generic")]),
+ "weave":        dict(mode="digital", dial="weave", layout=True, hh="#FF8BC34A", mh="#FFFFFFFF", sh="#FFC6FF00", hw=20, mw=20, sw=6, hour_len=120, min_len=170, sec_len=180, center=12, digital=[("hh",115,62,220,170,180,"#FFC6FF00"),("mm",115,232,220,170,180,"#FFC6FF00")], slots=[(22,169,113,"generic"),(315,169,113,"generic")]),
  "curry":        dict(mode="hybrid", dial="curry", hh="#FFC2C6D2", mh="#FFC2C6D2", sh="#FFF0795A", hw=16, mw=8, hour_len=134, min_len=172, sec_len=178, center=16, digital=[("hh:mm",135,232,180,38,28,"#FFF0795A")], slots=[]),
 }
 def C(color):  # #AARRGGBB -> (R, G, B, A)
@@ -268,11 +268,37 @@ def rotation_text():
               '<PartText x="150" y="62" width="150" height="34" pivotX="0.5" pivotY="0.5" angle="270"><Text align="CENTER">'
               '<Font family="facefont" size="20" weight="BOLD" color="#FFFFFFFF"><Template><![CDATA[%s]]><Parameter expression="[DAY_OF_WEEK_S]"/></Template></Font></Text></PartText></Group>')
     return hour + minute
+def subdial_hand(cx, cy, expr):
+    # Live subdial needle (Koru hand_subdial 12x66): PartImage supports
+    # Transform/Variant/pivot per AbstractPartType in the v4 XSD.
+    return (f'<PartImage x="{cx - 6}" y="{cy - 60}" width="12" height="66" pivotX="0.5" pivotY="0.90909">'
+            f'<Transform target="angle" value="{expr}"/><Image resource="subdial_hand"/></PartImage>')
+def subdial_hand_png():
+    from PIL import Image, ImageDraw
+    img = Image.new("RGBA", (36, 198), (0, 0, 0, 0)); d = ImageDraw.Draw(img)
+    d.rounded_rectangle([9, 6, 27, 192], radius=9, fill=(200, 230, 80, 255))
+    return _png_bytes(img.resize((12, 66)))
+def sec_ring_png():
+    from PIL import Image, ImageDraw
+    img = Image.new("RGBA", (120, 120), (0, 0, 0, 0)); d = ImageDraw.Draw(img)
+    for m in range(60):
+        a = math.radians(m * 6 - 90); r0, r1 = (50, 58) if m % 5 == 0 else (54, 58)
+        d.line([60 + r0 * math.cos(a), 60 + r0 * math.sin(a), 60 + r1 * math.cos(a), 60 + r1 * math.sin(a)], fill=(197, 202, 233, 255), width=2)
+    return _png_bytes(img)
+def hour_disc_png():
+    from PIL import Image, ImageDraw
+    img = Image.new("RGBA", (90, 90), (0, 0, 0, 0)); d = ImageDraw.Draw(img)
+    for h in range(1, 13):
+        a = math.radians(h * 30 - 90); x, y = 45 + 32 * math.cos(a), 45 + 32 * math.sin(a)
+        _center_text(d, (x, y), str(h), _font(15), (232, 234, 237, 255))
+    return _png_bytes(img)
 def watchface(slug, digital_face, accent):
     spec = SPEC[slug]
     if spec.get("flavor_opts"):
         scene = ('<PartImage x="0" y="0" width="450" height="450"><Image resource="dial_base"/></PartImage>'
                  '<PartImage x="0" y="0" width="450" height="450" tintColor="[CONFIGURATION.themeColor.0]"><Image resource="dial"/></PartImage>')
+    elif slug == "arts_culture":
+        scene = '<PartImage x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="110"/><Image resource="bg"/></PartImage>'
     else:
         scene = '<PartImage x="0" y="0" width="450" height="450"><Image resource="bg"/></PartImage>'
     scene += slot_elements(spec)
@@ -304,9 +330,27 @@ def watchface(slug, digital_face, accent):
             _a = math.radians(_a_deg)
             _x = int(225 + _rad * math.sin(_a) - 18); _y = int(225 - _rad * math.cos(_a) - 20)
             scene += _parttext(_x, _y, 36, 40, _sz, "[CONFIGURATION.themeColor.0]", _ch, [], angle=int(round(_a_deg)))
+    clocks = ""
     for el in spec.get("digital", []):
         if slug == "reveal": continue
-        scene += quad_elements(*el[1:]) if el[0] == "quad" else dclock(*el, ambient=slug in ("adventure", "vista", "large_scale", "track"))
+        clocks += quad_elements(*el[1:]) if el[0] == "quad" else dclock(*el, ambient=slug in ("adventure", "vista", "large_scale", "track"))
+    if slug == "create":
+        stacked = clocks + (_parttext(16, 188, 76, 30, 22, "#FFFCEC96", "%s", ["[MONTH_S]"])
+                            + _parttext(16, 214, 76, 30, 22, "#FFFCEC96", "%s", ["[DAY_Z]"])
+                            + _parttext(358, 201, 76, 30, 22, "#FFFCEC96", "%s", ["[DAY_OF_WEEK_S]"]))
+        horiz = (dclock("hh:mm", 25, 165, 400, 120, 104, "#FFFCEC96")
+                 + _parttext(150, 76, 150, 36, 26, "#FFFCEC96", "%s %s", ["[MONTH_S]", "[DAY_Z]"]))
+        scene += (f'<ListConfiguration id="layout"><ListOption id="stacked"><Group name="createStacked" x="0" y="0" width="450" height="450">{stacked}</Group></ListOption>'
+                  f'<ListOption id="horizontal"><Group name="createHorizontal" x="0" y="0" width="450" height="450">{horiz}</Group></ListOption></ListConfiguration>')
+    elif slug == "weave":
+        scene += (f'<ListConfiguration id="layout"><ListOption id="digital"><Group name="weaveDigital" x="0" y="0" width="450" height="450">{clocks}</Group></ListOption>'
+                  f'<ListOption id="analog"><Group name="weaveAnalog" x="0" y="0" width="450" height="450">{analogclock(spec)}</Group></ListOption></ListConfiguration>')
+    elif slug == "arts_culture":
+        amb = (dclock("hh", 164, 30, 122, 180, 148, "#FFCDE8A0") + dclock("mm", 164, 228, 122, 180, 148, "#FF9FD4E8"))
+        scene += (f'<Group name="artsInteractive" x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="0"/>{clocks}</Group>'
+                  f'<Group name="artsAmbient" x="0" y="0" width="450" height="450" alpha="0"><Variant mode="AMBIENT" target="alpha" value="255"/>{amb}</Group>')
+    else:
+        scene += clocks
     if spec.get("prime"):
         scene += prime_elements()
     if spec["mode"] in ("analog", "hybrid"):
@@ -347,31 +391,33 @@ def watchface(slug, digital_face, accent):
         # Divider row (Koru y=227/456 -> 224/450): month | weekday | day.
         # The original left pill is "<zone>-AM/PM"; WFF has no zone-name
         # source, so the month takes that pill instead of a fake zone.
-        scene += _parttext(52, 206, 98, 36, 20, "#FFE8EAED", "%s", ["[MONTH_S]"])
+        scene += _parttext(52, 206, 98, 36, 18, "#FFE8EAED", "%s-%s", ["[TIMEZONE_ABB]", "[AMPM_STRING_SHORT]"])
         scene += _parttext(176, 206, 98, 36, 22, "#FFE8EAED", "%s", ["[DAY_OF_WEEK_S]"])
-        scene += _parttext(300, 206, 98, 36, 22, "#FFE8EAED", "%s", ["[DAY_Z]"])
+        scene += _parttext(306, 206, 92, 36, 20, "#FFE8EAED", "%s %s", ["[MONTH_S]", "[DAY_Z]"])
     if slug == "chronograph":
         # Centre stack: date above the hands' centre, digital time just
         # below it, weather complication text under that (Koru centre
         # container at 50%-88 with date -30 / time -14 offsets).
         scene += _parttext(140, 118, 170, 34, 22, "#FF202124", "%s %s", ["[MONTH_S]", "[DAY_Z]"])
         scene += _parttext(165, 196, 120, 30, 20, "#FF202124", "%s°", ["[WEATHER.TEMPERATURE]"])
+        # Functional subdials (small hours/minutes/seconds in time mode;
+        # a stopwatch source does not exist in the v4 source list).
+        scene += subdial_hand(117, 225, "[HOUR_0_11] * 30 + [MINUTE] * 0.5")
+        scene += subdial_hand(333, 225, "[MINUTE] * 6 + [SECOND] * 0.1")
+        scene += subdial_hand(225, 333, "[SECOND] * 6")
     if slug == "arts_culture":
         # Portrait layout (456 -> 450): month/day stacked at left centre,
         # weekday at right centre; artwork and arc time sit in bg/clocks.
         scene += _parttext(18, 178, 84, 32, 26, "#FFBFE8F5", "%s", ["[MONTH_S]"])
         scene += _parttext(18, 206, 84, 32, 26, "#FFBFE8F5", "%s", ["[DAY_Z]"])
         scene += _parttext(348, 252, 84, 32, 24, "#FFC8E88A", "%s", ["[DAY_OF_WEEK_S]"])
-    if slug == "create":
-        # Stacked layout side dates (480 -> 450): month/day left centre,
-        # weekday right centre; bottom bulb is a real slot (see SPEC).
-        scene += _parttext(16, 188, 76, 30, 22, "#FFFCEC96", "%s", ["[MONTH_S]"])
-        scene += _parttext(16, 214, 76, 30, 22, "#FFFCEC96", "%s", ["[DAY_Z]"])
-        scene += _parttext(358, 201, 76, 30, 22, "#FFFCEC96", "%s", ["[DAY_OF_WEEK_S]"])
     if slug == "corsa":
-        # Rotating discs approximated statically: current hour numeral in
-        # the lower-left disc, weekday centre, day numeral in bottom pill.
-        scene += _parttext(88, 248, 68, 48, 34, "#FFE8EAED", "%d", ["[HOUR_1_12]"])
+        # Live discs: hour-numeral disc and seconds tick-ring rotate via
+        # Transform (AbstractPartType); weekday/day stay as live text.
+        scene += ('<PartImage x="77" y="227" width="90" height="90" pivotX="0.5" pivotY="0.5">'
+                  '<Transform target="angle" value="0 - [HOUR_0_11] * 30 - [MINUTE] * 0.5"/><Image resource="hour_disc"/></PartImage>')
+        scene += ('<PartImage x="257" y="207" width="120" height="120" pivotX="0.5" pivotY="0.5">'
+                  '<Transform target="angle" value="[SECOND] * 6"/><Image resource="sec_ring"/></PartImage>')
         scene += _parttext(192, 258, 66, 34, 22, "#FFE8EAED", "%s", ["[DAY_OF_WEEK_S]"])
         scene += _parttext(192, 322, 66, 44, 30, "#FFE8EAED", "%s", ["[DAY_Z]"])
     if slug == "curry":
@@ -416,6 +462,13 @@ def watchface(slug, digital_face, accent):
             ("ocean", "Ocean Research", "#FFB0F1D9")])
         userconf = (f'\n  <UserConfigurations><ColorConfiguration id="themeColor" displayName="Color" defaultValue="thermal">{opts}'
                     f'</ColorConfiguration></UserConfigurations>')
+    if spec.get("layout"):
+        lopts = {"create": [("stacked", "Stacked"), ("horizontal", "Horizontal")],
+                 "weave": [("digital", "Digital"), ("analog", "Analog")]}[slug]
+        opts = "".join(f'<ListOption id="{oid}" displayName="{name}"/>' for oid, name in lopts)
+        decl = f'<ListConfiguration id="layout" displayName="Layout" defaultValue="{lopts[0][0]}">{opts}</ListConfiguration>'
+        userconf = (f'\n  <UserConfigurations>{decl}</UserConfigurations>' if not userconf
+                    else userconf.replace('</UserConfigurations>', decl + '</UserConfigurations>'))
     return (f'<?xml version="1.0"?>\n<!-- Original WFF redraw matching the stock {slug} face layout; own fonts/artwork. -->\n'
             f'<WatchFace width="450" height="450">\n  <Metadata key="CLOCK_TYPE" value="{clock}"/>\n  <Metadata key="PREVIEW_TIME" value="10:08:32"/>{userconf}\n  <Scene backgroundColor="#FF000000">\n{scene}\n  </Scene>\n</WatchFace>\n')
 def segment_hand_png(w, h, color, seg):
@@ -603,8 +656,7 @@ def bg_png(slug):
             d.ellipse([cx-60,cy-60,cx+60,cy+60], fill=(24,24,26,255))
             for lab, ang in zip(labs, [0,90,180,270][:len(labs)]):
                 a = math.radians(ang - 90); _center_text(d, (cx + 38*math.cos(a), cy + 38*math.sin(a)), lab, _font(13), (230,230,225,255))
-            d.line([cx,cy,cx,cy-34], fill=(200,230,80,255), width=4)
-            d.line([cx,cy,cx+22,cy], fill=(200,230,80,255), width=3)
+            # Needles are live PartImages now; bg keeps only the pin.
             d.ellipse([cx-5,cy-5,cx+5,cy+5], fill=(200,230,80,255))
     elif dial == "vista":
         d.polygon([(28,196),(90,158),(170,138),(260,146),(350,164),(428,188),(428,216),(28,228)], fill=(120,163,127,255))
@@ -884,12 +936,15 @@ def preview_png(slug, is_digital, accent):
         _center_text(d, (368, 225), "MAY 24", _font(20), W)
         _center_text(d, (237, 225), "DIGITAL MODE", _font(19), W)
     if slug == "expedition":
-        _center_text(d, (101, 224), "MAY", _font(20), W)
+        _center_text(d, (101, 224), "PDT-AM", _font(18), W)
         _center_text(d, (225, 224), "THU", _font(22), W)
-        _center_text(d, (349, 224), "24", _font(22), W)
+        _center_text(d, (349, 224), "MAY 24", _font(20), W)
     if slug == "chronograph":
         _center_text(d, (225, 135), "MAY 24", _font(22), (32,33,36,255))
         _center_text(d, (225, 211), "28°", _font(20), (32,33,36,255))
+        for (cx, cy, deg) in [(117, 225, 304), (333, 225, 51), (225, 333, 192)]:
+            a = math.radians(deg - 90)
+            d.line([cx, cy, cx + 34 * math.cos(a), cy + 34 * math.sin(a)], fill=(200, 230, 80, 255), width=4)
     if slug == "arts_culture":
         _center_text(d, (60, 194), "MAY", _font(26), (191,232,245,255))
         _center_text(d, (60, 222), "24", _font(26), (191,232,245,255))
@@ -1055,7 +1110,7 @@ if (missingReleaseSigningProperties.isNotEmpty()) {
               '<?xml version="1.0" encoding="utf-8"?>\n<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n    <uses-feature android:name="android.hardware.type.watch" android:required="true" />\n    <!-- WFF faces are resource-only: hasCode=false, no service class. -->\n    <application android:hasCode="false" android:label="@string/watch_face_name">\n        <meta-data android:name="com.google.android.wearable.standalone" android:value="true" />\n        <property android:name="com.google.wear.watchface.format.version" android:value="4" />\n    </application>\n</manifest>\n')
         write(os.path.join(mod, "src/main/res/values/strings.xml"),
               f'<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <string name="watch_face_name">{label.replace("&", "&amp;")}</string>\n</resources>\n')
-        _editable = "true" if SPEC[slug].get("flavor") or SPEC[slug].get("flavor_opts") or slug == "reveal" else "false"
+        _editable = "true" if SPEC[slug].get("flavor") or SPEC[slug].get("flavor_opts") or SPEC[slug].get("layout") or slug == "reveal" else "false"
         write(os.path.join(mod, "src/main/res/xml/watch_face_info.xml"),
               f'<?xml version="1.0" encoding="utf-8"?>\n<WatchFaceInfo>\n    <Preview value="@drawable/preview" />\n    <Category value="CATEGORY_EMPTY" />\n    <Editable value="{_editable}" />\n</WatchFaceInfo>\n')
         write(os.path.join(mod, "src/main/res/raw/watchface.xml"), watchface(slug, is_digital, accent))
@@ -1073,7 +1128,7 @@ if (missingReleaseSigningProperties.isNotEmpty()) {
         write(os.path.join(mod, "src/main/res/drawable/preview.png"), preview_png(slug, is_digital, accent))
         stale_preview = os.path.join(mod, "src/main/res/drawable/preview.xml")
         if os.path.exists(stale_preview): os.remove(stale_preview)
-        if SPEC[slug]["mode"] in ("analog", "hybrid"):
+        if SPEC[slug]["mode"] in ("analog", "hybrid") or slug == "weave":
             _spec = SPEC[slug]
             for name, w, h, c, ol in [("hour_hand", _spec.get("hw", 22), _spec.get("hour_len", 165) + 15, _spec["hh"], _spec.get("outline_h", False)), ("minute_hand", _spec.get("mw", 16), _spec.get("min_len", 195) + 20, _spec["mh"], _spec.get("outline_m", False)), ("second_hand", _spec.get("sw", 6), _spec.get("sec_len", 205) + 35, "#FFFFFFFF", False)]:
                 if name == "second_hand" and _spec.get("sec_style") == "dot":
@@ -1089,6 +1144,11 @@ if (missingReleaseSigningProperties.isNotEmpty()) {
                 write(os.path.join(mod, f"src/main/res/drawable/{name}.png"), blob)
                 stale = os.path.join(mod, f"src/main/res/drawable/{name}.xml")
                 if os.path.exists(stale): os.remove(stale)
+        if slug == "chronograph":
+            write(os.path.join(mod, "src/main/res/drawable/subdial_hand.png"), subdial_hand_png())
+        if slug == "corsa":
+            write(os.path.join(mod, "src/main/res/drawable/sec_ring.png"), sec_ring_png())
+            write(os.path.join(mod, "src/main/res/drawable/hour_disc.png"), hour_disc_png())
         gname = "watch-faces-" + slug.replace("_", "")
         write(os.path.join(mod, "AGENTS.md"),
               f"# AGENTS.md \u2014 watch-faces/{slug}/ (':{gname}')\n\n> Resource-only Watch Face Format face. Global rules in root `AGENTS.md` apply.\n\n- WFF v4 (Wear OS 6/API 36), `android:hasCode=\"false\"`, no code/service.\n- Package `{pkg}`: Watch Face Push faces for the Watch app (`com.vayunmathur.watch`) must be named `<client>.watchfacepush.<name>`; the Watch app pushes it via Watch Face Push; standalone `adb install` also works.\n- Face definition: `src/main/res/raw/watchface.xml`; metadata: `src/main/res/xml/watch_face_info.xml`; dial in `res/drawable/bg.png`, bitmap `res/drawable/preview.png`.\n- Signing/build types mirror `common-conventions-app` without applying it (dev is debug-signed, release needs the `RELEASE_*` properties, version from root `version.txt`).\n- Regenerate from `watch-faces/generate_wff.py`; verify with official wff-validator v4 + the Push validator (`watch-faces/apks/README.md`) + `./gradlew :{gname}:assembleDev :{gname}:lintVitalRelease`. The validated APK and its token live in `watch-faces/apks/`.\n")
