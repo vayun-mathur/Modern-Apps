@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -16,6 +17,8 @@ import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
+import com.vayunmathur.library.ui.R as UiR
+import com.vayunmathur.uniflix.R
 
 /** Add-by-URL dialog: accepts a bare addon base or a full `.../manifest.json` URL. */
 @Composable
@@ -28,31 +31,31 @@ fun AddAddonDialog(
     var url by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add stream addon") },
+        title = { Text(stringResource(R.string.add_stream_addon)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Paste the addon manifest URL, e.g. https://example.com/manifest.json")
+                Text(stringResource(R.string.addon_url_example))
                 OutlinedTextField(
                     value = url,
                     onValueChange = { url = it },
-                    label = { Text("Addon URL") },
+                    label = { Text(stringResource(R.string.addon_url_hint)) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                 )
                 TextButton(onClick = onImportJs, enabled = !adding) {
-                    Text("Import .js plugin instead")
+                    Text(stringResource(R.string.import_js_instead))
                 }
-                if (adding) Text("Loading\u2026")
+                if (adding) Text(stringResource(R.string.loading))
             }
         },
         confirmButton = {
             TextButton(onClick = { onConfirm(url) }, enabled = !adding && url.isNotBlank()) {
-                Text("Add")
+                Text(stringResource(UiR.string.add))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !adding) { Text("Cancel") }
+            TextButton(onClick = onDismiss, enabled = !adding) { Text(stringResource(UiR.string.cancel)) }
         },
     )
 }
