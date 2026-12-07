@@ -749,36 +749,84 @@ def sec_bezel_png():
         a = math.radians(s * 6 - 90); x, y = 225 + 214 * math.cos(a), 225 + 214 * math.sin(a)
         _center_text(d, (x, y), f"{s:02d}", _font(19), (122, 131, 141, 255))
     return _png_bytes(img)
+# Traced BananaFonts goo centre-lines (unit box, x right / y down).
+# 0,1,9 traced from the colorform stock preview and 0,4,2,8 from the
+# create stock preview (the only digits those previews show); 3,5,6,7
+# are constructed in the same blobby style (no bananafonts CSS/defs
+# for them ship in the repo). Each entry is a list of subpaths; a
+# subpath is (points, closed). Rendering draws a thick rounded tube
+# along the smoothed (Catmull-Rom) centre-line, so the digit is the
+# stock solid goo blob, not a hollow font-glyph ring.
+GOO_PATHS = {
+ 0: [([(0.52,0.05),(0.70,0.07),(0.84,0.17),(0.91,0.34),(0.89,0.55),(0.81,0.74),(0.66,0.89),(0.48,0.95),(0.31,0.91),(0.17,0.79),(0.09,0.60),(0.10,0.39),(0.19,0.21),(0.34,0.09)], True)],
+ 1: [([(0.16,0.66),(0.27,0.44),(0.41,0.22),(0.57,0.06),(0.71,0.08),(0.75,0.26),(0.72,0.50),(0.70,0.72),(0.72,0.93)], False)],
+ 2: [([(0.20,0.32),(0.28,0.16),(0.48,0.06),(0.68,0.08),(0.82,0.22),(0.80,0.39),(0.64,0.55),(0.42,0.71),(0.22,0.86),(0.20,0.93),(0.44,0.95),(0.76,0.93)], False)],
+ 3: [([(0.24,0.18),(0.38,0.07),(0.60,0.06),(0.78,0.16),(0.80,0.31),(0.66,0.44),(0.50,0.49),(0.68,0.55),(0.81,0.68),(0.76,0.84),(0.58,0.94),(0.36,0.93),(0.22,0.83)], False)],
+ 4: [([(0.66,0.07),(0.52,0.28),(0.34,0.50),(0.18,0.66),(0.14,0.68)], False),
+     ([(0.12,0.67),(0.88,0.64)], False),
+     ([(0.66,0.07),(0.69,0.38),(0.71,0.68),(0.72,0.94)], False)],
+ 5: [([(0.76,0.07),(0.40,0.07),(0.31,0.32),(0.46,0.45),(0.68,0.51),(0.81,0.65),(0.77,0.81),(0.60,0.92),(0.38,0.94),(0.22,0.86)], False)],
+ 6: [([(0.60,0.06),(0.42,0.14),(0.28,0.32),(0.20,0.55),(0.22,0.72)], False),
+     ([(0.52,0.52),(0.70,0.56),(0.82,0.69),(0.80,0.83),(0.64,0.93),(0.42,0.94),(0.25,0.85),(0.21,0.70),(0.32,0.57),(0.52,0.52)], True)],
+ 7: [([(0.14,0.09),(0.86,0.07),(0.74,0.30),(0.56,0.58),(0.40,0.86),(0.34,0.95)], False)],
+ 8: [([(0.50,0.06),(0.66,0.08),(0.77,0.20),(0.74,0.34),(0.58,0.44),(0.42,0.36),(0.34,0.22),(0.38,0.10),(0.50,0.06)], True),
+     ([(0.50,0.44),(0.68,0.48),(0.82,0.62),(0.80,0.78),(0.64,0.91),(0.44,0.94),(0.27,0.85),(0.22,0.66),(0.32,0.52),(0.50,0.44)], True)],
+ 9: [([(0.40,0.40),(0.24,0.36),(0.16,0.24),(0.22,0.12),(0.38,0.05),(0.60,0.04),(0.79,0.11),(0.89,0.27),(0.87,0.47),(0.77,0.64),(0.60,0.79),(0.40,0.90),(0.24,0.95)], False)],
+}
+GOO_TUBE_W = {0:0.20, 1:0.20, 2:0.20, 3:0.20, 4:0.20, 5:0.20, 6:0.20, 7:0.20, 8:0.20, 9:0.20}
+def _goo_alpha(v, W, H, tube_w=None, box=(0.03,0.02,0.97,0.98)):
+    # Alpha mask of digit v as thick rounded tubes along GOO_PATHS.
+    from PIL import Image, ImageDraw
+    SS = 3
+    img = Image.new("L", (W*SS, H*SS), 0); dr = ImageDraw.Draw(img)
+    tw = (tube_w if tube_w is not None else GOO_TUBE_W[int(v)] * W) * SS
+    x0, y0, x1, y1 = box
+    def _map(p): return ((x0 + p[0]*(x1-x0)) * W * SS, (y0 + p[1]*(y1-y0)) * H * SS)
+    def _smooth(pts, closed):
+        # Catmull-Rom through pts, ~10 samples per segment.
+        P = pts
+        if closed: ext = [P[-2], P[-1]] + P + [P[0], P[1]]
+        else: ext = [P[0]] + P + [P[-1]]
+        out = []
+        for i in range(len(ext)-3):
+            p0,p1,p2,p3 = ext[i],ext[i+1],ext[i+2],ext[i+3]
+            for s in range(10):
+                t = s/10.0; t2,t3 = t*t,t*t*t
+                out.append(tuple(0.5*((2*p1[k]) + (-p0[k]+p2[k])*t + (2*p0[k]-5*p1[k]+4*p2[k]-p3[k])*t2 + (-p0[k]+3*p1[k]-3*p2[k]+p3[k])*t3) for k in range(2)))
+        out.append(P[0] if closed else P[-1])
+        return out
+    for pts, closed in GOO_PATHS[int(v)]:
+        sm = [_map(p) for p in _smooth(pts, closed)]
+        if closed: sm.append(sm[0])
+        # Stamp discs along the centre-line (PIL wide polylines spike
+        # at dense Catmull-Rom joints); spacing << radius gives a
+        # smooth thick tube with round caps/joins.
+        r = tw/2; out = []
+        for i in range(len(sm)-1):
+            (ax,ay),(bx,by) = sm[i], sm[i+1]
+            n = max(1, int(max(abs(bx-ax), abs(by-ay)) / max(r*0.35, 1.0)))
+            for s in range(n): out.append((ax+(bx-ax)*s/n, ay+(by-ay)*s/n))
+        out.append(sm[-1])
+        for cx,cy in out:
+            dr.ellipse([cx-r,cy-r,cx+r,cy+r], fill=255)
+    return img.resize((W, H), Image.LANCZOS)
 def digit_bitmap(v, row=0):
     # Colourform stock digits are glossy rainbow blobs; a WFF Font is
-    # single-colour, so the digits ship as own PIL bitmaps (repo
-    # facefont glyph used as the mask) selected by digit Condition.
+    # single-colour, so the digits ship as own PIL bitmaps selected
+    # by digit Condition.
     # Stock tile facts (bananafonts/symbols/digital_clock.defs): digit
     # images are 159x200 @480 (149x188 @450 here); no digit bitmap
     # files ship in the stock asset dump, so the tiles are synthesized.
-    # Measured against the stock preview (pixdiff, round 4): the goo
-    # glyphs lean (horizontal shear 0.45), the tube ring is the Google
-    # Sans Flex wght-1000 glyph stroked 7px with the inner glyph
-    # subtracted (open counters), and the fill is the measured stock
-    # rainbow profile with a slight per-column hue advance. Solid
-    # fills, dilate/erode tubes, width stretch, fur fringe, speckles
-    # and per-digit hue rotation all scored worse and were rejected.
+    # The mask is the traced goo tube (GOO_PATHS above); the fill is
+    # the measured stock rainbow profile with a slight per-column
+    # hue advance (top red/orange to bottom blue/purple).
     from PIL import Image, ImageDraw
     Wd, Hd = 149, 188  # Banana digit image 159x200 @480 -> 450 (bananafonts/symbols/digital_clock.defs)
-    from PIL import ImageChops as _IC
-    _SS = 3
-    _big = Image.new("L", (Wd*_SS, Hd*_SS), 0); _bd = ImageDraw.Draw(_big)
-    _bf = _font(140*_SS, weight=1000)
-    _bb = _bd.textbbox((0, 0), str(v), font=_bf, stroke_width=7*_SS)
-    _bx, _by = (Wd*_SS-(_bb[2]-_bb[0]))/2-_bb[0], (Hd*_SS-(_bb[3]-_bb[1]))/2-_bb[1]
-    _bd.text((_bx, _by), str(v), font=_bf, fill=255, stroke_width=7*_SS, stroke_fill=255)
-    _inn = Image.new("L", (Wd*_SS, Hd*_SS), 0); _id = ImageDraw.Draw(_inn)
-    _id.text((_bx, _by), str(v), font=_bf, fill=255)
-    alpha = _IC.subtract(_big, _inn).resize((Wd, Hd), Image.LANCZOS)
-    # Stock goo digits lean to the right; shear the tube to match
-    # (0.65 measured best against the stock preview, pixdiff round 5;
-    # filled-goo and 0.9/1.2 tile scales scored worse and were rejected).
-    alpha = alpha.transform((Wd, Hd), Image.AFFINE, (1, 0.65, -0.65 * Hd / 2, 0, 1, 0), resample=Image.BICUBIC)
+    # Traced goo tube (see GOO_PATHS): a thick rounded stroke along
+    # the stock centre-line fills the blob and leaves open counters
+    # where the centre-line loops (0/6/8/9), matching the stock solid
+    # goo shapes instead of a hollow font-glyph ring.
+    alpha = _goo_alpha(v, Wd, Hd)
     grad = Image.new("RGBA", (Wd, Hd), (0,0,0,0)); gd = grad.load()
     # Rainbow profile sampled from the stock preview (top red/orange
     # through green/cyan to blue/purple at the bottom), plus a slight
@@ -795,12 +843,31 @@ def digit_bitmap(v, row=0):
         t = (row * Hd + yy) / max(2*Hd-1,1)  # one rainbow across both stacked rows (stock goo gradient)
         for xx in range(Wd): gd[xx,yy] = (*_grad_col(t + 0.15 * (xx / max(Wd-1,1) - 0.5)),255)
     grad.putalpha(alpha)
+    # Gloss: brighter highlights at the original measured
+    # positions; larger tile-filling ellipses scored worse.
     gloss = Image.new("RGBA", (Wd, Hd), (0,0,0,0)); gl = ImageDraw.Draw(gloss)
-    gl.ellipse([Wd*0.18, Hd*0.09, Wd*0.36, Hd*0.40], fill=(255,255,255,120))
-    gl.ellipse([Wd*0.54, Hd*0.54, Wd*0.68, Hd*0.74], fill=(255,255,255,75))
+    gl.ellipse([Wd*0.18, Hd*0.09, Wd*0.36, Hd*0.40], fill=(255,255,255,200))
+    gl.ellipse([Wd*0.54, Hd*0.54, Wd*0.68, Hd*0.74], fill=(255,255,255,130))
     gloss.putalpha(Image.composite(gloss.split()[3], Image.new("L",(Wd,Hd),0), alpha))
     grad.alpha_composite(gloss)
     return _png_bytes(grad)
+def _pos_transform(tile, angle=0, scale=1.0, shear=0.0):
+    # Per-position rotation/scale/lean for a digit tile (PIL angle
+    # is counter-clockwise; shear is dx per dy about the centre).
+    from PIL import Image
+    if scale != 1.0:
+        tile = tile.resize((max(1,int(tile.width*scale)), max(1,int(tile.height*scale))), Image.BICUBIC)
+    if shear:
+        w, h = tile.size
+        tile = tile.transform((w, h), Image.AFFINE, (1, shear, -shear*h/2, 0, 1, 0), resample=Image.BICUBIC)
+    if angle:
+        tile = tile.rotate(angle, resample=Image.BICUBIC, expand=False)
+    return tile
+# Per-position transforms measured from the stock previews
+# (bbox/PCA per quadrant, see W-wave notes): each stock digit is
+# individually rotated/leaned, not on a uniform grid.
+CF_POS_TRANSFORM = [(-15, 0.92, -0.10), (-15, 1.0, 0.0), (8, 0.95, 0.20), (8, 0.95, 0.10)]  # (angle, scale, shear) TL,TR,BL,BR, measured per-position (pixdiff search over angle/scale/shear/offset)
+CR_POS_TRANSFORM = [(0, 1.0, 0.0), (0, 1.0, 0.0), (0, 1.0, 0.0), (0, 1.0, 0.0)]  # measured: rotation/scale variants scored worse for create
 def colorform_elements():
     # Four digit positions; hour-tens blank in 12h when hour < 10,
     # mirroring quad_elements() but with bitmap digits.
@@ -2188,28 +2255,23 @@ def preview_png(slug, is_digital, accent):
                 d.ellipse([_dx-3.5,_dy-3.5,_dx+3.5,_dy+3.5], fill=(234,67,53,255))
     if slug == "colorform":
         from PIL import Image as _CF
-        for (_px,_py,_dv,_rw) in [(76,38,1,0),(225,38,0,0),(76,225,0,1),(225,225,9,1)]:
+        for _pi, (_px,_py,_dv,_rw) in enumerate([(28,103,1,0),(171,35,0,0),(138,248,0,1),(285,183,9,1)]):  # traced stock-preview tile origins (orig 456 -> 450), not the live stacked grid
             _dt = _CF.open(__import__("io").BytesIO(digit_bitmap(_dv, _rw)))
+            _ang,_sc,_sh = CF_POS_TRANSFORM[_pi]
+            _dt = _pos_transform(_dt, _ang, _sc, _sh)
             img.paste(_dt, (_px,_py), _dt); d = ImageDraw.Draw(img); d._image = img
     for el in spec.get("digital", []):
         if slug == "colorform": continue
         if el[0] == "quad" and slug == "create":
-            # Stock digits are furry tube bitmaps: stroke the glyph,
-            # subtract the unstroked glyph so counters stay open
-            # (black), then fringe fur strokes OUTSIDE the tube only
-            # (same construction as colorform digit_bitmap).
+            # Stock digits are furry tubes along the traced goo
+            # centre-lines (GOO_PATHS, same table as colorform),
+            # then fur fringe OUTSIDE the tube only and sparkles in it.
             import random as _cr
             from PIL import Image as _CImg, ImageDraw as _CDraw
-            from PIL import ImageChops as _CCh
             _rng = _cr.Random(42)
-            for (cx, cy, txt, col) in [(178, 165, "0", (168,206,88,255)), (276, 164, "4", (242,175,135,255)), (176, 302, "2", (240,138,58,255)), (278, 302, "8", (208,186,74,255))]:
-                _W2, _H2, _SS = 158, 192, 3
-                _bf = _font(118*_SS, weight=850)
-                _big = _CImg.new("L", (_W2*_SS, _H2*_SS), 0); _bd = _CDraw.Draw(_big)
-                _bb = _bd.textbbox((0, 0), txt, font=_bf, stroke_width=3*_SS)
-                _bx, _by = (_W2*_SS-(_bb[2]-_bb[0]))/2-_bb[0], (_H2*_SS-(_bb[3]-_bb[1]))/2-_bb[1]
-                _bd.text((_bx, _by), txt, font=_bf, fill=255, stroke_width=3*_SS, stroke_fill=255)
-                _alpha = _big.resize((_W2, _H2), _CImg.LANCZOS)
+            for _ci, (cx, cy, txt, col) in enumerate([(178, 175, "0", (168,206,88,255)), (276, 174, "4", (242,175,135,255)), (176, 302, "2", (240,138,58,255)), (278, 302, "8", (208,186,74,255))]):  # centres measured from stock bboxes (orig 480 -> 450)
+                _W2, _H2 = 158, 192
+                _alpha = _goo_alpha(int(txt), _W2, _H2, tube_w=38, box=(0.30,0.28,0.70,0.72))
                 _tile = _CImg.new("RGBA", (_W2, _H2), (0,0,0,0)); _gp = _tile.load()
                 for _yy in range(_H2):
                     _f = _yy / max(_H2-1,1)
@@ -2225,6 +2287,9 @@ def preview_png(slug, is_digital, accent):
                             elif _d2 < 1.0: _pp[_xx,_yy] = (110,200,175,255)
                 _tile.putalpha(_alpha)
                 _td = _CDraw.Draw(_tile); _ap = _tile.load()
+                # Fur density: denser/tighter fringe variants were
+                # measured and scored worse (scattered fringe pixels
+                # on black), so the stock-matched density below is kept.
                 for _ in range(380):  # fur fringe outside the tube edge only
                     _fx, _fy = _rng.randint(3,_W2-4), _rng.randint(3,_H2-4)
                     if _ap[_fx,_fy][3] > 0: continue
@@ -2240,7 +2305,8 @@ def preview_png(slug, is_digital, accent):
                     _sx, _sy = _rng.randint(34,_W2-35), _rng.randint(34,_H2-35)
                     if _ap[_sx,_sy][3] == 0: continue
                     _td.polygon([(_sx,_sy-7),(_sx+2,_sy-2),(_sx+7,_sy),(_sx+2,_sy+2),(_sx,_sy+7),(_sx-2,_sy+2),(_sx-7,_sy),(_sx-2,_sy-2)], fill=(255,255,255,230))
-                img.paste(_tile, (int(cx - _W2/2), int(cy - _H2/2)), _tile)
+                _tile = _pos_transform(_tile, *CR_POS_TRANSFORM[_ci])
+                img.paste(_tile, (int(cx - _tile.width/2), int(cy - _tile.height/2)), _tile)
                 d = ImageDraw.Draw(img); d._image = img
         elif el[0] == "quad":
             _, x, y, w, h, size, colors = el
