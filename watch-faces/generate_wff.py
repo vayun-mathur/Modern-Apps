@@ -81,7 +81,7 @@ SPEC = {
  "field":        dict(mode="analog", dial="field", hh="#FFFFBDF8", mh="#FFFFBDF8", sh="#FFFF51FA", hw=19, mw=19, sw=3, hour_len=134, min_len=172, sec_len=195, center=45, center_color="#FFFFBDF8", center_dot="#FFFF51FA", center_dot_d=20, outline_h=True, outline_m=True, outline_wt=5, ambient_dim=True),
  "expedition":   dict(mode="digital", dial="expedition", bulb_style="arc", hh="#FFC5FE4B", digital=[("hh:mm",45,145,360,58,57,"#FFD3D7D3","MEDIUM")], slots=[(128,249,87,"generic"),(236,249,87,"steps")]),
  "pacific":      dict(mode="analog", dial="pacific", hh="#FFA2C2F7", mh="#FFFFFFFF", sh="#FF2E5FB0", hw=38, mw=12, sw=3, hour_len=122, min_len=204, sec_len=206, center=12, ambient_dim=True, dial_accent="#FFA2C2F7", center_tint=2, slots=[(28,183,84,"generic"),(338,183,84,"generic")], flavor_opts=[("blue","Blue","#FFA2C2F7 #FFA2C2F7 #FF2E5FB0"),("sage","Sage","#FFCCE4DF #FFCCE4DF #FF9ECEC4"),("pink","Pink","#FFFABBFF #FFFABBFF #FFE040FB"),("amber","Amber","#FFFFD54F #FFFFD54F #FFF9AB78")]),
- "chronograph":  dict(mode="hybrid", dial="chrono", hh="#FF9AA0A6", mh="#FF202124", sh="#FF202124", hw=19, mw=15, hour_len=122, min_len=161, sec_len=205, center=14, no_second=True, ambient_dim=True, digital=[("hh:mm",125,126,200,44,26,"#FF202124")], slots=[]),
+ "chronograph":  dict(mode="hybrid", dial="chrono", hh="#FF9AA79B", mh="#FF757A6F", sh="#FF757A6F", hw=19, mw=15, hour_len=122, min_len=161, sec_len=205, center=14, no_second=True, ambient_dim=True, digital=[("hh:mm",125,126,200,44,26,"#FF202124")], slots=[]),
  "vista":        dict(mode="digital", dial="vista", digital=[("hh:mm",104,73,200,72,64,"#FFFFFFFF","LIGHT")]),
  "large_scale":  dict(mode="digital", dial="largescale", digital=[("hh:mm",0,86,450,139,150,"#FFC7FF81")], slots=[(138,232,173,"ring_hr")]),
  "bold_utility": dict(mode="digital", dial="boldutility", sec_color="#FFD9F99D", sec_size=55, digital=[("hh",92,34,194,192,150,"#FFB8C5FF"),("mm",92,226,194,192,150,"#FFB8C5FF")], slots=[(296,179,91,"sec"),(121,300,87,"generic"),(243,300,87,"generic")]),
@@ -1459,7 +1459,11 @@ def bg_png(slug):
         # from top, 450-scaled from the 468 bezel): 60 at top, 120 bottom.
         for val, deg in [(60,-42),(500,42),(400,55),(300,68),(240,88),(200,108),(180,124),(160,142),(140,158),(120,180),(110,202),(100,218),(90,232),(85,246),(80,258),(75,276),(70,296),(65,316)]:
             a = math.radians(deg - 90); x, y = 225 + 200 * math.cos(a), 225 + 200 * math.sin(a)
-            _center_text(d, (x, y), str(val), _font(17), (32,33,36,255))
+            from PIL import Image as _BImg, ImageDraw as _BDraw
+            _bt = _BImg.new("RGBA", (44, 26), (0,0,0,0)); _bd2 = _BDraw.Draw(_bt)
+            _center_text(_bd2, (22, 13), str(val), _font(17), (32,33,36,255))
+            _bt = _bt.rotate(-deg, resample=_BImg.BICUBIC, expand=True)
+            d._image.paste(_bt, (int(x - _bt.width/2), int(y - _bt.height/2)), _bt)
         # Lime hour dots on the bezel (stock preview markers).
         for _hd in range(12):
             _ha = math.radians(_hd * 30 - 90); _hx, _hy = 225 + 213 * math.cos(_ha), 225 + 213 * math.sin(_ha)
@@ -1536,7 +1540,7 @@ def bg_png(slug):
         _r = _rnd.Random(11)
         for _i in range(46):  # sky swirl strokes (teal/cream)
             _x, _y = _r.randint(126,326), _r.randint(88,250)
-            _col = (168,205,190,255) if _i % 3 else (225,220,190,255)
+            _col = (168,205,190,255) if _i % 6 else (225,220,190,255)
             d.arc([_x-30,_y-13,_x+30,_y+13], _r.randint(0,180), _r.randint(200,340), fill=_col, width=3)
         d.arc([282,100,312,130], 300, 140, fill=(240,225,150,255), width=4)  # crescent
         for _i in range(16):  # cream cloud mass, right of cypress
@@ -1549,7 +1553,7 @@ def bg_png(slug):
             _col = _r.choice([(118,132,76,255),(126,138,80,255),(96,114,62,255),(134,144,88,255)])
             d.line([_x,_y,_x+_r.randint(-14,14),_y+_r.randint(-4,4)], fill=_col, width=3)
         import math as _m
-        for (cx0, top, base, halfw, col) in [(188,88,368,58,(36,60,30,255)), (142,150,368,34,(44,72,36,255))]:
+        for (cx0, top, base, halfw, col) in [(188,88,368,58,(54,70,34,255)), (142,150,368,34,(60,78,40,255))]:
             pts = []
             for i in range(15):
                 t = i / 14; yv = top + (base-top)*t; wv = 6 + halfw*_m.sin(t*_m.pi)**0.65
@@ -1562,7 +1566,7 @@ def bg_png(slug):
                 _x, _y = cx0+_r.randint(-52,52), _r.randint(top+8, base-6)
                 _hw = 6 + halfw*_m.sin(max(0.0, min(1.0, (_y-top)/max(base-top,1)))*_m.pi)**0.65
                 if abs(_x-cx0) > _hw: continue
-                _col2 = _r.choice([(32,56,28,255),(40,66,34,255),(46,74,38,255),(52,80,42,255)])
+                _col2 = _r.choice([(60,72,36,255),(72,80,44,255),(83,84,49,255),(52,66,32,255),(94,96,58,255),(44,58,28,255)])
                 d.line([_x,_y,_x+_r.randint(-6,6),_y+_r.randint(3,9)], fill=_col2, width=2)
         _center_text(d, (225,418), "&", _font(28), (110,122,84,255))
         # Sky swirls may overshoot the window; the stock artwork is
@@ -1762,7 +1766,7 @@ FACE_FONT_INSTANCES = {
     "bedtime":      ("GoogleSansFlex-800_W110_R100 (bedtimemode Clock; arc: -800_W90)", 800, 110, 100, 18),
     "downtime":     ("GoogleSansFlex-500_RW100 (downtimemode Clock)", 500, 100, 100, 18),
     "school":       ("GoogleSansFlex-1000_W110_R100 (schoolmode Clock; arc: -1000_W95)", 1000, 110, 100, 18),
-    "track":        ("GoogleSansFlex-500_W95_R100 (Jan Track2, preview-matched)", 500, 95, 100, 18),
+    "track":        ("GoogleSans-Bold -> Flex wght700/W105/R100 (Track2 jtb R.font.google_sans_bold)", 700, 105, 100, 18),
     "time_in_time": ("GoogleSansFlex-700_RW100 (Jan bulbs/date)", 700, 100, 100, 18),
     "abstract":     ("GoogleSansFlex-600_RW100 (Jan default)", 600, 100, 100, 18),
     "arts_culture": ("GoogleSansFlex-600_R52_W120 (artsandculture clocks)", 600, 120, 52, 18),
