@@ -106,6 +106,10 @@ function fillTemplate(href, map) {
 }
 function edgeHeaders(c, ep) {
     var h = { "Accept": "application/json", "Content-Type": "application/json",
+        // Common edge header from the live bootstrap commonHeaders
+        // (every DSS edge call carries it; the endpoint templates only
+        // override Accept/Authorization on top of it).
+        "X-DSS-Edge-Accept": "vnd.dss.edge+json; version=2",
         "X-BAMSDK-Version": "27.0.0", "X-BAMSDK-Platform": "android/google/handset",
         "X-BAMSDK-Platform-Id": "android", "X-BAMSDK-Client-ID": DSS_CLIENT_ID };
     var tpl = (ep && ep.headers) || {};
@@ -507,11 +511,22 @@ function findTitle(doc, c, title, kind) {
     // ExploreManager serialises every variables/exploreParams entry as
     // its own flat query param (QueryParam(name, value.toString())) —
     // there is no nested-JSON "variables" param and no context param.
+    // There is no persisted-query alternative: the live bootstrap
+    // (re-downloaded, 100,806 B) has empty explore/content extras, so
+    // ContentExtras.queryIdDefaults carries only the in-APK defaults
+    // (core/Bookmarks, core/ClearWatchlist, core/DmcVideos), SearchApi
+    // is an empty marker interface, and no search GraphQL document or
+    // search queryId exists in the DEX string pool; the content
+    // searchPersisted template is therefore unusable for search.
     // Anonymous device tokens still get 400 invalid-request for every
-    // shape probed (28 shapes, loop4 notes; a bare getPage call returns
-    // a different error class, so routing works and the search page
-    // itself rejects the anonymous session); an account token with an
-    // active profile is expected to accept the flat shape.
+    // shape probed (loop4's 28 shapes plus round 8: X-DSS-Edge-Accept
+    // common header, POST (405 — the endpoint is GET-only), and the
+    // persisted-query controls, which 404 anonymously like the DMC
+    // REST endpoints; even a parameterless globalNav call 400s while
+    // getPage returns explore-not-supported, so the explore service
+    // rejects the anonymous profile-less session itself, not the
+    // search parameters); an account token with an active profile is
+    // expected to accept the flat shape.
     var ep = endpoint(doc, "explore", "search");
     if (ep.href) {
         try {
