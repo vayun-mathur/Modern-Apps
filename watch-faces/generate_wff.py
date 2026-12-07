@@ -355,6 +355,7 @@ def arc_slots(slug):
     x0 = 225 - size // 2
     out = []
     for q in range(4):
+        if slug == "active" and q == 1: continue  # 5 bulbs + 4 arcs = 9 > WFF 8-slot cap; right arc is covered by the large HR bulb
         _sw = {"concentric": [55, 55, 63, 63]}.get(slug, [60, 60, 60, 60])[q]
         start = q * 90 + (23 if (slug == "concentric" and q == 1) else 15); end = start + _sw; mid = start + _sw // 2
         r_text = size / 2 - thick / 2
@@ -1203,6 +1204,7 @@ def preview_png(slug, is_digital, accent):
         _cols = _col if isinstance(_col, list) else [_col] * 4
         _x0 = 225 - _size // 2; _r = _size / 2 - _thick / 2
         for _q in range(4):
+            if slug == "active" and _q == 1: continue
             _sw = {"concentric": [55, 55, 63, 63]}.get(slug, [60, 60, 60, 60])[_q]
             _s = _q * 90 + (23 if (slug == "concentric" and _q == 1) else 15); _m = _s + _sw // 2
             d.arc([225-_r, 225-_r, 225+_r, 225+_r], _s - 90, _s + _sw - 90, fill=(80,80,80,255), width=_thick)
