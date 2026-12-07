@@ -128,6 +128,27 @@ def _parttext(x, y, w, h, size, color, template, params, align="CENTER", ambient
     ang = f' angle="{angle}"' if angle is not None else ''
     return (f'<PartText x="{x}" y="{y}" width="{w}" height="{h}"{ang}><Variant mode="AMBIENT" target="alpha" value="{ambient}"/><Text align="{align}"><Font family="facefont" size="{size}" weight="BOLD" color="{color}">'
             f'{inner}</Font></Text></PartText>')
+
+ALL_SLOT_TYPES = "SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE"
+def comp_types(w, h, color="#FFFFFFFF", text_size=26, short_inner=None):
+    # One layout per complication type so any user-chosen provider app
+    # renders sensibly in the slot (editor customisation parity).
+    short = short_inner if short_inner is not None else _parttext(0, h//2 - 22, w, 44, text_size, color, "%s", ["[COMPLICATION.TEXT]"])
+    long_ = (_parttext(0, max(0, h//2 - 36), w, 28, 15, color, "%s", ["[COMPLICATION.TITLE]"])
+             + _parttext(0, h//2 - 8, w, 38, 22, color, "%s", ["[COMPLICATION.TEXT]"]))
+    d = min(w, h); ox, oy = (w - d)//2, (h - d)//2
+    mono = f'<PartImage x="{ox + d//4}" y="{oy + d//4}" width="{d//2}" height="{d//2}"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>'
+    small = f'<PartImage x="{ox + d//4}" y="{oy + d//4}" width="{d//2}" height="{d//2}"><Image resource="[COMPLICATION.SMALL_IMAGE]"/></PartImage>'
+    photo = f'<PartImage x="0" y="0" width="{w}" height="{h}"><Image resource="[COMPLICATION.PHOTO_IMAGE]"/></PartImage>'
+    dd = d - 8; ax, ay = (w - dd)//2, (h - dd)//2
+    ranged = (f'<PartDraw x="{ax}" y="{ay}" width="{dd}" height="{dd}">'
+              f'<Arc centerX="{dd/2}" centerY="{dd/2}" width="{dd-6}" height="{dd-6}" startAngle="0" endAngle="360"><Stroke color="#33FFFFFF" thickness="5" cap="ROUND"/></Arc>'
+              f'<Arc centerX="{dd/2}" centerY="{dd/2}" width="{dd-6}" height="{dd-6}" startAngle="0" endAngle="360">'
+              f'<Transform target="endAngle" value="([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) * 360 / max([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1)"/>'
+              f'<Stroke color="#FFFFFFFF" thickness="5" cap="ROUND"/></Arc></PartDraw>' + short)
+    return (f'<Complication type="SHORT_TEXT">{short}</Complication><Complication type="LONG_TEXT">{long_}</Complication>'
+            f'<Complication type="MONOCHROMATIC_IMAGE">{mono}</Complication><Complication type="SMALL_IMAGE">{small}</Complication>'
+            f'<Complication type="PHOTO_IMAGE">{photo}</Complication><Complication type="RANGED_VALUE">{ranged}</Complication>')
 def slot_elements(spec):
     out = []
     providers = {"hr": "HEART_RATE", "steps": "STEP_COUNT", "weather": "EMPTY", "comp_hr": "HEART_RATE", "comp_steps": "STEP_COUNT"}
@@ -141,12 +162,14 @@ def slot_elements(spec):
             tcol = "[CONFIGURATION.themeColor.0]" if spec.get("flavor") else "#FFFFFFFF"
             inner = (_parttext(0, s//6, s, 44, 30 if s < 120 else 38, tcol, "%s", ["[COMPLICATION.TEXT]"])
                      + f'<PartImage x="{s//2 - 14}" y="{s - 42}" width="28" height="28"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>')
-            out.append(f'<ComplicationSlot slotId="{i}" x="{x}" y="{y}" width="{s}" height="{s}" supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE"><DefaultProviderPolicy defaultSystemProvider="{provider}" defaultSystemProviderType="SHORT_TEXT"/><BoundingOval x="0" y="0" width="{s}" height="{s}"/><Complication type="SHORT_TEXT">{inner}</Complication><Complication type="MONOCHROMATIC_IMAGE">{inner}</Complication></ComplicationSlot>')
+            out.append(f'<ComplicationSlot slotId="{i}" x="{x}" y="{y}" width="{s}" height="{s}" supportedTypes="{ALL_SLOT_TYPES}"><DefaultProviderPolicy defaultSystemProvider="{provider}" defaultSystemProviderType="SHORT_TEXT"/><BoundingOval x="0" y="0" width="{s}" height="{s}"/>{comp_types(s, s, tcol, 26, short_inner=inner)}</ComplicationSlot>')
             continue
         if kind == "ring_hr":
             # Large Scale: value sits inside the static bg progress ring;
-            # a system complication would duplicate the ring metaphor.
-            out.append(_parttext(x, y + s//2 - 24, s, 48, 42, "#FFFFFFFF", "%s", ["[HEART_RATE]"]))
+            # a real slot keeps the ring metaphor while letting the user
+            # pick the provider (default stays heart rate).
+            provider = "HEART_RATE"
+            out.append(f'<ComplicationSlot slotId="{i}" x="{x}" y="{y}" width="{s}" height="{s}" supportedTypes="{ALL_SLOT_TYPES}"><DefaultProviderPolicy defaultSystemProvider="{provider}" defaultSystemProviderType="SHORT_TEXT"/><BoundingOval x="0" y="0" width="{s}" height="{s}"/>{comp_types(s, s, "#FFFFFFFF", 34)}</ComplicationSlot>')
             continue
         if kind == "date":
             out.append(_parttext(x, y + s//2 - 20, s, 40, 26, "#FFFFFFFF", "%s %s", ["[MONTH_S]", "[DAY_Z]"]))
@@ -160,9 +183,7 @@ def slot_elements(spec):
             out.append(_parttext(x, y + s//2 - 24, s, 48, 32, "#FFFFFFFF", "%s", ["[HEART_RATE]"]))
             continue
         provider = slot[4] if len(slot) > 4 else providers.get(kind, "EMPTY")
-        text_inner = _parttext(0, s//2 - 22, s, 44, 26, "#FFFFFFFF", "%s", ["[COMPLICATION.TEXT]"])
-        image_inner = f'<PartImage x="{s//4}" y="{s//4}" width="{s//2}" height="{s//2}"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>'
-        out.append(f'<ComplicationSlot slotId="{i}" x="{x}" y="{y}" width="{s}" height="{s}" supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE"><DefaultProviderPolicy defaultSystemProvider="{provider}" defaultSystemProviderType="SHORT_TEXT"/><BoundingOval x="0" y="0" width="{s}" height="{s}"/><Complication type="SHORT_TEXT">{text_inner}</Complication><Complication type="MONOCHROMATIC_IMAGE">{image_inner}</Complication></ComplicationSlot>')
+        out.append(f'<ComplicationSlot slotId="{i}" x="{x}" y="{y}" width="{s}" height="{s}" supportedTypes="{ALL_SLOT_TYPES}"><DefaultProviderPolicy defaultSystemProvider="{provider}" defaultSystemProviderType="SHORT_TEXT"/><BoundingOval x="0" y="0" width="{s}" height="{s}"/>{comp_types(s, s)}</ComplicationSlot>')
     return "".join(out)
 def digit_part(x, y, w, h, size, color, expr):
     return _parttext(x, y, w, h, size, color, "%d", [expr])
@@ -228,18 +249,17 @@ def arc_slots(slug):
                   f'<Stroke color="{col}" thickness="{thick}" cap="ROUND"/></Arc></PartDraw>'
                   + _parttext(tx, ty, 84, 34, 20, "#FFFFFFFF", "%s", ["[COMPLICATION.TEXT]"], angle=label_angle))
         short = _parttext(tx, ty, 84, 34, 20, "#FFFFFFFF", "%s", ["[COMPLICATION.TEXT]"], angle=label_angle)
-        out.append(f'<ComplicationSlot slotId="arc{q}" x="{x0}" y="{x0}" width="{size}" height="{size}" supportedTypes="RANGED_VALUE SHORT_TEXT">'
+        long_ = _parttext(tx, ty, 84, 34, 18, "#FFFFFFFF", "%s", ["[COMPLICATION.TITLE]"], angle=label_angle)
+        out.append(f'<ComplicationSlot slotId="arc{q}" x="{x0}" y="{x0}" width="{size}" height="{size}" supportedTypes="RANGED_VALUE SHORT_TEXT LONG_TEXT">'
                    f'<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="RANGED_VALUE"/>'
                    f'<BoundingArc centerX="{size/2}" centerY="{size/2}" width="{size}" height="{size}" thickness="{thick}" startAngle="{start}" endAngle="{end}"/>'
-                   f'<Complication type="RANGED_VALUE">{ranged}</Complication><Complication type="SHORT_TEXT">{short}</Complication></ComplicationSlot>')
+                   f'<Complication type="RANGED_VALUE">{ranged}</Complication><Complication type="SHORT_TEXT">{short}</Complication><Complication type="LONG_TEXT">{long_}</Complication></ComplicationSlot>')
     return "".join(out)
 def box_slot(slot_id, x, y, w, h, provider, color="#FFFFFFFF"):
-    text_inner = _parttext(0, 0, w, h, 24, color, "%s", ["[COMPLICATION.TEXT]"])
-    image_inner = f'<PartImage x="{w//2 - 12}" y="{h//2 - 12}" width="24" height="24"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>'
-    return (f'<ComplicationSlot slotId="{slot_id}" x="{x}" y="{y}" width="{w}" height="{h}" supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE">'
+    return (f'<ComplicationSlot slotId="{slot_id}" x="{x}" y="{y}" width="{w}" height="{h}" supportedTypes="{ALL_SLOT_TYPES}">'
             f'<DefaultProviderPolicy defaultSystemProvider="{provider}" defaultSystemProviderType="SHORT_TEXT"/>'
             f'<BoundingBox x="0" y="0" width="{w}" height="{h}"/>'
-            f'<Complication type="SHORT_TEXT">{text_inner}</Complication><Complication type="MONOCHROMATIC_IMAGE">{image_inner}</Complication></ComplicationSlot>')
+            f'{comp_types(w, h, color, 22)}</ComplicationSlot>')
 def arcs_arc_slot():
     # Perimeter arc complication (left rim), following the arc_slots()
     # precedent: BoundingArc is valid in the WFF v4 XSD (complication/
@@ -252,10 +272,10 @@ def arcs_arc_slot():
               f'<Stroke color="#FFB0E8EC" thickness="26" cap="ROUND"/></Arc></PartDraw>'
               + _parttext(45, 198, 84, 34, 22, "#FFFFFFFF", "%s", ["[COMPLICATION.TEXT]"]))
     short = _parttext(45, 198, 84, 34, 22, "#FFFFFFFF", "%s", ["[COMPLICATION.TEXT]"])
-    return (f'<ComplicationSlot slotId="arcL" x="10" y="10" width="430" height="430" supportedTypes="RANGED_VALUE SHORT_TEXT">'
+    return (f'<ComplicationSlot slotId="arcL" x="10" y="10" width="430" height="430" supportedTypes="RANGED_VALUE SHORT_TEXT LONG_TEXT">'
             f'<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="RANGED_VALUE"/>'
             f'<BoundingArc centerX="215" centerY="215" width="430" height="430" thickness="26" startAngle="{start}" endAngle="{end}"/>'
-            f'<Complication type="RANGED_VALUE">{ranged}</Complication><Complication type="SHORT_TEXT">{short}</Complication></ComplicationSlot>')
+            f'<Complication type="RANGED_VALUE">{ranged}</Complication><Complication type="SHORT_TEXT">{short}</Complication><Complication type="LONG_TEXT">{short}</Complication></ComplicationSlot>')
 def rotation_text():
     # Dynamic text ON the hands: a Group rotating with [HOUR_ANGLE] /
     # [MINUTE_ANGLE] (Transform on Group, pivot at face centre) carries a
@@ -358,7 +378,7 @@ def watchface(slug, digital_face, accent):
     if slug == "rotation":
         scene += rotation_text()
     if slug in ("pilot_bold", "analog_bold", "pilot"):
-        scene += _parttext(340, 198, 95, 44, 32, "[CONFIGURATION.themeColor.1]" if slug == "analog_bold" else "#FFFFFFFF", "%s", ["[DAY_Z]"])
+        scene += box_slot("datewin", 335, 190, 105, 56, "DATE", color="[CONFIGURATION.themeColor.1]" if slug == "analog_bold" else "#FFFFFFFF")
     if slug == "modular":
         scene += datetext(188, 34, 131, 30, "#FFE8EAED")
     if slug == "bold_utility":
@@ -382,7 +402,7 @@ def watchface(slug, digital_face, accent):
         # Original linear complication centred at 50%/30% (480 scaler).
         scene += box_slot(slug, 112, 118, 226, 40, "STEP_COUNT", color="[CONFIGURATION.themeColor.0]")
     if slug in ("field",):
-        scene += datetext(150, 258, 150, 26, "#FFFFFFFF")
+        scene += box_slot("datewin", 140, 240, 170, 60, "DAY_AND_DATE")
     if slug == "adventure":
         scene += _parttext(52, 214, 98, 36, 22, "#FFE8EAED", "%s", ["[DAY_OF_WEEK_S]"])
         scene += _parttext(325, 214, 85, 36, 20, "#FFE8EAED", "%s %s", ["[MONTH_S]", "[DAY_Z]"])
@@ -437,10 +457,11 @@ def watchface(slug, digital_face, accent):
                     f'startAngle="{a0}" endAngle="{a1}" direction="{direction}" align="CENTER">'
                     f'<Font family="facefont" size="17" weight="BOLD" color="[CONFIGURATION.themeColor.0]">'
                     f'<Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]"/></Template></Font></TextCircular></PartText>')
-            scene += (f'<ComplicationSlot slotId="arc{aid}" x="25" y="25" width="400" height="400" supportedTypes="SHORT_TEXT">'
+            circ_long = circ.replace("[COMPLICATION.TEXT]", "[COMPLICATION.TITLE]")
+            scene += (f'<ComplicationSlot slotId="arc{aid}" x="25" y="25" width="400" height="400" supportedTypes="SHORT_TEXT LONG_TEXT">'
                       f'<DefaultProviderPolicy defaultSystemProvider="{provider}" defaultSystemProviderType="SHORT_TEXT"/>'
                       f'<BoundingArc centerX="200" centerY="200" width="380" height="380" thickness="36" startAngle="{mid - 28}" endAngle="{mid + 28}"/>'
-                      f'<Complication type="SHORT_TEXT">{circ}</Complication></ComplicationSlot>')
+                      f'<Complication type="SHORT_TEXT">{circ}</Complication><Complication type="LONG_TEXT">{circ_long}</Complication></ComplicationSlot>')
     if slug == "colorform":
         scene += _parttext(28, 20, 105, 40, 26, "#FFF2994A", "%s", ["[DAY_OF_WEEK_S]"]).replace("<PartText ", '<PartText angle="-20" ', 1)
         scene += _parttext(118, 22, 56, 42, 26, "#FFFFFFFF", "%s", ["[DAY_Z]"])
@@ -1110,7 +1131,7 @@ if (missingReleaseSigningProperties.isNotEmpty()) {
               '<?xml version="1.0" encoding="utf-8"?>\n<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n    <uses-feature android:name="android.hardware.type.watch" android:required="true" />\n    <!-- WFF faces are resource-only: hasCode=false, no service class. -->\n    <application android:hasCode="false" android:label="@string/watch_face_name">\n        <meta-data android:name="com.google.android.wearable.standalone" android:value="true" />\n        <property android:name="com.google.wear.watchface.format.version" android:value="4" />\n    </application>\n</manifest>\n')
         write(os.path.join(mod, "src/main/res/values/strings.xml"),
               f'<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <string name="watch_face_name">{label.replace("&", "&amp;")}</string>\n</resources>\n')
-        _editable = "true" if SPEC[slug].get("flavor") or SPEC[slug].get("flavor_opts") or SPEC[slug].get("layout") or slug == "reveal" else "false"
+        _editable = "true"
         write(os.path.join(mod, "src/main/res/xml/watch_face_info.xml"),
               f'<?xml version="1.0" encoding="utf-8"?>\n<WatchFaceInfo>\n    <Preview value="@drawable/preview" />\n    <Category value="CATEGORY_EMPTY" />\n    <Editable value="{_editable}" />\n</WatchFaceInfo>\n')
         write(os.path.join(mod, "src/main/res/raw/watchface.xml"), watchface(slug, is_digital, accent))
