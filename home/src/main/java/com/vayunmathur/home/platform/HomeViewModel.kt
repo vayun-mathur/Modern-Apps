@@ -33,6 +33,8 @@ data class HomeUiState(
     val snapshot: HubSnapshotDto? = null,
     val status: String = "",
     val busy: Boolean = false,
+    /** True when the platform refused local-network access (not an empty network). */
+    val localNetworkBlocked: Boolean = false,
 )
 
 /**
@@ -58,6 +60,11 @@ class HomeViewModel(
         viewModelScope.launch {
             networking.hubs.collect { hubs ->
                 _state.value = _state.value.copy(hubs = hubs)
+            }
+        }
+        viewModelScope.launch {
+            networking.localNetworkBlocked.collect { blocked ->
+                _state.value = _state.value.copy(localNetworkBlocked = blocked)
             }
         }
         networking.startDiscovery()
@@ -94,6 +101,14 @@ class HomeViewModel(
                     viewModelScope.launch {
                         opened.incoming.collect { message -> onMessage(hub, message) }
                     }
+            } catch (e: SecurityException) {
+                _state.value =
+                    _state.value.copy(
+                        phase = ClientPhase.FAILED,
+                        busy = false,
+                        localNetworkBlocked = true,
+                        status = "Local network access is off for Home.",
+                    )
             } catch (e: java.io.IOException) {
                 _state.value =
                     _state.value.copy(

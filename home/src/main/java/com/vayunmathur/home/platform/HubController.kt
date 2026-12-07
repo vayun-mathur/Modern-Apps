@@ -43,6 +43,7 @@ data class HubStatus(
     val addressLabel: String = "",
     val connectedPhones: Int = 0,
     val localNetworkBlocked: Boolean = false,
+    val advertiseFailed: Boolean = false,
 )
 
 /**
@@ -101,8 +102,19 @@ class HubController private constructor(
                     hubName = hubName,
                     addressLabel = "Port ${hubServer.port}",
                     connectedPhones = 0,
-                    localNetworkBlocked = networking.localNetworkBlocked,
+                    localNetworkBlocked = networking.localNetworkBlocked.value,
+                    advertiseFailed = networking.advertiseFailed.value,
                 )
+            launch {
+                networking.localNetworkBlocked.collect { blocked ->
+                    _status.value = _status.value.copy(localNetworkBlocked = blocked)
+                }
+            }
+            launch {
+                networking.advertiseFailed.collect { failed ->
+                    _status.value = _status.value.copy(advertiseFailed = failed)
+                }
+            }
             launch { repository.state.collect { _state.value = it } }
             launch {
                 hubServer.sessions.collect { connection -> serve(connection) }

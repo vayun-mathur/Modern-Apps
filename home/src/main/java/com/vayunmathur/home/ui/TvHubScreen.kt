@@ -87,6 +87,8 @@ fun TvHubScreen(
 private fun hubStatusText(status: HubStatus): String =
     when {
         status.localNetworkBlocked -> "Local network access is off. Grant it in Settings, then reopen Home."
+        status.advertiseFailed ->
+            "This hub could not advertise on this network, so phones cannot find it. Reopen Home to try again."
         status.running ->
             "${status.hubName} · Serving on ${status.addressLabel} · " +
                 "${status.connectedPhones} phone(s) connected"

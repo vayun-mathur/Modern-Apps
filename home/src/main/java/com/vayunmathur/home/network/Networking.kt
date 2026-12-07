@@ -1,8 +1,12 @@
 package com.vayunmathur.home.network
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
+import android.os.SystemClock
+import com.vayunmathur.home.domain.ResolveGate
 import com.vayunmathur.home.protocol.HomeCodec
 import com.vayunmathur.home.protocol.HomeContract
 import com.vayunmathur.home.protocol.HomeFraming
@@ -36,7 +40,12 @@ data class DiscoveredHub(
     val name: String,
     val host: String,
     val port: Int,
+    /** The mDNS instance name (defaults to [name] for a remembered hub). */
+    val instanceName: String = name,
 )
+
+/** A resolve that has not answered in this long is abandoned and may be retried. */
+private const val RESOLVE_TIMEOUT_MS = 10_000L
 
 /**
  * The single networking entry point for :home.
@@ -57,14 +66,35 @@ class Networking(
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    /** True when the platform refused NSD, not when the network is empty. */
-    @Volatile
-    var localNetworkBlocked: Boolean = false
-        private set
+    /**
+     * True when the platform refused NSD, not when the network is empty.
+     *
+     * A flow (not a one-shot flag) so a UI collecting it learns about a refusal
+     * that happens after it first read the value: on API 37+ a missing runtime
+     * `ACCESS_LOCAL_NETWORK` grant makes NSD throw `SecurityException`, which
+     * is otherwise indistinguishable from an empty network.
+     */
+    private val _localNetworkBlocked = MutableStateFlow(false)
+    val localNetworkBlocked: StateFlow<Boolean> = _localNetworkBlocked.asStateFlow()
+
+    /** True when advertising gave up after every instance name (the hub is invisible). */
+    private val _advertiseFailed = MutableStateFlow(false)
+    val advertiseFailed: StateFlow<Boolean> = _advertiseFailed.asStateFlow()
 
     // --- NSD advertisement (TV hub role) ---
 
     private var registrationListener: NsdManager.RegistrationListener? = null
+
+    /** Bumped by [stopAdvertise] so a retry from a torn-down registration cannot resurrect it. */
+    private var advertiseGeneration = 0
+
+    private data class AdvertiseArgs(
+        val hubId: String,
+        val hubName: String,
+        val port: Int,
+    )
+
+    private var lastAdvertise: AdvertiseArgs? = null
 
     /** The port the hub server bound, once [startServer] has run. */
     @Volatile
@@ -82,26 +112,56 @@ class Networking(
                 return
             }
         stopAdvertise()
+        val args = AdvertiseArgs(hubId, hubName, port)
+        lastAdvertise = args
+        watchNetwork()
+        register(manager, args, attempt = 1)
+    }
+
+    /**
+     * Register the [attempt]th candidate instance name, retrying under a
+     * numbered variant on failure. Only the mDNS instance name varies: TXT
+     * `fn` always carries the friendly name, which is what phones display.
+     */
+    private fun register(
+        manager: NsdManager,
+        args: AdvertiseArgs,
+        attempt: Int,
+    ) {
+        val issuedAt = advertiseGeneration
         val info =
             NsdServiceInfo().apply {
-                serviceName = hubName
+                serviceName = HomeContract.hubInstanceName(args.hubName, attempt)
                 serviceType = HomeContract.SERVICE_TYPE
-                setPort(port)
-                setAttribute(HomeContract.TXT_NAME, hubName)
+                setPort(args.port)
+                setAttribute(HomeContract.TXT_NAME, args.hubName)
                 setAttribute(HomeContract.TXT_VERSION, HomeContract.PROTOCOL_VERSION.toString())
-                setAttribute(HomeContract.TXT_HUB_ID, hubId)
+                setAttribute(HomeContract.TXT_HUB_ID, args.hubId)
             }
         val listener =
             object : NsdManager.RegistrationListener {
                 override fun onServiceRegistered(serviceInfo: NsdServiceInfo) {
-                    Log.status(TAG, "hub advertised as ${serviceInfo.serviceName}")
+                    _localNetworkBlocked.value = false
+                    _advertiseFailed.value = false
+                    Log.status(TAG, "hub advertised as ${serviceInfo.serviceName} on port ${args.port}")
                 }
 
                 override fun onRegistrationFailed(
                     serviceInfo: NsdServiceInfo,
                     errorCode: Int,
                 ) {
-                    Log.status(TAG, "hub advertise failed: $errorCode")
+                    if (issuedAt != advertiseGeneration) return
+                    if (attempt >= HomeContract.MAX_INSTANCE_ATTEMPTS) {
+                        Log.status(
+                            TAG,
+                            "hub advertise failed: $errorCode after $attempt names; hub is invisible",
+                        )
+                        registrationListener = null
+                        _advertiseFailed.value = true
+                        return
+                    }
+                    Log.status(TAG, "hub advertise failed: $errorCode; retrying under a new name")
+                    register(manager, args, attempt + 1)
                 }
 
                 override fun onServiceUnregistered(serviceInfo: NsdServiceInfo) = Unit
@@ -115,12 +175,18 @@ class Networking(
         try {
             manager.registerService(info, NsdManager.PROTOCOL_DNS_SD, listener)
         } catch (e: SecurityException) {
-            localNetworkBlocked = true
+            _localNetworkBlocked.value = true
+            registrationListener = null
             Log.status(TAG, "local network access refused for advertise", e)
+        } catch (e: IllegalArgumentException) {
+            registrationListener = null
+            Log.status(TAG, "registerService threw", e)
         }
     }
 
     fun stopAdvertise() {
+        advertiseGeneration++
+        lastAdvertise = null
         val listener = registrationListener ?: return
         registrationListener = null
         runCatching { nsdManager?.unregisterService(listener) }
@@ -132,7 +198,7 @@ class Networking(
     val hubs: StateFlow<List<DiscoveredHub>> = _hubs.asStateFlow()
 
     private var discoveryListener: NsdManager.DiscoveryListener? = null
-    private val resolvedNames = mutableSetOf<String>()
+    private val resolveGate = ResolveGate(RESOLVE_TIMEOUT_MS)
 
     fun startDiscovery() {
         val manager =
@@ -141,16 +207,20 @@ class Networking(
                 return
             }
         if (discoveryListener != null) return
+        watchNetwork()
         val listener =
             object : NsdManager.DiscoveryListener {
-                override fun onDiscoveryStarted(serviceType: String) = Unit
+                override fun onDiscoveryStarted(serviceType: String) {
+                    _localNetworkBlocked.value = false
+                }
 
                 override fun onServiceFound(serviceInfo: NsdServiceInfo) {
                     resolve(manager, serviceInfo)
                 }
 
                 override fun onServiceLost(serviceInfo: NsdServiceInfo) {
-                    _hubs.update { hubs -> hubs.filter { it.name != serviceInfo.serviceName } }
+                    resolveGate.release(serviceInfo.serviceName)
+                    _hubs.update { hubs -> hubs.filter { it.instanceName != serviceInfo.serviceName } }
                 }
 
                 override fun onDiscoveryStopped(serviceType: String) = Unit
@@ -159,6 +229,9 @@ class Networking(
                     serviceType: String,
                     errorCode: Int,
                 ) {
+                    // Clear the listener so a retry starts a fresh browse instead
+                    // of no-opping on a listener the platform already refused.
+                    if (discoveryListener === this) discoveryListener = null
                     Log.status(TAG, "hub discovery start failed: $errorCode")
                 }
 
@@ -171,13 +244,17 @@ class Networking(
         try {
             manager.discoverServices(HomeContract.SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, listener)
         } catch (e: SecurityException) {
-            localNetworkBlocked = true
+            _localNetworkBlocked.value = true
             discoveryListener = null
             Log.status(TAG, "local network access refused for discovery", e)
+        } catch (e: IllegalArgumentException) {
+            discoveryListener = null
+            Log.status(TAG, "discoverServices threw", e)
         }
     }
 
     fun stopDiscovery() {
+        resolveGate.clear()
         val listener = discoveryListener ?: return
         discoveryListener = null
         runCatching { nsdManager?.stopServiceDiscovery(listener) }
@@ -187,28 +264,94 @@ class Networking(
         manager: NsdManager,
         found: NsdServiceInfo,
     ) {
-        if (!resolvedNames.add(found.serviceName)) return
-        @Suppress("DEPRECATION")
-        manager.resolveService(
-            found,
-            object : NsdManager.ResolveListener {
-                override fun onServiceResolved(resolved: NsdServiceInfo) {
-                    val host = resolved.host?.hostAddress ?: return
-                    val attrs = resolved.attributes
-                    val hubId = attrs[HomeContract.TXT_HUB_ID]?.decodeToString() ?: resolved.serviceName
-                    val name = attrs[HomeContract.TXT_NAME]?.decodeToString() ?: resolved.serviceName
-                    val hub = DiscoveredHub(hubId, name, host, resolved.port)
-                    _hubs.update { hubs -> (hubs.filter { it.hubId != hubId } + hub).sortedBy { it.name } }
-                }
+        val instance = found.serviceName ?: return
+        if (!resolveGate.claim(instance, SystemClock.elapsedRealtime())) return
+        try {
+            @Suppress("DEPRECATION")
+            manager.resolveService(
+                found,
+                object : NsdManager.ResolveListener {
+                    override fun onServiceResolved(resolved: NsdServiceInfo) {
+                        resolveGate.release(resolved.serviceName)
+                        val host = resolved.host?.hostAddress ?: return
+                        val port = resolved.port.takeIf { it > 0 } ?: return
+                        val attrs = resolved.attributes
+                        val hubId = attrs[HomeContract.TXT_HUB_ID]?.decodeToString() ?: resolved.serviceName
+                        val name = attrs[HomeContract.TXT_NAME]?.decodeToString() ?: resolved.serviceName
+                        val hub =
+                            DiscoveredHub(hubId, name, host, port, instanceName = resolved.serviceName ?: instance)
+                        _hubs.update { hubs -> (hubs.filter { it.hubId != hubId } + hub).sortedBy { it.name } }
+                    }
 
-                override fun onResolveFailed(
-                    serviceInfo: NsdServiceInfo,
-                    errorCode: Int,
-                ) {
-                    resolvedNames.remove(serviceInfo.serviceName)
-                }
-            },
-        )
+                    override fun onResolveFailed(
+                        serviceInfo: NsdServiceInfo,
+                        errorCode: Int,
+                    ) {
+                        resolveGate.release(serviceInfo.serviceName)
+                        Log.status(TAG, "hub resolve failed for ${serviceInfo.serviceName}: $errorCode")
+                    }
+                },
+            )
+        } catch (e: SecurityException) {
+            resolveGate.release(instance)
+            _localNetworkBlocked.value = true
+            Log.status(TAG, "local network access refused for resolve", e)
+        } catch (e: IllegalArgumentException) {
+            resolveGate.release(instance)
+            Log.status(TAG, "resolveService threw for $instance", e)
+        }
+    }
+
+    // --- Network-change restart (both roles) ---
+
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
+
+    /**
+     * A Wi-Fi change leaves a browse/registration bound to the old network:
+     * restart whichever role is active on the new default network.
+     */
+    private fun watchNetwork() {
+        if (networkCallback != null) return
+        val connectivity =
+            appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
+        val callback =
+            object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) = restartOnNewNetwork()
+
+                override fun onLost(network: Network) = restartOnNewNetwork()
+            }
+        networkCallback = callback
+        runCatching { connectivity.registerDefaultNetworkCallback(callback) }
+            .onFailure {
+                networkCallback = null
+                Log.status(TAG, "could not watch for network changes", it)
+            }
+    }
+
+    private fun restartOnNewNetwork() {
+        val manager = nsdManager ?: return
+        if (discoveryListener != null) {
+            Log.status(TAG, "network changed; restarting hub discovery")
+            stopDiscovery()
+            _hubs.value = emptyList()
+            startDiscovery()
+        }
+        val args = lastAdvertise
+        if (args != null && registrationListener != null) {
+            Log.status(TAG, "network changed; re-advertising hub")
+            val current = registrationListener
+            registrationListener = null
+            if (current != null) runCatching { manager.unregisterService(current) }
+            register(manager, args, attempt = 1)
+        }
+    }
+
+    private fun unwatchNetwork() {
+        val callback = networkCallback ?: return
+        networkCallback = null
+        val connectivity =
+            appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
+        runCatching { connectivity.unregisterNetworkCallback(callback) }
     }
 
     // --- Sockets ---
@@ -225,6 +368,11 @@ class Networking(
         val socket = Socket()
         try {
             socket.connect(InetSocketAddress(hub.host, hub.port), HomeContract.CONNECT_TIMEOUT_MS)
+        } catch (e: SecurityException) {
+            // API 37+ Local Network Protection also gates plain local sockets.
+            _localNetworkBlocked.value = true
+            runCatching { socket.close() }
+            throw e
         } catch (e: java.io.IOException) {
             runCatching { socket.close() }
             throw e
@@ -235,6 +383,7 @@ class Networking(
     fun close() {
         stopDiscovery()
         stopAdvertise()
+        unwatchNetwork()
         scope.cancel()
     }
 }

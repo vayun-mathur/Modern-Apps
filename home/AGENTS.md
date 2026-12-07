@@ -26,6 +26,9 @@ _Install: ./install home (release by default). One APK for TV and phone._
 - `HubController` is process-wide and owned by `HubService`; the TV UI only reads its flows
 - Hub ids are created once and persisted by `HomePrefs`; phones remember the last hub the same way
 - Level 0..254 is Matter scale everywhere on the wire; conversion to stream volume happens only in `TvEndpointController`/`LevelScale`
+- Local Network Protection (API 37+): `ACCESS_LOCAL_NETWORK` is a runtime permission there, not install-time — `HubPickerScreen` requests it, `domain/LocalNetworkAccess` is the pure gate, and `Networking.localNetworkBlocked` (a StateFlow) distinguishes a refused browse from an empty network in the picker; below API 37 the permission does not exist and no grant is needed
+- The hub advertises under a tagged mDNS instance name (`HomeContract.hubInstanceName`, retries numbered up to `MAX_INSTANCE_ATTEMPTS`) because the registrar can swallow instance-name conflicts without a callback; phones display TXT `fn`, never the instance name. TV "Serving" means the server socket is bound — `Networking.advertiseFailed`/`localNetworkBlocked` say whether phones can actually find it
+- Phone resolves are claimed through `domain/ResolveGate` (10 s expiry, released on every resolve outcome) and discovery/advertising restart on a default-network change
 
 ## Key files
 ### Root — entry + navigation
@@ -42,6 +45,7 @@ _Install: ./install home (release by default). One APK for TV and phone._
 ### domain/ — pure model + rules
 - com/vayunmathur/home/domain/MatterModel.kt — hub state types, level scale, value parsing
 - com/vayunmathur/home/domain/HubReducer.kt — command/state transitions + MatterController seam
+- com/vayunmathur/home/domain/LocalNetworkAccess.kt — API 37 local-network gate + ResolveGate (pure discovery bookkeeping)
 ### network/ — single LAN entry point
 - com/vayunmathur/home/network/Networking.kt — NSD advertise/discover, hub server, client connections
 ### platform/ — role engines
@@ -61,7 +65,7 @@ _Install: ./install home (release by default). One APK for TV and phone._
 
 ## Verify (this module only)
 ```
-./gradlew :home:lint :home:lintVitalRelease :home:testDevUnitTest
+./gradlew :home:lint :home:lintVitalRelease :home:testDevUnitTest :home:protocol:testDevUnitTest
 ./gradlew :home:assembleDev
 ./check home
 ```

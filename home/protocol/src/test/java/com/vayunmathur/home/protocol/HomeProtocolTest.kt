@@ -82,4 +82,23 @@ class HomeProtocolTest {
     fun unknownBytesDecodeToNull() {
         assertTrue(HomeCodec.decode(byteArrayOf(1, 2, 3)) == null)
     }
+
+    @Test
+    fun serviceTypeIsTheSharedConstantBothRolesUse() {
+        // Advertise and discover both read this one constant; pin its wire value
+        // so an edit here is a deliberate protocol change, not silent drift.
+        assertEquals("_ma-home._tcp", HomeContract.SERVICE_TYPE)
+        assertTrue(HomeContract.SERVICE_TYPE.startsWith("_"))
+        assertTrue(HomeContract.SERVICE_TYPE.endsWith("._tcp"))
+    }
+
+    @Test
+    fun hubInstanceNamesAreTaggedAndNumberedOnRetry() {
+        assertEquals("TV Hub (MA Home)", HomeContract.hubInstanceName("TV Hub", 1))
+        assertEquals("TV Hub (MA Home 2)", HomeContract.hubInstanceName("TV Hub", 2))
+        assertEquals(
+            "TV Hub (MA Home ${HomeContract.MAX_INSTANCE_ATTEMPTS})",
+            HomeContract.hubInstanceName("TV Hub", HomeContract.MAX_INSTANCE_ATTEMPTS),
+        )
+    }
 }

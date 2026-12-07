@@ -10,6 +10,9 @@
     <string name="picker_none_title">No hub found</string>
     <string name="picker_none_body">No TV hub is advertising on this network yet. Open Home on the TV, join the same Wi-Fi here, then search again.</string>
     <string name="picker_retry">Search again</string>
+    <string name="picker_blocked_title">Local network access is off</string>
+    <string name="picker_blocked_body">Android blocks finding devices on your Wi-Fi until Home is allowed local network access. Allow it, then search again.</string>
+    <string name="picker_blocked_allow">Allow local network access</string>
     <string name="picker_connect">Connect</string>
     <string name="picker_last_hub">Last hub: %1$s</string>
 

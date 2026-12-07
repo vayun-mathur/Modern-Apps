@@ -20,6 +20,7 @@ fun PhoneNavigation(viewModel: HomeViewModel) {
                 lastHub = state.lastHub,
                 phase = state.phase,
                 status = state.status,
+                localNetworkBlocked = state.localNetworkBlocked,
                 onPick = { hub ->
                     viewModel.connect(hub)
                     backStack.add(Route.Hub(hub.hubId))

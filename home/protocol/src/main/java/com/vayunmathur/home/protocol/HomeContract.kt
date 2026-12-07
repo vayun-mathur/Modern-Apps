@@ -21,6 +21,32 @@ object HomeContract {
     /** The NSD service type the TV hub registers and phones browse for. */
     const val SERVICE_TYPE = "_ma-home._tcp"
 
+    /**
+     * Distinguishes the hub's mDNS instance name from its friendly name.
+     *
+     * Android's mDNS registrar rejects a registration whose instance name is
+     * already taken without comparing the service type, and can swallow that
+     * conflict without any failure callback — a hub registered under a bare
+     * device-like name can therefore be invisible while its server runs. The
+     * phone renders TXT [TXT_NAME], never the instance name, so tagging the
+     * instance costs nothing visible.
+     */
+    const val SERVICE_INSTANCE_TAG = "MA Home"
+
+    /** How many instance names the hub tries before giving up advertising. */
+    const val MAX_INSTANCE_ATTEMPTS = 5
+
+    /** The mDNS instance name for [hubName] on the [attempt]th try (1-based). */
+    fun hubInstanceName(
+        hubName: String,
+        attempt: Int,
+    ): String =
+        if (attempt <= 1) {
+            "$hubName ($SERVICE_INSTANCE_TAG)"
+        } else {
+            "$hubName ($SERVICE_INSTANCE_TAG $attempt)"
+        }
+
     /** TXT key: hub friendly name shown in the phone picker. */
     const val TXT_NAME = "fn"
 
