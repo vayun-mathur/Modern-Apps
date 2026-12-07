@@ -88,6 +88,16 @@ class FreeHeightSheetState(private val initialValue: SheetValue) {
     private val hostAnimating: Boolean
         get() = hostAnimations > 0
 
+    /**
+     * True after an explicit [hide], until [expand]/[partialExpand] asks for
+     * the sheet back. A measurement must never revive a sheet the host hid
+     * on purpose — but a sheet that merely *landed* at zero (a degenerate
+     * first measurement, a transient content cap) is not hidden, and a
+     * later measurement must bring it back to its resting height, because
+     * at zero [growBy] is a no-op and no drag can ever recover it.
+     */
+    private var hiddenByHost = false
+
     internal val offsetPx: Float
         get() = offset.value
 
@@ -143,17 +153,37 @@ class FreeHeightSheetState(private val initialValue: SheetValue) {
             // and leave the sheet collapsed for good. Widen to the real bound
             // first so the resting height does not depend on effect order.
             offset.updateBounds(0f, expandedPx)
-            offset.snapTo(
-                when (initialValue) {
-                    SheetValue.Hidden -> 0f
-                    SheetValue.PartiallyExpanded -> peekPx
-                    else -> expandedPx
-                }
-            )
+            val resting = when (initialValue) {
+                SheetValue.Hidden -> 0f
+                SheetValue.PartiallyExpanded -> peekPx
+                else -> expandedPx
+            }
+            offset.snapTo(resting)
             // Last, so anything waiting in `awaitMeasured` resumes to a sheet that is
             // already at its initial height with its bounds armed.
             armBounds()
-            measured = true
+            // A degenerate first measurement (window/insets not real yet, so
+            // the available height is still zero) must not lock the sheet in
+            // at zero: with `measured` set, the layout's initial-height
+            // fallback disengages, no later branch revived a sheet at zero,
+            // and `growBy` no-ops there — the sheet would be invisible
+            // forever. Stay unmeasured so the next real measurement snaps
+            // to the resting height for real.
+            if (resting > 0f || initialValue == SheetValue.Hidden) {
+                measured = true
+            }
+        } else if (offset.value == 0f && initialValue != SheetValue.Hidden &&
+            !hiddenByHost && !hostAnimating
+        ) {
+            // The sheet should be resting at its peek (or full height) but is
+            // sitting at zero — it landed there through a measurement or cap
+            // that has since been superseded. Bring it back; at zero no drag
+            // can. A sheet the host hid on purpose is exempt (see
+            // [hiddenByHost]), as is a Hidden-initial sheet, whose zero is
+            // its resting place until the host expands it.
+            animateToHeight {
+                if (initialValue == SheetValue.Expanded) expandedPx else peekPx
+            }
         } else if (offset.value > 0f && offset.value < peekPx && !hostAnimating) {
             // The peek grew out from under a sheet that was resting below it — the usual cause
             // being a measured header that gained a row once async content arrived, which for a
@@ -245,6 +275,7 @@ class FreeHeightSheetState(private val initialValue: SheetValue) {
      */
     suspend fun hide() {
         awaitMeasured()
+        hiddenByHost = true
         hostAnimations++
         try {
             offset.updateBounds(0f, expandedPx)
@@ -263,6 +294,9 @@ class FreeHeightSheetState(private val initialValue: SheetValue) {
      */
     private suspend fun animateToHeight(target: () -> Float) {
         awaitMeasured()
+        // Only `expand`/`partialExpand` come through here (never `hide`), so
+        // reaching this point means the host wants the sheet back.
+        hiddenByHost = false
         hostAnimations++
         try {
             // Widen the floor so the animation can leave a hidden sheet, then re-arm it

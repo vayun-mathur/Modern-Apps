@@ -211,23 +211,10 @@ internal fun VulkanMapSurface(
     // One collector for all four: position, globe flag, body and viewport all
     // ride the same push channel (`SurfaceMapRenderer` pulls them out of the
     // `CameraState` per frame, so flipping the settings toggle while idle still
-    // wakes the loop and redraws). Four separate snapshotFlow collectors were
-    // four coroutines waking on overlapping snapshot writes to call the same
-    // idempotent `invalidate()`; one flow reading all four states emits once
-    // per snapshot change and invalidates once. `invalidate()` itself is
-    // idempotent within a frame, so merging cannot lose a wake: any change to
-    // any of the four still emits and wakes the loop exactly as before.
+    // wakes the loop and redraws). See [cameraWakeFlow] for why the flow's
+    // returned value — not just its reads — has to carry the camera.
     LaunchedEffect(host, cameraState) {
-        snapshotFlow {
-            // Read all four so a change to any of them re-emits.
-            @Suppress("UNUSED_EXPRESSION")
-            cameraState.position
-            @Suppress("UNUSED_EXPRESSION")
-            cameraState.globeEnabled
-            @Suppress("UNUSED_EXPRESSION")
-            cameraState.body
-            cameraState.viewportDp
-        }.collect { renderer.invalidate() }
+        cameraWakeFlow(cameraState).collect { renderer.invalidate() }
     }
 
     // Following the system theme costs nothing: the layer set is identical between
@@ -336,6 +323,36 @@ internal fun VulkanMapSurface(
     // produces the state.
     (renderer.renderState as? MapRenderState.Unavailable)?.let { fallback(it) }
 }
+
+/**
+ * The camera changes [VulkanMapSurface] wakes the renderer for.
+ *
+ * `snapshotFlow` only emits when the value its block *returns* changes, so
+ * the returned value must itself carry the camera: reading [CameraState.position]
+ * and discarding it while returning only the viewport re-runs the block on a
+ * pan but emits nothing (the viewport did not change), the renderer is never
+ * invalidated, and the basemap stays frozen while the Compose overlays —
+ * which read the same camera through the projection — move with the drag.
+ * Hosts with no other wake source (FindFamily pushes no puck, route or
+ * renderer markers) then show exactly that split until the next restart.
+ */
+/** Everything the renderer pulls from a [CameraState] per frame, as one value. */
+internal data class CameraWake(
+    val position: CameraPosition,
+    val globeEnabled: Boolean,
+    val body: MapBody,
+    val viewportDp: androidx.compose.ui.geometry.Size?,
+)
+
+internal fun cameraWakeFlow(cameraState: CameraState): kotlinx.coroutines.flow.Flow<CameraWake> =
+    snapshotFlow {
+        CameraWake(
+            position = cameraState.position,
+            globeEnabled = cameraState.globeEnabled,
+            body = cameraState.body,
+            viewportDp = cameraState.viewportDp,
+        )
+    }
 
 /**
  * Binds one [SurfaceMapRenderer] to one [TextureView]'s `SurfaceTexture`.

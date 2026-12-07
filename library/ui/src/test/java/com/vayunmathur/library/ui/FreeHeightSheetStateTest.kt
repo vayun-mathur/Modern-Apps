@@ -127,6 +127,29 @@ class FreeHeightSheetStateTest {
         assertEquals(600f, state.offsetPx)
     }
 
+    @Test fun degenerateFirstMeasurementDoesNotLockSheetAtZero() = scope.runTest {
+        // A first measurement can land before the window/insets are real
+        // (available height still zero). That must not lock the sheet in:
+        // `measured` used to flip true with the sheet snapped to zero, and
+        // every later measurement only revived a sheet resting *above*
+        // zero, so the sheet stayed invisible and `growBy` no-oped at
+        // zero forever — no drag could ever bring it back.
+        val state = FreeHeightSheetState(SheetValue.PartiallyExpanded)
+        state.onMeasured(peek = 0f, expanded = 0f)
+        state.onMeasured(peek = 100f, expanded = 600f)
+        assertEquals(100f, state.offsetPx)
+    }
+
+    @Test fun hiddenByHostIsNotRevivedByLaterMeasurement() = scope.runTest {
+        val state = FreeHeightSheetState(SheetValue.PartiallyExpanded)
+        state.onMeasured(peek = 100f, expanded = 600f)
+        animated { state.hide() }
+        assertEquals(0f, state.offsetPx)
+        state.onMeasured(peek = 120f, expanded = 600f)
+        testScheduler.advanceUntilIdle()
+        assertEquals(0f, state.offsetPx)
+    }
+
     @Test fun flingHiddenSheetReturnsVelocity() = scope.runTest {
         val state = FreeHeightSheetState(SheetValue.Hidden)
         state.onMeasured(peek = 100f, expanded = 600f)

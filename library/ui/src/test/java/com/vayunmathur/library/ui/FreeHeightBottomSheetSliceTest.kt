@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -52,5 +53,27 @@ class FreeHeightBottomSheetSliceTest {
             }
         }
         rule.onNodeWithText("Ravi Patel").assertIsDisplayed()
+    }
+
+    @Test fun sheetRecoversWhenFirstMeasurementWasDegenerate() {
+        // Device sequence the peek fallback cannot cover: the state's first
+        // measurement lands while the available height is still zero, which
+        // used to mark the state measured with the sheet snapped to zero.
+        // From there no later measurement revived it and no drag could move
+        // it (`growBy` no-ops at zero), so the host showed map + FAB only.
+        val state = FreeHeightSheetState(androidx.compose.material3.SheetValue.PartiallyExpanded)
+        runBlocking { state.onMeasured(peek = 0f, expanded = 0f) }
+        rule.setContent {
+            MaterialTheme {
+                FreeHeightBottomSheetScaffold(
+                    state = state,
+                    sheetPeekHeight = 200.dp,
+                    sheetContent = { Text("Maya Chen") },
+                ) { _ ->
+                    Box(Modifier.fillMaxSize())
+                }
+            }
+        }
+        rule.onNodeWithText("Maya Chen").assertIsDisplayed()
     }
 }
