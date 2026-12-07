@@ -1447,10 +1447,10 @@ def bg_png(slug):
     elif dial == "arcs":
         # Perimeter arc tracks live in arcs_outer_slots() layouts,
         # not bg (slot-owned bulb/arc visuals); dial rings stay.
-        d.ellipse([13,13,437,437], outline=(176,228,236,255), width=3)
-        d.ellipse([37,37,413,413], outline=(120,180,190,255), width=2)
+        d.ellipse([13,13,437,437], outline=(150,205,215,255), width=3)
+        d.ellipse([37,37,413,413], outline=(105,165,175,255), width=2)
         d.ellipse([75,75,375,375], outline=(70,100,105,255), width=2)
-        _ticks(d, (176,228,236,255), r_out=212, major=16, minor=8)
+        _ticks(d, (150,205,215,255), r_out=212, major=16, minor=8)
     elif dial == "chrono":
         d.ellipse([0,0,450,450], fill=(150,160,153,255))
         d.ellipse([40,40,410,410], fill=(214,225,212,255))
@@ -1614,14 +1614,14 @@ def bg_png(slug):
         if dial == "expedition":
             # Inner seconds ring (456: bezel-inner 334, textArc r152 font18 -> 450: r165/150, font18):
             # dark band + 30 numerals every 2s, clockwise from top.
-            d.ellipse([60,60,390,390], fill=(27,29,27,255)); d.ellipse([92,92,358,358], fill=(0,0,0,255))
+            d.ellipse([60,60,390,390], fill=(27,29,27,255)); d.ellipse([92,92,358,358], fill=(19,20,19,255))
             for _m in range(60):
                 _a = math.radians(_m * 6 - 90)
-                d.line([225 + 156 * math.cos(_a), 225 + 156 * math.sin(_a), 225 + 163 * math.cos(_a), 225 + 163 * math.sin(_a)], fill=(110,125,110,255), width=2)
+                d.line([225 + 156 * math.cos(_a), 225 + 156 * math.sin(_a), 225 + 163 * math.cos(_a), 225 + 163 * math.sin(_a)], fill=(100,115,102,255), width=2)
             for _v in range(0, 60, 2):
                 _a = math.radians(_v * 6 - 90); _x, _y = 225 + 150 * math.cos(_a), 225 + 150 * math.sin(_a)
-                _center_text(d, (_x, _y), f"{_v:02d}", _font(17), (165,180,165,255))
-            _arc_text(d, "SECONDS", 150, 40, 15, (165,180,165,255))
+                _center_text(d, (_x, _y), f"{_v:02d}", _font(16), (150,165,152,255))
+            _arc_text(d, "SECONDS", 150, 35, 16, (150,165,152,255))
             # Cardinal markers (stock 456, x0.98684): top inverted
             # triangle 44x35 at y40 with centre dot, side/bottom
             # cardinal-arrow discs r14 at 37px from the edge with a
@@ -1639,9 +1639,9 @@ def bg_png(slug):
             d.line([225,242,225,310], fill=(95,110,95,255), width=3)  # DialDivider vertical (digital)
             d.rounded_rectangle([314,174,362,208], radius=10, fill=(38,48,38,255))
         else:
-            d.rounded_rectangle([53,_dy,129,_dy+33], radius=10, fill=(68,68,68,255))
-            d.rounded_rectangle([136,_dy,309,_dy+33], radius=10, fill=(68,68,68,255))
-            d.rounded_rectangle([317,_dy,398,_dy+33], radius=10, fill=(68,68,68,255))
+            d.rounded_rectangle([60,_dy,115,_dy+33], radius=10, fill=(68,68,68,255))
+            d.rounded_rectangle([135,_dy,294,_dy+33], radius=10, fill=(68,68,68,255))
+            d.rounded_rectangle([311,_dy,390,_dy+33], radius=10, fill=(68,68,68,255))
     elif dial == "corsa":
         _ticks(d, (105,110,140,255), r_out=214, major=14, minor=7)
         _numerals(d, [(f"{h*5:02d}", h % 12) for h in range(12)], 170, 34, (215,220,230,255))
@@ -2043,7 +2043,7 @@ def preview_png(slug, is_digital, accent):
                 # Stock bulbs sit on dark discs (orig sample (21,27,28)).
                 d.ellipse([x, y, x + s, y + s], fill=(24,30,32,255))
                 if k and k[0] in ("hr", "steps"):
-                    d.arc([x+3, y+3, x+s-3, y+s-3], 30, 200, fill=C(spec.get("hh", "#FFFFFFFF")), width=5)
+                    d.arc([x+3, y+3, x+s-3, y+s-3], 30, 200, fill=C(spec.get("hh", "#FFFFFFFF")), width=5) if k[0] == "hr" else d.arc([x+3, y+3, x+s-3, y+s-3], 180, 285, fill=C(spec.get("hh", "#FFFFFFFF")), width=6)
                 continue
             if (k and k[0] in ("hr", "steps")) or slug == "analog":
                 d.ellipse([x+3, y+3, x+s-3, y+s-3], outline=C(spec.get("hh", "#FFFFFFFF")), width=7)
@@ -2053,10 +2053,10 @@ def preview_png(slug, is_digital, accent):
             # Stock preview bulb contents (own glyphs, stock layout):
             # top heart icon, right THU/MAY 24 date, left 68+heart,
             # bottom 5,275+shoe.
-            _heart(d, 225, 120, 15, (200,225,228,255))
+            _heart(d, 225, 120, 12, (176,232,236,255)); d.line([219,112,232,128], fill=(24,30,32,255), width=3)
             _center_text(d, (315, 192), "THU", _font(24), W)
             _center_text(d, (315, 216), "MAY 24", _font(15), W)
-            d.rounded_rectangle([306,162,324,178], radius=3, outline=W, width=2); d.line([306,167,324,167], fill=W, width=2)
+            d.rounded_rectangle([306,164,324,180], radius=3, outline=(176,232,236,255), width=2); d.line([306,169,324,169], fill=(176,232,236,255), width=2)
             _center_text(d, (135, 218), "68", _font(28), W); _heart(d, 135, 248, 10, (176,232,236,255))
             _center_text(d, (225, 313), "5,275", _font(24), W); _shoe(d, 225, 340, (176,232,236,255))
     for i, (x, y, s, *k) in enumerate(spec.get("slots", [])):
@@ -2116,20 +2116,18 @@ def preview_png(slug, is_digital, accent):
             if i == 0:
                 # Left bulb: sage arc top/right/bottom/west, rating dot
                 # at SW on the arc, waves icon under the value.
-                d.arc([x+3,y+3,x+s-3,y+s-3], -90, 170, fill=(220,230,220,255), width=6)
+                d.arc([x+3,y+3,x+s-3,y+s-3], -90, 170, fill=(220,230,220,255), width=8)
                 _da = math.radians(140); _dx, _dy = x+s/2 + (s/2-6) * math.cos(_da), y+s/2 + (s/2-6) * math.sin(_da)
                 d.ellipse([_dx-7,_dy-7,_dx+7,_dy+7], fill=(230,240,230,255)); d.ellipse([_dx-3,_dy-3,_dx+3,_dy+3], fill=(165,195,160,255))
-                for _wy in (y+s-22, y+s-15):
-                    _pts = [(x+s/2-15+_t*3, _wy + (2 if _t % 2 else -2)) for _t in range(11)]
-                    d.line(_pts, fill=(220,230,220,255), width=2)
+                for _wy in (y+s-20, y+s-13):
+                    _pts = [(x+s/2-13+_t*2, _wy + 1.5*math.sin(_t*1.05)) for _t in range(14)]
+                    d.line(_pts, fill=(200,215,200,255), width=2)
             elif i == 1:
                 # Right bulb: dark track all round, pale progress only
                 # at the bottom, shoe under the value (stock colours).
-                d.arc([x+3,y+3,x+s-3,y+s-3], 0, 360, fill=(50,60,45,255), width=6)
-                d.arc([x+3,y+3,x+s-3,y+s-3], 80, 150, fill=(155,175,145,255), width=6)
-                from PIL import Image as _SImg2, ImageDraw as _SDraw2
-                _st2 = _SImg2.new("RGBA", (44, 30), (0,0,0,0)); _sd2 = _SDraw2.Draw(_st2); _shoe(_sd2, 22, 14, (155,175,145,255))
-                _st2 = _st2.rotate(-25, resample=_SImg2.BICUBIC, expand=True); img.paste(_st2, (int(x+s/2-_st2.width/2), int(y+s-28-_st2.height/2)), _st2); d = ImageDraw.Draw(img); d._image = img
+                d.arc([x+3,y+3,x+s-3,y+s-3], 0, 360, fill=(32,38,32,255), width=6)
+                d.arc([x+3,y+3,x+s-3,y+s-3], 80, 150, fill=(155,175,145,255), width=7)
+                _shoe(d, x + s/2, y + s - 16, (155,175,145,255))
         if slug == "large_scale":
             # Orig preview ring: starts at the white dot (upper-left,
             # ~-124deg PIL) and sweeps ~275deg clockwise, width ~15.
@@ -2254,7 +2252,11 @@ def preview_png(slug, is_digital, accent):
                 _mc = _defcol if _flav else C(color)
                 _glyph_text(d, (x + w/2, y + h/2), text, size, (_mc[0], _mc[1], _mc[2], _ma), stroke=0, stretch=1.0)
             elif slug == "adventure":
-                _glyph_text(d, (x + w/2, y + h/2), text, size, (255,117,114,255), stroke=0, stretch=1.0)
+                _glyph_text(d, (x + w/2, y + h/2), text, size - 4, (255,117,114,255), stroke=0, stretch=1.10)
+                _cf = _font(size - 4); _cw = _cf.getlength(text); _cx0 = x + w/2 - _cw/2; _cy0 = y + h/2
+                for _pref in ("1", "10:"):
+                    _zx = _cx0 + _cf.getlength(_pref) + _cf.getlength("0")/2
+                    d.line([_zx-9, _cy0-14, _zx+9, _cy0+14], fill=(0,0,0,255), width=5)
             elif slug == "concentric":
                 _glyph_text(d, (x + w/2, y + h/2), text, size, C(color), stroke=0, stretch=1.0)
             elif slug == "large_scale":
@@ -2424,9 +2426,9 @@ def preview_png(slug, is_digital, accent):
         _center_text(d, (197, 311), "THU", _font(24, weight=900), (209,171,227,255))
         _center_text(d, (258, 311), "24", _font(24, weight=900), (209,171,227,255))
     if slug == "adventure":
-        _center_text(d, (91, 238), "THU", _font(20), W)
-        _center_text(d, (357, 238), "MAY 24", _font(18), W)
-        _center_text(d, (222, 238), "DIGITAL MODE", _font(18), W)
+        _center_text(d, (88, 238), "THU", _font(20), W)
+        _center_text(d, (351, 238), "MAY 24", _font(18), W)
+        _center_text(d, (215, 238), "DIGITAL MODE", _font(18), W)
     if slug == "expedition":
         # Curved complication-8 preview: narrow pill high in the
         # seconds ring with a globe glyph (stock centre ~199,77).
