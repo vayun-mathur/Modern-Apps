@@ -681,11 +681,18 @@ function streamingUrl(c, contentId, canRelogin) {
     // not fixed by signing in again, and a spare sign-in only burns
     // the account's login attempts.
     var failed = j.success === false || !streamOf(j);
-    var authShaped = j.success === false && !invalidIpOf(j) &&
+    // A near-expiry cookie can also answer success:true with no stream
+    // (only isLoggedIn:false / an errors string betray it), and a hard
+    // 401/403 is the same signal at the transport level; both are
+    // auth-shaped, not geo/rule failures.
+    var authShaped = !invalidIpOf(j) &&
         j.isInVPN !== true && rulesMatchedOf(j) !== false &&
         // v3.4's anonymous/auth reply also carries isLoggedIn/errors.
-        (j.isLoggedIn === false || typeof j.errors === "string" ||
-         j.invalidIp === undefined);
+        ((j.success === false &&
+          (j.isLoggedIn === false || typeof j.errors === "string" ||
+           j.invalidIp === undefined)) ||
+         j.isLoggedIn === false || typeof j.errors === "string" ||
+         r.status === 401 || r.status === 403);
     if (failed && authShaped && canRelogin && c.username && c.password) {
         var fresh = doLogin({ username: c.username, password: c.password,
             deviceType: c.deviceType, appVersion: c.appVersion, deviceId: c.deviceId });

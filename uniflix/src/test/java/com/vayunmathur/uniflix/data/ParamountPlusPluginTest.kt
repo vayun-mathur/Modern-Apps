@@ -927,6 +927,8 @@ class ParamountPlusPluginTest {
         private var cookieGeneration = 0
         var validCookie = ""
             private set
+        /** Near-expiry shape: success:true, no stream, isLoggedIn:false. */
+        var topazNearExpiry = false
 
         fun expireCurrentCookie() {
             validCookie = ""
@@ -1020,6 +1022,10 @@ class ParamountPlusPluginTest {
                             status = 200,
                             bytes = """{"success":true,"streamingUrl":"https://cdn.example/space-show.mpd","url":"https://lic.example/wv","ls_session":"tok-123"}""".toByteArray(),
                         )
+                        topazNearExpiry -> FetchResult(
+                            status = 200,
+                            bytes = """{"success":true,"isLoggedIn":false,"streamingUrl":null,"ls_session":null,"url":null}""".toByteArray(),
+                        )
                         else -> FetchResult(
                             status = 200,
                             bytes = """{"success":false,"isLoggedIn":false,"message":"session expired"}""".toByteArray(),
@@ -1088,6 +1094,92 @@ class ParamountPlusPluginTest {
         assertEquals(loginsBefore + 1, bridge.logins)
         assertEquals(0, bridge.topazCalls)
         assertEquals(0, bridge.searches)
+    }
+    }
+
+    @Test
+    fun near_expiry_success_without_stream_relogs_in_once() { runBlocking {
+        val bridge = StatefulJourneyBridge()
+        bridge.topazNearExpiry = true
+        val source = journeyProvider(
+            bridge,
+            """{"cookie":"sess=stale","username":"viewer@example.com","password":"secret"}""",
+        ).resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        assertEquals("https://cdn.example/space-show.mpd", source.streamUrl)
+        assertEquals(1, bridge.logins)
+        assertEquals(2, bridge.topazCalls)
+    }
+    }
+
+    @Test
+    fun stateful_full_user_journey_within_fetch_budget() { runBlocking {
+        val bridge = StatefulJourneyBridge()
+        // Fresh import: only credentials, no session keys yet.
+        val credsOnly = """{"username":"viewer@example.com","password":"secret"}"""
+        val session = journeyProvider(bridge, credsOnly).login()
+        assertEquals(setOf("cookie", "deviceId"), session.keys)
+        assertEquals(bridge.validCookie, session["cookie"])
+        assertTrue(session["deviceId"]!!.isNotBlank())
+        assertEquals(1, bridge.logins)
+        assertEquals(1, bridge.totalFetches)
+
+        // Provider rebuilt from the merged config, as the host rebuilds
+        // it per resolve: the persisted cookie plays with no new login.
+        val merged = """{"username":"viewer@example.com","password":"secret","cookie":"${session["cookie"]}","deviceId":"${session["deviceId"]}"}"""
+        var mark = bridge.totalFetches
+        val movie = journeyProvider(bridge, merged)
+            .resolve(tmdbId = 42, mediaType = MediaType.MOVIE, season = 0, episode = 0)
+        assertEquals("Space Show: The Movie", movie.title)
+        assertEquals(3, bridge.totalFetches - mark) // search + ip + Topaz
+        assertEquals(1, bridge.logins)
+        assertTrue(bridge.topazUrls.last().contains("session-token"), bridge.topazUrls.toString())
+
+        mark = bridge.totalFetches
+        val episode = journeyProvider(bridge, merged)
+            .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        assertEquals("The Turn", episode.title)
+        // search + menu + config + 2 section pages + ip + Topaz
+        assertEquals(7, bridge.totalFetches - mark)
+        assertEquals(1, bridge.logins)
+
+        // Expired cookie: one re-login, a retried Topaz, and the fresh
+        // cookie is reported for persistence.
+        bridge.expireCurrentCookie()
+        val saved = mutableListOf<Map<String, String>>()
+        mark = bridge.totalFetches
+        val recovered = journeyProvider(bridge, merged) { saved += it }
+            .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        assertEquals("https://cdn.example/space-show.mpd", recovered.streamUrl)
+        assertEquals(2, bridge.logins) // exactly one re-login in the whole journey so far
+        // catalogue 5 + ip 1 + Topaz 2 + login 1
+        assertEquals(9, bridge.totalFetches - mark)
+        assertTrue(saved.any { it["cookie"] == bridge.validCookie }, saved.toString())
+        assertTrue(bridge.validCookie != session["cookie"])
+
+        // Sign-out as the host does it: session keys (cookie) cleared,
+        // username/password and deviceId kept. Documented behaviour for
+        // this plugin: a resolve then lazily re-logs in with the kept
+        // credentials instead of failing - sign-out only fails once
+        // there are neither a cookie nor credentials (next step).
+        val signedOut = """{"username":"viewer@example.com","password":"secret","deviceId":"${session["deviceId"]}"}"""
+        val afterSignOut = journeyProvider(bridge, signedOut)
+            .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        assertEquals("https://cdn.example/space-show.mpd", afterSignOut.streamUrl)
+        assertEquals(3, bridge.logins)
+
+        // No cookie and no credentials: the anonymous journey. A paid
+        // episode fails sign-in-first; no login is attempted.
+        val anonFailure = assertFailsWith<IllegalStateException> {
+            journeyProvider(bridge, """{"deviceId":"${session["deviceId"]}"}""")
+                .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        }
+        assertTrue(anonFailure.message!!.lowercase().contains("log in"), anonFailure.message)
+        assertEquals(3, bridge.logins)
+
+        // Whole journey budget: login 1 + movie 3 + episode 7 +
+        // expired 9 + signed-out 8 (catalogue 5 + ip + login + Topaz)
+        // + anonymous 7 (catalogue 5 + ip + anonymous Topaz) = 35.
+        assertTrue(bridge.totalFetches <= 40, "totalFetches=${bridge.totalFetches}")
     }
     }
 
