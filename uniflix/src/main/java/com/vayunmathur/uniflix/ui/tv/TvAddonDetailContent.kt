@@ -173,6 +173,7 @@ fun TvAddonDetailContent(
                             imeAction = ImeAction.Done,
                             keyboardType = KeyboardType.Password,
                             visualTransformation = PasswordVisualTransformation(),
+                            singleLine = true,
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             TvButton(
@@ -251,6 +252,12 @@ fun TvAddonDetailContent(
                         onClick = {}, enabled = false,
                     )
                     val settingsLabel = stringResource(R.string.addon_settings)
+                    // Multiline so long config JSON (appKey triples, configUrl,
+                    // tokens) can be read and edited whole. ImeAction.Default
+                    // lets Enter insert a newline; while editing the D-pad
+                    // moves the cursor, and BACK ends editing and returns
+                    // focus to the field's pill (TvTextField contract), from
+                    // which D-pad reaches Save settings below.
                     TvTextField(
                         value = configDraft,
                         onValueChange = { configDraft = it },
@@ -258,7 +265,10 @@ fun TvAddonDetailContent(
                         modifier = Modifier.fillMaxWidth().semantics {
                             contentDescription = settingsLabel
                         },
-                        imeAction = ImeAction.Done,
+                        imeAction = ImeAction.Default,
+                        singleLine = false,
+                        minLines = 5,
+                        maxLines = 10,
                     )
                     TvButton(
                         text = stringResource(R.string.save_settings),

@@ -71,7 +71,7 @@ Watch/Detail link to the addon manager.
 - com/vayunmathur/uniflix/ui/WatchPlaybackMapping.kt — licence/stream header merge, DRM config, playback failure mapping
 - com/vayunmathur/uniflix/ui/WatchPlayerState.kt, WatchScreen.kt, WatchRoute.kt — player state shared by phone and TV
 - com/vayunmathur/uniflix/ui/tv/TvAddonDetail.kt, TvAddons.kt — TV addon detail/list (sign-in, viewableId, .js import parity with phone)
-- com/vayunmathur/uniflix/ui/tv/TvAddonDetailContent.kt — stateless TV addon detail body (screenshot slice of TvAddonDetailPage)
+- com/vayunmathur/uniflix/ui/tv/TvAddonDetailContent.kt — stateless TV addon detail body (screenshot slice of TvAddonDetailPage); its Settings JSON field is a multiline `TvTextField` (`singleLine = false`, 5–10 lines, Enter inserts a newline, BACK ends editing back to the field pill), while the password field stays single-line and masked
 
 ## Verify (this module only)
 ```
