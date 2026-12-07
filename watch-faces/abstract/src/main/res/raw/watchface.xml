@@ -4,6 +4,6 @@
   <Metadata key="CLOCK_TYPE" value="ANALOG"/>
   <Metadata key="PREVIEW_TIME" value="10:08:32"/>
   <Scene backgroundColor="#FF000000">
-<PartImage x="0" y="0" width="450" height="450"><Image resource="bg"/></PartImage><AnalogClock x="0" y="0" width="450" height="450"><HourHand resource="hour_hand" x="210" y="60" width="30" height="180" pivotX="0.5" pivotY="0.91666666666"/><MinuteHand resource="minute_hand" x="217" y="30" width="16" height="215" pivotX="0.5" pivotY="0.90697674418"/><SecondHand resource="second_hand" x="222" y="20" width="6" height="240" pivotX="0.5" pivotY="0.85416666666" tintColor="#FFBDBDBD"><Variant mode="AMBIENT" target="alpha" value="0"/></SecondHand></AnalogClock><PartDraw x="217" y="217" width="16" height="16"><Ellipse x="0" y="0" width="16" height="16"><Fill color="#FFBDBDBD"/></Ellipse></PartDraw>
+<PartImage x="0" y="0" width="450" height="450"><Image resource="bg"/></PartImage><AnalogClock x="0" y="0" width="450" height="450"><HourHand resource="hour_hand" x="204" y="85" width="42" height="155" pivotX="0.5" pivotY="0.90323"/><MinuteHand resource="minute_hand" x="217" y="55" width="16" height="190" pivotX="0.5" pivotY="0.89474"/><SecondHand resource="second_hand" x="212" y="20" width="26" height="240" pivotX="0.5" pivotY="0.85417" tintColor="#FFB0B0B0"><Variant mode="AMBIENT" target="alpha" value="0"/></SecondHand></AnalogClock>
   </Scene>
 </WatchFace>
