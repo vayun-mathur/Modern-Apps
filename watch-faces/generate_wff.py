@@ -1665,7 +1665,7 @@ def bg_png(slug):
                 t_ = i / 14; yv = top + (base-top)*t_; wv = 6 + halfw*0.72*_m.sin(t_*_m.pi)**0.65
                 pts.append((cx0 + wv + 7*_m.cos(t_*7), yv))
             d.polygon(pts, fill=col)
-            for _i in range(300):  # cypress impasto: varied greens incl yellow highlights
+            for _i in range(900):  # cypress impasto: varied greens incl yellow highlights
                 _x, _y = cx0+_r.randint(-52,52), _r.randint(top+8, base-6)
                 _hw = 6 + halfw*_m.sin(max(0.0, min(1.0, (_y-top)/max(base-top,1)))*_m.pi)**0.65
                 if abs(_x-cx0) > _hw: continue
@@ -1676,7 +1676,7 @@ def bg_png(slug):
         # radius 3 on the window cuts preview bigdiff ~1.8pts vs
         # sharp strokes, matching the stock impasto softness).
         from PIL import ImageFilter as _IF
-        _win = img.crop((117,79,333,387)).filter(_IF.GaussianBlur(3))
+        _win = img.crop((117,79,333,387)).filter(_IF.GaussianBlur(1))
         img.paste(_win, (117,79)); d = ImageDraw.Draw(img); d._image = img
         # Sky swirls may overshoot the window; the stock artwork is
         # contained, so repaint the black surround.
