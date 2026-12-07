@@ -64,6 +64,7 @@ Watch/Detail link to the addon manager.
 - com/vayunmathur/uniflix/ui/AddonsScreen.kt — manager list host (pushes `Route.AddAddonDialog`)
 - com/vayunmathur/uniflix/ui/AddonDetailScreen.kt — per-addon settings host
 - com/vayunmathur/uniflix/ui/AddonDetailContent.kt, ListsContent.kt, ContinueWatchingContent.kt, DetailContent.kt — stateless screenshot slices (Detail notes are a host-supplied slot)
+- com/vayunmathur/uniflix/ui/AddonCredentialFields.kt — username/password sign-in fields (wide side-by-side or stacked) with autofill content types, used by AddonDetailContent
 - com/vayunmathur/uniflix/ui/AddonDialogEntries.kt — `DialogPage()` entry for `Route.AddAddonDialog`
 - com/vayunmathur/uniflix/ui/tv/TvAddonDialogEntries.kt — `DialogPage()` entry for `TvRoute.AddAddonDialog`
 - com/vayunmathur/uniflix/ui/AddonsContent.kt, AddonCard.kt — manager list body + signed-in badge
