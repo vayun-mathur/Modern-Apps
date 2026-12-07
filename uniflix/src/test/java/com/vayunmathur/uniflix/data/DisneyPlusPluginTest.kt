@@ -504,6 +504,31 @@ class DisneyPlusPluginTest {
     }
 
     @Test
+    fun journey_region_from_token_exchange_carries_and_refresh_region_is_adopted() { runBlocking {
+        // Token exchange returns x-bamtech-region: every later edge
+        // call in the same login (DSS, profile) carries it back.
+        val loginBridge = StubBridge(tokenRegion = true)
+        val session = provider(loginBridge, """{"username":"viewer@example.com","password":"secret"}""").login()
+        assertEquals("GB", session["region"])
+        val tokenIndex = loginBridge.urls.indexOfFirst { "token.example" in it }
+        assertTrue(tokenIndex >= 0, loginBridge.urls.toString())
+        val laterHeaders = loginBridge.headersSeen.drop(tokenIndex + 1)
+        assertTrue(laterHeaders.isNotEmpty() && laterHeaders.all { it["x-bamtech-region"] == "GB" }, laterHeaders.toString())
+        // A refresh that answers with a new region adopts it: the
+        // saved session and subsequent content/media calls use it.
+        val refreshBridge = StubBridge(refreshRegion = "FR")
+        val saved = mutableListOf<Map<String, String>>()
+        val cfg = configJsonOf(session + mapOf("expiresAt" to "1", "refreshToken" to "dss-refresh"))
+        provider(refreshBridge, cfg, onSaveConfig = { saved += it }).resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        assertTrue(saved.any { it["region"] == "FR" }, saved.toString())
+        val refreshIndex = refreshBridge.bodies.indexOfFirst { "\"operationName\":\"refreshToken\"" in it }
+        assertTrue(refreshIndex >= 0, refreshBridge.bodies.toString())
+        val afterRefresh = refreshBridge.headersSeen.drop(refreshIndex + 1)
+        assertTrue(afterRefresh.isNotEmpty() && afterRefresh.all { it["x-bamtech-region"] == "FR" }, afterRefresh.toString())
+    }
+    }
+
+    @Test
     fun site_search_prefers_kind_matching_hit() { runBlocking {
         val bridge = StubBridge(exploreMiss = true, mixedSiteHits = true)
         val source = provider(bridge, """{"accessToken":"dss-tok","expiresAt":9999999999999}""")

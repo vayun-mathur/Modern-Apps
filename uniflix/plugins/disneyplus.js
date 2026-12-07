@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.disneyplus name="Disney+" version=0.2.7
+// @uniflix-plugin id=com.vayunmathur.uniflix.disneyplus name="Disney+" version=0.2.8
 //
 // Disney+ for UniFlix. Sign in with only your Disney+ email + password in
 // the addon settings. Flow (reverse-engineered from com.disney.disneyplus
@@ -116,6 +116,21 @@ function edgeHeaders(c, ep) {
     if (c.region && !h["x-bamtech-region"]) h["x-bamtech-region"] = c.region;
     return h;
 }
+function adoptRegion(c, rh) {
+    if (!c || !rh) return;
+    for (var hk in rh) {
+        if (String(hk).toLowerCase() === "x-bamtech-region" && rh[hk]) c.region = String(rh[hk]);
+    }
+}
+// fetchJson variant that also adopts a bridge region header into c:
+// token/GraphQL responses carry x-bamtech-region, and the region a
+// refresh answers with replaces the stored one for later edge calls.
+function fetchJsonTracked(c, url, headers, method, bodyText) {
+    var r = fetchRaw(url, method || "GET", headers, bodyText == null ? null : bodyText);
+    adoptRegion(c, r.headers || {});
+    if (!r.ok) throw new Error("Disney+ request failed (" + r.status + ") for " + url.split("?")[0] + ": " + String(r.text || "").slice(0, 300));
+    try { return JSON.parse(r.text); } catch (e) { throw new Error("Disney+ returned non-JSON for " + url.split("?")[0] + ": " + String(r.text || "").slice(0, 200)); }
+}
 function sdkToken(res) { return (((res || {}).extensions || {}).sdk || {}).token || null; }
 function sdkGrantAssertion(res) {
     var g = (((res || {}).extensions || {}).sdk || {}).grant || {};
@@ -144,7 +159,7 @@ var DSS_REFRESH = "mutation refreshToken($refreshToken: RefreshTokenInput!) { re
 function dssGraphql(c, doc, epKey, query, opName, variables) {
     var ep = endpoint(doc, "orchestration", epKey);
     var href = ep.href || "https://disney.api.edge.bamgrid.com/graph/v1/device/graphql";
-    return fetchJson(href, edgeHeaders(c, ep), "POST",
+    return fetchJsonTracked(c, href, edgeHeaders(c, ep), "POST",
         JSON.stringify({ query: query, operationName: opName, variables: variables }));
 }
 // --- Profile selection (orchestration GraphQL, post-login) ---
@@ -163,7 +178,7 @@ var SWITCH_PROFILE_MUTATION = "mutation switchProfile($input: SwitchProfileInput
 function orchGraphql(c, doc, query, opName, variables) {
     var ep = endpoint(doc, "orchestration", "query");
     var href = ep.href || "https://disney.api.edge.bamgrid.com/v1/public/graphql";
-    return fetchJson(href, edgeHeaders(c, ep), "POST",
+    return fetchJsonTracked(c, href, edgeHeaders(c, ep), "POST",
         JSON.stringify({ query: query, operationName: opName, variables: variables }));
 }
 function selectProfile(c, doc) {
@@ -215,10 +230,7 @@ function tokenServiceExchange(c, doc, subject, subjectType) {
         grant_type: "urn:ietf:params:oauth:grant-type:token-exchange",
         subject_token: subject, subject_token_type: subjectType, scope: "openid streaming" }));
     if (!r.ok) throw new Error("Disney+ token exchange failed (" + r.status + "): " + String(r.text || "").slice(0, 200));
-    var rh = r.headers || {};
-    for (var hk in rh) {
-        if (String(hk).toLowerCase() === "x-bamtech-region" && rh[hk]) c.region = String(rh[hk]);
-    }
+    adoptRegion(c, r.headers || {});
     try { return JSON.parse(r.text); } catch (e) {
         throw new Error("Disney+ token exchange returned non-JSON: " + String(r.text || "").slice(0, 200));
     }
