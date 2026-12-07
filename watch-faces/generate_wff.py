@@ -121,8 +121,8 @@ SPEC = {
  "colorform":    dict(mode="digital", dial="colorform", layout=True, digital=[("quad",76,38,298,375,188,["#FFF2994A","#FFA8E063","#FF7ED3E8","#FFB39DDB"])], slots=[(169,311,113,"generic")]),  # BananaFonts stacked digits 159x200 on 480 canvas (bananafonts/symbols/digital_clock.defs), 480->450
  "shapes":       dict(mode="analog", dial="shapes", bulb="#FF281212", hh="#FFEA4335", mh="#FFFFFFFF", sh="#FFFAD2CF", hw=32, mw=8, sw=2, hour_len=135, min_len=199, sec_len=205, center=9, ambient_dim=True, slots=[(173,281,101,"generic")]),  # Shapes jrp.java case7 + jar/jsh: hour rect 65x13.5 tip57.5, minute line 87 stroke3.5, second line 88 stroke1; default colourway jsg.java a (#EA4335/#FFFFFF/#FAD2CF), 192 grid; bottom bulb jse.java case14
  "ink":          dict(mode="analog", dial="ink", bulb="#FF1A1A1E", hh="#FFFFFFFF", mh="#FFFFFFFF", sh="#FFE8EAED", hw=32, mw=8, sw=2, hour_len=135, min_len=199, sec_len=205, center=18, center_hollow=True, outline_h=True, ambient_dim=True, slots=[(175,68,101,"generic"),(175,281,101,"generic"),(68,175,101,"generic"),(281,175,101,"generic")]),  # TidalPool (=Ink) jrp.java case10: same hand builders as Shapes (jar.j/jar.a/jar.e), 192 grid; 4 bulb slots jsu.java cases 0-2 + jse.java case20 (left/top/right/bottom)
- "weave":        dict(mode="digital", dial="weave", bulb="#FF1C2B1C", layout=True, hh="#FF8BC34A", mh="#FFFFFFFF", sh="#FFC6FF00", hw=19, mw=19, sw=6, hour_len=127, min_len=174, sec_len=206, center=23, digital=[("hh",163,75,124,150,188,"#FFC6FF00"),("mm",163,225,124,150,188,"#FFC6FF00")], slots=[(23,169,113,"generic"),(315,169,113,"generic")]),  # Tubes (=Weave): vertical clock x174 y80 w132 h320 font200, bulbs x24/x336 y180 w120 (tubes/main.css digital_vertical), analog hands Hour 20x135/Min 20x185/Sec 6x220 centre r12, 480->450
- "curry":        dict(mode="hybrid", dial="curry", hh="#FFC2C6D2", mh="#FFC2C6D2", sh="#FFF0795A", hw=15, mw=8, sw=8, hour_len=126, min_len=161, sec_len=161, center=19, digital=[("hh:mm:ss",100,135,250,34,26,"#FFF0795A")], slots=[]),  # SCAnalog (=Curry): hour svg 16x143 y-9, minute/second 8x181 y-9, pinion r10, digital font28 (scanalog/main.css), 480->450; fallback colours scanalog/theme.css (#C2C6D2/#F0795A)
+ "weave":        dict(mode="digital", dial="weave", bulb="#FF1C2B1C", layout=True, hh="#FF8BC34A", mh="#FFFFFFFF", sh="#FFC6FF00", hw=19, mw=19, sw=6, hour_len=127, min_len=174, sec_len=206, center=23, digital=[("hh",163,75,124,150,188,"#FFC6FF00"),("mm",163,225,124,150,188,"#FFC6FF00")], slots=[(23,169,113,"generic"),(315,169,113,"generic"),(169,300,113,"generic")]),  # Tubes (=Weave) DEFAULT analog (tubes/main.css:119): hands 20x150/20x200/6x220 centre r12, single bulb (180,320,120)->(169,300,113); side bulbs+vertical clock are digital_vertical only (main.css:165-183), 480->450
+ "curry":        dict(mode="hybrid", dial="curry", hh="#FFC2C6D2", mh="#FFC2C6D2", sh="#FFF0795A", hw=15, mw=8, sw=8, hour_len=126, min_len=161, sec_len=161, center=19, digital=[("hh:mm:ss",100,128,250,30,26,"#FFF0795A")], slots=[]),  # SCAnalog (=Curry): hour svg 16x143 y-9, minute/second 8x181 y-9, pinion r10, digital font28 (scanalog/main.css), 480->450; fallback colours scanalog/theme.css (#C2C6D2/#F0795A)
 }
 def C(color):  # #AARRGGBB -> (R, G, B, A)
     return tuple(int(color[i:i + 2], 16) for i in (3, 5, 7, 1))
@@ -763,65 +763,24 @@ def audit_extras(slug):
     # cannot express. All Transforms use WFF sources ([SECOND],
     # [MILLISECOND], [ACCELEROMETER_X/Y]); Groups rotate about centre.
     if slug == "abstract":
-        # Stock frame (jsu case19 -> jsu11/12/13: clock-bound + circular
-        # frame, r58 on 192 grid) is in bg; a live orbiting marker
-        # (second-hand centre dot jsu case4, r1.2) rides the rim.
-        return ('<Group name="abstractOrbit" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">'
-                '<Transform target="angle" value="[SECOND] * 6 + [MILLISECOND] * 0.006"/>'
-                '<PartDraw x="217" y="18" width="16" height="16"><Ellipse x="0" y="0" width="16" height="16"><Fill color="#FFD7AEFB"/></Ellipse></PartDraw></Group>')
+        return ""  # no stock live element beyond hands+bulb (default tick style none)
     if slug == "shapes":
-        # Lottie res/pt.json: 12 markers, 60fps/3599f loop; each marker
-        # rotates/pulses in sequence (layer rotations at f275,868,1158,
-        # 1461,1739,2079,2389,2661,2995,3266...). Approximate per-marker
-        # timing with a time-driven rotation offset by marker index;
-        # shapes are redrawn live over the identical bg markers.
-        markers = [(225,23,"#FFC4C4C4"),(324,53,"#FF1E8E3E"),(403,122,"#FFFDD763"),(428,225,"#FFC5221F"),(395,327,"#FF82A9E8"),(324,401,"#FF9342E6"),(225,428,"#FFC4C4C4"),(126,397,"#FF81C995"),(47,328,"#FFF29900"),(24,225,"#FFF28B82"),(50,121,"#FF1A73E8"),(123,50,"#FFC58AF9")]
-        out = []
-        for i,(x,y,col) in enumerate(markers):
-            out.append(f'<Group name="shapeMarker{i}" x="{x-14}" y="{y-14}" width="28" height="28" pivotX="0.5" pivotY="0.5">'
-                       f'<Transform target="angle" value="[SECOND] * 6 + {i*30} + [MILLISECOND] * 0.006"/>'
-                       f'<PartDraw x="4" y="4" width="20" height="20"><Ellipse x="0" y="0" width="20" height="20"><Fill color="{col}"/></Ellipse></PartDraw></Group>')
-        return "".join(out)
+        return ""  # Lottie markers are BACKGROUND dial art (jse.java:140-141), not live overlays
     if slug == "ink":
         # TidalPool (jrp case9): anim_page_0..9, Duration 7000ms cycle.
         # WFF has no frame player; swap 10 own pool-overlay frames by
         # second (1s/frame approximation of the 0.7s stock cadence).
         out = []
         for i in range(10):
-            img = f'<PartImage x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="60"/><Image resource="ink_anim_{i}"/></PartImage>'
+            img = f'<PartImage x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="0"/><Image resource="ink_anim_{i}"/></PartImage>'
             out.append(f'<Condition><Expressions><Expression name="inkf{i}">[SECOND] % 10 == {i}</Expression></Expressions><Compare expression="inkf{i}">{img}</Compare></Condition>')
         return "".join(out)
     if slug == "weave":
-        # Tubes pills (pills.defs + IMUDataHandler tilt -26.6deg/11deg,
-        # momentum): pills in bg are the rest state; live pills shift
-        # and re-light with tilt. Six representative pills (of 317)
-        # carry accelerometer Transforms; colour change is expressed
-        # as alpha (WFF has no dynamic fill source for PartDraw).
-        out = []
-        for i,(x,y) in enumerate([(94,230),(225,271),(330,208),(120,182),(272,237),(178,213)]):
-            f = 2 + i
-            out.append(f'<Group name="weavePill{i}" x="{x}" y="{y}" width="26" height="10" pivotX="0.5" pivotY="0.5">'
-                       f'<Transform target="x" value="[ACCELEROMETER_X] * {f}"/><Transform target="y" value="[ACCELEROMETER_Y] * {f}"/>'
-                       f'<Transform target="angle" value="[ACCELEROMETER_X] * 3"/>'
-                       f'<PartDraw x="0" y="0" width="26" height="10"><RoundRectangle x="0" y="0" width="26" height="10" cornerRadiusX="5" cornerRadiusY="5"><Fill color="#FFC6FF00"/></RoundRectangle></PartDraw></Group>')
-        return "".join(out)
+        return ""  # pills are one background widget (pills.defs); no live pill overlays in stock
     if slug == "arts_culture":
-        # ArtworkMoreInfo (artwork_moreinfo.defs): back/send icons at
-        # 17%/83% y50% (456 grid -> 76/373,225), summary/title blocks
-        # below the artwork and creator arc. No WFF artwork-metadata
-        # source exists, so icons + info containers are drawn live;
-        # text stays the date/clock the face already carries.
-        icon = lambda x, glyph: (f'<PartDraw x="{x-30}" y="195" width="60" height="60"><Ellipse x="0" y="0" width="60" height="60"><Fill color="#33FFFFFF"/></Ellipse></PartDraw>'
-                                 + _parttext(x-30, 203, 60, 44, 30, "#FFFFFFFF", glyph, []))
-        return (icon(76, "&lt;") + icon(373, "&gt;")
-                + _parttext(125, 392, 200, 26, 18, "#FFE8EAED", "%s", ["[DAY_OF_WEEK_S]"])
-                + '<PartDraw x="165" y="420" width="120" height="4"><Rectangle x="0" y="0" width="120" height="4"><Fill color="#FF6E7C5E"/></Rectangle></PartDraw>')
+        return ""  # more-info icons/summary are the hidden openinfo overlay, not the default face
     if slug == "curry":
-        # Rim segments (bg) are the stock dial arcs; a live salmon
-        # segment sweeps the rim once per minute over them.
-        return ('<Group name="curryRimSweep" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">'
-                '<Transform target="angle" value="[SECOND] * 6 + [MILLISECOND] * 0.006"/>'
-                '<PartDraw x="7" y="7" width="436" height="436"><Arc centerX="218" centerY="218" width="407" height="407" startAngle="285" endAngle="315"><Stroke color="#FFF0795A" thickness="15" cap="ROUND"/></Arc></PartDraw></Group>')
+        return ""  # rim arcs are dial/complication arcs in stock; no sweeping segment element
     return ""
 
 def ink_frame_png(idx):
@@ -851,8 +810,8 @@ def watchface(slug, digital_face, accent):
     else:
         scene = f'<PartImage x="0" y="0" width="450" height="450">{_amb}<Image resource="bg"/></PartImage>'
     scene += slot_elements(spec)
-    if slug == "arts_culture": scene += quad_arc_slots("artsArc", "#FFFFFFFF")
-    if slug == "colorform": scene += quad_arc_slots("bananaArc", "#FFFFFFFF")
+    # arts_culture: ComplicationArcs display:discard in default Standard/Portrait (artsandculture main.css:221); live only in non-default Arcs style, so no arc slots.
+    # colorform: ComplicationArcs display:none in default Standard (bananafonts main.css:169); bulb slot in SPEC is the Horizontal-layout bulb (main.css:236).
     if slug == "analog_arcs":
         scene += arcs_outer_slots()
     if spec.get("arc_slot"):
@@ -1118,7 +1077,7 @@ def watchface(slug, digital_face, accent):
     if slug == "curry":
         # Centre stack (480 -> 450): numeric month-day, then the digital
         # time from SPEC below centre, then weather/complication text.
-        scene += _parttext(140, 108, 170, 36, 26, "#FFF0795A", "%s-%s", ["[MONTH_Z]", "[DAY_Z]"])
+        scene += _parttext(140, 99, 170, 28, 26, "#FFF0795A", "%s-%s", ["[MONTH_Z]", "[DAY_Z]"])
         scene += box_slot("wx", 170, 161, 111, 26, "EMPTY", color="#FFF0795A", bulb="#FF3A241C")  # scanalog/main.css #complication-0 (w118, y50%+20 @480)
         # Perimeter arc complications (stock rim values), BoundingArc +
         # curved text like Adventure's proven pattern.
@@ -1152,8 +1111,10 @@ def watchface(slug, digital_face, accent):
                       f'<BoundingArc centerX="200" centerY="200" width="380" height="380" thickness="36" startAngle="{mid - 28}" endAngle="{mid + 28}"/>'
                       f'<Complication type="SHORT_TEXT">{circ}</Complication><Complication type="LONG_TEXT">{circ_long}</Complication><Complication type="RANGED_VALUE">{_aprog}{circ}</Complication><Complication type="GOAL_PROGRESS">{_aprog}{circ}</Complication></ComplicationSlot>')
     if slug == "colorform":
-        scene += _parttext(28, 20, 105, 40, 26, "#FFF2994A", "%s", ["[DAY_OF_WEEK_S]"]).replace("<PartText ", '<PartText angle="-20" ', 1)
-        scene += _parttext(118, 22, 56, 42, 26, "#FFFFFFFF", "%s", ["[DAY_Z]"])
+        # Stock stacked date (bananafonts main.css:35,44, 480->450): month over day left centre, weekday right centre.
+        scene += _parttext(22, 201, 76, 24, 26, "#FFF2994A", "%s", ["[MONTH_S]"], align="END")
+        scene += _parttext(22, 225, 76, 24, 26, "#FFF2994A", "%s", ["[DAY_Z]"], align="END")
+        scene += _parttext(352, 213, 76, 24, 26, "#FFF2994A", "%s", ["[DAY_OF_WEEK_S]"], align="START")
     clock = "DIGITAL" if spec["mode"] == "digital" else "ANALOG"
     userconf = ""
     if slug == "reveal":
@@ -1176,7 +1137,7 @@ def watchface(slug, digital_face, accent):
         lopts = {"create": [("stacked", "Stacked"), ("horizontal", "Horizontal")],
                  "track": [("stacked", "Stacked"), ("linear", "Linear")],
                  "modular": [("default", "Default"), ("linear", "Linear")],
-                 "weave": [("digital", "Digital"), ("horizontal", "Horizontal"), ("analog", "Analog")], "colorform": [("stacked", "Stacked"), ("horizontal", "Horizontal")]}[slug]
+                 "weave": [("analog", "Analog"), ("digital", "Digital"), ("horizontal", "Horizontal")], "colorform": [("stacked", "Stacked"), ("horizontal", "Horizontal")]}[slug]
         opts = "".join(f'<ListOption id="{oid}" displayName="{name}"/>' for oid, name in lopts)
         decl = f'<ListConfiguration id="layout" displayName="Layout" defaultValue="{lopts[0][0]}">{opts}</ListConfiguration>'
         userconf = (f'\n  <UserConfigurations>{decl}</UserConfigurations>' if not userconf
@@ -1352,9 +1313,9 @@ def bg_png(slug):
             elif shp=="tri": d.polygon([(x,y-_h),(x+_h,y+_h*0.8),(x-_h,y+_h*0.8)], fill=c)
             elif shp=="slash": d.line([x-_h*0.55,y+_h*0.85,x+_h*0.55,y-_h*0.85], fill=c, width=10)
             else: d.polygon([(x,y-_h),(x+_h,y-_h*0.3),(x+_h*0.65,y+_h),(x-_h*0.65,y+_h),(x-_h,y-_h*0.3)], fill=c)
-        # "G" mark (6 G circle+bar): ring d20 at (224,264), bar 21x8.
-        d.ellipse([214,254,234,274], outline=(255,255,255,255), width=5)
-        d.rectangle([224,260,235,268], fill=(255,255,255,255))
+        # Lottie layer 6 is the "G" mark at the 6-o'clock marker position (225,428), background dial art.
+        d.ellipse([215,418,235,438], outline=(255,255,255,255), width=5)
+        d.rectangle([225,424,236,432], fill=(255,255,255,255))
     elif dial == "ink":
         # TidalPool anim_page_0..9 (res/zl1,O21,Ql,yj,-U,8D,3v,VZ,SQ,
         # ht.png) are 512x512 nodpi full-face frames: pool bounds are
@@ -1579,14 +1540,7 @@ def bg_png(slug):
     elif dial in ("downtime","bedtime","school"):
         pass  # mode arc text is live PartText letters (flavour-coloured)
     if slug == "abstract":
-        # Abstract frame (jsu19: clock-bound r58 + circular frame on
-        # 192 grid -> r136/frame on 450): rim + 12 abstract markers.
-        d.ellipse([24,24,426,426], outline=(90,90,96,255), width=3)
-        d.ellipse([89,89,361,361], outline=(52,52,58,255), width=2)
-        for _h in range(12):
-            _a = math.radians(_h * 30 - 90); _x, _y = 225 + 186 * math.cos(_a), 225 + 186 * math.sin(_a)
-            if _h % 3 == 0: d.ellipse([_x-9,_y-9,_x+9,_y+9], fill=(148,148,148,255))
-            else: d.rectangle([_x-7,_y-3,_x+7,_y+3], fill=(110,110,116,255))
+        pass  # Stock default tick style is "none" (ilk.java:7): no tick ring/frame/markers in default dial
     if slug == "create":
         d.polygon([(225,16),(236,37),(256,48),(236,59),(225,80),(214,59),(194,48),(214,37)], fill=(214,232,140,255))
     for _si, (x, y, s, *k) in enumerate(spec.get("slots", [])):
@@ -1606,9 +1560,7 @@ def bg_png(slug):
                 _slot(d, x, y, s, ring=_ring, fillc=(24,24,28,255) if (dial == "timeintime" and _si == 1) else (0,0,0,255), width=11 if dial == "analog" else 7)
     # Weave bulbs: no disc in bg; the slot layout paints its own bulb.
     if dial == "colorform":
-        d.ellipse([92,20,152,64], fill=(27,27,46,255))
-        for (sx, sy, ss) in [(160,100,16),(210,270,14),(400,360,15),(70,330,11)]:
-            d.polygon([(sx, sy-ss),(sx+ss//3, sy-ss//3),(sx+ss, sy),(sx+ss//3, sy+ss//3),(sx, sy+ss),(sx-ss//3, sy+ss//3),(sx-ss, sy),(sx-ss//3, sy-ss//3)], fill=(255,255,255,255))
+        pass  # stock dial is black behind the digit images; no date pill/sparkles
     return _png_bytes(img)
 def _heart(d, cx, cy, r, color):
     d.ellipse([cx-r, cy-r, cx, cy], fill=color); d.ellipse([cx, cy-r, cx+r, cy], fill=color)
@@ -1820,11 +1772,7 @@ def preview_png(slug, is_digital, accent):
             fmt, x, y, w, h, size, color = el[:7]
             text = {"hh": "10", "mm": "09", "hh:mm": "10:09", "hh:mm:ss": "10:09:36 AM" if slug == "curry" else "10:09:36"}[fmt]
             if slug == "weave":
-                from PIL import Image as _WV
-                _tile = _WV.new("RGBA", (220, h), (0,0,0,0)); _wd = ImageDraw.Draw(_tile)
-                _center_text(_wd, (110, h/2), text, _font(size), C(color))
-                _tile = _tile.resize((w, h))
-                img.paste(_tile, (x, y), _tile); d = ImageDraw.Draw(img); d._image = img
+                continue  # default layout is analog; preview hands drawn below
             else:
                 _center_text(d, (x + w/2, y + h/2), text, _font(size), C(color) if color.startswith("#") else _defcol if _flav else (255,117,114,255))
     if slug == "track":
@@ -1847,19 +1795,10 @@ def preview_png(slug, is_digital, accent):
         for txt, mid, flip in [("6:32PM", 315, False), ("UV 3", 45, False), ("1,500", 225, True), ("FULL", 135, True)]:
             _arc_text(d, txt, 190, mid, 17, (255,117,114,255), flip=flip)
     if slug == "colorform":
-        from PIL import Image as _Im
-        _tile = _Im.new("RGBA", (120, 44), (0, 0, 0, 0)); _td = ImageDraw.Draw(_tile)
-        _center_text(_td, (60, 22), "THU", _font(26), C("#FFF2994A"))
-        _tile = _tile.rotate(20, resample=_Im.BICUBIC, expand=True)
-        d._image.paste(_tile, (52 - _tile.width // 2, 74 - _tile.height // 2), _tile)
-        _center_text(d, (122, 42), "24", _font(26), W)
-        # Gloss highlights (preview only; live Font text is single-colour).
-        _gl = Image.new("RGBA", (450,450), (0,0,0,0)); _gd = ImageDraw.Draw(_gl)
-        for _cx, _cy in [(120,120),(330,120),(120,330),(330,330)]:
-            _gd.ellipse([_cx-26,_cy-52,_cx+2,_cy+6], fill=(255,255,255,48))
-            _gd.ellipse([_cx+8,_cy+18,_cx+22,_cy+36], fill=(255,255,255,38))
-        img.paste(_gl, (0,0), _gl); d = ImageDraw.Draw(img); d._image = img
-    if spec["mode"] in ("analog", "hybrid"):
+        _center_text(d, (60, 213), "MAY", _font(26), C("#FFF2994A"))
+        _center_text(d, (60, 237), "24", _font(26), C("#FFF2994A"))
+        _center_text(d, (390, 225), "THU", _font(26), C("#FFF2994A"))
+    if spec["mode"] in ("analog", "hybrid") or slug == "weave":
         rx, ry, rw, rh = spec.get("analog_rect", (0, 0, 450, 450))
         pcx, pcy = rx + rw // 2, ry + rh // 2
         def _draw_hand(deg, length, width, fill, outline=False):
@@ -1980,8 +1919,8 @@ def preview_png(slug, is_digital, accent):
         _center_text(d, (249, 300), "THU", _font(26), W)
         _center_text(d, (249, 349), "24", _font(34), W)
     if slug == "curry":
-        _center_text(d, (225, 126), "05-24", _font(26), (240,121,90,255))
-        _center_text(d, (225, 171), "28°", _font(20), (240,121,90,255))
+        _center_text(d, (225, 113), "05-24", _font(26), (240,121,90,255))
+        _center_text(d, (225, 175), "28°", _font(20), (240,121,90,255))
         for _txt, _cdeg in [("500",262),("65",35),("5,275",128),("68",178)]:
             _arc_text(d, _txt, 205, _cdeg, 20, (240,121,90,255), flip=_cdeg > 90)
     if slug == "modular":
