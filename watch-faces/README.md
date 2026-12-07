@@ -117,15 +117,24 @@ device fills the slot, previews render sample values).
 All faces share one bundled rounded font (Fredoka SemiBold,
 OFL — `fonts/`), applied to every text element and preview.
 Digital Bold, Create and Colorform colour each digit
-individually (digit extraction via WFF arithmetic expressions);
-Prime renders the time as words ("Ten Oh Nine") via WFF
-conditions; data circles show live values through built-in
-sources (`[HEART_RATE]`, `[STEP_COUNT]`, `[WEATHER.TEMPERATURE]`,
-seconds), and generic circles are complication slots with text
-and image layouts. Remaining deltas: Arts & Culture's painting
-and Colorform's blob digit shapes are simplified geometry, and
-slot circles show the user's chosen complication rather than
-the stock default provider's data until one is assigned.
+individually (digit extraction via WFF arithmetic, with
+12/24-hour conditions); Prime renders the time as words
+("Ten Oh Nine") via WFF conditions; data circles are real
+complication slots (split text/image layouts, sensible default
+providers) or live built-in sources (`[HEART_RATE]`,
+`[SECOND_Z]`), quadrant arcs on Modular/Active/Bold
+Utility/Concentric are ranged-value arc slots, and Adventure
+exposes its seven stock colours as a `ColorConfiguration`.
+
+Remaining deltas (verified over two audit loops against the
+stock code): the other faces' flavour/layout options are not
+reproduced (a baked `bg.png` cannot recolour), Chronograph's
+stopwatch mode, Create's editor, Arts & Culture's info overlay,
+Reveal's tap-to-reveal, Expedition's compass/world-time styles
+and Corsa's rotating discs have no WFF equivalent, Concentric's
+rotating digit rings are static, word/digit typography differs
+from the originals' variable Google fonts, and ambient mode is
+limited to hiding seconds and dimming text.
 
 ## Why the Jetpack faces remain
 
