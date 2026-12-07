@@ -278,6 +278,44 @@ Playback failures map to provider-actionable text:
   provider listing under a very different name finds no match by
   design.
 
+## Live verification (anonymous probes)
+
+`src/test/java/com/vayunmathur/uniflix/data/LiveProbeTest.kt` replays
+the plugins' anonymous (no-credential) calls and records the observed
+status and key shape per endpoint. It is off by default; re-run it with:
+
+```
+UNIFLIX_LIVE_PROBE=1 ./gradlew :uniflix:testDevUnitTest --tests "*LiveProbeTest*"
+```
+
+Results print as `LIVE-PROBE` lines and append to
+`uniflix/build/live-probe-results.txt`. Token and HMAC key values are
+never recorded — only key shapes and presence. Transport failures are
+recorded separately from real HTTP responses: on a filtered egress a
+transport failure is not evidence about an endpoint. Facts below were
+observed 2026-12-06 from a datacenter egress proxy, so IP and routing
+values describe that egress, not a viewer device.
+
+### Max (plugin-shaped chain)
+
+| Call (anonymous) | Observed 2026-12-06 |
+|---|---|
+| `GET /v2_token?realm=bolt` with no disco headers (control) | 500 `server.error` ("no request context present") — the bare call is refused. |
+| Same, with the plugin's full disco header set (`User-Agent`, `x-disco-client`, `x-disco-params`, the GUID-derived android-id `x-device-info` string, `x-wbd-time-zone: UTC`, `x-fingerprint-id`) | 200 `{data}` with attributes `{anonymous, realm, token}` — the header set is load-bearing, and the anonymous token chain the plugin ships still works live. |
+| `POST /session-context/headwaiter/v1/bootstrap` with the anon token, plugin-shaped headers, body `{}` | 200; top keys `{apiGroups, content, endpoints, id, routing}`, routing `homeMarket=amer`, `tenant=beam`. |
+| `POST /labs/api/v1/sessions/feature-flags/decisions` with the anon token after bootstrap | 200; `config-hmac` present, its `config` is an object with keys `{id, key}`, both non-empty strings (values never recorded). |
+
+### Paramount+ (anonymous session)
+
+| Call (anonymous, no cookie) | Observed 2026-12-06 |
+|---|---|
+| `POST /apps-api/v3.4/{deviceType}/irdeto-control/anonymous-session-token.json` with `at`, plugin-shaped body (including the `ip.json` lookup fields) | 200 `{documentId, playbackSessionId, success}` with `success=true` for the probed title — no `streamingUrl` or `ls_session` key in this reply, so this reply alone gives the plugin no stream address for that title. |
+| `POST …/irdeto-control/session-token.json` (the signed-in variant) with `at`, no cookie | 200 `{errors, isLoggedIn, success}` with `success=false`, `isLoggedIn=false` — the auth-shaped failure the plugin re-signs-in on. |
+
+Disney+ profile switching stays account-gated: no anonymous probe
+covers it, because a profile switch needs an authenticated account
+session the probe never holds.
+
 ## Plugin contract (for plugin authors)
 
 The host (`JsPluginManifest`, `JsPluginEngine`, `JsStreamProvider`)

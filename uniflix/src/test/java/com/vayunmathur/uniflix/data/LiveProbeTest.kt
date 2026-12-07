@@ -34,6 +34,10 @@ import kotlin.test.assertTrue
  * Transport failures (timeouts, resets, TLS errors) are recorded as
  * `TRANSPORT_ERROR` — on a CDN-filtered egress that is NOT evidence about
  * the endpoint; only a real HTTP status/body is.
+ *
+ * The plugin-shaped Max chain and the Paramount anonymous-session-token
+ * probe record key shapes only: anon/labs/session token and HMAC key
+ * values are never printed or written to the results file.
  */
 class LiveProbeTest {
     // ---------- minimal JSON (unit-test classpath has no safe JSON lib) ----------
@@ -745,6 +749,255 @@ class LiveProbeTest {
             assertTrue(j.isNotEmpty() || r.text.isNotBlank(), "Topaz v3.4 returned an empty body")
         }
     }
+
+    // ---------- Round-9: plugin-shaped chains (byte-for-byte header mirror) ----------
+
+    // Mirror of max.js guid(): 16 random bytes, hex, grouped 8-4-4-4-12.
+    // SecureRandom mirrors the plugin's __urand; it is not a test fixture.
+    private fun guidLike(): String {
+        val bytes = ByteArray(16).also { SecureRandom().nextBytes(it) }
+        val hex = bytes.joinToString("") { "%02x".format(it) }
+        return hex.substring(0, 8) + "-" + hex.substring(8, 12) + "-" +
+            hex.substring(12, 16) + "-" + hex.substring(16, 20) + "-" + hex.substring(20)
+    }
+
+    // Mirror of max.js discoHeaders(c, extra) with a fresh device/fingerprint
+    // pair and no session state: the GUID-derived android-id is the deviceId
+    // with non-hex characters stripped, lower-cased, zero-padded to 16 chars
+    // and truncated to 16, inside the interceptor's detailed device string.
+    private fun discoHeaders(
+        deviceId: String,
+        fingerprintId: String,
+        extra: Map<String, String> = emptyMap(),
+    ): Map<String, String> {
+        var androidId = deviceId.replace(Regex("[^0-9a-f]", RegexOption.IGNORE_CASE), "").lowercase()
+        while (androidId.length < 16) androidId += "0"
+        val headers =
+            linkedMapOf(
+                "User-Agent" to "BEAM-Android/22.1.0 (Google/Pixel 9 Pro XL)",
+                "x-disco-client" to "ANDROID:17:max:22.1.0",
+                "x-disco-params" to "realm=bolt,bid=beam,features=ar,rr",
+                "x-wbd-time-zone" to "UTC",
+                "x-device-info" to
+                    "BEAM-Android/22.1.0 (Google/Pixel 9 Pro XL; ANDROID/17; " +
+                    androidId.take(16) + "/b6746ddc-7bc7-471f-a16c-f6aaf0c34d26)",
+                "x-fingerprint-id" to fingerprintId,
+            )
+        headers.putAll(extra)
+        return headers
+    }
+
+    @Test
+    fun max_plugin_shaped_anon_chain_bootstrap_labs() {
+        requireLive()
+        val deviceId = guidLike()
+        val fingerprintId = guidLike()
+
+        // Control: the bare call the round-7 gate observed failing. Kept in
+        // this test so the contrast with the plugin-shaped call is recorded
+        // in one run, on one egress, back to back.
+        val bare = http("$bolt/v2_token?realm=bolt", headers = mapOf("Accept" to "application/json"))
+        record(
+            "max",
+            "GET /v2_token?realm=bolt BARE (no disco headers, control)",
+            outcomeOf(bare),
+            "excerpt=${bare.text.take(200)}",
+        )
+        if (bare.transportError != null) {
+            record("max", "plugin-shaped anon chain", "SKIPPED", "transport error on control call; egress blocked")
+            return
+        }
+
+        // ensureAnon(c): GET /v2_token?realm=bolt with discoHeaders(c) only.
+        val anon =
+            http("$bolt/v2_token?realm=bolt", headers = discoHeaders(deviceId, fingerprintId))
+        val anonObj = parseJson(anon.text).asObj()
+        val anonData = anonObj["data"].asObj()
+        val anonAttrs = anonData["attributes"].asObj()
+        val anonToken = anonAttrs["token"] as? String
+        record(
+            "max",
+            "GET /v2_token?realm=bolt plugin-shaped (discoHeaders, ensureAnon)",
+            outcomeOf(anon),
+            "topKeys=${keyShape(anonObj)} dataKeys=${keyShape(anonData)} " +
+                "attributeKeys=${keyShape(anonAttrs)} tokenPresent=${!anonToken.isNullOrEmpty()} " +
+                if (anon.status == 200) {
+                    "tokenType=${anonToken?.javaClass?.simpleName}"
+                } else {
+                    "excerpt=${anon.text.take(200)}"
+                },
+        )
+        if (anon.transportError != null) {
+            record("max", "bootstrap + labs (plugin-shaped)", "SKIPPED", "transport error on anon token call")
+            return
+        }
+        if (anon.status == 200) {
+            assertTrue(
+                !anonToken.isNullOrEmpty(),
+                "plugin-shaped anon 200 carried no token: keys=${keyShape(anonAttrs)}",
+            )
+        }
+        if (anonToken.isNullOrEmpty()) {
+            record(
+                "max",
+                "bootstrap + labs (plugin-shaped)",
+                "SKIPPED",
+                "no anon token (status ${anon.status}); downstream chain cannot run",
+            )
+            return
+        }
+
+        // bootstrap(c, "/login") as labsKey triggers it: POST headwaiter
+        // bootstrap on the any-any host, disco headers + Bearer anon token,
+        // body "{}". Best-effort in the plugin: labs runs either way.
+        val boot =
+            http(
+                "$bolt/session-context/headwaiter/v1/bootstrap",
+                "POST",
+                discoHeaders(
+                    deviceId,
+                    fingerprintId,
+                    mapOf("Authorization" to "Bearer $anonToken", "Content-Type" to "application/json"),
+                ),
+                "{}",
+            )
+        val bootObj = parseJson(boot.text).asObj()
+        val routing = bootObj["routing"].asObj()
+        record(
+            "max",
+            "POST /session-context/headwaiter/v1/bootstrap plugin-shaped (anon Bearer, body {})",
+            outcomeOf(boot),
+            "topKeys=${keyShape(bootObj)} routingKeys=${keyShape(routing)} " +
+                "homeMarket=${routing["homeMarket"]} tenant=${routing["tenant"]} " +
+                if (boot.status == 200) {
+                    "sessionStatePresent=${bootObj.containsKey("sessionState")}"
+                } else {
+                    "excerpt=${boot.text.take(200)}"
+                },
+        )
+
+        // labsKey(c): POST labs decisions on the any-any host with the same
+        // disco header set + Bearer anon token. Assert the config-hmac
+        // id/key shape from keys only: values are never recorded.
+        val labs =
+            http(
+                "$bolt/labs/api/v1/sessions/feature-flags/decisions",
+                "POST",
+                discoHeaders(
+                    deviceId,
+                    fingerprintId,
+                    mapOf("Authorization" to "Bearer $anonToken", "Content-Type" to "application/json"),
+                ),
+                """{"projectId":"$labsProject"}""",
+            )
+        val labsObj = parseJson(labs.text).asObj()
+        val flag = labsObj["config-hmac"].asObj()
+        val confRaw = flag["config"]
+        val conf =
+            when (confRaw) {
+                is String -> parseJson(confRaw).asObj()
+                else -> confRaw.asObj()
+            }
+        val confId = conf["id"] as? String
+        val confKey = conf["key"] as? String
+        record(
+            "max",
+            "POST labs decisions plugin-shaped (anon Bearer, after bootstrap)",
+            outcomeOf(labs),
+            "topKeys=${keyShape(labsObj)} configHmacPresent=${labsObj.containsKey("config-hmac")} " +
+                "flagKeys=${keyShape(flag)} configType=${confRaw?.javaClass?.simpleName} " +
+                "configKeys=${keyShape(conf)} idPresent=${!confId.isNullOrEmpty()} " +
+                "keyPresent=${!confKey.isNullOrEmpty()} " +
+                if (labs.status == 200) {
+                    "idType=${confId?.javaClass?.simpleName} keyType=${confKey?.javaClass?.simpleName}"
+                } else {
+                    "excerpt=${labs.text.take(200)}"
+                },
+        )
+        if (labs.transportError != null) {
+            record("max", "labs config-hmac shape assertion", "SKIPPED", "transport error on labs call")
+            return
+        }
+        if (labs.status == 200) {
+            assertTrue(labsObj.containsKey("config-hmac"), "labs 200 carried no config-hmac: keys=${keyShape(labsObj)}")
+            assertTrue(!confId.isNullOrEmpty(), "labs config-hmac carried no id: configKeys=${keyShape(conf)}")
+            assertTrue(!confKey.isNullOrEmpty(), "labs config-hmac carried no key: configKeys=${keyShape(conf)}")
+        }
+    }
+
+    @Test
+    fun paramount_anonymous_session_token_probe() {
+        requireLive()
+        // Signed-out free-content endpoint (paramountplus.js streamingUrl):
+        // POST anonymous-session-token.json with the `at` token and NO
+        // cookie, body mirroring the plugin's current buildBody, including
+        // its ip.json lookup: ipAddress/clientRegion are sent when that
+        // lookup succeeds and omitted (never fabricated) when it fails.
+        // Record status + top-level keys only: a success body carries a
+        // session token, which is never recorded.
+        val deviceId = guidLike()
+        val ipResult =
+            http(
+                withAt("$pplusBase/apps/user/ip.json"),
+                headers = mapOf("Accept" to "application/json", "User-Agent" to pplusUa),
+            )
+        val ipObj = parseJson(ipResult.text).asObj()
+        val ip = ipObj["ip"] as? String ?: ""
+        val region = ipObj["region"] as? String ?: ""
+        val ipFields =
+            (if (ip.isNotEmpty()) ""","ipAddress":"$ip"""" else "") +
+                (if (region.isNotEmpty()) ""","clientRegion":"$region"""" else "")
+        val body =
+            """{"playbackInfoRequest":{"contentId":"61456549","platform":"PP_AndroidApp",""" +
+                """"version":"PP_AndroidApp 17.5.0","model":"Pixel 9 Pro XL","firmwareVersion":"17",""" +
+                """"drm":"widevine","drmLevel":["L1"],"download":false,"debug":false},""" +
+                """"clientSettings":{"deviceId":"$deviceId",""" +
+                """"userAgent":"Paramount+/17.5.0 (com.cbs.app; build:420001043; Android SDK 37; """ +
+                """mobile; Pixel 9 Pro XL)",""" +
+                """"deviceLanguage":"en-US","selectedLanguage":"en-US"$ipFields},""" +
+                """"supplemental":{"bundle":"com.cbs.ott","coppa":"0","continuousPlay":"0",""" +
+                """"continuousPlaySession":"0","continuousPlayPreroll":"0","endCard":"false",""" +
+                """"platformType":"mobile"}}"""
+        val url = "$pplusBase/apps-api/v3.4/androidphone/irdeto-control/anonymous-session-token.json"
+        val r =
+            http(
+                withAt(url),
+                "POST",
+                mapOf(
+                    "Content-Type" to "application/json",
+                    "Accept" to "application/json",
+                    "User-Agent" to pplusUa,
+                ),
+                body,
+            )
+        val j = parseJson(r.text).asObj()
+        record(
+            "paramount",
+            "POST v3.4 anonymous-session-token.json (with at, anonymous, no cookie)",
+            outcomeOf(r),
+            "topKeys=${keyShape(j)} success=${j["success"]} isLoggedIn=${j["isLoggedIn"]} " +
+                "message=${j["message"]} errors=${j["errors"]} " +
+                "streamingUrlPresent=${j["streamingUrl"] != null} lsSessionPresent=${j["ls_session"] != null} " +
+                "ipIncluded=${ip.isNotEmpty()} regionIncluded=${region.isNotEmpty()} bodyBytes=${r.text.length}",
+        )
+        if (r.transportError != null) {
+            record(
+                "paramount",
+                "anonymous-session-token shape assertion",
+                "SKIPPED",
+                "egress blocked; not evidence about the endpoint",
+            )
+            return
+        }
+        assertTrue(r.status != null)
+        if (r.status in 200..499) {
+            assertTrue(j.isNotEmpty() || r.text.isNotBlank(), "anonymous-session-token returned an empty body")
+        }
+    }
+
+    // Disney switchProfile shape stays account-gated: no anonymous probe is
+    // added for it (recorded in earlier rounds; a profile switch needs an
+    // authenticated account session this probe never holds).
 
     // ---------- Netflix ----------
 
