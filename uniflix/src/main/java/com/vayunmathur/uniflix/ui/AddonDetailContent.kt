@@ -14,7 +14,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.semantics.contentType
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
@@ -225,34 +230,42 @@ private fun AddonTogglesAndAccount(
                 OutlinedTextField(
                     value = username,
                     onValueChange = { username = it },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f)
+                        .semantics { contentType = ContentType.Username },
                     singleLine = true,
                     label = { Text("Username or email") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 )
                 OutlinedTextField(
                     value = password,
                     onValueChange = { password = it },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f)
+                        .semantics { contentType = ContentType.Password },
                     singleLine = true,
                     label = { Text("Password") },
                     visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 )
             }
         } else {
             OutlinedTextField(
                 value = username,
                 onValueChange = { username = it },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth()
+                    .semantics { contentType = ContentType.Username },
                 singleLine = true,
                 label = { Text("Username or email") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
             )
             OutlinedTextField(
                 value = password,
                 onValueChange = { password = it },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth()
+                    .semantics { contentType = ContentType.Password },
                 singleLine = true,
                 label = { Text("Password") },
                 visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
             )
         }
         Button(
@@ -294,6 +307,7 @@ private fun AddonTogglesAndAccount(
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 label = { Text("Netflix title ID (viewableId)") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             )
             Text(
                 "Netflix title ID for the experimental plugin; Netflix titles " +
@@ -336,6 +350,7 @@ private fun AddonSettingsColumn(
         value = configDraft,
         onValueChange = onConfigDraftChange,
         modifier = Modifier.fillMaxWidth(),
+        label = { Text("Settings JSON") },
         minLines = if (wide) 12 else 3,
         maxLines = if (wide) 20 else 6,
         textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),

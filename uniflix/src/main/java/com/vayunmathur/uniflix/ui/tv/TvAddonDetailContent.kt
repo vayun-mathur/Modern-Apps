@@ -16,7 +16,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.contentType
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -124,18 +128,27 @@ fun TvAddonDetailContent(
                                 if (signedIn) R.string.signed_in else R.string.not_signed_in,
                             ),
                         )
+                        val usernameLabel = stringResource(R.string.username_or_email)
+                        val passwordLabel = stringResource(R.string.password)
                         TvTextField(
                             value = username,
                             onValueChange = { username = it },
-                            placeholder = stringResource(R.string.username_or_email),
-                            modifier = Modifier.fillMaxWidth(),
+                            placeholder = usernameLabel,
+                            modifier = Modifier.fillMaxWidth().semantics {
+                                contentDescription = usernameLabel
+                                contentType = ContentType.Username
+                            },
                             imeAction = ImeAction.Next,
+                            keyboardType = KeyboardType.Email,
                         )
                         TvTextField(
                             value = password,
                             onValueChange = { password = it },
-                            placeholder = stringResource(R.string.password),
-                            modifier = Modifier.fillMaxWidth(),
+                            placeholder = passwordLabel,
+                            modifier = Modifier.fillMaxWidth().semantics {
+                                contentDescription = passwordLabel
+                                contentType = ContentType.Password
+                            },
                             imeAction = ImeAction.Done,
                             keyboardType = KeyboardType.Password,
                             visualTransformation = PasswordVisualTransformation(),
@@ -167,6 +180,7 @@ fun TvAddonDetailContent(
                             onClick = {}, enabled = false,
                         )
                         if (entity.addonId.contains("netflix", ignoreCase = true)) {
+                            val viewableIdLabel = stringResource(R.string.netflix_title_id)
                             TvTextField(
                                 value = viewableId,
                                 onValueChange = { newValue ->
@@ -179,9 +193,12 @@ fun TvAddonDetailContent(
                                         )
                                     }
                                 },
-                                placeholder = stringResource(R.string.netflix_title_id),
-                                modifier = Modifier.fillMaxWidth(),
+                                placeholder = viewableIdLabel,
+                                modifier = Modifier.fillMaxWidth().semantics {
+                                    contentDescription = viewableIdLabel
+                                },
                                 imeAction = ImeAction.Done,
+                                keyboardType = KeyboardType.Number,
                             )
                             TvListRow(
                                 headline = stringResource(R.string.netflix_title_id_hint),
@@ -212,11 +229,14 @@ fun TvAddonDetailContent(
                         headline = stringResource(R.string.addon_settings),
                         onClick = {}, enabled = false,
                     )
+                    val settingsLabel = stringResource(R.string.addon_settings)
                     TvTextField(
                         value = configDraft,
                         onValueChange = { configDraft = it },
                         placeholder = "{}",
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().semantics {
+                            contentDescription = settingsLabel
+                        },
                         imeAction = ImeAction.Done,
                     )
                     TvButton(
