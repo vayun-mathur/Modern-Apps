@@ -1577,8 +1577,9 @@ def bg_png(slug):
         for (_px, _py, _rot, _pw, _ph, _op) in _PILLS:
             _tile = __import__("PIL.Image", fromlist=["Image"]).new("RGBA", (_pw + 4, _ph + 4), (0,0,0,0))
             _td = ImageDraw.Draw(_tile)
-            _g = int(90 + 120 * _op)
-            _td.rounded_rectangle([2, 2, _pw + 1, _ph + 1], radius=_ph // 2, fill=(int(_g * 0.48), int(_g * 0.68), int(_g * 0.28), 255))
+            _pd = math.hypot(_px - 225, _py - 225)
+            _pb = int(min(55, max(0, (_pd - 70) * 0.45)))
+            _td.rounded_rectangle([2, 2, _pw + 1, _ph + 1], radius=_ph // 2, fill=(int(70 + 22 * _op), int(84 + 26 * _op), _pb, 255))
             _tile = _tile.rotate(-_rot, resample=__import__("PIL.Image", fromlist=["Image"]).BICUBIC, expand=True)
             img.paste(_tile, (int(_px - _tile.width / 2), int(_py - _tile.height / 2)), _tile)
         d = ImageDraw.Draw(img); d._image = img
@@ -1643,8 +1644,8 @@ def bg_png(slug):
             d.rounded_rectangle([136,_dy,309,_dy+33], radius=10, fill=(68,68,68,255))
             d.rounded_rectangle([317,_dy,398,_dy+33], radius=10, fill=(68,68,68,255))
     elif dial == "corsa":
-        _ticks(d, (105,110,140,255), r_out=214, major=14, minor=7)
-        _numerals(d, [(f"{h*5:02d}", h % 12) for h in range(12)], 170, 34, (215,220,230,255))
+        _ticks(d, (105,110,140,255), r_out=222, major=12, minor=7)
+        _numerals(d, [(f"{h*5:02d}", h % 12) for h in range(1, 12)], 178, 30, (225,232,242,255), rotate=True)
         # Even-second numerals live only on the rotating sec_bezel
         # (live PartImage), never duplicated as static bg art.
         # Digital pill only: centred on the live DigitalClock box
@@ -1893,7 +1894,7 @@ def preview_png(slug, is_digital, accent):
     kind_sample = {"hr": "68", "steps": "5,275", "weather": "28°", "sec": "36", "generic": "68", "comp_hr": "68", "comp_steps": "5,275", "ring_hr": "68"}
     arc_sample = {"modular": ["78", "52-137", "5,275", "70"], "bold_utility": ["100", "5,275", "68", "28°"], "concentric": ["28°", "68", "0.85", "65"], "expedition": ["28°", "100", "0.85", "65"]}
     if slug in ("modular", "active", "bold_utility", "concentric", "expedition"):
-        _size, _thick, _col = {"modular": (432, 11, [(103,255,139,255),(255,90,90,255),(103,255,139,255),(255,230,100,255)]), "active": (416, 13, (255,126,156,255)), "bold_utility": (414, 6, (96,103,167,255)), "concentric": (355, 4, (216,196,172,255)), "expedition": (379, 6, (197,254,75,255))}[slug]
+        _size, _thick, _col = {"modular": (432, 11, [(103,255,139,255),(255,90,90,255),(103,255,139,255),(255,230,100,255)]), "active": (430, 13, (255,126,156,255)), "bold_utility": (414, 6, (96,103,167,255)), "concentric": (355, 4, (216,196,172,255)), "expedition": (379, 6, (197,254,75,255))}[slug]
         _cols = _col if isinstance(_col, list) else [_col] * 4
         _x0 = 225 - _size // 2; _r = _size / 2 - _thick / 2
         if slug in ("active", "expedition"):
@@ -1924,15 +1925,16 @@ def preview_png(slug, is_digital, accent):
                                 ("8", 168, W), ("3.1", 214, W), ("7mi", 262, W), ("77", 300, (255,189,234,255))],
                      "expedition": [("28°", 32, W), ("100", 140, W), ("0.85", 228, W), ("65", 308, W)]}[slug]
             for _txt, _mid, _lc in _labs:
-                _arc_text(d, _txt, _r + (4 if slug == "active" else 17), _mid, 16 if slug == "active" else 19, _lc if slug == "active" else (211,215,211,255), flip=90 < _mid < 270)
+                _arc_text(d, _txt, _r + (-8 if slug == "active" else 17), _mid, 15 if slug == "active" else 19, _lc if slug == "active" else (211,215,211,255), flip=90 < _mid < 270)
         for _q in range(4):
             if slug in ("active", "expedition"): break
             _sw = {"concentric": [55, 55, 63, 63]}.get(slug, [60, 60, 60, 60])[_q]
             _s = _q * 90 + (23 if (slug == "concentric" and _q == 1) else 15); _m = _s + _sw // 2
-            d.arc([225-_r, 225-_r, 225+_r, 225+_r], _s - 90, _s + _sw - 90, fill={"bold_utility": (48,52,90,255)}.get(slug, (80,80,80,255)), width=_thick)
-            d.arc([225-_r, 225-_r, 225+_r, 225+_r], _s - 90, _s + (54 if slug in ("bold_utility", "modular") else 36) - 90, fill=_cols[_q], width=_thick)
+            d.arc([225-_r, 225-_r, 225+_r, 225+_r], _s - 90, _s + _sw - 90, fill={"bold_utility": (48,52,90,255), "modular": (45,48,55,255)}.get(slug, (80,80,80,255)), width=_thick)
+            _po, _pl = {"modular": [(15, 34), (15, 26), (24, 11), (28, 18)]}.get(slug, [(0, 54 if slug in ("bold_utility", "modular") else 36)] * 4)[_q] if slug == "modular" else (0, 54 if slug in ("bold_utility", "modular") else 36)
+            d.arc([225-_r, 225-_r, 225+_r, 225+_r], _s + _po - 90, _s + _po + _pl - 90, fill=_cols[_q], width=_thick)
             if slug in ("bold_utility", "modular"):
-                _da = math.radians(_s + 54 - 90); _dx, _dy = 225 + _r * math.cos(_da), 225 + _r * math.sin(_da)
+                _da = math.radians(_s + (_po + _pl if slug == "modular" else 54) - 90); _dx, _dy = 225 + _r * math.cos(_da), 225 + _r * math.sin(_da)
                 _indr = 10 if slug == "bold_utility" else 7; _inr = 6 if slug == "bold_utility" else 3
                 d.ellipse([_dx-_indr,_dy-_indr,_dx+_indr,_dy+_indr], fill=(0,0,0,255)); d.ellipse([_dx-_inr,_dy-_inr,_dx+_inr,_dy+_inr], fill=_cols[_q] if slug == "bold_utility" else W)
             _a = math.radians(_s + 12 if slug == "modular" else _m); _rt = _r
@@ -2020,8 +2022,7 @@ def preview_png(slug, is_digital, accent):
                 d.ellipse([_dx-6,_dy-6,_dx+6,_dy+6], fill=_lav)
                 _center_text(d, (_cx,_cy-6), "68", _font(30, weight=700), _mute); _heart(d, _cx, _cy+22, 12, _mute)
             elif _i == 3:
-                _heart(d, _cx, _cy-4, 15, _lav)
-                d.line([_cx+3,_cy-13,_cx-2,_cy-3,_cx+3,_cy+5], fill=_disc, width=3)
+                _heart(d, _cx, _cy-2, 17, _lav)
             elif _i == 4:
                 # Weather: mauve->light gradient arc W/N, white arc E,
                 # indicator dot at NW (~312deg), min/max at the feet.
@@ -2485,7 +2486,7 @@ def preview_png(slug, is_digital, accent):
         d.ellipse([216,216,234,234], outline=(150,160,175,255), width=3); d.ellipse([221,221,229,229], fill=(0,0,0,255))
         d.line([112,276,100,292], fill=(196,181,235,255), width=10)  # hours-ring capsule marker at the disc rim
         d.line([112,276,100,292], fill=(20,20,24,255), width=4)
-        _center_text(d, (145, 289), "10", _font(44), (157,168,178,255))
+        _center_text(d, (145, 289), "10", _font(44), (182,215,252,255))
         _center_text(d, (420, 224), "36", _font(26), (182,215,252,255))
         _center_text(d, (249, 300), "THU", _font(26), (182,215,252,255))
         _center_text(d, (249, 349), "24", _font(36), (110,134,156,255))
