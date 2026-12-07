@@ -1141,36 +1141,38 @@ def bg_png(slug):
         _ticks(d, (43,54,76,255), r_out=208, major=32, minor=32, wmaj=9, wmin=9, only_major=True)
         # Slot disc lives in the slot layout (bulb=), not bg.png.
     elif dial == "shapes":
-        # Stock markers are scattered, not a 12-hour ring (positions
-        # scaled from the 480 stock preview).
-        for (x, y, shp, c) in [(225,30,"cir",(176,176,176,255)),(141,70,"pent",(197,138,249,255)),(333,80,"bar",(52,199,123,255)),(56,150,"triR",(33,150,243,255)),(408,155,"cir",(255,213,79,255)),(33,248,"dia",(255,138,128,255)),(431,248,"sq",(217,48,37,255)),(42,332,"cir",(255,167,38,255)),(408,332,"tri",(150,180,255,255)),(80,392,"bar",(129,230,165,255)),(342,389,"pent",(147,112,219,255))]:
-            if shp=="cir": d.ellipse([x-14,y-14,x+14,y+14], fill=c)
-            elif shp=="sq": d.rounded_rectangle([x-13,y-13,x+13,y+13], radius=4, fill=c)
-            elif shp=="tri": d.polygon([(x,y-15),(x-14,y+12),(x+14,y+12)], fill=c)
-            elif shp=="triR": d.polygon([(x+15,y),(x-12,y-14),(x-12,y+14)], fill=c)
-            elif shp=="dia": d.polygon([(x,y-15),(x+14,y),(x,y+15),(x-14,y)], fill=c)
-            elif shp=="bar":
-                _ba=math.radians(42); _ux,_uy=math.cos(_ba),math.sin(_ba); _px,_py=-_uy,_ux
-                d.polygon([(x+16*_ux+7*_px,y+16*_uy+7*_py),(x+16*_ux-7*_px,y+16*_uy-7*_py),(x-16*_ux-7*_px,y-16*_uy-7*_py),(x-16*_ux+7*_px,y-16*_uy+7*_py)], fill=c)
-                d.ellipse([x+16*_ux-7,y+16*_uy-7,x+16*_ux+7,y+16*_uy+7], fill=c); d.ellipse([x-16*_ux-7,y-16*_uy-7,x-16*_ux+7,y-16*_uy+7], fill=c)
-            else: d.polygon([(x,y-15),(x+14,y-5),(x+9,y+14),(x-9,y+14),(x-14,y-5)], fill=c)
-        _center_text(d, (225,424), "G", _font(30), (232,234,237,255))
+        # Exact Lottie res/pt.json (lottiedata_googleshapes, 576x576
+        # @60fps, group scale x3, ALL scale .977, x450/576): markers at
+        # clock positions 1-12, centre (225,225) r202.5. Sizes = path
+        # extent x3 x layer-scale x.977 x450/576; fills from fl/st.
+        for (x, y, shp, c, s) in [(225,23,"dia",(196,196,196,255),25),(324,53,"slash",(30,142,62,255),19),(403,122,"dia",(253,215,99,255),19),(428,225,"sq",(197,34,31,255),23),(395,327,"tri",(130,169,232,255),26),(324,401,"pent",(147,66,230,255),23),(126,397,"slash",(129,201,149,255),19),(47,328,"dia",(242,153,0,255),18),(24,225,"sq",(242,139,130,255),23),(50,121,"tri",(26,115,232,255),26),(123,50,"pent",(197,138,249,255),23)]:
+            _h = s / 2
+            if shp=="dia": d.polygon([(x,y-_h),(x+_h,y),(x,y+_h),(x-_h,y)], fill=c)
+            elif shp=="sq": d.rounded_rectangle([x-_h,y-_h,x+_h,y+_h], radius=4, fill=c)
+            elif shp=="tri": d.polygon([(x,y-_h),(x+_h,y+_h*0.8),(x-_h,y+_h*0.8)], fill=c)
+            elif shp=="slash": d.line([x-_h*0.55,y+_h*0.85,x+_h*0.55,y-_h*0.85], fill=c, width=10)
+            else: d.polygon([(x,y-_h),(x+_h,y-_h*0.3),(x+_h*0.65,y+_h),(x-_h*0.65,y+_h),(x-_h,y-_h*0.3)], fill=c)
+        # "G" mark (6 G circle+bar): ring d20 at (224,264), bar 21x8.
+        d.ellipse([214,254,234,274], outline=(255,255,255,255), width=5)
+        d.rectangle([224,260,235,268], fill=(255,255,255,255))
     elif dial == "ink":
-        # Glossy ink pool bottom-right (own art): dark discs + blurred sheen.
-        d.ellipse([165,165,452,452], fill=(10,10,12,255))
-        d.ellipse([205,205,450,450], fill=(16,16,19,255))
+        # TidalPool anim_page_0..9 (res/zl1,O21,Ql,yj,-U,8D,3v,VZ,SQ,
+        # ht.png) are 512x512 nodpi full-face frames: pool bounds are
+        # the full dial, x450/512. Own procedural pool fills it.
+        d.ellipse([-40,-40,490,490], fill=(10,10,12,255))
+        d.ellipse([0,0,450,450], fill=(16,16,19,255))
         from PIL import Image as _II, ImageFilter as _IF
         import random as _irnd
         _ir = _irnd.Random(23)
         _sheen = _II.new("RGBA", (450,450), (0,0,0,0)); _sd = ImageDraw.Draw(_sheen)
         for _i in range(46):  # smoky wisps swirling in the pool
             _a = _ir.uniform(-0.6, 2.6); _rr = _ir.uniform(30, 145)
-            _cx, _cy = 318 + _rr*math.cos(_a)*0.9, 318 + _rr*math.sin(_a)*0.75
+            _cx, _cy = 225 + _rr*math.cos(_a)*0.9, 225 + _rr*math.sin(_a)*0.75
             _w, _h = _ir.uniform(28,95), _ir.uniform(10,30)
             _sd.ellipse([_cx-_w,_cy-_h,_cx+_w,_cy+_h], fill=(185,185,200,_ir.randint(14,44)))
         for _i in range(16):  # bright rim curl along the lower edge
             _a = math.radians(_ir.uniform(15,105)); _rr = _ir.uniform(118,134)
-            _cx, _cy = 318 + _rr*math.cos(_a), 318 + _rr*math.sin(_a)
+            _cx, _cy = 225 + _rr*math.cos(_a), 225 + _rr*math.sin(_a)
             _sd.ellipse([_cx-26,_cy-9,_cx+26,_cy+9], fill=(200,200,212,_ir.randint(28,60)))
         _sheen = _sheen.filter(_IF.GaussianBlur(13))
         img.paste(_sheen, (0,0), _sheen); d = ImageDraw.Draw(img); d._image = img
@@ -1220,7 +1222,9 @@ def bg_png(slug):
                 _ex, _ey = cx + _ln*sc*math.cos(_a), _my + 14*sc
                 d.line([(cx, cy - 26*sc), (_mx, _my), (_ex, _ey)], fill=(10,14,12,255), width=max(4, int(6*sc)), joint="curve")
     elif dial == "arts":
-        # Artwork window on 456 -> (122,95,208x270) on 450. Own procedural
+        # Artwork window exact (artsandculture/main.css:251, 456 grid):
+        # #art-container 220x312 at x50% y80 top-middle -> (117,79,
+        # 216x308) on 450. Own procedural
         # painting (cypress + swirled sky); no stock artwork ships.
         d.rectangle([117,79,333,387], fill=(110,165,170,255))
         import random as _rnd
@@ -1270,12 +1274,20 @@ def bg_png(slug):
         d.rounded_rectangle([268,190,436,262], radius=36, outline=(200,195,185,255), width=5)
     elif dial in ("adventure","expedition"):
         ring = (216,234,211,255) if dial=="expedition" else (180,180,184,255)
-        _ticks(d, ring, r_out=216, major=16, minor=8)
         if dial == "adventure":
-            # Stock Adventure rim is a dense minute track, not 60 ticks.
-            for _m in range(180):
-                _a = math.radians(_m * 2 - 90)
-                d.line([225 + 206 * math.cos(_a), 225 + 206 * math.sin(_a), 225 + 212 * math.cos(_a), 225 + 212 * math.sin(_a)], fill=(150,150,156,255), width=1)
+            # Exact bitmaps (aapt2): cardinal_ticks res/cx.png and
+            # small_ticks res/JM.png, both 384x384 xhdpi full-face.
+            # Opaque r178-189 (cardinal, 12) / r181-189 (small, 60)
+            # of centre 192, x450/384: cardinal r209-221 len13 w4,
+            # small r212-221 len9 w3.
+            for _m in range(60):
+                _a = math.radians(_m * 6 - 90)
+                d.line([225 + 212 * math.cos(_a), 225 + 212 * math.sin(_a), 225 + 221 * math.cos(_a), 225 + 221 * math.sin(_a)], fill=(150,150,156,255), width=3)
+            for _m in range(12):
+                _a = math.radians(_m * 30 - 90)
+                d.line([225 + 209 * math.cos(_a), 225 + 209 * math.sin(_a), 225 + 221 * math.cos(_a), 225 + 221 * math.sin(_a)], fill=(228,228,228,255), width=4)
+        else:
+            _ticks(d, ring, r_out=216, major=16, minor=8)
         d.ellipse([35,35,415,415], outline=(90,96,92,255), width=3)
         if dial == "adventure":
             d.polygon([(225,14),(213,32),(237,32)], fill=(228,228,228,255))
