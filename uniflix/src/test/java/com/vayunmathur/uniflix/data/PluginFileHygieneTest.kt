@@ -55,4 +55,14 @@ class PluginFileHygieneTest {
             assertEquals(expectedJson, engine.servers(), fileName)
         }
     } }
+
+    @Test
+    fun plugin_readme_versions_match_shipped_headers() {
+        val readme = pluginFile("README.md").readText()
+        for (fileName in listOf("disneyplus.js", "max.js", "netflix.js", "paramountplus.js")) {
+            val headerVersion = JsPluginManifest.parse(pluginFile(fileName).readText()).version
+            val readmeVersion = Regex("""`$fileName` \(version ([^,\)]+)""").find(readme)?.groupValues?.get(1)
+            assertEquals(headerVersion, readmeVersion, "$fileName README version vs shipped header")
+        }
+    }
 }
