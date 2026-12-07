@@ -281,6 +281,56 @@ data class AddonRow(
     val isDefault: Boolean,
 )
 
+/** Marker a plugin's `login()` throws when Max demands an Arkose challenge. */
+internal const val ARKOSE_CHALLENGE_MARKER = "ARKOSE_CHALLENGE "
+
+/** Transient config keys carrying the one-shot Arkose proof to a retried `login()`. */
+internal val ARKOSE_CONFIG_KEYS: Set<String> = setOf("arkoseToken", "arkoseSiteKey")
+
+/**
+ * Parses the Arkose challenge marker out of a sign-in failure message.
+ *
+ * The plugin contract is a message that is exactly `ARKOSE_CHALLENGE `
+ * followed by JSON `{"siteKey":"...","apiDomain":"..."}`; the host's JS
+ * provider wraps plugin errors with the plugin's display name, so the marker
+ * is located anywhere in the message and the JSON is read from there.
+ * Returns `siteKey to apiDomain`, or null when there is no marker, the JSON
+ * is malformed, or either field is blank.
+ */
+internal fun parseArkoseChallenge(message: String?): Pair<String, String>? {
+    val text = message ?: return null
+    val markerIndex = text.indexOf(ARKOSE_CHALLENGE_MARKER)
+    if (markerIndex < 0) return null
+    val jsonText = text.substring(markerIndex + ARKOSE_CHALLENGE_MARKER.length).trim()
+    if (jsonText.isBlank()) return null
+    val obj = runCatching {
+        configJsonFormat.parseToJsonElement(jsonText).jsonObject
+    }.getOrNull() ?: return null
+    val siteKey = (obj["siteKey"] as? JsonPrimitive)?.content?.trim().orEmpty()
+    val apiDomain = (obj["apiDomain"] as? JsonPrimitive)?.content?.trim().orEmpty()
+    if (siteKey.isBlank() || apiDomain.isBlank()) return null
+    return siteKey to apiDomain
+}
+
+/** Returns [updates] without the one-shot Arkose keys, which are never persisted. */
+internal fun withoutArkoseKeys(updates: Map<String, String>): Map<String, String> =
+    updates.filterKeys { key -> ARKOSE_CONFIG_KEYS.none { it.equals(key, ignoreCase = true) } }
+
+/**
+ * A pending Arkose challenge for one addon. [username]/[password] are the
+ * credentials just used for the failed sign-in, held in memory only so the
+ * solved token can retry the same login automatically; they are never
+ * persisted beyond the config the typed sign-in already stored, and the
+ * whole request is cleared on success, retry failure, or dismiss.
+ */
+data class ArkoseChallengeRequest(
+    val dbId: Long,
+    val siteKey: String,
+    val apiDomain: String,
+    val username: String,
+    val password: String,
+)
+
 private const val TAG = "AddonsViewModel"
 
 /** Addon manager state: install by URL, enable/disable, default, priority, refresh. */
@@ -298,6 +348,9 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
         private set
     /** dbId of the addon whose `login()` is currently running, or null. */
     var signingInDbId by mutableStateOf<Long?>(null)
+        private set
+    /** Pending Arkose challenge awaiting a solved token, or null. In-memory only. */
+    var arkoseChallenge by mutableStateOf<ArkoseChallengeRequest?>(null)
         private set
 
     val addons = combine(repository.addons, prefs.defaultAddonDbId) { entities, defaultId ->
@@ -603,44 +656,127 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun signInAddon(dbId: Long, username: String, password: String) {
+    /**
+     * Signs a JS addon in. When the plugin demands an Arkose challenge and
+     * no token was supplied for this attempt, the raw marker never reaches
+     * `lastError`: on a phone it is exposed as [arkoseChallenge] for the
+     * WebView dialog; on TV ([isTv]) it becomes the phone sign-in guidance
+     * message instead, since TV has no WebView challenge UI.
+     */
+    fun signInAddon(dbId: Long, username: String, password: String, isTv: Boolean = false) {
+        launchSignIn(dbId, username, password, arkoseToken = null, arkoseSiteKey = null, isTv = isTv)
+    }
+
+    /**
+     * Retries the pending challenge's sign-in with the one-shot solved
+     * [token]. The token and its site key ride only in the transient
+     * provider config; the persisted merge stays credentials + the returned
+     * session, with any Arkose keys stripped.
+     */
+    fun signInWithArkoseToken(token: String) {
+        val request = arkoseChallenge ?: return
+        // Capture first, then clear: the retry must not re-open the dialog,
+        // and a rejected/expired token surfaces the plugin's own text below.
+        arkoseChallenge = null
+        if (token.isBlank()) return
+        launchSignIn(
+            dbId = request.dbId,
+            username = request.username,
+            password = request.password,
+            arkoseToken = token,
+            arkoseSiteKey = request.siteKey,
+            isTv = false,
+        )
+    }
+
+    /** Drops the pending challenge without retrying (user cancelled). */
+    fun dismissArkoseChallenge() {
+        arkoseChallenge = null
+    }
+
+    private fun launchSignIn(
+        dbId: Long,
+        username: String,
+        password: String,
+        arkoseToken: String?,
+        arkoseSiteKey: String?,
+        isTv: Boolean,
+    ) {
         viewModelScope.launch {
             signingInDbId = dbId
             var storedConfigJson = "{}"
             runCatching {
                 val entity = repository.addonById(dbId) ?: error("Addon not found")
                 storedConfigJson = entity.configJson
-                val withCredentials = mergeConfigJson(
+                var providerConfig = mergeConfigJson(
                     entity.configJson,
                     mapOf("username" to username, "password" to password),
                 )
+                if (arkoseToken != null && arkoseSiteKey != null) {
+                    // Transient only: merged into the config handed to this
+                    // login() call, never into the persisted merge below.
+                    providerConfig = mergeConfigJson(
+                        providerConfig,
+                        mapOf("arkoseToken" to arkoseToken, "arkoseSiteKey" to arkoseSiteKey),
+                    )
+                }
                 val manifest = JsPluginManifest.parse(entity.jsSource)
                 val saver = addonConfigSaver(repository, dbId)
                 val provider = JsStreamProvider(
                     manifest = manifest,
                     displayName = entity.name,
-                    configJson = withCredentials,
+                    configJson = providerConfig,
                     network = NetworkClientBridge,
                     // A login that saves mid-call (refreshed cookie/token)
-                    // persists through the same serialized merge as resolve.
-                    onSaveConfig = saver::save,
+                    // persists through the same serialized merge as resolve;
+                    // the one-shot Arkose keys are stripped so a plugin save
+                    // can never persist them either.
+                    onSaveConfig = { updates -> saver.save(withoutArkoseKeys(updates)) },
                 )
                 val session = provider.login()
                 // Merge — never overwrite from the stale snapshot — so a
                 // mid-login save that already landed is not clobbered, and
-                // one still queued merges on top when it runs.
+                // one still queued merges on top when it runs. Arkose keys
+                // are stripped: credentials + returned session only.
                 saver.mergeNow(
-                    mapOf("username" to username, "password" to password) + session,
+                    mapOf("username" to username, "password" to password) +
+                        withoutArkoseKeys(session),
                 )
+                if (arkoseChallenge?.dbId == dbId) arkoseChallenge = null
                 repository.setAddonError(dbId, null)
                 AppMessages.show(string(R.string.signed_in_to, entity.name))
             }.onFailure {
+                // Intercept the challenge marker only when no token was
+                // supplied this attempt. A retried login that fails — even
+                // if it somehow re-throws the marker — falls through to the
+                // plugin's named rejected/expired text shown verbatim below.
+                val challenge = if (arkoseToken == null) parseArkoseChallenge(it.message) else null
+                if (challenge != null) {
+                    if (isTv) {
+                        val message = string(R.string.arkose_tv_phone_sign_in)
+                        repository.setAddonError(dbId, message)
+                        AppMessages.show(message)
+                    } else {
+                        arkoseChallenge = ArkoseChallengeRequest(
+                            dbId = dbId,
+                            siteKey = challenge.first,
+                            apiDomain = challenge.second,
+                            username = username,
+                            password = password,
+                        )
+                        repository.setAddonError(dbId, null)
+                    }
+                    signingInDbId = null
+                    return@launch
+                }
                 // Verbatim plugin/server text, persisted on the row badge
                 // (lastError) as well as shown, so it survives the message.
-                // Redact the typed credentials AND every session secret
-                // already stored in the config: a server reply quoting its
-                // own issued token/cookie back must not persist either.
-                val secrets = listOf(username, password) + configSecretValues(storedConfigJson)
+                // Redact the typed credentials, the one-shot Arkose token,
+                // AND every session secret already stored in the config: a
+                // server reply quoting its own issued token/cookie back
+                // must not persist either.
+                val secrets = listOf(username, password) +
+                    listOfNotNull(arkoseToken) + configSecretValues(storedConfigJson)
                 val message = pluginErrorText(
                     it, *secrets.toTypedArray(),
                     fallback = string(R.string.addon_failed_no_message),
