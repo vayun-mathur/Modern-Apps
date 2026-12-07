@@ -119,7 +119,7 @@ SPEC = {
  "abstract":     dict(mode="analog", dial="plain", bulb="#FF242428", hh="#FF949494", mh="#FFFFFFFF", sh="#FFB0B0B0", hw=32, mw=14, sw=27, hour_len=135, min_len=191, sec_len=207, center=0, sec_style="dot", hour_gap=18, min_gap=138, ambient_dim=True, slots=[(175,281,101,"generic")]),  # Abstract fmm case14, 192 grid
  "arts_culture": dict(mode="digital", dial="arts", arts_digits=True, digital=[]),
  "colorform":    dict(mode="digital", dial="colorform", layout=True, digital=[("quad",76,38,298,375,188,["#FFF2994A","#FFA8E063","#FF7ED3E8","#FFB39DDB"])], slots=[(169,311,113,"generic")]),  # BananaFonts stacked digits 159x200 on 480 canvas (bananafonts/symbols/digital_clock.defs), 480->450
- "shapes":       dict(mode="analog", dial="shapes", bulb="#FF281212", hh="#FFEA4335", mh="#FFFFFFFF", sh="#FFFAD2CF", hw=32, mw=8, sw=2, hour_len=135, min_len=199, sec_len=205, center=9, ambient_dim=True, slots=[(173,281,101,"generic")]),  # Shapes jrp.java case7 + jar/jsh: hour rect 65x13.5 tip57.5, minute line 87 stroke3.5, second line 88 stroke1; default colourway jsg.java a (#EA4335/#FFFFFF/#FAD2CF), 192 grid; bottom bulb jse.java case14
+ "shapes":       dict(mode="analog", dial="shapes", bulb="#FF1C0806", hh="#FFEA4335", mh="#FFFFFFFF", sh="#FFFAD2CF", hw=32, mw=8, sw=2, hour_len=135, min_len=199, sec_len=205, center=9, ambient_dim=True, slots=[(173,281,101,"generic")]),  # Shapes jrp.java case7 + jar/jsh: hour rect 65x13.5 tip57.5, minute line 87 stroke3.5, second line 88 stroke1; default colourway jsg.java a (#EA4335/#FFFFFF/#FAD2CF), 192 grid; bottom bulb jse.java case14
  "ink":          dict(mode="analog", dial="ink", bulb="#FF1A1A1E", hh="#FFFFFFFF", mh="#FFFFFFFF", sh="#FFE8EAED", hw=32, mw=8, sw=2, hour_len=135, min_len=199, sec_len=205, center=18, center_hollow=True, outline_h=True, ambient_dim=True, slots=[(175,68,101,"generic"),(175,281,101,"generic"),(68,175,101,"generic"),(281,175,101,"generic")]),  # TidalPool (=Ink) jrp.java case10: same hand builders as Shapes (jar.j/jar.a/jar.e), 192 grid; 4 bulb slots jsu.java cases 0-2 + jse.java case20 (left/top/right/bottom)
  "weave":        dict(mode="digital", dial="weave", bulb="#FF1C2B1C", layout=True, hh="#FF8BC34A", mh="#FFFFFFFF", sh="#FFC6FF00", hw=19, mw=19, sw=6, hour_len=127, min_len=174, sec_len=206, center=23, digital=[("hh",163,75,124,150,188,"#FFC6FF00"),("mm",163,225,124,150,188,"#FFC6FF00")], slots=[(23,169,113,"generic"),(315,169,113,"generic"),(169,300,113,"generic")]),  # Tubes (=Weave) DEFAULT analog (tubes/main.css:119): hands 20x150/20x200/6x220 centre r12, single bulb (180,320,120)->(169,300,113); side bulbs+vertical clock are digital_vertical only (main.css:165-183), 480->450
  "curry":        dict(mode="hybrid", dial="curry", hh="#FFC2C6D2", mh="#FFC2C6D2", sh="#FFF0795A", hw=15, mw=8, sw=8, hour_len=134, min_len=170, sec_len=170, center=19, digital=[("hh:mm:ss",100,128,250,30,26,"#FFF0795A")], slots=[]),  # SCAnalog (=Curry): hour svg 16x143 y-9, minute/second 8x181 y-9, pinion r10, digital font28 (scanalog/main.css), 480->450; fallback colours scanalog/theme.css (#C2C6D2/#F0795A)
@@ -672,21 +672,34 @@ def rotation_text():
     # PartText laid along the hand (angle 270). Stock flip/scale
     # animation (jrt 0.42/0.17 interpolators) has no WFF equivalent.
     hour = ('<Group id="hourHandText" name="hourHandText" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5"><Variant mode="AMBIENT" target="alpha" value="0"/><Transform target="angle" value="[HOUR_ANGLE]"/>'
-            '<PartText x="150" y="145" width="150" height="30" pivotX="0.5" pivotY="0.5" angle="270"><Text align="CENTER">'
-            '<Font family="facefont" size="20" weight="BOLD" color="#FF14141E"><Template><![CDATA[%s %s]]><Parameter expression="[MONTH_S]"/><Parameter expression="[DAY_Z]"/></Template></Font></Text></PartText></Group>')
+            '<PartText x="150" y="142" width="150" height="36" pivotX="0.5" pivotY="0.5" angle="270"><Text align="CENTER">'
+            '<Font family="facefont" size="21" weight="BOLD" color="#FF14141E"><Template><![CDATA[%s %s]]><Parameter expression="[MONTH_S]"/><Parameter expression="[DAY_Z]"/></Template></Font></Text></PartText></Group>')
     minute = ('<Group id="minuteHandText" name="minuteHandText" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5"><Variant mode="AMBIENT" target="alpha" value="0"/><Transform target="angle" value="[MINUTE_ANGLE]"/>'
-              '<PartText x="125" y="115" width="200" height="30" pivotX="0.5" pivotY="0.5" angle="270"><Text align="CENTER">'
-              '<Font family="facefont" size="20" weight="BOLD" color="#FFFFFFFF"><Template><![CDATA[%s]]><Parameter expression="[DAY_OF_WEEK_S]"/></Template></Font></Text></PartText></Group>')
+              '<PartText x="120" y="112" width="210" height="36" pivotX="0.5" pivotY="0.5" angle="270"><Text align="CENTER">'
+              '<Font family="facefont" size="21" weight="BOLD" color="#FFFFFFFF"><Template><![CDATA[%s]]><Parameter expression="[DAY_OF_WEEK_S]"/></Template></Font></Text></PartText></Group>')
     # Second-hand tail rect (jrz case2: 22x8 at q-22 -> 52x19 tail) and
-    # centre circles (jrz case3/5: r8 black disc -> d38, r3 ring).
+    # centre circles (jrz case3/5: outside circle r8 in the second
+    # colour -> salmon d38, inner circle r3 -> black d14).
     sectail = ('<Group id="secTail" name="secTail" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5"><Variant mode="AMBIENT" target="alpha" value="0"/><Transform target="angle" value="[SECOND] * 6"/>'
                '<PartDraw x="216" y="225" width="19" height="52"><Rectangle x="0" y="0" width="19" height="52"><Fill color="#FFFD7272"/></Rectangle></PartDraw></Group>')
-    centre = ('<PartDraw x="206" y="206" width="38" height="38"><Ellipse x="0" y="0" width="38" height="38"><Fill color="#FF000000"/></Ellipse><Ellipse x="15" y="15" width="8" height="8"><Fill color="#FFFD7272"/></Ellipse></PartDraw>')
+    centre = ('<PartDraw x="206" y="206" width="38" height="38"><Ellipse x="0" y="0" width="38" height="38"><Fill color="#FFFD7272"/></Ellipse><Ellipse x="12" y="12" width="14" height="14"><Fill color="#FF000000"/></Ellipse></PartDraw>')
     # AOD-lite digital time (ipf case16 via hru.p: RectF(21.66,71,
     # 170.34,121) size50 white centred -> 51,166,349x117 @117).
     aod = ('<Group name="rotationAod" x="0" y="0" width="450" height="450" alpha="0"><Variant mode="AMBIENT" target="alpha" value="255"/>'
            + dclock("hh:mm", 51, 166, 349, 117, 117, "#FFFFFFFF", weight="LIGHT") + '</Group>')
     return hour + minute + sectail + centre + aod
+def rotation_index_disc():
+    # Indices Lottie (res/Bg.json, jsd case12): a colour-b disc (d71,
+    # r186) steps around the hour indices once a minute (5s per
+    # index, jrz case6 seconds progress), carrying the index number
+    # (black, bold, upright) it currently covers: at [SECOND]=36 the
+    # disc is on index 7, as in the stock preview.
+    _step = "floor([SECOND] / 5) * 30"
+    _num = "floor((([SECOND] + 55) % 60) / 5) + 1"
+    return (f'<Group id="indexDisc" name="indexDisc" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5"><Variant mode="AMBIENT" target="alpha" value="0"/><Transform target="angle" value="{_step}"/>'
+            '<PartDraw x="190" y="5" width="70" height="70"><Ellipse x="0" y="0" width="70" height="70"><Fill color="#FF323AFF"/></Ellipse></PartDraw>'
+            f'<PartText x="190" y="15" width="70" height="50" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="0 - ({_step})"/><Text align="CENTER">'
+            f'<Font family="facefont" size="38" weight="BOLD" color="#FF000000"><Template><![CDATA[%d]]><Parameter expression="{_num}"/></Template></Font></Text></PartText></Group>')
 def subdial_hand(cx, cy, expr):
     # Live subdial needle (Koru hand_subdial 12x66): PartImage supports
     # Transform/Variant/pivot per AbstractPartType in the v4 XSD.
@@ -958,6 +971,8 @@ def watchface(slug, digital_face, accent):
         scene += prime_elements() + prime_slot()
     if slug == "time_in_time":
         scene += ('<PartDraw x="12" y="89" width="272" height="272"><Ellipse x="0" y="0" width="272" height="272"><Fill color="#FF261E23"/></Ellipse></PartDraw>')
+    if slug == "rotation":
+        scene += rotation_index_disc()
     if spec["mode"] in ("analog", "hybrid"):
         scene += analogclock(spec)
     if slug == "rotation":
@@ -1268,6 +1283,7 @@ def ring_png(kind):
     return _png_bytes(img)
 def bg_png(slug):
     from PIL import Image, ImageDraw
+    _FONT_SLUG[0] = slug
     spec = SPEC[slug]; dial = spec.get("dial", "plain")
     img = Image.new("RGBA", (450, 450), (0, 0, 0, 255))
     d = ImageDraw.Draw(img); d._image = img
@@ -1320,23 +1336,41 @@ def bg_png(slug):
         _numerals(d, [("3",3),("6",6),("9",9)], 190, 56, (209,171,227,255))
         d.polygon([(212,20),(238,20),(225,40)], fill=(255,121,250,255))
     elif dial == "rotation":
-        _ticks(d, (43,54,76,255), r_out=208, major=32, minor=32, wmaj=9, wmin=9, only_major=True)
+        # Indices Lottie (res/Bg.json): 12 rounded ticks, r169-224,
+        # width 10, slate #2B364C.
+        for _h in range(12):
+            _a = math.radians(_h * 30 - 90)
+            _x1, _y1 = 225 + 170 * math.cos(_a), 225 + 170 * math.sin(_a)
+            _x2, _y2 = 225 + 223 * math.cos(_a), 225 + 223 * math.sin(_a)
+            d.line([_x1, _y1, _x2, _y2], fill=(43,54,76,255), width=10)
+            d.ellipse([_x1-5,_y1-5,_x1+5,_y1+5], fill=(43,54,76,255)); d.ellipse([_x2-5,_y2-5,_x2+5,_y2+5], fill=(43,54,76,255))
         # Slot disc lives in the slot layout (bulb=), not bg.png.
     elif dial == "shapes":
         # Exact Lottie res/pt.json (lottiedata_googleshapes, 576x576
         # @60fps, group scale x3, ALL scale .977, x450/576): markers at
         # clock positions 1-12, centre (225,225) r202.5. Sizes = path
         # extent x3 x layer-scale x.977 x450/576; fills from fl/st.
-        for (x, y, shp, c, s) in [(225,23,"dia",(196,196,196,255),25),(324,53,"slash",(30,142,62,255),19),(403,122,"dia",(253,215,99,255),19),(428,225,"sq",(197,34,31,255),23),(395,327,"tri",(130,169,232,255),26),(324,401,"pent",(147,66,230,255),23),(126,397,"slash",(129,201,149,255),19),(47,328,"dia",(242,153,0,255),18),(24,225,"sq",(242,139,130,255),23),(50,121,"tri",(26,115,232,255),26),(123,50,"pent",(197,138,249,255),23)]:
+        # Lottie pt.json shape paths per clock position (path type in
+        # parens): 12 circle, 1 capsule stroke, 2 circle, 3 rounded
+        # square, 4 triangle, 5 pentagon rot30, 6 G, 7 capsule, 8
+        # circle, 9 square rot-45, 10 triangle rot-90, 11 pentagon.
+        for (x, y, shp, c, s) in [(225,23,"circ",(196,196,196,255),25),(324,53,"slash",(30,142,62,255),27),(403,122,"circ",(253,215,99,255),22),(428,225,"sq",(197,34,31,255),22),(395,327,"tri",(130,169,232,255),26),(324,401,"pent30",(147,66,230,255),25),(126,397,"slash",(129,201,149,255),27),(47,328,"circ",(242,153,0,255),18),(24,225,"dia",(242,139,130,255),26),(50,121,"trir",(26,115,232,255),26),(123,50,"pent",(197,138,249,255),25)]:
             _h = s / 2
-            if shp=="dia": d.polygon([(x,y-_h),(x+_h,y),(x,y+_h),(x-_h,y)], fill=c)
+            if shp=="circ": d.ellipse([x-_h,y-_h,x+_h,y+_h], fill=c)
+            elif shp=="dia": d.polygon([(x,y-_h),(x+_h,y),(x,y+_h),(x-_h,y)], fill=c)
             elif shp=="sq": d.rounded_rectangle([x-_h,y-_h,x+_h,y+_h], radius=4, fill=c)
             elif shp=="tri": d.polygon([(x,y-_h),(x+_h,y+_h*0.8),(x-_h,y+_h*0.8)], fill=c)
-            elif shp=="slash": d.line([x-_h*0.55,y+_h*0.85,x+_h*0.55,y-_h*0.85], fill=c, width=10)
-            else: d.polygon([(x,y-_h),(x+_h,y-_h*0.3),(x+_h*0.65,y+_h),(x-_h*0.65,y+_h),(x-_h,y-_h*0.3)], fill=c)
-        # Lottie layer 6 is the "G" mark at the 6-o'clock marker position (225,428), background dial art.
-        d.ellipse([215,418,235,438], outline=(255,255,255,255), width=5)
-        d.rectangle([225,424,236,432], fill=(255,255,255,255))
+            elif shp=="trir": d.polygon([(x+_h,y),(x-_h,y+_h),(x-_h,y-_h)], fill=c)
+            elif shp=="slash":
+                d.line([x-6,y+11,x+6,y-11], fill=c, width=15)
+                d.ellipse([x-13.5,y+3.5,x+1.5,y+18.5], fill=c); d.ellipse([x-1.5,y-18.5,x+13.5,y-3.5], fill=c)
+            else:
+                _rot = 30 if shp == "pent30" else 0
+                d.polygon([(x + _h * math.cos(math.radians(-90 + _rot + i * 72)), y + _h * math.sin(math.radians(-90 + _rot + i * 72))) for i in range(5)], fill=c)
+        # Lottie layers 14/15: "G" at 6 o'clock — white ring (ellipse
+        # 44.6 at scale .598 -> d24, stroke 11*.598 -> 6) plus its bar.
+        d.ellipse([213,408,237,432], outline=(255,255,255,255), width=6)
+        d.rectangle([225,417,238,423], fill=(255,255,255,255))
     elif dial == "ink":
         # TidalPool anim_page_0..9 (res/zl1,O21,Ql,yj,-U,8D,3v,VZ,SQ,
         # ht.png) are 512x512 nodpi full-face frames: pool bounds are
@@ -1588,10 +1622,22 @@ def _shoe(d, cx, cy, color):
     # Side-profile shoe: flat sole, low sloping upper (no centre peak).
     d.polygon([(cx-13, cy+5),(cx-13, cy-1),(cx-5, cy-4),(cx+3, cy-3),(cx+10, cy+1),(cx+13, cy+5)], fill=color)
     d.rectangle([cx-13, cy+5, cx+13, cy+8], fill=color)
+FACE_FONTS = {
+    # digital_bold stock typeface is google_sans_flex.ttf at
+    # opsz144/wdth120/wght1000/ROND0 (izq.java:30, assets font with
+    # exactly those pinned axes): sharp, wide, black digits.
+    "digital_bold": "facefont-digitalbold.ttf",
+    # prime stock typeface is R.font.google_sans_bold (jtn.java case0)
+    # = GoogleSans-Bold; rotation bulbs/hand text use the same
+    # google_sans_bold (jse.java:36 cases 5-8).
+    "prime": "facefont-prime.ttf",
+    "rotation": "facefont-prime.ttf",
+}
+_FONT_SLUG = [None]
 def _font(size, bold=True, weight=None):
     from PIL import ImageFont
     names = [
-        os.path.join(ROOT, "fonts", "facefont.ttf"),
+        os.path.join(ROOT, "fonts", FACE_FONTS.get(_FONT_SLUG[0], "facefont.ttf")),
         "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold
         else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
         "/usr/share/fonts/google-droid-sans-fonts/DroidSans-Bold.ttf" if bold
@@ -1601,7 +1647,12 @@ def _font(size, bold=True, weight=None):
         if os.path.exists(n):
             f = ImageFont.truetype(n, size)
             if weight is not None:
-                try: f.set_variation_by_axes([weight])
+                try:
+                    _axes = f.get_variation_axes()
+                    _wi = [i for i, a in enumerate(_axes) if a.get("name") in (b"Weight", "Weight", b"wght", "wght")]
+                    if _wi:
+                        _vals = [a["default"] for a in _axes]; _vals[_wi[0]] = weight
+                        f.set_variation_by_axes(_vals)
                 except Exception: pass
             return f
     return ImageFont.load_default()
@@ -1642,6 +1693,7 @@ def preview_png(slug, is_digital, accent):
     # plus the dynamic elements at PREVIEW_TIME 10:09:36 and sample
     # complication values, mirroring the original faces' previews.
     from PIL import Image, ImageDraw
+    _FONT_SLUG[0] = slug
     img = Image.open(__import__("io").BytesIO(bg_png(slug))).convert("RGBA")
     d = ImageDraw.Draw(img); d._image = img
     spec = SPEC[slug]; W = (255,255,255,255)
@@ -1850,8 +1902,12 @@ def preview_png(slug, is_digital, accent):
             d.polygon([(hx-11, hy), (hx+11, hy), (hx, hy+13)], fill=C(spec.get("hh", "#FFFFFFFF")))
     if slug == "shapes":
         d.ellipse([173,281,274,382], fill=C(spec["bulb"]))
-        for _r in range(3):
-            for _cc in range(4): d.ellipse([203+_cc*15,315+_r*15,211+_cc*15,323+_r*15], fill=(255,110,70,255))
+        # Stock bulb sample: 13 dots in a diamond (rows 1/3/5/3/1,
+        # spacing ~10px, dot d7) centred on the bulb.
+        for _row, _n in enumerate((1, 3, 5, 3, 1)):
+            for _k in range(_n):
+                _dx, _dy = 224 + (_k - (_n - 1) / 2) * 10, 332 + (_row - 2) * 10
+                d.ellipse([_dx-3.5,_dy-3.5,_dx+3.5,_dy+3.5], fill=(234,67,53,255))
     if slug == "colorform":
         from PIL import Image as _CF
         for (_px,_py,_dv,_rw) in [(76,38,1,0),(225,38,0,0),(76,225,0,1),(225,225,9,1)]:
@@ -1913,8 +1969,21 @@ def preview_png(slug, is_digital, accent):
             _, x, y, w, h, size, colors = el
             _last9 = "9" if slug == "digital_bold" else "8"
             _defquad = ["#FFFFCBC9", "#FFF99586", "#FFFDB78F", "#FFFFCAED"]
-            for _qi, (dx, dy, txt, col) in enumerate([(x, y, "1", colors[0]), (x + w/2, y, "0", colors[1]), (x, y + h/2, "0", colors[2]), (x + w/2, y + h/2, _last9, colors[3])]):
-                _center_text(d, (dx + w/4, dy + h/4), txt, _font(size, weight=1000) if slug=="digital_bold" else _font(size), C(col) if col.startswith("#") else C(_defquad[_qi]))
+            if slug == "digital_bold":
+                # Stock BoldDigitalTimeElement.e/h/a (192 grid x2.34375):
+                # pairs centred on the bounds centre (225,225), baselines
+                # centre+size*0.06625 (hours) and centre+size*0.68375
+                # (minutes), each digit offset (wL+wR)/4 - size*0.12/2
+                # from the pair centre, fill over a black stroke of
+                # size*8/202 (interactive stroke t=8, izr JUST_TIME).
+                _qf = _font(size)
+                for _pi, (_l, _r, _base) in enumerate([("1", "0", 225 + size * 0.06625), ("0", _last9, 225 + size * 0.68375)]):
+                    _off = (_qf.getlength(_l) + _qf.getlength(_r)) / 4 - size * 0.06
+                    for _txt, _cx, _col in [(_l, 225 - _off, colors[_pi * 2]), (_r, 225 + _off, colors[_pi * 2 + 1])]:
+                        d.text((_cx, _base), _txt, font=_qf, fill=C(_col) if _col.startswith("#") else C(_defquad[_pi * 2 + (0 if _txt == _l else 1)]), stroke_width=9, stroke_fill=(0, 0, 0, 255), anchor="ms")
+            else:
+                for _qi, (dx, dy, txt, col) in enumerate([(x, y, "1", colors[0]), (x + w/2, y, "0", colors[1]), (x, y + h/2, "0", colors[2]), (x + w/2, y + h/2, _last9, colors[3])]):
+                    _center_text(d, (dx + w/4, dy + h/4), txt, _font(size), C(col) if col.startswith("#") else C(_defquad[_qi]))
         else:
             fmt, x, y, w, h, size, color = el[:7]
             text = {"hh": "10", "mm": "09", "hh:mm": "10:09 AM" if slug == "chronograph" else "10:09", "hh:mm:ss": "10:09:36 AM" if slug == "curry" else "10:09:36"}[fmt]
@@ -1953,8 +2022,11 @@ def preview_png(slug, is_digital, accent):
         _tx, _ty = 225 + 214 * math.cos(_ta), 225 + 214 * math.sin(_ta)
         d.ellipse([_tx-11,_ty-11,_tx+11,_ty+11], fill=(0,0,0,255), outline=(189,189,197,255), width=3)
     if spec.get("prime"):
-        d.text((42, 116), "Ten", font=_font(75), fill=C("#FFF8908B"))
-        d.text((42, 201), "Oh", font=_font(75), fill=W)
+        # Stock WordClock lines (jtn/jtm): hour LEFT, tens LEFT, unit
+        # RIGHT around the bounds (40,183,370x94), size 75; preview
+        # positions match the live PartText rows at y100/185/269.
+        d.text((40, 100), "Ten", font=_font(75), fill=C("#FFF8908B"))
+        d.text((40, 184), "Oh", font=_font(75), fill=W)
         _center_text(d, (330, 315), "Nine", _font(75), W)
     if slug == "adventure":
         _center_text(d, (225, 95), "AM", _font(15), (24,24,28,255))
@@ -1980,6 +2052,13 @@ def preview_png(slug, is_digital, accent):
         img.paste(_dtile, (18, 22), _dtile); d = ImageDraw.Draw(img); d._image = img
         for (_sx, _sy, _sr) in [(185, 70, 12), (158, 238, 11), (330, 172, 9), (398, 308, 12)]:
             d.polygon([(_sx,_sy-_sr),(_sx+3,_sy-3),(_sx+_sr,_sy),(_sx+3,_sy+3),(_sx,_sy+_sr),(_sx-3,_sy+3),(_sx-_sr,_sy),(_sx-3,_sy-3)], fill=(255,255,255,235))
+    if slug == "rotation":
+        # Index disc at preview time (36s -> index 7 at 210 degrees,
+        # r186, d70, colour-b) under the hands; the number stays
+        # upright. Live equivalent is rotation_index_disc().
+        _ia = math.radians(210 - 90); _ix, _iy = 225 + 186 * math.cos(_ia), 225 + 186 * math.sin(_ia)
+        d.ellipse([_ix-35,_iy-35,_ix+35,_iy+35], fill=(50,58,255,255))
+        _center_text(d, (_ix, _iy), "7", _font(38), (0,0,0,255))
     if spec["mode"] in ("analog", "hybrid"):
         rx, ry, rw, rh = spec.get("analog_rect", (0, 0, 450, 450))
         pcx, pcy = rx + rw // 2, ry + rh // 2
@@ -2003,9 +2082,9 @@ def preview_png(slug, is_digital, accent):
                 d.ellipse([sx-width/2, sy-width/2, sx+width/2, sy+width/2], fill=C(col))
         else:
             if not spec.get("hide_hour"):
-                _draw_hand(304, spec.get("hour_len", 165), spec.get("hw", 22), C(spec["hh"]), spec.get("outline_h", False))
+                _draw_hand(304.8, spec.get("hour_len", 165), spec.get("hw", 22), C(spec["hh"]), spec.get("outline_h", False))
             if slug != "corsa":  # corsa minute tube is drawn in its own block below
-                _draw_hand(54, spec.get("min_len", 195), spec.get("mw", 12), C(spec["mh"]), spec.get("outline_m", False))
+                _draw_hand(57.6, spec.get("min_len", 195), spec.get("mw", 12), C(spec["mh"]), spec.get("outline_m", False))
         if spec.get("sec_style") == "dot":
             a = __import__("math").radians(216 - 90)
             dx, dy = pcx + spec.get("sec_len", 205) * __import__("math").cos(a), pcy + spec.get("sec_len", 205) * __import__("math").sin(a)
@@ -2015,13 +2094,19 @@ def preview_png(slug, is_digital, accent):
             _draw_hand(216, spec.get("sec_len", 205), spec.get("sw", 5), C(spec["sh"]))
         if slug == "rotation":
             from PIL import Image as _Im, ImageDraw as _ID
-            for txt, deg, length, col in [("MAY 24", 304, spec.get("hour_len", 136), (20,20,30,255)), ("THURSDAY", 51, spec.get("min_len", 190), (255,255,255,255))]:
-                tile = _Im.new("RGBA", (230, 36), (0,0,0,0)); td = _ID.Draw(tile)
-                _center_text(td, (115, 18), txt, _font(20), col)
+            for txt, deg, length, col in [("MAY 24", 304.8, spec.get("hour_len", 136), (20,20,30,255)), ("THURSDAY", 57.6, spec.get("min_len", 190), (255,255,255,255))]:
+                tile = _Im.new("RGBA", (260, 44), (0,0,0,0)); td = _ID.Draw(tile)
+                _center_text(td, (130, 22), txt, _font(21), col)
                 tile = tile.rotate(deg - 90 if deg < 180 else -(deg - 270), resample=_Im.BICUBIC, expand=True)
                 a = __import__("math").radians(deg - 90)
                 tx, ty = pcx + length*0.60*__import__("math").cos(a), pcy + length*0.60*__import__("math").sin(a)
                 d._image.paste(tile, (int(tx - tile.width/2), int(ty - tile.height/2)), tile)
+            # Second-hand tail (jrz case2, opposite the second hand)
+            # and centre circles (jrz case3/5: salmon d38, black d14).
+            _ta = math.radians(36 - 90)
+            d.line([pcx, pcy, pcx + 50 * math.cos(_ta), pcy + 50 * math.sin(_ta)], fill=(253,114,114,255), width=19)
+            d.ellipse([pcx-19,pcy-19,pcx+19,pcy+19], fill=(253,114,114,255))
+            d.ellipse([pcx-7,pcy-7,pcx+7,pcy+7], fill=(0,0,0,255))
         cd = spec.get("center", 16)
         if cd:
             cc = C(spec.get("center_color", spec["sh"]))
@@ -2299,7 +2384,7 @@ if (missingReleaseSigningProperties.isNotEmpty()) {
             _base, _dial = dial_layers(slug)
             write(os.path.join(mod, "src/main/res/drawable/dial_base.png"), _base)
             write(os.path.join(mod, "src/main/res/drawable/dial.png"), _dial)
-        write(os.path.join(mod, "src/main/res/font/facefont.ttf"), open(os.path.join(ROOT, "fonts", "facefont.ttf"), "rb").read())
+        write(os.path.join(mod, "src/main/res/font/facefont.ttf"), open(os.path.join(ROOT, "fonts", FACE_FONTS.get(slug, "facefont.ttf")), "rb").read())
         # Bitmap preview: the face-selection UI casts the preview
         # Icon to BitmapDrawable and crashes on vector drawables.
         write(os.path.join(mod, "src/main/res/drawable/preview.png"), preview_png(slug, is_digital, accent))
