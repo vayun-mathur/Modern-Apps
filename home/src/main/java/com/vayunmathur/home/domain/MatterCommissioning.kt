@@ -47,8 +47,31 @@ object MatterCommissioning {
 
     /** Why a Matter command/commission cannot be carried out on this build. */
     const val TRANSPORT_UNAVAILABLE: String =
-        "Matter control is not available on this hub yet: no CHIP controller is vendored in this build."
+        "Matter control is not available on this hub: the CHIP controller library did not load."
+
+    /** Why a commissioning attempt without a setup code cannot proceed. */
+    const val SETUP_CODE_REQUIRED: String =
+        "A setup code is required: enter the device's manual pairing code from the phone app."
 }
+
+/** Normalises a manual pairing code as typed: spaces and dashes removed. */
+fun normalizeManualCode(code: String): String = code.filter { it != ' ' && it != '-' }
+
+/**
+ * A Matter manual pairing code as printed on a device label: 11 digits
+ * (standard) or 21 digits (long), including the Verhoeff check digit.
+ * The CHIP controller verifies the check digit itself during pairing;
+ * this gate only refuses input that cannot be a manual code at all, so
+ * the hub never starts a commissioning attempt on a typo'd shape.
+ */
+fun isValidManualCode(code: String): Boolean {
+    val normalized = normalizeManualCode(code)
+    return (normalized.length == MANUAL_CODE_LENGTH || normalized.length == MANUAL_CODE_LONG_LENGTH) &&
+        normalized.all { it.isDigit() }
+}
+
+private const val MANUAL_CODE_LENGTH: Int = 11
+private const val MANUAL_CODE_LONG_LENGTH: Int = 21
 
 /**
  * A commissioning request as the user supplies it from a setup label/QR.

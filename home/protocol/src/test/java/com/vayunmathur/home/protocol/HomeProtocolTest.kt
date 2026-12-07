@@ -82,6 +82,19 @@ class HomeProtocolTest {
     }
 
     @Test
+    fun commissionMessagesRoundTrip() {
+        val request =
+            HomeMessage.CommissionDevice(
+                requestId = 9L,
+                nodeId = 1_003_840L,
+                setupCode = "34970112332",
+            )
+        assertEquals(request, HomeCodec.decode(HomeCodec.encode(request)))
+        val result = HomeMessage.CommissionResult(requestId = 9L, success = false, detail = "No route.")
+        assertEquals(result, HomeCodec.decode(HomeCodec.encode(result)))
+    }
+
+    @Test
     fun framingRoundTrips() {
         val body = HomeCodec.encode(HomeMessage.Ping(42L))
         val frame = HomeFraming.encode(body)

@@ -44,4 +44,10 @@ sealed interface Route : NavKey {
     data class TvCommission(
         val nodeId: Long,
     ) : Route
+
+    /** Phone: enter a discovered Matter node's manual pairing code. */
+    @Serializable
+    data class Commission(
+        val nodeId: Long,
+    ) : Route
 }

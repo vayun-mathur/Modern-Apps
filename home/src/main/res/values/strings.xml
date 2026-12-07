@@ -35,6 +35,12 @@
     <string name="matter_commission">Commission this device</string>
     <string name="matter_vendor_product">Vendor %1$d · Product %2$d</string>
     <string name="matter_unavailable">Matter control is not available on this hub yet.</string>
+    <string name="matter_code_title">Add this device to the hub</string>
+    <string name="matter_code_body">Enter the manual pairing code printed on the device or in its guide. The hub adds the device to its own fabric; the code is used once and not saved.</string>
+    <string name="matter_code_label">Manual pairing code</string>
+    <string name="matter_code_hint">11 or 21 digits</string>
+    <string name="matter_code_invalid">That does not look like a manual pairing code (11 or 21 digits).</string>
+    <string name="matter_code_start">Commission</string>
 
     <string name="tv_devices">Devices</string>
     <string name="tv_level_down">Level down</string>

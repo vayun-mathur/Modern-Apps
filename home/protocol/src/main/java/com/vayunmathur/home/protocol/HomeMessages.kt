@@ -125,6 +125,27 @@ sealed interface HomeMessage {
         val detail: String = "",
     ) : HomeMessage
 
+    /**
+     * Phone to hub: commission the discovered Matter node [nodeId] with
+     * the manual pairing [setupCode] the user entered on the phone. The
+     * code is used for this attempt only and is never persisted or logged
+     * by either end.
+     */
+    @Serializable
+    data class CommissionDevice(
+        val requestId: Long,
+        val nodeId: Long,
+        val setupCode: String,
+    ) : HomeMessage
+
+    /** Hub to phone: the outcome of a [CommissionDevice] with the same id. */
+    @Serializable
+    data class CommissionResult(
+        val requestId: Long,
+        val success: Boolean,
+        val detail: String = "",
+    ) : HomeMessage
+
     /** Liveness: the receiver echoes [Pong] straight back. */
     @Serializable
     data class Ping(

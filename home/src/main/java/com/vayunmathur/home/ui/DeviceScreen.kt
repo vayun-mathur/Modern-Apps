@@ -24,6 +24,7 @@ import com.vayunmathur.home.protocol.LevelCommand
 import com.vayunmathur.home.protocol.OnOffAttribute
 import com.vayunmathur.home.protocol.OnOffCommand
 import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Slider
@@ -42,6 +43,7 @@ fun DeviceScreen(
     status: String,
     onNavigateBack: () -> Unit,
     onCommand: (Long, Int, Int, Int, Map<String, String>) -> Unit,
+    onOpenCommission: (Long) -> Unit,
 ) {
     val device = snapshot?.devices?.firstOrNull { it.nodeId == nodeId }
     val endpointId = device?.endpoints?.firstOrNull()?.endpointId ?: 1
@@ -95,7 +97,17 @@ fun DeviceScreen(
                     if (vendorId != null && productId != null) {
                         Text(stringResource(R.string.matter_vendor_product, vendorId, productId))
                     }
-                    Text(stringResource(R.string.matter_unavailable))
+                    if (
+                        matterState == CommissioningState.DISCOVERED ||
+                        matterState == CommissioningState.FAILED
+                    ) {
+                        Button(
+                            onClick = { onOpenCommission(nodeId) },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(stringResource(R.string.matter_commission))
+                        }
+                    }
                 }
                 if (ClusterId.ON_OFF in clusters) {
                     ListItem(

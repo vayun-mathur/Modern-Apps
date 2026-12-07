@@ -62,9 +62,9 @@ data class HubStatus(
  * first device is the TV itself (node [TV_NODE_ID], endpoint 1 with
  * OnOff + LevelControl over its volume/mute). Matter nodes discovered on
  * the LAN are registered here and commissioned through
- * [MatterNodeController]; without a vendored CHIP transport that
- * controller reports unavailability and no state is recorded for it;
- * see home/AGENTS.md.
+ * [MatterNodeController] onto the hub's own CHIP fabric; a command state
+ * is recorded only after the device accepted the invoke; see
+ * home/AGENTS.md.
  */
 class HubController private constructor(
     context: Context,
@@ -74,7 +74,7 @@ class HubController private constructor(
     private val prefs = HomePrefs(appContext)
     private val networking = Networking(appContext)
     private val endpointController = TvEndpointController(appContext)
-    private val matterNodeController = MatterNodeController()
+    private val matterNodeController = MatterNodeController.create(appContext)
 
     val controller: MatterController get() = endpointController
 
@@ -202,32 +202,73 @@ class HubController private constructor(
     }
 
     /**
-     * Starts commissioning for one registry Matter node (TV UI action).
-     * The lifecycle moves DISCOVERED/FAILED -> COMMISSIONING -> OPERATIONAL
-     * or FAILED through the pure state machine, and the outcome detail is
-     * published on [HubStatus.matterDetail]. Without a CHIP transport the
-     * attempt ends FAILED with the honest unavailable reason; no state is
-     * ever claimed operational without the controller accepting it.
+     * Starts commissioning for one registry Matter node (TV UI action, or a
+     * phone's CommissionDevice request carrying the setup code the user
+     * entered there). The lifecycle moves DISCOVERED/FAILED ->
+     * COMMISSIONING -> OPERATIONAL or FAILED through the pure state
+     * machine, and the outcome detail is published on
+     * [HubStatus.matterDetail]. The TV action passes no code, so a hub
+     * with a CHIP transport asks for one honestly; no state is ever
+     * claimed operational without the controller's commissioning
+     * callback accepting it.
      */
-    fun commissionNode(nodeId: Long) {
+    fun commissionNode(
+        nodeId: Long,
+        setupCode: String = "",
+    ) {
+        scope.launch { commissionInternal(nodeId, setupCode) }
+    }
+
+    /** One commissioning attempt; returns the outcome for the requester. */
+    private suspend fun commissionInternal(
+        nodeId: Long,
+        setupCode: String,
+    ): CommissionOutcome {
+        val device =
+            _state.value.device(nodeId)
+                ?: return CommissionOutcome(applied = false, detail = "No such device.")
+        val commissioning =
+            MatterCommissioning.transition(device.commissioningState, CommissioningEvent.BEGIN)
+                ?: return CommissionOutcome(
+                    applied = false,
+                    detail = "This device cannot be commissioned now.",
+                ).also {
+                    _status.value = _status.value.copy(matterDetail = it.detail)
+                }
+        repository.upsertDevice(device.copy(commissioningState = commissioning))
+        broadcastSnapshot()
+        val outcome = matterNodeController.commission(device, setupCode)
+        val finished =
+            MatterCommissioning.transition(
+                commissioning,
+                if (outcome.applied) CommissioningEvent.SUCCEED else CommissioningEvent.FAIL,
+            ) ?: CommissioningState.FAILED
+        // On success the node also gains the standard controllable
+        // endpoint shape, so phone/TV controls render for it: endpoint 1
+        // with OnOff + LevelControl, the clusters the hub drives.
+        val finishedDevice =
+            if (outcome.applied && device.endpoints.isEmpty()) {
+                device.copy(
+                    commissioningState = finished,
+                    endpoints = mapOf(1 to listOf(ClusterId.ON_OFF, ClusterId.LEVEL_CONTROL)),
+                )
+            } else {
+                device.copy(commissioningState = finished)
+            }
+        repository.upsertDevice(finishedDevice)
+        _status.value = _status.value.copy(matterDetail = outcome.detail)
+        broadcastSnapshot()
+        return outcome
+    }
+
+    /** Pushes the current registry to every connected phone. */
+    private fun broadcastSnapshot() {
+        val serverRef = server ?: return
         scope.launch {
-            val device = _state.value.device(nodeId) ?: return@launch
-            val commissioning =
-                MatterCommissioning.transition(device.commissioningState, CommissioningEvent.BEGIN)
-                    ?: run {
-                        _status.value =
-                            _status.value.copy(matterDetail = "This device cannot be commissioned now.")
-                        return@launch
-                    }
-            repository.upsertDevice(device.copy(commissioningState = commissioning))
-            val outcome = matterNodeController.commission(device)
-            val finished =
-                MatterCommissioning.transition(
-                    commissioning,
-                    if (outcome.applied) CommissioningEvent.SUCCEED else CommissioningEvent.FAIL,
-                ) ?: CommissioningState.FAILED
-            repository.upsertDevice(device.copy(commissioningState = finished))
-            _status.value = _status.value.copy(matterDetail = outcome.detail)
+            // Read the repository, not _state: its flow is the source the
+            // _state collector mirrors, so a just-upserted lifecycle is in
+            // this snapshot even if the collector has not republished yet.
+            serverRef.broadcast(HomeMessage.Snapshot(snapshotDto(repository.state.first())))
         }
     }
 
@@ -322,6 +363,12 @@ class HubController private constructor(
                             HomeMessage.CommandResult(message.requestId, result.applied, result.detail),
                         )
                     }
+                    is HomeMessage.CommissionDevice -> {
+                        val outcome = commissionInternal(message.nodeId, message.setupCode)
+                        connection.send(
+                            HomeMessage.CommissionResult(message.requestId, outcome.applied, outcome.detail),
+                        )
+                    }
                     is HomeMessage.Ping -> connection.send(HomeMessage.Pong(message.nonce))
                     else -> Unit
                 }
@@ -342,16 +389,9 @@ class HubController private constructor(
                 ?: return com.vayunmathur.home.domain
                     .ReduceResult(before, applied = false, detail = "No such device.")
         // Matter nodes never go through the TV endpoint controller (which
-        // would accept hub-state commands with no actuator behind them):
-        // their controller reports transport unavailability honestly, and
-        // no attribute state is recorded for a command no device took.
+        // would accept hub-state commands with no actuator behind them).
         if (device.backend == DeviceBackend.MATTER_NODE) {
-            val accepted = matterNodeController.applyCommand(device, endpointId, clusterId, commandId, args)
-            return com.vayunmathur.home.domain.ReduceResult(
-                before,
-                applied = accepted,
-                detail = if (accepted) "" else MatterCommissioning.TRANSPORT_UNAVAILABLE,
-            )
+            return applyMatterCommand(before, device, endpointId, clusterId, commandId, args)
         }
         val reduced = HubReducer.applyCommand(before, nodeId, endpointId, clusterId, commandId, args)
         if (!reduced.applied) return reduced
@@ -368,28 +408,7 @@ class HubController private constructor(
         // volume must not leave every screen claiming a level it never took.
         var effective = reduced.state
         if (device.backend == DeviceBackend.TV_SELF) {
-            effective =
-                HubReducer.applyAttribute(
-                    effective,
-                    HubAttributeState(
-                        nodeId,
-                        endpointId,
-                        ClusterId.LEVEL_CONTROL,
-                        LevelAttribute.CURRENT_LEVEL,
-                        endpointController.currentLevel().toString(),
-                    ),
-                )
-            effective =
-                HubReducer.applyAttribute(
-                    effective,
-                    HubAttributeState(
-                        nodeId,
-                        endpointId,
-                        ClusterId.ON_OFF,
-                        OnOffAttribute.ON_OFF,
-                        (!endpointController.isMuted()).toString(),
-                    ),
-                )
+            effective = withTvReadback(effective, nodeId, endpointId)
         }
         // The TV's read-back is published even when it equals the state the
         // hub already held: on a fixed-volume TV a command that changed
@@ -420,6 +439,77 @@ class HubController private constructor(
         }
         return com.vayunmathur.home.domain
             .ReduceResult(effective, applied = true)
+    }
+
+    /** Folds the TV hardware's actual level/mute back into [state]. */
+    private fun withTvReadback(
+        state: HubState,
+        nodeId: Long,
+        endpointId: Int,
+    ): HubState {
+        var next =
+            HubReducer.applyAttribute(
+                state,
+                HubAttributeState(
+                    nodeId,
+                    endpointId,
+                    ClusterId.LEVEL_CONTROL,
+                    LevelAttribute.CURRENT_LEVEL,
+                    endpointController.currentLevel().toString(),
+                ),
+            )
+        next =
+            HubReducer.applyAttribute(
+                next,
+                HubAttributeState(
+                    nodeId,
+                    endpointId,
+                    ClusterId.ON_OFF,
+                    OnOffAttribute.ON_OFF,
+                    (!endpointController.isMuted()).toString(),
+                ),
+            )
+        return next
+    }
+
+    /**
+     * One command to a Matter node. The invoke runs on the CHIP transport
+     * first; only an accepted invoke is folded into the registry and
+     * broadcast, so no attribute state is ever recorded for a command no
+     * device took.
+     */
+    private suspend fun applyMatterCommand(
+        before: HubState,
+        device: HubDeviceState,
+        endpointId: Int,
+        clusterId: Int,
+        commandId: Int,
+        args: Map<String, String>,
+    ): com.vayunmathur.home.domain.ReduceResult {
+        val accepted = matterNodeController.applyCommand(device, endpointId, clusterId, commandId, args)
+        if (!accepted) {
+            return com.vayunmathur.home.domain.ReduceResult(
+                before,
+                applied = false,
+                detail =
+                    if (matterNodeController.isAvailable()) {
+                        "The device did not accept the command."
+                    } else {
+                        MatterCommissioning.TRANSPORT_UNAVAILABLE
+                    },
+            )
+        }
+        val reduced = HubReducer.applyCommand(before, device.nodeId, endpointId, clusterId, commandId, args)
+        if (!reduced.applied) return reduced
+        val changed =
+            reduced.state.attributes.filter { attr ->
+                before.attribute(attr.nodeId, attr.endpointId, attr.clusterId, attr.attributeId) != attr.value
+            }
+        changed.forEach { attr ->
+            repository.upsertAttribute(attr)
+            server?.broadcast(HomeMessage.StateChanged(attr.toDto()))
+        }
+        return reduced
     }
 
     private fun snapshotDto(state: HubState): HubSnapshotDto =

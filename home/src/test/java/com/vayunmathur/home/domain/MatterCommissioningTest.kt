@@ -44,6 +44,18 @@ class MatterCommissioningTest {
     }
 
     @Test
+    fun manualCodeValidation() {
+        assertTrue(isValidManualCode("34970112332"))
+        assertTrue(isValidManualCode("3497 0112 332"))
+        assertTrue(isValidManualCode("349701123323497011233"))
+        assertFalse(isValidManualCode("20202021"))
+        assertFalse(isValidManualCode("3497011233"))
+        assertFalse(isValidManualCode("3497011233A"))
+        assertFalse(isValidManualCode(""))
+        assertEquals("34970112332", normalizeManualCode("3497-0112-332"))
+    }
+
+    @Test
     fun threadDatasetValidation() {
         assertTrue(ThreadDataset("Thread Net", "0123456789ABCDEF", channel = 15).isValid)
         assertFalse(ThreadDataset("", "0123456789ABCDEF").isValid)

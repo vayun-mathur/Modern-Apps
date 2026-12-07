@@ -243,6 +243,34 @@ class HomeViewModel(
         viewModelScope.launch { active.send(message) }
     }
 
+    /**
+     * Asks the connected hub to commission [nodeId] with the manual
+     * pairing [setupCode] entered on this phone. The hub runs the attempt
+     * on its own fabric and answers with a CommissionResult plus fresh
+     * snapshots as the lifecycle moves.
+     */
+    fun commissionDevice(
+        nodeId: Long,
+        setupCode: String,
+    ) {
+        val active =
+            connection ?: run {
+                _state.value =
+                    _state.value.copy(
+                        status =
+                            if (wantSession) {
+                                "Reconnecting… that commissioning request was not sent."
+                            } else {
+                                "Not connected."
+                            },
+                    )
+                return
+            }
+        _state.value = _state.value.copy(busy = true, status = "")
+        val message = HomeMessage.CommissionDevice(nextRequestId++, nodeId, setupCode)
+        viewModelScope.launch { active.send(message) }
+    }
+
     private suspend fun onMessage(
         hub: DiscoveredHub,
         message: HomeMessage,
@@ -291,10 +319,25 @@ class HomeViewModel(
                     _state.value = _state.value.copy(status = message.detail.ifBlank { "Command failed." })
                 }
             }
+            is HomeMessage.CommissionResult -> onCommissionResult(message)
             // HubConnection pings every session; the hub expects the echo.
             is HomeMessage.Ping -> connection?.send(HomeMessage.Pong(message.nonce))
             else -> Unit
         }
+    }
+
+    /** Folds a commissioning outcome into the session status. */
+    private fun onCommissionResult(message: HomeMessage.CommissionResult) {
+        _state.value =
+            _state.value.copy(
+                busy = false,
+                status =
+                    if (message.success) {
+                        ""
+                    } else {
+                        message.detail.ifBlank { "Commissioning did not complete." }
+                    },
+            )
     }
 
     override fun onCleared() {

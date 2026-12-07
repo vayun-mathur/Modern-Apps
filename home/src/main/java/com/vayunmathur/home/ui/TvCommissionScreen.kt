@@ -22,9 +22,11 @@ import com.vayunmathur.library.tv.TvInitialFocus
  * TV commissioning detail for one discovered Matter node.
  *
  * Shows what discovery actually knows about the node (vendor/product,
- * lifecycle) and the one action the hub can take: start commissioning.
- * The outcome text comes from the hub, so a hub without a Matter
- * transport says so here instead of claiming the device joined.
+ * lifecycle) and the hub-side commissioning state. The setup code itself
+ * is entered on the phone (Route.Commission); the TV action retries the
+ * attempt, which asks for a code honestly when none was supplied. The
+ * outcome text comes from the hub's controller callbacks, so a failed
+ * pairing says so here instead of claiming the device joined.
  */
 @Composable
 fun TvCommissionScreen(

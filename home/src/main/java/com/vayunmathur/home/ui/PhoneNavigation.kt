@@ -48,6 +48,17 @@ fun PhoneNavigation(viewModel: HomeViewModel) {
                 status = state.status,
                 onNavigateBack = { backStack.pop() },
                 onCommand = viewModel::sendCommand,
+                onOpenCommission = { nodeId -> backStack.add(Route.Commission(nodeId)) },
+            )
+        }
+        entry<Route.Commission> { route ->
+            CommissionScreen(
+                snapshot = state.snapshot,
+                nodeId = route.nodeId,
+                status = state.status,
+                busy = state.busy,
+                onNavigateBack = { backStack.pop() },
+                onCommission = viewModel::commissionDevice,
             )
         }
     }

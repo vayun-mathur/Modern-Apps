@@ -31,7 +31,7 @@ fun TvNavigation() {
                 nodeId = route.nodeId,
                 matterDetail = status.matterDetail,
                 onNavigateBack = { backStack.pop() },
-                onCommission = controller::commissionNode,
+                onCommission = { nodeId -> controller.commissionNode(nodeId) },
             )
         }
         entry<Route.TvDevice> { route ->

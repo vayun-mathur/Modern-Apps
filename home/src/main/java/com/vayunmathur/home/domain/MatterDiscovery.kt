@@ -38,12 +38,10 @@ data class CommissionableNode(
     val pairingInstruction: String? = null,
 ) {
     /**
-     * Provisional registry node id for a not-yet-commissioned device.
-     *
-     * The real fabric node id exists only after commissioning, so a
-     * discovered device is persisted under this stable id (derived from
-     * its discriminator) and a later CHIP commissioning replaces it with
-     * the operational id. The band sits far above hub-local node ids.
+     * Registry node id for a discovered device, derived from its
+     * discriminator. The hub commissions the device under this same id,
+     * so it becomes the node's fabric node id and the registry record
+     * never has to move. The band sits far above hub-local node ids.
      */
     val provisionalNodeId: Long get() = PROVISIONAL_BASE + discriminator
 

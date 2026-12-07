@@ -121,6 +121,37 @@ class MetadataPreviews {
                 status = "",
                 onNavigateBack = {},
                 onCommand = { _, _, _, _, _ -> },
+                onOpenCommission = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "4-commission", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview4Commission() {
+        DynamicTheme(darkTheme = true) {
+            CommissionScreen(
+                snapshot =
+                    fixtureSnapshot.copy(
+                        devices =
+                            fixtureSnapshot.devices +
+                                DeviceDto(
+                                    nodeId = 1_003_840L,
+                                    name = "Matter device",
+                                    endpoints = emptyList(),
+                                    backend = "MATTER_NODE",
+                                    commissioningState = "DISCOVERED",
+                                    vendorId = 0xFFF1,
+                                    productId = 0x8000,
+                                    deviceType = 256,
+                                ),
+                    ),
+                nodeId = 1_003_840L,
+                status = "",
+                busy = false,
+                onNavigateBack = {},
+                onCommission = { _, _ -> },
             )
         }
     }
