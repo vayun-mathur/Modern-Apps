@@ -66,8 +66,8 @@ SPEC = {
  "corsa":        dict(mode="hybrid", dial="corsa", hh="#FFC5CAE9", mh="#FFC5CAE9", sh="#FFC5CAE9", hw=14, mw=14, hour_len=59, min_len=172, sec_len=205, center=16, no_second=True, hide_hour=True, outline_m=True, digital=[("hh:mm",100,182,120,48,34,"#FFE8EAED")], slots=[(278,218,104,"hr")]),
  "rotation":     dict(mode="analog", dial="rotation", hh="#FFD4DDFF", mh="#FF323AFF", sh="#FFFD7272", hw=46, mw=34, sw=3, hour_len=130, min_len=190, sec_len=190, center=44, ambient_dim=True, slots=[(72,339,62,"generic")]),
  "create":       dict(mode="digital", dial="plain", layout=True, digital=[("quad",40,25,370,390,152,["#FFA8E063","#FFF6C177","#FFF2994A","#FFD96BD9"])], slots=[]),
- "active":       dict(mode="digital", dial="active", digital=[("hh:mm",45,190,200,74,60,"#FFE1BEE7")], slots=[(70,65,95,"generic","EMPTY"),(200,40,110,"generic","EMPTY"),(335,175,110,"generic","EMPTY"),(70,285,95,"generic","EMPTY"),(200,300,110,"generic","EMPTY")]),
- "bedtime":      dict(mode="digital", dial="bedtime", flavor_default="default", flavor_opts=[("default","Default","#FFA62639"),("vermillion","Vermillion","#FFFA3D5F")], digital=[("hh:mm",15,140,420,170,120,"[CONFIGURATION.themeColor.0]","EXTRA_BOLD")]),
+ "active":       dict(mode="digital", dial="active", digital=[("hh:mm",38,178,221,94,68,"#FFE1BEE7")], slots=[(94,73,90,"generic","EMPTY"),(206,47,113,"generic","EMPTY"),(281,159,131,"generic","EMPTY"),(94,287,90,"generic","EMPTY"),(206,291,113,"generic","EMPTY")]),
+ "bedtime":      dict(mode="digital", dial="bedtime", flavor_default="default", flavor_opts=[("default","Default","#FFA62639"),("vermillion","Vermillion","#FFFA3D5F")], digital=[("hh:mm",15,140,420,170,131,"[CONFIGURATION.themeColor.0]","EXTRA_BOLD")]),
  "downtime":     dict(mode="digital", dial="downtime", flavor_default="default", flavor_opts=[("default","Default","#FFC0CB7E"),("jade","Jade","#FFFDECA0")], digital=[("hh:mm",15,140,420,170,131,"[CONFIGURATION.themeColor.0]","MEDIUM")]),
  "school":       dict(mode="digital", dial="school", flavor_default="marigold", flavor_opts=[("marigold","Marigold","#FFFFD786"),("cream","Cream","#FFFFE5B2")], digital=[("hh:mm",15,140,420,170,131,"[CONFIGURATION.themeColor.0]","BLACK")]),
  "track":        dict(mode="digital", dial="track", digital=[("hh",110,132,230,100,100,"#FFDEFFCE"),("mm",110,232,230,100,100,"#FF7FF0FF")], slots=[(180,67,91,"comp_steps")]),
@@ -543,7 +543,7 @@ def watchface(slug, digital_face, accent):
         scene += ('<PartDraw x="272" y="194" width="164" height="64"><Rectangle x="0" y="0" width="164" height="64">'
                   '<Fill color="#FF000000"/></Rectangle></PartDraw>')
     if slug in ("bedtime", "downtime", "school"):
-        _mode = {"bedtime": ("BEDTIME", 148, 30), "downtime": ("DOWNTIME", 140, 28), "school": ("SCHOOL", 140, 28)}[slug]
+        _mode = {"bedtime": ("BEDTIME", 148, 30), "downtime": ("DOWNTIME MODE", 131, 26), "school": ("SCHOOL MODE", 131, 26)}[slug]
         _txt, _rad, _sz = _mode
         _total = len(_txt) * _sz * 0.88  # stock letter-spacing widens the arc vs Fredoka advance
         _step = math.degrees(_total / _rad) / max(len(_txt), 1)
@@ -560,9 +560,9 @@ def watchface(slug, digital_face, accent):
         if slug in ("reveal", "colorform"): continue
         clocks += quad_elements(*el[1:]) if el[0] == "quad" else dclock(*el, ambient=slug in ("adventure", "vista", "large_scale", "track", "concentric", "weave", "modular", "bold_utility", "expedition", "chronograph"), width="EXTRA_CONDENSED" if slug == "weave" else None)
     if slug == "create":
-        stacked = clocks + (_parttext(16, 188, 76, 30, 22, "#FFFCEC96", "%s", ["[MONTH_S]"])
-                            + _parttext(16, 214, 76, 30, 22, "#FFFCEC96", "%s", ["[DAY_Z]"])
-                            + _parttext(358, 201, 76, 30, 22, "#FFFCEC96", "%s", ["[DAY_OF_WEEK_S]"]))
+        stacked = clocks + (_parttext(23, 188, 76, 30, 26, "#FFFCEC96", "%s", ["[MONTH_S]"])
+                            + _parttext(23, 214, 76, 30, 26, "#FFFCEC96", "%s", ["[DAY_Z]"])
+                            + _parttext(358, 201, 76, 30, 26, "#FFFCEC96", "%s", ["[DAY_OF_WEEK_S]"]))
         horiz = (dclock("hh:mm", 25, 160, 400, 130, 104, "#FFFCEC96")
                  + _parttext(150, 76, 150, 36, 26, "#FFFCEC96", "%s %s", ["[MONTH_S]", "[DAY_Z]"]))
         scene += (f'<ListConfiguration id="layout"><ListOption id="stacked"><Group name="createStacked" x="0" y="0" width="450" height="450">{stacked}</Group></ListOption>'
@@ -1099,13 +1099,13 @@ def bg_png(slug):
         if dial in ("active","reveal"):
             _reveal_rings = [(255,64,180,255),(160,160,170,255),(110,230,130,255),(255,90,90,255),(110,200,190,255),(120,170,255,255)]
             if dial == "active":
-                d.ellipse([18,18,432,432], fill=(26,18,28,255))
+                pass  # stock theme background-color is #000 (active20/theme.css)
             for _i, (x,y,s,*k) in enumerate(spec.get("slots", [])):
                 _ring = (240,130,180,255) if dial=="active" else _reveal_rings[_i % len(_reveal_rings)]
                 if dial == "active" and _i == 0:
                     d.ellipse([x, y, x+s, y+s], fill=(34,26,38,255)); continue
                 _slot(d, x, y, s, ring=_ring, fillc=(34,26,38,255) if dial=="active" else (30,30,36,255), width=11)
-        if dial == "active": d.rounded_rectangle([35,182,255,272], radius=45, outline=(216,180,216,255), width=3)
+        if dial == "active": d.rounded_rectangle([35,182,255,272], radius=39, fill=(240,130,180,51), outline=(216,180,216,255), width=3)
     elif dial in ("downtime","bedtime","school"):
         pass  # mode arc text is live PartText letters (flavour-coloured)
     if slug == "create":
@@ -1194,7 +1194,7 @@ def preview_png(slug, is_digital, accent):
                 _center_text(d, (225 + _r * math.cos(_a), 225 + _r * math.sin(_a)), f"{_h*5:02d}", _font(_fs), _col)
         d.rounded_rectangle([268,190,436,262], radius=36, fill=(0,0,0,255), outline=(200,195,185,255), width=5)
     if slug in ("bedtime", "downtime", "school"):
-        _mt = {"bedtime": ("BEDTIME",148,30), "downtime": ("DOWNTIME",140,28), "school": ("SCHOOL",140,28)}[slug]
+        _mt = {"bedtime": ("BEDTIME",148,30), "downtime": ("DOWNTIME MODE",131,26), "school": ("SCHOOL MODE",131,26)}[slug]
         _arc_text(d, _mt[0], _mt[1], 0, _mt[2], _defcol, spacing=1.19)
     kind_sample = {"hr": "68", "steps": "5,275", "weather": "28°", "sec": "36", "generic": "68", "comp_hr": "68", "comp_steps": "5,275", "ring_hr": "68"}
     arc_sample = {"modular": ["78", "52-137", "5,275", "70"], "bold_utility": ["100", "5,275", "68", "28°"], "concentric": ["28°", "68", "5,275", "70"]}
@@ -1477,7 +1477,7 @@ def preview_png(slug, is_digital, accent):
     if slug in ("downtime", "school"):
         _shoe(d, 186, 140, _defcol)
         _center_text(d, (232, 137), "5,275", _font(24), _defcol)
-        _arc_text(d, "MAGGIE", 148, 180, 24, _defcol, flip=True)
+        _arc_text(d, "MAGGIE", 131, 180, 26, _defcol, flip=True)
     if slug == "bold_utility":
         _center_text(d, (170, 224), "THU 24", _font(44), (130,160,250,255))
     if slug == "reveal":
