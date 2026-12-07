@@ -114,7 +114,7 @@ SPEC = {
  "bedtime":      dict(mode="digital", dial="bedtime", flavor_default="vermillion", flavor_opts=[("vermillion","Vermillion","#FFFA3D5F")], digital=[("hh:mm",15,140,420,170,120,"[CONFIGURATION.themeColor.0]","EXTRA_BOLD")]),
  "downtime":     dict(mode="digital", dial="downtime", flavor_default="jade", flavor_opts=[("jade","Jade","#FFFDECA0")], digital=[("hh:mm",15,140,420,170,131,"[CONFIGURATION.themeColor.0]","MEDIUM")]),
  "school":       dict(mode="digital", dial="school", flavor_default="marigold", flavor_opts=[("marigold","Marigold","#FFFFD786")], digital=[("hh:mm",15,140,420,170,131,"[CONFIGURATION.themeColor.0]","BLACK")]),
- "track":        dict(mode="digital", dial="track", bulb="#FF242428", layout=True, digital=[("hh",164,178,128,97,107,"#FFDEFFCE"),("mm",159,276,132,97,107,"#FF7FF0FF")], slots=[(179,35,92,"comp_steps")]),  # Track2: jtc.java:9-13 stacked RectFs font54, grid228
+ "track":        dict(mode="digital", dial="track", bulb="#FF242428", layout=True, digital=[("hh",164,178,128,97,107,"#FFDEFFCE"),("mm",159,276,132,97,107,"#FF7FF0FF")], slots=[]),  # Track2: jtc.java:9-13 stacked RectFs font54, grid228; perimeter tracker is track_arc_slot() (jtl aA/W/U)
  "time_in_time": dict(mode="analog", dial="timeintime", bulb="#FF2A2128", hh="#FFFFCAED", mh="#FFFFFFFF", sh="#FFF48FB1", hw=21, mw=5, sw=2, hour_len=83, min_len=121, sec_len=125, center=6, ambient_dim=True, analog_rect=(12,89,272,272), slots=[(258,47,101,"weather"),(310,174,101,"date_slot"),(258,302,101,"hr")]),  # TimeInTime subdial jsu.java:109-137, 192 grid
  "abstract":     dict(mode="analog", dial="plain", bulb="#FF242428", hh="#FF949494", mh="#FFFFFFFF", sh="#FFB0B0B0", hw=32, mw=14, sw=27, hour_len=135, min_len=191, sec_len=207, center=0, sec_style="dot", hour_gap=18, min_gap=138, ambient_dim=True, slots=[(175,281,101,"generic")]),  # Abstract fmm case14, 192 grid
  "arts_culture": dict(mode="digital", dial="arts", arts_digits=True, digital=[]),
@@ -335,12 +335,26 @@ def slot_elements(spec):
             out.append(f'<ComplicationSlot slotId="{i}" x="{x}" y="{y}" width="{s}" height="{s}" supportedTypes="{ALL_SLOT_TYPES}"><DefaultProviderPolicy defaultSystemProvider="{provider}" defaultSystemProviderType="SHORT_TEXT"/><BoundingOval x="0" y="0" width="{s}" height="{s}"/>{comp_types(s, s, "#FFFFFFFF", 26, short_inner=inner, style=spec.get("bulb_style", "stock"))}</ComplicationSlot>')
             continue
         if spec.get("dial") == "rotation":
-            # Stock bulb types (APK res/kk.xml bulb_supported_types):
-            # no LONG_TEXT/PHOTO_IMAGE. Bulb internals are the opaque
-            # versioned provider (jse cases5-8 set only id+font), so the
+            # Stock bulb types (APK res/kk.xml bulb_supported_types
+            # 0x7f120161): WEIGHTED_ELEMENTS|GOAL_PROGRESS|RANGED_VALUE|
+            # SHORT_TEXT|MONOCHROMATIC_IMAGE|SMALL_IMAGE -- no
+            # LONG_TEXT/PHOTO_IMAGE, so those layouts are stripped.
+            # Bulb internals are the opaque versioned provider (jse
+            # smali cases 5-8: only iju.d = rwf_id_rotation_*_bulb_
+            # complication and iju.f = google_sans_bold), so the
             # generic layout stands; text colour follows the slot.
+            # Bounds (res/kk.xml, 192 grid x2.34375): left 36,74,80,
+            # 118 -> 84,173,103; top 74,36,118,80 -> 173,84,103;
+            # right 112,74,156,118 -> 263,173,103; bottom 74,112,
+            # 118,156 -> 173,263,103 (SPEC slots, already exact).
             inner = _parttext(0, 10, s, 50, 34, "#FF000000", "%s", ["[COMPLICATION.TEXT]"])
-            out.append(f'<ComplicationSlot slotId="{i}" x="{x}" y="{y}" width="{s}" height="{s}" supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS"><DefaultProviderPolicy defaultSystemProvider="{provider}" defaultSystemProviderType="SHORT_TEXT"/><BoundingOval x="0" y="0" width="{s}" height="{s}"/>{comp_types(s, s, "#FF000000", 26, short_inner=inner, bulb=_bulb)}</ComplicationSlot>')
+            _types = comp_types(s, s, "#FF000000", 26, short_inner=inner, bulb=_bulb)
+            _keep = ("SHORT_TEXT", "MONOCHROMATIC_IMAGE", "SMALL_IMAGE", "RANGED_VALUE", "GOAL_PROGRESS", "WEIGHTED_ELEMENTS")
+            _parts = []
+            for _t in _keep:
+                _m = _types.split(f'<Complication type="{_t}">')
+                if len(_m) > 1: _parts.append(f'<Complication type="{_t}">' + _m[1].split('</Complication>')[0] + '</Complication>')
+            out.append(f'<ComplicationSlot slotId="{i}" x="{x}" y="{y}" width="{s}" height="{s}" supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS"><DefaultProviderPolicy defaultSystemProvider="{provider}" defaultSystemProviderType="SHORT_TEXT"/><BoundingOval x="0" y="0" width="{s}" height="{s}"/>{"".join(_parts)}</ComplicationSlot>')
             continue
         out.append(f'<ComplicationSlot slotId="{i}" x="{x}" y="{y}" width="{s}" height="{s}" supportedTypes="{ALL_SLOT_TYPES}"><DefaultProviderPolicy defaultSystemProvider="{provider}" defaultSystemProviderType="SHORT_TEXT"/><BoundingOval x="0" y="0" width="{s}" height="{s}"/>{comp_types(s, s, style=spec.get("bulb_style", "stock"), bulb=_bulb if spec.get("dial") in ("active", "corsa") else None)}</ComplicationSlot>')
     return "".join(out)
@@ -415,13 +429,32 @@ def prime_elements():
     # Words: hour i[] and tens j[] tables (jtm.java:39-89, resources
     # wordclock_* in rwf.apk); minute colour is hard-coded white
     # (jtm.java:98,105), hour colour is colourway color-b.
+    # 24h/hour-0 (jtm.b smali, apkanalyzer dex code --class jtm):
+    # is24HourFormat branches at :cond_28/:goto_36 (ipe path builds
+    # Lmce(0,23) via Limz.c() in 24h, Lmce(1,12) via Limz.b() in 12h)
+    # and at :cond_24a-:cond_24d (canvas path: 12h does hour-=12 when
+    # hour>12 and maps hour 0 -> 12). e(I) returns i[i] for i<=19,
+    # g(20)=j[2] for 20 and f(i)+" "+g(i) above, so 24h hour words are
+    # i[0..19]="Oh".."Nineteen" (wordclock_zero 0x7f1205c1 = "Oh"),
+    # 20="Twenty", 21-23="Twenty One/Two/Three". Over-wide words
+    # (measureText > bounds width in jtm.b :cond_6d/:cond_1df) shrink
+    # by 0.75: 75 -> 56px (0.75f at jtm.b p2, 0.5625f second ladder
+    # step only on the non-ipe canvas path).
     _HC = "[CONFIGURATION.themeColor.0]"; _MC = "#FFFFFFFF"
     def _row(y, size, color, word, align):
         return _parttext(40, y, 370, 100, size, color, word, [], align, ambient=255, weight="BOLD")
+    def _hrow(word):
+        return _row(100, 56 if len(word) > 8 else 75, _HC, word, "START")
     out = []
+    _iwords = ["Oh", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"]
+    _h24 = _iwords + ["Twenty", "Twenty One", "Twenty Two", "Twenty Three"]
+    exprs24 = "".join(f'<Expression name="g{v}">[HOUR_0_23] == {v}</Expression>' for v in range(24))
+    comps24 = "".join(f'<Compare expression="g{v}">{_hrow(_h24[v])}</Compare>' for v in range(24))
+    cond24 = f'<Condition><Expressions>{exprs24}</Expressions>{comps24}</Condition>'
     exprs = "".join(f'<Expression name="h{v}">[HOUR_1_12] == {v}</Expression>' for v in range(1, 13))
-    comps = "".join(f'<Compare expression="h{v}">{_row(100, 75, _HC, WORDS[v % 12], "START")}</Compare>' for v in range(1, 13))
-    out.append(f'<Condition><Expressions>{exprs}</Expressions>{comps}</Condition>')
+    comps = "".join(f'<Compare expression="h{v}">{_hrow(WORDS[v % 12])}</Compare>' for v in range(1, 13))
+    cond12 = f'<Condition><Expressions>{exprs}</Expressions>{comps}</Condition>'
+    out.append(f'<Condition><Expressions><Expression name="is24">[IS_24_HOUR_MODE] == 1</Expression><Expression name="is12">[IS_24_HOUR_MODE] == 0</Expression></Expressions><Compare expression="is24">{cond24}</Compare><Compare expression="is12">{cond12}</Compare></Condition>')
     _tens = ["", "Ten", "Twenty", "Thirty", "Forty", "Fifty"]
     exprs = "".join(f'<Expression name="m{v}">[MINUTE] == {v}</Expression>' for v in range(60))
     comps = ""
@@ -439,6 +472,44 @@ def prime_elements():
         comps += f'<Compare expression="m{v}">{body}</Compare>'
     out.append(f'<Condition><Expressions>{exprs}</Expressions>{comps}</Condition>')
     return "".join(out)
+def track_arc_slot():
+    # Track perimeter tracker (jtl smali, apkanalyzer dex code
+    # --class jtl): single tracker H=3 (jsw case16: g=3,
+    # id_track_2_single_tracker_complication). W() start angle
+    # -76.73709 canvas deg (H!=1) and U() sweep 333.47418 (H==3)
+    # in Ljtl;->W()F/U()F; canvas 0deg is at 3 o'clock, so WFF
+    # (0 at 12 o'clock) start = -76.73709+90 = 13.263, end =
+    # 13.263+333.474 = 346.737 (26.526 gap centred at top).
+    # Stroke: Ljtl;->an()Lika; ika(11.217391,...,8.413043,...) for
+    # H==3: arc stroke 11.217391 and scoreIndicatorSize 8.413043
+    # on the 228 grid (x1.97368) -> 22px stroke, 17px indicator
+    # disc (aq() draws r=p/2 black disc + r=p/4 inner, Ljtl;->aq).
+    # Bounds ae() insets the 228 face by stroke/2, so the arc
+    # centreline diameter is (228-11.217391)*1.97368 = 428.
+    # Track colour is the progress colour darkened x0.7
+    # (Ljtl;->al: red/green/blue *0.7f): #BDBDC5 -> #84848A.
+    # Progress sweep in aA (Ljtl;->aA via Ljtg;): sweep =
+    # (value mod max)/max * U, an exact non-zero multiple wraps
+    # to the full sweep; indicator angle follows aq():
+    # angle = W + fraction*U. Types: APK track_supported_types
+    # (0x7f12050a) = GOAL_PROGRESS|RANGED_VALUE only. The value
+    # text sits in the top bulb overlay bounds (APK res/5t.xml:
+    # left91 top34 right137 bottom80 on 228 -> 180,67,91x91,
+    # centre 225,112).
+    _A0, _SW, _A1 = 13.263, 333.474, 346.737
+    _frac = "([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1, 1000000)"
+    _track = (f'<PartDraw x="0" y="0" width="450" height="450"><Arc centerX="225" centerY="225" width="428" height="428" startAngle="{_A0}" endAngle="{_A1}"><Stroke color="#FF84848A" thickness="22" cap="ROUND"/></Arc></PartDraw>')
+    _prog = (f'<PartDraw x="0" y="0" width="450" height="450"><Arc centerX="225" centerY="225" width="428" height="428" startAngle="{_A0}" endAngle="{_A1}">'
+             f'<Transform target="endAngle" value="{_A0} + {_frac} * {_SW}"/><Stroke color="#FFBDBDC5" thickness="22" cap="ROUND"/></Arc></PartDraw>')
+    _ind = (f'<Group name="trackInd" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="{_A0} + {_frac} * {_SW}"/>'
+            f'<PartDraw x="217" y="3" width="17" height="17"><Ellipse x="0" y="0" width="17" height="17"><Fill color="#FF000000"/></Ellipse>'
+            f'<Ellipse x="4" y="4" width="8" height="8"><Fill color="#FFFFFFFF"/></Ellipse></PartDraw></Group>')
+    _txt = _parttext(180, 94, 91, 36, 28, "#FFFFFFFF", "%s", ["[COMPLICATION.TEXT]"])
+    _body = _track + _prog + _ind + _txt
+    return (f'<ComplicationSlot slotId="trackArc" x="0" y="0" width="450" height="450" supportedTypes="RANGED_VALUE GOAL_PROGRESS">'
+            f'<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="RANGED_VALUE"/>'
+            f'<BoundingArc centerX="225" centerY="225" width="450" height="450" thickness="22" startAngle="{_A0}" endAngle="{_A1}"/>'
+            f'<Complication type="RANGED_VALUE">{_body}</Complication><Complication type="GOAL_PROGRESS">{_body}</Complication></ComplicationSlot>')
 def prime_slot():
     # Stock top linear slot (APK res/HY.xml watch_face_wordclock):
     # bounds left50 top16 right144 bottom30 on 192 grid -> 117,38,220x33;
@@ -677,6 +748,7 @@ def watchface(slug, digital_face, accent):
     else:
         scene = f'<PartImage x="0" y="0" width="450" height="450">{_amb}<Image resource="bg"/></PartImage>'
     scene += slot_elements(spec)
+    if slug == "track": scene += track_arc_slot()
     if slug == "arts_culture": scene += quad_arc_slots("artsArc", "#FFFFFFFF")
     if slug == "colorform": scene += quad_arc_slots("bananaArc", "#FFFFFFFF")
     if slug == "analog_arcs":
@@ -1069,36 +1141,38 @@ def bg_png(slug):
         _ticks(d, (43,54,76,255), r_out=208, major=32, minor=32, wmaj=9, wmin=9, only_major=True)
         # Slot disc lives in the slot layout (bulb=), not bg.png.
     elif dial == "shapes":
-        # Stock markers are scattered, not a 12-hour ring (positions
-        # scaled from the 480 stock preview).
-        for (x, y, shp, c) in [(225,30,"cir",(176,176,176,255)),(141,70,"pent",(197,138,249,255)),(333,80,"bar",(52,199,123,255)),(56,150,"triR",(33,150,243,255)),(408,155,"cir",(255,213,79,255)),(33,248,"dia",(255,138,128,255)),(431,248,"sq",(217,48,37,255)),(42,332,"cir",(255,167,38,255)),(408,332,"tri",(150,180,255,255)),(80,392,"bar",(129,230,165,255)),(342,389,"pent",(147,112,219,255))]:
-            if shp=="cir": d.ellipse([x-14,y-14,x+14,y+14], fill=c)
-            elif shp=="sq": d.rounded_rectangle([x-13,y-13,x+13,y+13], radius=4, fill=c)
-            elif shp=="tri": d.polygon([(x,y-15),(x-14,y+12),(x+14,y+12)], fill=c)
-            elif shp=="triR": d.polygon([(x+15,y),(x-12,y-14),(x-12,y+14)], fill=c)
-            elif shp=="dia": d.polygon([(x,y-15),(x+14,y),(x,y+15),(x-14,y)], fill=c)
-            elif shp=="bar":
-                _ba=math.radians(42); _ux,_uy=math.cos(_ba),math.sin(_ba); _px,_py=-_uy,_ux
-                d.polygon([(x+16*_ux+7*_px,y+16*_uy+7*_py),(x+16*_ux-7*_px,y+16*_uy-7*_py),(x-16*_ux-7*_px,y-16*_uy-7*_py),(x-16*_ux+7*_px,y-16*_uy+7*_py)], fill=c)
-                d.ellipse([x+16*_ux-7,y+16*_uy-7,x+16*_ux+7,y+16*_uy+7], fill=c); d.ellipse([x-16*_ux-7,y-16*_uy-7,x-16*_ux+7,y-16*_uy+7], fill=c)
-            else: d.polygon([(x,y-15),(x+14,y-5),(x+9,y+14),(x-9,y+14),(x-14,y-5)], fill=c)
-        _center_text(d, (225,424), "G", _font(30), (232,234,237,255))
+        # Exact Lottie res/pt.json (lottiedata_googleshapes, 576x576
+        # @60fps, group scale x3, ALL scale .977, x450/576): markers at
+        # clock positions 1-12, centre (225,225) r202.5. Sizes = path
+        # extent x3 x layer-scale x.977 x450/576; fills from fl/st.
+        for (x, y, shp, c, s) in [(225,23,"dia",(196,196,196,255),25),(324,53,"slash",(30,142,62,255),19),(403,122,"dia",(253,215,99,255),19),(428,225,"sq",(197,34,31,255),23),(395,327,"tri",(130,169,232,255),26),(324,401,"pent",(147,66,230,255),23),(126,397,"slash",(129,201,149,255),19),(47,328,"dia",(242,153,0,255),18),(24,225,"sq",(242,139,130,255),23),(50,121,"tri",(26,115,232,255),26),(123,50,"pent",(197,138,249,255),23)]:
+            _h = s / 2
+            if shp=="dia": d.polygon([(x,y-_h),(x+_h,y),(x,y+_h),(x-_h,y)], fill=c)
+            elif shp=="sq": d.rounded_rectangle([x-_h,y-_h,x+_h,y+_h], radius=4, fill=c)
+            elif shp=="tri": d.polygon([(x,y-_h),(x+_h,y+_h*0.8),(x-_h,y+_h*0.8)], fill=c)
+            elif shp=="slash": d.line([x-_h*0.55,y+_h*0.85,x+_h*0.55,y-_h*0.85], fill=c, width=10)
+            else: d.polygon([(x,y-_h),(x+_h,y-_h*0.3),(x+_h*0.65,y+_h),(x-_h*0.65,y+_h),(x-_h,y-_h*0.3)], fill=c)
+        # "G" mark (6 G circle+bar): ring d20 at (224,264), bar 21x8.
+        d.ellipse([214,254,234,274], outline=(255,255,255,255), width=5)
+        d.rectangle([224,260,235,268], fill=(255,255,255,255))
     elif dial == "ink":
-        # Glossy ink pool bottom-right (own art): dark discs + blurred sheen.
-        d.ellipse([165,165,452,452], fill=(10,10,12,255))
-        d.ellipse([205,205,450,450], fill=(16,16,19,255))
+        # TidalPool anim_page_0..9 (res/zl1,O21,Ql,yj,-U,8D,3v,VZ,SQ,
+        # ht.png) are 512x512 nodpi full-face frames: pool bounds are
+        # the full dial, x450/512. Own procedural pool fills it.
+        d.ellipse([-40,-40,490,490], fill=(10,10,12,255))
+        d.ellipse([0,0,450,450], fill=(16,16,19,255))
         from PIL import Image as _II, ImageFilter as _IF
         import random as _irnd
         _ir = _irnd.Random(23)
         _sheen = _II.new("RGBA", (450,450), (0,0,0,0)); _sd = ImageDraw.Draw(_sheen)
         for _i in range(46):  # smoky wisps swirling in the pool
             _a = _ir.uniform(-0.6, 2.6); _rr = _ir.uniform(30, 145)
-            _cx, _cy = 318 + _rr*math.cos(_a)*0.9, 318 + _rr*math.sin(_a)*0.75
+            _cx, _cy = 225 + _rr*math.cos(_a)*0.9, 225 + _rr*math.sin(_a)*0.75
             _w, _h = _ir.uniform(28,95), _ir.uniform(10,30)
             _sd.ellipse([_cx-_w,_cy-_h,_cx+_w,_cy+_h], fill=(185,185,200,_ir.randint(14,44)))
         for _i in range(16):  # bright rim curl along the lower edge
             _a = math.radians(_ir.uniform(15,105)); _rr = _ir.uniform(118,134)
-            _cx, _cy = 318 + _rr*math.cos(_a), 318 + _rr*math.sin(_a)
+            _cx, _cy = 225 + _rr*math.cos(_a), 225 + _rr*math.sin(_a)
             _sd.ellipse([_cx-26,_cy-9,_cx+26,_cy+9], fill=(200,200,212,_ir.randint(28,60)))
         _sheen = _sheen.filter(_IF.GaussianBlur(13))
         img.paste(_sheen, (0,0), _sheen); d = ImageDraw.Draw(img); d._image = img
@@ -1148,7 +1222,9 @@ def bg_png(slug):
                 _ex, _ey = cx + _ln*sc*math.cos(_a), _my + 14*sc
                 d.line([(cx, cy - 26*sc), (_mx, _my), (_ex, _ey)], fill=(10,14,12,255), width=max(4, int(6*sc)), joint="curve")
     elif dial == "arts":
-        # Artwork window on 456 -> (122,95,208x270) on 450. Own procedural
+        # Artwork window exact (artsandculture/main.css:251, 456 grid):
+        # #art-container 220x312 at x50% y80 top-middle -> (117,79,
+        # 216x308) on 450. Own procedural
         # painting (cypress + swirled sky); no stock artwork ships.
         d.rectangle([117,79,333,387], fill=(110,165,170,255))
         import random as _rnd
@@ -1198,12 +1274,20 @@ def bg_png(slug):
         d.rounded_rectangle([268,190,436,262], radius=36, outline=(200,195,185,255), width=5)
     elif dial in ("adventure","expedition"):
         ring = (216,234,211,255) if dial=="expedition" else (180,180,184,255)
-        _ticks(d, ring, r_out=216, major=16, minor=8)
         if dial == "adventure":
-            # Stock Adventure rim is a dense minute track, not 60 ticks.
-            for _m in range(180):
-                _a = math.radians(_m * 2 - 90)
-                d.line([225 + 206 * math.cos(_a), 225 + 206 * math.sin(_a), 225 + 212 * math.cos(_a), 225 + 212 * math.sin(_a)], fill=(150,150,156,255), width=1)
+            # Exact bitmaps (aapt2): cardinal_ticks res/cx.png and
+            # small_ticks res/JM.png, both 384x384 xhdpi full-face.
+            # Opaque r178-189 (cardinal, 12) / r181-189 (small, 60)
+            # of centre 192, x450/384: cardinal r209-221 len13 w4,
+            # small r212-221 len9 w3.
+            for _m in range(60):
+                _a = math.radians(_m * 6 - 90)
+                d.line([225 + 212 * math.cos(_a), 225 + 212 * math.sin(_a), 225 + 221 * math.cos(_a), 225 + 221 * math.sin(_a)], fill=(150,150,156,255), width=3)
+            for _m in range(12):
+                _a = math.radians(_m * 30 - 90)
+                d.line([225 + 209 * math.cos(_a), 225 + 209 * math.sin(_a), 225 + 221 * math.cos(_a), 225 + 221 * math.sin(_a)], fill=(228,228,228,255), width=4)
+        else:
+            _ticks(d, ring, r_out=216, major=16, minor=8)
         d.ellipse([35,35,415,415], outline=(90,96,92,255), width=3)
         if dial == "adventure":
             d.polygon([(225,14),(213,32),(237,32)], fill=(228,228,228,255))
@@ -1271,10 +1355,7 @@ def bg_png(slug):
         if dial == "largescale":
             pass  # ring + dot + heart are drawn by the slot layout / preview
         elif dial == "track":
-            d.arc([2,2,446,446], 0, 360, fill=(38,38,42,255), width=28)
-            d.arc([2,2,446,446], -70, 115, fill=(189,189,197,255), width=28)
-            _da = math.radians(115); _dx, _dy = 225 + 210*math.cos(_da), 225 + 210*math.sin(_da)
-            d.ellipse([_dx-10,_dy-10,_dx+10,_dy+10], fill=(24,24,28,255), outline=(189,189,197,255), width=3)
+            pass  # perimeter tracker arc lives in track_arc_slot(); bg must not fake progress
         elif dial == "boldutility":
             # Stock outer arcs are arc complications, not decoration.
             _slot(d, 308, 180, 98, ring=None, fillc=(34,44,30,255))
@@ -1525,6 +1606,17 @@ def preview_png(slug, is_digital, accent):
                 img.paste(_tile, (x, y), _tile); d = ImageDraw.Draw(img); d._image = img
             else:
                 _center_text(d, (x + w/2, y + h/2), text, _font(size), C(color) if color.startswith("#") else _defcol if _flav else (255,117,114,255))
+    if slug == "track":
+        # Preview sample of track_arc_slot(): track sweep plus a
+        # 62% progress sweep and its end indicator (PIL angles are
+        # WFF angles - 90).
+        d.arc([11,11,439,439], -76.7, 256.7, fill=(132,132,138,255), width=22)
+        d.arc([11,11,439,439], -76.7, 130.0, fill=(189,189,197,255), width=22)
+        _ta = math.radians(13.263 + 0.62 * 333.474)
+        _tx, _ty = 225 + 214 * math.sin(_ta), 225 - 214 * math.cos(_ta)
+        d.ellipse([_tx-8,_ty-8,_tx+8,_ty+8], fill=(0,0,0,255))
+        d.ellipse([_tx-4,_ty-4,_tx+4,_ty+4], fill=W)
+        _center_text(d, (225, 112), "5,275", _font(28), W)
     if spec.get("prime"):
         d.text((42, 116), "Ten", font=_font(75), fill=C("#FFF8908B"))
         d.text((42, 201), "Oh", font=_font(75), fill=W)
