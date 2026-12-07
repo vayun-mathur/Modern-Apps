@@ -29,6 +29,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -45,8 +46,25 @@ import androidx.tv.material3.Text
  * editing and raises the IME; IME action or BACK ends editing and returns focus to the pill.
  * So the on-screen keyboard only ever appears on an explicit press.
  *
+ * Single-line by default (pill shape), keeping every existing consumer unchanged. Pass
+ * `singleLine = false` (with [minLines]/[maxLines]) for multiline text such as JSON: the
+ * field then uses a rounded-rectangle shape instead of the pill and grows between the line
+ * bounds. Password fields stay single-line and masked: a [KeyboardType.Password] keyboard
+ * or a [PasswordVisualTransformation] forces single-line regardless of [singleLine].
+ *
+ * Focus escape while editing: the inner field consumes D-pad directions to move the
+ * cursor (in multiline, up/down move between lines), so directional keys cannot move
+ * focus out mid-edit — by design, as on the single-line field. BACK, or the IME action
+ * when [imeAction] is an action such as Done, ends editing and returns focus to the
+ * outer pill, from which D-pad navigation resumes. Multiline callers should pass
+ * [ImeAction.Default] so Enter inserts a newline instead of finishing, and rely on
+ * BACK to leave the field.
+ *
  * @param focusRequester targets the pill (not the inner field), for initial focus.
  * @param startEditing open the keyboard as soon as the field is first composed.
+ * @param singleLine keep the field on one line (default); false enables multiline.
+ * @param minLines minimum visible lines when multiline (ignored when single-line).
+ * @param maxLines maximum visible lines when multiline, then the text scrolls inside.
  */
 @Composable
 fun TvTextField(
@@ -61,7 +79,22 @@ fun TvTextField(
     visualTransformation: VisualTransformation = VisualTransformation.None,
     focusRequester: FocusRequester = remember { FocusRequester() },
     startEditing: Boolean = false,
+    singleLine: Boolean = true,
+    minLines: Int = 1,
+    maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
 ) {
+    // A masked/password field must never become multiline: it would show line
+    // structure and break the one-line masked contract.
+    val effectiveSingleLine = singleLine ||
+        keyboardType == KeyboardType.Password ||
+        visualTransformation is PasswordVisualTransformation
+    val effectiveMinLines = if (effectiveSingleLine) 1 else minLines.coerceAtLeast(1)
+    val effectiveMaxLines = if (effectiveSingleLine) {
+        1
+    } else {
+        maxLines.coerceAtLeast(effectiveMinLines)
+    }
+    val fieldShape = if (effectiveSingleLine) CircleShape else MaterialTheme.shapes.medium
     var editing by remember { mutableStateOf(startEditing) }
     val fieldFocus = remember { FocusRequester() }
     val scheme = MaterialTheme.colorScheme
@@ -74,7 +107,7 @@ fun TvTextField(
     Surface(
         onClick = { editing = true },
         modifier = modifier.focusRequester(focusRequester),
-        shape = ClickableSurfaceDefaults.shape(CircleShape),
+        shape = ClickableSurfaceDefaults.shape(fieldShape),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.02f),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = scheme.surfaceVariant,
@@ -83,12 +116,12 @@ fun TvTextField(
             focusedContentColor = scheme.inverseOnSurface,
         ),
         border = ClickableSurfaceDefaults.border(
-            border = if (editing) Border(BorderStroke(2.dp, scheme.primary), shape = CircleShape) else Border.None,
+            border = if (editing) Border(BorderStroke(2.dp, scheme.primary), shape = fieldShape) else Border.None,
         ),
     ) {
         Row(
             Modifier.padding(horizontal = 24.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = if (effectiveSingleLine) Alignment.CenterVertically else Alignment.Top,
         ) {
             if (leading != null) {
                 Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) { TvIcon(leading) }
@@ -104,7 +137,9 @@ fun TvTextField(
                 BasicTextField(
                     value = value,
                     onValueChange = onValueChange,
-                    singleLine = true,
+                    singleLine = effectiveSingleLine,
+                    minLines = effectiveMinLines,
+                    maxLines = effectiveMaxLines,
                     visualTransformation = visualTransformation,
                     textStyle = MaterialTheme.typography.titleMedium.copy(color = LocalContentColor.current),
                     cursorBrush = SolidColor(scheme.primary),
