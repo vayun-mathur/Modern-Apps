@@ -515,7 +515,11 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Runs the plugin's `servers()` as a health probe; failures land on the row badge. */
+    /**
+     * Runs the plugin health probe (`probe()` when defined, else the
+     * login/servers fallback in [JsStreamProvider.probe]); failures land
+     * persistently on the row badge (`lastError`, redacted like sign-in).
+     */
     private fun testJsPlugin(row: AddonRow) {
         viewModelScope.launch {
             runCatching {
@@ -527,14 +531,12 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
                     network = NetworkClientBridge,
                     onSaveConfig = addonConfigSaver(repository, row.entity.dbId)::save,
                 )
-                val servers = provider.servers()
-                repository.setAddonError(row.entity.dbId, null)
-                val detail = if (servers.isEmpty()) {
-                    string(R.string.no_servers_listed)
-                } else {
-                    string(R.string.server_count, servers.size)
+                val result = provider.probe()
+                if (!result.ok) {
+                    throw IllegalStateException(result.detail.ifBlank { "health check failed at ${result.stage}" })
                 }
-                AppMessages.show(string(R.string.addon_works, row.entity.name, detail))
+                repository.setAddonError(row.entity.dbId, null)
+                AppMessages.show(string(R.string.addon_works, row.entity.name, result.detail))
             }.onFailure {
                 val message = pluginErrorText(
                     it, *configSecretValues(row.entity.configJson).toTypedArray(),

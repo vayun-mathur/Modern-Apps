@@ -252,11 +252,18 @@ class JsPluginEngine(
      */
     suspend fun login(configJson: String): String = call("login", configJson)
 
+    /**
+     * Calls the plugin's optional `probe(configJson)`: a health check that
+     * returns a JSON string `{ok, stage, detail}`. Returns an empty string
+     * when the plugin does not define `probe`, so the host can fall back.
+     */
+    suspend fun probe(configJson: String): String = call("probe", configJson, optional = true)
+
     /** Calls `alternates(args)`; `[]` when the plugin does not define it. */
     suspend fun alternates(argsJson: String): String =
         runCatching { call("alternates", argsJson) }.getOrDefault("[]")
 
-    private suspend fun call(function: String, argsJson: String?): String {
+    private suspend fun call(function: String, argsJson: String?, optional: Boolean = false): String {
         val qjs = runCatching { QuickJs.create(Dispatchers.Default) }.getOrElse {
             error("'${manifest.name}' could not start JS runtime: ${it.message}")
         }
@@ -292,11 +299,16 @@ class JsPluginEngine(
                 } else {
                     "JSON.parse(${bridgeJson.encodeToString(argsJson)})"
                 }
-                val expression = "(() => { if ($function.constructor.name === 'AsyncFunction') " +
+                val callBody = "if ($function.constructor.name === 'AsyncFunction') " +
                     "throw new Error('$function() must be sync and return a JSON string (no promises)'); " +
                     "var r = $function($args); " +
                     "if (typeof r !== 'string') throw new Error('$function() must return a JSON string'); " +
-                    "return r; })()"
+                    "return r;"
+                val expression = if (optional) {
+                    "(() => { if (typeof $function !== 'function') return ''; $callBody })()"
+                } else {
+                    "(() => { $callBody })()"
+                }
                 val raw = runCatching {
                     qjs.evaluate<String>(expression, "${manifest.id}.js")
                 }.getOrElse {

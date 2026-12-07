@@ -3,6 +3,7 @@ package com.vayunmathur.uniflix.data
 import com.vayunmathur.uniflix.domain.DrmInfo
 import com.vayunmathur.uniflix.domain.JsPluginManifest
 import com.vayunmathur.uniflix.domain.MediaType
+import com.vayunmathur.uniflix.domain.ProbeResult
 import com.vayunmathur.uniflix.domain.StreamProvider
 import com.vayunmathur.uniflix.domain.SubtitleTrack
 import com.vayunmathur.uniflix.domain.VideoSource
@@ -85,6 +86,15 @@ private fun cleanHeaders(headers: Map<String, String>): Map<String, String> =
         val key = name.trim()
         if (key.isBlank() || value.isBlank()) null else key to value
     }.toMap()
+
+@Serializable
+private data class JsProbeResult(
+    val ok: Boolean = false,
+    val stage: String = "",
+    val detail: String = "",
+    /** Refreshed session key-values from a re-login inside `probe()`. */
+    val session: Map<String, String> = emptyMap(),
+)
 
 @Serializable
 private data class JsSubtitle(
@@ -223,6 +233,50 @@ class JsStreamProvider(
         }.getOrElse { failResolve(wrap("returned malformed servers: ${it.message}")) }
             .map { it.trim() }
             .filter { it.isNotEmpty() }
+    }
+
+    /**
+     * Health probe: the plugin's optional `probe(config)` when defined
+     * (session validity plus a search-only catalog check, no playback),
+     * otherwise a host fallback — `login()` when credentials are stored,
+     * else `servers()`. Runs under the engine's 30 s cap, like `resolve`.
+     */
+    override suspend fun probe(): ProbeResult {
+        val raw = runCatching { engine().probe(configJson) }.getOrElse { failResolve(wrap(it)) }
+        if (raw.isNotBlank()) {
+            val decoded = runCatching {
+                pluginJson.decodeFromString(JsProbeResult.serializer(), raw)
+            }.getOrElse { failResolve(wrap("returned malformed probe result: ${it.message}")) }
+            persistSession(decoded.session)
+            return ProbeResult(
+                ok = decoded.ok,
+                stage = decoded.stage.ifBlank { "probe" },
+                detail = decoded.detail.ifBlank {
+                    if (decoded.ok) "health check passed" else "health check failed"
+                },
+            )
+        }
+        return fallbackProbe()
+    }
+
+    /** Login-only (or servers-only) health check for plugins without `probe()`. */
+    private suspend fun fallbackProbe(): ProbeResult {
+        val config = runCatching {
+            pluginJson.parseToJsonElement(configJson) as? kotlinx.serialization.json.JsonObject
+        }.getOrNull()
+        fun field(key: String): String =
+            (config?.get(key) as? kotlinx.serialization.json.JsonPrimitive)?.content ?: ""
+        if (field("username").isNotBlank() && field("password").isNotBlank()) {
+            val session = login()
+            persistSession(session)
+            return ProbeResult(true, "login", "sign-in succeeded (plugin has no probe; login-only check)")
+        }
+        val names = servers()
+        return if (names.isNotEmpty()) {
+            ProbeResult(true, "servers", "plugin responded (no probe; servers-only check)")
+        } else {
+            ProbeResult(false, "servers", "plugin listed no servers (no probe defined)")
+        }
     }
 
     /**

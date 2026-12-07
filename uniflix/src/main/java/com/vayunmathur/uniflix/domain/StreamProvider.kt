@@ -39,4 +39,20 @@ abstract class StreamProvider {
 
     /** Healthy server names, for the in-player server picker. Empty when unsupported. */
     open suspend fun servers(): List<String> = emptyList()
+
+    /**
+     * Lightweight health check: verifies the stored session (or a
+     * credential sign-in) and, where the provider supports it, that a
+     * catalog search resolves an id — without starting playback.
+     * Providers that cannot probe report [ProbeResult.ok] false.
+     */
+    open suspend fun probe(): ProbeResult =
+        ProbeResult(ok = false, stage = "unsupported", detail = "no health probe for this addon")
 }
+
+/** Outcome of [StreamProvider.probe]; [stage] names where the check stopped. */
+data class ProbeResult(
+    val ok: Boolean,
+    val stage: String,
+    val detail: String,
+)
