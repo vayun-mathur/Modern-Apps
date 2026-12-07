@@ -166,7 +166,7 @@ private fun ResultsList(
     nearLon: Double = 0.0,
     modifier: Modifier = Modifier,
 ) {
-    LazyColumn(modifier.fillMaxWidth()) {
+    LazyColumn(modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = mapsSheetBottomPadding(16.dp))) {
         items(results, key = { it.id }) { result ->
             val distanceText = if (nearLat != 0.0 || nearLon != 0.0) {
                 com.vayunmathur.maps.platform.formatDistance(
@@ -222,7 +222,7 @@ private fun ResultsList(
 
 @Composable
 private fun RecentsList(recents: List<String>, actions: SearchActions, modifier: Modifier = Modifier) {
-    LazyColumn(modifier.fillMaxWidth()) {
+    LazyColumn(modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = mapsSheetBottomPadding(16.dp))) {
         item {
             Row(
                 modifier = Modifier

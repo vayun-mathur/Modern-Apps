@@ -470,4 +470,148 @@ class MetadataPreviews {
             }
         }
     }
+
+    // The sheet routes over the one MapPage host (OverlayPage entries whose
+    // panel content the host's sheet renders). Each capture renders the
+    // panel content itself, the same slice the route entry delivers.
+
+    @PreviewTest
+    @Preview(name = "15-place-sheet", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview15PlaceSheet() {
+        DynamicTheme(darkTheme = true) {
+            Surface(Modifier.fillMaxSize()) {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    BottomSheetHeader(
+                        panelState = PlacePanelState(),
+                        panelActions = PlacePanelActions.Noop,
+                        selectedFeature = ferryBuilding,
+                        setSelectedFeature = {},
+                        inactiveNavigation = null,
+                    )
+                    BottomSheetContent(
+                        panelState = PlacePanelState(),
+                        panelActions = PlacePanelActions.Noop,
+                        selectedFeature = ferryBuilding,
+                        route = null,
+                        selectedRouteType = RouteService.TravelMode.DRIVE,
+                        setSelectedRouteType = {},
+                    )
+                }
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "16-admin-label-sheet", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview16AdminLabelSheet() {
+        DynamicTheme(darkTheme = true) {
+            Surface(Modifier.fillMaxSize()) {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    BottomSheetContent(
+                        panelState = PlacePanelState(),
+                        panelActions = PlacePanelActions.Noop,
+                        selectedFeature = SpecificFeature.Admin2Label(
+                            wikipedia = null,
+                            name = "San Francisco",
+                            position = GeoPoint(-122.4194, 37.7749),
+                        ),
+                        route = null,
+                        selectedRouteType = RouteService.TravelMode.DRIVE,
+                        setSelectedRouteType = {},
+                    )
+                }
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "17-route-plan-sheet", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview17RoutePlanSheet() {
+        DynamicTheme(darkTheme = true) {
+            Surface(Modifier.fillMaxSize()) {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    BottomSheetContent(
+                        panelState = PlacePanelState(),
+                        panelActions = PlacePanelActions.Noop,
+                        selectedFeature = SpecificFeature.Route(listOf(null, ferryBuilding)),
+                        route = mapOf(
+                            RouteService.TravelMode.DRIVE to RouteService.Route(
+                                duration = 18.minutes,
+                                distanceMeters = 6350.0,
+                                polyline = emptyList(),
+                                step = driveSteps,
+                            ),
+                        ),
+                        selectedRouteType = RouteService.TravelMode.DRIVE,
+                        setSelectedRouteType = {},
+                    )
+                }
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "18-search-sheet", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview18SearchSheet() {
+        DynamicTheme(darkTheme = true) {
+            Surface(Modifier.fillMaxSize()) {
+                Column(Modifier.padding(vertical = 8.dp)) {
+                    SearchSheet(
+                        SearchUiState(
+                            query = "ferry",
+                            results = listOf(
+                                SearchResult("1", "Ferry Building Marketplace", "1 Ferry Building, San Francisco", 37.7955, -122.3933, "Marketplace", locality = SF_LOCALITY),
+                                SearchResult("2", "Ferry Plaza Farmers Market", "1 Ferry Building, San Francisco", 37.7959, -122.3937, "Farmers market", locality = SF_LOCALITY),
+                            ),
+                            searching = false,
+                        ),
+                        SearchActions.Noop,
+                        autoFocus = false,
+                    )
+                }
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "19-layers-sheet", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview19LayersSheet() {
+        DynamicTheme(darkTheme = true) {
+            Surface(Modifier.fillMaxSize()) {
+                LayersSheet(
+                    onDismiss = {},
+                    trafficEnabled = true,
+                    onTrafficChange = {},
+                    satelliteEnabled = false,
+                    onSatelliteChange = {},
+                    safetyEnabled = false,
+                    onSafetyChange = {},
+                    transitEnabled = true,
+                    onTransitChange = {},
+                )
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "20-parking-sheet", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview20ParkingSheet() {
+        DynamicTheme(darkTheme = true) {
+            Surface(Modifier.fillMaxSize()) {
+                ParkingSheet(
+                    spot = com.vayunmathur.maps.data.ParkingSpot(37.7955, -122.3933, FIXED_NOW_EPOCH_MS, null),
+                    onDismiss = {},
+                    onClear = {},
+                    onDirections = {},
+                    onNoteChange = {},
+                )
+            }
+        }
+    }
 }

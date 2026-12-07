@@ -6,7 +6,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import com.vayunmathur.library.map.GeoPoint
-import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.maps.data.ParkingSpot
 import com.vayunmathur.maps.data.SavedPlace
 import com.vayunmathur.maps.data.SpecificFeature
@@ -60,7 +59,7 @@ internal class MapPageState(
 
 @Composable
 internal fun rememberMapPageState(
-    sheetStack: NavBackStack<SheetRoute>,
+    sheetRoutes: List<SheetRoute>,
     sheetTop: SheetRoute,
     viewModel: SelectedFeatureViewModel,
     savedPlacesViewModel: SavedPlacesViewModel,
@@ -72,15 +71,15 @@ internal fun rememberMapPageState(
 ): MapPageState {
     // What is showing is the top of the sheet stack; the VM only mirrors
     // the engine route (place to enrich / waypoints to plan) from it.
-    val selectedFeature = sheetStack.backStack.effectiveFeature()
-    val parkedRoutePlan = sheetStack.backStack.parkedRoutePlan()
+    val selectedFeature = sheetRoutes.effectiveFeature()
+    val parkedRoutePlan = sheetRoutes.parkedRoutePlan()
     val inactiveNavigation = parkedRoutePlan?.let { SpecificFeature.Route(it.waypoints) }
-    LaunchedEffect(sheetStack.backStack.toList()) {
-        viewModel.setSheetRoute(sheetStack.backStack.engineRoute())
+    LaunchedEffect(sheetRoutes) {
+        viewModel.setSheetRoute(sheetRoutes.engineRoute())
     }
     // The visible route tab is the RoutePlan's mode: switching it writes
     // the route back (setLast), and routes plans that mode first.
-    val activeRoutePlan = sheetStack.backStack.routePlan()
+    val activeRoutePlan = sheetRoutes.routePlan()
     val selectedRouteType = activeRoutePlan?.mode ?: RouteService.TravelMode.DRIVE
     val routesByMode by viewModel.routes.collectAsState(null)
     val alternatives by viewModel.alternatives.collectAsState()

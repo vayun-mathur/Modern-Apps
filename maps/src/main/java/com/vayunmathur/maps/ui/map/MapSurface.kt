@@ -33,7 +33,10 @@ import com.vayunmathur.maps.data.SavedPlace
 import com.vayunmathur.maps.data.SpecificFeature
 import com.vayunmathur.maps.data.osmPlace
 import com.vayunmathur.maps.data.transit.TransitStop
+import com.vayunmathur.maps.ui.mutateSheetStack
 import com.vayunmathur.maps.ui.selectFeature
+import com.vayunmathur.maps.ui.pushSheet
+import com.vayunmathur.maps.ui.resetSheetStack
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.maps.intents.FamilyMember
 import com.vayunmathur.maps.ui.map.MapFeaturePicker.Companion.NATIVE_LABEL_LAYER_IDS
@@ -91,7 +94,7 @@ fun MapSurface(
     selectedTransitStop: TransitStop?,
     darkBasemap: Boolean,
     modifier: Modifier = Modifier,
-    sheetStack: NavBackStack<SheetRoute>? = null,
+    backStack: NavBackStack<com.vayunmathur.maps.Route>? = null,
 ) {
     val coroutineScope = rememberCoroutineScope()
 
@@ -236,13 +239,13 @@ fun MapSurface(
 
                 when (hit) {
                     MapHit.Parking -> {
-                        sheetStack?.add(SheetRoute.Parking)
+                        backStack?.pushSheet(SheetRoute.Parking)
                         return@launch
                     }
                     is MapHit.Stop -> {
                         // Whatever place sheet was up is replaced, not stacked under: one tap
                         // should take one back to undo, and a board over a stale sheet takes two.
-                        sheetStack?.reset(SheetRoute.Browse, SheetRoute.Departures(hit.stop.id, hit.stop.name, hit.stop.lat, hit.stop.lon))
+                        backStack?.resetSheetStack(SheetRoute.Departures(hit.stop.id, hit.stop.name, hit.stop.lat, hit.stop.lon))
                         return@launch
                     }
                     is MapHit.Place -> {
@@ -251,10 +254,10 @@ fun MapSurface(
                         val station = hit.feature as? SpecificFeature.GenericPlace
                         if (station?.poiType == STATION_POI_TYPE) {
                             val stop = transitViewModel.resolveNearestStop(station.position.latitude, station.position.longitude)
-                            sheetStack?.reset(SheetRoute.Browse, SheetRoute.Departures(stop.id, stop.name, stop.lat, stop.lon))
+                            backStack?.resetSheetStack(SheetRoute.Departures(stop.id, stop.name, stop.lat, stop.lon))
                             return@launch
                         }
-                        sheetStack?.selectFeature(hit.feature)
+                        backStack?.mutateSheetStack { selectFeature(hit.feature) }
                         // Compact only: in wide the side panel reads the selection
                         // directly, and a null state means the sheets never open.
                         sheetState?.partialExpand()
@@ -274,13 +277,14 @@ fun MapSurface(
                     // stop's departure board rather than a place sheet.
                     if (PoiCategories.opensDepartureBoard(poi.kind)) {
                         val stop = transitViewModel.resolveNearestStop(poi.position.latitude, poi.position.longitude, poi.name.ifBlank { null })
-                        sheetStack?.reset(SheetRoute.Browse, SheetRoute.Departures(stop.id, stop.name, stop.lat, stop.lon))
+                        backStack?.resetSheetStack(SheetRoute.Departures(stop.id, stop.name, stop.lat, stop.lon))
                         return@launch
                     }
                     // The archive carries a POI's kind, name and point and nothing else, so
                     // phone, website, hours and address are still joined from the offline
                     // index on IO inside `osmPlace`.
-                    sheetStack?.selectFeature(osmPlace(poi.name, poi.position, poiType = type))
+                    val tappedPlace = osmPlace(poi.name, poi.position, poiType = type)
+                    backStack?.mutateSheetStack { selectFeature(tappedPlace) }
                     sheetState?.partialExpand()
                     return@launch
                 }
@@ -302,7 +306,7 @@ fun MapSurface(
                     ).mapNotNull { it.toFeature1() }
                 )
                 if (label != null) {
-                    sheetStack?.selectFeature(label)
+                    backStack?.mutateSheetStack { selectFeature(label) }
                     sheetState?.partialExpand()
                     return@launch
                 }
@@ -311,7 +315,7 @@ fun MapSurface(
                 // check; vehicles sit outside the GPU pick path).
                 if (openVehicleTrip(
                         vehicles, projection, offset,
-                        transitViewModel, sheetState, sheetStack,
+                        transitViewModel, sheetState, backStack,
                     )
                 ) {
                     return@launch
@@ -321,7 +325,7 @@ fun MapSurface(
                 val geo = click.position
                 searchViewModel.reverseGeocode(geo.latitude, geo.longitude) { place ->
                     if (place != null) {
-                        sheetStack?.selectFeature(place)
+                        backStack?.mutateSheetStack { selectFeature(place) }
                         coroutineScope.launch { sheetState?.partialExpand() }
                     }
                 }

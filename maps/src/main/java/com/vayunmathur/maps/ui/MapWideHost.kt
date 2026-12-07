@@ -28,12 +28,10 @@ import com.vayunmathur.maps.R as MapsR
 import com.vayunmathur.maps.data.ParkingSpot
 import com.vayunmathur.maps.data.SavedPlace
 import com.vayunmathur.maps.data.SpecificFeature
-import com.vayunmathur.maps.ui.popSheet
 import com.vayunmathur.maps.data.google.PoiSection
 import com.vayunmathur.maps.ui.map.LayerToggles
 import com.vayunmathur.maps.ui.map.MapChromeState
 import com.vayunmathur.maps.ui.map.MapFabStack
-import com.vayunmathur.maps.ui.map.MapOverlays
 import com.vayunmathur.maps.ui.map.MapSearchBar
 import com.vayunmathur.maps.ui.map.MapSurface
 import com.vayunmathur.maps.ui.map.NavigationCameraFollow
@@ -94,7 +92,7 @@ internal fun MapPageScope.MapWideHost(
                 onSelectedRouteType = onRouteMode,
                 inactiveNavigation = inactiveNavigation,
                 navState = navState,
-                onClosePanel = { sheetStack.popSheet() },
+                onClosePanel = { backStack.popSheetRoute() },
                 onStartNavigation = onStartNavigating,
                 alternatives = alternatives,
                 selectedAlternative = selectedAlternative,
@@ -116,7 +114,7 @@ internal fun MapPageScope.MapWideHost(
                 onSelectedRouteType = onRouteMode,
                 inactiveNavigation = inactiveNavigation,
                 navState = navState,
-                onClosePanel = { sheetStack.reset(SheetRoute.Browse) },
+                onClosePanel = { backStack.resetSheetStack() },
                 onStartNavigation = onStartNavigating,
                 alternatives = alternatives,
                 selectedAlternative = selectedAlternative,

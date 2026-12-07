@@ -97,21 +97,21 @@ class SearchActionsSlice3ExtraTest {
         // that leg on the stack and pops the search back to the plan.
         val from = SpecificFeature.GenericPlace("From", null, null, null, GeoPoint(-122.4, 37.8))
         val to = SpecificFeature.GenericPlace("To", null, null, null, GeoPoint(-122.3, 37.9))
-        val stack = com.vayunmathur.library.util.NavBackStack<com.vayunmathur.maps.ui.SheetRoute>(
+        val stack = com.vayunmathur.library.util.NavBackStack<com.vayunmathur.maps.Route>(
             arrayOf(
-                com.vayunmathur.maps.ui.SheetRoute.Browse,
-                com.vayunmathur.maps.ui.SheetRoute.RoutePlan(listOf(from, to)),
-                com.vayunmathur.maps.ui.SheetRoute.Search(1, 37.8, -122.4),
+                com.vayunmathur.maps.Route.MapPage,
+                com.vayunmathur.maps.Route.RoutePlanSheet(listOf(from, to)),
+                com.vayunmathur.maps.Route.SearchSheet(1, 37.8, -122.4),
             ),
         )
         rule.setContent {
             val scope = rememberCoroutineScope()
-            actions = rememberSearchActions(com.vayunmathur.maps.ui.SheetRoute.Search(1, 37.8, -122.4), searchVm, selectedVm, scope, sheetStack = stack) { closed++ }
+            actions = rememberSearchActions(com.vayunmathur.maps.ui.SheetRoute.Search(1, 37.8, -122.4), searchVm, selectedVm, scope, backStack = stack) { closed++ }
             DynamicTheme { androidx.compose.foundation.layout.Box {} }
         }
         actions!!.selectResult(com.vayunmathur.maps.platform.SearchResult("id2", "Middle", null, 37.85, -122.35, null))
         withTimeout(10000) {
-            while ((stack.backStack.filterIsInstance<com.vayunmathur.maps.ui.SheetRoute.RoutePlan>().lastOrNull())?.waypoints?.getOrNull(1)?.name != "Middle") {
+            while ((stack.backStack.filterIsInstance<com.vayunmathur.maps.Route.RoutePlanSheet>().lastOrNull())?.waypoints?.getOrNull(1)?.name != "Middle") {
                 Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
                 delay(50)
             }

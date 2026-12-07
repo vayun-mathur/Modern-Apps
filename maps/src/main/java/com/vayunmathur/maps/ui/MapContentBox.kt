@@ -35,7 +35,6 @@ import com.vayunmathur.maps.ui.map.MapFabStack
 import com.vayunmathur.maps.ui.popSheet
 import com.vayunmathur.maps.ui.selectFeature
 import com.vayunmathur.maps.ui.directionsTo
-import com.vayunmathur.maps.ui.map.MapOverlays
 import com.vayunmathur.maps.ui.map.MapSurface
 import com.vayunmathur.maps.ui.map.NavigationCameraFollow
 import com.vayunmathur.maps.ui.map.WaypointList
@@ -95,7 +94,7 @@ internal fun MapPageScope.MapContentBox(
                     body = body,
                     moonTextures = moonTextures,
                     selectedTransitStop = selectedTransitStop,
-                    sheetStack = sheetStack,
+                    backStack = backStack,
                     darkBasemap = darkMap,
                 )
 
@@ -170,7 +169,7 @@ internal fun MapPageScope.MapContentBox(
                         if (routeFeature != null) {
                             WaypointList(
                                 route = routeFeature,
-                                onReorder = { sheetStack.selectFeature(it) },
+                                onReorder = { backStack.mutateSheetStack { selectFeature(it) } },
                                 onEditWaypoint = { index -> openSearch(null, index) },
                             )
                         } else {
@@ -212,7 +211,7 @@ internal fun MapPageScope.MapContentBox(
                                 camera.animateTo(camera.position.copy(bearing = 0.0))
                             }
                         },
-                        onLayers = { sheetStack.add(SheetRoute.Layers) },
+                        onLayers = { backStack.pushSheet(SheetRoute.Layers) },
                         onParking = {
                             val spot = parkingSpot
                             if (spot == null) {
@@ -229,7 +228,7 @@ internal fun MapPageScope.MapContentBox(
                                         )
                                     )
                                 }
-                                sheetStack.add(SheetRoute.Parking)
+                                backStack.pushSheet(SheetRoute.Parking)
                             }
                         },
                         onMyLocation = {
@@ -269,48 +268,6 @@ internal fun MapPageScope.MapContentBox(
                         postedLimit = chrome.postedLimit,
                         darkBasemap = darkMap,
                         liftPx = if (searchBarVisible) searchBarLiftPx else 0,
-                    )
-
-                    MapOverlays(
-                        top = sheetTop,
-                        onDismiss = { sheetStack.popSheet() },
-                        layers = LayerToggles(
-                            traffic = trafficEnabled,
-                            satellite = satelliteEnabled,
-                            safety = safetyEnabled,
-                            transit = transitEnabled,
-                            onTraffic = { settingsViewModel.setTrafficLayer(it) },
-                            onSatellite = { settingsViewModel.setSatelliteLayer(it) },
-                            onSafety = { settingsViewModel.setSafetyLayer(it) },
-                            onTransit = { settingsViewModel.setTransitLayer(it) },
-                        ),
-                        parkingSpot = parkingSpot,
-                        onClearParking = {
-                            parkingViewModel.clear()
-                            sheetStack.popSheet()
-                        },
-                        onParkingDirections = {
-                            val spot = parkingSpot
-                            if (spot != null) {
-                                val feature = spot.toFeature(context.getString(MapsR.string.parking_title))
-                                sheetStack.popSheet()
-                                sheetStack.selectFeature(SpecificFeature.Route(listOf(null, feature)))
-                            }
-                        },
-                        onParkingNoteChange = { parkingViewModel.updateNote(it) },
-                        departures = departuresState,
-                        onRefreshDepartures = { transitViewModel.refresh() },
-                        onTrainTap = { dep ->
-                            dep.tripVehicleId?.let { id ->
-                                val depRoute = sheetTop as? SheetRoute.Departures
-                                sheetStack.add(SheetRoute.Trip(id, depRoute?.lat ?: 0.0, depRoute?.lon ?: 0.0))
-                            }
-                        },
-                        tripSheet = tripItineraryState,
-                        onTripStopTap = { stop ->
-                            sheetStack.popSheet()
-                            pushDepartures(stop.lat, stop.lon, stop.name.ifBlank { null })
-                        },
                     )
                 }
             }

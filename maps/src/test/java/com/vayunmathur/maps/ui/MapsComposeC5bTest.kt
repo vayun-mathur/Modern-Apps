@@ -1,6 +1,7 @@
 package com.vayunmathur.maps.ui
 
 // FIXTURE RELATIVE-TIME EXCEPTION: TripSheet seeds its stop-time clock from the wall clock, so trip stops must be seeded relative to that real clock for the now / in-minutes / minutes-ago label branches under test to keep their meaning; a fixed past instant would make every stop read as long past.
+import com.vayunmathur.maps.Route
 import com.vayunmathur.maps.domain.RouteService
 import com.vayunmathur.maps.intents.RideHandoffContract
 import com.vayunmathur.maps.platform.TripItineraryState
@@ -70,6 +71,8 @@ class MapsComposeC5bTest {
                         // not this effect's.
                         sheetState = null,
                         searchSheetState = null,
+                        backStack = com.vayunmathur.library.util.NavBackStack(arrayOf(Route.MapPage)),
+                        sheetRoutes = listOf(com.vayunmathur.maps.ui.SheetRoute.Browse),
                     )
                 }
             }
@@ -136,6 +139,8 @@ class MapsComposeC5bTest {
                         isNavigating = false,
                         sheetState = null,
                         searchSheetState = null,
+                        backStack = com.vayunmathur.library.util.NavBackStack(arrayOf(Route.MapPage)),
+                        sheetRoutes = listOf(com.vayunmathur.maps.ui.SheetRoute.Browse),
                     )
                 }
             }

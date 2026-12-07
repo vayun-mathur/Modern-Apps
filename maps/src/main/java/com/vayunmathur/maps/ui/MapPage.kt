@@ -35,7 +35,6 @@ import com.vayunmathur.maps.ui.map.rememberInitialCamera
 import com.vayunmathur.maps.Route
 import com.vayunmathur.maps.ui.popSheet
 import com.vayunmathur.maps.ui.engineRoute
-import com.vayunmathur.library.util.rememberNavBackStack
 import com.vayunmathur.maps.data.transit.TransitStop
 import com.vayunmathur.maps.ui.map.NavigationCameraFollow
 import com.vayunmathur.maps.ui.map.rememberMapChromeState
@@ -46,7 +45,6 @@ import com.vayunmathur.maps.platform.NavigationSessionManager
 import com.vayunmathur.maps.platform.SearchUiState
 import com.vayunmathur.maps.platform.SelectedFeatureViewModel
 import kotlinx.coroutines.launch
-
 
 /**
  * The map screen.
@@ -79,8 +77,10 @@ fun MapPage(
 
     val chrome = rememberMapChromeState()
     val camera = rememberInitialCamera(viewModel)
-    val sheetStack = rememberNavBackStack<SheetRoute>(SheetRoute.Browse)
-    val sheetTop = sheetStack.backStack.last()
+    // Sheet stack = the app back stack's OverlayPage sheet entries over
+    // this host: a sheet push/pop never re-enters this page.
+    val sheetRoutes = backStack.backStack.sheetRoutes()
+    val sheetTop = sheetRoutes.last()
     // Dialog destinations drive the transit engine: the board/trip flows
     // re-key off the top route, not off a VM-held selection.
     LaunchedEffect(sheetTop) {
@@ -91,21 +91,21 @@ fun MapPage(
             is SheetRoute.Trip -> transitViewModel.openTrip(top.vehicleId, top.lat, top.lon)
             else -> {
                 transitViewModel.closeTrip()
-                if (sheetStack.backStack.none { it is SheetRoute.Departures }) transitViewModel.closeStop()
+                if (sheetRoutes.none { it is SheetRoute.Departures }) transitViewModel.closeStop()
             }
         }
     }
     fun pushDepartures(lat: Double, lon: Double, name: String? = null) {
         coroutineScope.launch {
             val stop = transitViewModel.resolveNearestStop(lat, lon, name)
-            sheetStack.add(SheetRoute.Departures(stop.id, stop.name, stop.lat, stop.lon))
+            backStack.pushSheet(SheetRoute.Departures(stop.id, stop.name, stop.lat, stop.lon))
         }
     }
 
     var selectedAlternative by remember { mutableStateOf<RouteService.Route?>(null) }
-    LaunchedEffect(sheetStack.backStack.engineRoute()) { selectedAlternative = null }
+    LaunchedEffect(sheetRoutes.engineRoute()) { selectedAlternative = null }
     val state = rememberMapPageState(
-        sheetStack = sheetStack,
+        sheetRoutes = sheetRoutes,
         sheetTop = sheetTop,
         viewModel = viewModel,
         savedPlacesViewModel = savedPlacesViewModel,
@@ -214,7 +214,7 @@ fun MapPage(
     fun openSearch(query: String? = null, waypointIndex: Int? = null) {
         val near = com.vayunmathur.maps.domain.searchBiasPoint(camera.visibleBoundsOrWorld(), userPosition)
         if (!query.isNullOrBlank()) searchViewModel.setQuery(query, near.latitude, near.longitude)
-        sheetStack.add(SheetRoute.Search(waypointIndex, near.latitude, near.longitude))
+        backStack.pushSheet(SheetRoute.Search(waypointIndex, near.latitude, near.longitude))
     }
     val settingsAction = rememberSettingsAction(backStack)
     MapSheetEffects(
@@ -225,7 +225,8 @@ fun MapPage(
         isNavigating = isNavigating,
         sheetState = wideSheetState,
         searchSheetState = wideSearchSheetState,
-        sheetStack = sheetStack,
+        backStack = backStack,
+        sheetRoutes = sheetRoutes,
         searchRoute = searchRoute,
     )
     NavigationCameraFollow(camera, chrome, navProgress, isNavigating)
@@ -234,9 +235,9 @@ fun MapPage(
         searchRequest = searchRoute,
         searchViewModel = searchViewModel,
         viewModel = viewModel,
-        sheetStack = sheetStack,
+        backStack = backStack,
         coroutineScope = coroutineScope,
-        onCloseSearch = { sheetStack.popSheet() },
+        onCloseSearch = { backStack.popSheetRoute() },
     )
 
     val deliverBarContactAddress = MapContactAddressEffects(
@@ -270,11 +271,11 @@ fun MapPage(
         route = route,
         poiSection = poiSection,
         onPoiSection = { section ->
-            (sheetTop as? SheetRoute.Place)?.let { sheetStack.setLast(it.copy(section = section)) }
+            (sheetTop as? SheetRoute.Place)?.let { backStack.setTopSheet(it.copy(section = section)) }
         },
         onRouteMode = { mode ->
             if (sheetTop is SheetRoute.RoutePlan) {
-                sheetStack.setLast((sheetTop as SheetRoute.RoutePlan).copy(mode = mode))
+                backStack.setTopSheet((sheetTop as SheetRoute.RoutePlan).copy(mode = mode))
             }
         },
         selectedRouteType = selectedRouteType,
@@ -314,7 +315,6 @@ fun MapPage(
         openSearch = ::openSearch,
         settingsAction = settingsAction,
         wide = wide,
-        sheetStack = sheetStack,
         pushDepartures = ::pushDepartures,
         alternatives = alternatives,
         selectedAlternative = selectedAlternative,

@@ -188,3 +188,116 @@ fun SpecificFeature.toSheetRoute(): SheetRoute = when (this) {
         SheetRoute.AdminLabel(this)
     else -> SheetRoute.Place(this)
 }
+
+// --- App-route form of the sheet stack -------------------------------------
+//
+// The sheet destinations above are also app navigation destinations
+// (Route.PlaceSheet and friends, all OverlayPage entries over the one
+// persistent Route.MapPage host). The host derives its sheet stack from
+// the app back stack with the two mappings below, and mutates it with
+// mutateSheetStack, which applies the existing SheetRoute stack helpers
+// to a temporary stack and writes the result back over the sheet
+// segment of the app stack. Browse is the absence of a sheet entry.
+
+/** The app route that delivers this sheet destination into the map host's panel. */
+fun SheetRoute.toRoute(): com.vayunmathur.maps.Route = when (this) {
+    SheetRoute.Browse -> com.vayunmathur.maps.Route.MapPage
+    is SheetRoute.Place -> com.vayunmathur.maps.Route.PlaceSheet(feature, section)
+    is SheetRoute.AdminLabel -> com.vayunmathur.maps.Route.AdminLabelSheet(feature)
+    is SheetRoute.RoutePlan -> com.vayunmathur.maps.Route.RoutePlanSheet(waypoints, mode)
+    is SheetRoute.Search -> com.vayunmathur.maps.Route.SearchSheet(waypointIndex, nearLat, nearLon)
+    is SheetRoute.Departures -> com.vayunmathur.maps.Route.DeparturesSheet(stopId, name, lat, lon)
+    is SheetRoute.Trip -> com.vayunmathur.maps.Route.TripSheet(vehicleId, lat, lon)
+    SheetRoute.Layers -> com.vayunmathur.maps.Route.LayersSheet
+    SheetRoute.Parking -> com.vayunmathur.maps.Route.ParkingSheet
+}
+
+/** The sheet destination this app route carries, or null for non-sheet routes. */
+fun com.vayunmathur.maps.Route.toSheetRouteOrNull(): SheetRoute? = when (this) {
+    is com.vayunmathur.maps.Route.PlaceSheet -> SheetRoute.Place(feature, section)
+    is com.vayunmathur.maps.Route.AdminLabelSheet -> SheetRoute.AdminLabel(feature)
+    is com.vayunmathur.maps.Route.RoutePlanSheet -> SheetRoute.RoutePlan(waypoints, mode)
+    is com.vayunmathur.maps.Route.SearchSheet -> SheetRoute.Search(waypointIndex, nearLat, nearLon)
+    is com.vayunmathur.maps.Route.DeparturesSheet -> SheetRoute.Departures(stopId, name, lat, lon)
+    is com.vayunmathur.maps.Route.TripSheet -> SheetRoute.Trip(vehicleId, lat, lon)
+    com.vayunmathur.maps.Route.LayersSheet -> SheetRoute.Layers
+    com.vayunmathur.maps.Route.ParkingSheet -> SheetRoute.Parking
+    else -> null
+}
+
+/**
+ * The host's sheet stack as read from the app back stack: the Browse root
+ * plus every sheet route currently pushed over the host, in stack order.
+ */
+fun List<com.vayunmathur.maps.Route>.sheetRoutes(): List<SheetRoute> =
+    listOf(SheetRoute.Browse) + mapNotNull { it.toSheetRouteOrNull() }
+
+/**
+ * Apply a sheet-stack mutation (the [SheetRoute] helpers above) to the
+ * app back stack: the helpers run on a temporary stack seeded from the
+ * current sheet segment, and the result replaces that segment in place.
+ * Non-sheet entries below the segment (the host) and above it (a dialog
+ * pushed over a sheet) keep their positions.
+ */
+fun NavBackStack<com.vayunmathur.maps.Route>.mutateSheetStack(
+    block: NavBackStack<SheetRoute>.() -> Unit,
+) {
+    val entries = backStack.toList()
+    val firstSheet = entries.indexOfFirst { it.toSheetRouteOrNull() != null }
+    if (firstSheet < 0) {
+        val temp = NavBackStack<SheetRoute>(arrayOf(SheetRoute.Browse))
+        temp.block()
+        temp.backStack.drop(1).forEach { add(it.toRoute()) }
+        return
+    }
+    var sheetCount = 0
+    while (firstSheet + sheetCount < entries.size &&
+        entries[firstSheet + sheetCount].toSheetRouteOrNull() != null
+    ) {
+        sheetCount++
+    }
+    val temp = NavBackStack<SheetRoute>(arrayOf(SheetRoute.Browse))
+    entries.subList(firstSheet, firstSheet + sheetCount)
+        .mapNotNull { it.toSheetRouteOrNull() }
+        .forEach { temp.add(it) }
+    temp.block()
+    val rebuilt = entries.subList(0, firstSheet) +
+        temp.backStack.drop(1).map { it.toRoute() } +
+        entries.subList(firstSheet + sheetCount, entries.size)
+    reset(*rebuilt.toTypedArray())
+}
+
+/** Replace the whole sheet segment with [sheets] (map taps that open a board instead of stacking it). */
+fun NavBackStack<com.vayunmathur.maps.Route>.resetSheetStack(vararg sheets: SheetRoute) {
+    val entries = backStack.toList()
+    val firstSheet = entries.indexOfFirst { it.toSheetRouteOrNull() != null }
+    if (firstSheet < 0) {
+        sheets.forEach { pushSheet(it) }
+        return
+    }
+    var sheetCount = 0
+    while (firstSheet + sheetCount < entries.size &&
+        entries[firstSheet + sheetCount].toSheetRouteOrNull() != null
+    ) {
+        sheetCount++
+    }
+    val rebuilt = entries.subList(0, firstSheet) +
+        sheets.map { it.toRoute() } +
+        entries.subList(firstSheet + sheetCount, entries.size)
+    reset(*rebuilt.toTypedArray())
+}
+
+/** Push one sheet destination over the host (or over the current sheet). */
+fun NavBackStack<com.vayunmathur.maps.Route>.pushSheet(route: SheetRoute) {
+    if (route != SheetRoute.Browse) add(route.toRoute())
+}
+
+/** Pop the top sheet destination; never pops the host or a dialog over it. */
+fun NavBackStack<com.vayunmathur.maps.Route>.popSheetRoute() {
+    if (backStack.lastOrNull()?.toSheetRouteOrNull() != null) pop()
+}
+
+/** Replace the top entry when it is the sheet destination [route] (tab/mode switches). */
+fun NavBackStack<com.vayunmathur.maps.Route>.setTopSheet(route: SheetRoute) {
+    if (backStack.lastOrNull()?.toSheetRouteOrNull() != null) setLast(route.toRoute())
+}

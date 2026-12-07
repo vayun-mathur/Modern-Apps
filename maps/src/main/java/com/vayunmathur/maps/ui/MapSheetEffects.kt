@@ -1,7 +1,6 @@
 package com.vayunmathur.maps.ui
 import com.vayunmathur.maps.data.string
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -20,7 +19,6 @@ import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.maps.Route
 import com.vayunmathur.maps.data.SpecificFeature
 import com.vayunmathur.maps.ui.effectiveFeature
-import com.vayunmathur.maps.ui.popSheet
 import com.vayunmathur.maps.ui.replaceFeature
 import com.vayunmathur.maps.ui.selectFeature
 import com.vayunmathur.maps.platform.MapsSearchViewModel
@@ -44,9 +42,9 @@ internal fun MapSheetEffects(
     isNavigating: Boolean,
     sheetState: FreeHeightSheetState?,
     searchSheetState: FreeHeightSheetState?,
-    sheetStack: com.vayunmathur.library.util.NavBackStack<com.vayunmathur.maps.ui.SheetRoute> =
-        com.vayunmathur.library.util.NavBackStack(arrayOf(com.vayunmathur.maps.ui.SheetRoute.Browse)),
-    searchRoute: com.vayunmathur.maps.ui.SheetRoute.Search? = null,
+    backStack: NavBackStack<Route>,
+    sheetRoutes: List<SheetRoute>,
+    searchRoute: SheetRoute.Search? = null,
 ) {
     val searchRequest = searchRoute
 
@@ -63,7 +61,7 @@ internal fun MapSheetEffects(
     val pendingPlace by viewModel.pendingPlace.collectAsState()
     LaunchedEffect(pendingPlace) {
         val feature = pendingPlace ?: return@LaunchedEffect
-        sheetStack.selectFeature(feature)
+        backStack.mutateSheetStack { selectFeature(feature) }
         viewModel.consumePendingPlace()
     }
 
@@ -72,8 +70,8 @@ internal fun MapSheetEffects(
     LaunchedEffect(selectedFeature) {
         val place = selectedFeature as? SpecificFeature.GenericPlace ?: return@LaunchedEffect
         val enriched = viewModel.enrichedOrNull(place) ?: return@LaunchedEffect
-        if (sheetStack.backStack.effectiveFeature() === place) {
-            sheetStack.replaceFeature(place, enriched)
+        if (sheetRoutes.effectiveFeature() === place) {
+            backStack.mutateSheetStack { replaceFeature(place, enriched) }
         }
     }
 
@@ -97,7 +95,7 @@ internal fun MapSheetEffects(
         // admin label of the same name at this spot when one is linked —
         // the mask and admin card follow from the selection as they do
         // for a tapped label. No name match, no upgrade.
-        val place = sheetStack.backStack.effectiveFeature() as? SpecificFeature.GenericPlace
+        val place = sheetRoutes.effectiveFeature() as? SpecificFeature.GenericPlace
             ?: return@LaunchedEffect
         val projection = camera.projection ?: return@LaunchedEffect
         val centre = runCatching {
@@ -124,8 +122,8 @@ internal fun MapSheetEffects(
         val upgrade = com.vayunmathur.maps.ui.map.adminUpgradeFor(place, parsed)
         // The selection may have moved on while parsing; only upgrade the
         // exact selection this focus was for.
-        if (upgrade != null && sheetStack.backStack.effectiveFeature() === place) {
-            sheetStack.replaceFeature(place, upgrade)
+        if (upgrade != null && sheetRoutes.effectiveFeature() === place) {
+            backStack.mutateSheetStack { replaceFeature(place, upgrade) }
         }
     }
 
@@ -157,7 +155,7 @@ internal fun MapSheetEffects(
         } else if (searchWasOpen) {
             searchWasOpen = false
             launch { searchSheetState?.hide() }
-            if (sheetStack.backStack.effectiveFeature() != null) sheetState?.partialExpand()
+            if (sheetRoutes.effectiveFeature() != null) sheetState?.partialExpand()
         }
     }
 
@@ -165,19 +163,15 @@ internal fun MapSheetEffects(
     // found what they were looking for by pointing at it. Guarded the same way
     // as the sheet effects below: in wide mode the panel reads this state directly.
     LaunchedEffect(selectedFeature, wide) {
-        if (!wide && selectedFeature != null && sheetStack.last() is com.vayunmathur.maps.ui.SheetRoute.Search) {
-            sheetStack.pop()
+        if (!wide && selectedFeature != null && sheetRoutes.last() is SheetRoute.Search) {
+            backStack.popSheetRoute()
         }
     }
 
-    // One back handler for the whole sheet stack: search pops back to the
-    // place/route it covered, a place over a parked route pops back to the
-    // route, a route pops back to its place, and Browse lets the outer
-    // graph handle back. The old three stacked handlers were this stack
-    // spelled out in registration order.
-    BackHandler(sheetStack.backStack.size > 1) {
-        sheetStack.popSheet()
-    }
+    // No BackHandler here any more: sheet destinations are OverlayPage
+    // entries on the app back stack, so the navigation host's own back
+    // handling pops a sheet back to the place/route it covered (and a
+    // route back to its place) in plain back-stack order.
 }
 
 /**

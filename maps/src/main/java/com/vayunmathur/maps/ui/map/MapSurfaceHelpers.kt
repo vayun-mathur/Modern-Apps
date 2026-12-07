@@ -4,6 +4,7 @@ import com.vayunmathur.maps.data.nearest
 import com.vayunmathur.maps.data.regionId
 import com.vayunmathur.maps.data.PoiSearch
 import com.vayunmathur.maps.ui.SheetRoute
+import com.vayunmathur.maps.ui.resetSheetStack
 
 import androidx.compose.ui.graphics.toArgb
 import com.vayunmathur.library.map.GeoBounds
@@ -295,11 +296,11 @@ internal suspend fun openVehicleTrip(
     offset: androidx.compose.ui.unit.DpOffset,
     transitViewModel: TransitStopsViewModel,
     sheetState: com.vayunmathur.library.ui.FreeHeightSheetState?,
-    sheetStack: com.vayunmathur.library.util.NavBackStack<com.vayunmathur.maps.ui.SheetRoute>? = null,
+    backStack: com.vayunmathur.library.util.NavBackStack<com.vayunmathur.maps.Route>? = null,
 ): Boolean {
     val marker = pickVehicle(vehicles, projection, offset) ?: return false
-    if (sheetStack != null) {
-        sheetStack.reset(com.vayunmathur.maps.ui.SheetRoute.Browse, com.vayunmathur.maps.ui.SheetRoute.Trip(marker.id, marker.position.latitude, marker.position.longitude))
+    if (backStack != null) {
+        backStack.resetSheetStack(com.vayunmathur.maps.ui.SheetRoute.Trip(marker.id, marker.position.latitude, marker.position.longitude))
     } else {
         transitViewModel.openTrip(marker.id, marker.position.latitude, marker.position.longitude)
     }

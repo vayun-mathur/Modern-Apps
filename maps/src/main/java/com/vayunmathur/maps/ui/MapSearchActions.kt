@@ -5,7 +5,7 @@ import com.vayunmathur.maps.platform.SearchResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import com.vayunmathur.maps.data.SpecificFeature
-import com.vayunmathur.maps.ui.selectFeature
+import com.vayunmathur.maps.Route
 import com.vayunmathur.maps.platform.MapsSearchViewModel
 import com.vayunmathur.maps.platform.SearchActions
 import com.vayunmathur.maps.platform.SelectedFeatureViewModel
@@ -22,7 +22,7 @@ internal fun rememberSearchActions(
     searchViewModel: MapsSearchViewModel,
     viewModel: SelectedFeatureViewModel,
     coroutineScope: CoroutineScope,
-    sheetStack: com.vayunmathur.library.util.NavBackStack<com.vayunmathur.maps.ui.SheetRoute>? = null,
+    backStack: com.vayunmathur.library.util.NavBackStack<Route>? = null,
     onCloseSearch: () -> Unit,
 ): SearchActions? {
     val openRequest = searchRequest ?: return null
@@ -46,13 +46,13 @@ internal fun rememberSearchActions(
                     val index = openRequest.waypointIndex
                     // Editing a waypoint: rewrite that leg of the plan under
                     // the search sheet, then pop back to it.
-                    val planIndex = sheetStack?.backStack?.indexOfLast {
-                        it is com.vayunmathur.maps.ui.SheetRoute.RoutePlan
+                    val planIndex = backStack?.backStack?.indexOfLast {
+                        it is Route.RoutePlanSheet
                     } ?: -1
-                    val plan = sheetStack?.backStack?.getOrNull(planIndex)
-                        as? com.vayunmathur.maps.ui.SheetRoute.RoutePlan
-                    if (index != null && plan != null && sheetStack != null) {
-                        sheetStack.set(
+                    val plan = backStack?.backStack?.getOrNull(planIndex)
+                        as? Route.RoutePlanSheet
+                    if (index != null && plan != null && backStack != null) {
+                        backStack.set(
                             planIndex,
                             plan.copy(
                                 waypoints = plan.waypoints.mapIndexed { i, waypoint ->
@@ -67,9 +67,9 @@ internal fun rememberSearchActions(
                         // showing somewhere else (and any region mask with
                         // it off-screen). selectAndFocus is the same path
                         // deep links use.
-                        if (sheetStack != null) {
+                        if (backStack != null) {
                             onCloseSearch()
-                            sheetStack.selectFeature(feature)
+                            backStack.mutateSheetStack { selectFeature(feature) }
                             viewModel.focusFeature(feature)
                         } else {
                             viewModel.selectAndFocus(feature)

@@ -163,16 +163,14 @@ class MapsContentBoxC5Test {
             DynamicTheme { scope.MapContentBox() }
         }
         rule.waitForIdle()
-        rule.runOnUiThread { captured!!.sheetStack.add(com.vayunmathur.maps.ui.SheetRoute.Layers) }
+        rule.runOnUiThread { captured!!.backStack.pushSheet(com.vayunmathur.maps.ui.SheetRoute.Layers) }
         rule.waitForIdle()
         assertEquals(com.vayunmathur.maps.ui.SheetRoute.Layers, captured!!.sheetTop)
-        // The layers sheet content renders (toggle rows).
-        assertTrue(
-            rule.onAllNodesWithText("Traffic", substring = true).fetchSemanticsNodes().isNotEmpty() ||
-                rule.onAllNodesWithText("Satellite", substring = true).fetchSemanticsNodes().isNotEmpty(),
-            "layers sheet shows toggles",
-        )
-        rule.runOnUiThread { captured!!.sheetStack.popSheet() }
+        // The layers sheet itself is the Route.LayersSheet DialogPage entry
+        // (rendered by Navigation, not by this box); its toggle rows are
+        // covered by the route's screenshot capture and the Navigation
+        // entry wiring.
+        rule.runOnUiThread { captured!!.backStack.popSheetRoute() }
         rule.waitForIdle()
         assertEquals(com.vayunmathur.maps.ui.SheetRoute.Browse, captured!!.sheetTop)
     }

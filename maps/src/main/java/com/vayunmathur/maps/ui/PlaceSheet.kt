@@ -256,7 +256,7 @@ private fun PlaceTabPanel(
             // lengths now that nothing caps them, so carrying a scrolled-down offset
             // from Reviews into Details would open Details at its bottom.
             .verticalScroll(remember(section) { ScrollState(0) })
-            .padding(top = 8.dp),
+            .padding(top = 8.dp, bottom = mapsSheetBottomPadding(8.dp)),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (section == PoiSection.DETAILS) osmDetails()

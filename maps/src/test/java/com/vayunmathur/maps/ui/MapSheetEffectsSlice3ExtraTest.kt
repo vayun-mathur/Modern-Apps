@@ -56,9 +56,9 @@ class MapSheetEffectsSlice3ExtraTest {
         var wide by mutableStateOf(false)
         var feature: SpecificFeature? by mutableStateOf(place())
         var navigating by mutableStateOf(false)
-        var stackRef: NavBackStack<com.vayunmathur.maps.ui.SheetRoute>? = null
+        var stackRef: NavBackStack<Route>? = null
         rule.setContent {
-            val stack = androidx.compose.runtime.remember { NavBackStack<com.vayunmathur.maps.ui.SheetRoute>(arrayOf(com.vayunmathur.maps.ui.SheetRoute.Browse)) }
+            val stack = androidx.compose.runtime.remember { NavBackStack<Route>(arrayOf(Route.MapPage)) }
             stackRef = stack
             MapSheetEffects(
                 wide = wide, viewModel = vm, camera = CameraState(),
@@ -66,17 +66,20 @@ class MapSheetEffectsSlice3ExtraTest {
                 isNavigating = navigating,
                 sheetState = FreeHeightSheetState(SheetValue.PartiallyExpanded),
                 searchSheetState = FreeHeightSheetState(SheetValue.PartiallyExpanded),
-                sheetStack = stack,
-                searchRoute = stack.backStack.last() as? com.vayunmathur.maps.ui.SheetRoute.Search,
+                backStack = stack,
+                sheetRoutes = stack.backStack.sheetRoutes(),
+                searchRoute = (stack.backStack.last() as? Route.SearchSheet)?.let {
+                    com.vayunmathur.maps.ui.SheetRoute.Search(it.waypointIndex, it.nearLat, it.nearLon)
+                },
             )
             DynamicTheme { androidx.compose.foundation.layout.Box {} }
         }
         rule.waitForIdle()
         // Open then close search through the stack: a push shows the
         // search sheet, a pop hands the place sheet back.
-        rule.runOnUiThread { stackRef!!.add(com.vayunmathur.maps.ui.SheetRoute.Search()) }
+        rule.runOnUiThread { stackRef!!.add(Route.SearchSheet()) }
         rule.waitForIdle()
-        assertTrue(stackRef!!.last() is com.vayunmathur.maps.ui.SheetRoute.Search)
+        assertTrue(stackRef!!.last() is Route.SearchSheet)
         rule.runOnUiThread { stackRef!!.pop() }
         rule.waitForIdle()
         // Wide mode: effects return early, nothing breaks

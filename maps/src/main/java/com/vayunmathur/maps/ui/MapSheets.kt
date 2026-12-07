@@ -10,6 +10,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.vayunmathur.library.ui.FreeHeightBottomSheetScaffold
+import com.vayunmathur.library.util.OverlayHostSlot
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.ui.unit.Dp
 import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.maps.ui.theme.MapChromeMetrics
 import com.vayunmathur.maps.platform.SearchActions
@@ -41,6 +46,10 @@ internal fun MapPageScope.MapSheets(
     val placeSheet = sheetState ?: return
     FreeHeightBottomSheetScaffold({
         if (searchActions != null) {
+            // Host slot for the Route.SearchSheet OverlayPage entry: in the
+            // app the entry's SearchSheet renders here; the fallback is the
+            // same sheet bound by this host (previews/standalone).
+            OverlayHostSlot {
             SearchSheet(
                 searchState,
                 searchActions,
@@ -62,6 +71,7 @@ internal fun MapPageScope.MapSheets(
                     )
                 },
             )
+            }
         }
     },
         // Ride above the keyboard: the field keeps focus while typing, and
@@ -93,6 +103,11 @@ internal fun MapPageScope.MapSheets(
                 val panelState = rememberPlacePanelState(viewModel, savedPlacesViewModel, poiSection)
                 val panelActions = rememberPanelActions()
                 Column(Modifier.padding(horizontal = Spacing.lg).padding(top = Spacing.sm)) {
+                    // Host slot for the Place/RoutePlan/AdminLabel OverlayPage
+                    // entries: the entry's panel content renders here in the
+                    // app; with a search parked on top (or outside a navigation
+                    // host) the fallback below binds the same content locally.
+                    if (sheetTop is SheetRoute.Search) {
                     BottomSheetContent(
                         panelState = panelState,
                         panelActions = panelActions,
@@ -106,6 +121,23 @@ internal fun MapPageScope.MapSheets(
                         selectedAlternative = selectedAlternative,
                         onSelectAlternative = onSelectAlternative,
                     )
+                    } else {
+                    OverlayHostSlot {
+                    BottomSheetContent(
+                        panelState = panelState,
+                        panelActions = panelActions,
+                        selectedFeature = selectedFeature,
+                        route = route,
+                        selectedRouteType = selectedRouteType,
+                        setSelectedRouteType = onRouteMode,
+                        navState = navState,
+                        onStartNavigation = onStartNavigating,
+                        alternatives = alternatives,
+                        selectedAlternative = selectedAlternative,
+                        onSelectAlternative = onSelectAlternative,
+                    )
+                    }
+                    }
                 }
             }
         },
@@ -146,7 +178,7 @@ internal fun MapPageScope.MapSheets(
 @androidx.compose.runtime.Composable
 internal fun MapPageScope.rememberPanelActions(): PlacePanelActions {
     val feature = selectedFeature
-    return remember(feature, sheetStack) {
+    return remember(feature, backStack) {
         object : PlacePanelActions {
             override fun setPoiSection(section: com.vayunmathur.maps.data.google.PoiSection) {
                 onPoiSection(section)
@@ -167,11 +199,23 @@ internal fun MapPageScope.rememberPanelActions(): PlacePanelActions {
 /** Interpret a header/content selection callback as a stack transition. */
 internal fun MapPageScope.onSelectFeature(): (SpecificFeature?) -> Unit = { feature ->
     when {
-        feature == null -> sheetStack.popSheet()
+        feature == null -> backStack.popSheetRoute()
         feature is SpecificFeature.Route -> {
             val dest = feature.waypoints.lastOrNull()
-            if (dest != null) sheetStack.directionsTo(dest) else sheetStack.selectFeature(feature)
+            if (dest != null) backStack.mutateSheetStack { directionsTo(dest) } else backStack.mutateSheetStack { selectFeature(feature) }
         }
-        else -> sheetStack.selectFeature(feature)
+        else -> backStack.mutateSheetStack { selectFeature(feature) }
     }
 }
+
+/**
+ * The bottom inset a maps sheet owns, in one count: navigation-bar
+ * clearance plus design padding. The shared sheet scaffold counts the
+ * navigation bar once in its sheet height and pads nothing inside, so
+ * scrollable sheet content puts this total in its contentPadding.bottom
+ * (revealed only at the end of the scroll) and fixed sheet content ends
+ * with it as bottom padding.
+ */
+@Composable
+internal fun mapsSheetBottomPadding(design: Dp): Dp =
+    WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + design

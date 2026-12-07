@@ -65,7 +65,10 @@ fun MapSidePanel(
         // lifts the panel a navigation-bar height too far when it opens.
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.ime))) {
             if (searchOpen) {
+                // Host slot for the Route.SearchSheet entry (see MapSheets).
+                com.vayunmathur.library.util.OverlayHostSlot {
                 SearchSheet(searchState, searchActions, Modifier.padding(top = Spacing.sm), onShowContactChooser = onShowContactChooser)
+                }
             } else {
                 val feature = selectedFeature
                 if (feature != null) {
@@ -92,6 +95,8 @@ fun MapSidePanel(
                             .padding(horizontal = Spacing.lg)
                             .padding(top = Spacing.sm),
                     ) {
+                        // Host slot for the place/route OverlayPage entries.
+                        com.vayunmathur.library.util.OverlayHostSlot {
                         BottomSheetContent(
                             panelState,
                             panelActions,
@@ -105,6 +110,7 @@ fun MapSidePanel(
                             selectedAlternative = selectedAlternative,
                             onSelectAlternative = onSelectAlternative,
                         )
+                        }
                     }
                 }
             }

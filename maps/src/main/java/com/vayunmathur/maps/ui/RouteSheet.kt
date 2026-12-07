@@ -238,7 +238,10 @@ fun RouteSheet(
                 }
                 Spacer(Modifier.height(Spacing.sm))
             }
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = mapsSheetBottomPadding(16.dp)),
+            ) {
                 when (routeForMode) {
                     is RouteService.Route -> {
                         // "Leave at" and "Arrive at" bracket the leg list as ordinary rows, so
