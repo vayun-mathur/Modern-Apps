@@ -950,10 +950,13 @@ def bg_png(slug):
         _ticks(d, (140,165,200,255), major=14, minor=7)
         for h in range(12):
             a = math.radians(h * 30 - 90); x, y = 225 + 169 * math.cos(a), 225 + 169 * math.sin(a)
+            # Pacific vectors (rwf.apk res/MG.xml,jx.xml,DF.xml,LY.xml,i6.xml,
+            # viewport 193, x450/193): large circle r8.2->38px dia, small
+            # r7.1->33px, rect_lr 25x12.8->58x30, rect_tb 12.8x18.7->30x44.
             if h in (0,): d.polygon([(x,y+21),(x-24,y-20),(x+24,y-20)], fill=(162,194,247,255))
-            elif h in (3,9): d.rounded_rectangle([x-27,y-13,x+27,y+13], radius=13, fill=(162,194,247,255))
-            elif h in (6,): d.rounded_rectangle([x-13,y-27,x+13,y+27], radius=13, fill=(162,194,247,255))
-            else: d.ellipse([x-17,y-17,x+17,y+17], fill=(48,58,74,255))
+            elif h in (3,9): d.rounded_rectangle([x-29,y-15,x+29,y+15], radius=13, fill=(162,194,247,255))
+            elif h in (6,): d.rounded_rectangle([x-15,y-22,x+15,y+22], radius=13, fill=(162,194,247,255))
+            else: d.ellipse([x-16,y-16,x+16,y+16], fill=(48,58,74,255))  # small circle r7.1->33px dia
     elif dial == "field":
         for m in range(12):
             if m in (0, 3, 6, 9): continue
