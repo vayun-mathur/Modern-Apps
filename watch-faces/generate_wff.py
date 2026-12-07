@@ -74,7 +74,7 @@ SPEC = {
  "concentric":   dict(mode="digital", dial="concentric", digital=[("hh",106,135,210,180,110,"#FFE8E2D9"),("mm",268,192,124,64,36,"#FFE8E2D9")]),
  "digital_bold": dict(mode="digital", dial="plain", flavor_default="bubblegum", digital=[("quad",115,86,226,284,202,["[CONFIGURATION.themeColor.0]","[CONFIGURATION.themeColor.1]","[CONFIGURATION.themeColor.2]","[CONFIGURATION.themeColor.3]"])], flavor_opts=[("bubblegum","Bubble Gum","#FFFFCBC9 #FFF99586 #FFFDB78F #FFFFCAED"),("a28","A28","#FFFFEECE #FFFFB94F #FFFDB78F #FFFFD786"),("a10","A10","#FFF1FFB7 #FFB0B692 #FFD0D9AA #FFD8EC81"),("a16","A16","#FFB5D093 #FFD3FF9B #FFADF7B9 #FF699D87"),("a33","A33","#FF99F3FF #FFA2C2F7 #FFAEB4FF #FF9DFFE8"),("a22","A22","#FFC2F8FF #FFFFD3AB #FFFFE7AB #FFFFB999")]),
  "modular":      dict(mode="digital", dial="modular", digital=[("hh:mm",0,98,450,143,135,"#FFFFFFFF","MEDIUM")], slots=[(64,245,94,"generic"),(178,300,94,"generic"),(293,245,94,"generic")]),  # default_arcs bulbs: Koru (68,261,100),(190,320,100),(313,261,100) @480 x0.9375
- "analog_arcs":  dict(mode="analog", dial="arcs", hh="#FFB0E8EC", mh="#FFFFFFFF", sh="#FF26C6DA", hw=30, mw=12, sw=4, hour_len=100, min_len=190, sec_len=175, center=12, outline_h=True, slots=[(187,82,76,"icon_hr"),(277,162,76,"date_slot"),(89,172,92,"hr"),(179,254,92,"steps")], ambient_dim=True),
+ "analog_arcs":  dict(mode="analog", dial="arcs", hh="#FFB0E8EC", mh="#FFFFFFFF", sh="#FF26C6DA", hw=30, mw=12, sw=4, hour_len=135, min_len=204, sec_len=206, center=12, outline_h=True, slots=[(187,82,76,"icon_hr"),(277,162,76,"date_slot"),(89,172,92,"hr"),(179,254,92,"steps")], ambient_dim=True),  # jar hand lengths 135/204/206 (Jan jar builders, 192 grid x2.34375)
  "analog_bold":  dict(mode="analog", dial="analogbold", analog_rect=(40, 40, 370, 370), hh="#FFFABBFF", mh="#FFFFFFFF", sh="#FFE040FB", hw=36, mw=12, sw=3, hour_len=152, min_len=204, sec_len=206, center=12, center_color="#FFFABBFF", ambient_dim=True, dial_accent="#FFA279A5", center_tint=1, flavor_opts=[("pink","Pink","#FFA279A5 #FFFABBFF #FFE040FB"),("blue","Blue","#FF7C9CD6 #FFA2C2F7 #FF2E5FB0"),("sage","Sage","#FF8FAE9F #FFCCE4DF #FF9ECEC4"),("amber","Amber","#FFC79A3B #FFFFD54F #FFF9AB78")]),
  "pilot_bold":   dict(mode="analog", dial="pilotbold", analog_rect=(35, 35, 380, 380), hh="#FFCCE4DF", mh="#FFFFFFFF", sh="#FF9ECEC4", hw=36, mw=12, sw=3, hour_len=135, min_len=204, sec_len=206, center=12, ambient_dim=True, dial_accent="#FFCCE4DF", center_tint=0, flavor_opts=[("sage","Sage","#FFCCE4DF #FFCCE4DF #FF9ECEC4"),("blue","Blue","#FFA2C2F7 #FFA2C2F7 #FF2E5FB0"),("pink","Pink","#FFFABBFF #FFFABBFF #FFE040FB"),("amber","Amber","#FFFFD54F #FFFFD54F #FFF9AB78")]),
  "adventure":    dict(mode="digital", dial="adventure", flavor=True, digital=[("hh:mm",115,105,220,98,84,"[CONFIGURATION.themeColor.0]")], slots=[(98,253,103,"comp_hr"),(248,253,103,"comp_steps")]),
@@ -769,7 +769,12 @@ GOO_PATHS = {
      ([(0.50,0.44),(0.68,0.48),(0.82,0.62),(0.80,0.78),(0.64,0.91),(0.44,0.94),(0.27,0.85),(0.22,0.66),(0.32,0.52),(0.50,0.44)], True)],
  9: [([(0.40,0.40),(0.24,0.36),(0.16,0.24),(0.22,0.12),(0.38,0.05),(0.60,0.04),(0.79,0.11),(0.89,0.27),(0.87,0.47),(0.77,0.64),(0.60,0.79),(0.40,0.90),(0.24,0.95)], False)],
 }
-GOO_TUBE_W = {0:0.20, 1:0.20, 2:0.20, 3:0.20, 4:0.20, 5:0.20, 6:0.20, 7:0.20, 8:0.20, 9:0.20}
+GOO_TUBE_W = {0:0.27, 1:0.26, 2:0.26, 3:0.26, 4:0.26, 5:0.26, 6:0.27, 7:0.26, 8:0.27, 9:0.27}  # orig goo walls ~40px on the 149px tile (measured on stock preview digit blobs)
+# Goo extent inside its 149x188 tile, measured on the stock preview
+# (component bboxes vs the traced tile origins): 1 and 9 are narrow
+# and leave a right margin, 0 nearly fills the tile; other digits
+# keep a small right margin in the same style.
+GOO_BOX = {0:(0.01,0.01,0.94,0.99), 1:(0.01,0.01,0.83,0.95), 9:(0.01,0.01,0.87,0.99)}
 def _goo_alpha(v, W, H, tube_w=None, box=(0.03,0.02,0.97,0.98)):
     # Alpha mask of digit v as thick rounded tubes along GOO_PATHS.
     from PIL import Image, ImageDraw
@@ -822,12 +827,12 @@ def digit_bitmap(v, row=0):
     # the stock centre-line fills the blob and leaves open counters
     # where the centre-line loops (0/6/8/9), matching the stock solid
     # goo shapes instead of a hollow font-glyph ring.
-    alpha = _goo_alpha(v, Wd, Hd)
+    alpha = _goo_alpha(v, Wd, Hd, box=GOO_BOX.get(int(v), (0.02,0.02,0.92,0.98)))
     grad = Image.new("RGBA", (Wd, Hd), (0,0,0,0)); gd = grad.load()
     # Rainbow profile sampled from the stock preview (top red/orange
     # through green/cyan to blue/purple at the bottom), plus a slight
     # hue advance across each tile (stock tiles shift hue left->right).
-    stops = [(0.0,(217,110,70)),(0.15,(230,170,70)),(0.3,(205,195,40)),(0.45,(175,215,80)),(0.6,(150,215,180)),(0.75,(135,200,225)),(0.9,(165,180,235)),(1.0,(175,165,220))]
+    stops = [(0.0,(248,92,52)),(0.14,(248,158,52)),(0.28,(240,205,64)),(0.42,(190,222,84)),(0.56,(120,214,150)),(0.70,(110,202,228)),(0.84,(148,172,240)),(1.0,(182,158,228))]  # saturated stock rainbow (orig digit cores sample red->orange->yellow->green->cyan->blue->violet)
     def _grad_col(t):
         t = min(1.0, max(0.0, t))
         for i in range(len(stops)-1):
@@ -2219,17 +2224,24 @@ def preview_png(slug, is_digital, accent):
                 # Stock bulbs sit on dark discs (orig sample (21,27,28)).
                 d.ellipse([x, y, x + s, y + s], fill=(24,30,32,255))
                 if k and k[0] in ("hr", "steps"):
-                    d.arc([x+3, y+3, x+s-3, y+s-3], 30, 200, fill=C(spec.get("hh", "#FFFFFFFF")), width=5) if k[0] == "hr" else d.arc([x+3, y+3, x+s-3, y+s-3], 180, 285, fill=C(spec.get("hh", "#FFFFFFFF")), width=6)
+                    d.arc([x+3, y+3, x+s-3, y+s-3], 30, 200, fill=C(spec.get("hh", "#FFFFFFFF")), width=7) if k[0] == "hr" else d.arc([x+3, y+3, x+s-3, y+s-3], 180, 285, fill=C(spec.get("hh", "#FFFFFFFF")), width=7)
                 continue
             if (k and k[0] in ("hr", "steps")) or slug == "analog":
                 d.ellipse([x+3, y+3, x+s-3, y+s-3], outline=C(spec.get("hh", "#FFFFFFFF")), width=7)
         if slug == "analog_arcs":
             for _mid in (315, 45, 225, 135):
                 d.arc([18,18,432,432], _mid - 28 - 90, _mid + 28 - 90, fill=(56,102,114,255), width=2)
+            # Orig preview bottom arcs: SW steps segment in bulb
+            # accent, SE weather segment in second-hand teal with a
+            # white indicator dot at its end (PIL angles = WFF-90).
+            d.arc([18,18,432,432], 225 - 28 - 90, 225 + 8 - 90, fill=(176,232,236,255), width=7)
+            d.arc([18,18,432,432], 135 - 28 - 90, 135 + 2 - 90, fill=(38,198,218,255), width=7)
+            _da = math.radians(135 + 2 - 90); _dx, _dy = 225 + 207 * math.cos(_da), 225 + 207 * math.sin(_da)
+            d.ellipse([_dx-6,_dy-6,_dx+6,_dy+6], fill=W)
             # Stock preview bulb contents (own glyphs, stock layout):
             # top heart icon, right THU/MAY 24 date, left 68+heart,
             # bottom 5,275+shoe.
-            _heart(d, 225, 120, 12, (176,232,236,255)); d.line([219,112,232,128], fill=(24,30,32,255), width=3)
+            _heart(d, 225, 120, 16, (176,232,236,255))
             _center_text(d, (315, 192), "THU", _font(24), W)
             _center_text(d, (315, 216), "MAY 24", _font(15), W)
             d.rounded_rectangle([306,164,324,180], radius=3, outline=(176,232,236,255), width=2); d.line([306,169,324,169], fill=(176,232,236,255), width=2)
@@ -2335,6 +2347,24 @@ def preview_png(slug, is_digital, accent):
         for (_px,_py,_dv,_rw) in [(36,103,1,0),(171,27,0,0),(146,248,0,1),(293,175,9,1)]:  # traced stock-preview tile origins (orig 456 -> 450), not the live stacked grid
             _dt = _CF.open(__import__("io").BytesIO(digit_bitmap(_dv, _rw)))
             img.paste(_dt, (_px,_py), _dt); d = ImageDraw.Draw(img); d._image = img
+        # Detached goo drops measured on the orig preview (component
+        # bboxes, rainbow colour by global y, same profile as digits):
+        # left dot, bottom-left squiggle, top-right blob+dot, bottom
+        # wave. They are part of the stock goo artwork around tiles.
+        def _goo_col(_y):
+            _st = [(0.0,(248,92,52)),(0.28,(240,205,64)),(0.5,(150,215,110)),(0.72,(110,202,228)),(1.0,(182,158,228))]
+            _t = min(1.0, max(0.0, _y/450))
+            for _i in range(len(_st)-1):
+                if _st[_i][0] <= _t <= _st[_i+1][0]:
+                    _f = (_t-_st[_i][0])/(_st[_i+1][0]-_st[_i][0]); _c0,_c1 = _st[_i][1],_st[_i+1][1]
+                    return tuple(int(_c0[_k]+(_c1[_k]-_c0[_k])*_f) for _k in range(3)) + (255,)
+            return _st[-1][1] + (255,)
+        d.ellipse([29,236,68,276], fill=_goo_col(256))  # left dot
+        d.line([(58,352),(76,318),(102,300),(128,312),(118,344),(88,366),(60,360)], fill=_goo_col(338), width=26, joint="curve")  # bottom-left squiggle
+        d.ellipse([58-13,352-13,58+13,352+13], fill=_goo_col(352)); d.ellipse([128-13,312-13,128+13,312+13], fill=_goo_col(312))
+        d.ellipse([334,88,388,158], fill=_goo_col(123))  # top-right blob
+        d.ellipse([378,121,412,155], fill=_goo_col(138))  # top-right dot
+        d.ellipse([280,376,343,406], fill=_goo_col(391))  # bottom wave
     for el in spec.get("digital", []):
         if slug == "colorform": continue
         if el[0] == "quad" and slug == "create":
