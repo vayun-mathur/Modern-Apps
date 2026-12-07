@@ -101,7 +101,7 @@ SPEC = {
  # tip87+4 stroke2 (x2.34375: tips 152/204/204, widths 45/26/5);
  # colours Skyrise A02 f/i/l #D4DDFF/#323AFF/#FD7272 (jry/jrp case6);
  # slots APK res/kk.xml left/top/right/bottom (36,74,80,118) etc.
- "rotation":     dict(mode="analog", dial="rotation", hh="#FFD4DDFF", mh="#FF323AFF", sh="#FFFD7272", hw=45, mw=26, sw=5, hour_len=152, min_len=204, sec_len=204, hour_tail=23, min_tail=14, sec_tail=9, center=0, ambient_dim=True, slots=[(84,173,103,"generic"),(173,84,103,"generic"),(263,173,103,"generic"),(173,263,103,"generic")]),
+ "rotation":     dict(mode="analog", dial="rotation", hh="#FFD4DDFF", mh="#FF323AFF", sh="#FFFD7272", hw=45, mw=26, sw=5, hour_len=152, min_len=204, sec_len=183, hour_tail=23, min_tail=14, sec_tail=9, center=0, ambient_dim=True, slots=[(84,173,103,"generic"),(173,84,103,"generic"),(263,173,103,"generic"),(173,263,103,"generic")]),
  # Create stock = BananaFonts Koru (480x0.9375): stacked digit images
  # 159x200 centres (150,131),(299,131),(150,319),(299,319) ->
  # quad bbox 76,37,298x375 (bananafonts digital_clock.defs:9-18).
@@ -706,7 +706,7 @@ def rotation_index_disc():
     return (f'<Group id="indexDisc" name="indexDisc" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5"><Variant mode="AMBIENT" target="alpha" value="0"/><Transform target="angle" value="{_step}"/>'
             '<PartDraw x="190" y="5" width="70" height="70"><Ellipse x="0" y="0" width="70" height="70"><Fill color="#FF323AFF"/></Ellipse></PartDraw>'
             f'<PartText x="190" y="15" width="70" height="50" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="0 - ({_step})"/><Text align="CENTER">'
-            f'<Font family="facefont" size="38" weight="BOLD" color="#FF000000"><Template><![CDATA[%d]]><Parameter expression="{_num}"/></Template></Font></Text></PartText></Group>')
+            f'<Font family="facefont" size="50" weight="BOLD" color="#FF000000"><Template><![CDATA[%d]]><Parameter expression="{_num}"/></Template></Font></Text></PartText></Group>')
 def subdial_hand(cx, cy, expr):
     # Live subdial needle (Koru hand_subdial 12x66): PartImage supports
     # Transform/Variant/pivot per AbstractPartType in the v4 XSD.
@@ -1357,10 +1357,10 @@ def _ticks(d, color, r_out=212, major=26, minor=12, wmaj=5, wmin=2, rin_major=No
         a = math.radians(m * 6 - 90)
         d.line([225 + (r_out - ln) * math.cos(a), 225 + (r_out - ln) * math.sin(a),
                 225 + r_out * math.cos(a), 225 + r_out * math.sin(a)], fill=color, width=wmaj if is_major else wmin)
-def _numerals(d, labels, dist=150, size=44, color=(255,255,255,255), rotate=False, weight=None, stroke=0, ry=None, stretch=1.0):
+def _numerals(d, labels, dist=150, size=44, color=(255,255,255,255), rotate=False, weight=None, stroke=0, ry=None, stretch=1.0, dx=0, dy=0):
     for label, hour in labels:
         a = math.radians(hour * 30 - 90)
-        x, y = 225 + dist * math.cos(a), 225 + (ry if ry is not None else dist) * math.sin(a)
+        x, y = 225 + dist * math.cos(a) + dx, 225 + (ry if ry is not None else dist) * math.sin(a) + dy
         if weight is not None and not rotate:
             _glyph_text(d, (x, y), label, size, color, weight=weight, stroke=stroke, stretch=stretch); continue
         if rotate:
@@ -1489,9 +1489,16 @@ def bg_png(slug):
         # google_sans_flex wght500/wdth100/ROND100 (jrp case0).
         for _m in range(60):
             _a = math.radians(_m * 6 - 90); _maj = _m % 5 == 0
-            _ln = 30 if _maj else 10
-            d.line([225 + (218-_ln) * math.cos(_a), 225 + (218-_ln) * math.sin(_a), 225 + 218 * math.cos(_a), 225 + 218 * math.sin(_a)], fill=(204,228,223,255), width=10 if _maj else 3)
-        _numerals(d, [("12",0),("9",9),("6",6)], 141, 115, (204,228,223,255), weight=500, ry=131)
+            _ln = 20 if _maj else 10
+            d.line([225 + (221-_ln) * math.cos(_a), 225 + (221-_ln) * math.sin(_a), 225 + 221 * math.cos(_a), 225 + 221 * math.sin(_a)], fill=(204,228,223,255), width=5 if _maj else 2)
+        # Jan radii (60,56) -> (141,131) rechecked against the one
+        # hand-free numeral on the stock preview: "6" ink is 70x76 at
+        # centre (225,354) (450 scale), which the (141,131) placement
+        # already matches; the shipped wght500/ROND100 instance is
+        # exact, so the shortfall is width only - size 118 with
+        # horizontal stretch 1.22 (stock text boxes scale glyphs
+        # non-uniformly to their box).
+        _numerals(d, [("12",0),("9",9),("6",6)], 141, 118, (204,228,223,255), weight=500, ry=131, stretch=1.22)
         d.rounded_rectangle([342,205,403,246], radius=12, outline=W, width=4)
     elif dial == "analogbold":
         # Stock (ixn/ixm, 192 grid x2.34375): hour-digits radii
@@ -2671,7 +2678,7 @@ def preview_png(slug, is_digital, accent):
         # upright. Live equivalent is rotation_index_disc().
         _ia = math.radians(210 - 90); _ix, _iy = 225 + 186 * math.cos(_ia), 225 + 186 * math.sin(_ia)
         d.ellipse([_ix-35,_iy-35,_ix+35,_iy+35], fill=(50,58,255,255))
-        _center_text(d, (_ix, _iy), "7", _font(38), (0,0,0,255))
+        _center_text(d, (_ix, _iy), "7", _font(50), (0,0,0,255))
     if spec["mode"] in ("analog", "hybrid"):
         rx, ry, rw, rh = spec.get("analog_rect", (0, 0, 450, 450))
         pcx, pcy = rx + rw // 2, ry + rh // 2
@@ -2680,8 +2687,8 @@ def preview_png(slug, is_digital, accent):
                 # Rounded capsule outline (stock hour-hand-outline:
                 # stroke with round caps at both ends), not a rectangle.
                 a = __import__("math").radians(deg - 90)
-                ux, uy = __import__("math").cos(a), __import__("math").sin(a); px, py = -uy, ux; hw2 = width / 2
-                _b = (pcx - 12*ux, pcy - 12*uy); _t = (pcx + length*ux, pcy + length*uy)
+                ux, uy = __import__("math").cos(a), __import__("math").sin(a); px, py = -uy, ux; hw2 = width / 2 - spec.get("outline_wt", 3) / 2
+                _b = (pcx - 12*ux, pcy - 12*uy); _t = (pcx + (length - width / 2)*ux, pcy + (length - width / 2)*uy)
                 d.line([(_b[0] + hw2*px, _b[1] + hw2*py), (_t[0] + hw2*px, _t[1] + hw2*py)], fill=fill, width=spec.get("outline_wt", 3))
                 d.line([(_b[0] - hw2*px, _b[1] - hw2*py), (_t[0] - hw2*px, _t[1] - hw2*py)], fill=fill, width=spec.get("outline_wt", 3))
                 _ad = deg - 90
