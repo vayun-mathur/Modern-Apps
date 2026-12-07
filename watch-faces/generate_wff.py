@@ -1080,14 +1080,14 @@ def watchface(slug, digital_face, accent):
         # Live backing rect (stock simple-rect, live because its
         # opacity follows the tap show/hide state; WFF has no tap
         # source, so it stays at the shown opacity).
-        scene += ('<PartDraw x="124" y="130" width="203" height="190"><RoundRectangle x="0" y="0" width="203" height="190" cornerRadiusX="47" cornerRadiusY="47"><Fill color="#FF26262A"/></RoundRectangle></PartDraw>')
+        scene += ('<PartDraw x="124" y="130" width="203" height="190"><RoundRectangle x="0" y="0" width="203" height="190" cornerRadiusX="47" cornerRadiusY="47"><Fill color="#FF1C1F23"/></RoundRectangle></PartDraw>')
         scene += datetext(176, 145, 101, 22, "#FFE8EAED")
-        _pill = lambda x, y, w, h, r: (f'<PartDraw x="{x}" y="{y}" width="{w}" height="{h}"><RoundRectangle x="0" y="0" width="{w}" height="{h}" cornerRadiusX="{r}" cornerRadiusY="{r}"><Fill color="#FF3C3C42"/></RoundRectangle></PartDraw>')
+        _pill = lambda x, y, w, h, r: (f'<PartDraw x="{x}" y="{y}" width="{w}" height="{h}"><RoundRectangle x="0" y="0" width="{w}" height="{h}" cornerRadiusX="{r}" cornerRadiusY="{r}"><Fill color="#FF455263"/></RoundRectangle></PartDraw>')
         _linear = (dclock("hh:mm", 25, 172, 400, 95, 75, "#FFFFFFFF") + _pill(191, 271, 64, 34, 17)
-                   + _parttext(191, 271, 64, 34, 22, "#FFE8EAED", "%s", ["[SECOND_Z]"], ambient=0))
+                   + _parttext(191, 271, 64, 34, 22, "#FFA7C6FA", "%s", ["[SECOND_Z]"], ambient=0))
         _stacked = (dclock("hh", 144, 184, 84, 62, 48, "#FFFFFFFF") + dclock("mm", 144, 240, 84, 62, 48, "#FFFFFFFF")
                     + _pill(240, 189, 64, 105, 32)
-                    + _parttext(240, 224, 64, 40, 30, "#FFE8EAED", "%s", ["[SECOND_Z]"], ambient=0))
+                    + _parttext(240, 224, 64, 40, 30, "#FFA7C6FA", "%s", ["[SECOND_Z]"], ambient=0))
         scene += (f'<Condition><Expressions><Expression name="isStacked">[CONFIGURATION.layout.0] == \'stacked\'</Expression></Expressions>'
                   f'<Compare expression="isStacked">{_stacked}</Compare><Default>{_linear}</Default></Condition>')
     if slug == "bedtime":
@@ -1294,7 +1294,7 @@ def dial_layers(slug):
             bp.append((r,g,b,255)); dp.append((0,0,0,0))
     base.putdata(bp); dial.putdata(dp)
     return _png_bytes(base), _png_bytes(dial)
-def hand_png(w, h, color, outline=False, outline_w=3, slot=0):
+def hand_png(w, h, color, outline=False, outline_w=3, slot=0, shadow=False):
     # Rounded bar hand (tip at top), PNG bitmap: the Push validator
     # measures hand assets as bitmaps and does not find vectors.
     # slot>0 clears a centred longitudinal slot (stock Koru hands are
@@ -1307,6 +1307,11 @@ def hand_png(w, h, color, outline=False, outline_w=3, slot=0):
     col = C(color)
     inset = min(2, max(0, (w - 1) // 2))
     box = [inset * s, 2 * s, (w - inset) * s, (h - 2) * s]
+    if shadow:
+        # Stock Jan bold hands cast a soft offset shadow (visible in
+        # the stock previews under the hour/minute hands).
+        _sb = [box[0] + 3 * s, box[1] + 4 * s, box[2] + 3 * s, box[3] + 4 * s]
+        d.rounded_rectangle(_sb, radius=max(1, (w // 2)) * s, fill=(0, 0, 0, 110))
     if outline:
         d.rounded_rectangle(box, radius=max(1, (w // 2)) * s, outline=col, width=max(1, outline_w) * s)
     else:
@@ -1424,7 +1429,7 @@ def bg_png(slug):
         # (iwy case20) Standard wght676/wdth80 vs Rounded
         # wght1000/wdth80/ROND100; the stock preview is Rounded.
         # Only 12/9/6 (3 is the date window, ixm.b).
-        _numerals(d, [("12",0),("9",9),("6",6)], 134, 164, (162,121,165,255), weight=1000, stroke=1, ry=113, stretch=0.8)
+        _numerals(d, [("12",0),("9",9),("6",6)], 134, 164, (162,121,165,255), weight=1000, stroke=0, ry=113, stretch=1.0)
         d.rounded_rectangle([328,200,409,253], radius=12, outline=(250,187,255,255), width=4)
     elif dial == "pacific":
         _ticks(d, (140,165,200,255), major=14, minor=7)
@@ -2187,7 +2192,7 @@ def preview_png(slug, is_digital, accent):
             _lr = (_rt - 2) if slug in ("concentric", "modular") else (_rt + 20) if slug == "bold_utility" else (_rt - 18)
             if slug not in ("bold_utility", "modular"): _center_text(d, (225 + _lr * math.sin(_a), 225 - _lr * math.cos(_a)), _alab, _font(20), (232,195,160,255) if slug == "concentric" else W)
     if slug == "reveal":
-        d.rounded_rectangle([124,130,327,320], radius=47, fill=(38,38,42,255))  # live simple-rect
+        d.rounded_rectangle([124,130,327,320], radius=47, fill=(28,31,35,255))  # live simple-rect
         # Stock preview samples (varied providers, not uniform 68):
         # magenta 500, 6:32 PM, green steps, red heart rate,
         # teal weather, blue activity icon.
@@ -2208,19 +2213,21 @@ def preview_png(slug, is_digital, accent):
             else:
                 d.arc([x+4, y+4, x+s-4, y+s-4], 0, 360, fill=(52,54,58,255), width=11)
                 _swp = [150, 70, 190, 300, 200, 160][_i % 6]
-                if _i in (0, 2):  # left-side arcs run counter-clockwise from top
+                if _i == 0:  # 500: pink upper-left to bottom, track at top
+                    d.arc([x+4, y+4, x+s-4, y+s-4], 95, 235, fill=_col, width=11)
+                elif _i in (2,):  # left-side arcs run counter-clockwise from top
                     d.arc([x+4, y+4, x+s-4, y+s-4], -90-_swp, -90, fill=_col, width=11)
                 elif _i == 4:  # weather gradient: teal -> green -> blue
-                    d.arc([x+4, y+4, x+s-4, y+s-4], -90, 30, fill=(110,220,170,255), width=11)
-                    d.arc([x+4, y+4, x+s-4, y+s-4], 30, 110, fill=_col, width=11)
-                    d.arc([x+4, y+4, x+s-4, y+s-4], 110, 150, fill=(110,190,240,255), width=11)
+                    d.arc([x+4, y+4, x+s-4, y+s-4], -90, 0, fill=(110,220,170,255), width=11)
+                    d.arc([x+4, y+4, x+s-4, y+s-4], 0, 60, fill=_col, width=11)
+                    d.arc([x+4, y+4, x+s-4, y+s-4], 60, 90, fill=(110,190,240,255), width=11)
                 else:
                     d.arc([x+4, y+4, x+s-4, y+s-4], -90, -90+_swp, fill=_col, width=11)
                 if _i == 3:  # white indicator dot at the progress end
                     _ia = math.radians(-90 + 300)
                     _ix, _iy = _cx + (s/2-4) * math.cos(_ia), _cy + (s/2-4) * math.sin(_ia)
                     d.ellipse([_ix-6,_iy-6,_ix+6,_iy+6], fill=W)
-            if _txt: _center_text(d, (_cx, _cy - (8 if _icon else 0)), _txt, _font(23 if len(_txt) > 3 else 27), W)
+            if _txt: _glyph_text(d, (_cx, _cy - (8 if _icon else 0)), _txt, 27, W, weight=700, stroke=1, stretch=0.85)
             if _i == 1: _center_text(d, (_cx, _cy + 20), "PM", _font(15), W)
             if _i == 4:  # min/max sit just below the weather bulb
                 _center_text(d, (_cx - 19, y+s + 9), "16", _font(13), W); _center_text(d, (_cx + 19, y+s + 9), "34", _font(13), W)
@@ -2814,11 +2821,11 @@ def preview_png(slug, is_digital, accent):
         _center_text(d, (163, 226), "THU 24", _font(55), (130,160,250,255))
         for _txt, _mid, _fl in [("34",348,False),("100",30,False),("28°",268,False),("68",196,True),("5,275",158,True)]: _arc_text(d, _txt, 216, _mid, 20, W, flip=_fl)
     if slug == "reveal":
-        d.rounded_rectangle([191,271,255,305], radius=17, fill=(60,60,66,255))
+        d.rounded_rectangle([191,271,255,305], radius=17, fill=(69,81,99,255))
         _center_text(d, (205, 160), "THU", _font(22), W)
-        d.rounded_rectangle([232,145,273,175], radius=8, fill=(96,98,104,255))
+        d.rounded_rectangle([232,145,273,175], radius=8, fill=(144,147,156,255))
         _center_text(d, (252, 160), "24", _font(20), W)
-        _center_text(d, (223, 288), "36", _font(22), W)
+        _center_text(d, (223, 288), "36", _font(22), (167,198,250,255))
     return _png_bytes(img)
 
 def write(path, content):
@@ -2987,14 +2994,14 @@ if (missingReleaseSigningProperties.isNotEmpty()) {
                 elif slug == "abstract" and name == "minute_hand":
                     blob = segment_hand_png(w, h, c, (_spec["min_len"] - _spec["min_gap"]) / max(h, 1))
                 elif _spec.get("flavor_opts") and name == "hour_hand":
-                    blob = hand_png(w, h, "#FFFFFFFF", ol, _spec.get("outline_wt", 3))
+                    blob = hand_png(w, h, "#FFFFFFFF", ol, _spec.get("outline_wt", 3), shadow=bool(_spec.get("hand_shadow")))
                 elif slug in ("chronograph", "weave") and name in ("hour_hand", "minute_hand"):
                     # Stock inner cut-out rects: chronograph hour 8/min 4
                     # in 20/16 wide hands, tubes inner 8 in 20 (main.css).
                     _slot = 8 if (slug == "weave" or name == "hour_hand") else 4
                     blob = hand_png(w, h, c, ol, _spec.get("outline_wt", 3), slot=_slot)
                 else:
-                    blob = hand_png(w, h, c, ol, _spec.get("outline_wt", 3))
+                    blob = hand_png(w, h, c, ol, _spec.get("outline_wt", 3), shadow=bool(_spec.get("hand_shadow")))
                 write(os.path.join(mod, f"src/main/res/drawable/{name}.png"), blob)
                 stale = os.path.join(mod, f"src/main/res/drawable/{name}.xml")
                 if os.path.exists(stale): os.remove(stale)
