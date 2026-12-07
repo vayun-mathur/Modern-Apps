@@ -1629,7 +1629,7 @@ def bg_png(slug):
         # sky teal (108,163,150) w/ cream swirls, cloud cream
         # (225,214,195), hills (104,124,118), field (104,122,68)
         # w/ yellow-green strokes, cypress (54,70,34)-(105,110,65).
-        d.rectangle([117,79,333,387], fill=(108,163,150,255))
+        d.rectangle([117,79,333,387], fill=(128,168,140,255))
         import random as _rnd
         _r = _rnd.Random(11)
         for _i in range(46):  # sky swirl strokes (teal/cream, low contrast)
@@ -1639,13 +1639,13 @@ def bg_png(slug):
         d.arc([282,100,312,130], 300, 140, fill=(240,225,150,255), width=4)  # crescent
         for _i in range(16):  # cream cloud mass, right of cypress (overlapping ellipses)
             _x, _y = 282+_r.randint(-28,38), 205+_r.randint(-36,48)
-            _col = _r.choice([(226,219,192,255),(230,220,172,255),(215,205,180,255),(235,225,200,255)])
+            _col = _r.choice([(198,200,170,255),(202,194,152,255),(190,184,160,255),(208,202,178,255)])
             d.ellipse([_x-38,_y-16,_x+38,_y+16], fill=_col)
         d.polygon([(225,268),(285,248),(333,262),(333,332),(225,332)], fill=(104,124,118,255))  # blue hills
-        d.rectangle([117,330,333,387], fill=(104,122,68,255))  # field base (yellow-green)
+        d.rectangle([117,330,333,387], fill=(112,118,66,255))  # field base (yellow-green)
         for _i in range(240):  # field brush strokes + flower dots
             _x, _y = _r.randint(120,330), _r.randint(332,384)
-            _col = _r.choice([(131,135,80,255),(177,173,67,255),(150,150,85,255),(110,125,70,255),(210,205,120,255)])
+            _col = _r.choice([(140,142,82,255),(190,185,72,255),(160,158,88,255),(118,130,72,255),(220,215,125,255)])
             d.line([_x,_y,_x+_r.randint(-14,14),_y+_r.randint(-4,4)], fill=_col, width=3)
         import math as _m
         for (cx0, top, base, halfw, col) in [(188,88,368,58,(54,70,34,255)), (142,150,368,34,(60,78,40,255))]:
@@ -1768,11 +1768,10 @@ def bg_png(slug):
         # @480 -> r218/width15 @450, start 14 sweep 62 per quadrant):
         # dark track (color-d at 30%) under a salmon gradient arc
         # (peach at the start end, brown at the far end).
-        for _mid, _off in [(315, 22), (45, 16), (135, 12), (225, 8)]:
-            _s = _mid - 31 - 90
-            d.arc([7,7,443,443], _s, _s + 62, fill=(74,37,27,255), width=15)
-            d.arc([7,7,443,443], _s + _off, _s + 60, fill=(240,121,90,255), width=15)
-            d.arc([7,7,443,443], _s + _off, _s + _off + 10, fill=(248,175,145,255), width=15)
+        for _mid, _st, _en in [(315, 300, 321), (45, 36, 74), (135, 124, 158), (225, 210, 254)]:
+            d.arc([7,7,443,443], _en - 90, _mid + 31 - 90, fill=(74,37,27,255), width=15)
+            d.arc([7,7,443,443], _st - 90, _en - 90, fill=(240,121,90,255), width=15)
+            d.arc([7,7,443,443], _st - 90, _st + 8 - 90, fill=(248,175,145,255), width=15)
         # Hour dial (dial_hours.png 416 @480 -> 390 @450, centre):
         # hour ticks r196, numerals at r156 in color-b, light weight.
         _ticks(d, (235,235,235,255), r_out=196, major=16, minor=5, wmaj=5, wmin=3)
@@ -2180,9 +2179,12 @@ def preview_png(slug, is_digital, accent):
             # data as the live slots): 52/42/42/48deg of the 60deg sweep;
             # the remaining track reads (43,46,53) in the stock preview,
             # not mid-grey.
-            _prog = {"modular": [52, 42, 42, 48]}.get(slug, [54] * 4)[_q] if slug in ("bold_utility", "modular") else 36
+            _prog = {"modular": [52, 42, 42, 48]}.get(slug, [54] * 4)[_q] if slug in ("bold_utility", "modular") else 44 if slug == "concentric" else 36
             d.arc([225-_r, 225-_r, 225+_r, 225+_r], _s - 90, _s + _sw - 90, fill={"bold_utility": (48,52,90,255), "modular": (43,46,53,255)}.get(slug, (80,80,80,255)), width=_thick)
             d.arc([225-_r, 225-_r, 225+_r, 225+_r], _s - 90, _s + _prog - 90, fill=_cols[_q], width=_thick)
+            if slug == "concentric":
+                _da = math.radians(_s + _prog - 90); _dx, _dy = 225 + _r * math.cos(_da), 225 + _r * math.sin(_da)
+                d.ellipse([_dx-5,_dy-5,_dx+5,_dy+5], fill=(232,195,160,255))
             if slug in ("bold_utility", "modular"):
                 _da = math.radians(_s + _prog - 90); _dx, _dy = 225 + _r * math.cos(_da), 225 + _r * math.sin(_da)
                 _indr = 10 if slug == "bold_utility" else 7; _inr = 6 if slug == "bold_utility" else 3
@@ -2452,19 +2454,20 @@ def preview_png(slug, is_digital, accent):
                             if _d1 < 1.0: _pp[_xx,_yy] = (232,130,180,255)
                             elif _d2 < 1.0: _pp[_xx,_yy] = (110,200,175,255)
                 _tile.putalpha(_alpha)
+                # Dense soft fur halo (stock digits read as pom-pom
+                # fuzz, not sparse hair): blurred, darkened alpha
+                # underlay extending ~6px past the tube edge.
+                from PIL import ImageFilter as _CF2
+                _halo = _CImg.new("RGBA", (_W2, _H2), (int(col[0]*0.82), int(col[1]*0.82), int(col[2]*0.82), 255))
+                _halo.putalpha(_alpha.filter(_CF2.GaussianBlur(4)).point(lambda a: int(a * 0.85)))
+                img.paste(_halo, (int(cx - _W2/2), int(cy - _H2/2)), _halo); d = ImageDraw.Draw(img); d._image = img
                 _td = _CDraw.Draw(_tile); _ap = _tile.load()
-                for _ in range(380):  # fur fringe outside the tube edge only
-                    _fx, _fy = _rng.randint(3,_W2-4), _rng.randint(3,_H2-4)
-                    if _ap[_fx,_fy][3] > 0: continue
-                    if any(_ap[min(_W2-1,max(0,_fx+_dx)), min(_H2-1,max(0,_fy+_dy))][3] > 0 for _dx,_dy in ((9,0),(-9,0),(0,9),(0,-9),(7,7),(-7,-7))):
-                        _sc = tuple(max(0,min(255, int(c * _rng.choice((0.88, 1.08))))) for c in col[:3])
-                        _td.line([_fx,_fy,_fx+_rng.randint(-4,4),_fy+_rng.randint(-4,4)], fill=_sc+(150,), width=2)
-                for _ in range(220):  # short fur strands inside the tube ring
+                for _ in range(500):  # short fur strands inside the tube ring
                     _fx, _fy = _rng.randint(5,_W2-6), _rng.randint(5,_H2-6)
                     if _ap[_fx,_fy][3] == 0: continue
                     _sc = tuple(max(0,min(255, int(c * _rng.choice((0.84, 1.14))))) for c in col[:3])
-                    _td.line([_fx,_fy,_fx+_rng.randint(-5,5),_fy+_rng.randint(-5,5)], fill=_sc+(160,), width=2)
-                for _ in range(5):  # small star gems inside the tube
+                    _td.line([_fx,_fy,_fx+_rng.randint(-3,3),_fy+_rng.randint(-3,3)], fill=_sc+(160,), width=2)
+                for _ in range(7):  # small star gems inside the tube
                     _sx, _sy = _rng.randint(34,_W2-35), _rng.randint(34,_H2-35)
                     if _ap[_sx,_sy][3] == 0: continue
                     _td.polygon([(_sx,_sy-7),(_sx+2,_sy-2),(_sx+7,_sy),(_sx+2,_sy+2),(_sx,_sy+7),(_sx-2,_sy+2),(_sx-7,_sy),(_sx-2,_sy-2)], fill=(255,255,255,230))
