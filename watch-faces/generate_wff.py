@@ -84,7 +84,7 @@ SPEC = {
  "chronograph":  dict(mode="hybrid", dial="chrono", hh="#FF9AA0A6", mh="#FF202124", sh="#FF202124", hw=19, mw=15, hour_len=122, min_len=161, sec_len=205, center=14, no_second=True, ambient_dim=True, digital=[("hh:mm",125,126,200,44,26,"#FF202124")], slots=[]),
  "vista":        dict(mode="digital", dial="vista", digital=[("hh:mm",104,73,200,72,64,"#FFFFFFFF","LIGHT")]),
  "large_scale":  dict(mode="digital", dial="largescale", digital=[("hh:mm",0,86,450,139,150,"#FFC7FF81")], slots=[(138,232,173,"ring_hr")]),
- "bold_utility": dict(mode="digital", dial="boldutility", sec_color="#FFD9F99D", sec_size=55, digital=[("hh",90,33,192,190,148,"#FFB8C5FF"),("mm",90,223,192,190,148,"#FFB8C5FF")], slots=[(296,179,91,"sec"),(121,300,87,"generic"),(243,300,87,"generic")]),
+ "bold_utility": dict(mode="digital", dial="boldutility", sec_color="#FFD9F99D", sec_size=55, digital=[("hh",92,34,194,192,150,"#FFB8C5FF"),("mm",92,226,194,192,150,"#FFB8C5FF")], slots=[(296,179,91,"sec"),(121,300,87,"generic"),(243,300,87,"generic")]),
  "reveal":       dict(mode="digital", dial="reveal", digital=[("hh:mm",25,172,400,95,75,"#FFFFFFFF")], slots=[(101,30,94,"generic","EMPTY"),(259,30,94,"generic","EMPTY"),(11,178,94,"generic","EMPTY"),(345,178,94,"generic","EMPTY"),(101,326,94,"generic","EMPTY"),(259,326,94,"generic","EMPTY")]),
  # Prime stock: WordClockWatchFaceService/jtn case2 (192 grid x2.34375);
  # hour colour = colourway color-b, default Pomelo #F8908B (jac.java:142),
@@ -866,9 +866,9 @@ def watchface(slug, digital_face, accent):
         scene += ('<PartDraw x="272" y="194" width="164" height="64"><Rectangle x="0" y="0" width="164" height="64">'
                   '<Fill color="#FF000000"/></Rectangle></PartDraw>')
     if slug in ("bedtime", "downtime", "school"):
-        _mode = {"bedtime": ("BEDTIME", 148, 32), "downtime": ("DOWNTIME MODE", 131, 28), "school": ("SCHOOL MODE", 131, 28)}[slug]
+        _mode = {"bedtime": ("BEDTIME", 148, 32), "downtime": ("DOWNTIME MODE", 131, 26), "school": ("SCHOOL MODE", 131, 28)}[slug]
         _txt, _rad, _sz = _mode
-        _total = len(_txt) * _sz * 0.88  # stock letter-spacing widens the arc vs Fredoka advance
+        _total = len(_txt) * _sz * (0.78 if slug == "downtime" else 0.88)  # stock letter-spacing widens the arc vs Fredoka advance
         _step = math.degrees(_total / _rad) / max(len(_txt), 1)
         for _i, _ch in enumerate(_txt):
             if _ch == " ": continue
@@ -1665,17 +1665,17 @@ def preview_png(slug, is_digital, accent):
     if slug == "bedtime":
         _defcol = (156,40,60,255)  # stock preview sample colour (orig centre (139,34,53))
     if slug in ("bedtime", "downtime", "school"):
-        _mt = {"bedtime": ("BEDTIME",148,32), "downtime": ("DOWNTIME MODE",131,28), "school": ("SCHOOL",155,28)}[slug]
-        _arc_text(d, _mt[0], _mt[1], 0, _mt[2], _defcol, spacing=1.19, weight=850, stroke=0)
+        _mt = {"bedtime": ("BEDTIME",148,32), "downtime": ("DOWNTIME MODE",131,25), "school": ("SCHOOL",155,28)}[slug]
+        _arc_text(d, _mt[0], _mt[1], 0, _mt[2], _defcol, spacing=1.05 if slug == "downtime" else 1.19, weight=800, stroke=0)
         if slug == "downtime":
             # Stock username arc (r -140, 'Maggie', opacity .8);
             # the linear steps sample is drawn at the end of
             # preview_png like school's.
-            _arc_text(d, "MAGGIE", _mt[1], 180, _mt[2], (_defcol[0], _defcol[1], _defcol[2], 204), flip=True, spacing=1.19, weight=800, stroke=0)
+            _arc_text(d, "MAGGIE", _mt[1], 180, _mt[2], (_defcol[0], _defcol[1], _defcol[2], 204), flip=True, spacing=1.05, weight=800, stroke=0)
     kind_sample = {"hr": "68", "steps": "5,275", "weather": "28°", "sec": "36", "generic": "68", "comp_hr": "68", "comp_steps": "5,275", "ring_hr": "68"}
     arc_sample = {"modular": ["78", "52-137", "5,275", "70"], "bold_utility": ["100", "5,275", "68", "28°"], "concentric": ["28°", "68", "0.85", "65"], "expedition": ["28°", "100", "0.85", "65"]}
     if slug in ("modular", "active", "bold_utility", "concentric", "expedition"):
-        _size, _thick, _col = {"modular": (420, 11, [(102,229,138,255),(255,110,110,255),(102,229,138,255),(255,196,107,255)]), "active": (416, 13, (255,126,156,255)), "bold_utility": (414, 6, (96,103,167,255)), "concentric": (355, 4, (216,196,172,255)), "expedition": (379, 6, (197,254,75,255))}[slug]
+        _size, _thick, _col = {"modular": (420, 11, [(102,229,138,255),(255,110,110,255),(102,229,138,255),(255,196,107,255)]), "active": (416, 13, (255,126,156,255)), "bold_utility": (432, 18, (96,103,167,255)), "concentric": (355, 4, (216,196,172,255)), "expedition": (379, 6, (197,254,75,255))}[slug]
         _cols = _col if isinstance(_col, list) else [_col] * 4
         _x0 = 225 - _size // 2; _r = _size / 2 - _thick / 2
         for _q in range(4):
@@ -1685,7 +1685,8 @@ def preview_png(slug, is_digital, accent):
             d.arc([225-_r, 225-_r, 225+_r, 225+_r], _s - 90, _s + (54 if slug in ("bold_utility", "expedition", "modular") else 36) - 90, fill=(175,205,175,255) if slug == "expedition" else _cols[_q], width=_thick)
             if slug in ("bold_utility", "modular"):
                 _da = math.radians(_s + 54 - 90); _dx, _dy = 225 + _r * math.cos(_da), 225 + _r * math.sin(_da)
-                d.ellipse([_dx-7,_dy-7,_dx+7,_dy+7], fill=(0,0,0,255)); d.ellipse([_dx-3,_dy-3,_dx+3,_dy+3], fill=W)
+                _indr = 10 if slug == "bold_utility" else 7; _inr = 6 if slug == "bold_utility" else 3
+                d.ellipse([_dx-_indr,_dy-_indr,_dx+_indr,_dy+_indr], fill=(0,0,0,255)); d.ellipse([_dx-_inr,_dy-_inr,_dx+_inr,_dy+_inr], fill=_cols[_q] if slug == "bold_utility" else W)
             _a = math.radians(_s + 12 if slug == "modular" else _m); _rt = _r
             _alab = ({"active": ["500", "2K", "8", "7mi"], "corsa": ["68", "5,275", "28°", "70"]} | arc_sample).get(slug, ["68"]*4)[_q]
             _lr = (_rt + 16) if slug == "active" else (_rt - 2) if slug in ("concentric", "modular") else (_rt + 20) if slug in ("bold_utility", "expedition") else (_rt - 18)
@@ -1825,7 +1826,7 @@ def preview_png(slug, is_digital, accent):
             _da = math.radians(-215); _dx2, _dy2 = x + s/2 + (s/2-4) * math.cos(_da), y + s/2 + (s/2-4) * math.sin(_da)
             d.ellipse([_dx2-6, _dy2-6, _dx2+6, _dy2+6], fill=(0,0,0,255)); d.ellipse([_dx2-4, _dy2-4, _dx2+4, _dy2+4], fill=(255,117,114,255))
         elif slug in ("expedition", "bold_utility"):
-            d.ellipse([x, y, x + s, y + s], fill=(51,51,51,255))
+            d.ellipse([x, y, x + s, y + s], fill=(55,60,24,255) if slug == "bold_utility" else (51,51,51,255))
         if slug == "expedition":
             d.ellipse([x, y, x + s, y + s], fill=(0,0,0,255))
             d.arc([x+3,y+3,x+s-3,y+s-3], -90, (160 if i == 0 else 110), fill=(220,240,220,255) if i == 0 else (197,254,75,255), width=6)
@@ -1839,7 +1840,7 @@ def preview_png(slug, is_digital, accent):
             d.ellipse([173,246,189,262], fill=(255,255,255,255))
             _heart(d, 225, 361, 18, (128,253,213,255))
         _txt = "36" if (slug == "bold_utility" and kind == "sec") else "10" if (slug == "expedition" and i == 0) else kind_sample.get(kind, "68")
-        _center_text(d, (x + s/2, y + s/2 + (8 if slug == "adventure" else 16 if slug == "track" else -(8 if kind in ("hr", "comp_hr") else 0))), _txt, _font(44 if (slug == "bold_utility" and kind == "sec") else 28 if s < 120 else 40), (255,117,114,255) if slug == "adventure" else (217,249,157,255) if (slug == "bold_utility" and kind == "sec") else W)
+        _center_text(d, (x + s/2, y + s/2 + (8 if slug == "adventure" else 16 if slug == "track" else -(8 if kind in ("hr", "comp_hr") else 0))), _txt, _font(52, weight=700) if (slug == "bold_utility" and kind == "sec") else _font(28 if s < 120 else 40), (255,117,114,255) if slug == "adventure" else (217,249,157,255) if (slug == "bold_utility" and kind == "sec") else W)
         if slug == "adventure" and kind == "comp_hr": _heart(d, x + s/2, y + s - 18, 14, (255,117,114,255))
         elif slug == "adventure" and kind == "comp_steps": _shoe(d, x + s/2, y + s - 14, (255,117,114,255))
         elif slug == "track" and kind == "comp_steps":
@@ -1932,7 +1933,7 @@ def preview_png(slug, is_digital, accent):
                 # SPEC). No stroke in stock; stretch is the W axis
                 # rendered on the narrower shipped facefont, so the
                 # measured values (1.30/1.0/1.22) differ per face.
-                _mw, _ms, _ma = {"bedtime": (800, 1.30, 230), "downtime": (500, 1.0, 204), "school": (1000, 1.22, 255)}[slug]
+                _mw, _ms, _ma = {"bedtime": (800, 1.30, 230), "downtime": (500, 0.90, 240), "school": (1000, 1.22, 255)}[slug]
                 _mc = _defcol if _flav else C(color)
                 _glyph_text(d, (x + w/2, y + h/2), text, size, (_mc[0], _mc[1], _mc[2], _ma), weight=_mw, stroke=0, stretch=_ms)
             elif slug == "adventure":
@@ -1941,17 +1942,20 @@ def preview_png(slug, is_digital, accent):
                 _glyph_text(d, (x + w/2, y + h/2), text, size, C(color), weight=650, stroke=0, stretch=1.02)
             else:
                 _tc = C(color) if color.startswith("#") else _defcol if _flav else (255,117,114,255)
-                for _ox, _oy in ([(0,0),(1,0),(0,1),(1,1)] if slug == "track" else [(0,0)]):
-                    _center_text(d, (x + w/2 + _ox, y + h/2 + _oy), text, _font(size, weight=550) if slug == "modular" else _font(size, weight=800) if slug == "bold_utility" else _font(size), _tc, stroke=0 if slug == "bold_utility" else max(2, size//16) if slug in ("active", "expedition") else 1 if slug == "adventure" else 0)
+                if slug == "track":
+                    _glyph_text(d, (x + w/2, y + h/2), text, size, _tc, weight=500, stroke=0, stretch=0.95)
+                else:
+                    _center_text(d, (x + w/2, y + h/2), text, _font(size, weight=550) if slug == "modular" else _font(size, weight=800) if slug == "bold_utility" else _font(size), _tc, stroke=0 if slug == "bold_utility" else max(2, size//16) if slug in ("active", "expedition") else 1 if slug == "adventure" else 0)
     if slug == "track":
         # Preview sample of track_arc_slot(): track sweep plus a
         # 62% progress sweep and its end indicator (PIL angles are
         # WFF angles - 90).
         d.arc([11,11,439,439], -76.7, 256.7, fill=(38,38,40,255), width=22)
         d.arc([11,11,439,439], -76.7, 100.0, fill=(189,189,197,255), width=22)
-        _ta = math.radians(100.0)
-        _tx, _ty = 225 + 214 * math.cos(_ta), 225 + 214 * math.sin(_ta)
+        _ta = math.radians(190)  # stock indicator sits ~190deg from top (just past bottom)
+        _tx, _ty = 225 + 214 * math.sin(_ta), 225 - 214 * math.cos(_ta)
         d.ellipse([_tx-11,_ty-11,_tx+11,_ty+11], fill=(0,0,0,255), outline=(189,189,197,255), width=3)
+        d.ellipse([_tx-4,_ty-4,_tx+4,_ty+4], fill=(255,255,255,255))
     if spec.get("prime"):
         d.text((42, 116), "Ten", font=_font(75), fill=C("#FFF8908B"))
         d.text((42, 201), "Oh", font=_font(75), fill=W)
