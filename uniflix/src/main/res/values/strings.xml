@@ -119,6 +119,7 @@
     <!-- Arkose security check (Max sign-in challenge). Provider-neutral copy. -->
     <string name="arkose_security_check_title">Security check</string>
     <string name="arkose_security_check_body">Max asked for a security check. Complete it to finish signing in.</string>
+    <string name="arkose_security_check_ready">Tap Continue in the check below to finish signing in.</string>
     <string name="arkose_security_check_cancelled">Security check cancelled — sign in not completed</string>
     <string name="arkose_security_check_failed">Security check failed: %1$s</string>
     <string name="arkose_security_check_unavailable">The security check could not be shown on this device. Sign in not completed.</string>

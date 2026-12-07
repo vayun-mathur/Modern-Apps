@@ -30,9 +30,20 @@ class ArkoseChallengeDialogTest {
         assertNotNull(html)
         assertTrue(html.contains("""src="https://a4gds3vfh.hbomax.com/v2/abc123/api.js""""), html)
         assertTrue(html.contains("""data-callback="onArkoseLoad""""), html)
+        // Canonical Arkose v2: the client calls the data-callback WITH the
+        // enforcement object; there is no ArkoseEnforcement global and no
+        // start() in selector mode (that mismatch was the white screen).
+        assertTrue(html.contains("function onArkoseLoad(enforcement)"), html)
+        assertTrue(html.contains("window.__arkoseEnforcement = enforcement"), html)
+        assertTrue(html.contains("enforcement.setConfig({"), html)
+        assertTrue(html.contains("selector: '#arkose-verify'"), html)
+        assertTrue(html.contains("""<button id="arkose-verify" type="button">Continue</button>"""), html)
         assertTrue(html.contains("ArkoseBridge.onToken(r.token)"), html)
         assertTrue(html.contains("ArkoseBridge.onError(JSON.stringify(r))"), html)
-        assertTrue(html.contains("ArkoseEnforcement.start()"), html)
+        assertTrue(html.contains("ArkoseBridge.onReady()"), html)
+        assertTrue(html.contains("window.onerror"), html)
+        kotlin.test.assertFalse(html.contains("ArkoseEnforcement"), html)
+        kotlin.test.assertFalse(html.contains(".start()"), html)
     }
 
     @Test fun html_rejectsUnsafeServerValues() {

@@ -4,8 +4,15 @@ import android.annotation.SuppressLint
 import android.os.Handler
 import android.os.Looper
 import android.view.ViewGroup
+import android.webkit.ConsoleMessage
+import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -53,18 +60,22 @@ internal fun buildArkoseChallengeHtml(siteKey: String, apiDomain: String): Strin
         <!DOCTYPE html>
         <html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head>
         <body>
-        <script src="$apiDomain/$siteKey/api.js" data-callback="onArkoseLoad" async defer></script>
+        <button id="arkose-verify" type="button">Continue</button>
         <script>
-        function onArkoseLoad(){
+        window.onerror = function(message){ ArkoseBridge.onError(String(message)); };
+        function onArkoseLoad(enforcement){
           try {
-            ArkoseEnforcement.setConfig({
+            window.__arkoseEnforcement = enforcement;
+            enforcement.setConfig({
+              selector: '#arkose-verify',
               onCompleted: function(r){ ArkoseBridge.onToken(r.token); },
-              onError: function(r){ ArkoseBridge.onError(JSON.stringify(r)); }
+              onError: function(r){ ArkoseBridge.onError(JSON.stringify(r)); },
+              onReady: function(){ ArkoseBridge.onReady(); }
             });
-            ArkoseEnforcement.start();
           } catch(e){ ArkoseBridge.onError(String(e)); }
         }
         </script>
+        <script src="$apiDomain/$siteKey/api.js" data-callback="onArkoseLoad" async defer></script>
         </body></html>
     """.trimIndent()
 }
@@ -85,6 +96,7 @@ internal fun arkoseBaseUrl(apiDomain: String): String {
 private class ArkoseBridge(
     private val onToken: (String) -> Unit,
     private val onError: (String) -> Unit,
+    private val onReady: () -> Unit = {},
 ) {
     private val mainHandler = Handler(Looper.getMainLooper())
 
@@ -96,6 +108,11 @@ private class ArkoseBridge(
     @JavascriptInterface
     fun onError(error: String) {
         mainHandler.post { onError(error) }
+    }
+
+    @JavascriptInterface
+    fun onReady() {
+        mainHandler.post { onReady() }
     }
 }
 
@@ -116,6 +133,7 @@ fun ArkoseChallengeDialog(
     onError: (String) -> Unit = {},
 ) {
     var errorText by remember(siteKey, apiDomain) { mutableStateOf<String?>(null) }
+    var ready by remember(siteKey, apiDomain) { mutableStateOf(false) }
     val unavailable = stringResource(R.string.arkose_security_check_unavailable)
     val html = remember(siteKey, apiDomain) { buildArkoseChallengeHtml(siteKey, apiDomain) }
 
@@ -130,7 +148,13 @@ fun ArkoseChallengeDialog(
                     style = MaterialTheme.typography.titleLarge,
                 )
                 Text(
-                    stringResource(R.string.arkose_security_check_body),
+                    stringResource(
+                        if (ready) {
+                            R.string.arkose_security_check_ready
+                        } else {
+                            R.string.arkose_security_check_body
+                        },
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 val shownError = errorText ?: if (html == null) unavailable else null
@@ -151,16 +175,64 @@ fun ArkoseChallengeDialog(
                                         ViewGroup.LayoutParams.MATCH_PARENT,
                                     )
                                     settings.javaScriptEnabled = true
-                                    addJavascriptInterface(
-                                        ArkoseBridge(
-                                            onToken = onToken,
-                                            onError = { bridgeError ->
-                                                errorText = bridgeError
-                                                onError(bridgeError)
-                                            },
-                                        ),
-                                        "ArkoseBridge",
+                                    settings.domStorageEnabled = true
+                                    CookieManager.getInstance()
+                                        .setAcceptThirdPartyCookies(this, true)
+                                    val bridge = ArkoseBridge(
+                                        onToken = onToken,
+                                        onError = { bridgeError ->
+                                            errorText = bridgeError
+                                            onError(bridgeError)
+                                        },
+                                        onReady = { ready = true },
                                     )
+                                    addJavascriptInterface(bridge, "ArkoseBridge")
+                                    // Surface page/console failures as text
+                                    // instead of a silent white screen.
+                                    webChromeClient = object : WebChromeClient() {
+                                        private var consoleErrorForwarded = false
+
+                                        override fun onConsoleMessage(
+                                            consoleMessage: ConsoleMessage?,
+                                        ): Boolean {
+                                            if (!consoleErrorForwarded &&
+                                                consoleMessage?.messageLevel() ==
+                                                ConsoleMessage.MessageLevel.ERROR
+                                            ) {
+                                                consoleErrorForwarded = true
+                                                bridge.onError(
+                                                    consoleMessage.message().orEmpty(),
+                                                )
+                                            }
+                                            return true
+                                        }
+                                    }
+                                    webViewClient = object : WebViewClient() {
+                                        override fun onReceivedError(
+                                            view: WebView?,
+                                            request: WebResourceRequest?,
+                                            error: WebResourceError?,
+                                        ) {
+                                            if (request?.isForMainFrame == true) {
+                                                bridge.onError(
+                                                    error?.description?.toString()
+                                                        .orEmpty(),
+                                                )
+                                            }
+                                        }
+
+                                        override fun onReceivedHttpError(
+                                            view: WebView?,
+                                            request: WebResourceRequest?,
+                                            errorResponse: WebResourceResponse?,
+                                        ) {
+                                            if (request?.isForMainFrame == true) {
+                                                bridge.onError(
+                                                    "HTTP ${errorResponse?.statusCode}",
+                                                )
+                                            }
+                                        }
+                                    }
                                     loadDataWithBaseURL(
                                         arkoseBaseUrl(apiDomain),
                                         html,
