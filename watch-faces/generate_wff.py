@@ -1623,7 +1623,7 @@ def bg_png(slug):
         for val, deg in _bezel:
             _arc_text(d, str(val), 211, deg, 19, (72,82,66,255), flip=90 < deg < 270, spacing=0.62)
             _ha = math.radians(deg - 90); _hx, _hy = 225 + 195 * math.cos(_ha), 225 + 195 * math.sin(_ha)
-            d.ellipse([_hx-3.5,_hy-3.5,_hx+3.5,_hy+3.5], fill=(198,232,90,255))
+            d.ellipse([_hx-3.5,_hy-3.5,_hx+3.5,_hy+3.5], fill=(202,240,84,255))
         # Time ticks (dials.defs): major image 4x20, minor 4x12 at
         # fill-opacity .5, in the 400px dial @480 -> r169-188 @450.
         _ticks(d, (90,96,92,255), r_out=188, major=18, minor=11, wmaj=4, wmin=4, only_major=True)
