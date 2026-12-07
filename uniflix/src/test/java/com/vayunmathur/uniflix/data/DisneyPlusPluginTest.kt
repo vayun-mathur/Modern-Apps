@@ -529,6 +529,26 @@ class DisneyPlusPluginTest {
     }
 
     @Test
+    fun journey_two_titles_share_one_bootstrap_fetch() { runBlocking {
+        // First title with a valid token but no cached bootstrap:
+        // the resolve fetches it once and persists configJson via
+        // the session save, so the second title reuses the parse.
+        val bridge = StubBridge()
+        val saved = mutableListOf<Map<String, String>>()
+        val base = mapOf("accessToken" to "dss-tok", "expiresAt" to "9999999999999")
+        val movie = provider(bridge, configJsonOf(base), onSaveConfig = { saved += it })
+            .resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        assertEquals("https://cdn.example/disney.mpd", movie.streamUrl)
+        val merged = saved.fold(base) { acc, s -> acc + s }
+        assertTrue(merged["configJson"]?.contains("services") == true, saved.toString())
+        val episode = provider(bridge, configJsonOf(merged), onSaveConfig = { saved += it })
+            .resolve(tmdbId = 43, mediaType = MediaType.TV, season = 2, episode = 2)
+        assertEquals("Second", episode.title)
+        assertEquals(1, bridge.urls.count { "client-sdk-configs" in it }, bridge.urls.toString())
+    }
+    }
+
+    @Test
     fun site_search_prefers_kind_matching_hit() { runBlocking {
         val bridge = StubBridge(exploreMiss = true, mixedSiteHits = true)
         val source = provider(bridge, """{"accessToken":"dss-tok","expiresAt":9999999999999}""")

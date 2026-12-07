@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.disneyplus name="Disney+" version=0.2.8
+// @uniflix-plugin id=com.vayunmathur.uniflix.disneyplus name="Disney+" version=0.2.9
 //
 // Disney+ for UniFlix. Sign in with only your Disney+ email + password in
 // the addon settings. Flow (reverse-engineered from com.disney.disneyplus
@@ -74,6 +74,11 @@ function bootstrap(c) {
     if (!doc) {
         doc = fetchJson(c.configUrl || BOOTSTRAP_URL, { "Accept": "application/json" });
         c.configJson = JSON.stringify(doc);
+        // A fresh fetch must reach the persisted config, or every
+        // resolve refetches the ~100 KB document: flag the session
+        // dirty so resolve returns it via its session field (login
+        // already returns configJson explicitly).
+        c._dirty = true;
     }
     if (!doc || typeof doc !== "object" || Array.isArray(doc)) {
         throw new Error("Disney+ bootstrap config is not a JSON object; sign in again");
