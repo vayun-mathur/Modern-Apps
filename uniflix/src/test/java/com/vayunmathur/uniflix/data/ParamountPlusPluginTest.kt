@@ -1265,4 +1265,21 @@ class ParamountPlusPluginTest {
         assertTrue(bridge.topazUrls.single().contains("anonymous-session-token"), bridge.topazUrls.toString())
     }
     }
+
+    @Test
+    fun probe_with_stored_cookie_searches_only() { runBlocking {
+        val result = provider("""{"cookie":"sess=1"}""").probe()
+        assertTrue(result.ok, result.detail)
+        assertEquals("search", result.stage)
+    }
+    }
+
+    @Test
+    fun probe_without_session_is_anonymous_ok() { runBlocking {
+        val result = provider("{}").probe()
+        assertTrue(result.ok, result.detail)
+        assertEquals("search", result.stage)
+    }
+    }
+
 }

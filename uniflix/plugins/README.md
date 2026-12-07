@@ -48,7 +48,7 @@ encrypted on-device database. No plugin file in this directory holds
 a viewer's credentials, a session token, or a private API key, and no
 plugin logs credentials.
 
-### Max — `max.js` (version 1.0.0)
+### Max — `max.js` (version 1.0.1)
 
 1. Import `max.js`, open its detail screen, type the Max email and
    password, and tap **Sign in**.
@@ -63,7 +63,7 @@ Limits: Max flags some sign-ins with an Arkose security challenge.
 The plugin surfaces that challenge as an error and cannot complete
 it, so a flagged login stays blocked in UniFlix.
 
-### Disney+ — `disneyplus.js` (version 0.3.0)
+### Disney+ — `disneyplus.js` (version 0.3.1)
 
 1. Import `disneyplus.js`, open its detail screen, type the Disney+
    email and password, and tap **Sign in**.
@@ -80,7 +80,7 @@ sign-in contexts. The plugin cannot complete that check, so such a
 sign-in stays blocked in UniFlix. Email-code and consent steps carry
 the same limit.
 
-### Netflix — `netflix.js` (version 0.3.3, experimental)
+### Netflix — `netflix.js` (version 0.3.4, experimental)
 
 Netflix titles cannot play in UniFlix yet. This plugin covers
 sign-in and playback experimentation only: its playback call returns
@@ -103,7 +103,7 @@ Setup takes three values beyond the shared sign-in fields:
    is the **Signed in** state above; it confirms the sign-in session,
    not playback.
 
-### Paramount+ — `paramountplus.js` (version 1.6.4)
+### Paramount+ — `paramountplus.js` (version 1.6.5)
 
 1. Import `paramountplus.js`, open its detail screen, type the
    Paramount+ email and password, and tap **Sign in**.
@@ -326,11 +326,22 @@ implements this contract for every maintained plugin:
   with `id` matching `[a-z0-9][a-z0-9._-]*`. Versions are per-plugin;
   a plugin's version bumps whenever its file changes.
 - Four sync functions returning JSON strings (no promises):
-  `login(config)`, `resolve(args)`, `servers()` and
+  `login(config)`, `resolve(args)`, `servers()`, optional `probe(config)` and
   `alternates(args)`. `alternates(args)` re-runs `resolve(args)` and
   wraps the single result in a one-element array, returning `"[]"`
   on failure. `servers()` returns a one-element array with the
   plugin's display name.
+- `probe(config)` is optional: it returns `{ok, stage, detail}`
+  (optional string-valued `session`, persisted like `resolve`'s) and
+  must be search-only — session validity plus resolving a known title's
+  id, never a playback, manifest or licence fetch — so it finishes well
+  inside the host's 30 s call cap. The maintained plugins probe as:
+  Paramount+ stored cookie / credential sign-in (or anonymous) then a
+  content search for "Star Trek"; Max session then a search for
+  "The Sopranos"; Disney+ session then a search for "Moana"; Netflix
+  stored master-token presence/expiry only, with no network call.
+  A plugin with no `probe` gets the host fallback: `login()` when
+  credentials are stored, otherwise `servers()`.
 - `login(config)` takes the addon config object and returns a flat
   string-to-string session map. The app merges that map into the
   stored addon config. `resolve(args)` signs in lazily from the same

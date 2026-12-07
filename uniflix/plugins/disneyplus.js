@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.disneyplus name="Disney+" version=0.3.0
+// @uniflix-plugin id=com.vayunmathur.uniflix.disneyplus name="Disney+" version=0.3.1
 //
 // Disney+ for UniFlix. Sign in with only your Disney+ email + password in
 // the addon settings. Flow (reverse-engineered from com.disney.disneyplus
@@ -792,5 +792,16 @@ function resolve(args) {
     }
     return JSON.stringify(out);
 }
+// Health probe (host Test button): stored session (refresh / device-grant
+// / credential sign-in) then a catalog search only — no media/playback fetch.
+function probe(config) {
+    var c = cfg({ config: JSON.stringify(config || {}) });
+    ensureSession(c);
+    var doc = bootstrap(c);
+    var hit = findTitle(doc, c, "Moana", "movie");
+    return JSON.stringify({ ok: true, stage: "search",
+        detail: "session ok; search resolved '" + (hit.title || "Moana") + "' (" + (hit.id || "") + ")" });
+}
+
 function servers() { return JSON.stringify(["Disney+"]); }
 function alternates(args) { try { return JSON.stringify([JSON.parse(resolve(args))]); } catch (e) { return "[]"; } }

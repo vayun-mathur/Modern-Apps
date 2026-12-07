@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.netflix name="Netflix" version=0.3.3
+// @uniflix-plugin id=com.vayunmathur.uniflix.netflix name="Netflix" version=0.3.4
 //
 // Netflix for UniFlix — experimental. Replays the official Android app's
 // own requests (com.netflix.mediaclient 9.95.0), as decompiled:
@@ -827,5 +827,24 @@ function resolve(args) {
         if (c) closeSession(c);
     }
 }
+// Health probe (host Test button): stored-session presence/expiry only.
+// No network or CDM call: a Netflix session's keys live in the CDM session
+// that minted them, so presence is all a probe can honestly verify.
+function probe(config) {
+    var c = cfg({ config: JSON.stringify(config || {}) });
+    if (!c.masterToken) {
+        return JSON.stringify({ ok: false, stage: "session",
+            detail: "no stored Netflix session; sign in in the addon settings" });
+    }
+    var info = masterTokenInfo(c);
+    var nowSec = Math.floor(Date.now() / 1000);
+    if (info.expiration > 0 && info.expiration <= nowSec) {
+        return JSON.stringify({ ok: false, stage: "session",
+            detail: "stored Netflix master token expired; sign in again in the addon settings" });
+    }
+    return JSON.stringify({ ok: true, stage: "session",
+        detail: "stored Netflix session present (presence-only check, no network call)" });
+}
+
 function servers() { return JSON.stringify(["Netflix"]); }
 function alternates(args) { try { return JSON.stringify([JSON.parse(resolve(args))]); } catch (e) { return "[]"; } }

@@ -1322,4 +1322,50 @@ class NetflixPluginTest {
         assertEquals(1, crypto.closedSessions.size)
     }
     }
+
+    @Test
+    fun probe_with_stored_session_is_presence_only() { runBlocking {
+        val tokenData = b64("""{"expiration":9999999999,"renewalwindow":9999999999}""".toByteArray())
+        val master = "{\"tokendata\":\"" + tokenData + "\",\"signature\":\"c2ln\"}"
+        val config = "{\"masterToken\":\"" + master.replace("\"", "\\\"") + "\",\"userIdToken\":\"dXQ=\"}"
+        val provider = JsStreamProvider(
+            manifest = manifest(),
+            displayName = "Netflix",
+            configJson = config,
+            network = object : NetworkBridge {
+                override suspend fun fetch(
+                    url: String,
+                    method: String,
+                    headers: Map<String, String>,
+                    body: ByteArray?,
+                ): FetchResult = FetchResult(status = 500, bytes = ByteArray(0))
+            },
+        )
+        val result = provider.probe()
+        assertTrue(result.ok, result.detail)
+        assertEquals("session", result.stage)
+    }
+    }
+
+    @Test
+    fun probe_without_session_fails_at_session_stage() { runBlocking {
+        val provider = JsStreamProvider(
+            manifest = manifest(),
+            displayName = "Netflix",
+            configJson = "{}",
+            network = object : NetworkBridge {
+                override suspend fun fetch(
+                    url: String,
+                    method: String,
+                    headers: Map<String, String>,
+                    body: ByteArray?,
+                ): FetchResult = FetchResult(status = 500, bytes = ByteArray(0))
+            },
+        )
+        val result = provider.probe()
+        assertEquals(false, result.ok)
+        assertEquals("session", result.stage)
+    }
+    }
+
 }

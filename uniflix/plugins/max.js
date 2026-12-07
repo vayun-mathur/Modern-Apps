@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.max name="Max" version=1.0.0
+// @uniflix-plugin id=com.vayunmathur.uniflix.max name="Max" version=1.0.1
 //
 // Max (HBO Max) for UniFlix. Sign in with only your Max email + password
 // in the addon settings. Flow (reverse-engineered from com.wbd.stream):
@@ -801,5 +801,16 @@ function resolve(args) {
         session: { accessToken: c.accessToken || "", refreshToken: c.refreshToken || "",
             sessionState: c.sessionState || "", fingerprintId: c.fingerprintId || "" } });
 }
+// Health probe (host Test button): stored session or credential sign-in,
+// then a catalog search only — no playback/manifest fetch.
+function probe(config) {
+    var c = cfg({ config: JSON.stringify(config || {}) });
+    ensureSession(c);
+    var hit = searchMax(c, "The Sopranos", "series", "");
+    return JSON.stringify({ ok: true, stage: "search",
+        detail: "session ok; search resolved '" + (hit.name || hit.originalName || "The Sopranos") +
+            "' (" + (hit.id || "") + ")" });
+}
+
 function servers() { return JSON.stringify(["Max"]); }
 function alternates(args) { try { return JSON.stringify([JSON.parse(resolve(args))]); } catch (e) { return "[]"; } }

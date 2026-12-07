@@ -84,7 +84,7 @@ class DisneyPlusPluginTest {
                 "explore.example" in url && seriesIsMovie ->
                     """{"containers":[{"items":[{"id":"mv-show","title":"Space Show","type":"movie"}]}]}"""
                 "explore.example" in url ->
-                    """{"containers":[{"items":[{"id":"mv-1","title":"Space Movie","type":"movie"},{"id":"sr-1","title":"Space Show","type":"series"}]}]}"""
+                    """{"containers":[{"items":[{"id":"mv-1","title":"Space Movie","type":"movie"},{"id":"sr-1","title":"Space Show","type":"series"},{"id":"mv-moana","title":"Moana","type":"movie"}]}]}"""
                 "/seasons/" in url ->
                     """{"seasons":[{"id":"season-1","seasonNumber":1},{"id":"season-2","seasonNumber":2}]}"""
                 "/season-by-number/" in url -> {
@@ -618,4 +618,16 @@ class DisneyPlusPluginTest {
         assertTrue(bridge.bodies.any { "\"playbackId\":\"cid-movie\"" in it }, bridge.bodies.toString())
     }
     }
+
+    @Test
+    fun probe_with_stored_session_searches_only() { runBlocking {
+        val bridge = StubBridge()
+        val config = """{"accessToken":"dss-tok","expiresAt":"9999999999999","profileId":"prof-1"}"""
+        val result = provider(bridge, config).probe()
+        assertTrue(result.ok, result.detail)
+        assertEquals("search", result.stage)
+        assertTrue(bridge.urls.none { "media.example" in it }, bridge.urls.toString())
+    }
+    }
+
 }

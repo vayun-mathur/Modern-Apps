@@ -52,7 +52,7 @@ class MaxPluginTest {
                     """{"id":"prof-1","profileName":"Main","isDefault":true}"""
                 }
                 "search/result" in url ->
-                    """{"target":{"items":[{"id":"vid-1","name":"Space Show","videoType":"movie"}]}}"""
+                    """{"target":{"items":[{"id":"vid-1","name":"Space Show","videoType":"movie"},{"id":"show-sop","name":"The Sopranos","showType":"series"}]}}"""
                 "playbackInfo" in url ->
                     """{"manifest":{"url":"https://cdn.example/max.mpd","format":"dash"},"drm":{"drmEnabled":true,"schemes":{"widevine":{"licenseUrl":"https://lic.example/wv"}}}}"""
                 else -> return FetchResult(status = 404, bytes = ByteArray(0))
@@ -1206,4 +1206,13 @@ class MaxPluginTest {
         assertTrue(alphaCollections.none { it.contains("beta") }, alphaCollections.toString())
     }
     }
+
+    @Test
+    fun probe_with_credentials_signs_in_and_searches_only() { runBlocking {
+        val result = provider("""{"username":"viewer@example.com","password":"secret"}""", bridge()).probe()
+        assertTrue(result.ok, result.detail)
+        assertEquals("search", result.stage)
+    }
+    }
+
 }

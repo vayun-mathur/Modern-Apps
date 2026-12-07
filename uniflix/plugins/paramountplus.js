@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.paramountplus name="Paramount+" version=1.6.4
+// @uniflix-plugin id=com.vayunmathur.uniflix.paramountplus name="Paramount+" version=1.6.5
 //
 // Paramount+ for UniFlix. Uses your own Paramount+ session: no credentials
 // are stored in this file and nothing is scraped from the official app.
@@ -847,6 +847,26 @@ function resolve(args) {
     var session = saveSession(c, originalCookie);
     if (session) result.session = session;
     return JSON.stringify(result);
+}
+
+// Health probe (host Test button): stored cookie or credential sign-in,
+// then a content search only — never the Topaz/playback session. Anonymous
+// is healthy too: free/clear titles play without sign-in.
+function probe(config) {
+    var c = cfg({ config: JSON.stringify(config || {}) });
+    var hadCookie = !!c.cookie;
+    ensureSession(c);
+    var res = searchParamount(c, "Star Trek");
+    var terms = (res && res.terms) || [];
+    var hit = null;
+    for (var i = 0; i < terms.length; i++) {
+        var it = terms[i] || {};
+        if (it.show_id || it.movie_content_id || it.contentId || it.id) { hit = it; break; }
+    }
+    if (!hit) throw new Error("Paramount+ health check: search returned no match for 'Star Trek'");
+    var session = hadCookie ? "stored session" : (c.cookie ? "signed in" : "anonymous");
+    return JSON.stringify({ ok: true, stage: "search",
+        detail: session + "; search resolved '" + (hit.title || "Star Trek") + "'" });
 }
 
 function servers() {
