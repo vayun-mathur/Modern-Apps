@@ -13,8 +13,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.uniflix.R
 
 /**
  * Username/password fields for a JS addon's sign-in form: side by side on
@@ -35,7 +37,7 @@ fun AddonCredentialFields(
             onValueChange = onUsernameChange,
             modifier = modifier.semantics { contentType = ContentType.Username },
             singleLine = true,
-            label = { Text("Username or email") },
+            label = { Text(stringResource(R.string.username_or_email)) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
         )
     }
@@ -45,7 +47,7 @@ fun AddonCredentialFields(
             onValueChange = onPasswordChange,
             modifier = modifier.semantics { contentType = ContentType.Password },
             singleLine = true,
-            label = { Text("Password") },
+            label = { Text(stringResource(R.string.password)) },
             visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
         )
