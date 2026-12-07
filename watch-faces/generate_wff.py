@@ -80,12 +80,12 @@ SPEC = {
  "adventure":    dict(mode="digital", dial="adventure", flavor=True, digital=[("hh:mm",115,105,220,98,84,"[CONFIGURATION.themeColor.0]")], slots=[(98,253,103,"comp_hr"),(248,253,103,"comp_steps")]),
  "field":        dict(mode="analog", dial="field", hh="#FFFFBDF8", mh="#FFFFBDF8", sh="#FFFF51FA", hw=28, mw=28, sw=3, hour_len=112, min_len=150, sec_len=172, center=42, center_color="#FFFFBDF8", outline_h=True, outline_m=True, ambient_dim=True),
  "expedition":   dict(mode="digital", dial="expedition", bulb_style="arc", hh="#FFC5FE4B", digital=[("hh:mm",45,145,360,58,57,"#FFFFFFFF","MEDIUM")], slots=[(128,249,87,"generic"),(236,249,87,"steps")]),
- "pacific":      dict(mode="analog", dial="pacific", hh="#FFA2C2F7", mh="#FFFFFFFF", sh="#FF2E5FB0", hw=44, mw=10, sw=3, hour_len=152, min_len=204, sec_len=206, center=12, ambient_dim=True, dial_accent="#FFA2C2F7", center_tint=2, flavor_opts=[("blue","Blue","#FFA2C2F7 #FFA2C2F7 #FF2E5FB0"),("sage","Sage","#FFCCE4DF #FFCCE4DF #FF9ECEC4"),("pink","Pink","#FFFABBFF #FFFABBFF #FFE040FB"),("amber","Amber","#FFFFD54F #FFFFD54F #FFF9AB78")]),
+ "pacific":      dict(mode="analog", dial="pacific", hh="#FFA2C2F7", mh="#FFFFFFFF", sh="#FF2E5FB0", hw=44, mw=10, sw=3, hour_len=152, min_len=204, sec_len=206, center=12, ambient_dim=True, dial_accent="#FFA2C2F7", center_tint=2, slots=[(28,183,84,"generic"),(338,183,84,"generic")], flavor_opts=[("blue","Blue","#FFA2C2F7 #FFA2C2F7 #FF2E5FB0"),("sage","Sage","#FFCCE4DF #FFCCE4DF #FF9ECEC4"),("pink","Pink","#FFFABBFF #FFFABBFF #FFE040FB"),("amber","Amber","#FFFFD54F #FFFFD54F #FFF9AB78")]),
  "chronograph":  dict(mode="hybrid", dial="chrono", hh="#FF5F6368", mh="#FF202124", sh="#FF202124", hw=19, mw=15, hour_len=122, min_len=161, sec_len=205, center=8, no_second=True, ambient_dim=True, digital=[("hh:mm",125,126,200,44,26,"#FF202124")], slots=[]),
  "vista":        dict(mode="digital", dial="vista", digital=[("hh:mm",104,73,200,72,64,"#FFFFFFFF","LIGHT")]),
  "large_scale":  dict(mode="digital", dial="largescale", digital=[("hh:mm",0,86,450,139,150,"#FFC7FF81")], slots=[(138,232,173,"ring_hr")]),
- "bold_utility": dict(mode="digital", dial="boldutility", sec_color="#FFD9F99D", sec_size=55, digital=[("hh",91,34,191,189,148,"#FFB8C5FF"),("mm",91,223,191,189,148,"#FFB8C5FF")], slots=[(296,179,91,"sec"),(121,300,87,"hr"),(243,300,87,"steps")]),
- "reveal":       dict(mode="digital", dial="reveal", digital=[("hh:mm",25,182,400,77,75,"#FFFFFFFF")], slots=[(101,30,94,"generic","EMPTY"),(259,30,94,"generic","EMPTY"),(11,178,94,"generic","EMPTY"),(345,178,94,"generic","EMPTY"),(101,326,94,"generic","EMPTY"),(259,326,94,"generic","EMPTY")]),
+ "bold_utility": dict(mode="digital", dial="boldutility", sec_color="#FFD9F99D", sec_size=55, digital=[("hh",91,34,191,189,148,"#FFB8C5FF"),("mm",91,223,191,189,148,"#FFB8C5FF")], slots=[(296,179,91,"sec")]),
+ "reveal":       dict(mode="digital", dial="reveal", digital=[("hh:mm",25,172,400,95,75,"#FFFFFFFF")], slots=[(101,30,94,"generic","EMPTY"),(259,30,94,"generic","EMPTY"),(11,178,94,"generic","EMPTY"),(345,178,94,"generic","EMPTY"),(101,326,94,"generic","EMPTY"),(259,326,94,"generic","EMPTY")]),
  # Prime stock: WordClockWatchFaceService/jtn case2 (192 grid x2.34375);
  # hour colour = colourway color-b, default Pomelo #F8908B (jac.java:142),
  # flavours A06/A16/A33/A24 color-b below (jac.java:142,162,178,194).
@@ -532,6 +532,7 @@ ARC_SLOTS = {
     # per quadrant, quadrants at 0/90/180/270 with 0 at 12 o'clock).
     "modular": (420, 11, ["#FF66E58A", "#FFFF6E6E", "#FF66E58A", "#FFFFC46B"]), "active": (416, 13, "#FFF082B4"),
     "bold_utility": (414, 18, "#FF8A9AFF"), "concentric": (355, 4, "#FF9DA8B2"), "corsa": (434, 11, "#FFB6D7FC"),
+    "expedition": (384, 6, "#FFC5FE4B"),
 }
 def _arc_circ(size, mid, sweep, font, color, expr):
     # Stock ComplicationArc textArc: r = 50% - 6 of the container,
@@ -987,16 +988,20 @@ def watchface(slug, digital_face, accent):
         # Stock: weekday plain, day number alone in the pill.
         scene += _parttext(139, 34, 84, 39, 30, "#FFE8EAED", "%s", ["[DAY_OF_WEEK_S]"], align="END")
         scene += _parttext(231, 34, 55, 39, 30, "#FFE8EAED", "%s", ["[DAY_Z]"])
-    if slug == "vista":
-        # Live sun (stock Artist scene): orbits the lake horizon with
-        # the hour instead of sitting static in bg.png.
-        scene += ('<Group id="vistaSun" name="vistaSun" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.73">'
-                  '<Variant mode="AMBIENT" target="alpha" value="110"/>'
-                  '<Transform target="angle" value="[HOUR_0_23] * 15 + [MINUTE] * 0.25 - 180"/>'
-                  '<PartDraw x="336" y="104" width="34" height="34"><Ellipse x="0" y="0" width="34" height="34"><Fill color="#FFF6F7CD"/></Ellipse></PartDraw></Group>')
     if slug == "bold_utility":
+        # Live seconds circle (stock Clock#second-digits circle,
+        # fill color-d at 20%): a live PartDraw, not bg art.
+        scene += ('<PartDraw x="296" y="179" width="91" height="91"><Ellipse x="0" y="0" width="91" height="91"><Fill color="#33D9F99D"/></Ellipse></PartDraw>')
         scene += datetext(47, 199, 229, 59, "#FF82A0FA")
+    if slug == "large_scale":
+        # Stock Accessible top-linear slot (iwi.h), EMPTY by default
+        # (invisible until the user assigns a provider).
+        scene += box_slot("toplinear", 100, 24, 250, 36, "EMPTY")
     if slug == "reveal":
+        # Live backing rect (stock simple-rect, live because its
+        # opacity follows the tap show/hide state; WFF has no tap
+        # source, so it stays at the shown opacity).
+        scene += ('<PartDraw x="124" y="130" width="203" height="190"><RoundRectangle x="0" y="0" width="203" height="190" cornerRadiusX="47" cornerRadiusY="47"><Fill color="#FF26262A"/></RoundRectangle></PartDraw>')
         scene += datetext(176, 145, 101, 22, "#FFE8EAED")
         _pill = lambda x, y, w, h, r: (f'<PartDraw x="{x}" y="{y}" width="{w}" height="{h}"><RoundRectangle x="0" y="0" width="{w}" height="{h}" cornerRadiusX="{r}" cornerRadiusY="{r}"><Fill color="#FF3C3C42"/></RoundRectangle></PartDraw>')
         _linear = (dclock("hh:mm", 25, 172, 400, 95, 75, "#FFFFFFFF") + _pill(191, 271, 64, 34, 17)
@@ -1040,18 +1045,13 @@ def watchface(slug, digital_face, accent):
         # Divider row (Koru y=227/456 -> 224/450): month | weekday | day.
         # The original left pill is "<zone>-AM/PM"; WFF has no zone-name
         # source, so the month takes that pill instead of a fake zone.
-        scene += _parttext(288, 160, 39, 30, 22, "#FFC5FE4B", "%s", ["[AMPM_STRING_SHORT]"])
+        scene += _parttext(318, 158, 40, 30, 22, "#FFC5FE4B", "%s", ["[AMPM_STRING_SHORT]"])
         scene += _parttext(91, 204, 100, 40, 22, "#FFE8EAED", "%s-%s", ["[TIMEZONE_ABB]", "[AMPM_STRING_SHORT]"])
         scene += _parttext(178, 204, 100, 40, 22, "#FFE8EAED", "%s", ["[DAY_OF_WEEK_S]"])
         scene += _parttext(266, 204, 100, 40, 22, "#FFE8EAED", "%s %s", ["[MONTH_S]", "[DAY_Z]"])
-        # Sweep second dot (stock SweepSecondHand: fg r5 in bg r10 at r152/456 -> r150/450)
-        # Stock analog hour/minute hands (Koru HourHand/
-        # SweepMinuteHand) centred on the dial beside the digital
-        # clock; drawn as rotating Groups (no hand PNGs in digital mode).
-        scene += ('<Group id="expHour" name="expHour" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="[HOUR_ANGLE]"/>'
-                  '<PartDraw x="219" y="140" width="12" height="85"><Rectangle x="0" y="0" width="12" height="85"><Fill color="#FFFFFFFF"/></Rectangle></PartDraw></Group>')
-        scene += ('<Group id="expMin" name="expMin" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="[MINUTE_ANGLE]"/>'
-                  '<PartDraw x="220" y="100" width="10" height="125"><Rectangle x="0" y="0" width="10" height="125"><Fill color="#FFC5FE4B"/></Rectangle></PartDraw></Group>')
+        # Sweep second dot (stock SweepSecondHand: fg r5 in bg r10 at r152/456 -> r150/450).
+        # Digital styles (stock preview = digital) have no analog
+        # hour/minute hands; only this second dot moves.
         scene += ('<Group id="expSec" name="expSec" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="[SECOND] * 6"/>'
                   '<PartDraw x="215" y="65" width="20" height="20"><Ellipse x="0" y="0" width="20" height="20"><Fill color="#80C5FE4B"/></Ellipse>'
                   '<Ellipse x="5" y="5" width="10" height="10"><Fill color="#FFC5FE4B"/></Ellipse></PartDraw></Group>')
@@ -1070,23 +1070,15 @@ def watchface(slug, digital_face, accent):
         # below it, weather complication text under that (Koru centre
         # container at 50%-88 with date -30 / time -14 offsets).
         scene += _parttext(140, 103, 170, 34, 26, "#FF202124", "%s %s", ["[MONTH_S]", "[DAY_Z]"])
-        scene += box_slot("wx", 150, 157, 150, 46, "EMPTY", color="#FF202124")
-        # Functional subdials (small hours/minutes/seconds in time mode;
-        # a stopwatch source does not exist in the v4 source list).
-        scene += subdial_hand(124, 225, "[HOUR_0_11] * 30 + [MINUTE] * 0.5")
-        scene += subdial_hand(326, 225, "[MINUTE] * 6 + [SECOND] * 0.1")
+        scene += box_slot("wx", 170, 160, 111, 19, "EMPTY", color="#FF202124")
+        # Subdials in the default (time) mode: left/right are the
+        # chronograph elapsed hands at rest (pointing up; WFF has no
+        # stopwatch source, so they stay at zero), bottom is the
+        # wall-clock second hand. Chrono-mode sweep/timer/buttons
+        # have no WFF equivalent and are not drawn.
+        scene += subdial_hand(124, 225, "0")
+        scene += subdial_hand(326, 225, "0")
         scene += subdial_hand(225, 326, "[SECOND] * 6")
-        # Central chrono sweep hand (stock #chrono-second-hand: long
-        # needle + centre circle, Koru main.css) + timer text at the
-        # stock -108 centre offset. WFF has no stopwatch source, so
-        # the hand sweeps on wall seconds with millisecond smoothing
-        # and the text reads the current minute:second.
-        scene += ('<Group id="chronoSweep" name="chronoSweep" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">'
-                  '<Variant mode="AMBIENT" target="alpha" value="0"/>'
-                  '<Transform target="angle" value="[SECOND] * 6 + [MILLISECOND] * 0.006"/>'
-                  '<PartDraw x="222" y="35" width="6" height="196"><Rectangle x="0" y="0" width="6" height="196"><Fill color="#FF202124"/></Rectangle></PartDraw>'
-                  '<PartDraw x="213" y="213" width="24" height="24"><Ellipse x="0" y="0" width="24" height="24"><Fill color="#FF202124"/></Ellipse></PartDraw></Group>')
-        scene += _parttext(155, 100, 140, 38, 30, "#FF202124", "%s:%s", ["[MINUTE]", "[SECOND_Z]"])
     if slug == "arts_culture":
         # Portrait layout (456 -> 450): month/day stacked at left centre,
         # weekday at right centre; artwork and arc time sit in bg/clocks.
@@ -1405,7 +1397,8 @@ def bg_png(slug):
             a = math.radians(deg - 90); x, y = 225 + 184 * math.cos(a), 225 + 184 * math.sin(a)
             _center_text(d, (x, y), str(val), _font(14), (32,33,36,255))
         _ticks(d, (90,96,92,255), r_out=188, major=19, minor=11)
-        _numerals(d, [(str(h), h % 12) for h in range(1,13)], 178, 26, (32,33,36,255))
+        # Stock hour markers omit 3/6/9 (subdials sit there).
+        _numerals(d, [(str(h), h % 12) for h in range(1,13) if h % 12 not in (3, 6, 9)], 178, 26, (32,33,36,255))
         # Subdials are 120px at centre +/-108 (Koru) -> centres below.
         for (cx, cy, labs, angs) in [(124,225,["12","3","6","9"],[0,90,180,270]),(326,225,["30","10","20"],[0,90,270]),(225,326,["60","15","30","45"],[0,90,180,270])]:
             d.ellipse([cx-56,cy-56,cx+56,cy+56], fill=(24,24,26,255))
@@ -1423,7 +1416,10 @@ def bg_png(slug):
         d.polygon(_lake, fill=(133,181,238,255))
         _fore = [(82 + i * 6, 368 - 18 * math.sin(i / 11)) for i in range(43)] + [(338, 392), (140, 421), (82, 378)]
         d.polygon(_fore, fill=(196,213,142,255))
-        pass  # sun is a live PartDraw (vistaSun) so it tracks the hour
+        # Sun is scene art inside the stock Ocean scene (top-right,
+        # centre ~376,129 d37 on 480 -> 353,121 d35 on 450): static
+        # bg art, not a live hour-driven element.
+        d.ellipse([336,104,370,138], fill=(246,247,205,255))
         for (cx, cy, sc) in [(330,278,1.0),(368,258,0.82),(394,274,0.9)]:
             d.polygon([(cx-5*sc,cy+42*sc),(cx+5*sc,cy+42*sc),(cx+3*sc,cy-28*sc),(cx-3*sc,cy-28*sc)], fill=(10,14,12,255))
             for _ang, _ln in [(-155,36),(-110,40),(-65,38),(-25,34),(15,30)]:
@@ -1505,18 +1501,13 @@ def bg_png(slug):
                 d.ellipse([dx-5,dy-5,dx+5,dy+5], fill=(120,120,124,255))
         if dial == "expedition":
             _numerals(d, [(f"{h*5:02d}", h % 12) for h in range(12)], 150, 18, (200,220,190,255))
-            # Outer compass/bezel ring (stock: degree numerals and
-            # segmented green arcs outside the minute numerals).
-            for _deg in range(0, 360, 30):
-                _a = math.radians(_deg - 90); _x, _y = 225 + 190 * math.cos(_a), 225 + 190 * math.sin(_a)
-                _center_text(d, (_x, _y), str(_deg), _font(13), (170,195,160,255))
-            for _s, _e in [(-58, -18), (32, 72), (122, 162), (212, 252)]:
-                d.arc([9,9,441,441], _s, _e, fill=(197,254,75,255), width=9)
+            # No compass/degree ring or painted arc tracks: the
+            # outer arcs are live arc complication slots.
         _dy = 221 if dial == "adventure" else 205
         if dial == "expedition":
             for (_x0, _x1) in [(91,187),(196,254),(263,359)]:
                 d.rounded_rectangle([_x0,204,_x1,242], radius=10, fill=(52,54,58,255))
-            d.rounded_rectangle([288,160,327,190], radius=10, fill=(16,20,16,255), outline=(150,170,145,255), width=2)
+            d.rounded_rectangle([316,156,360,190], radius=10, fill=(16,20,16,255), outline=(150,170,145,255), width=2)
         else:
             d.rounded_rectangle([53,_dy,129,_dy+33], radius=10, fill=(52,54,58,255))
             d.rounded_rectangle([136,_dy,309,_dy+33], radius=10, fill=(52,54,58,255))
@@ -1566,11 +1557,9 @@ def bg_png(slug):
         elif dial == "track":
             pass  # perimeter tracker arc lives in track_arc_slot(); bg must not fake progress
         elif dial == "boldutility":
-            # Stock outer arcs are arc complications, not decoration.
-            _slot(d, 308, 180, 98, ring=None, fillc=(34,44,30,255))
+            pass  # seconds circle is a live PartDraw (see watchface())
         elif dial == "reveal":
-            # simple-rect x132 y139 w216 h202 rx50 on the 480 scaler.
-            d.rounded_rectangle([130,135,320,315], radius=47, fill=(38,38,42,255))
+            pass  # simple-rect is a live PartDraw (see watchface())
         # Bulb discs/rings live in the slot layouts (comp_types bulb=),
         # not bg.png: EMPTY slots show the slot's own empty bulb and
         # populated slots have no double ring/disc. Only the clock
@@ -1671,12 +1660,10 @@ def preview_png(slug, is_digital, accent):
     if slug in ("bedtime", "downtime", "school"):
         _mt = {"bedtime": ("BEDTIME",148,30), "downtime": ("DOWNTIME MODE",131,26), "school": ("SCHOOL MODE",131,26)}[slug]
         _arc_text(d, _mt[0], _mt[1], 0, _mt[2], _defcol, spacing=1.19)
-    if slug == "vista":
-        d.ellipse([336,104,370,138], fill=(246,247,205,255))  # live sun, sample position
     kind_sample = {"hr": "68", "steps": "5,275", "weather": "28°", "sec": "36", "generic": "68", "comp_hr": "68", "comp_steps": "5,275", "ring_hr": "68"}
-    arc_sample = {"modular": ["78", "52-137", "5,275", "70"], "bold_utility": ["100", "5,275", "68", "28°"], "concentric": ["28°", "68", "5,275", "70"]}
-    if slug in ("modular", "active", "bold_utility", "concentric", "corsa"):
-        _size, _thick, _col = {"modular": (420, 11, [(102,229,138,255),(255,110,110,255),(102,229,138,255),(255,196,107,255)]), "active": (416, 13, (240,130,180,255)), "bold_utility": (414, 18, (138,154,255,255)), "concentric": (355, 4, (157,168,178,255)), "corsa": (434, 11, (182,215,252,255))}[slug]
+    arc_sample = {"modular": ["78", "52-137", "5,275", "70"], "bold_utility": ["100", "5,275", "68", "28°"], "concentric": ["28°", "68", "5,275", "70"], "expedition": ["28°", "500", "0.85", "68"]}
+    if slug in ("modular", "active", "bold_utility", "concentric", "corsa", "expedition"):
+        _size, _thick, _col = {"modular": (420, 11, [(102,229,138,255),(255,110,110,255),(102,229,138,255),(255,196,107,255)]), "active": (416, 13, (240,130,180,255)), "bold_utility": (414, 18, (138,154,255,255)), "concentric": (355, 4, (157,168,178,255)), "corsa": (434, 11, (182,215,252,255)), "expedition": (384, 6, (197,254,75,255))}[slug]
         _cols = _col if isinstance(_col, list) else [_col] * 4
         _x0 = 225 - _size // 2; _r = _size / 2 - _thick / 2
         for _q in range(4):
@@ -1690,6 +1677,7 @@ def preview_png(slug, is_digital, accent):
             _lr = (_rt + 16) if slug == "active" else (_rt - 2) if slug == "concentric" else (_rt - 18)
             _center_text(d, (225 + _lr * math.sin(_a), 225 - _lr * math.cos(_a)), _alab, _font(18 if slug == "active" else 20), (232,195,160,255) if slug == "concentric" else W)
     if slug == "reveal":
+        d.rounded_rectangle([124,130,327,320], radius=47, fill=(38,38,42,255))  # live simple-rect
         # Stock preview samples (varied providers, not uniform 68):
         # magenta 500, 6:32 PM, green steps, red heart rate,
         # teal weather, blue activity icon.
@@ -1946,20 +1934,18 @@ def preview_png(slug, is_digital, accent):
         _center_text(d, (368, 211), "MAY 24", _font(20), W)
         _center_text(d, (237, 211), "DIGITAL MODE", _font(19), W)
     if slug == "expedition":
-        _center_text(d, (287, 161), "AM", _font(16), (197,254,75,255))
+        _center_text(d, (338, 173), "AM", _font(16), (197,254,75,255))
         _center_text(d, (139, 224), "PDT-AM", _font(18), W)
         _center_text(d, (225, 224), "THU", _font(21), W)
         _center_text(d, (311, 224), "MAY 24", _font(20), W)
     if slug == "expedition":
-        _ha = math.radians(305 - 90); d.line([225,225,225+78*math.cos(_ha),225+78*math.sin(_ha)], fill=(255,255,255,255), width=11)
-        _ma = math.radians(54 - 90); d.line([225,225,225+118*math.cos(_ma),225+118*math.sin(_ma)], fill=(197,254,75,255), width=9)
+        # Second dot only (digital styles have no analog hands).
         _sa = math.radians(216 - 90); _sx2, _sy2 = 225 + 150 * math.cos(_sa), 225 + 150 * math.sin(_sa)
         d.ellipse([_sx2-10,_sy2-10,_sx2+10,_sy2+10], fill=(197,254,75,128)); d.ellipse([_sx2-5,_sy2-5,_sx2+5,_sy2+5], fill=(197,254,75,255))
     if slug == "chronograph":
-        _a = math.radians(36 - 90); d.line([225, 225, 225 + 185*math.cos(_a), 225 + 185*math.sin(_a)], fill=(32,33,36,255), width=5)
         _center_text(d, (225, 120), "MAY 24", _font(24), (32,33,36,255))
-        _center_text(d, (225, 180), "28°", _font(20), (32,33,36,255))
-        for (cx, cy, deg) in [(124, 225, 304), (326, 225, 54), (225, 326, 192)]:
+        _center_text(d, (225, 170), "28°", _font(20), (32,33,36,255))
+        for (cx, cy, deg) in [(124, 225, 0), (326, 225, 0), (225, 326, 192)]:
             a = math.radians(deg - 90)
             d.line([cx, cy, cx + 52 * math.cos(a), cy + 52 * math.sin(a)], fill=(200, 230, 80, 255), width=4)
     if slug == "arts_culture":
