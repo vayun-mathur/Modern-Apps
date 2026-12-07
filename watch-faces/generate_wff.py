@@ -82,9 +82,10 @@ SPEC = {
 }
 def C(color):  # #AARRGGBB -> (R, G, B, A)
     return tuple(int(color[i:i + 2], 16) for i in (3, 5, 7, 1))
-def dclock(fmt, x, y, w, h, size, color, weight="BOLD"):
+def dclock(fmt, x, y, w, h, size, color, weight="BOLD", ambient=False):
+    var = '<Variant mode="AMBIENT" target="alpha" value="190"/>' if ambient else ""
     return (f'<DigitalClock x="0" y="0" width="450" height="450"><TimeText format="{fmt}" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="{x}" y="{y}" width="{w}" height="{h}">'
-            f'<Font family="facefont" size="{size}" weight="{weight}" color="{color}"/></TimeText></DigitalClock>')
+            f'{var}<Font family="facefont" size="{size}" weight="{weight}" color="{color}"/></TimeText></DigitalClock>')
 def datetext(x, y, w, size=28, color="#FFE8EAED"):
     return (f'<PartText x="{x}" y="{y}" width="{w}" height="{size + 14}"><Text align="CENTER"><Font family="facefont" size="{size}" weight="BOLD" color="{color}">'
             f'<Template><![CDATA[%s %s]]><Parameter expression="[DAY_OF_WEEK_S]"/><Parameter expression="[DAY_Z]"/></Template></Font></Text></PartText>')
@@ -238,7 +239,7 @@ def watchface(slug, digital_face, accent):
     scene += slot_elements(spec)
     if slug in ARC_SLOTS: scene += arc_slots(slug)
     for el in spec.get("digital", []):
-        scene += quad_elements(*el[1:]) if el[0] == "quad" else dclock(*el)
+        scene += quad_elements(*el[1:]) if el[0] == "quad" else dclock(*el, ambient=slug in ("adventure", "vista", "large_scale", "track"))
     if spec.get("prime"):
         scene += prime_elements()
     if spec["mode"] in ("analog", "hybrid"):
@@ -304,8 +305,22 @@ def watchface(slug, digital_face, accent):
         scene += _parttext(165, 274, 120, 30, 20, "#FFF0795A", "%s°", ["[WEATHER.TEMPERATURE]"])
     if slug == "adventure":
         scene += _parttext(197, 58, 56, 30, 15, "#FFE8EAED", "%s", ["[AMPM_STRING_SHORT]"])
+        # Perimeter arc complications from the original (sunset top-left,
+        # UV top-right, calories bottom-left, battery bottom-right), as
+        # BoundingArc slots with curved TextCircular complication text.
+        for aid, mid, provider, ccw in [(0, 315, "SUNRISE_SUNSET", False), (1, 45, "EMPTY", False), (2, 225, "EMPTY", True), (3, 135, "WATCH_BATTERY", True)]:
+            a0, a1 = (mid + 28, mid - 28) if ccw else (mid - 28, mid + 28)
+            direction = "COUNTER_CLOCKWISE" if ccw else "CLOCKWISE"
+            circ = (f'<PartText x="0" y="0" width="400" height="400"><TextCircular centerX="200" centerY="200" width="380" height="380" '
+                    f'startAngle="{a0}" endAngle="{a1}" direction="{direction}" align="CENTER">'
+                    f'<Font family="facefont" size="17" weight="BOLD" color="[CONFIGURATION.themeColor.0]">'
+                    f'<Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]"/></Template></Font></TextCircular></PartText>')
+            scene += (f'<ComplicationSlot slotId="arc{aid}" x="25" y="25" width="400" height="400" supportedTypes="SHORT_TEXT">'
+                      f'<DefaultProviderPolicy defaultSystemProvider="{provider}" defaultSystemProviderType="SHORT_TEXT"/>'
+                      f'<BoundingArc centerX="200" centerY="200" width="380" height="380" thickness="36" startAngle="{mid - 28}" endAngle="{mid + 28}"/>'
+                      f'<Complication type="SHORT_TEXT">{circ}</Complication></ComplicationSlot>')
     if slug == "colorform":
-        scene += _parttext(28, 20, 105, 40, 26, "#FFF2994A", "%s", ["[DAY_OF_WEEK_S]"])
+        scene += _parttext(28, 20, 105, 40, 26, "#FFF2994A", "%s", ["[DAY_OF_WEEK_S]"]).replace("<PartText ", '<PartText angle="-20" ', 1)
         scene += _parttext(118, 22, 56, 42, 26, "#FFFFFFFF", "%s", ["[DAY_Z]"])
     clock = "DIGITAL" if spec["mode"] == "digital" else "ANALOG"
     userconf = ""
@@ -675,8 +690,14 @@ def preview_png(slug, is_digital, accent):
         _center_text(d, (330, 292), "Nine", _font(74), W)
     if slug == "adventure":
         _center_text(d, (225, 73), "AM", _font(15), W)
+        for txt, mid, flip in [("6:32PM", 315, False), ("UV 3", 45, False), ("1,500", 225, True), ("FULL", 135, True)]:
+            _arc_text(d, txt, 190, mid, 17, (255,117,114,255), flip=flip)
     if slug == "colorform":
-        _center_text(d, (80, 42), "THU", _font(26), C("#FFF2994A"))
+        from PIL import Image as _Im
+        _tile = _Im.new("RGBA", (120, 44), (0, 0, 0, 0)); _td = ImageDraw.Draw(_tile)
+        _center_text(_td, (60, 22), "THU", _font(26), C("#FFF2994A"))
+        _tile = _tile.rotate(20, resample=_Im.BICUBIC, expand=True)
+        d._image.paste(_tile, (80 - _tile.width // 2, 42 - _tile.height // 2), _tile)
         _center_text(d, (146, 44), "24", _font(26), W)
     if spec["mode"] in ("analog", "hybrid"):
         rx, ry, rw, rh = spec.get("analog_rect", (0, 0, 450, 450))
