@@ -47,6 +47,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.contacts.R
 import com.vayunmathur.contacts.Route
+import com.vayunmathur.contacts.data.Contact
+import com.vayunmathur.contacts.data.ContactGroup
+import com.vayunmathur.contacts.domain.ContactSorting
+import com.vayunmathur.contacts.domain.ContactSorting.sortedByMode
 import com.vayunmathur.contacts.platform.ContactViewModel
 import com.vayunmathur.contacts.platform.ContactsActions
 import com.vayunmathur.contacts.platform.GroupWithContacts
@@ -63,14 +67,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 fun GroupsPage(viewModel: ContactViewModel, backStack: NavBackStack<Route>, expandGroupId: Long? = null) {
     val groups by viewModel.groups.collectAsStateWithLifecycle()
     val contacts by viewModel.contacts.collectAsStateWithLifecycle()
+    val sortMode by viewModel.sortMode.collectAsStateWithLifecycle()
     val hasLoadedContacts by viewModel.hasLoadedContacts.collectAsStateWithLifecycle()
 
     // Membership is already part of every contact, so the rows are derived here rather
     // than collected per group — a stateless screen cannot subscribe to one flow per row.
-    val groupsWithContacts = remember(groups, contacts) {
-        groups.map { group ->
-            GroupWithContacts(group, contacts.filter { c -> c.details.groups.any { it.groupId == group.id } })
-        }
+    val groupsWithContacts = remember(groups, contacts, sortMode) {
+        buildGroupsWithContacts(groups, contacts, sortMode)
     }
 
     GroupsScreen(
@@ -93,5 +96,26 @@ fun GroupsPage(viewModel: ContactViewModel, backStack: NavBackStack<Route>, expa
             }
         },
         expandGroupId = expandGroupId,
+    )
+}
+
+/**
+ * Derives each group's members from [contacts], sorted exactly as the main
+ * contacts list sorts them: [ContactSorting.sortedByMode] in [sortMode]
+ * (locale collation over the mode's sort name, so changing the persisted
+ * first/last-name mode reorders group members the same way). [sortedByMode]
+ * compares collation keys only and the sort is stable, so members with
+ * identical sort names keep their relative order from [contacts] — the
+ * same tie behaviour as the main list, with no extra id tie-break.
+ */
+internal fun buildGroupsWithContacts(
+    groups: List<ContactGroup>,
+    contacts: List<Contact>,
+    sortMode: ContactSorting.ContactSortMode,
+): List<GroupWithContacts> = groups.map { group ->
+    GroupWithContacts(
+        group,
+        contacts.filter { c -> c.details.groups.any { it.groupId == group.id } }
+            .sortedByMode(sortMode),
     )
 }
