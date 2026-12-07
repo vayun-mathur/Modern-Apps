@@ -26,24 +26,48 @@ class ArkoseChallengeDialogTest {
     @get:Rule val composeRule = createComposeRule()
 
     @Test fun html_containsArkoseScriptAndBridgeCallbacks() {
-        val html = buildArkoseChallengeHtml("abc123", "https://a4gds3vfh.hbomax.com/v2")
+        val html = buildArkoseChallengeHtml(
+            "abc123", "https://a4gds3vfh.hbomax.com/v2",
+            blob = "ab+cd/ef==", language = "en-GB",
+        )
         assertNotNull(html)
         assertTrue(html.contains("""src="https://a4gds3vfh.hbomax.com/v2/abc123/api.js""""), html)
-        assertTrue(html.contains("""data-callback="onArkoseLoad""""), html)
-        // Canonical Arkose v2: the client calls the data-callback WITH the
-        // enforcement object; there is no ArkoseEnforcement global and no
-        // start() in selector mode (that mismatch was the white screen).
-        assertTrue(html.contains("function onArkoseLoad(enforcement)"), html)
-        assertTrue(html.contains("window.__arkoseEnforcement = enforcement"), html)
-        assertTrue(html.contains("enforcement.setConfig({"), html)
-        assertTrue(html.contains("selector: '#arkose-verify'"), html)
-        assertTrue(html.contains("""<button id="arkose-verify" type="button">Continue</button>"""), html)
+        // Mirrors the official Max arkose.html: #CAPTCHA div (no button),
+        // setupEnforcement callback, run() on ready, auto challenge.
+        assertTrue(html.contains("""<div id="CAPTCHA"></div>"""), html)
+        assertTrue(html.contains("""data-callback="setupEnforcement""""), html)
+        assertTrue(html.contains("function setupEnforcement(myEnforcement)"), html)
+        assertTrue(html.contains("myEnforcement.setConfig({"), html)
+        assertTrue(html.contains("selector: '#CAPTCHA'"), html)
+        assertTrue(html.contains("""data: {blob: "ab+cd/ef=="}"""), html)
+        assertTrue(html.contains("""language: "en-GB""""), html)
+        assertTrue(html.contains("myEnforcement.run()"), html)
         assertTrue(html.contains("ArkoseBridge.onToken(r.token)"), html)
-        assertTrue(html.contains("ArkoseBridge.onError(JSON.stringify(r))"), html)
+        assertTrue(html.contains("r.error.error"), html)
+        assertTrue(html.contains("ArkoseBridge.onError('Arkose challenge failed')"), html)
+        assertTrue(html.contains("onSuppress"), html)
         assertTrue(html.contains("ArkoseBridge.onReady()"), html)
         assertTrue(html.contains("window.onerror"), html)
+        kotlin.test.assertFalse(html.contains("arkose-verify"), html)
         kotlin.test.assertFalse(html.contains("ArkoseEnforcement"), html)
-        kotlin.test.assertFalse(html.contains(".start()"), html)
+    }
+
+    @Test fun html_defaultsBlobEmptyAndLanguageEnUs() {
+        val html = buildArkoseChallengeHtml("abc123", "https://a4gds3vfh.hbomax.com/v2")
+        assertNotNull(html)
+        assertTrue(html.contains("""data: {blob: ""}"""), html)
+        assertTrue(html.contains("""language: "en-US""""), html)
+    }
+
+    @Test fun jsStringLiteral_escapesQuotesBackslashAndScriptClose() {
+        assertEquals("\"plain\"", jsStringLiteral("plain"))
+        assertEquals("\"a\\\"b\"", jsStringLiteral("a\"b"))
+        assertEquals("\"a\\\\b\"", jsStringLiteral("a\\b"))
+        assertEquals("\"ab+cd/ef==\"", jsStringLiteral("ab+cd/ef=="))
+        val escaped = jsStringLiteral("x</script><script>alert(1)</script>")
+        kotlin.test.assertFalse(escaped.contains("</script>"), escaped)
+        assertTrue(escaped.contains("\\u003C/script>"), escaped)
+        assertEquals("\"a\\nb\"", jsStringLiteral("a\nb"))
     }
 
     @Test fun html_rejectsUnsafeServerValues() {

@@ -49,36 +49,82 @@ private fun isSafeArkoseValue(value: String): Boolean =
     }
 
 /**
- * The challenge page HTML, or null when [siteKey]/[apiDomain] contain chars
- * outside `[A-Za-z0-9./:-]`. Both values come from server JSON, so anything
- * else (quotes, angle brackets, whitespace) is refused rather than escaped
- * into a script context.
+ * [value] as a double-quoted JavaScript string literal. Backslash, the quote
+ * and control chars are escaped, `<` becomes `&lt;`-safe `\u003C` so a value
+ * can never close the enclosing script element, and the JS line terminators
+ * U+2028/U+2029 are escaped too. Used for the server-supplied blob/language,
+ * which legitimately contain chars (`+/=`, quotes) the URL whitelist refuses.
  */
-internal fun buildArkoseChallengeHtml(siteKey: String, apiDomain: String): String? {
+internal fun jsStringLiteral(value: String): String = buildString {
+    append('"')
+    for (ch in value) {
+        when (ch) {
+            '"' -> append("\\\"")
+            '\\' -> append("\\\\")
+            '\n' -> append("\\n")
+            '\r' -> append("\\r")
+            '\t' -> append("\\t")
+            '<' -> append("\\u003C")
+            '\u2028' -> append("\\u2028")
+            '\u2029' -> append("\\u2029")
+            else -> if (ch.code < 0x20) {
+                append(String.format("\\u%04x", ch.code))
+            } else {
+                append(ch)
+            }
+        }
+    }
+    append('"')
+}
+
+/**
+ * The challenge page HTML, mirroring the official Max app's bundled
+ * `arkose.html`: a `#CAPTCHA` div (no button), `setupEnforcement` as the
+ * `data-callback`, and a `setConfig` whose `onReady` runs the enforcement.
+ * Returns null when [siteKey]/[apiDomain] contain chars outside
+ * `[A-Za-z0-9./:-]` — both go into a URL, so anything else is refused rather
+ * than escaped; [blob]/[language] go through [jsStringLiteral] instead.
+ */
+internal fun buildArkoseChallengeHtml(
+    siteKey: String,
+    apiDomain: String,
+    blob: String = "",
+    language: String = "en-US",
+): String? {
     if (!isSafeArkoseValue(siteKey) || !isSafeArkoseValue(apiDomain)) return null
+    val blobLiteral = jsStringLiteral(blob)
+    val languageLiteral = jsStringLiteral(language.ifBlank { "en-US" })
     return """
         <!DOCTYPE html>
         <html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head>
         <body>
-        <button id="arkose-verify" type="button">Continue</button>
+        <div id="CAPTCHA"></div>
         <script>
         window.onerror = function(message){ ArkoseBridge.onError(String(message)); };
-        function onArkoseLoad(enforcement){
+        function setupEnforcement(myEnforcement){
           try {
-            window.__arkoseEnforcement = enforcement;
-            enforcement.setConfig({
-              selector: '#arkose-verify',
+            myEnforcement.setConfig({
+              data: {blob: $blobLiteral},
+              selector: '#CAPTCHA',
+              language: $languageLiteral,
+              onReady: function(){ myEnforcement.run(); ArkoseBridge.onReady(); },
               onCompleted: function(r){ ArkoseBridge.onToken(r.token); },
-              onError: function(r){ ArkoseBridge.onError(JSON.stringify(r)); },
-              onReady: function(){ ArkoseBridge.onReady(); }
+              onError: function(r){ ArkoseBridge.onError(r && r.error && r.error.error ? String(r.error.error) : JSON.stringify(r)); },
+              onFailed: function(r){ ArkoseBridge.onError('Arkose challenge failed'); },
+              onSuppress: function(){ ArkoseBridge.onReady(); }
             });
           } catch(e){ ArkoseBridge.onError(String(e)); }
         }
         </script>
-        <script src="$apiDomain/$siteKey/api.js" data-callback="onArkoseLoad" async defer></script>
+        <script src="$apiDomain/$siteKey/api.js" data-callback="setupEnforcement" async defer></script>
         </body></html>
     """.trimIndent()
 }
+
+/** Standard Chrome mobile UA (no WebView token) the Arkose page expects. */
+internal const val ARKOSE_USER_AGENT =
+    "Mozilla/5.0 (Linux; Android 16; Pixel 9 Pro XL) AppleWebKit/537.36 " +
+        "(KHTML, like Gecko) Chrome/131.0.6778.39 Mobile Safari/537.36"
 
 /** `scheme://authority/` for [apiDomain], used as the WebView base URL. */
 internal fun arkoseBaseUrl(apiDomain: String): String {
@@ -131,11 +177,17 @@ fun ArkoseChallengeDialog(
     onToken: (String) -> Unit,
     onDismiss: () -> Unit,
     onError: (String) -> Unit = {},
+    blob: String = "",
+    language: String = "en-US",
 ) {
-    var errorText by remember(siteKey, apiDomain) { mutableStateOf<String?>(null) }
-    var ready by remember(siteKey, apiDomain) { mutableStateOf(false) }
+    var errorText by remember(siteKey, apiDomain, blob, language) {
+        mutableStateOf<String?>(null)
+    }
+    var ready by remember(siteKey, apiDomain, blob, language) { mutableStateOf(false) }
     val unavailable = stringResource(R.string.arkose_security_check_unavailable)
-    val html = remember(siteKey, apiDomain) { buildArkoseChallengeHtml(siteKey, apiDomain) }
+    val html = remember(siteKey, apiDomain, blob, language) {
+        buildArkoseChallengeHtml(siteKey, apiDomain, blob, language)
+    }
 
     Dialog(onDismissRequest = onDismiss) {
         Card(modifier = Modifier.fillMaxWidth()) {
@@ -176,6 +228,7 @@ fun ArkoseChallengeDialog(
                                     )
                                     settings.javaScriptEnabled = true
                                     settings.domStorageEnabled = true
+                                    settings.userAgentString = ARKOSE_USER_AGENT
                                     CookieManager.getInstance()
                                         .setAcceptThirdPartyCookies(this, true)
                                     val bridge = ArkoseBridge(

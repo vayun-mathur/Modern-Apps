@@ -13,7 +13,7 @@ class ArkoseChallengeTest {
         val parsed = parseArkoseChallenge(
             """ARKOSE_CHALLENGE {"siteKey":"abc123","apiDomain":"https://a4gds3vfh.hbomax.com/v2"}""",
         )
-        assertEquals("abc123" to "https://a4gds3vfh.hbomax.com/v2", parsed)
+        assertEquals(ParsedArkoseChallenge("abc123", "https://a4gds3vfh.hbomax.com/v2"), parsed)
     }
 
     @Test fun parse_validMarkerBehindHostWrapperPrefix() {
@@ -21,7 +21,23 @@ class ArkoseChallengeTest {
         val parsed = parseArkoseChallenge(
             """'Max' failed: ARKOSE_CHALLENGE {"siteKey":"k9","apiDomain":"https://h.example/v2"}""",
         )
-        assertEquals("k9" to "https://h.example/v2", parsed)
+        assertEquals(ParsedArkoseChallenge("k9", "https://h.example/v2"), parsed)
+    }
+
+    @Test fun parse_blobAndLanguage() {
+        val parsed = parseArkoseChallenge(
+            """ARKOSE_CHALLENGE {"siteKey":"k9","apiDomain":"https://h.example/v2","blob":"ab+cd/ef==","language":"en-GB"}""",
+        )
+        assertEquals("ab+cd/ef==", parsed?.blob)
+        assertEquals("en-GB", parsed?.language)
+    }
+
+    @Test fun parse_legacyMarkerDefaultsBlobAndLanguage() {
+        val parsed = parseArkoseChallenge(
+            """ARKOSE_CHALLENGE {"siteKey":"k9","apiDomain":"https://h.example/v2"}""",
+        )
+        assertEquals("", parsed?.blob)
+        assertEquals("en-US", parsed?.language)
     }
 
     @Test fun parse_absent() {

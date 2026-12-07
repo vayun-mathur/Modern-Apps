@@ -41,6 +41,8 @@ fun AddonDetailScreen(addonDbId: Long, onBack: () -> Unit) {
         ArkoseChallengeDialog(
             siteKey = challenge.siteKey,
             apiDomain = challenge.apiDomain,
+            blob = challenge.blob,
+            language = challenge.language,
             onToken = { token -> vm.signInWithArkoseToken(token) },
             onDismiss = {
                 vm.dismissArkoseChallenge()

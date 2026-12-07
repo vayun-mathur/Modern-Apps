@@ -287,17 +287,20 @@ internal const val ARKOSE_CHALLENGE_MARKER = "ARKOSE_CHALLENGE "
 /** Transient config keys carrying the one-shot Arkose proof to a retried `login()`. */
 internal val ARKOSE_CONFIG_KEYS: Set<String> = setOf("arkoseToken", "arkoseSiteKey")
 
+/** One parsed Arkose challenge: the page inputs the plugin supplied. */
+data class ParsedArkoseChallenge(
+    val siteKey: String, val apiDomain: String, val blob: String = "", val language: String = "en-US",
+)
+
 /**
- * Parses the Arkose challenge marker out of a sign-in failure message.
- *
- * The plugin contract is a message that is exactly `ARKOSE_CHALLENGE `
- * followed by JSON `{"siteKey":"...","apiDomain":"..."}`; the host's JS
- * provider wraps plugin errors with the plugin's display name, so the marker
- * is located anywhere in the message and the JSON is read from there.
- * Returns `siteKey to apiDomain`, or null when there is no marker, the JSON
- * is malformed, or either field is blank.
+ * Parses the Arkose challenge marker out of a sign-in failure message: a
+ * message that is exactly `ARKOSE_CHALLENGE ` followed by JSON (newer
+ * plugins add `"blob"`/`"language"`; older markers default blob "" and
+ * language "en-US"). The host's JS provider wraps plugin errors with the
+ * display name, so the marker is located anywhere in the message. Null when
+ * there is no marker, the JSON is malformed, or siteKey/apiDomain is blank.
  */
-internal fun parseArkoseChallenge(message: String?): Pair<String, String>? {
+internal fun parseArkoseChallenge(message: String?): ParsedArkoseChallenge? {
     val text = message ?: return null
     val markerIndex = text.indexOf(ARKOSE_CHALLENGE_MARKER)
     if (markerIndex < 0) return null
@@ -309,7 +312,9 @@ internal fun parseArkoseChallenge(message: String?): Pair<String, String>? {
     val siteKey = (obj["siteKey"] as? JsonPrimitive)?.content?.trim().orEmpty()
     val apiDomain = (obj["apiDomain"] as? JsonPrimitive)?.content?.trim().orEmpty()
     if (siteKey.isBlank() || apiDomain.isBlank()) return null
-    return siteKey to apiDomain
+    val blob = (obj["blob"] as? JsonPrimitive)?.content.orEmpty()
+    val language = (obj["language"] as? JsonPrimitive)?.content?.trim()?.takeIf { it.isNotBlank() } ?: "en-US"
+    return ParsedArkoseChallenge(siteKey, apiDomain, blob, language)
 }
 
 /** Returns [updates] without the one-shot Arkose keys, which are never persisted. */
@@ -329,6 +334,7 @@ data class ArkoseChallengeRequest(
     val apiDomain: String,
     val username: String,
     val password: String,
+    val blob: String = "", val language: String = "en-US",
 )
 
 private const val TAG = "AddonsViewModel"
@@ -759,10 +765,12 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
                     } else {
                         arkoseChallenge = ArkoseChallengeRequest(
                             dbId = dbId,
-                            siteKey = challenge.first,
-                            apiDomain = challenge.second,
+                            siteKey = challenge.siteKey,
+                            apiDomain = challenge.apiDomain,
                             username = username,
                             password = password,
+                            blob = challenge.blob,
+                            language = challenge.language,
                         )
                         repository.setAddonError(dbId, null)
                     }
