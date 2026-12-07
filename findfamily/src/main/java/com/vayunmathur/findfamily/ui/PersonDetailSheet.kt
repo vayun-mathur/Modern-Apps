@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.Text
@@ -28,7 +27,10 @@ fun PersonDetailSheet(
     onShowNoShowAlert: () -> Unit = {},
 ) {
     val user = state.user
-    Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 12.dp, vertical = 4.dp)) {
+    // No navigationBarsPadding: the host sheet counts the navigation bar
+    // once in its height and the panel's outer column (PersonSheet) owns
+    // the single bottom inset; padding for it here counted it a second time.
+    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
         // Header card is display-only here: the person is already selected, so
         // tapping it must not look like a dead button.
         UserCard(user, state.location, true, onClick = null)

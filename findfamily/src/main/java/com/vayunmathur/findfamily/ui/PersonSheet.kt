@@ -118,7 +118,10 @@ fun PersonSheet(
     }
 
     Column(
-        Modifier.padding(16.dp),
+        // Bottom is the panel's single owned inset: navigation-bar
+        // clearance + 16.dp design (see sheetBottomPadding). The sheet
+        // itself pads nothing inside, so this is the only count.
+        Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = sheetBottomPadding(16.dp)),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
                 if (user == null) {

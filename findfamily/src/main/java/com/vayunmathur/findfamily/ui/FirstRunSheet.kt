@@ -92,7 +92,10 @@ internal fun FirstRunSheetContent(
 ) {
     Card {
         Column(
-            Modifier.padding(16.dp),
+            // Bottom is the panel's single owned inset: navigation-bar
+            // clearance + 16.dp design (see sheetBottomPadding in
+            // FamilyListSheet.kt). The sheet itself pads nothing inside.
+            Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = sheetBottomPadding(16.dp)),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             when (stage) {

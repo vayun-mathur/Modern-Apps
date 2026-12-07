@@ -4,8 +4,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -35,12 +37,32 @@ import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.ui.IconEdit
 import com.vayunmathur.library.ui.IconAdd
 
+/**
+ * The bottom inset sheet content owns, in one count: navigation-bar
+ * clearance plus the design padding after the last item. The host sheet
+ * (FreeHeightBottomSheetScaffold) counts the navigation bar once in its
+ * own height and pads nothing inside the sheet, so this total is the
+ * only navigation-bar term below sheet content. Kept pure so the inset
+ * math is unit-testable without a composition.
+ */
+internal fun sheetBottomPadding(navBarBottom: androidx.compose.ui.unit.Dp, design: androidx.compose.ui.unit.Dp) =
+    navBarBottom + design
+
+/** [sheetBottomPadding] read from the live navigation-bar inset. */
+@Composable
+internal fun sheetBottomPadding(design: androidx.compose.ui.unit.Dp): androidx.compose.ui.unit.Dp =
+    sheetBottomPadding(WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(), design)
+
 @Composable
 fun FamilyListSheet(state: FamilyListUiState, actions: FamilyListActions) {
     LazyColumn(
-        Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 12.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
-        contentPadding = PaddingValues(bottom = 24.dp)
+        // Bottom spacing lives only here, after the last item: at rest the
+        // last visible card is cut by the sheet's bottom edge and this
+        // padding (navigation-bar clearance + 24.dp design) is revealed
+        // only by scrolling to the end of the list.
+        contentPadding = PaddingValues(bottom = sheetBottomPadding(24.dp))
     ) {
         // Keys are namespaced per section. All four lists live in one LazyColumn but their
         // ids come from independent tables, so a user and a waypoint that happen to share an
