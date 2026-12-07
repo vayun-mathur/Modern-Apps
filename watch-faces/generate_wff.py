@@ -1001,6 +1001,17 @@ def watchface(slug, digital_face, accent):
             clocks += _parttext(_sp - 18, el[2], 36, el[4], _sz, "[CONFIGURATION.themeColor.0]", ":", [], weight=_wt)
             clocks += dclock("mm", _ms, el[2], 170, el[4], _sz, "[CONFIGURATION.themeColor.0]", weight=_wt, ambient=True, align="START")
             continue
+        if slug == "expedition" and el[0] == "hh:mm":
+            # Stock split clock (expedition/main.css:568-573, 12h):
+            # hour right-anchored ending 50%-29, separator centred
+            # ~50%-20, minute left-anchored from 50%-15 (456 ->
+            # 450: 196 / 205 / 210). One centred hh:mm TimeText
+            # cannot reproduce that spread (cf. mode faces above).
+            _sz, _wt = el[5], el[7] if len(el) > 7 else "BOLD"
+            clocks += dclock("hh", 196 - 170, el[2], 170, el[4], _sz, el[6], weight=_wt, ambient=True, align="END")
+            clocks += _parttext(205 - 18, el[2], 36, el[4], _sz, el[6], ":", [], weight=_wt)
+            clocks += dclock("mm", 210, el[2], 170, el[4], _sz, el[6], weight=_wt, ambient=True, align="START")
+            continue
         if slug in ("reveal", "colorform"): continue
         if slug == "concentric" and el[0] in ("hh", "mm"):
             # concentric20: hour GoogleSans-Clock-500, minute 600 (main.css #hour-text/#minute-text)
@@ -1153,7 +1164,7 @@ def watchface(slug, digital_face, accent):
         # Divider row (Koru y=227/456 -> 224/450): month | weekday | day.
         # The original left pill is "<zone>-AM/PM"; WFF has no zone-name
         # source, so the month takes that pill instead of a fake zone.
-        scene += _parttext(318, 158, 40, 30, 22, "#FFC5FE4B", "%s", ["[AMPM_STRING_SHORT]"])
+        scene += _parttext(288, 160, 40, 30, 22, "#FFC5FE4B", "%s", ["[AMPM_STRING_SHORT]"])
         scene += _parttext(89, 204, 100, 40, 22, "#FFE8EAED", "%s-%s", ["[TIMEZONE_ABB]", "[AMPM_STRING_SHORT]"])
         scene += _parttext(175, 204, 100, 40, 22, "#FFE8EAED", "%s", ["[DAY_OF_WEEK_S]"])
         scene += _parttext(261, 204, 100, 40, 22, "#FFE8EAED", "%s %s", ["[MONTH_S]", "[DAY_Z]"])
@@ -1695,8 +1706,8 @@ def bg_png(slug):
         else:
             # Expedition outer bezel: dim minor ticks, pale hour ticks
             # (stock indices: rect 4x16 active, small ticks dim).
-            _ticks(d, (72,84,72,255), r_out=216, major=16, minor=8, wmaj=3, wmin=2)
-            _ticks(d, (205,220,200,255), r_out=216, major=16, minor=8, wmaj=4, wmin=2, only_major=True)
+            _ticks(d, (72,84,72,255), r_out=224, major=16, minor=8, wmaj=3, wmin=2)
+            _ticks(d, (205,220,200,255), r_out=224, major=16, minor=8, wmaj=4, wmin=2, only_major=True)
         d.ellipse([35,35,415,415], outline=(90,96,92,255), width=3)
         if dial == "adventure":
             d.polygon([(225,14),(213,32),(237,32)], fill=(228,228,228,255))
@@ -1712,7 +1723,7 @@ def bg_png(slug):
                 d.line([225 + 156 * math.cos(_a), 225 + 156 * math.sin(_a), 225 + 163 * math.cos(_a), 225 + 163 * math.sin(_a)], fill=(110,125,110,255), width=2)
             for _v in range(0, 60, 2):
                 _a = math.radians(_v * 6 - 90); _x, _y = 225 + 150 * math.cos(_a), 225 + 150 * math.sin(_a)
-                _center_text(d, (_x, _y), f"{_v:02d}", _font(14), (165,180,165,255))
+                _center_text(d, (_x, _y), f"{_v:02d}", _font(18), (165,180,165,255))
             _arc_text(d, "SECONDS", 150, 40, 15, (165,180,165,255))
             # Cardinal markers (stock 456, x0.98684): top inverted
             # triangle 44x35 at y40 with centre dot, side/bottom
@@ -1729,7 +1740,7 @@ def bg_png(slug):
             for (_x0, _x1) in [(91,187),(196,254),(263,359)]:
                 d.rounded_rectangle([_x0,204,_x1,242], radius=10, fill=(0,0,0,255), outline=(95,110,95,255), width=2)
             d.line([225,242,225,310], fill=(95,110,95,255), width=3)  # DialDivider vertical (digital)
-            d.rounded_rectangle([314,174,362,208], radius=10, fill=(38,48,38,255))
+            d.rounded_rectangle([288,160,328,190], radius=10, fill=(38,48,38,255))
         else:
             d.rounded_rectangle([53,_dy,129,_dy+33], radius=10, fill=(68,68,68,255))
             d.rounded_rectangle([136,_dy,309,_dy+33], radius=10, fill=(68,68,68,255))
@@ -2233,7 +2244,7 @@ def preview_png(slug, is_digital, accent):
         if slug == "large_scale":
             _glyph_text(d, (x + s/2, y + s/2 - 8), _txt, 44, W, weight=800, stroke=0)
         else:
-            _center_text(d, (x + s/2, y + s/2 + (8 if slug == "adventure" else 16 if slug == "track" else -6 if slug == "expedition" else -(8 if kind in ("hr", "comp_hr") else 0))), _txt, _font(32, weight=700) if slug == "time_in_time" else _font(52, weight=700) if (slug == "bold_utility" and kind == "sec") else _font(44 if (slug == "bold_utility" and kind == "sec") else 28 if s < 120 else 40), (255,117,114,255) if slug == "adventure" else (217,249,157,255) if (slug == "bold_utility" and kind == "sec") else (211,215,211,255) if slug == "expedition" else W)
+            _center_text(d, (x + s/2, y + s/2 + (8 if slug == "adventure" else 16 if slug == "track" else 0 if slug == "expedition" else -(8 if kind in ("hr", "comp_hr") else 0))), _txt, _font(32, weight=700) if slug == "time_in_time" else _font(52, weight=700) if (slug == "bold_utility" and kind == "sec") else _font(44 if (slug == "bold_utility" and kind == "sec") else 28 if s < 120 else 40), (255,117,114,255) if slug == "adventure" else (217,249,157,255) if (slug == "bold_utility" and kind == "sec") else (211,215,211,255) if slug == "expedition" else W)
         if slug == "adventure" and kind == "comp_hr": _heart(d, x + s/2, y + s - 18, 14, (255,117,114,255))
         elif slug == "adventure" and kind == "comp_steps": _shoe(d, x + s/2, y + s - 14, (255,117,114,255))
         elif slug == "track" and kind == "comp_steps":
@@ -2357,6 +2368,16 @@ def preview_png(slug, is_digital, accent):
                 _glyph_text(d, (_hend - _f.getlength("10") / 2, y + h/2), "10", size, _col, stroke=0, stretch=1.0)
                 _glyph_text(d, (_sep, y + h/2), ":", size, _col, stroke=0, stretch=1.0)
                 _glyph_text(d, (_mstart + _f.getlength("09") / 2, y + h/2), "09", size, _col, stroke=0, stretch=1.0)
+            elif slug == "expedition":
+                # Stock split clock (expedition/main.css:568-573, 12h):
+                # hour right-anchored ending 50%-29, colon centred
+                # 50%-20, minute left-anchored from 50%-15 (456 ->
+                # 450: 196 / 205 / 210), centre y = 31.4%+4+59/2.
+                _ef = _font(size)
+                _ecol = C(color)
+                _glyph_text(d, (196 - _ef.getlength("10") / 2, y + h/2), "10", size, _ecol, stroke=0, stretch=1.0)
+                _glyph_text(d, (205, y + h/2), ":", size, _ecol, stroke=0, stretch=1.0)
+                _glyph_text(d, (210 + _ef.getlength("09") / 2, y + h/2), "09", size, _ecol, stroke=0, stretch=1.0)
             elif slug == "adventure":
                 _glyph_text(d, (x + w/2, y + h/2), text, size, (255,117,114,255), stroke=0, stretch=1.0)
             elif slug == "concentric":
@@ -2540,19 +2561,19 @@ def preview_png(slug, is_digital, accent):
         _center_text(d, (357, 238), "MAY 24", _font(18), W)
         _center_text(d, (222, 238), "DIGITAL MODE", _font(18), W)
     if slug == "expedition":
-        # Curved complication-8 preview: narrow pill high in the
-        # seconds ring with a globe glyph (stock centre ~199,77).
+        # Complication-8 preview: narrow pill high in the seconds
+        # ring. Stock Koru preview (world clock, blank location
+        # name) renders it as a dim empty pill - no bright text or
+        # globe glyph (measured from orig: pill outline only).
         d.rounded_rectangle([155,64,265,96], radius=16, fill=(51,57,51,255))
-        d.ellipse([163,71,181,89], outline=(185,200,185,255), width=2); d.ellipse([168,71,176,89], outline=(185,200,185,255), width=1); d.line([163,80,181,80], fill=(185,200,185,255), width=1)
-        _center_text(d, (222, 80), "10:10AM", _font(19), (185,200,185,255))
-        _center_text(d, (338, 191), "AM", _font(16), (211,215,211,255))
+        _center_text(d, (308, 175), "AM", _font(16), (211,215,211,255))
         _center_text(d, (139, 224), "PDT-AM", _font(22), (211,215,211,255))
         _center_text(d, (225, 224), "THU", _font(22), (211,215,211,255))
         _center_text(d, (311, 224), "MAY 24", _font(22), (211,215,211,255))
     if slug == "expedition":
         # Second dot only (digital styles have no analog hands).
         _sa = math.radians(216 - 90); _sx2, _sy2 = 225 + 150 * math.cos(_sa), 225 + 150 * math.sin(_sa)
-        d.ellipse([_sx2-10,_sy2-10,_sx2+10,_sy2+10], fill=(95,110,95,255)); d.ellipse([_sx2-5,_sy2-5,_sx2+5,_sy2+5], fill=(230,240,230,255))
+        d.ellipse([_sx2-10,_sy2-10,_sx2+10,_sy2+10], fill=(70,82,70,255)); d.ellipse([_sx2-5,_sy2-5,_sx2+5,_sy2+5], fill=(140,160,140,255))
     if slug == "chronograph":
         _center_text(d, (225, 106), "MAY 24", _font(23), (32,33,36,255))
         d.ellipse([192,162,208,173], fill=(90,96,92,255)); d.ellipse([200,158,218,172], fill=(90,96,92,255)); d.rectangle([192,168,218,174], fill=(90,96,92,255))
