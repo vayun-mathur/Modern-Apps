@@ -75,8 +75,8 @@ SPEC = {
  "digital_bold": dict(mode="digital", dial="plain", flavor_default="bubblegum", digital=[("quad",115,86,226,284,202,["[CONFIGURATION.themeColor.0]","[CONFIGURATION.themeColor.1]","[CONFIGURATION.themeColor.2]","[CONFIGURATION.themeColor.3]"])], flavor_opts=[("bubblegum","Bubble Gum","#FFFFCBC9 #FFF99586 #FFFDB78F #FFFFCAED"),("a28","A28","#FFFFEECE #FFFFB94F #FFFDB78F #FFFFD786"),("a10","A10","#FFF1FFB7 #FFB0B692 #FFD0D9AA #FFD8EC81"),("a16","A16","#FFB5D093 #FFD3FF9B #FFADF7B9 #FF699D87"),("a33","A33","#FF99F3FF #FFA2C2F7 #FFAEB4FF #FF9DFFE8"),("a22","A22","#FFC2F8FF #FFFFD3AB #FFFFE7AB #FFFFB999")]),
  "modular":      dict(mode="digital", dial="modular", digital=[("hh:mm",0,103,450,143,131,"#FFFFFFFF","MEDIUM")], slots=[(64,245,94,"generic"),(178,300,94,"generic"),(293,245,94,"generic")]),  # default_arcs: Clock y110 h152 font140, bulbs (68,261,100),(190,320,100),(313,261,100) @480 x0.9375 (modular/main.css default_arcs)
  "analog_arcs":  dict(mode="analog", dial="arcs", hh="#FFB0E8EC", mh="#FFFFFFFF", sh="#FF26C6DA", hw=30, mw=12, sw=4, hour_len=100, min_len=190, sec_len=175, center=12, outline_h=True, slots=[(187,82,76,"icon_hr"),(277,162,76,"date_slot"),(89,172,92,"hr"),(179,254,92,"steps")], ambient_dim=True),
- "analog_bold":  dict(mode="analog", dial="analogbold", analog_rect=(40, 40, 370, 370), hh="#FFFABBFF", mh="#FFFFFFFF", sh="#FFE040FB", hw=36, mw=12, sw=3, hour_len=152, min_len=204, sec_len=206, center=12, center_color="#FFFABBFF", ambient_dim=True, dial_accent="#FFA279A5", center_tint=1, flavor_opts=[("pink","Pink","#FFA279A5 #FFFABBFF #FFE040FB"),("blue","Blue","#FF7C9CD6 #FFA2C2F7 #FF2E5FB0"),("sage","Sage","#FF8FAE9F #FFCCE4DF #FF9ECEC4"),("amber","Amber","#FFC79A3B #FFFFD54F #FFF9AB78")]),
- "pilot_bold":   dict(mode="analog", dial="pilotbold", analog_rect=(35, 35, 380, 380), hh="#FFCCE4DF", mh="#FFFFFFFF", sh="#FF9ECEC4", hw=36, mw=12, sw=3, hour_len=135, min_len=204, sec_len=206, center=12, ambient_dim=True, dial_accent="#FFCCE4DF", center_tint=0, flavor_opts=[("sage","Sage","#FFCCE4DF #FFCCE4DF #FF9ECEC4"),("blue","Blue","#FFA2C2F7 #FFA2C2F7 #FF2E5FB0"),("pink","Pink","#FFFABBFF #FFFABBFF #FFE040FB"),("amber","Amber","#FFFFD54F #FFFFD54F #FFF9AB78")]),
+ "analog_bold":  dict(mode="analog", dial="analogbold", analog_rect=(40, 40, 370, 370), hh="#FFFABBFF", mh="#FFFFFFFF", sh="#FFE040FB", hw=36, mw=12, sw=3, hour_len=134, min_len=197, sec_len=206, center=12, center_color="#FFFABBFF", ambient_dim=True, dial_accent="#FFA279A5", center_tint=1, flavor_opts=[("pink","Pink","#FFA279A5 #FFFABBFF #FFE040FB"),("blue","Blue","#FF7C9CD6 #FFA2C2F7 #FF2E5FB0"),("sage","Sage","#FF8FAE9F #FFCCE4DF #FF9ECEC4"),("amber","Amber","#FFC79A3B #FFFFD54F #FFF9AB78")]),
+ "pilot_bold":   dict(mode="analog", dial="pilotbold", analog_rect=(35, 35, 380, 380), hh="#FFCCE4DF", mh="#FFFFFFFF", sh="#FF9ECEC4", hw=36, mw=12, sw=3, hour_len=135, min_len=197, sec_len=206, center=12, ambient_dim=True, dial_accent="#FFCCE4DF", center_tint=0, flavor_opts=[("sage","Sage","#FFCCE4DF #FFCCE4DF #FF9ECEC4"),("blue","Blue","#FFA2C2F7 #FFA2C2F7 #FF2E5FB0"),("pink","Pink","#FFFABBFF #FFFABBFF #FFE040FB"),("amber","Amber","#FFFFD54F #FFFFD54F #FFF9AB78")]),
  "adventure":    dict(mode="digital", dial="adventure", flavor=True, digital=[("hh:mm",115,105,220,98,84,"[CONFIGURATION.themeColor.0]")], slots=[(98,253,103,"comp_hr"),(248,253,103,"comp_steps")]),
  "field":        dict(mode="analog", dial="field", hh="#FFFFBDF8", mh="#FFFFBDF8", sh="#FFFF51FA", hw=19, mw=19, sw=3, hour_len=134, min_len=172, sec_len=195, center=45, center_color="#FFFFBDF8", center_dot="#FFFF51FA", center_dot_d=20, outline_h=True, outline_m=True, outline_wt=5, ambient_dim=True),
  "expedition":   dict(mode="digital", dial="expedition", bulb_style="arc", hh="#FFC5FE4B", digital=[("hh:mm",45,145,360,58,57,"#FFD3D7D3","MEDIUM")], slots=[(128,249,87,"generic"),(236,249,87,"steps")]),
@@ -1091,7 +1091,12 @@ def watchface(slug, digital_face, accent):
     if slug in ("pilot_bold", "analog_bold", "pilot"):
         _dx, _dy, _dw, _dh = DATEWIN[slug]
         _dcol = "[CONFIGURATION.themeColor.1]" if slug == "analog_bold" else "#FFFFFFFF"
-        scene += _parttext(_dx, _dy, _dw, _dh, 40, _dcol, "%s", ["[DAY_Z]"])
+        # Date text sizes measured from the Jan stock previews:
+        # analog_bold '24' glyphs are 29px tall @450 (size40 in its
+        # 81x53 window); pilot_bold's are 20px tall (size30 in its
+        # 61x41 window, PilotBoldTextElement in jrp).
+        _dsize = 30 if slug == "pilot_bold" else 40
+        scene += _parttext(_dx, _dy, _dw, _dh, _dsize, _dcol, "%s", ["[DAY_Z]"])
     if slug == "modular":
         # Stock: weekday plain, day number alone in the pill.
         scene += _parttext(139, 52, 84, 38, 26, "#FFE8EAED", "%s", ["[DAY_OF_WEEK_S]"], align="END")
@@ -1441,9 +1446,13 @@ def bg_png(slug):
         # google_sans_flex wght500/wdth100/ROND100 (jrp case0).
         for _m in range(60):
             _a = math.radians(_m * 6 - 90); _maj = _m % 5 == 0
-            _ln = 30 if _maj else 10
-            d.line([225 + (218-_ln) * math.cos(_a), 225 + (218-_ln) * math.sin(_a), 225 + 218 * math.cos(_a), 225 + 218 * math.sin(_a)], fill=(204,228,223,255), width=10 if _maj else 3)
-        _numerals(d, [("12",0),("9",9),("6",6)], 141, 115, (204,228,223,255), weight=500, ry=131)
+            _ln = 47 if _maj else 19
+            d.line([225 + (221-_ln) * math.cos(_a), 225 + (221-_ln) * math.sin(_a), 225 + 221 * math.cos(_a), 225 + 221 * math.sin(_a)], fill=(204,228,223,255), width=8 if _maj else 3)
+        # Elliptical radii (141,131) as above; the stock preview
+        # digits measure ~70px wide @450 vs 57 for the plain wdth100
+        # Flex instance, so Jan's PilotBoldTextElement draws them
+        # stretched ~1.25x horizontally (orig '9' 75x88 @480).
+        _numerals(d, [("12",0),("9",9),("6",6)], 141, 115, (204,228,223,255), weight=500, ry=131, stretch=1.25)
         d.rounded_rectangle([342,205,403,246], radius=12, outline=W, width=4)
     elif dial == "analogbold":
         # Stock (ixn/ixm, 192 grid x2.34375): hour-digits radii
@@ -1451,7 +1460,10 @@ def bg_png(slug):
         # (iwy case20) Standard wght676/wdth80 vs Rounded
         # wght1000/wdth80/ROND100; the stock preview is Rounded.
         # Only 12/9/6 (3 is the date window, ixm.b).
-        _numerals(d, [("12",0),("9",9),("6",6)], 134, 164, (162,121,165,255), weight=1000, stroke=1, ry=113, stretch=0.8)
+        # No extra stretch: the shipped instance is already wdth80;
+        # orig digits measure 106x133 @480 (the old 0.8 stretch
+        # double-condensed them to 80px wide).
+        _numerals(d, [("12",0),("9",9),("6",6)], 134, 164, (162,121,165,255), weight=1000, stroke=1, ry=113)
         d.rounded_rectangle([328,200,409,253], radius=12, outline=(250,187,255,255), width=4)
     elif dial == "pacific":
         _ticks(d, (140,165,200,255), major=14, minor=7)
@@ -1790,20 +1802,30 @@ def bg_png(slug):
         # @480 -> r218/width15 @450, start 14 sweep 62 per quadrant):
         # dark track (color-d at 30%) under a salmon gradient arc
         # (peach at the start end, brown at the far end).
-        for _mid, _off in [(315, 22), (45, 16), (135, 12), (225, 8)]:
+        # Progress extents measured from the stock preview (angles
+        # from north, clockwise): each quadrant's salmon run starts
+        # ~20deg into its 62deg track and sweeps by the sample value
+        # (12/42/20/45deg); the peach gradient segment sits at the
+        # start on the top quadrants and at the end on the flipped
+        # bottom quadrants (widgets/complication.css q2 flipped).
+        for _mid, _start, _sweep, _flip in [(315, 307, 12, False), (45, 33, 42, False), (135, 129, 20, True), (225, 211, 45, True)]:
             _s = _mid - 31 - 90
             d.arc([7,7,443,443], _s, _s + 62, fill=(74,37,27,255), width=15)
-            d.arc([7,7,443,443], _s + _off, _s + 60, fill=(240,121,90,255), width=15)
-            d.arc([7,7,443,443], _s + _off, _s + _off + 10, fill=(248,175,145,255), width=15)
+            _ps = _start - 90
+            d.arc([7,7,443,443], _ps, _ps + _sweep, fill=(240,121,90,255), width=15)
+            _pe = _ps + _sweep - 10 if _flip else _ps
+            d.arc([7,7,443,443], _pe, _pe + 10, fill=(248,175,145,255), width=15)
         # Hour dial (dial_hours.png 416 @480 -> 390 @450, centre):
         # hour ticks r196, numerals at r156 in color-b, light weight.
-        _ticks(d, (235,235,235,255), r_out=196, major=16, minor=5, wmaj=5, wmin=3)
+        # Tick lengths measured on the stock preview: major 23,
+        # minor 8 @450 (outer r195).
+        _ticks(d, (224,217,204,255), r_out=195, major=23, minor=8, wmaj=5, wmin=3)
         _numerals(d, [(str(h), h % 12) for h in range(1,13)], 156, 26, (190,183,172,255), weight=600, stroke=0)
         # Minute dial (dial_minutes.png 256x195 @480, centre offset
         # +30.5 down -> centre (225,254) @450): only 10..50 on the
         # lower arc, in color-c; no 5/60 at the top.
         for _lab, _mx, _my in [("10",302,195),("15",316,237),("20",297,279),("25",260,308),("30",225,322),("35",185,308),("40",152,279),("45",138,237),("50",157,195)]:
-            _center_text(d, (_mx, _my), _lab, _font(19), (231,224,211,255))
+            _center_text(d, (_mx, _my), _lab, _font(19), (165,154,146,255))  # stock preview minute numerals read (161,150,142), not near-white
     elif dial == "modular":
         # Stock: only the day number sits in a pill (x200 y36 w140 h42
         # container on the 480 scaler); the weekday is plain text.
@@ -2218,17 +2240,21 @@ def preview_png(slug, is_digital, accent):
                     d.arc([x+4, y+4, x+s-4, y+s-4], -70, -10, fill=(110,112,118,255), width=8)
             else:
                 d.arc([x+4, y+4, x+s-4, y+s-4], 0, 360, fill=(52,54,58,255), width=11)
-                _swp = [150, 70, 190, 300, 200, 160][_i % 6]
-                if _i in (0, 2):  # left-side arcs run counter-clockwise from top
-                    d.arc([x+4, y+4, x+s-4, y+s-4], -90-_swp, -90, fill=_col, width=11)
-                elif _i == 4:  # weather gradient: teal -> green -> blue
-                    d.arc([x+4, y+4, x+s-4, y+s-4], -90, 30, fill=(110,220,170,255), width=11)
-                    d.arc([x+4, y+4, x+s-4, y+s-4], 30, 110, fill=_col, width=11)
-                    d.arc([x+4, y+4, x+s-4, y+s-4], 110, 150, fill=(110,190,240,255), width=11)
+                # Progress arcs measured from the stock preview
+                # (PIL angles): every ranged bulb starts at 122deg
+                # (bottom-left) and sweeps clockwise by its sample
+                # value: 500=76, steps=146, heart=302; the weather
+                # bulb starts at 166 and sweeps 234 as a
+                # teal -> green -> blue gradient.
+                if _i == 4:  # weather gradient: teal -> green -> blue
+                    d.arc([x+4, y+4, x+s-4, y+s-4], 166, 244, fill=_col, width=11)
+                    d.arc([x+4, y+4, x+s-4, y+s-4], 244, 322, fill=(110,220,170,255), width=11)
+                    d.arc([x+4, y+4, x+s-4, y+s-4], 322, 400, fill=(110,190,240,255), width=11)
                 else:
-                    d.arc([x+4, y+4, x+s-4, y+s-4], -90, -90+_swp, fill=_col, width=11)
-                if _i == 3:  # white indicator dot at the progress end
-                    _ia = math.radians(-90 + 300)
+                    _swp = [76, 70, 146, 302, 200, 160][_i % 6]
+                    d.arc([x+4, y+4, x+s-4, y+s-4], 122, 122 + _swp, fill=_col, width=11)
+                if _i == 3:  # white indicator dot on the arc (stock: ~318deg from north)
+                    _ia = math.radians(228)
                     _ix, _iy = _cx + (s/2-4) * math.cos(_ia), _cy + (s/2-4) * math.sin(_ia)
                     d.ellipse([_ix-6,_iy-6,_ix+6,_iy+6], fill=W)
             if _txt: _center_text(d, (_cx, _cy - (8 if _icon else 0)), _txt, _font(23 if len(_txt) > 3 else 27), W)
@@ -2240,11 +2266,13 @@ def preview_png(slug, is_digital, accent):
             elif _icon == "drop":
                 d.ellipse([_cx-5, y+s-30, _cx+5, y+s-20], fill=_col); d.polygon([(_cx-5,y+s-25),(_cx+5,y+s-25),(_cx,y+s-14)], fill=_col)
             elif _icon == "sun":
-                d.ellipse([_cx-5, y+16, _cx+5, y+26], fill=(250,180,80,255))
+                d.pieslice([_cx-6, y+10, _cx+6, y+22], 180, 360, fill=(250,180,80,255))  # stock: half sun at the disc top (12x6 @480)
             elif _icon == "runner":
-                d.ellipse([_cx+3, _cy-20, _cx+16, _cy-7], fill=_col)
-                for _j in [((1,-7),(-7,3)), ((1,-7),(11,0)), ((11,0),(16,-7)), ((1,-7),(-13,-1)), ((-7,3),(3,13)), ((3,13),(13,16)), ((-7,3),(-14,13)), ((-14,13),(-8,19))]:
-                    d.line([_cx+_j[0][0], _cy+_j[0][1], _cx+_j[1][0], _cy+_j[1][1]], fill=_col, width=7)
+                # Stock runner measures 34x37 @480 with thin limbs
+                # (ours was 38x45, ink 798 vs 488): scale 0.8, width 5.
+                d.ellipse([_cx+2, _cy-16, _cx+13, _cy-6], fill=_col)
+                for _j in [((1,-6),(-6,2)), ((1,-6),(9,0)), ((9,0),(13,-6)), ((1,-6),(-10,-1)), ((-6,2),(2,10)), ((2,10),(10,13)), ((-6,2),(-11,10)), ((-11,10),(-6,15))]:
+                    d.line([_cx+_j[0][0], _cy+_j[0][1], _cx+_j[1][0], _cy+_j[1][1]], fill=_col, width=5)
     if slug == "active":
         # Stock-way bulbs (active20 Koru + widgets/complication.css,
         # measured from orig; PIL angles, gap at the bottom for the
@@ -2628,9 +2656,9 @@ def preview_png(slug, is_digital, accent):
             _hhc = (238,240,244,255) if slug == "curry" else C(spec["hh"])
             _mhc = (238,240,244,255) if slug == "curry" else C(spec["mh"])
             if not spec.get("hide_hour"):
-                _draw_hand(304.8, spec.get("hour_len", 165), spec.get("hw", 22), C(spec["hh"]), spec.get("outline_h", False))
+                _draw_hand(304.8, spec.get("hour_len", 165), spec.get("hw", 22), _hhc, spec.get("outline_h", False))
             if slug != "corsa":  # corsa minute tube is drawn in its own block below
-                _draw_hand(57.6, spec.get("min_len", 195), spec.get("mw", 12), C(spec["mh"]), spec.get("outline_m", False))
+                _draw_hand(57.6, spec.get("min_len", 195), spec.get("mw", 12), _mhc, spec.get("outline_m", False))
         if spec.get("sec_style") == "dot":
             a = __import__("math").radians(216 - 90)
             dx, dy = pcx + spec.get("sec_len", 205) * __import__("math").cos(a), pcy + spec.get("sec_len", 205) * __import__("math").sin(a)
@@ -2670,9 +2698,16 @@ def preview_png(slug, is_digital, accent):
         _dc = {"pilot": (373, 226), "pilot_bold": (373, 226), "analog_bold": (369, 227)}[slug]
         # Stock date typefaces: analog_bold StandardDateElement
         # google_sans_flex wght858 (ixk case2 jat p=858), pilot_bold
-        # wght500 (jrp case0).
-        _dw, _ds = (858, 0.8) if slug == "analog_bold" else (500, 1.0)
-        _glyph_text(d, _dc, "24", 32, (250,187,255,255) if slug == "analog_bold" else W, weight=_dw, stroke=0, stretch=_ds)
+        # wght500 (jrp case0). Measured on the stock previews:
+        # analog '24' is 58x31 @480 at the live size40 (its ink is
+        # ~1.15x wider than the unstretched instance), pilot '24'
+        # digits are 18x21 @480, i.e. size ~30.
+        if slug == "analog_bold":
+            _glyph_text(d, _dc, "24", 40, (250,187,255,255), weight=858, stroke=0, stretch=1.15)
+        elif slug == "pilot_bold":
+            _glyph_text(d, _dc, "24", 30, W, weight=500, stroke=0, stretch=1.15)
+        else:
+            _glyph_text(d, _dc, "24", 32, W, weight=500, stroke=0, stretch=1.0)
     if slug == "time_in_time":
         for _bx, _by in [(258,47),(258,302)]:
             d.arc([_bx+3,_by+3,_bx+98,_by+98], -90, 180, fill=(244,143,177,255), width=7)
