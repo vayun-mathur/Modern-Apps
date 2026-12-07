@@ -294,7 +294,7 @@ def hour_disc_png():
     return _png_bytes(img)
 def watchface(slug, digital_face, accent):
     spec = SPEC[slug]
-    if spec.get("flavor_opts"):
+    if spec.get("flavor_opts") and spec.get("dial_accent"):
         scene = ('<PartImage x="0" y="0" width="450" height="450"><Image resource="dial_base"/></PartImage>'
                  '<PartImage x="0" y="0" width="450" height="450" tintColor="[CONFIGURATION.themeColor.0]"><Image resource="dial"/></PartImage>')
     elif slug == "arts_culture":
@@ -1118,7 +1118,7 @@ if (missingReleaseSigningProperties.isNotEmpty()) {
         if slug == "concentric":
             write(os.path.join(mod, "src/main/res/drawable/ring_min.png"), ring_png("ring_min"))
             write(os.path.join(mod, "src/main/res/drawable/ring_sec.png"), ring_png("ring_sec"))
-        if SPEC[slug].get("flavor_opts"):
+        if SPEC[slug].get("flavor_opts") and SPEC[slug].get("dial_accent"):
             _base, _dial = dial_layers(slug)
             write(os.path.join(mod, "src/main/res/drawable/dial_base.png"), _base)
             write(os.path.join(mod, "src/main/res/drawable/dial.png"), _dial)
