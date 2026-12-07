@@ -12,7 +12,16 @@ class AddonSessionHelpersTest {
         assertTrue(isAddonSignedIn("""{"username":"u","cookie":"sess=1"}""")) // Paramount+
         assertTrue(isAddonSignedIn("""{"accessToken":"a","refreshToken":"r"}""")) // Max / Disney+
         assertTrue(isAddonSignedIn("""{"masterToken":"m","userIdToken":"t"}""")) // Netflix
-        assertTrue(isAddonSignedIn("""{"esn":"E1"}"""))
+    }
+
+    @Test fun signedIn_falseForPreLoginKeysSavedByFailedOrCancelledAttempts() {
+        // Netflix device identity without a master token is not a session.
+        assertFalse(isAddonSignedIn("""{"esn":"E1"}"""))
+        // Max labs/bootstrap state saved before login completes (the state
+        // a cancelled Arkose check leaves behind).
+        assertFalse(isAddonSignedIn("""{"keyId":"kid","hmacKey":"a2V5","anonToken":"anon","deviceId":"d1","homeMarket":"amer","fingerprintId":"f1","applicationSessionId":"s1","profileId":"p1"}"""))
+        // Disney+ device-grant state saved before the credential exchange.
+        assertFalse(isAddonSignedIn("""{"deviceAssertion":"da","apiKey":"k","expiresAt":"999","profileId":"p1"}"""))
     }
 
     @Test fun signedIn_falseForCredentialsAndUserOptionsOnly() {
