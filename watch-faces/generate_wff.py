@@ -123,7 +123,7 @@ SPEC = {
  "ink":          dict(mode="analog", dial="ink", bulb="#FF1A1A1E", hh="#FFFFFFFF", mh="#FFFFFFFF", sh="#FFE8EAED", hw=32, mw=8, sw=2, hour_len=135, min_len=199, sec_len=205, center=18, center_hollow=True, outline_h=True, ambient_dim=True, slots=[(175,68,101,"generic"),(175,281,101,"generic"),(68,175,101,"generic"),(281,175,101,"generic")]),  # TidalPool (=Ink) jrp.java case10: same hand builders as Shapes (jar.j/jar.a/jar.e), 192 grid; 4 bulb slots jsu.java cases 0-2 + jse.java case20 (left/top/right/bottom)
  "ink":          dict(mode="analog", dial="ink", bulb="#FF1A1A1E", hh="#FFFFFFFF", mh="#FFFFFFFF", sh="#FFE8EAED", hw=28, mw=8, sw=2, hour_len=135, min_len=199, sec_len=205, center=18, center_hollow=True, outline_h=True, ambient_dim=True, slots=[(175,68,101,"generic"),(175,281,101,"generic"),(68,175,101,"generic"),(281,175,101,"generic")]),  # TidalPool (=Ink) jrp.java case10: same hand builders as Shapes (jar.j/jar.a/jar.e), 192 grid; 4 bulb slots jsu.java cases 0-2 + jse.java case20 (left/top/right/bottom)
  "weave":        dict(mode="digital", dial="weave", bulb="#FF1C2B1C", layout=True, hh="#FFFFFFFF", mh="#FFFFFFFF", sh="#FFC6FF00", hw=19, mw=19, sw=6, hour_len=127, min_len=174, sec_len=206, center=23, center_color="#FFC6FF00", center_dot="#FF000000", center_dot_d=8, digital=[("hh",163,75,124,150,188,"#FFC6FF00"),("mm",163,225,124,150,188,"#FFC6FF00")], slots=[(23,169,113,"generic"),(315,169,113,"generic"),(169,300,113,"generic")]),  # Tubes (=Weave) DEFAULT analog (tubes/main.css analog): Hour/SweepMinute fill color-a, SweepSecond + centre circle color-d, inner black r4; hands 20x150/20x200/6x220 centre r12, single bulb (180,320,120)->(169,300,113); side bulbs+vertical clock are digital_vertical only, 480->450
- "curry":        dict(mode="hybrid", dial="curry", hh="#FFC2C6D2", mh="#FFC2C6D2", sh="#FFF0795A", hw=15, mw=8, sw=8, hour_len=134, min_len=170, sec_len=170, center=19, digital=[("hh:mm:ss",100,128,250,30,26,"#FFF0795A")], slots=[]),  # SCAnalog (=Curry): hour svg 16x143 y-9, minute/second 8x181 y-9, pinion r10, digital font28 (scanalog/main.css), 480->450; fallback colours scanalog/theme.css (#C2C6D2/#F0795A)
+ "curry":        dict(mode="hybrid", dial="curry", hh="#FFC2C6D2", mh="#FFC2C6D2", sh="#FFF0795A", hw=15, mw=8, sw=8, hour_len=134, min_len=170, sec_len=170, hour_tail=8, min_tail=8, sec_tail=8, center=19, digital=[("hh:mm:ss",100,128,250,30,26,"#FFF0795A")], slots=[]),  # SCAnalog (=Curry): hour svg 16x143 y-9, minute/second 8x181 y-9, pinion r10, digital font28 (scanalog/main.css), 480->450; fallback colours scanalog/theme.css (#C2C6D2/#F0795A)
 }
 def C(color):  # #AARRGGBB -> (R, G, B, A)
     return tuple(int(color[i:i + 2], 16) for i in (3, 5, 7, 1))
@@ -1027,11 +1027,11 @@ def watchface(slug, digital_face, accent):
         # angle is in the v4 XSD (clock/timeText.xsd, abstractPartType);
         # hour-tens is conditional like the quad faces.
         _ad = []
-        _ht = digit_part(262, 14, 62, 72, 51, "#FFCDE8A0", "floor([HOUR_1_12]/10)").replace("<PartText ", '<PartText angle="-24" ', 1)
+        _ht = digit_part(278, 5, 62, 72, 51, "#FFCDE8A0", "floor([HOUR_1_12]/10)").replace("<PartText ", '<PartText angle="-24" ', 1)  # orig centre (309,41)@450, textArc hour start24
         _ad.append(f'<Condition><Expressions><Expression name="aht">[HOUR_1_12] &gt;= 10</Expression></Expressions><Compare expression="aht">{_ht}</Compare></Condition>')
-        _ad.append(digit_part(316, 32, 62, 72, 51, "#FFC8EBA8", "[HOUR_1_12]%10").replace("<PartText ", '<PartText angle="-12" ', 1))
-        _ad.append(digit_part(356, 84, 62, 72, 51, "#FFA8DCD8", "floor([MINUTE]/10)").replace("<PartText ", '<PartText angle="16" ', 1))
-        _ad.append(digit_part(378, 146, 62, 72, 51, "#FF9FD4E8", "[MINUTE]%10").replace("<PartText ", '<PartText angle="36" ', 1))
+        _ad.append(digit_part(319, 43, 62, 72, 51, "#FFC8EBA8", "[HOUR_1_12]%10").replace("<PartText ", '<PartText angle="-12" ', 1))  # orig centre (350,79)
+        _ad.append(digit_part(361, 72, 62, 72, 51, "#FFA8DCD8", "floor([MINUTE]/10)").replace("<PartText ", '<PartText angle="16" ', 1))  # orig centre (392,108), minute start51
+        _ad.append(digit_part(377, 142, 62, 72, 51, "#FF9FD4E8", "[MINUTE]%10").replace("<PartText ", '<PartText angle="36" ', 1))  # orig centre (408,178)
         amb = (dclock("hh", 225, 20, 180, 190, 168, "#FFCDE8A0") + dclock("mm", 225, 210, 180, 190, 168, "#FF9FD4E8"))
         scene += (f'<Group name="artsInteractive" x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="0"/>{"".join(_ad)}</Group>'
                   f'<Group name="artsAmbient" x="0" y="0" width="450" height="450" alpha="0"><Variant mode="AMBIENT" target="alpha" value="255"/>{amb}</Group>')
@@ -1190,8 +1190,8 @@ def watchface(slug, digital_face, accent):
     if slug == "curry":
         # Centre stack (480 -> 450): numeric month-day, then the digital
         # time from SPEC below centre, then weather/complication text.
-        scene += _parttext(140, 99, 170, 28, 26, "#FFF0795A", "%s-%s", ["[MONTH_Z]", "[DAY_Z]"])
-        scene += box_slot("wx", 170, 161, 111, 26, "EMPTY", color="#FFF0795A", bulb="#FF3A241C")  # scanalog/main.css #complication-0 (w118, y50%+20 @480)
+        scene += _parttext(140, 101, 170, 28, 26, "#FFF0795A", "%s-%s", ["[MONTH_Z]", "[DAY_Z]"])  # orig centre 115@450 (row profile)
+        scene += box_slot("wx", 170, 156, 111, 26, "EMPTY", color="#FFF0795A", bulb="#FF3A241C")  # scanalog #complication-0 w118@480->111, orig centre 169@450
         # Perimeter arc complications (stock rim values), BoundingArc +
         # curved text like Adventure's proven pattern.
         # Quadrant arcs: start15 sweep60, arc container 466 arc-width16 @480 -> 450 (widgets/complication.css; scanalog/main.css ComplicationArc arc-width 16, textArc font24)
@@ -2085,13 +2085,13 @@ def preview_png(slug, is_digital, accent):
     _defcol = C(_flav[spec.get("flavor_default", spec["flavor_opts"][0][0])].split()[0]) if _flav else W
     if slug == "concentric":
         from PIL import Image as _Img
-        _sec = _Img.open(__import__("io").BytesIO(ring_png("ring_sec"))).rotate(-210, resample=_Img.BICUBIC, center=(225,225))
-        _min = _Img.open(__import__("io").BytesIO(ring_png("ring_min"))).rotate(-57, resample=_Img.BICUBIC, center=(225,225))
+        _sec = _Img.open(__import__("io").BytesIO(ring_png("ring_sec"))).rotate(-216, resample=_Img.BICUBIC, center=(225,225))
+        _min = _Img.open(__import__("io").BytesIO(ring_png("ring_min"))).rotate(-58, resample=_Img.BICUBIC, center=(225,225))
         img.paste(_sec, (0,0), _sec); img.paste(_min, (0,0), _min)
         # Ring digits travel counter-clockwise (concentric20 digit
         # positions): theta(v) = offset - 6v clockwise from top, seconds
         # offset 300 at r198, minutes offset 165 at r124 (456 -> 450).
-        for _off, _r, _col, _fs in [(306, 210, (208,212,216,255), 19), (180, 114, (198,206,214,255), 20)]:
+        for _off, _r, _col, _fs in [(306, 210, (208,212,216,255), 19), (148, 114, (198,206,214,255), 20)]:  # offsets 90+216 sec, 90+57.6 min at 10:09:36
             for _h in range(12):
                 _v = _h * 5; _th = math.radians(_off - _v * 6)
                 _center_text(d, (225 + _r * math.sin(_th), 225 - _r * math.cos(_th)), f"{_v:02d}", _font(_fs), _col)
@@ -2403,7 +2403,7 @@ def preview_png(slug, is_digital, accent):
             import random as _cr
             from PIL import Image as _CImg, ImageDraw as _CDraw
             _rng = _cr.Random(42)
-            for (cx, cy, txt, col) in [(178, 165, "0", (168,206,88,255)), (276, 164, "4", (242,175,135,255)), (176, 302, "2", (240,138,58,255)), (278, 302, "8", (208,186,74,255))]:
+            for (cx, cy, txt, col) in [(178, 165, "0", (168,206,88,255)), (276, 164, "4", (242,175,135,255)), (176, 302, "2", (205,110,40,255)), (278, 302, "8", (208,186,74,255))]:
                 _W2, _H2 = 158, 192
                 _alpha = _goo_alpha(int(txt), _W2, _H2, tube_w=38, box=(0.30,0.28,0.70,0.72))
                 _tile = _CImg.new("RGBA", (_W2, _H2), (0,0,0,0)); _gp = _tile.load()
@@ -2578,9 +2578,9 @@ def preview_png(slug, is_digital, accent):
             _hhc = (238,240,244,255) if slug == "curry" else C(spec["hh"])
             _mhc = (238,240,244,255) if slug == "curry" else C(spec["mh"])
             if not spec.get("hide_hour"):
-                _draw_hand(304.8, spec.get("hour_len", 165), spec.get("hw", 22), C(spec["hh"]), spec.get("outline_h", False))
+                _draw_hand(304.8, spec.get("hour_len", 165), spec.get("hw", 22), _hhc, spec.get("outline_h", False))
             if slug != "corsa":  # corsa minute tube is drawn in its own block below
-                _draw_hand(57.6, spec.get("min_len", 195), spec.get("mw", 12), C(spec["mh"]), spec.get("outline_m", False))
+                _draw_hand(57.6, spec.get("min_len", 195), spec.get("mw", 12), _mhc, spec.get("outline_m", False))
         if spec.get("sec_style") == "dot":
             a = __import__("math").radians(216 - 90)
             dx, dy = pcx + spec.get("sec_len", 205) * __import__("math").cos(a), pcy + spec.get("sec_len", 205) * __import__("math").sin(a)
@@ -2686,9 +2686,9 @@ def preview_png(slug, is_digital, accent):
         _center_text(d, (62, 222), "24", _font(24), (191,232,245,255))
         _center_text(d, (388, 280), "THU", _font(24), (200,232,138,255))
         from PIL import Image as _AI
-        for _txt, _cx, _cy, _ang, _col in [("1",293,50,-24,(205,232,160,255)),("0",347,68,-12,(200,235,168,255)),("0",387,120,16,(168,220,216,255)),("9",409,182,36,(159,212,232,255))]:
+        for _txt, _cx, _cy, _ang, _col in [("1",309,41,-24,(205,232,160,255)),("0",350,79,-12,(200,235,168,255)),("0",392,108,16,(168,220,216,255)),("9",408,178,36,(159,212,232,255))]:
             _t = _AI.new("RGBA", (70,80), (0,0,0,0)); _td = ImageDraw.Draw(_t)
-            _center_text(_td, (35,40), _txt, _font(56, weight=1000), _col)
+            _center_text(_td, (35,40), _txt, _font(51, weight=1000), _col)  # artsandculture textArc font52@456->51@450
             _t = _t.rotate(-_ang, resample=_AI.BICUBIC, expand=True)
             d._image.paste(_t, (int(_cx-_t.width/2), int(_cy-_t.height/2)), _t)
     if slug == "create":
@@ -2728,8 +2728,8 @@ def preview_png(slug, is_digital, accent):
         d.ellipse([191,67,292,168], fill=(14,17,22,255), outline=(150,170,195,255), width=2)
         _sparkle(d, 241, 117, 45, 44, (196,181,235,255))
     if slug == "curry":
-        _center_text(d, (225, 113), "05-24", _font(26), (240,121,90,255))
-        _center_text(d, (225, 175), "28°", _font(20), (240,121,90,255))
+        _center_text(d, (225, 115), "05-24", _font(26), (240,121,90,255))
+        _center_text(d, (225, 169), "28°", _font(20), (240,121,90,255))
         for _txt, _cdeg in [("500",262),("65",38),("5,275",128),("68",202)]:
             _arc_text(d, _txt, 194, _cdeg, 19, (240,121,90,255), flip=_cdeg > 90)
         _wa = math.radians(228 - 90)  # white indicator dot on the SW arc
