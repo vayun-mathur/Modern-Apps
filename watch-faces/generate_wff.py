@@ -70,15 +70,15 @@ SPEC = {
  "bedtime":      dict(mode="digital", dial="bedtime", flavor_default="default", flavor_opts=[("default","Default","#FFA62639"),("vermillion","Vermillion","#FFFA3D5F")], digital=[("hh:mm",15,140,420,170,131,"[CONFIGURATION.themeColor.0]","EXTRA_BOLD")]),
  "downtime":     dict(mode="digital", dial="downtime", flavor_default="default", flavor_opts=[("default","Default","#FFC0CB7E"),("jade","Jade","#FFFDECA0")], digital=[("hh:mm",15,140,420,170,131,"[CONFIGURATION.themeColor.0]","MEDIUM")]),
  "school":       dict(mode="digital", dial="school", flavor_default="marigold", flavor_opts=[("marigold","Marigold","#FFFFD786"),("cream","Cream","#FFFFE5B2")], digital=[("hh:mm",15,140,420,170,131,"[CONFIGURATION.themeColor.0]","BLACK")]),
- "track":        dict(mode="digital", dial="track", digital=[("hh",110,132,230,100,100,"#FFDEFFCE"),("mm",110,232,230,100,100,"#FF7FF0FF")], slots=[(180,67,91,"comp_steps")]),
- "time_in_time": dict(mode="analog", dial="timeintime", hh="#FFFFCAED", mh="#FFFFFFFF", sh="#FFF48FB1", hw=22, mw=6, sw=2, hour_len=78, min_len=115, sec_len=110, center=16, ambient_dim=True, analog_rect=(8,92,266,266), slots=[(258,47,101,"weather"),(310,174,101,"date_slot"),(258,302,101,"hr")]),
- "abstract":     dict(mode="analog", dial="plain", hh="#FF949494", mh="#FFFFFFFF", sh="#FFB0B0B0", hw=34, mw=13, sw=26, hour_len=142, min_len=205, sec_len=205, center=0, sec_style="dot", hour_gap=40, min_gap=158, ambient_dim=True, slots=[(175,281,101,"generic")]),
+ "track":        dict(mode="digital", dial="track", bulb="#FF242428", digital=[("hh",110,132,230,100,100,"#FFDEFFCE"),("mm",110,232,230,100,100,"#FF7FF0FF")], slots=[(180,67,91,"comp_steps")]),
+ "time_in_time": dict(mode="analog", dial="timeintime", bulb="#FF2A2128", hh="#FFFFCAED", mh="#FFFFFFFF", sh="#FFF48FB1", hw=22, mw=6, sw=2, hour_len=78, min_len=115, sec_len=110, center=16, ambient_dim=True, analog_rect=(8,92,266,266), slots=[(258,47,101,"weather"),(310,174,101,"date_slot"),(258,302,101,"hr")]),
+ "abstract":     dict(mode="analog", dial="plain", bulb="#FF242428", hh="#FF949494", mh="#FFFFFFFF", sh="#FFB0B0B0", hw=34, mw=13, sw=26, hour_len=142, min_len=205, sec_len=205, center=0, sec_style="dot", hour_gap=40, min_gap=158, ambient_dim=True, slots=[(175,281,101,"generic")]),
  "arts_culture": dict(mode="digital", dial="arts", arts_digits=True, digital=[]),
  "colorform":    dict(mode="digital", dial="colorform", digital=[("quad",15,30,420,415,248,["#FFF2994A","#FFA8E063","#FF7ED3E8","#FFB39DDB"])]),
- "shapes":       dict(mode="analog", dial="shapes", hh="#FFEA4335", mh="#FFFFFFFF", sh="#FFF8BBD0", hw=36, mw=7, sw=3, hour_len=108, min_len=192, sec_len=198, center=12, ambient_dim=True, slots=[(173,276,104,"generic")]),
- "ink":          dict(mode="analog", dial="ink", hh="#FFFFFFFF", mh="#FFFFFFFF", sh="#FFE8EAED", hw=26, mw=8, sw=2, hour_len=122, min_len=178, sec_len=190, center=18, center_hollow=True, outline_h=True, ambient_dim=True, slots=[(175,68,101,"generic"),(175,281,101,"generic"),(68,175,101,"generic"),(281,175,101,"generic")]),
- "weave":        dict(mode="digital", dial="weave", layout=True, hh="#FF8BC34A", mh="#FFFFFFFF", sh="#FFC6FF00", hw=20, mw=20, sw=6, hour_len=120, min_len=170, sec_len=180, center=12, digital=[("hh",163,75,124,150,188,"#FFC6FF00"),("mm",163,225,124,150,188,"#FFC6FF00")], slots=[(23,169,112,"generic"),(315,169,112,"generic")]),
- "curry":        dict(mode="hybrid", dial="curry", hh="#FFC2C6D2", mh="#FFC2C6D2", sh="#FFF0795A", hw=15, mw=8, sw=7, hour_len=126, min_len=161, sec_len=161, center=19, digital=[("hh:mm:ss",100,135,250,34,25,"#FFF0795A")], slots=[]),
+ "shapes":       dict(mode="analog", dial="shapes", bulb="#FF281212", hh="#FFEA4335", mh="#FFFFFFFF", sh="#FFF8BBD0", hw=36, mw=7, sw=3, hour_len=108, min_len=192, sec_len=198, center=12, ambient_dim=True, slots=[(173,281,101,"generic")]),
+ "ink":          dict(mode="analog", dial="ink", bulb="#FF1A1A1E", hh="#FFFFFFFF", mh="#FFFFFFFF", sh="#FFE8EAED", hw=26, mw=8, sw=2, hour_len=122, min_len=178, sec_len=190, center=18, center_hollow=True, outline_h=True, ambient_dim=True, slots=[(175,68,101,"generic"),(175,281,101,"generic"),(68,175,101,"generic"),(281,175,101,"generic")]),
+ "weave":        dict(mode="digital", dial="weave", bulb="#FF1C2B1C", layout=True, hh="#FF8BC34A", mh="#FFFFFFFF", sh="#FFC6FF00", hw=20, mw=20, sw=6, hour_len=120, min_len=170, sec_len=180, center=12, digital=[("hh",163,75,124,150,188,"#FFC6FF00"),("mm",163,225,124,150,188,"#FFC6FF00")], slots=[(23,169,112,"generic"),(315,169,112,"generic")]),
+ "curry":        dict(mode="hybrid", dial="curry", hh="#FFC2C6D2", mh="#FFC2C6D2", sh="#FFF0795A", hw=15, mw=8, sw=8, hour_len=134, min_len=170, sec_len=170, center=19, digital=[("hh:mm:ss",100,135,250,34,25,"#FFF0795A")], slots=[]),
 }
 def C(color):  # #AARRGGBB -> (R, G, B, A)
     return tuple(int(color[i:i + 2], 16) for i in (3, 5, 7, 1))
@@ -136,9 +136,8 @@ def _parttext(x, y, w, h, size, color, template, params, align="CENTER", ambient
 
 ALL_SLOT_TYPES = "SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE"
 def comp_types(w, h, color="#FFFFFFFF", text_size=26, short_inner=None, framed=False, bulb=None, style="stock", ring_color=None):
-    # style="arc" (Expedition): the disc hides and the arc track is
-    # the bulb background for text types too. ring_color overrides
-    # the ranged progress colour (Large Scale mint).
+    # bulb: tuple (disc, ring colours, thickness) or a plain disc
+    # colour string; style="arc" hides the disc behind the arc track.
     # bulb=(disc #AARRGGBB, ring colours, ring thickness): the slot
     # layout itself draws the bulb disc (every type except PHOTO) and
     # the ranged track/progress ring, so an EMPTY slot still shows a
@@ -161,6 +160,7 @@ def comp_types(w, h, color="#FFFFFFFF", text_size=26, short_inner=None, framed=F
                 f'<Complication type="MONOCHROMATIC_IMAGE">{mono}</Complication><Complication type="SMALL_IMAGE">{small}</Complication>'
                 f'<Complication type="PHOTO_IMAGE">{photo}</Complication><Complication type="RANGED_VALUE">{ranged}</Complication>')
     ts = max(20, min(34, d // 3))
+    if isinstance(bulb, str): bulb = (bulb, ["#FFFFFFFF"], 6)
     _disc_col = bulb[0] if bulb else "#33333333"
     disc = (f'<PartDraw x="0" y="0" width="{w}" height="{h}">'
             f'<Ellipse x="0" y="0" width="{w}" height="{h}"><Fill color="{_disc_col}"/></Ellipse></PartDraw>')
@@ -200,20 +200,24 @@ def comp_types(w, h, color="#FFFFFFFF", text_size=26, short_inner=None, framed=F
                   f'<Arc centerX="{dd/2}" centerY="{dd/2}" width="{dd-6}" height="{dd-6}" startAngle="0" endAngle="360"><Stroke color="#33FFFFFF" thickness="6" cap="ROUND"/></Arc>'
                   f'<Arc centerX="{dd/2}" centerY="{dd/2}" width="{dd-6}" height="{dd-6}" startAngle="0" endAngle="360">'
                   f'<Transform target="endAngle" value="([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) * 360 / max([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1)"/>'
-                  f'<Stroke color="{ring_color or "#FFFFFFFF"}" thickness="6" cap="ROUND"/></Arc></PartDraw>' + _ranged_text)
+                  f'<Stroke color="#FFFFFFFF" thickness="6" cap="ROUND"/></Arc></PartDraw>' + _ranged_text)
+    _empty = f'<Complication type="EMPTY">{disc}</Complication>'
     return (f'<Complication type="SHORT_TEXT">{short}</Complication><Complication type="LONG_TEXT">{long_}</Complication>'
             f'<Complication type="MONOCHROMATIC_IMAGE">{mono}</Complication><Complication type="SMALL_IMAGE">{small}</Complication>'
-            f'<Complication type="PHOTO_IMAGE">{photo}</Complication><Complication type="RANGED_VALUE">{ranged}</Complication>')
+            f'<Complication type="PHOTO_IMAGE">{photo}</Complication><Complication type="RANGED_VALUE">{ranged}</Complication>{_empty}')
 def slot_elements(spec):
+    global _CUR_BULB; _CUR_BULB = spec.get("bulb")
     out = []
     providers = {"hr": "EMPTY", "steps": "EMPTY", "weather": "EMPTY", "comp_hr": "EMPTY", "comp_steps": "EMPTY"}
     for i, slot in enumerate(spec.get("slots", [])):
         x, y, s, kind = slot[:4]
         _bulb = None
-        if spec.get("bulb"):
+        if isinstance(spec.get("bulb"), tuple):
             _bd, _brings, _bth = spec["bulb"]
             _th = (11 if s < 100 else 13 if s < 125 else 17) if spec.get("dial") == "active" else _bth
             _bulb = (_bd, _brings[i % len(_brings)], _th)
+        elif isinstance(spec.get("bulb"), str):
+            _bulb = spec["bulb"]
         if kind == "icon_hr":
             # Stock Analog Arcs top bulb: provider icon only, no value.
             provider = "EMPTY"
@@ -399,11 +403,14 @@ def arc_slots(slug):
                    f'<BoundingArc centerX="{size/2}" centerY="{size/2}" width="{size}" height="{size}" thickness="{thick}" startAngle="{start}" endAngle="{end}"/>'
                    f'<Complication type="RANGED_VALUE">{ranged}</Complication><Complication type="SHORT_TEXT">{short}</Complication><Complication type="LONG_TEXT">{long_}</Complication></ComplicationSlot>')
     return "".join(out)
-def box_slot(slot_id, x, y, w, h, provider, color="#FFFFFFFF"):
+def box_slot(slot_id, x, y, w, h, provider, color="#FFFFFFFF", bulb=None):
+    global _CUR_BULB; _prev = _CUR_BULB; _CUR_BULB = bulb
+    try: _types = comp_types(w, h, color, 22)
+    finally: _CUR_BULB = _prev
     return (f'<ComplicationSlot slotId="{slot_id}" x="{x}" y="{y}" width="{w}" height="{h}" supportedTypes="{ALL_SLOT_TYPES}">'
             f'<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT"/>'
             f'<BoundingBox x="0" y="0" width="{w}" height="{h}"/>'
-            f'{comp_types(w, h, color, 22)}</ComplicationSlot>')
+            f'{_types}</ComplicationSlot>')
 def arcs_arc_slot():
     # Perimeter arc complication (left rim), following the arc_slots()
     # precedent: BoundingArc is valid in the WFF v4 XSD (complication/
@@ -433,6 +440,22 @@ def arcs_outer_slots():
         txt = _parttext(tx, ty, 84, 34, 20, "#FFFFFFFF", "%s", ["[COMPLICATION.TEXT]"], angle=mid if mid <= 90 or mid >= 270 else mid - 180)
         track = (f'<PartDraw x="0" y="0" width="430" height="430"><Arc centerX="215" centerY="215" width="414" height="414" startAngle="{start}" endAngle="{end}"><Stroke color="#386672" thickness="5" cap="ROUND"/></Arc></PartDraw>')
         out.append(f'<ComplicationSlot slotId="arc{aid}" x="10" y="10" width="430" height="430" supportedTypes="SHORT_TEXT LONG_TEXT"><DefaultProviderPolicy defaultSystemProvider="{provider}" defaultSystemProviderType="SHORT_TEXT"/><BoundingArc centerX="215" centerY="215" width="430" height="430" thickness="30" startAngle="{start}" endAngle="{end}"/><Complication type="SHORT_TEXT">{track}{txt}</Complication><Complication type="LONG_TEXT">{track}{txt}</Complication></ComplicationSlot>')
+    return "".join(out)
+def quad_arc_slots(prefix, text_color="#FFFFFFFF"):
+    # Stock quadrant ComplicationArcs (Koru widgets: start 15, sweep 60
+    # per quadrant, arc-width 10-16, textArc font 24): four BoundingArc
+    # slots centred on the quadrant mids, EMPTY by default.
+    out = []
+    for q, mid in enumerate((45, 135, 225, 315)):
+        a0, a1 = mid - 30, mid + 30
+        circ = (f'<PartText x="0" y="0" width="450" height="450"><TextCircular centerX="225" centerY="225" width="388" height="388" startAngle="{a0}" endAngle="{a1}" direction="CLOCKWISE" align="CENTER">'
+                f'<Font family="facefont" size="22" weight="BOLD" color="{text_color}"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]"/></Template></Font></TextCircular></PartText>')
+        ranged = (f'<PartDraw x="18" y="18" width="414" height="414"><Arc centerX="207" centerY="207" width="404" height="404" startAngle="{a0}" endAngle="{a1}"><Stroke color="#33FFFFFF" thickness="10" cap="ROUND"/></Arc>'
+                  f'<Arc centerX="207" centerY="207" width="404" height="404" startAngle="{a0}" endAngle="{a1}"><Transform target="endAngle" value="{a0} + ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) * 60 / max([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1)"/><Stroke color="{text_color}" thickness="10" cap="ROUND"/></Arc></PartDraw>' + circ)
+        out.append(f'<ComplicationSlot slotId="{prefix}{q}" x="0" y="0" width="450" height="450" supportedTypes="SHORT_TEXT LONG_TEXT RANGED_VALUE">'
+                   f'<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT"/>'
+                   f'<BoundingArc centerX="225" centerY="225" width="414" height="414" thickness="10" startAngle="{a0}" endAngle="{a1}"/>'
+                   f'<Complication type="SHORT_TEXT">{circ}</Complication><Complication type="LONG_TEXT">{circ}</Complication><Complication type="RANGED_VALUE">{ranged}</Complication></ComplicationSlot>')
     return "".join(out)
 def concentric_rings():
     # Upright numerals on rotating rings: a Group rotating with the
@@ -517,7 +540,7 @@ def digit_bitmap(v):
 def colorform_elements():
     # Four digit positions; hour-tens blank in 12h when hour < 10,
     # mirroring quad_elements() but with bitmap digits.
-    pos = [(91,57),(225,57),(91,225),(225,225)]
+    pos = [(91,56),(225,56),(91,225),(225,225)]
     def digits(x,y,expr,blank_lt10=False):
         out=[]
         for v in range(10):
@@ -546,6 +569,8 @@ def watchface(slug, digital_face, accent):
     else:
         scene = f'<PartImage x="0" y="0" width="450" height="450">{_amb}<Image resource="bg"/></PartImage>'
     scene += slot_elements(spec)
+    if slug == "arts_culture": scene += quad_arc_slots("artsArc", "#FFFFFFFF")
+    if slug == "colorform": scene += quad_arc_slots("bananaArc", "#FFFFFFFF")
     if slug == "analog_arcs":
         scene += arcs_outer_slots()
     if spec.get("arc_slot"):
@@ -605,7 +630,7 @@ def watchface(slug, digital_face, accent):
         _ad.append(digit_part(316, 32, 62, 72, 52, "#FFC8EBA8", "[HOUR_1_12]%10").replace("<PartText ", '<PartText angle="-12" ', 1))
         _ad.append(digit_part(356, 84, 62, 72, 52, "#FFA8DCD8", "floor([MINUTE]/10)").replace("<PartText ", '<PartText angle="16" ', 1))
         _ad.append(digit_part(378, 146, 62, 72, 52, "#FF9FD4E8", "[MINUTE]%10").replace("<PartText ", '<PartText angle="36" ', 1))
-        amb = (dclock("hh", 160, 95, 130, 120, 104, "#FFCDE8A0") + dclock("mm", 160, 225, 130, 120, 104, "#FF9FD4E8"))
+        amb = (dclock("hh", 225, 20, 180, 190, 168, "#FFCDE8A0") + dclock("mm", 225, 210, 180, 190, 168, "#FF9FD4E8"))
         scene += (f'<Group name="artsInteractive" x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="0"/>{"".join(_ad)}</Group>'
                   f'<Group name="artsAmbient" x="0" y="0" width="450" height="450" alpha="0"><Variant mode="AMBIENT" target="alpha" value="255"/>{amb}</Group>')
     else:
@@ -697,7 +722,7 @@ def watchface(slug, digital_face, accent):
         # weekday at right centre; artwork and arc time sit in bg/clocks.
         scene += _parttext(39, 176, 52, 28, 24, "#FFBFE8F5", "%s", ["[MONTH_S]"], align="END")
         scene += _parttext(39, 200, 52, 28, 24, "#FFBFE8F5", "%s", ["[DAY_Z]"], align="END")
-        scene += _parttext(353, 264, 72, 28, 24, "#FFC8E88A", "%s", ["[DAY_OF_WEEK_S]"], align="START")
+        scene += _parttext(353, 266, 72, 28, 24, "#FFC8E88A", "%s", ["[DAY_OF_WEEK_S]"], align="START")
     if slug == "corsa":
         # Live discs: hour-numeral disc and seconds tick-ring rotate via
         # Transform (AbstractPartType); weekday/day stay as live text.
@@ -710,13 +735,13 @@ def watchface(slug, digital_face, accent):
         # Centre stack (480 -> 450): numeric month-day, then the digital
         # time from SPEC below centre, then weather/complication text.
         scene += _parttext(140, 108, 170, 36, 26, "#FFF0795A", "%s-%s", ["[MONTH_Z]", "[DAY_Z]"])
-        scene += box_slot("wx", 165, 149, 120, 44, "EMPTY", color="#FFF0795A")
+        scene += box_slot("wx", 158, 149, 135, 42, "EMPTY", color="#FFF0795A", bulb="#FF3A241C")
         # Perimeter arc complications (stock rim values), BoundingArc +
         # curved text like Adventure's proven pattern.
-        for _aid, (_mid, _prov) in enumerate([(305, "EMPTY"), (45, "EMPTY"), (135, "EMPTY"), (182, "EMPTY")]):
+        for _aid, (_mid, _prov) in enumerate([(315, "EMPTY"), (45, "EMPTY"), (135, "EMPTY"), (225, "EMPTY")]):
             _a0, _a1 = _mid - 26, _mid + 26
             _circ = (f'<PartText x="0" y="0" width="400" height="400"><TextCircular centerX="200" centerY="200" width="376" height="376" startAngle="{_a0}" endAngle="{_a1}" direction="CLOCKWISE" align="CENTER">'
-                     f'<Font family="facefont" size="18" weight="BOLD" color="#FFF0795A"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]"/></Template></Font></TextCircular></PartText>')
+                     f'<Font family="facefont" size="22" weight="BOLD" color="#FFF0795A"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]"/></Template></Font></TextCircular></PartText>')
             _track = (f'<PartDraw x="0" y="0" width="400" height="400"><Arc centerX="200" centerY="200" width="340" height="340" startAngle="{_a0}" endAngle="{_a1}"><Stroke color="#FFF0795A" thickness="18" cap="ROUND"/></Arc></PartDraw>')
             scene += (f'<ComplicationSlot slotId="rim{_aid}" x="25" y="25" width="400" height="400" supportedTypes="SHORT_TEXT LONG_TEXT">'
                       f'<DefaultProviderPolicy defaultSystemProvider="{_prov}" defaultSystemProviderType="SHORT_TEXT"/>'
@@ -919,7 +944,7 @@ def bg_png(slug):
     elif dial == "shapes":
         # Stock markers are scattered, not a 12-hour ring (positions
         # scaled from the 480 stock preview).
-        for (x, y, shp, c) in [(225,30,"cir",(176,176,176,255)),(141,70,"pent",(197,138,249,255)),(333,80,"bar",(52,199,123,255)),(56,150,"triR",(33,150,243,255)),(408,155,"cir",(255,213,79,255)),(33,248,"dia",(255,138,128,255)),(431,248,"sq",(217,48,37,255)),(42,332,"cir",(255,167,38,255)),(408,332,"tri",(150,180,255,255)),(141,403,"bar",(129,230,165,255)),(323,398,"pent",(147,112,219,255))]:
+        for (x, y, shp, c) in [(225,30,"cir",(176,176,176,255)),(141,70,"pent",(197,138,249,255)),(333,80,"bar",(52,199,123,255)),(56,150,"triR",(33,150,243,255)),(408,155,"cir",(255,213,79,255)),(33,248,"dia",(255,138,128,255)),(431,248,"sq",(217,48,37,255)),(42,332,"cir",(255,167,38,255)),(408,332,"tri",(150,180,255,255)),(80,392,"bar",(129,230,165,255)),(342,389,"pent",(147,112,219,255))]:
             if shp=="cir": d.ellipse([x-14,y-14,x+14,y+14], fill=c)
             elif shp=="sq": d.rounded_rectangle([x-13,y-13,x+13,y+13], radius=4, fill=c)
             elif shp=="tri": d.polygon([(x,y-15),(x-14,y+12),(x+14,y+12)], fill=c)
@@ -930,7 +955,6 @@ def bg_png(slug):
                 d.polygon([(x+16*_ux+7*_px,y+16*_uy+7*_py),(x+16*_ux-7*_px,y+16*_uy-7*_py),(x-16*_ux-7*_px,y-16*_uy-7*_py),(x-16*_ux+7*_px,y-16*_uy+7*_py)], fill=c)
                 d.ellipse([x+16*_ux-7,y+16*_uy-7,x+16*_ux+7,y+16*_uy+7], fill=c); d.ellipse([x-16*_ux-7,y-16*_uy-7,x-16*_ux+7,y-16*_uy+7], fill=c)
             else: d.polygon([(x,y-15),(x+14,y-5),(x+9,y+14),(x-9,y+14),(x-14,y-5)], fill=c)
-        d.ellipse([173,276,277,380], fill=(40,18,18,255))
         _center_text(d, (225,424), "G", _font(30), (232,234,237,255))
     elif dial == "ink":
         # Glossy ink pool bottom-right (own art): dark discs + blurred sheen.
@@ -999,7 +1023,7 @@ def bg_png(slug):
     elif dial == "arts":
         # Artwork window on 456 -> (122,95,208x270) on 450. Own procedural
         # painting (cypress + swirled sky); no stock artwork ships.
-        d.rectangle([122,95,330,365], fill=(110,165,170,255))
+        d.rectangle([117,79,333,387], fill=(110,165,170,255))
         import random as _rnd
         _r = _rnd.Random(11)
         for _i in range(30):  # sky swirls
@@ -1009,8 +1033,8 @@ def bg_png(slug):
             _x, _y = 262+_r.randint(-8,30), 150+_r.randint(0,60)
             d.ellipse([_x-30,_y-12,_x+30,_y+12], fill=(232,226,200,255))
         d.ellipse([286,116,304,134], outline=(240,225,150,255), width=3)  # moon crescent hint
-        d.polygon([(122,300),(330,268),(330,365),(122,365)], fill=(122,140,80,255))  # hills/field
-        d.polygon([(180,330),(330,300),(330,365),(180,365)], fill=(96,120,70,255))
+        d.polygon([(117,320),(333,285),(333,387),(117,387)], fill=(122,140,80,255))  # hills/field
+        d.polygon([(180,350),(333,320),(333,387),(180,387)], fill=(96,120,70,255))
         import math as _m
         for (cx0, top, base, col) in [(215,95,385,(38,86,44,255)), (185,140,385,(52,110,52,255))]:
             pts = []
@@ -1026,8 +1050,8 @@ def bg_png(slug):
         _center_text(d, (225,418), "&", _font(28), (110,122,84,255))
         # Sky swirls may overshoot the window; the stock artwork is
         # contained, so repaint the black surround.
-        d.rectangle([0,95,122,365], fill=(0,0,0,255)); d.rectangle([330,95,450,365], fill=(0,0,0,255))
-        d.rectangle([122,0,330,95], fill=(0,0,0,255)); d.rectangle([122,365,330,450], fill=(0,0,0,255))
+        d.rectangle([0,79,117,387], fill=(0,0,0,255)); d.rectangle([333,79,450,387], fill=(0,0,0,255))
+        d.rectangle([117,0,333,79], fill=(0,0,0,255)); d.rectangle([117,387,333,450], fill=(0,0,0,255))
     elif dial == "weave":
         # Exact pill pattern from stock Tubes pills.defs (317 pills,
         # translate/rotate/rect translated 480->450; pill brightness
@@ -1124,7 +1148,6 @@ def bg_png(slug):
             d.arc([2,2,446,446], -70, 115, fill=(189,189,197,255), width=28)
             _da = math.radians(115); _dx, _dy = 225 + 210*math.cos(_da), 225 + 210*math.sin(_da)
             d.ellipse([_dx-10,_dy-10,_dx+10,_dy+10], fill=(24,24,28,255), outline=(189,189,197,255), width=3)
-            d.ellipse([180,67,271,158], fill=(24,24,28,255))
         elif dial == "boldutility":
             # Stock outer arcs are arc complications, not decoration.
             _slot(d, 308, 180, 98, ring=None, fillc=(34,44,30,255))
@@ -1155,12 +1178,7 @@ def bg_png(slug):
                 _slot(d, x, y, s, ring=None, fillc=(48,50,54,255))
             else:
                 _slot(d, x, y, s, ring=_ring, fillc=(24,24,28,255) if (dial == "timeintime" and _si == 1) else (0,0,0,255), width=11 if dial == "analog" else 7)
-    if dial == "weave":
-        for (_bx, _by, _bs) in [(23,169,112),(315,169,112)]:
-            for _rr in range(_bs//2, 4, -3):  # radial-gradient bulb
-                _f = _rr / (_bs/2)
-                _col = (int(14+26*_f), int(30+52*_f), int(14+22*_f), 255)
-                d.ellipse([_bx+_bs/2-_rr,_by+_bs/2-_rr,_bx+_bs/2+_rr,_by+_bs/2+_rr], fill=_col)
+    # Weave bulbs: no disc in bg; the slot layout paints its own bulb.
     if dial == "colorform":
         d.ellipse([92,20,152,64], fill=(27,27,46,255))
         for (sx, sy, ss) in [(160,100,16),(210,270,14),(400,360,15),(70,330,11)]:
@@ -1298,6 +1316,7 @@ def preview_png(slug, is_digital, accent):
                 d.arc([18,18,432,432], _mid - 28 - 90, _mid + 28 - 90, fill=(56,102,114,255), width=5)
     for i, (x, y, s, *k) in enumerate(spec.get("slots", [])):
         if slug in ("shapes", "rotation", "reveal", "active", "chronograph", "analog_arcs", "abstract", "ink"): continue
+        if spec.get("bulb"): d.ellipse([x, y, x + s, y + s], fill=C(spec["bulb"]))  # preview of the slot-owned bulb disc
         if slug == "modular":
             d.ellipse([x, y, x + s, y + s], fill=(51,51,51,255))
             _cx, _cy = x + s/2, y + s/2
@@ -1339,11 +1358,12 @@ def preview_png(slug, is_digital, accent):
             d.ellipse([hx-11, hy-6, hx, hy+5], fill=C(spec.get("hh", "#FFFFFFFF"))); d.ellipse([hx, hy-6, hx+11, hy+5], fill=C(spec.get("hh", "#FFFFFFFF")))
             d.polygon([(hx-11, hy), (hx+11, hy), (hx, hy+13)], fill=C(spec.get("hh", "#FFFFFFFF")))
     if slug == "shapes":
+        d.ellipse([173,281,274,382], fill=C(spec["bulb"]))
         for _r in range(3):
             for _cc in range(4): d.ellipse([203+_cc*15,315+_r*15,211+_cc*15,323+_r*15], fill=(255,110,70,255))
     if slug == "colorform":
         from PIL import Image as _CF
-        for (_px,_py,_dv) in [(91,57,1),(225,57,0),(91,225,0),(225,225,9)]:
+        for (_px,_py,_dv) in [(91,56,1),(225,56,0),(91,225,0),(225,225,9)]:
             _dt = _CF.open(__import__("io").BytesIO(digit_bitmap(_dv)))
             img.paste(_dt, (_px,_py), _dt); d = ImageDraw.Draw(img); d._image = img
     for el in spec.get("digital", []):
@@ -1676,7 +1696,7 @@ if (missingReleaseSigningProperties.isNotEmpty()) {
         write(os.path.join(mod, "src/main/res/values/strings.xml"),
               f'<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <string name="watch_face_name">{label.replace("&", "&amp;")}</string>\n</resources>\n')
         _spec0 = SPEC[slug]
-        _editable = "true" if (_spec0.get("slots") or slug in ARC_SLOTS or _spec0.get("arc_slot") or _spec0.get("flavor_opts") or _spec0.get("flavor") or _spec0.get("layout") or slug in ("reveal", "bedtime", "downtime", "school", "pilot_bold", "analog_bold", "pilot", "field", "curry", "chronograph")) else "false"
+        _editable = "true" if (_spec0.get("slots") or slug in ARC_SLOTS or _spec0.get("arc_slot") or _spec0.get("flavor_opts") or _spec0.get("flavor") or _spec0.get("layout") or slug in ("reveal", "bedtime", "downtime", "school", "pilot_bold", "analog_bold", "pilot", "field", "curry", "chronograph", "arts_culture", "colorform")) else "false"
         write(os.path.join(mod, "src/main/res/xml/watch_face_info.xml"),
               f'<?xml version="1.0" encoding="utf-8"?>\n<WatchFaceInfo>\n    <Preview value="@drawable/preview" />\n    <Category value="CATEGORY_EMPTY" />\n    <Editable value="{_editable}" />\n</WatchFaceInfo>\n')
         write(os.path.join(mod, "src/main/res/raw/watchface.xml"), watchface(slug, is_digital, accent))
