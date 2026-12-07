@@ -16,6 +16,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -65,6 +67,7 @@ fun TvAddonDetailContent(
     onImportJs: () -> Unit,
     onSaveConfig: (Long, String) -> Unit,
     initialPassword: String = "",
+    firstFocusRequester: FocusRequester? = null,
 ) {
     val entity = row.entity
     var configDraft by remember(entity.configJson) { mutableStateOf(entity.configJson) }
@@ -109,6 +112,11 @@ fun TvAddonDetailContent(
                         headline = stringResource(R.string.enabled),
                         checked = entity.enabled,
                         onCheckedChange = { onToggleEnabled(row) },
+                        modifier = if (firstFocusRequester != null) {
+                            Modifier.focusRequester(firstFocusRequester)
+                        } else {
+                            Modifier
+                        },
                     )
                     TvSwitchRow(
                         headline = stringResource(R.string.default_addon),

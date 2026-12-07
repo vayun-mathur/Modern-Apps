@@ -1,6 +1,7 @@
 package com.vayunmathur.uniflix.ui.tv
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -36,5 +37,20 @@ class TvPlaybackErrorPanelTest {
         composeRule.onNode(hasText("Retry") and hasClickAction())
             .performSemanticsAction(SemanticsActions.OnClick)
         assertEquals(1, retries)
+    }
+
+    @Test fun errorPanelMovesInitialFocusToRetry() {
+        composeRule.setContent {
+            DynamicTheme {
+                TvPlaybackErrorPanel(error = "Licence rejected", onRetry = {})
+            }
+        }
+        composeRule.waitUntil(5000) {
+            runCatching {
+                composeRule.onNode(hasText("Retry") and hasClickAction()).assertIsFocused()
+                true
+            }.getOrDefault(false)
+        }
+        composeRule.onNode(hasText("Retry") and hasClickAction()).assertIsFocused()
     }
 }

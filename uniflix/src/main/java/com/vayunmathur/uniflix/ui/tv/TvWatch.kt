@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.res.stringResource
@@ -35,6 +36,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.vayunmathur.library.tv.TvButton
 import com.vayunmathur.library.tv.TvEmptyState
+import com.vayunmathur.library.tv.TvInitialFocus
 import com.vayunmathur.library.tv.TvLoading
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.NavBackStack
@@ -113,11 +115,13 @@ fun TvWatchPage(
     BackHandler(enabled = picker == null && overlayVisible && player != null) { overlayVisible = false }
 
     val playFocus = remember { FocusRequester() }
+    val loadErrorFocus = remember { FocusRequester() }
 
     val loading = state.resolving || (source == null && state.detail == null && state.resolveError == null)
     val noAddons = source == null && !state.resolving && state.providerMissing
     val loadFailed = source == null && !state.resolving && !state.providerMissing &&
         (state.detail != null || state.resolveError != null)
+    if (loadFailed) TvInitialFocus(loadErrorFocus, key = state.resolveError)
 
     Box(
         Modifier.fillMaxSize().background(Color.Black)
@@ -231,6 +235,7 @@ fun TvWatchPage(
                             text = stringResource(UiR.string.retry),
                             onClick = { vm.resolve(type, tmdbId, season, episode) },
                             primary = true,
+                            modifier = Modifier.focusRequester(loadErrorFocus),
                         )
                     },
                 )
@@ -305,6 +310,8 @@ fun TvWatchPage(
  */
 @Composable
 internal fun TvPlaybackErrorPanel(error: String, onRetry: () -> Unit) {
+    val retryFocus = remember { FocusRequester() }
+    TvInitialFocus(retryFocus, key = error)
     Box(Modifier.fillMaxSize().semantics { liveRegion = LiveRegionMode.Polite }) {
         TvEmptyState(
             title = stringResource(R.string.playback_failed),
@@ -315,6 +322,7 @@ internal fun TvPlaybackErrorPanel(error: String, onRetry: () -> Unit) {
                     text = stringResource(UiR.string.retry),
                     onClick = onRetry,
                     primary = true,
+                    modifier = Modifier.focusRequester(retryFocus),
                 )
             },
         )

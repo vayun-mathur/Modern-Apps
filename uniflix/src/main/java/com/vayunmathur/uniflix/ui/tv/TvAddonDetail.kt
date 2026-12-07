@@ -63,7 +63,9 @@ fun TvAddonDetailPage(backStack: NavBackStack<TvRoute>, addonDbId: Long) {
     }
 
     val firstFocus = remember { FocusRequester() }
-    TvInitialFocus(firstFocus, key = addonDbId)
+    // Key on row presence so the request re-runs once the row loads and the
+    // Enabled row (first actionable in visual order) is composed.
+    TvInitialFocus(firstFocus, key = if (row == null) "loading" else addonDbId)
 
     if (row == null) {
         Column(Modifier.fillMaxSize()) {
@@ -78,6 +80,7 @@ fun TvAddonDetailPage(backStack: NavBackStack<TvRoute>, addonDbId: Long) {
 
     TvAddonDetailContent(
         row = row,
+        firstFocusRequester = firstFocus,
         signingIn = vm.signingInDbId == row.entity.dbId,
         onToggleEnabled = { vm.setEnabled(it, !it.entity.enabled) },
         onToggleDefault = { if (it.isDefault) vm.clearDefault() else vm.setDefault(it) },
