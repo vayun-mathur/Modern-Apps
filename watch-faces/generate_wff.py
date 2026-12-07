@@ -1619,7 +1619,7 @@ def bg_png(slug):
         # as tangential textArc at r238 @480 -> r211 @450, font22 -> 21;
         # lime dot r4 at cy-210 @480 -> r195 @450 in every value section.
         _bezel = [(60,0),(500,43),(400,54),(300,72),(240,90),(200,108),(180,120),(160,135),(150,144),(140,156),(130,166),(120,180),(110,196),(100,216),(90,240),(85,255),(80,270),(75,288),(70,309),(65,332)]
-        _arc_text(d, "TACHYMETER", 211, 22.5, 20, (72,82,66,255), spacing=0.75)
+        _arc_text(d, "TACHYMETER", 211, 22.5, 20, (72,82,66,255), spacing=0.55)
         for val, deg in _bezel:
             _arc_text(d, str(val), 211, deg, 19, (72,82,66,255), flip=90 < deg < 270, spacing=0.62)
             _ha = math.radians(deg - 90); _hx, _hy = 225 + 195 * math.cos(_ha), 225 + 195 * math.sin(_ha)
@@ -1641,7 +1641,7 @@ def bg_png(slug):
         for (cx, cy, labs, angs) in [(124,225,["12","3","6","9"],[0,90,180,270]),(326,225,["30","10","20"],[0,90,270]),(225,326,["60","15","30","45"],[0,90,180,270])]:
             d.ellipse([cx-56,cy-56,cx+56,cy+56], fill=(41,50,42,255))
             for lab, ang in zip(labs, angs):
-                a = math.radians(ang - 90); _center_text(d, (cx + 30*math.cos(a), cy + 30*math.sin(a)), lab, _font(23), (198,208,198,255))
+                a = math.radians(ang - 90); _center_text(d, (cx + 28*math.cos(a), cy + 28*math.sin(a)), lab, _font(23), (198,208,198,255))
             for _tm in range(12):
                 _ta = math.radians(_tm * 30 - 90)
                 d.line([cx + 40 * math.cos(_ta), cy + 40 * math.sin(_ta), cx + 51 * math.cos(_ta), cy + 51 * math.sin(_ta)], fill=(198,208,198,255), width=4)
@@ -1765,7 +1765,8 @@ def bg_png(slug):
             _tile = __import__("PIL.Image", fromlist=["Image"]).new("RGBA", (_pw + 4, _ph + 4), (0,0,0,0))
             _td = ImageDraw.Draw(_tile)
             _g = int(90 + 120 * _op)
-            _td.rounded_rectangle([2, 2, _pw + 1, _ph + 1], radius=_ph // 2, fill=(int(_g * 0.48), int(_g * 0.68), int(_g * 0.28), 255))
+            _sw = max(0.0, min(1.0, ((225 - _px) + (_py - 225)) / 450)) * 0.6  # stock pills fade to pale sage toward the bottom-left
+            _td.rounded_rectangle([2, 2, _pw + 1, _ph + 1], radius=_ph // 2, fill=(int(_g * (0.48 + 0.52 * _sw)), int(_g * (0.68 + 0.32 * _sw)), int(_g * (0.28 + 0.72 * _sw)), 255))
             _tile = _tile.rotate(-_rot, resample=__import__("PIL.Image", fromlist=["Image"]).BICUBIC, expand=True)
             img.paste(_tile, (int(_px - _tile.width / 2), int(_py - _tile.height / 2)), _tile)
         d = ImageDraw.Draw(img); d._image = img
@@ -2855,7 +2856,7 @@ def preview_png(slug, is_digital, accent):
         # path inner rect 8 wide from y28, MinuteHand 4 wide from y26
         # @480 -> @450): repaint the slot in dial colour over the
         # solid preview hands.
-        for _deg, _l0, _l1, _sw, _sf in [(304.8, 24, 108, 7, (186,196,188,255)), (57.6, 23, 148, 4, (112,118,112,255))]:
+        for _deg, _l0, _l1, _sw, _sf in [(304.8, 24, 108, 7, (155,167,155,255)), (57.6, 23, 148, 4, (116,124,112,255))]:
             _ha = math.radians(_deg - 90); _ux, _uy = math.cos(_ha), math.sin(_ha)
             d.line([225 + _l0 * _ux, 225 + _l0 * _uy, 225 + _l1 * _ux, 225 + _l1 * _uy], fill=_sf, width=_sw)
         _center_text(d, (225, 106), "MAY 24", _font(23), (72,82,66,255))
@@ -2924,7 +2925,7 @@ def preview_png(slug, is_digital, accent):
         # value as textArc (font 24, r 50%-6, anchor start) in white,
         # min/max at the ends in grey. Angles are from north, clockwise;
         # bottom quadrants flip. NW progress is a yellow->orange gradient.
-        _r_arc = 210
+        _r_arc = 216  # bbox radius: PIL stroke grows inward, centreline stays at the measured 210
         for _seg in range(12):
             _a0 = 285 + _seg * 4.0
             _f = _seg / 11
