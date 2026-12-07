@@ -732,35 +732,45 @@ def digit_bitmap(v, row=0):
     # Colourform stock digits are glossy rainbow blobs; a WFF Font is
     # single-colour, so the digits ship as own PIL bitmaps (repo
     # facefont glyph used as the mask) selected by digit Condition.
+    # Stock tile facts (bananafonts/symbols/digital_clock.defs): digit
+    # images are 159x200 @480 (149x188 @450 here); no digit bitmap
+    # files ship in the stock asset dump, so the tiles are synthesized.
+    # Measured against the stock preview (pixdiff, round 4): the goo
+    # glyphs lean (horizontal shear 0.45), the tube ring is the Google
+    # Sans Flex wght-1000 glyph stroked 7px with the inner glyph
+    # subtracted (open counters), and the fill is the measured stock
+    # rainbow profile with a slight per-column hue advance. Solid
+    # fills, dilate/erode tubes, width stretch, fur fringe, speckles
+    # and per-digit hue rotation all scored worse and were rejected.
     from PIL import Image, ImageDraw
     Wd, Hd = 149, 188  # Banana digit image 159x200 @480 -> 450 (bananafonts/symbols/digital_clock.defs)
-    # Hollow goo tubes: the stock glyphs are outline tubes with open
-    # (dark) counters, not solid blobs. Render the Google Sans Flex
-    # glyph at 3x with a stroke, subtract the unstroked glyph so only
-    # the tube ring remains, then downsample. (Fur-fringe strokes
-    # outside the tube were measured worse, so the soft downsampled
-    # tube edge is the fringe.)
     from PIL import ImageChops as _IC
     _SS = 3
     _big = Image.new("L", (Wd*_SS, Hd*_SS), 0); _bd = ImageDraw.Draw(_big)
     _bf = _font(140*_SS, weight=1000)
-    _bb = _bd.textbbox((0, 0), str(v), font=_bf, stroke_width=5*_SS)
+    _bb = _bd.textbbox((0, 0), str(v), font=_bf, stroke_width=7*_SS)
     _bx, _by = (Wd*_SS-(_bb[2]-_bb[0]))/2-_bb[0], (Hd*_SS-(_bb[3]-_bb[1]))/2-_bb[1]
-    _bd.text((_bx, _by), str(v), font=_bf, fill=255, stroke_width=5*_SS, stroke_fill=255)
+    _bd.text((_bx, _by), str(v), font=_bf, fill=255, stroke_width=7*_SS, stroke_fill=255)
     _inn = Image.new("L", (Wd*_SS, Hd*_SS), 0); _id = ImageDraw.Draw(_inn)
     _id.text((_bx, _by), str(v), font=_bf, fill=255)
     alpha = _IC.subtract(_big, _inn).resize((Wd, Hd), Image.LANCZOS)
+    # Stock goo digits lean to the right; shear the tube to match.
+    alpha = alpha.transform((Wd, Hd), Image.AFFINE, (1, 0.45, -0.45 * Hd / 2, 0, 1, 0), resample=Image.BICUBIC)
     grad = Image.new("RGBA", (Wd, Hd), (0,0,0,0)); gd = grad.load()
-    for yy in range(Hd):
-        t = (row * Hd + yy) / max(2*Hd-1,1)  # one rainbow across both stacked rows (stock goo gradient)
-        # red/orange -> green -> cyan -> purple (stock rainbow)
-        stops = [(0.0,(242,80,60)),(0.35,(250,180,60)),(0.55,(168,224,99)),(0.78,(126,211,232)),(1.0,(179,157,219))]
+    # Rainbow profile sampled from the stock preview (top red/orange
+    # through green/cyan to blue/purple at the bottom), plus a slight
+    # hue advance across each tile (stock tiles shift hue left->right).
+    stops = [(0.0,(217,110,70)),(0.15,(230,170,70)),(0.3,(205,195,40)),(0.45,(175,215,80)),(0.6,(150,215,180)),(0.75,(135,200,225)),(0.9,(165,180,235)),(1.0,(175,165,220))]
+    def _grad_col(t):
+        t = min(1.0, max(0.0, t))
         for i in range(len(stops)-1):
             if stops[i][0] <= t <= stops[i+1][0]:
                 f = (t-stops[i][0])/(stops[i+1][0]-stops[i][0]); c0,c1 = stops[i][1],stops[i+1][1]
-                col = tuple(int(c0[k]+(c1[k]-c0[k])*f) for k in range(3)); break
-        else: col = stops[-1][1]
-        for xx in range(Wd): gd[xx,yy] = (*col,255)
+                return tuple(int(c0[k]+(c1[k]-c0[k])*f) for k in range(3))
+        return stops[-1][1]
+    for yy in range(Hd):
+        t = (row * Hd + yy) / max(2*Hd-1,1)  # one rainbow across both stacked rows (stock goo gradient)
+        for xx in range(Wd): gd[xx,yy] = (*_grad_col(t + 0.15 * (xx / max(Wd-1,1) - 0.5)),255)
     grad.putalpha(alpha)
     gloss = Image.new("RGBA", (Wd, Hd), (0,0,0,0)); gl = ImageDraw.Draw(gloss)
     gl.ellipse([Wd*0.18, Hd*0.09, Wd*0.36, Hd*0.40], fill=(255,255,255,120))
