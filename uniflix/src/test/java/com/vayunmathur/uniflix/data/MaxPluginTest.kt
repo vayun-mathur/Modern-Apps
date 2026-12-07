@@ -6,6 +6,7 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 
@@ -935,6 +936,274 @@ class MaxPluginTest {
             provider("""{"username":"viewer@example.com","password":"secret"}""", b).login()
         }
         assertTrue(failure.message!!.contains("arkoseRequired"), failure.message)
+    }
+    }
+
+    // ---- Stateful-bridge journeys (Loop 7): one fake Bolt server whose
+    // tokens, HMAC key and profiles evolve across login + many resolves.
+    // Providers are rebuilt from the merged store per call, exactly as the
+    // host rebuilds them; __usaveconfig merges synchronously into the store.
+
+    private fun journeyJwt(exp: Long, tag: String): String {
+        fun enc(s: String) = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(s.toByteArray())
+        return enc("""{"alg":"none"}""") + "." + enc("""{"exp":$exp,"sub":"user-1","tag":"$tag"}""") + ".sig"
+    }
+
+    private inner class FakeMaxServer : NetworkBridge {
+        var anonMintCount = 0
+        var loginAttempts = 0
+        var loginCount = 0
+        var labsCount = 0
+        var refreshCount = 0
+        var playbackCount = 0
+        var hmacKeyId = "key-1"
+        var hmacKeyB64 = "c2VjcmV0"
+        var profileMode = "main"
+        var revokeOnNextSearch = false
+        val collectionRequests = mutableListOf<String>()
+        val playbackProgramIds = mutableListOf<String>()
+        private var pairSeq = 0
+        val validRefresh = mutableSetOf<String>()
+
+        fun issuePair(): Pair<String, String> {
+            pairSeq++
+            val access = journeyJwt(4_102_444_800L, "access-$pairSeq")
+            val refresh = "refresh-$pairSeq"
+            validRefresh += refresh
+            return access to refresh
+        }
+
+        override suspend fun fetch(url: String, method: String, headers: Map<String, String>, body: ByteArray?): FetchResult {
+            val text = body?.decodeToString() ?: ""
+            fun ok(payload: String, respHeaders: Map<String, List<String>> = emptyMap()) =
+                FetchResult(status = 200, bytes = payload.toByteArray(), headers = respHeaders)
+            fun err(status: Int, payload: String) = FetchResult(status = status, bytes = payload.toByteArray())
+            return when {
+                "session-context/headwaiter" in url -> ok("""{"routing":{"homeMarket":"amer","tenant":"beam"}}""")
+                "feature-flags/decisions" in url -> {
+                    labsCount++
+                    ok("""{"config-hmac":{"config":{"id":"$hmacKeyId","key":"$hmacKeyB64"}}}""")
+                }
+                "refreshToken/exchange" in url -> {
+                    refreshCount++
+                    val refresh = headers["Authorization"]?.removePrefix("Bearer ") ?: ""
+                    if (refresh !in validRefresh) return err(401, """{"errors":[{"code":"unauthorized","detail":"refresh rejected"}]}""")
+                    val (access, newRefresh) = issuePair()
+                    ok("""{"data":{"attributes":{"token":"$access"}},"included":[{"type":"refreshToken","attributes":{"token":"$newRefresh"}}]}""")
+                }
+                "/login" in url && "v2_token" !in url -> {
+                    loginAttempts++
+                    val sigKey = headers["x-disco-client-id"]?.substringBefore(":") ?: ""
+                    if (sigKey != hmacKeyId) {
+                        return err(400, """{"errors":[{"code":"hmac.invalid.signature","detail":"signature invalid"}]}""")
+                    }
+                    if ("arkose-pw" in text) {
+                        return err(400, """{"errors":[{"code":"arkose.required","detail":"challenge required"}]}""")
+                    }
+                    if ("correct-horse" !in text) {
+                        return err(400, """{"errors":[{"code":"invalidPassword","detail":"The password you entered is incorrect"}]}""")
+                    }
+                    loginCount++
+                    ok("""{"data":{"attributes":{"realm":null,"token":"gi-tok-$loginCount"}}}""")
+                }
+                "v2_token" in url && (headers["Authorization"] ?: "").startsWith("Bearer gi-tok") -> {
+                    val (access, refresh) = issuePair()
+                    ok("""{"data":{"attributes":{"token":"$access"}},"included":[{"type":"refreshToken","attributes":{"token":"$refresh"}}]}""")
+                }
+                "v2_token" in url -> {
+                    anonMintCount++
+                    ok("""{"data":{"attributes":{"token":"${journeyJwt(4_102_444_800L, "anon-$anonMintCount")}"}}}""")
+                }
+                "profiles/selected" in url -> when (profileMode) {
+                    "kids" -> ok("""{"id":"kids-1","profileName":"Kids","isDefault":true,"isDefaultKids":true,"pinRestricted":false}""")
+                    "pin" -> ok("""{"id":"pin-1","profileName":"Locked","isDefault":true,"pinRestricted":true}""")
+                    else -> ok("""{"id":"prof-1","profileName":"Main","isDefault":true,"pinRestricted":false}""")
+                }
+                "switchProfile" in url -> ok("""{}""")
+                "profiles" in url -> ok("""{"userId":"user-1","profiles":[{"id":"prof-1","isDefault":true,"pinRestricted":false}]}""")
+                "search/result" in url -> {
+                    val payload = when {
+                        "Beta" in url -> """{"target":{"items":[{"show":{"id":"show-beta","name":"Beta Show","showType":"series"}}]}}"""
+                        "Alpha" in url -> """{"target":{"items":[{"show":{"id":"show-alpha","name":"Alpha Show","showType":"series"}}]}}"""
+                        "Kids" in url -> """{"target":{"items":[{"id":"kids-movie-1","name":"Kids Movie","videoType":"movie","isKidsContent":true,"isFamilyContent":true}]}}"""
+                        "Space%20Show" in url || "Space Show" in url ->
+                            """{"target":{"items":[{"show":{"id":"show-1","name":"Space Show","showType":"series"}}]}}"""
+                        else -> """{"target":{"items":[{"id":"vid-m1","name":"Space Movie","videoType":"movie"}]}}"""
+                    }
+                    if (revokeOnNextSearch) {
+                        revokeOnNextSearch = false
+                        return ok(payload, mapOf("x-wbd-refresh" to listOf("revoke-user")))
+                    }
+                    ok(payload)
+                }
+                "content/videos" in url -> ok("""{"id":"show-1","videoType":"series"}""")
+                "/cms/collections/" in url -> {
+                    val colId = url.substringAfter("/cms/collections/").substringBefore("?")
+                    collectionRequests += colId
+                    val payload = when (colId) {
+                        "col-alpha", "show-alpha" ->
+                            """{"items":[{"video":{"id":"ep-alpha-1","name":"Alpha Pilot","videoType":"EPISODE","episodeNumber":1,"season":{"seasonNumber":1}}},{"video":{"id":"ep-alpha-2","name":"Alpha Two","videoType":"EPISODE","episodeNumber":2,"season":{"seasonNumber":1}}}],"collectionMeta":{"itemsCurrentPage":1,"itemsTotalPages":1}}"""
+                        "col-beta", "show-beta" ->
+                            """{"items":[{"video":{"id":"ep-beta-1","name":"Beta Pilot","videoType":"EPISODE","episodeNumber":1,"season":{"seasonNumber":1}}},{"video":{"id":"ep-beta-2","name":"Beta Two","videoType":"EPISODE","episodeNumber":2,"season":{"seasonNumber":1}}}],"collectionMeta":{"itemsCurrentPage":1,"itemsTotalPages":1}}"""
+                        else ->
+                            """{"items":[{"video":{"id":"ep-9","name":"The Episode","videoType":"EPISODE","episodeNumber":3,"season":{"seasonNumber":2},"edit":{"id":"edit-9"}}}],"collectionMeta":{"itemsCurrentPage":1,"itemsTotalPages":1}}"""
+                    }
+                    ok(payload)
+                }
+                "playbackInfo" in url -> {
+                    playbackCount++
+                    val programId = Regex(""""programId":"([^"]+)"""").find(text)?.groupValues?.get(1) ?: "unknown"
+                    playbackProgramIds += programId
+                    ok("""{"manifest":{"url":"https://cdn.example/$programId.mpd","format":"dash"},"drm":{"drmEnabled":true,"schemes":{"widevine":{"licenseUrl":"https://lic.example/wv"}}}}""")
+                }
+                else -> FetchResult(status = 404, bytes = ByteArray(0))
+            }
+        }
+    }
+
+    private fun storeJson(store: Map<String, String>): String =
+        store.entries.joinToString(",", "{", "}") { (k, v) -> "\"$k\":\"$v\"" }
+
+    private fun journeyProvider(store: MutableMap<String, String>, server: FakeMaxServer): JsStreamProvider =
+        JsStreamProvider(
+            manifest = JsPluginManifest.parse(pluginSource()),
+            displayName = "Max",
+            configJson = storeJson(store),
+            network = server,
+            titleFor = { id, _ ->
+                when (id) {
+                    43 -> "Space Show" to 2024
+                    77 -> "Kids Movie" to 2024
+                    101 -> "Alpha Show" to 2024
+                    102 -> "Beta Show" to 2024
+                    else -> "Space Movie" to 2024
+                }
+            },
+            onSaveConfig = { updates -> store.putAll(updates) },
+        )
+
+    @Test
+    fun journey_coldStart_anonReused_expiryRefresh_revoke_relogin() { runBlocking {
+        val server = FakeMaxServer()
+        // Cold start: credentials only, no stored session material at all.
+        val store = mutableMapOf("username" to "viewer@example.com", "password" to "correct-horse")
+        val session = journeyProvider(store, server).login()
+        store.putAll(session)
+        assertEquals(1, server.anonMintCount)
+        assertEquals(1, server.loginCount)
+
+        val movie = journeyProvider(store, server).resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        assertEquals("https://cdn.example/vid-m1.mpd", movie.streamUrl)
+        val episode = journeyProvider(store, server).resolve(tmdbId = 43, mediaType = MediaType.TV, season = 2, episode = 3)
+        assertEquals("The Episode", episode.title)
+        // Anon token minted once and reused across login + 2 resolves.
+        assertEquals(1, server.anonMintCount)
+        assertEquals(1, server.loginCount)
+        assertEquals(0, server.refreshCount)
+
+        // Access token expires: refresh (not a full login) restores playback.
+        store["accessToken"] = journeyJwt(1L, "expired-access")
+        val afterExpiry = journeyProvider(store, server).resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        assertEquals("https://cdn.example/vid-m1.mpd", afterExpiry.streamUrl)
+        assertEquals(1, server.refreshCount)
+        assertEquals(1, server.loginCount)
+        assertEquals(1, server.anonMintCount)
+
+        // revoke-user on a response clears the session; it is not a refresh.
+        server.revokeOnNextSearch = true
+        val revoked = assertFailsWith<IllegalStateException> {
+            journeyProvider(store, server).resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        }
+        assertTrue(revoked.message!!.contains("revoked"), revoked.message)
+        assertEquals("", store["accessToken"])
+        assertEquals("", store["refreshToken"])
+        assertEquals(1, server.loginCount)
+
+        // Next resolve re-logs in exactly once and plays again.
+        val relogged = journeyProvider(store, server).resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        assertEquals("https://cdn.example/vid-m1.mpd", relogged.streamUrl)
+        assertEquals(2, server.loginCount)
+        assertEquals(1, server.refreshCount)
+        assertEquals(1, server.anonMintCount)
+    }
+    }
+
+    @Test
+    fun journey_kidsProfile_resolves_and_pinProfile_namedError() { runBlocking {
+        val kidsServer = FakeMaxServer().apply { profileMode = "kids" }
+        val kidsStore = mutableMapOf("username" to "viewer@example.com", "password" to "correct-horse")
+        val kidsSession = journeyProvider(kidsStore, kidsServer).login()
+        kidsStore.putAll(kidsSession)
+        assertEquals("kids-1", kidsStore["profileId"])
+        // Server gating decides the catalogue: a kids title still resolves,
+        // the plugin must not filter on isKidsContent/isFamilyContent.
+        val kidsMovie = journeyProvider(kidsStore, kidsServer).resolve(tmdbId = 77, mediaType = MediaType.MOVIE)
+        assertEquals("https://cdn.example/kids-movie-1.mpd", kidsMovie.streamUrl)
+
+        val pinServer = FakeMaxServer().apply { profileMode = "pin" }
+        val pinStore = mutableMapOf("username" to "viewer@example.com", "password" to "correct-horse")
+        val failure = assertFailsWith<IllegalStateException> {
+            journeyProvider(pinStore, pinServer).login()
+        }
+        assertTrue(failure.message!!.contains("PIN-locked"), failure.message)
+        assertEquals(0, pinServer.playbackCount)
+        assertEquals(1, pinServer.loginCount)
+    }
+    }
+
+    @Test
+    fun journey_wrongPassword_distinctErrors_and_hmacRotationRetry() { runBlocking {
+        val arkoseServer = FakeMaxServer()
+        val arkoseFailure = assertFailsWith<IllegalStateException> {
+            journeyProvider(mutableMapOf("username" to "viewer@example.com", "password" to "arkose-pw"), arkoseServer).login()
+        }
+        assertTrue(arkoseFailure.message!!.contains("arkoseRequired"), arkoseFailure.message)
+
+        val badPwServer = FakeMaxServer()
+        val badPwFailure = assertFailsWith<IllegalStateException> {
+            journeyProvider(mutableMapOf("username" to "viewer@example.com", "password" to "wrong-pw"), badPwServer).login()
+        }
+        assertTrue(badPwFailure.message!!.contains("invalidPassword"), badPwFailure.message)
+        assertFalse(badPwFailure.message!!.contains("arkose"), badPwFailure.message)
+        assertTrue(arkoseFailure.message != badPwFailure.message)
+
+        // Key rotation: stale cached key fails hmac once, labs refresh + retry succeeds.
+        val rotateServer = FakeMaxServer().apply { hmacKeyId = "key-2" }
+        val staleStore = mutableMapOf(
+            "username" to "viewer@example.com", "password" to "correct-horse",
+            "keyId" to "key-1", "hmacKey" to "c2VjcmV0",
+        )
+        val session = journeyProvider(staleStore, rotateServer).login()
+        staleStore.putAll(session)
+        assertEquals("access", session["accessToken"]?.let { "access" })
+        assertEquals(1, rotateServer.labsCount)
+        assertEquals(2, rotateServer.loginAttempts)
+        assertEquals(1, rotateServer.loginCount)
+    }
+    }
+
+    @Test
+    fun journey_multiTitle_sharesSession_withoutCollectionLeakage() { runBlocking {
+        val server = FakeMaxServer()
+        val store = mutableMapOf("username" to "viewer@example.com", "password" to "correct-horse")
+        store.putAll(journeyProvider(store, server).login())
+
+        val alpha = journeyProvider(store, server).resolve(tmdbId = 101, mediaType = MediaType.TV, season = 1, episode = 1)
+        val alphaCollections = server.collectionRequests.toList()
+        val beta = journeyProvider(store, server).resolve(tmdbId = 102, mediaType = MediaType.TV, season = 1, episode = 2)
+        val betaCollections = server.collectionRequests.drop(alphaCollections.size)
+        assertEquals("Alpha Pilot", alpha.title)
+        assertEquals("https://cdn.example/ep-alpha-1.mpd", alpha.streamUrl)
+        assertEquals("Beta Two", beta.title)
+        assertEquals("https://cdn.example/ep-beta-2.mpd", beta.streamUrl)
+        assertEquals(listOf("ep-alpha-1", "ep-beta-2"), server.playbackProgramIds)
+        // Shared session: one login, one anon mint for both titles.
+        assertEquals(1, server.loginCount)
+        assertEquals(1, server.anonMintCount)
+        // No cross-title leakage: Beta playback never used an Alpha episode.
+        assertFalse(server.playbackProgramIds.any { it.startsWith("ep-alpha") && it != "ep-alpha-1" }, server.playbackProgramIds.toString())
+        assertTrue(betaCollections.isNotEmpty() && betaCollections.none { it.contains("alpha") }, betaCollections.toString())
+        assertTrue(alphaCollections.none { it.contains("beta") }, alphaCollections.toString())
     }
     }
 }
