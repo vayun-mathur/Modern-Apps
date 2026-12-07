@@ -2024,7 +2024,7 @@ def _shoe(d, cx, cy, color):
 # Each entry: (stock font name, wght, wdth, ROND, opsz).
 FACE_FONT_INSTANCES = {
     "analog":       ("GoogleSansFlex-600_RW100 (Jan default)", 600, 100, 100, 18),
-    "pilot":        ("GoogleSansFlex-800_RW100 (Jan numerals)", 800, 100, 100, 18),
+    "pilot":        ("GoogleSansFlex-500_W120_R100 (measured stock bitmap numerals: 9 = 45x54/ink994 at size72, stem ~11px)", 500, 120, 100, 18),
     "concentric":   ("GoogleSans-Clock-500 (minute: -600)", 500, 100, 0, 18),
     "digital_bold": ("google_sans_flex izq.java opsz144/wdth120/wght1000/ROND0 (already shipped)", 1000, 120, 0, 144),
     "modular":      ("GoogleSansFlex-450 (modular Clock)", 450, 100, 0, 18),
@@ -2110,7 +2110,7 @@ def _center_text(draw, xy, text, font, fill, stroke=0):
     draw.text((xy[0] - (box[2] - box[0]) / 2 - box[0], xy[1] - (box[3] - box[1]) / 2 - box[1]),
               text, font=font, fill=fill, stroke_width=stroke, stroke_fill=fill)
 
-def _glyph_text(d, xy, text, size, color, weight=1000, stroke=0, stretch=1.0):
+def _glyph_text(d, xy, text, size, color, weight=1000, stroke=0, stretch=1.0, thin=0):
     # Stock digit glyphs rendered with the face's shipped instance
     # (FACE_FONT_INSTANCES; e.g. school/bedtime Clock fonts are
     # GoogleSansFlex-1000_W110 / -800_W110_R100 in the Koru CSS).
@@ -2121,6 +2121,9 @@ def _glyph_text(d, xy, text, size, color, weight=1000, stroke=0, stretch=1.0):
     tile = Image.new("RGBA", (int(font.getlength(text)) + pad * 2, size + pad * 2), (0, 0, 0, 0))
     td = ImageDraw.Draw(tile)
     _center_text(td, (tile.width / 2, tile.height / 2), text, font, color, stroke=stroke)
+    if thin:
+        from PIL import ImageFilter
+        tile.putalpha(tile.split()[3].filter(ImageFilter.MinFilter(thin)))
     if stretch != 1.0:
         tile = tile.resize((int(tile.width * stretch), tile.height), Image.BICUBIC)
     d._image.paste(tile, (int(xy[0] - tile.width / 2), int(xy[1] - tile.height / 2)), tile)
