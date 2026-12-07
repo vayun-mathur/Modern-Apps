@@ -101,8 +101,8 @@ _Install: ./install photos (dev by default)._
 - com/vayunmathur/photos/ui/AlbumDetailPage.kt
 - com/vayunmathur/photos/ui/AlbumDetailScreen.kt
 - com/vayunmathur/photos/ui/PeoplePage.kt
-- com/vayunmathur/photos/ui/MapPage.kt — the Map route's overlay only (transparent scaffold + selected-cluster strip); the basemap is the persistent host below
-- com/vayunmathur/photos/ui/PhotosMapHost.kt — the one persistent basemap (`PhotosMapState` + `PhotosMapHost`), composed by `Navigation.kt` behind a transparent-container `MainNavigation` from the first Map visit on, so tab switches never dispose its surface
+- com/vayunmathur/photos/ui/MapPage.kt — the Map route's overlay only (scaffold-free bottom bar + selected-cluster strip; a scaffold's full-size surface would absorb every gesture before it reaches the basemap below); the basemap is the persistent host below
+- com/vayunmathur/photos/ui/PhotosMapHost.kt — the one persistent basemap (`PhotosMapState` + `PhotosMapHost`), composed by `Navigation.kt` behind a transparent-container `MainNavigation` from the first Map visit on, so tab switches never dispose its surface; `photosMapInputGate` on the host lets gestures through only while the Map route is on top and swallows them while covered
 - com/vayunmathur/photos/ui/TrashPage.kt
 - com/vayunmathur/photos/ui/TrashScreen.kt — stateless trash grid (preview seam)
 - com/vayunmathur/photos/ui/RememberAlbumMoveLauncher.kt — MANAGE_MEDIA + MediaStore write-request launcher for album dialog routes

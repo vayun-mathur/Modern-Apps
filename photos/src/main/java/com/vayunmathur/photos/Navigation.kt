@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import com.vayunmathur.library.map.rememberCameraState
 import com.vayunmathur.photos.ui.PhotosMapHost
 import com.vayunmathur.photos.ui.PhotosMapState
+import com.vayunmathur.photos.ui.photosMapInputGate
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.ListDetailPage
@@ -89,7 +90,16 @@ fun Navigation(
 
     Box(Modifier.fillMaxSize()) {
         if (mapState.everOpened) {
-            PhotosMapHost(mapState, galleryViewModel, photoMapViewModel, Modifier.fillMaxSize())
+            // Input routing follows the top route: the host receives
+            // gestures only while Map is on top; while covered, the gate
+            // swallows anything the covering route leaves unconsumed so
+            // the hidden map never pans under another tab.
+            PhotosMapHost(
+                mapState,
+                galleryViewModel,
+                photoMapViewModel,
+                Modifier.fillMaxSize().photosMapInputGate(active = topRoute is Route.Map),
+            )
         }
         MainNavigation(backStack, containerColor = Color.Transparent) {
         // List role for the gallery so medium widths pair it with the viewer; Sibling motion

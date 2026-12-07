@@ -16,9 +16,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.font.FontWeight
@@ -41,6 +45,37 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.withContext
+
+/**
+ * Pointer-input gate for the persistent basemap host.
+ *
+ * The host sits behind the NavDisplay, so hit testing reaches it whenever
+ * the scene above does not consume an event. While the Map route is on top
+ * ([active]) the host must receive every pan/zoom/tap the overlay leaves
+ * alone, so the gate is open. While any other route covers the host, the
+ * gate consumes everything that reaches it instead: a covered map must
+ * never pan invisibly under the Gallery (or any sibling) because an empty
+ * area of that route's scaffold did not consume the drag.
+ */
+internal fun Modifier.photosMapInputGate(active: Boolean): Modifier =
+    if (active) {
+        this
+    } else {
+        pointerInput(Unit) {
+            // Initial pass: this gate sits outside the map's own gesture
+            // detectors in the host's modifier chain, and detectors read
+            // the Main pass — consuming here is what makes them stand down
+            // (a Main-pass consume would run after they already tracked
+            // the drag).
+            awaitEachGesture {
+                awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial).consume()
+                do {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    event.changes.forEach { change -> change.consume() }
+                } while (event.changes.any { change -> change.pressed })
+            }
+        }
+    }
 
 /** Minimum gap between re-clustering passes while the camera keeps moving. */
 private const val CLUSTER_THROTTLE_MS = 200L

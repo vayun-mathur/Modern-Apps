@@ -2,6 +2,7 @@ package com.vayunmathur.photos.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -12,14 +13,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.MapUnavailableMessage
 import com.vayunmathur.library.ui.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.photos.ui.NavigationBar
@@ -48,12 +47,20 @@ data class MapCluster(
 )
 
 /**
- * The Map route's overlay: scaffold, bottom bar and the selected cluster's
- * photo strip. The basemap itself is not composed here — it is the
- * persistent [PhotosMapHost] the navigation host keeps behind the
- * NavDisplay, so leaving and returning to this tab never disposes the map
- * surface. This route paints no background (transparent scaffold) so the
- * host's map shows through; only the strip draws its own surface.
+ * The Map route's overlay: bottom bar and the selected cluster's photo
+ * strip. The basemap itself is not composed here — it is the persistent
+ * [PhotosMapHost] the navigation host keeps behind the NavDisplay, so
+ * leaving and returning to this tab never disposes the map surface.
+ *
+ * Deliberately NOT an AppScaffold: a scaffold paints a full-size Surface
+ * over its whole content area, and that surface absorbs every pointer
+ * event — over a behind-the-NavDisplay host it ate all pan/zoom/tap
+ * gestures before they could reach the map (the map rendered but could
+ * not be panned or zoomed). This overlay is a plain Box that only draws
+ * (and only consumes touches on) the strip and the bottom bar itself, so
+ * every other touch falls through to the host's map. The bottom bar
+ * claims the navigation-bar inset itself, as it did in the scaffold's
+ * bottomBar slot.
  *
  * Composed standalone (previews/tests) it renders its own host inline, so
  * the page is complete without the navigation host.
@@ -72,33 +79,27 @@ fun MapPage(
         if (mapState == null) {
             PhotosMapHost(state, galleryViewModel, photoMapViewModel, Modifier.fillMaxSize())
         }
-        AppScaffold(
-            topBar = {},
-            bottomBar = { NavigationBar(Route.Map, backStack) },
-            containerColor = Color.Transparent,
-            refreshEnabled = false,
-        ) { paddingValues ->
-            Box(Modifier.padding(paddingValues).fillMaxSize()) {
-                state.selectedCluster?.let { selectedCluster ->
-                    Surface(Modifier.align(Alignment.BottomCenter), color = MaterialTheme.colorScheme.background) {
-                        LazyRow(
-                            Modifier.height(100.dp).padding(vertical = 8.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            item {
-                                Spacer(Modifier.padding(8.dp))
+        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+            state.selectedCluster?.let { selectedCluster ->
+                Surface(color = MaterialTheme.colorScheme.background) {
+                    LazyRow(
+                        Modifier.height(100.dp).padding(vertical = 8.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        item {
+                            Spacer(Modifier.padding(8.dp))
+                        }
+                        items(selectedCluster.allPhotos, key = { it.id }, contentType = { "photo_thumbnail" }) {
+                            ImageLoader.PhotoItem(it, Modifier.fillMaxHeight().aspectRatio(1f)) {
+                                backStack.pushPhoto(Route.PhotoPage(it.id, com.vayunmathur.photos.domain.PhotoSource.MapCluster(selectedCluster.coverPhoto.id)))
                             }
-                            items(selectedCluster.allPhotos, key = { it.id }, contentType = { "photo_thumbnail" }) {
-                                ImageLoader.PhotoItem(it, Modifier.fillMaxHeight().aspectRatio(1f)) {
-                                    backStack.pushPhoto(Route.PhotoPage(it.id, com.vayunmathur.photos.domain.PhotoSource.MapCluster(selectedCluster.coverPhoto.id)))
-                                }
-                            }
-                            item {
-                                Spacer(Modifier.padding(8.dp))
-                            }
+                        }
+                        item {
+                            Spacer(Modifier.padding(8.dp))
                         }
                     }
                 }
             }
+            NavigationBar(Route.Map, backStack)
         }
     }
 }
