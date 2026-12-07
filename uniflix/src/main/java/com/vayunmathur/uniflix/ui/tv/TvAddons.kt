@@ -18,6 +18,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -95,9 +97,21 @@ fun TvAddonsTab(
     TvScreenHeader(
         title = stringResource(R.string.stream_addons),
         actions = {
-            TvIconButton(onClick = { vm.refreshAll() }, icon = { IconRefresh() })
-            TvIconButton(onClick = importJs, icon = { IconUpload() })
-            TvIconButton(onClick = onAddAddon, icon = { IconAdd() })
+            val refreshLabel = stringResource(R.string.refresh)
+            val importLabel = stringResource(R.string.import_js)
+            val addLabel = stringResource(R.string.add_addon)
+            TvIconButton(
+                onClick = { vm.refreshAll() }, icon = { IconRefresh() },
+                modifier = Modifier.semantics { contentDescription = refreshLabel },
+            )
+            TvIconButton(
+                onClick = importJs, icon = { IconUpload() },
+                modifier = Modifier.semantics { contentDescription = importLabel },
+            )
+            TvIconButton(
+                onClick = onAddAddon, icon = { IconAdd() },
+                modifier = Modifier.semantics { contentDescription = addLabel },
+            )
         },
     )
     if (rows.isEmpty()) {
@@ -160,8 +174,16 @@ internal fun TvAddonCard(
             if (!entity.enabled) TvBadge(text = stringResource(R.string.disabled))
             if (entity.lastError != null) TvBadge(text = stringResource(R.string.error_badge))
             if (entity.kind == AddonKind.JS) TvBadge(text = stringResource(R.string.js_plugin))
-            if (entity.kind == AddonKind.JS && isAddonSignedIn(entity.configJson)) {
-                TvBadge(text = stringResource(R.string.signed_in))
+            if (entity.kind == AddonKind.JS) {
+                TvBadge(
+                    text = stringResource(
+                        if (isAddonSignedIn(entity.configJson)) {
+                            R.string.signed_in
+                        } else {
+                            R.string.not_signed_in
+                        },
+                    ),
+                )
             }
         },
     )

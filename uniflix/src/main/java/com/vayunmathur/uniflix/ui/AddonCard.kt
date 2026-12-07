@@ -9,8 +9,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.IconArrowDownward
@@ -62,7 +65,15 @@ fun AddonCard(
                         )
                     }
                 }
-                IconButton(onClick = { if (row.isDefault) onClearDefault() else onSetDefault() }) {
+                IconButton(
+                    onClick = { if (row.isDefault) onClearDefault() else onSetDefault() },
+                    modifier = Modifier.semantics {
+                        contentDescription =
+                            if (row.isDefault) "Clear default addon" else "Set as default addon"
+                        stateDescription = if (row.isDefault) "Default addon" else "Not default addon"
+                        selected = row.isDefault
+                    },
+                ) {
                     if (row.isDefault) IconStar() else IconStarBorder()
                 }
                 Switch(checked = entity.enabled, onCheckedChange = { onToggle() })
@@ -84,10 +95,28 @@ fun AddonCard(
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                IconButton(onClick = onMoveUp) { IconArrowUpward() }
-                IconButton(onClick = onMoveDown) { IconArrowDownward() }
-                IconButton(onClick = onRefresh) { IconRefresh() }
-                IconButton(onClick = onRemove) { IconDelete() }
+                IconButton(
+                    onClick = onMoveUp,
+                    modifier = Modifier.semantics { contentDescription = "Move ${entity.name} up" },
+                ) { IconArrowUpward() }
+                IconButton(
+                    onClick = onMoveDown,
+                    modifier = Modifier.semantics {
+                        contentDescription = "Move ${entity.name} down"
+                    },
+                ) { IconArrowDownward() }
+                IconButton(
+                    onClick = onRefresh,
+                    modifier = Modifier.semantics {
+                        contentDescription = "Refresh ${entity.name}"
+                    },
+                ) { IconRefresh() }
+                IconButton(
+                    onClick = onRemove,
+                    modifier = Modifier.semantics {
+                        contentDescription = "Remove ${entity.name}"
+                    },
+                ) { IconDelete() }
                 TextButton(onClick = onOpenDetail) { Text("Details") }
             }
         }

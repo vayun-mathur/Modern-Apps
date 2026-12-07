@@ -59,6 +59,31 @@ class UniflixAccessibilityTest {
             )
     }
 
+    @Test fun iconOnlyButtonsHaveContextualDescriptions() {
+        composeRule.setContent {
+            DynamicTheme {
+                AddonCard(
+                    row = jsRow().copy(isDefault = true),
+                    onToggle = {}, onSetDefault = {}, onClearDefault = {},
+                    onMoveUp = {}, onMoveDown = {}, onRemove = {},
+                    onRefresh = {}, onOpenDetail = {},
+                )
+            }
+        }
+        composeRule.onNode(hasContentDescription("Clear default addon")).assertExists()
+        composeRule.onNode(hasContentDescription("Move Max up")).assertExists()
+        composeRule.onNode(hasContentDescription("Move Max down")).assertExists()
+        composeRule.onNode(hasContentDescription("Refresh Max")).assertExists()
+        composeRule.onNode(hasContentDescription("Remove Max")).assertExists()
+    }
+
+    @Test fun tvCardDistinguishesSignedOutWithText() {
+        composeRule.setContent {
+            DynamicTheme { TvAddonCard(row = jsRow(), onOpenDetail = {}) }
+        }
+        composeRule.onNodeWithText("Not signed in").assertExists()
+    }
+
     @Test fun configFieldHasLabel() {
         composeRule.setContent {
             DynamicTheme { AddonDetailContent(row = jsRow(), onBack = {}) }

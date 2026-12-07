@@ -13,6 +13,8 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
@@ -52,9 +54,18 @@ fun AddonsContent(
         title = "Stream addons",
         onNavigateBack = onBack,
         actions = {
-            IconButton(onClick = onRefreshAll, enabled = !refreshing) { IconRefresh() }
-            IconButton(onClick = onImportJsClick) { IconUpload() }
-            IconButton(onClick = onAddClick) { IconAdd() }
+            IconButton(
+                onClick = onRefreshAll, enabled = !refreshing,
+                modifier = Modifier.semantics { contentDescription = "Refresh all addons" },
+            ) { IconRefresh() }
+            IconButton(
+                onClick = onImportJsClick,
+                modifier = Modifier.semantics { contentDescription = "Import .js plugin" },
+            ) { IconUpload() }
+            IconButton(
+                onClick = onAddClick,
+                modifier = Modifier.semantics { contentDescription = "Add addon" },
+            ) { IconAdd() }
         },
     ) { padding ->
         DesktopMaxWidthContainer(Modifier.padding(padding), maxWidth = 1080.dp) {
