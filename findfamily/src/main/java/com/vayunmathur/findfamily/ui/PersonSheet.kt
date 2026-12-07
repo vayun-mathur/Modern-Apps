@@ -122,7 +122,7 @@ fun PersonSheet(
     ) {
                 if (user == null) {
                     // Row deleted (or not yet loaded): nothing to show.
-                    Text(stringResource(R.string.delete_person_content_description))
+                    Text(stringResource(R.string.person_not_found))
                 } else {
                     PersonDetailSheet(
                         PersonUiState(

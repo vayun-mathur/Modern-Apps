@@ -29,7 +29,9 @@ fun PersonDetailSheet(
 ) {
     val user = state.user
     Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 12.dp, vertical = 4.dp)) {
-        UserCard(user, state.location, true) {}
+        // Header card is display-only here: the person is already selected, so
+        // tapping it must not look like a dead button.
+        UserCard(user, state.location, true, onClick = null)
         Spacer(Modifier.height(8.dp))
         // No per-person hide/sharing toggle on this page: people cannot be
         // hidden or removed from here. Use the Quick Settings tile to pause

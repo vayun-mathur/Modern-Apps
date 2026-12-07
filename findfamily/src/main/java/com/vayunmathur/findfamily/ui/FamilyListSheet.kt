@@ -45,6 +45,9 @@ fun FamilyListSheet(state: FamilyListUiState, actions: FamilyListActions) {
         // Keys are namespaced per section. All four lists live in one LazyColumn but their
         // ids come from independent tables, so a user and a waypoint that happen to share an
         // id would collide and Compose would throw "Key N was already used".
+        // The paired watch is a device, not a person: show its card once the
+        // conduit has delivered a fix (before that, Ring/Find have no device
+        // to reach, and the card would push the family list out of the peek).
         if (state.watchLocation != null) {
             item(key = "watch-device") {
                 WatchDeviceCard(
@@ -53,6 +56,15 @@ fun FamilyListSheet(state: FamilyListUiState, actions: FamilyListActions) {
                     onRingWatch = { actions.ringWatch() },
                     onStopRinging = { actions.stopRinging() },
                     onFindWatch = { actions.findWatch() },
+                )
+            }
+        }
+        if (state.connectedUsers.isEmpty() && state.awaitingRequestUsers.isEmpty()) {
+            item(key = "family-empty") {
+                Text(
+                    stringResource(R.string.family_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
                 )
             }
         }

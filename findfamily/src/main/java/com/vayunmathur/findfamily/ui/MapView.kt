@@ -165,8 +165,10 @@ fun MapView(
                             )
                         }
                     }
+                    // Every located person stays on the map while one is selected:
+                    // selection highlights via the bottom panel and camera, it must
+                    // not hide the rest of the family (they stay tappable to switch).
                     for (user in users) {
-                        if (selectedUser != null && user.id != selectedUser.user.id) continue
                         val position = userPositions[user.id]?.coord?.toGeoPoint() ?: continue
                         MapMarker(position) {
                             UserPicture(user, 70.dp) {
@@ -176,7 +178,7 @@ fun MapView(
                     }
                     // Owner's watch companion as a device marker — distinct from
                     // person markers, local to this phone only (never published).
-                    if (selectedUser == null) {
+                    run {
                         watchLocation?.let { watch ->
                             val watchPosition = GeoPoint(watch.lonE7 / 1e7, watch.latE7 / 1e7)
                             MapMarker(watchPosition) {

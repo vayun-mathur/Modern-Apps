@@ -46,9 +46,10 @@ fun WatchDeviceCard(
                             stringResource(R.string.watch_device_no_location)
                         } else {
                             val age = watchLocationAgeLabel(watchLocation.updatedAtMillis, System.currentTimeMillis())
-                            val battery = if (watchLocation.batteryPercent >= 0) " · ${watchLocation.batteryPercent}%" else ""
-                            stringResource(R.string.watch_device_location, age) + battery +
-                                " · ${watchLocation.latE7 / 1e7}, ${watchLocation.lonE7 / 1e7}"
+                            val battery = if (watchLocation.batteryPercent >= 0) {
+                                " · " + stringResource(R.string.watch_device_battery, watchLocation.batteryPercent)
+                            } else ""
+                            stringResource(R.string.watch_device_location, age) + battery
                         },
                     )
                 },
@@ -62,10 +63,10 @@ fun WatchDeviceCard(
                     IconWatch()
                     Text(stringResource(R.string.find_watch))
                 }
-                if (ringing) {
-                    OutlinedButton(onClick = onStopRinging, modifier = Modifier.weight(1f)) {
-                        Text(stringResource(R.string.stop_ringing))
-                    }
+            }
+            if (ringing) {
+                OutlinedButton(onClick = onStopRinging, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.stop_ringing))
                 }
             }
         }

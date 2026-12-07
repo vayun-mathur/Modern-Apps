@@ -179,12 +179,18 @@ fun Navigation(
             }
         }
         entry<Route.PermissionUpgradeDialog>(metadata = DialogPage()) {
+            // "Allow precise location" must actually request it: popping alone
+            // made the confirm button a dead promise. Requesting fine+coarse
+            // together is what surfaces the Android 12+ Precise toggle.
+            val requestPrecise = com.vayunmathur.library.ui.rememberPermissionRequest(
+                android.Manifest.permission.ACCESS_FINE_LOCATION
+            ) {}
             ConfirmDialog(
                 title = stringResource(R.string.permission_upgrade_dialog_title),
                 message = stringResource(R.string.permission_upgrade_dialog_message),
                 confirmLabel = stringResource(R.string.permission_upgrade_dialog_confirm),
                 dismissLabel = stringResource(R.string.permission_upgrade_dialog_dismiss),
-                onConfirm = { backStack.pop() },
+                onConfirm = { backStack.pop(); requestPrecise() },
                 onDismiss = { backStack.pop() },
             )
         }

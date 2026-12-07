@@ -43,7 +43,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
 @Composable
-fun UserCard(user: User, locationValue: LocationValue?, showSupportingContent: Boolean, onClick: () -> Unit) {
+fun UserCard(user: User, locationValue: LocationValue?, showSupportingContent: Boolean, onClick: (() -> Unit)?) {
     val context = LocalContext.current
     val lastUpdatedTime = locationValue?.let { timestring(it.timestamp, context) } ?: stringResource(R.string.auto_toggle_never)
     val speedString = (locationValue?.speed ?: 0f).formatSpeed()
@@ -63,7 +63,7 @@ fun UserCard(user: User, locationValue: LocationValue?, showSupportingContent: B
             stringResource(R.string.since_time_date, formattedTime, formattedDate)
         }
     }
-    Card(if (showSupportingContent) Modifier.clickable(onClick = onClick) else Modifier) {
+    Card(if (showSupportingContent && onClick != null) Modifier.clickable(onClick = onClick) else Modifier) {
         ListItem(
             leadingContent = { UserPicture(user, 40.dp) },
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
