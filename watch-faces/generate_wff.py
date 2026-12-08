@@ -2657,7 +2657,7 @@ def preview_png(slug, is_digital, accent):
             for _h in range(12):
                 _v = _h * 5; _th = math.radians(_off - _v * 6)
                 _center_text(d, (225 + _r * math.sin(_th), 225 - _r * math.cos(_th)), f"{_v:02d}", _font(_fs), _col)
-        d.rounded_rectangle([288,186,470,264], radius=39, fill=(0,0,0,255), outline=(110,108,102,255), width=3)
+        d.rounded_rectangle([280,186,442,264], radius=39, fill=(0,0,0,255), outline=(110,108,102,255), width=3)
     if slug == "bedtime":
         _defcol = (165,40,63,255)  # stock preview time core (149,36,57) at the .9 opacity the preview draws (_ma=230 below)
     if slug in ("bedtime", "downtime", "school"):

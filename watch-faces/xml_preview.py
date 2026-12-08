@@ -45,9 +45,9 @@ TIME_VALUES = {
 KIND_SAMPLE = {"hr": "68", "steps": "5,275", "weather": "28°", "sec": "36",
                "generic": "68", "comp_hr": "68", "comp_steps": "5,275",
                "ring_hr": "68"}
-ARC_SAMPLE = {"curry": ["", "", "", ""], "adventure": ["", "", "", ""], "modular": ["", "", "", ""],
-              "bold_utility": ["", "", "", ""],
-              "concentric": ["", "", "", ""],
+ARC_SAMPLE = {"curry": ["", "", "", ""], "adventure": ["", "", "", ""], "modular": ["78", "52-137", "5,275", "70"],
+              "bold_utility": ["100", "5,275", "68", "28°"],
+              "concentric": ["28°", "68", "0.85", "65"],
               "expedition": ["", "", "", ""],
               "corsa": ["68", "5,275", "28°", "70"], "bedtime": ["7:30AM"], "analog_arcs": ["", "", "", ""],
               "track": ["5,275", "5,275", "5,275"], "downtime": ["MAGGIE"],
@@ -56,10 +56,10 @@ SLOT_SAMPLE = {
     "abstract": ["68"], "analog": ["68"], "shapes": ["68"],
     "adventure": ["", ""], "analog_arcs": ["", "", "", ""],
     "pacific": ["", ""], "corsa": ["", ""], "ink": ["68"] * 4,
-    "rotation": ["68"] * 4, "weave": ["", "", ""], "modular": [""] * 3,
+    "rotation": ["68"] * 4, "weave": ["", "", ""], "modular": ["68"] * 3,
     "expedition": ["", ""], "colorform": ["68"], "active": ["", "", "", "", ""],
-    "reveal": [""] * 6, "time_in_time": ["28°", "24", "68"],
-    "large_scale": ["68", "68"], "bold_utility": ["", ""],
+    "reveal": ["68"] * 6, "time_in_time": ["28°", "24", "68"],
+    "large_scale": ["68", "68"], "bold_utility": ["36", "68"],
     "chronograph": [""], "curry": [""], "field": ["24"],
     "prime": ["68"], "downtime": ["5,275"], "school": ["68"],
     "bedtime": ["68"], "track": ["5,275"], "create": ["68"] * 4,
@@ -613,6 +613,14 @@ class Renderer:
             self.render_node(gc, canvas, ox, oy, extra)
 
     def tag_ComplicationSlot(self, el, canvas, ox, oy, extra):
+        # EMPTY rule: a slot whose default provider is EMPTY paints
+        # nothing in the preview (no sample text, bulb, ring or arc).
+        _pol = el.find("DefaultProviderPolicy")
+        if _pol is not None and _pol.get("defaultSystemProvider") == "EMPTY":
+            # still advance counters so sibling indices stay stable
+            if el.find("BoundingArc") is not None: self._arc_index += 1
+            else: self._slot_index += 1
+            return
         x, y = ox + float(el.get("x", 0)), oy + float(el.get("y", 0))
         is_arc = el.find("BoundingArc") is not None
         if is_arc:
