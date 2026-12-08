@@ -38,6 +38,7 @@ Monorepo: ~100 Gradle modules + Rust workspace. Do scoped work only.
 | e2ee-p2p | `library/e2ee-p2p/` | E2EE, p2p, `Hkdf` |
 | widgets/work | `library/widgets/`, `library/work/` | Glance widgets / WorkManager |
 | weartiles | `library/weartiles/` | Wear OS Tiles (`MaTileService`, ProtoLayout) — watch equivalent of Glance widgets |
+| xr | `library/xr/` | Android XR scaffolding (`XrCapabilities`, `SpatialAppHost`) — the only module depending on the Jetpack XR SDK |
 | biometric/ink | `library/biometric/`, `library/ink/` | biometric / stylus ink |
 | downloadservice | `library/downloadservice/` | foreground downloads (INTERNET itself) |
 | format | `library/format/` | relative-age bucketing + `"<amount>m ago"` wording (opt-in; calendar dates stay in `library/ui` `DateString`) |

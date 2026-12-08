@@ -68,6 +68,14 @@ wearWatchface = "1.2.1"
 # TV Material: Material Design for a ten-foot UI, where Material 3's focus handling does not reach.
 tv = "1.1.0"
 
+# Jetpack XR SDK (Wave 0 spike, :library:xr only). Compose XR is still
+# release-candidate; runtime/scenecore 1.0.0 is the stable train compose
+# 1.0.0-rc01 depends on. Material3-XR is alpha-only (latest 1.0.0-alpha18)
+# and deliberately NOT pinned: no consumer yet, revisit in Wave 1.
+xrCompose = "1.0.0-rc01"
+xrRuntime = "1.0.0"
+xrScenecore = "1.0.0"
+
 # AndroidX – A2UI (agent-to-UI protocol v0.9: model + engine; no renderer is published)
 a2ui = "1.0.0-alpha02"
 
@@ -280,6 +288,9 @@ androidx-wear-watchface = { group = "androidx.wear.watchface", name = "watchface
 # `androidx.compose.foundation`, which the Compose BOM above already provides. Pinning the abandoned
 # artifact would drag compose 1.6 into the resolution for components nothing here uses.
 androidx-tv-material = { group = "androidx.tv", name = "tv-material", version.ref = "tv" }
+androidx-xr-compose = { group = "androidx.xr.compose", name = "compose", version.ref = "xrCompose" }
+androidx-xr-runtime = { group = "androidx.xr.runtime", name = "runtime", version.ref = "xrRuntime" }
+androidx-xr-scenecore = { group = "androidx.xr.scenecore", name = "scenecore", version.ref = "xrScenecore" }
 
 # AndroidX – navigation
 androidx-navigation3-runtime = { group = "androidx.navigation3", name = "navigation3-runtime", version.ref = "navigation3" }
