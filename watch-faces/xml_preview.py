@@ -243,6 +243,8 @@ class Renderer:
     def _tint(self, tile, tint_value):
         if tint_value is None:
             return tile
+        if _color(tint_value, self.config) == (255, 255, 255, 255):
+            return tile  # white tint is identity: coloured glyph bitmaps (Create fur) keep their baked colours
         from PIL import Image
         tint = _color(tint_value, self.config)
         alpha = tile.split()[3]
@@ -526,7 +528,7 @@ class Renderer:
 
     def _time_text(self, el, canvas, ox, oy, extra):
         fmt = el.get("format", "hh:mm")
-        hh, mm, ss = PREVIEW_TIME
+        hh, mm, ss = self.values["HOUR_1_12"], self.values["MINUTE"], self.values["SECOND"]
         if fmt == "hh":
             text = str(hh)
         elif fmt == "mm":

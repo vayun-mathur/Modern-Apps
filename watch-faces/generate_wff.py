@@ -2314,6 +2314,7 @@ def bg_png(slug):
         _km = _KImg.composite(_km, _KImg.new("L", (450, 450), 0), _gink)
         _kmoz = _k1_mosaic(slug)
         img.paste(_kmoz, (0, 0), _km); d = ImageDraw.Draw(img); d._image = img
+    img = _traced_bg(slug, img)
     return _png_bytes(img)
 def _bez(p0, p1, p2, p3, n=20):
     return [tuple((1-t)**3*p0[k] + 3*(1-t)**2*t*p1[k] + 3*(1-t)*t*t*p2[k] + t**3*p3[k] for k in (0, 1)) for t in [i/n for i in range(n + 1)]]
