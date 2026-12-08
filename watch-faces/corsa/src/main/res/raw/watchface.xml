@@ -1,19 +1,1903 @@
-<?xml version="1.0"?>
-<!-- Original WFF redraw mirroring stock rushhour (Corsa) WCF element structure; own fonts/artwork. -->
+<?xml version='1.0' encoding='utf-8'?>
 <WatchFace width="450" height="450">
   <Metadata key="CLOCK_TYPE" value="ANALOG" />
   <Metadata key="PREVIEW_TIME" value="10:09:36" />
   <Scene backgroundColor="#FF000000">
-    <PartImage x="0" y="0" width="450" height="450"><Image resource="bg" /></PartImage>
-    <PartDraw x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="150" /><Line startX="244.9" startY="35.4" endX="245.4" endY="31.3"><Stroke color="#FF343848" thickness="5.6" cap="ROUND" /></Line><Ellipse x="242.1" y="32.6" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Ellipse x="242.6" y="28.5" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Line startX="264.6" startY="38.6" endX="265.5" endY="34.5"><Stroke color="#FF343848" thickness="5.6" cap="ROUND" /></Line><Ellipse x="261.8" y="35.8" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Ellipse x="262.7" y="31.7" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Line startX="283.9" startY="43.7" endX="285.2" endY="39.7"><Stroke color="#FF343848" thickness="5.6" cap="ROUND" /></Line><Ellipse x="281.1" y="40.9" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Ellipse x="282.4" y="36.9" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Line startX="302.5" startY="50.9" endX="304.2" endY="47.0"><Stroke color="#FF343848" thickness="5.6" cap="ROUND" /></Line><Ellipse x="299.7" y="48.1" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Ellipse x="301.4" y="44.2" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Line startX="337.0" startY="70.8" endX="339.5" endY="67.4"><Stroke color="#FF343848" thickness="5.6" cap="ROUND" /></Line><Ellipse x="334.2" y="68.0" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Ellipse x="336.7" y="64.6" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Line startX="352.5" startY="83.4" endX="355.3" endY="80.2"><Stroke color="#FF343848" thickness="5.6" cap="ROUND" /></Line><Ellipse x="349.7" y="80.6" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Ellipse x="352.5" y="77.4" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Line startX="366.6" startY="97.5" endX="369.8" endY="94.7"><Stroke color="#FF343848" thickness="5.6" cap="ROUND" /></Line><Ellipse x="363.8" y="94.7" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Ellipse x="367.0" y="91.9" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Line startX="379.2" startY="113.0" endX="382.6" endY="110.5"><Stroke color="#FF343848" thickness="5.6" cap="ROUND" /></Line><Ellipse x="376.4" y="110.2" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Ellipse x="379.8" y="107.7" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Line startX="399.1" startY="147.5" endX="403.0" endY="145.8"><Stroke color="#FF343848" thickness="5.6" cap="ROUND" /></Line><Ellipse x="396.3" y="144.7" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Ellipse x="400.2" y="143.0" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Line startX="406.3" startY="166.1" endX="410.3" endY="164.8"><Stroke color="#FF343848" thickness="5.6" cap="ROUND" /></Line><Ellipse x="403.5" y="163.3" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Ellipse x="407.5" y="162.0" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Line startX="411.4" startY="185.4" endX="415.5" endY="184.5"><Stroke color="#FF343848" thickness="5.6" cap="ROUND" /></Line><Ellipse x="408.6" y="182.6" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Ellipse x="412.7" y="181.7" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Line startX="411.4" startY="264.6" endX="415.5" endY="265.5"><Stroke color="#FF343848" thickness="5.6" cap="ROUND" /></Line><Ellipse x="408.6" y="261.8" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Ellipse x="412.7" y="262.7" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Line startX="406.3" startY="283.9" endX="410.3" endY="285.2"><Stroke color="#FF343848" thickness="5.6" cap="ROUND" /></Line><Ellipse x="403.5" y="281.1" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Ellipse x="407.5" y="282.4" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Line startX="399.1" startY="302.5" endX="403.0" endY="304.2"><Stroke color="#FF343848" thickness="5.6" cap="ROUND" /></Line><Ellipse x="396.3" y="299.7" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Ellipse x="400.2" y="301.4" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Line startX="379.2" startY="337.0" endX="382.6" endY="339.5"><Stroke color="#FF343848" thickness="5.6" cap="ROUND" /></Line><Ellipse x="376.4" y="334.2" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Ellipse x="379.8" y="336.7" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Line startX="366.6" startY="352.5" endX="369.8" endY="355.3"><Stroke color="#FF343848" thickness="5.6" cap="ROUND" /></Line><Ellipse x="363.8" y="349.7" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Ellipse x="367.0" y="352.5" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Line startX="352.5" startY="366.6" endX="355.3" endY="369.8"><Stroke color="#FF343848" thickness="5.6" cap="ROUND" /></Line><Ellipse x="349.7" y="363.8" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Ellipse x="352.5" y="367.0" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Line startX="337.0" startY="379.2" endX="339.5" endY="382.6"><Stroke color="#FF343848" thickness="5.6" cap="ROUND" /></Line><Ellipse x="334.2" y="376.4" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Ellipse x="336.7" y="379.8" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Line startX="302.5" startY="399.1" endX="304.2" endY="403.0"><Stroke color="#FF343848" thickness="5.6" cap="ROUND" /></Line><Ellipse x="299.7" y="396.3" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Ellipse x="301.4" y="400.2" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Line startX="283.9" startY="406.3" endX="285.2" endY="410.3"><Stroke color="#FF343848" thickness="5.6" cap="ROUND" /></Line><Ellipse x="281.1" y="403.5" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Ellipse x="282.4" y="407.5" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Line startX="264.6" startY="411.4" endX="265.5" endY="415.5"><Stroke color="#FF343848" thickness="5.6" cap="ROUND" /></Line><Ellipse x="261.8" y="408.6" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Ellipse x="262.7" y="412.7" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Line startX="244.9" startY="414.6" endX="245.4" endY="418.7"><Stroke color="#FF343848" thickness="5.6" cap="ROUND" /></Line><Ellipse x="242.1" y="411.8" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Ellipse x="242.6" y="415.9" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Line startX="205.1" startY="414.6" endX="204.6" endY="418.7"><Stroke color="#FF343848" thickness="5.6" cap="ROUND" /></Line><Ellipse x="202.3" y="411.8" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Ellipse x="201.8" y="415.9" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Line startX="185.4" startY="411.4" endX="184.5" endY="415.5"><Stroke color="#FF343848" thickness="5.6" cap="ROUND" /></Line><Ellipse x="182.6" y="408.6" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Ellipse x="181.7" y="412.7" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Line startX="166.1" startY="406.3" endX="164.8" endY="410.3"><Stroke color="#FF343848" thickness="5.6" cap="ROUND" /></Line><Ellipse x="163.3" y="403.5" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Ellipse x="162.0" y="407.5" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Line startX="147.5" startY="399.1" endX="145.8" endY="403.0"><Stroke color="#FF343848" thickness="5.6" cap="ROUND" /></Line><Ellipse x="144.7" y="396.3" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Ellipse x="143.0" y="400.2" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Line startX="113.0" startY="379.2" endX="110.5" endY="382.6"><Stroke color="#FF343848" thickness="5.6" cap="ROUND" /></Line><Ellipse x="110.2" y="376.4" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Ellipse x="107.7" y="379.8" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Line startX="97.5" startY="366.6" endX="94.7" endY="369.8"><Stroke color="#FF343848" thickness="5.6" cap="ROUND" /></Line><Ellipse x="94.7" y="363.8" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Ellipse x="91.9" y="367.0" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Line startX="83.4" startY="352.5" endX="80.2" endY="355.3"><Stroke color="#FF343848" thickness="5.6" cap="ROUND" /></Line><Ellipse x="80.6" y="349.7" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Ellipse x="77.4" y="352.5" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Line startX="70.8" startY="337.0" endX="67.4" endY="339.5"><Stroke color="#FF343848" thickness="5.6" cap="ROUND" /></Line><Ellipse x="68.0" y="334.2" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Ellipse x="64.6" y="336.7" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Line startX="50.9" startY="302.5" endX="47.0" endY="304.2"><Stroke color="#FF343848" thickness="5.6" cap="ROUND" /></Line><Ellipse x="48.1" y="299.7" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Ellipse x="44.2" y="301.4" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Line startX="43.7" startY="283.9" endX="39.7" endY="285.2"><Stroke color="#FF343848" thickness="5.6" cap="ROUND" /></Line><Ellipse x="40.9" y="281.1" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Ellipse x="36.9" y="282.4" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Line startX="38.6" startY="264.6" endX="34.5" endY="265.5"><Stroke color="#FF343848" thickness="5.6" cap="ROUND" /></Line><Ellipse x="35.8" y="261.8" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Ellipse x="31.7" y="262.7" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Line startX="35.4" startY="244.9" endX="31.3" endY="245.4"><Stroke color="#FF343848" thickness="5.6" cap="ROUND" /></Line><Ellipse x="32.6" y="242.1" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Ellipse x="28.5" y="242.6" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Line startX="35.4" startY="205.1" endX="31.3" endY="204.6"><Stroke color="#FF343848" thickness="5.6" cap="ROUND" /></Line><Ellipse x="32.6" y="202.3" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Ellipse x="28.5" y="201.8" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Line startX="38.6" startY="185.4" endX="34.5" endY="184.5"><Stroke color="#FF343848" thickness="5.6" cap="ROUND" /></Line><Ellipse x="35.8" y="182.6" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Ellipse x="31.7" y="181.7" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Line startX="43.7" startY="166.1" endX="39.7" endY="164.8"><Stroke color="#FF343848" thickness="5.6" cap="ROUND" /></Line><Ellipse x="40.9" y="163.3" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Ellipse x="36.9" y="162.0" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Line startX="50.9" startY="147.5" endX="47.0" endY="145.8"><Stroke color="#FF343848" thickness="5.6" cap="ROUND" /></Line><Ellipse x="48.1" y="144.7" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Ellipse x="44.2" y="143.0" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Line startX="70.8" startY="113.0" endX="67.4" endY="110.5"><Stroke color="#FF343848" thickness="5.6" cap="ROUND" /></Line><Ellipse x="68.0" y="110.2" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Ellipse x="64.6" y="107.7" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Line startX="83.4" startY="97.5" endX="80.2" endY="94.7"><Stroke color="#FF343848" thickness="5.6" cap="ROUND" /></Line><Ellipse x="80.6" y="94.7" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Ellipse x="77.4" y="91.9" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Line startX="97.5" startY="83.4" endX="94.7" endY="80.2"><Stroke color="#FF343848" thickness="5.6" cap="ROUND" /></Line><Ellipse x="94.7" y="80.6" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Ellipse x="91.9" y="77.4" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Line startX="113.0" startY="70.8" endX="110.5" endY="67.4"><Stroke color="#FF343848" thickness="5.6" cap="ROUND" /></Line><Ellipse x="110.2" y="68.0" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Ellipse x="107.7" y="64.6" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Line startX="147.5" startY="50.9" endX="145.8" endY="47.0"><Stroke color="#FF343848" thickness="5.6" cap="ROUND" /></Line><Ellipse x="144.7" y="48.1" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Ellipse x="143.0" y="44.2" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Line startX="166.1" startY="43.7" endX="164.8" endY="39.7"><Stroke color="#FF343848" thickness="5.6" cap="ROUND" /></Line><Ellipse x="163.3" y="40.9" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Ellipse x="162.0" y="36.9" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Line startX="185.4" startY="38.6" endX="184.5" endY="34.5"><Stroke color="#FF343848" thickness="5.6" cap="ROUND" /></Line><Ellipse x="182.6" y="35.8" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Ellipse x="181.7" y="31.7" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Line startX="205.1" startY="35.4" endX="204.6" endY="31.3"><Stroke color="#FF343848" thickness="5.6" cap="ROUND" /></Line><Ellipse x="202.3" y="32.6" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse><Ellipse x="201.8" y="28.5" width="5.6" height="5.6"><Fill color="#FF343848" /></Ellipse></PartDraw>
-    <PartText x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="180" /><TextCircular centerX="225" centerY="225" width="375" height="375" startAngle="18.0" endAngle="42.0" direction="CLOCKWISE" align="CENTER"><Font family="facefont" size="24" weight="BOLD" color="#FFD9DFF7">05</Font></TextCircular></PartText><PartText x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="180" /><TextCircular centerX="225" centerY="225" width="375" height="375" startAngle="48.0" endAngle="72.0" direction="CLOCKWISE" align="CENTER"><Font family="facefont" size="24" weight="BOLD" color="#FFD9DFF7">10</Font></TextCircular></PartText><PartText x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="180" /><TextCircular centerX="225" centerY="225" width="375" height="375" startAngle="108.0" endAngle="132.0" direction="COUNTER_CLOCKWISE" align="CENTER"><Font family="facefont" size="24" weight="BOLD" color="#FFD9DFF7">20</Font></TextCircular></PartText><PartText x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="180" /><TextCircular centerX="225" centerY="225" width="375" height="375" startAngle="138.0" endAngle="162.0" direction="COUNTER_CLOCKWISE" align="CENTER"><Font family="facefont" size="24" weight="BOLD" color="#FFD9DFF7">25</Font></TextCircular></PartText><PartText x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="180" /><TextCircular centerX="225" centerY="225" width="375" height="375" startAngle="168.0" endAngle="192.0" direction="COUNTER_CLOCKWISE" align="CENTER"><Font family="facefont" size="24" weight="BOLD" color="#FFD9DFF7">30</Font></TextCircular></PartText><PartText x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="180" /><TextCircular centerX="225" centerY="225" width="375" height="375" startAngle="198.0" endAngle="222.0" direction="COUNTER_CLOCKWISE" align="CENTER"><Font family="facefont" size="24" weight="BOLD" color="#FFD9DFF7">35</Font></TextCircular></PartText><PartText x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="180" /><TextCircular centerX="225" centerY="225" width="375" height="375" startAngle="228.0" endAngle="252.0" direction="COUNTER_CLOCKWISE" align="CENTER"><Font family="facefont" size="24" weight="BOLD" color="#FFD9DFF7">40</Font></TextCircular></PartText><PartText x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="180" /><TextCircular centerX="225" centerY="225" width="375" height="375" startAngle="258.0" endAngle="282.0" direction="CLOCKWISE" align="CENTER"><Font family="facefont" size="24" weight="BOLD" color="#FFD9DFF7">45</Font></TextCircular></PartText><PartText x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="180" /><TextCircular centerX="225" centerY="225" width="375" height="375" startAngle="288.0" endAngle="312.0" direction="CLOCKWISE" align="CENTER"><Font family="facefont" size="24" weight="BOLD" color="#FFD9DFF7">50</Font></TextCircular></PartText><PartText x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="180" /><TextCircular centerX="225" centerY="225" width="375" height="375" startAngle="318.0" endAngle="342.0" direction="CLOCKWISE" align="CENTER"><Font family="facefont" size="24" weight="BOLD" color="#FFD9DFF7">55</Font></TextCircular></PartText>
-    <PartImage x="211" y="22" width="28" height="22"><Variant mode="AMBIENT" target="alpha" value="180" /><Image resource="triangle" /></PartImage>
-    <Group x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5" name="corsaGrp1"><Variant mode="AMBIENT" target="alpha" value="0" /><Transform target="angle" value="[SECOND] * 6" /><PartDraw x="0" y="0" width="450" height="450"><Ellipse x="435.5" y="200.1" width="5.0" height="5.0"><Fill color="#FF46415F" /></Ellipse><Ellipse x="426.2" y="156.3" width="5.0" height="5.0"><Fill color="#FF46415F" /></Ellipse><Ellipse x="408.0" y="115.4" width="5.0" height="5.0"><Fill color="#FF46415F" /></Ellipse><Ellipse x="381.7" y="79.2" width="5.0" height="5.0"><Fill color="#FF46415F" /></Ellipse><Ellipse x="348.4" y="49.2" width="5.0" height="5.0"><Fill color="#FF46415F" /></Ellipse><Ellipse x="309.6" y="26.8" width="5.0" height="5.0"><Fill color="#FF46415F" /></Ellipse><Ellipse x="267.0" y="13.0" width="5.0" height="5.0"><Fill color="#FF46415F" /></Ellipse><Ellipse x="222.5" y="8.3" width="5.0" height="5.0"><Fill color="#FF46415F" /></Ellipse><Ellipse x="178.0" y="13.0" width="5.0" height="5.0"><Fill color="#FF46415F" /></Ellipse><Ellipse x="135.4" y="26.8" width="5.0" height="5.0"><Fill color="#FF46415F" /></Ellipse><Ellipse x="96.6" y="49.2" width="5.0" height="5.0"><Fill color="#FF46415F" /></Ellipse><Ellipse x="63.3" y="79.2" width="5.0" height="5.0"><Fill color="#FF46415F" /></Ellipse><Ellipse x="37.0" y="115.4" width="5.0" height="5.0"><Fill color="#FF46415F" /></Ellipse><Ellipse x="18.8" y="156.3" width="5.0" height="5.0"><Fill color="#FF46415F" /></Ellipse><Ellipse x="9.5" y="200.1" width="5.0" height="5.0"><Fill color="#FF46415F" /></Ellipse><Ellipse x="9.5" y="244.9" width="5.0" height="5.0"><Fill color="#FF46415F" /></Ellipse><Ellipse x="18.8" y="288.7" width="5.0" height="5.0"><Fill color="#FF46415F" /></Ellipse><Ellipse x="37.0" y="329.6" width="5.0" height="5.0"><Fill color="#FF46415F" /></Ellipse><Ellipse x="63.3" y="365.8" width="5.0" height="5.0"><Fill color="#FF46415F" /></Ellipse><Ellipse x="96.6" y="395.8" width="5.0" height="5.0"><Fill color="#FF46415F" /></Ellipse><Ellipse x="135.4" y="418.2" width="5.0" height="5.0"><Fill color="#FF46415F" /></Ellipse><Ellipse x="178.0" y="432.0" width="5.0" height="5.0"><Fill color="#FF46415F" /></Ellipse><Ellipse x="222.5" y="436.7" width="5.0" height="5.0"><Fill color="#FF46415F" /></Ellipse><Ellipse x="267.0" y="432.0" width="5.0" height="5.0"><Fill color="#FF46415F" /></Ellipse><Ellipse x="309.6" y="418.2" width="5.0" height="5.0"><Fill color="#FF46415F" /></Ellipse><Ellipse x="348.4" y="395.8" width="5.0" height="5.0"><Fill color="#FF46415F" /></Ellipse><Ellipse x="381.7" y="365.8" width="5.0" height="5.0"><Fill color="#FF46415F" /></Ellipse><Ellipse x="408.0" y="329.6" width="5.0" height="5.0"><Fill color="#FF46415F" /></Ellipse><Ellipse x="426.2" y="288.7" width="5.0" height="5.0"><Fill color="#FF46415F" /></Ellipse><Ellipse x="435.5" y="244.9" width="5.0" height="5.0"><Fill color="#FF46415F" /></Ellipse></PartDraw><PartText x="424" y="213" width="30" height="24" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="-[SECOND] * 6" /><Text align="CENTER"><Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">00</Font></Text></PartText><PartText x="419" y="169" width="30" height="24" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="-[SECOND] * 6" /><Text align="CENTER"><Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">02</Font></Text></PartText><PartText x="405" y="126" width="30" height="24" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="-[SECOND] * 6" /><Text align="CENTER"><Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">04</Font></Text></PartText><PartText x="383" y="87" width="30" height="24" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="-[SECOND] * 6" /><Text align="CENTER"><Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">06</Font></Text></PartText><PartText x="353" y="54" width="30" height="24" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="-[SECOND] * 6" /><Text align="CENTER"><Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">08</Font></Text></PartText><PartText x="317" y="28" width="30" height="24" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="-[SECOND] * 6" /><Text align="CENTER"><Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">10</Font></Text></PartText><PartText x="276" y="10" width="30" height="24" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="-[SECOND] * 6" /><Text align="CENTER"><Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">12</Font></Text></PartText><PartText x="232" y="0" width="30" height="24" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="-[SECOND] * 6" /><Text align="CENTER"><Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">14</Font></Text></PartText><PartText x="188" y="0" width="30" height="24" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="-[SECOND] * 6" /><Text align="CENTER"><Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">16</Font></Text></PartText><PartText x="144" y="10" width="30" height="24" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="-[SECOND] * 6" /><Text align="CENTER"><Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">18</Font></Text></PartText><PartText x="103" y="28" width="30" height="24" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="-[SECOND] * 6" /><Text align="CENTER"><Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">20</Font></Text></PartText><PartText x="67" y="54" width="30" height="24" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="-[SECOND] * 6" /><Text align="CENTER"><Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">22</Font></Text></PartText><PartText x="37" y="87" width="30" height="24" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="-[SECOND] * 6" /><Text align="CENTER"><Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">24</Font></Text></PartText><PartText x="15" y="126" width="30" height="24" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="-[SECOND] * 6" /><Text align="CENTER"><Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">26</Font></Text></PartText><PartText x="1" y="169" width="30" height="24" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="-[SECOND] * 6" /><Text align="CENTER"><Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">28</Font></Text></PartText><PartText x="-4" y="213" width="30" height="24" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="-[SECOND] * 6" /><Text align="CENTER"><Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">30</Font></Text></PartText><PartText x="1" y="257" width="30" height="24" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="-[SECOND] * 6" /><Text align="CENTER"><Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">32</Font></Text></PartText><PartText x="15" y="300" width="30" height="24" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="-[SECOND] * 6" /><Text align="CENTER"><Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">34</Font></Text></PartText><PartText x="37" y="339" width="30" height="24" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="-[SECOND] * 6" /><Text align="CENTER"><Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">36</Font></Text></PartText><PartText x="67" y="372" width="30" height="24" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="-[SECOND] * 6" /><Text align="CENTER"><Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">38</Font></Text></PartText><PartText x="103" y="398" width="30" height="24" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="-[SECOND] * 6" /><Text align="CENTER"><Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">40</Font></Text></PartText><PartText x="144" y="416" width="30" height="24" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="-[SECOND] * 6" /><Text align="CENTER"><Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">42</Font></Text></PartText><PartText x="188" y="426" width="30" height="24" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="-[SECOND] * 6" /><Text align="CENTER"><Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">44</Font></Text></PartText><PartText x="232" y="426" width="30" height="24" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="-[SECOND] * 6" /><Text align="CENTER"><Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">46</Font></Text></PartText><PartText x="276" y="416" width="30" height="24" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="-[SECOND] * 6" /><Text align="CENTER"><Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">48</Font></Text></PartText><PartText x="317" y="398" width="30" height="24" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="-[SECOND] * 6" /><Text align="CENTER"><Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">50</Font></Text></PartText><PartText x="353" y="372" width="30" height="24" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="-[SECOND] * 6" /><Text align="CENTER"><Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">52</Font></Text></PartText><PartText x="383" y="339" width="30" height="24" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="-[SECOND] * 6" /><Text align="CENTER"><Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">54</Font></Text></PartText><PartText x="405" y="300" width="30" height="24" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="-[SECOND] * 6" /><Text align="CENTER"><Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">56</Font></Text></PartText><PartText x="419" y="257" width="30" height="24" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="-[SECOND] * 6" /><Text align="CENTER"><Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">58</Font></Text></PartText></Group>
-    <Group x="0" y="0" width="450" height="450" name="corsaGrp2"><Variant mode="AMBIENT" target="alpha" value="0" /><PartImage x="398" y="105" width="52" height="253"><Image resource="sec_bezel" /></PartImage><PartDraw x="392" y="203" width="56" height="42"><RoundRectangle x="0" y="0" width="56" height="42" cornerRadiusX="21" cornerRadiusY="21"><Fill color="#FF5E6580" /></RoundRectangle><RoundRectangle x="4" y="4" width="48" height="34" cornerRadiusX="17" cornerRadiusY="17"><Fill color="#FF000000" /></RoundRectangle></PartDraw><PartText x="392" y="201" width="56" height="42"><Text align="CENTER"><Font family="facefont" size="26" weight="BOLD" color="#FFBDCAFF"><Template>%s<Parameter expression="[SECOND_Z]" /></Template></Font></Text></PartText></Group>
-    <ComplicationSlot slotId="0" x="178" y="72" width="101" height="101" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS"><DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="MONOCHROMATIC_IMAGE" /><BoundingOval x="0" y="0" width="101" height="101" /><Complication type="SHORT_TEXT"><PartDraw x="0" y="0" width="101" height="101"><Ellipse x="0" y="0" width="101" height="101"><Fill color="#FF2B2733" /></Ellipse></PartDraw><PartImage x="30" y="30" width="40" height="40"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" /></PartImage></Complication><Complication type="LONG_TEXT"><PartDraw x="3" y="3" width="95" height="95"><Arc centerX="47.5" centerY="47.5" width="88" height="88" startAngle="0" endAngle="360"><Stroke color="#33FFFFFF" thickness="7" cap="ROUND" /></Arc></PartDraw><PartText x="0" y="20" width="101" height="24"><Variant mode="AMBIENT" target="alpha" value="220" /><Text align="CENTER"><Font family="facefont" size="22" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TITLE]" /></Template></Font></Text></PartText><PartText x="0" y="44" width="101" height="40"><Variant mode="AMBIENT" target="alpha" value="220" /><Text align="CENTER"><Font family="facefont" size="29" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></Text></PartText></Complication><Complication type="MONOCHROMATIC_IMAGE"><PartDraw x="0" y="0" width="101" height="101"><Ellipse x="0" y="0" width="101" height="101"><Fill color="#FF2B2733" /></Ellipse></PartDraw><PartImage x="22" y="22" width="56" height="56"><Variant mode="AMBIENT" target="alpha" value="170" /><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" /></PartImage></Complication><Complication type="SMALL_IMAGE"><PartDraw x="0" y="0" width="101" height="101"><Ellipse x="0" y="0" width="101" height="101"><Fill color="#FF2B2733" /></Ellipse></PartDraw><PartImage x="22" y="22" width="56" height="56"><Variant mode="AMBIENT" target="alpha" value="170" /><Image resource="[COMPLICATION.SMALL_IMAGE]" /></PartImage></Complication><Complication type="PHOTO_IMAGE"><PartImage x="15" y="15" width="71" height="71"><Image resource="[COMPLICATION.PHOTO_IMAGE]" /></PartImage></Complication><Complication type="RANGED_VALUE"><PartDraw x="3" y="3" width="95" height="95"><Arc centerX="47.5" centerY="47.5" width="88" height="88" startAngle="0" endAngle="360"><Stroke color="#33FFFFFF" thickness="7" cap="ROUND" /></Arc></PartDraw><PartDraw x="3" y="3" width="95" height="95"><Arc centerX="47.5" centerY="47.5" width="88" height="88" startAngle="0" endAngle="360"><Transform target="endAngle" value="0 + ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) * 360 / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1, 1000000)" /><Stroke color="#FFFFFFFF" thickness="7" cap="ROUND" /></Arc></PartDraw><Group name="ind" x="0" y="0" width="101" height="101" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="0 + ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1, 1000000) * 360" /><PartDraw x="39" y="3" width="22" height="22"><Ellipse x="0" y="0" width="22" height="22"><Fill color="#FF000000" /></Ellipse><Ellipse x="3" y="3" width="16" height="16"><Fill color="#FFFFFFFF" /></Ellipse></PartDraw></Group><PartText x="0" y="36" width="101" height="40"><Variant mode="AMBIENT" target="alpha" value="220" /><Text align="CENTER"><Font family="facefont" size="35" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></Text></PartText></Complication><Complication type="GOAL_PROGRESS"><PartDraw x="3" y="3" width="95" height="95"><Arc centerX="47.5" centerY="47.5" width="88" height="88" startAngle="0" endAngle="360"><Stroke color="#33FFFFFF" thickness="7" cap="ROUND" /></Arc></PartDraw><PartDraw x="3" y="3" width="95" height="95"><Arc centerX="47.5" centerY="47.5" width="88" height="88" startAngle="0" endAngle="360"><Transform target="endAngle" value="0 + ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) * 360 / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1, 1000000)" /><Stroke color="#FFFFFFFF" thickness="7" cap="ROUND" /></Arc></PartDraw><Group name="ind" x="0" y="0" width="101" height="101" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="0 + ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1, 1000000) * 360" /><PartDraw x="39" y="3" width="22" height="22"><Ellipse x="0" y="0" width="22" height="22"><Fill color="#FF000000" /></Ellipse><Ellipse x="3" y="3" width="16" height="16"><Fill color="#FFFFFFFF" /></Ellipse></PartDraw></Group><PartText x="0" y="36" width="101" height="40"><Variant mode="AMBIENT" target="alpha" value="220" /><Text align="CENTER"><Font family="facefont" size="35" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></Text></PartText></Complication><Complication type="WEIGHTED_ELEMENTS"><PartDraw x="3" y="3" width="95" height="95"><Arc centerX="47.5" centerY="47.5" width="88" height="88" startAngle="0" endAngle="360"><Stroke color="#33FFFFFF" thickness="7" cap="ROUND" /></Arc></PartDraw><PartText x="0" y="36" width="101" height="40"><Variant mode="AMBIENT" target="alpha" value="220" /><Text align="CENTER"><Font family="facefont" size="35" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></Text></PartText></Complication></ComplicationSlot><ComplicationSlot slotId="1" x="275" y="216" width="101" height="101" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS"><DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" /><BoundingOval x="0" y="0" width="101" height="101" /><Complication type="SHORT_TEXT"><PartDraw x="0" y="0" width="101" height="101"><Ellipse x="0" y="0" width="101" height="101"><Fill color="#FF0E1116" /></Ellipse></PartDraw><PartDraw x="3" y="3" width="95" height="95"><Arc centerX="47.5" centerY="47.5" width="91" height="91" startAngle="0" endAngle="360"><Stroke color="#33B6D7FC" thickness="4" cap="ROUND" /></Arc></PartDraw><PartDraw x="3" y="3" width="95" height="95"><Arc centerX="47.5" centerY="47.5" width="91" height="91" startAngle="0" endAngle="360"><Transform target="endAngle" value="0 + ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) * 360 / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1, 1000000)" /><Stroke color="#FFB6D7FC" thickness="4" cap="ROUND" /></Arc></PartDraw><PartText x="0" y="24" width="101" height="24"><Variant mode="AMBIENT" target="alpha" value="220" /><Text align="CENTER"><Font family="facefont" size="22" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TITLE]" /></Template></Font></Text></PartText><PartText x="0" y="31" width="101" height="34"><Variant mode="AMBIENT" target="alpha" value="220" /><Text align="CENTER"><Font family="facefont" size="35" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></Text></PartText><PartImage x="37" y="73" width="27" height="27"><Variant mode="AMBIENT" target="alpha" value="170" /><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" /></PartImage></Complication><Complication type="LONG_TEXT"><PartDraw x="3" y="3" width="95" height="95"><Arc centerX="47.5" centerY="47.5" width="91" height="91" startAngle="0" endAngle="360"><Stroke color="#33B6D7FC" thickness="4" cap="ROUND" /></Arc></PartDraw><PartText x="0" y="20" width="101" height="24"><Variant mode="AMBIENT" target="alpha" value="220" /><Text align="CENTER"><Font family="facefont" size="22" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TITLE]" /></Template></Font></Text></PartText><PartText x="0" y="44" width="101" height="40"><Variant mode="AMBIENT" target="alpha" value="220" /><Text align="CENTER"><Font family="facefont" size="29" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></Text></PartText></Complication><Complication type="MONOCHROMATIC_IMAGE"><PartDraw x="0" y="0" width="101" height="101"><Ellipse x="0" y="0" width="101" height="101"><Fill color="#FF0E1116" /></Ellipse></PartDraw><PartImage x="22" y="22" width="56" height="56"><Variant mode="AMBIENT" target="alpha" value="170" /><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" /></PartImage></Complication><Complication type="SMALL_IMAGE"><PartDraw x="0" y="0" width="101" height="101"><Ellipse x="0" y="0" width="101" height="101"><Fill color="#FF0E1116" /></Ellipse></PartDraw><PartImage x="22" y="22" width="56" height="56"><Variant mode="AMBIENT" target="alpha" value="170" /><Image resource="[COMPLICATION.SMALL_IMAGE]" /></PartImage></Complication><Complication type="PHOTO_IMAGE"><PartImage x="15" y="15" width="71" height="71"><Image resource="[COMPLICATION.PHOTO_IMAGE]" /></PartImage></Complication><Complication type="RANGED_VALUE"><PartDraw x="3" y="3" width="95" height="95"><Arc centerX="47.5" centerY="47.5" width="91" height="91" startAngle="0" endAngle="360"><Stroke color="#33B6D7FC" thickness="4" cap="ROUND" /></Arc></PartDraw><PartDraw x="3" y="3" width="95" height="95"><Arc centerX="47.5" centerY="47.5" width="91" height="91" startAngle="0" endAngle="360"><Transform target="endAngle" value="0 + ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) * 360 / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1, 1000000)" /><Stroke color="#FFB6D7FC" thickness="4" cap="ROUND" /></Arc></PartDraw><Group name="ind" x="0" y="0" width="101" height="101" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="0 + ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1, 1000000) * 360" /><PartDraw x="39" y="3" width="22" height="22"><Ellipse x="0" y="0" width="22" height="22"><Fill color="#FF000000" /></Ellipse><Ellipse x="3" y="3" width="16" height="16"><Fill color="#FFB6D7FC" /></Ellipse></PartDraw></Group><PartText x="0" y="36" width="101" height="40"><Variant mode="AMBIENT" target="alpha" value="220" /><Text align="CENTER"><Font family="facefont" size="35" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></Text></PartText></Complication><Complication type="GOAL_PROGRESS"><PartDraw x="3" y="3" width="95" height="95"><Arc centerX="47.5" centerY="47.5" width="91" height="91" startAngle="0" endAngle="360"><Stroke color="#33B6D7FC" thickness="4" cap="ROUND" /></Arc></PartDraw><PartDraw x="3" y="3" width="95" height="95"><Arc centerX="47.5" centerY="47.5" width="91" height="91" startAngle="0" endAngle="360"><Transform target="endAngle" value="0 + ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) * 360 / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1, 1000000)" /><Stroke color="#FFB6D7FC" thickness="4" cap="ROUND" /></Arc></PartDraw><Group name="ind" x="0" y="0" width="101" height="101" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="0 + ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1, 1000000) * 360" /><PartDraw x="39" y="3" width="22" height="22"><Ellipse x="0" y="0" width="22" height="22"><Fill color="#FF000000" /></Ellipse><Ellipse x="3" y="3" width="16" height="16"><Fill color="#FFB6D7FC" /></Ellipse></PartDraw></Group><PartText x="0" y="36" width="101" height="40"><Variant mode="AMBIENT" target="alpha" value="220" /><Text align="CENTER"><Font family="facefont" size="35" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></Text></PartText></Complication><Complication type="WEIGHTED_ELEMENTS"><PartDraw x="3" y="3" width="95" height="95"><Arc centerX="47.5" centerY="47.5" width="91" height="91" startAngle="0" endAngle="360"><Stroke color="#33B6D7FC" thickness="4" cap="ROUND" /></Arc></PartDraw><PartText x="0" y="36" width="101" height="40"><Variant mode="AMBIENT" target="alpha" value="220" /><Text align="CENTER"><Font family="facefont" size="35" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></Text></PartText></Complication></ComplicationSlot>
-    <PartDraw x="80" y="153" width="124" height="64"><Variant mode="AMBIENT" target="alpha" value="160" /><RoundRectangle x="0" y="0" width="124" height="64" cornerRadiusX="32" cornerRadiusY="32"><Fill color="#FF212226" /></RoundRectangle><RoundRectangle x="5" y="5" width="114" height="54" cornerRadiusX="27" cornerRadiusY="27"><Fill color="#FF000000" /></RoundRectangle><RoundRectangle x="9" y="9" width="106" height="46" cornerRadiusX="23" cornerRadiusY="23"><Fill color="#FF36383E" /></RoundRectangle></PartDraw><DigitalClock x="0" y="0" width="450" height="450"><TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="80" y="151" width="124" height="64"><Font family="facefont" size="36" weight="BOLD" color="#FFD9DFF7" /></TimeText></DigitalClock>
-    <PartDraw x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="160" /><Line startX="147.7" startY="243.6" endX="147.7" endY="231.1"><Stroke color="#FFBDCAFF" thickness="5.5" cap="ROUND" /></Line><Ellipse x="159.3" y="235.6" width="5.4" height="5.4"><Fill color="#FF393D4E" /></Ellipse><Line startX="171.7" startY="250.0" endX="177.9" endY="239.2"><Stroke color="#FFBDCAFF" thickness="5.5" cap="ROUND" /></Line><Ellipse x="184.0" y="249.9" width="5.4" height="5.4"><Fill color="#FF393D4E" /></Ellipse><Line startX="189.3" startY="267.6" endX="200.1" endY="261.4"><Stroke color="#FFBDCAFF" thickness="5.5" cap="ROUND" /></Line><Ellipse x="198.3" y="274.6" width="5.4" height="5.4"><Fill color="#FF393D4E" /></Ellipse><Line startX="195.7" startY="291.6" endX="208.2" endY="291.6"><Stroke color="#FFBDCAFF" thickness="5.5" cap="ROUND" /></Line><Ellipse x="198.3" y="303.2" width="5.4" height="5.4"><Fill color="#FF393D4E" /></Ellipse><Line startX="189.3" startY="315.6" endX="200.1" endY="321.9"><Stroke color="#FFBDCAFF" thickness="5.5" cap="ROUND" /></Line><Ellipse x="184.0" y="327.9" width="5.4" height="5.4"><Fill color="#FF393D4E" /></Ellipse><Line startX="171.7" startY="333.2" endX="177.9" endY="344.0"><Stroke color="#FFBDCAFF" thickness="5.5" cap="ROUND" /></Line><Ellipse x="159.3" y="342.2" width="5.4" height="5.4"><Fill color="#FF393D4E" /></Ellipse><Line startX="147.7" startY="339.6" endX="147.7" endY="352.1"><Stroke color="#FFBDCAFF" thickness="5.5" cap="ROUND" /></Line><Ellipse x="130.7" y="342.2" width="5.4" height="5.4"><Fill color="#FF393D4E" /></Ellipse><Line startX="123.7" startY="333.2" endX="117.4" endY="344.0"><Stroke color="#FFBDCAFF" thickness="5.5" cap="ROUND" /></Line><Ellipse x="106.0" y="327.9" width="5.4" height="5.4"><Fill color="#FF393D4E" /></Ellipse><Line startX="106.1" startY="315.6" endX="95.3" endY="321.9"><Stroke color="#FFBDCAFF" thickness="5.5" cap="ROUND" /></Line><Ellipse x="91.7" y="303.2" width="5.4" height="5.4"><Fill color="#FF393D4E" /></Ellipse><Line startX="99.7" startY="291.6" endX="87.2" endY="291.6"><Stroke color="#FFBDCAFF" thickness="5.5" cap="ROUND" /></Line><Ellipse x="91.7" y="274.6" width="5.4" height="5.4"><Fill color="#FF393D4E" /></Ellipse><Line startX="106.1" startY="267.6" endX="95.3" endY="261.4"><Stroke color="#FFBDCAFF" thickness="5.5" cap="ROUND" /></Line><Ellipse x="106.0" y="249.9" width="5.4" height="5.4"><Fill color="#FF393D4E" /></Ellipse><Line startX="123.7" startY="250.0" endX="117.4" endY="239.2"><Stroke color="#FFBDCAFF" thickness="5.5" cap="ROUND" /></Line><Ellipse x="130.7" y="235.6" width="5.4" height="5.4"><Fill color="#FF393D4E" /></Ellipse><Ellipse x="142.1" y="286.0" width="11.2" height="11.2"><Fill color="#FF5C6280" /></Ellipse></PartDraw><Group x="86" y="230" width="124" height="124" pivotX="0.5" pivotY="0.5" name="corsaGrp3"><Variant mode="AMBIENT" target="alpha" value="180" /><Transform target="angle" value="([HOUR_0_23] % 12) * 30" /><PartDraw x="0" y="0" width="124" height="124"><Rectangle x="44" y="0" width="36" height="19"><Fill color="#FF000000" /></Rectangle><RoundRectangle x="54.5" y="1.2" width="15.0" height="37.5" cornerRadiusX="7.5" cornerRadiusY="7.5"><Fill color="#FFB1A3EF" /></RoundRectangle><RoundRectangle x="58.2" y="5.0" width="7.6" height="30.0" cornerRadiusX="3.8" cornerRadiusY="3.8"><Fill color="#FF000000" /></RoundRectangle></PartDraw><PartText x="41" y="71" width="48" height="40" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="-([HOUR_0_23] % 12) * 30" /><Text align="CENTER"><Font family="facefont" size="32" weight="BOLD" color="#FFBDCAFF"><Template>%d<Parameter expression="[HOUR_1_12]" /></Template></Font></Text></PartText></Group>
-    <PartText x="220" y="282" width="70" height="29"><Variant mode="AMBIENT" target="alpha" value="220" /><Text align="CENTER"><Font family="facefont" size="29" weight="BOLD" color="#FFBDCAFF"><Template>%s<Parameter expression="[DAY_OF_WEEK_S]" /></Template></Font></Text></PartText><PartDraw x="218" y="319" width="70" height="56"><Variant mode="AMBIENT" target="alpha" value="160" /><RoundRectangle x="0" y="0" width="70" height="56" cornerRadiusX="28" cornerRadiusY="28"><Fill color="#FF181622" /></RoundRectangle><RoundRectangle x="5" y="5" width="60" height="46" cornerRadiusX="23" cornerRadiusY="23"><Fill color="#FF000000" /></RoundRectangle><RoundRectangle x="9" y="9" width="52" height="38" cornerRadiusX="19" cornerRadiusY="19"><Fill color="#FF353148" /></RoundRectangle></PartDraw><PartText x="218" y="319" width="70" height="56"><Variant mode="AMBIENT" target="alpha" value="220" /><Text align="CENTER"><Font family="facefont" size="34" weight="BOLD" color="#FFB1A3EF"><Template>%s<Parameter expression="[DAY_Z]" /></Template></Font></Text></PartText>
-    <AnalogClock x="0" y="0" width="450" height="450"><MinuteHand resource="minute_hand" x="214" y="57" width="22" height="170" pivotX="0.5" pivotY="0.98824" /></AnalogClock><PartDraw x="213" y="213" width="24" height="24"><Ellipse x="0.7" y="0.7" width="22.6" height="22.6"><Fill color="#FF5C6280" /></Ellipse><Ellipse x="5.9" y="5.9" width="12.2" height="12.2"><Fill color="#FF000000" /></Ellipse></PartDraw>
+    <PartImage x="0" y="0" width="450" height="450">
+      <Image resource="bg" />
+    </PartImage>
+    <PartDraw x="0" y="0" width="450" height="450">
+      <Variant mode="AMBIENT" target="alpha" value="150" />
+      <Line startX="244.9" startY="35.4" endX="245.4" endY="31.3">
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
+      </Line>
+      <Ellipse x="242.1" y="32.6" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Ellipse x="242.6" y="28.5" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Line startX="264.6" startY="38.6" endX="265.5" endY="34.5">
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
+      </Line>
+      <Ellipse x="261.8" y="35.8" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Ellipse x="262.7" y="31.7" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Line startX="283.9" startY="43.7" endX="285.2" endY="39.7">
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
+      </Line>
+      <Ellipse x="281.1" y="40.9" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Ellipse x="282.4" y="36.9" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Line startX="302.5" startY="50.9" endX="304.2" endY="47.0">
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
+      </Line>
+      <Ellipse x="299.7" y="48.1" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Ellipse x="301.4" y="44.2" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Line startX="337.0" startY="70.8" endX="339.5" endY="67.4">
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
+      </Line>
+      <Ellipse x="334.2" y="68.0" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Ellipse x="336.7" y="64.6" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Line startX="352.5" startY="83.4" endX="355.3" endY="80.2">
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
+      </Line>
+      <Ellipse x="349.7" y="80.6" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Ellipse x="352.5" y="77.4" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Line startX="366.6" startY="97.5" endX="369.8" endY="94.7">
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
+      </Line>
+      <Ellipse x="363.8" y="94.7" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Ellipse x="367.0" y="91.9" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Line startX="379.2" startY="113.0" endX="382.6" endY="110.5">
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
+      </Line>
+      <Ellipse x="376.4" y="110.2" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Ellipse x="379.8" y="107.7" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Line startX="399.1" startY="147.5" endX="403.0" endY="145.8">
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
+      </Line>
+      <Ellipse x="396.3" y="144.7" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Ellipse x="400.2" y="143.0" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Line startX="406.3" startY="166.1" endX="410.3" endY="164.8">
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
+      </Line>
+      <Ellipse x="403.5" y="163.3" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Ellipse x="407.5" y="162.0" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Line startX="411.4" startY="185.4" endX="415.5" endY="184.5">
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
+      </Line>
+      <Ellipse x="408.6" y="182.6" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Ellipse x="412.7" y="181.7" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Line startX="411.4" startY="264.6" endX="415.5" endY="265.5">
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
+      </Line>
+      <Ellipse x="408.6" y="261.8" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Ellipse x="412.7" y="262.7" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Line startX="406.3" startY="283.9" endX="410.3" endY="285.2">
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
+      </Line>
+      <Ellipse x="403.5" y="281.1" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Ellipse x="407.5" y="282.4" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Line startX="399.1" startY="302.5" endX="403.0" endY="304.2">
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
+      </Line>
+      <Ellipse x="396.3" y="299.7" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Ellipse x="400.2" y="301.4" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Line startX="379.2" startY="337.0" endX="382.6" endY="339.5">
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
+      </Line>
+      <Ellipse x="376.4" y="334.2" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Ellipse x="379.8" y="336.7" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Line startX="366.6" startY="352.5" endX="369.8" endY="355.3">
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
+      </Line>
+      <Ellipse x="363.8" y="349.7" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Ellipse x="367.0" y="352.5" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Line startX="352.5" startY="366.6" endX="355.3" endY="369.8">
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
+      </Line>
+      <Ellipse x="349.7" y="363.8" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Ellipse x="352.5" y="367.0" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Line startX="337.0" startY="379.2" endX="339.5" endY="382.6">
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
+      </Line>
+      <Ellipse x="334.2" y="376.4" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Ellipse x="336.7" y="379.8" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Line startX="302.5" startY="399.1" endX="304.2" endY="403.0">
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
+      </Line>
+      <Ellipse x="299.7" y="396.3" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Ellipse x="301.4" y="400.2" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Line startX="283.9" startY="406.3" endX="285.2" endY="410.3">
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
+      </Line>
+      <Ellipse x="281.1" y="403.5" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Ellipse x="282.4" y="407.5" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Line startX="264.6" startY="411.4" endX="265.5" endY="415.5">
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
+      </Line>
+      <Ellipse x="261.8" y="408.6" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Ellipse x="262.7" y="412.7" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Line startX="244.9" startY="414.6" endX="245.4" endY="418.7">
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
+      </Line>
+      <Ellipse x="242.1" y="411.8" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Ellipse x="242.6" y="415.9" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Line startX="205.1" startY="414.6" endX="204.6" endY="418.7">
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
+      </Line>
+      <Ellipse x="202.3" y="411.8" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Ellipse x="201.8" y="415.9" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Line startX="185.4" startY="411.4" endX="184.5" endY="415.5">
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
+      </Line>
+      <Ellipse x="182.6" y="408.6" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Ellipse x="181.7" y="412.7" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Line startX="166.1" startY="406.3" endX="164.8" endY="410.3">
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
+      </Line>
+      <Ellipse x="163.3" y="403.5" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Ellipse x="162.0" y="407.5" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Line startX="147.5" startY="399.1" endX="145.8" endY="403.0">
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
+      </Line>
+      <Ellipse x="144.7" y="396.3" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Ellipse x="143.0" y="400.2" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Line startX="113.0" startY="379.2" endX="110.5" endY="382.6">
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
+      </Line>
+      <Ellipse x="110.2" y="376.4" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Ellipse x="107.7" y="379.8" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Line startX="97.5" startY="366.6" endX="94.7" endY="369.8">
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
+      </Line>
+      <Ellipse x="94.7" y="363.8" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Ellipse x="91.9" y="367.0" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Line startX="83.4" startY="352.5" endX="80.2" endY="355.3">
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
+      </Line>
+      <Ellipse x="80.6" y="349.7" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Ellipse x="77.4" y="352.5" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Line startX="70.8" startY="337.0" endX="67.4" endY="339.5">
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
+      </Line>
+      <Ellipse x="68.0" y="334.2" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Ellipse x="64.6" y="336.7" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Line startX="50.9" startY="302.5" endX="47.0" endY="304.2">
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
+      </Line>
+      <Ellipse x="48.1" y="299.7" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Ellipse x="44.2" y="301.4" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Line startX="43.7" startY="283.9" endX="39.7" endY="285.2">
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
+      </Line>
+      <Ellipse x="40.9" y="281.1" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Ellipse x="36.9" y="282.4" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Line startX="38.6" startY="264.6" endX="34.5" endY="265.5">
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
+      </Line>
+      <Ellipse x="35.8" y="261.8" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Ellipse x="31.7" y="262.7" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Line startX="35.4" startY="244.9" endX="31.3" endY="245.4">
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
+      </Line>
+      <Ellipse x="32.6" y="242.1" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Ellipse x="28.5" y="242.6" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Line startX="35.4" startY="205.1" endX="31.3" endY="204.6">
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
+      </Line>
+      <Ellipse x="32.6" y="202.3" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Ellipse x="28.5" y="201.8" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Line startX="38.6" startY="185.4" endX="34.5" endY="184.5">
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
+      </Line>
+      <Ellipse x="35.8" y="182.6" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Ellipse x="31.7" y="181.7" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Line startX="43.7" startY="166.1" endX="39.7" endY="164.8">
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
+      </Line>
+      <Ellipse x="40.9" y="163.3" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Ellipse x="36.9" y="162.0" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Line startX="50.9" startY="147.5" endX="47.0" endY="145.8">
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
+      </Line>
+      <Ellipse x="48.1" y="144.7" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Ellipse x="44.2" y="143.0" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Line startX="70.8" startY="113.0" endX="67.4" endY="110.5">
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
+      </Line>
+      <Ellipse x="68.0" y="110.2" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Ellipse x="64.6" y="107.7" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Line startX="83.4" startY="97.5" endX="80.2" endY="94.7">
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
+      </Line>
+      <Ellipse x="80.6" y="94.7" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Ellipse x="77.4" y="91.9" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Line startX="97.5" startY="83.4" endX="94.7" endY="80.2">
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
+      </Line>
+      <Ellipse x="94.7" y="80.6" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Ellipse x="91.9" y="77.4" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Line startX="113.0" startY="70.8" endX="110.5" endY="67.4">
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
+      </Line>
+      <Ellipse x="110.2" y="68.0" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Ellipse x="107.7" y="64.6" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Line startX="147.5" startY="50.9" endX="145.8" endY="47.0">
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
+      </Line>
+      <Ellipse x="144.7" y="48.1" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Ellipse x="143.0" y="44.2" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Line startX="166.1" startY="43.7" endX="164.8" endY="39.7">
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
+      </Line>
+      <Ellipse x="163.3" y="40.9" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Ellipse x="162.0" y="36.9" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Line startX="185.4" startY="38.6" endX="184.5" endY="34.5">
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
+      </Line>
+      <Ellipse x="182.6" y="35.8" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Ellipse x="181.7" y="31.7" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Line startX="205.1" startY="35.4" endX="204.6" endY="31.3">
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
+      </Line>
+      <Ellipse x="202.3" y="32.6" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+      <Ellipse x="201.8" y="28.5" width="5.6" height="5.6">
+        <Fill color="#FF343848" />
+      </Ellipse>
+    </PartDraw>
+    <PartText x="0" y="0" width="450" height="450">
+      <Variant mode="AMBIENT" target="alpha" value="180" />
+      <TextCircular centerX="225" centerY="225" width="375" height="375" startAngle="18.0" endAngle="42.0" direction="CLOCKWISE" align="CENTER">
+        <Font family="facefont" size="24" weight="BOLD" color="#FFD9DFF7">05</Font>
+      </TextCircular>
+    </PartText>
+    <PartText x="0" y="0" width="450" height="450">
+      <Variant mode="AMBIENT" target="alpha" value="180" />
+      <TextCircular centerX="225" centerY="225" width="375" height="375" startAngle="48.0" endAngle="72.0" direction="CLOCKWISE" align="CENTER">
+        <Font family="facefont" size="24" weight="BOLD" color="#FFD9DFF7">10</Font>
+      </TextCircular>
+    </PartText>
+    <PartText x="0" y="0" width="450" height="450">
+      <Variant mode="AMBIENT" target="alpha" value="180" />
+      <TextCircular centerX="225" centerY="225" width="375" height="375" startAngle="108.0" endAngle="132.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+        <Font family="facefont" size="24" weight="BOLD" color="#FFD9DFF7">20</Font>
+      </TextCircular>
+    </PartText>
+    <PartText x="0" y="0" width="450" height="450">
+      <Variant mode="AMBIENT" target="alpha" value="180" />
+      <TextCircular centerX="225" centerY="225" width="375" height="375" startAngle="138.0" endAngle="162.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+        <Font family="facefont" size="24" weight="BOLD" color="#FFD9DFF7">25</Font>
+      </TextCircular>
+    </PartText>
+    <PartText x="0" y="0" width="450" height="450">
+      <Variant mode="AMBIENT" target="alpha" value="180" />
+      <TextCircular centerX="225" centerY="225" width="375" height="375" startAngle="168.0" endAngle="192.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+        <Font family="facefont" size="24" weight="BOLD" color="#FFD9DFF7">30</Font>
+      </TextCircular>
+    </PartText>
+    <PartText x="0" y="0" width="450" height="450">
+      <Variant mode="AMBIENT" target="alpha" value="180" />
+      <TextCircular centerX="225" centerY="225" width="375" height="375" startAngle="198.0" endAngle="222.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+        <Font family="facefont" size="24" weight="BOLD" color="#FFD9DFF7">35</Font>
+      </TextCircular>
+    </PartText>
+    <PartText x="0" y="0" width="450" height="450">
+      <Variant mode="AMBIENT" target="alpha" value="180" />
+      <TextCircular centerX="225" centerY="225" width="375" height="375" startAngle="228.0" endAngle="252.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+        <Font family="facefont" size="24" weight="BOLD" color="#FFD9DFF7">40</Font>
+      </TextCircular>
+    </PartText>
+    <PartText x="0" y="0" width="450" height="450">
+      <Variant mode="AMBIENT" target="alpha" value="180" />
+      <TextCircular centerX="225" centerY="225" width="375" height="375" startAngle="258.0" endAngle="282.0" direction="CLOCKWISE" align="CENTER">
+        <Font family="facefont" size="24" weight="BOLD" color="#FFD9DFF7">45</Font>
+      </TextCircular>
+    </PartText>
+    <PartText x="0" y="0" width="450" height="450">
+      <Variant mode="AMBIENT" target="alpha" value="180" />
+      <TextCircular centerX="225" centerY="225" width="375" height="375" startAngle="288.0" endAngle="312.0" direction="CLOCKWISE" align="CENTER">
+        <Font family="facefont" size="24" weight="BOLD" color="#FFD9DFF7">50</Font>
+      </TextCircular>
+    </PartText>
+    <PartText x="0" y="0" width="450" height="450">
+      <Variant mode="AMBIENT" target="alpha" value="180" />
+      <TextCircular centerX="225" centerY="225" width="375" height="375" startAngle="318.0" endAngle="342.0" direction="CLOCKWISE" align="CENTER">
+        <Font family="facefont" size="24" weight="BOLD" color="#FFD9DFF7">55</Font>
+      </TextCircular>
+    </PartText>
+    <PartImage x="211" y="22" width="28" height="22">
+      <Variant mode="AMBIENT" target="alpha" value="180" />
+      <Image resource="triangle" />
+    </PartImage>
+    <Group x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5" name="corsaGrp1">
+      <Variant mode="AMBIENT" target="alpha" value="0" />
+      <Transform target="angle" value="[SECOND] * 6" />
+      <PartDraw x="0" y="0" width="450" height="450">
+        <Ellipse x="435.5" y="200.1" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="426.2" y="156.3" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="408.0" y="115.4" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="381.7" y="79.2" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="348.4" y="49.2" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="309.6" y="26.8" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="267.0" y="13.0" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="222.5" y="8.3" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="178.0" y="13.0" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="135.4" y="26.8" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="96.6" y="49.2" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="63.3" y="79.2" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="37.0" y="115.4" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="18.8" y="156.3" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="9.5" y="200.1" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="9.5" y="244.9" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="18.8" y="288.7" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="37.0" y="329.6" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="63.3" y="365.8" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="96.6" y="395.8" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="135.4" y="418.2" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="178.0" y="432.0" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="222.5" y="436.7" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="267.0" y="432.0" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="309.6" y="418.2" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="348.4" y="395.8" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="381.7" y="365.8" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="408.0" y="329.6" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="426.2" y="288.7" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="435.5" y="244.9" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+      </PartDraw>
+      <PartText x="424" y="213" width="30" height="24" pivotX="0.5" pivotY="0.5">
+        <Transform target="angle" value="-[SECOND] * 6" />
+        <Text align="CENTER">
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">00</Font>
+        </Text>
+      </PartText>
+      <PartText x="419" y="169" width="30" height="24" pivotX="0.5" pivotY="0.5">
+        <Transform target="angle" value="-[SECOND] * 6" />
+        <Text align="CENTER">
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">02</Font>
+        </Text>
+      </PartText>
+      <PartText x="405" y="126" width="30" height="24" pivotX="0.5" pivotY="0.5">
+        <Transform target="angle" value="-[SECOND] * 6" />
+        <Text align="CENTER">
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">04</Font>
+        </Text>
+      </PartText>
+      <PartText x="383" y="87" width="30" height="24" pivotX="0.5" pivotY="0.5">
+        <Transform target="angle" value="-[SECOND] * 6" />
+        <Text align="CENTER">
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">06</Font>
+        </Text>
+      </PartText>
+      <PartText x="353" y="54" width="30" height="24" pivotX="0.5" pivotY="0.5">
+        <Transform target="angle" value="-[SECOND] * 6" />
+        <Text align="CENTER">
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">08</Font>
+        </Text>
+      </PartText>
+      <PartText x="317" y="28" width="30" height="24" pivotX="0.5" pivotY="0.5">
+        <Transform target="angle" value="-[SECOND] * 6" />
+        <Text align="CENTER">
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">10</Font>
+        </Text>
+      </PartText>
+      <PartText x="276" y="10" width="30" height="24" pivotX="0.5" pivotY="0.5">
+        <Transform target="angle" value="-[SECOND] * 6" />
+        <Text align="CENTER">
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">12</Font>
+        </Text>
+      </PartText>
+      <PartText x="232" y="0" width="30" height="24" pivotX="0.5" pivotY="0.5">
+        <Transform target="angle" value="-[SECOND] * 6" />
+        <Text align="CENTER">
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">14</Font>
+        </Text>
+      </PartText>
+      <PartText x="188" y="0" width="30" height="24" pivotX="0.5" pivotY="0.5">
+        <Transform target="angle" value="-[SECOND] * 6" />
+        <Text align="CENTER">
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">16</Font>
+        </Text>
+      </PartText>
+      <PartText x="144" y="10" width="30" height="24" pivotX="0.5" pivotY="0.5">
+        <Transform target="angle" value="-[SECOND] * 6" />
+        <Text align="CENTER">
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">18</Font>
+        </Text>
+      </PartText>
+      <PartText x="103" y="28" width="30" height="24" pivotX="0.5" pivotY="0.5">
+        <Transform target="angle" value="-[SECOND] * 6" />
+        <Text align="CENTER">
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">20</Font>
+        </Text>
+      </PartText>
+      <PartText x="67" y="54" width="30" height="24" pivotX="0.5" pivotY="0.5">
+        <Transform target="angle" value="-[SECOND] * 6" />
+        <Text align="CENTER">
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">22</Font>
+        </Text>
+      </PartText>
+      <PartText x="37" y="87" width="30" height="24" pivotX="0.5" pivotY="0.5">
+        <Transform target="angle" value="-[SECOND] * 6" />
+        <Text align="CENTER">
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">24</Font>
+        </Text>
+      </PartText>
+      <PartText x="15" y="126" width="30" height="24" pivotX="0.5" pivotY="0.5">
+        <Transform target="angle" value="-[SECOND] * 6" />
+        <Text align="CENTER">
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">26</Font>
+        </Text>
+      </PartText>
+      <PartText x="1" y="169" width="30" height="24" pivotX="0.5" pivotY="0.5">
+        <Transform target="angle" value="-[SECOND] * 6" />
+        <Text align="CENTER">
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">28</Font>
+        </Text>
+      </PartText>
+      <PartText x="-4" y="213" width="30" height="24" pivotX="0.5" pivotY="0.5">
+        <Transform target="angle" value="-[SECOND] * 6" />
+        <Text align="CENTER">
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">30</Font>
+        </Text>
+      </PartText>
+      <PartText x="1" y="257" width="30" height="24" pivotX="0.5" pivotY="0.5">
+        <Transform target="angle" value="-[SECOND] * 6" />
+        <Text align="CENTER">
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">32</Font>
+        </Text>
+      </PartText>
+      <PartText x="15" y="300" width="30" height="24" pivotX="0.5" pivotY="0.5">
+        <Transform target="angle" value="-[SECOND] * 6" />
+        <Text align="CENTER">
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">34</Font>
+        </Text>
+      </PartText>
+      <PartText x="37" y="339" width="30" height="24" pivotX="0.5" pivotY="0.5">
+        <Transform target="angle" value="-[SECOND] * 6" />
+        <Text align="CENTER">
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">36</Font>
+        </Text>
+      </PartText>
+      <PartText x="67" y="372" width="30" height="24" pivotX="0.5" pivotY="0.5">
+        <Transform target="angle" value="-[SECOND] * 6" />
+        <Text align="CENTER">
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">38</Font>
+        </Text>
+      </PartText>
+      <PartText x="103" y="398" width="30" height="24" pivotX="0.5" pivotY="0.5">
+        <Transform target="angle" value="-[SECOND] * 6" />
+        <Text align="CENTER">
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">40</Font>
+        </Text>
+      </PartText>
+      <PartText x="144" y="416" width="30" height="24" pivotX="0.5" pivotY="0.5">
+        <Transform target="angle" value="-[SECOND] * 6" />
+        <Text align="CENTER">
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">42</Font>
+        </Text>
+      </PartText>
+      <PartText x="188" y="426" width="30" height="24" pivotX="0.5" pivotY="0.5">
+        <Transform target="angle" value="-[SECOND] * 6" />
+        <Text align="CENTER">
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">44</Font>
+        </Text>
+      </PartText>
+      <PartText x="232" y="426" width="30" height="24" pivotX="0.5" pivotY="0.5">
+        <Transform target="angle" value="-[SECOND] * 6" />
+        <Text align="CENTER">
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">46</Font>
+        </Text>
+      </PartText>
+      <PartText x="276" y="416" width="30" height="24" pivotX="0.5" pivotY="0.5">
+        <Transform target="angle" value="-[SECOND] * 6" />
+        <Text align="CENTER">
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">48</Font>
+        </Text>
+      </PartText>
+      <PartText x="317" y="398" width="30" height="24" pivotX="0.5" pivotY="0.5">
+        <Transform target="angle" value="-[SECOND] * 6" />
+        <Text align="CENTER">
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">50</Font>
+        </Text>
+      </PartText>
+      <PartText x="353" y="372" width="30" height="24" pivotX="0.5" pivotY="0.5">
+        <Transform target="angle" value="-[SECOND] * 6" />
+        <Text align="CENTER">
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">52</Font>
+        </Text>
+      </PartText>
+      <PartText x="383" y="339" width="30" height="24" pivotX="0.5" pivotY="0.5">
+        <Transform target="angle" value="-[SECOND] * 6" />
+        <Text align="CENTER">
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">54</Font>
+        </Text>
+      </PartText>
+      <PartText x="405" y="300" width="30" height="24" pivotX="0.5" pivotY="0.5">
+        <Transform target="angle" value="-[SECOND] * 6" />
+        <Text align="CENTER">
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">56</Font>
+        </Text>
+      </PartText>
+      <PartText x="419" y="257" width="30" height="24" pivotX="0.5" pivotY="0.5">
+        <Transform target="angle" value="-[SECOND] * 6" />
+        <Text align="CENTER">
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">58</Font>
+        </Text>
+      </PartText>
+    </Group>
+    <Group x="0" y="0" width="450" height="450" name="corsaGrp2">
+      <Variant mode="AMBIENT" target="alpha" value="0" />
+      <PartImage x="398" y="105" width="52" height="253">
+        <Image resource="sec_bezel" />
+      </PartImage>
+      <PartDraw x="392" y="203" width="56" height="42">
+        <RoundRectangle x="0" y="0" width="56" height="42" cornerRadiusX="21" cornerRadiusY="21">
+          <Fill color="#FF5E6580" />
+        </RoundRectangle>
+        <RoundRectangle x="4" y="4" width="48" height="34" cornerRadiusX="17" cornerRadiusY="17">
+          <Fill color="#FF000000" />
+        </RoundRectangle>
+      </PartDraw>
+      <PartText x="392" y="201" width="56" height="42">
+        <Text align="CENTER">
+          <Font family="facefont" size="26" weight="BOLD" color="#FFBDCAFF">
+            <Template>%s<Parameter expression="[SECOND_Z]" />
+            </Template>
+          </Font>
+        </Text>
+      </PartText>
+    </Group>
+    <ComplicationSlot slotId="0" x="186" y="66" width="102" height="102" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+      <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="MONOCHROMATIC_IMAGE" />
+      <BoundingOval x="0" y="0" width="102" height="102" />
+      <Complication type="SHORT_TEXT">
+        <PartDraw x="0" y="0" width="102" height="102">
+          <Ellipse x="0" y="0" width="102" height="102">
+            <Fill color="#FF0A0B10" />
+          </Ellipse>
+          <Ellipse x="3" y="3" width="96" height="96">
+            <Fill color="#16B6D7FC" />
+          </Ellipse>
+          <Arc centerX="51.0" centerY="51.0" width="98" height="98" startAngle="0" endAngle="360">
+            <Stroke color="#FF242734" thickness="2.0" />
+          </Arc>
+        </PartDraw>
+        <Condition>
+          <Expressions>
+            <Expression name="cor0_st_0">[COMPLICATION.MONOCHROMATIC_IMAGE] != null &amp;&amp; [COMPLICATION.TITLE] != null</Expression>
+            <Expression name="cor0_st_1">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+          </Expressions>
+          <Compare expression="cor0_st_0">
+            <PartImage x="40" y="12" width="21" height="21" tintColor="#FFB1A3EE">
+              <Variant mode="AMBIENT" target="alpha" value="170" />
+              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+            </PartImage>
+            <PartText x="10" y="32" width="82" height="34">
+              <Variant mode="AMBIENT" target="alpha" value="220" />
+              <Text align="CENTER">
+                <Font family="compfont" size="26" weight="BOLD" color="#FFD9DFF7">
+                  <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+                  </Template>
+                </Font>
+              </Text>
+            </PartText>
+            <PartText x="12" y="63" width="78" height="24">
+              <Variant mode="AMBIENT" target="alpha" value="220" />
+              <Text align="CENTER">
+                <Font family="compfont" size="18" weight="BOLD" color="#80B6D7FC">
+                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                  </Template>
+                </Font>
+              </Text>
+            </PartText>
+          </Compare>
+          <Compare expression="cor0_st_1">
+            <PartImage x="40" y="23" width="21" height="21" tintColor="#FFB1A3EE">
+              <Variant mode="AMBIENT" target="alpha" value="170" />
+              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+            </PartImage>
+            <PartText x="10" y="46" width="82" height="37">
+              <Variant mode="AMBIENT" target="alpha" value="220" />
+              <Text align="CENTER">
+                <Font family="compfont" size="28" weight="BOLD" color="#FFD9DFF7">
+                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                  </Template>
+                </Font>
+              </Text>
+            </PartText>
+          </Compare>
+          <Default>
+            <PartText x="10" y="26" width="82" height="36">
+              <Variant mode="AMBIENT" target="alpha" value="220" />
+              <Text align="CENTER">
+                <Font family="compfont" size="26" weight="BOLD" color="#FFC8CEE6">
+                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                  </Template>
+                </Font>
+              </Text>
+            </PartText>
+          </Default>
+        </Condition>
+      </Complication>
+      <Complication type="LONG_TEXT">
+        <PartDraw x="0" y="0" width="102" height="102">
+          <Ellipse x="0" y="0" width="102" height="102">
+            <Fill color="#FF0A0B10" />
+          </Ellipse>
+          <Ellipse x="3" y="3" width="96" height="96">
+            <Fill color="#16B6D7FC" />
+          </Ellipse>
+          <Arc centerX="51.0" centerY="51.0" width="98" height="98" startAngle="0" endAngle="360">
+            <Stroke color="#FF242734" thickness="2.0" />
+          </Arc>
+        </PartDraw>
+        <PartText x="10" y="22" width="82" height="24">
+          <Variant mode="AMBIENT" target="alpha" value="220" />
+          <Text align="CENTER">
+            <Font family="compfont" size="18" weight="BOLD" color="#FFB1A3EE">
+              <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+              </Template>
+            </Font>
+          </Text>
+        </PartText>
+        <PartText x="10" y="48" width="82" height="34">
+          <Variant mode="AMBIENT" target="alpha" value="220" />
+          <Text align="CENTER">
+            <Font family="compfont" size="24" weight="BOLD" color="#FFD9DFF7">
+              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+              </Template>
+            </Font>
+          </Text>
+        </PartText>
+      </Complication>
+      <Complication type="MONOCHROMATIC_IMAGE">
+        <PartDraw x="0" y="0" width="102" height="102">
+          <Ellipse x="0" y="0" width="102" height="102">
+            <Fill color="#FF0A0B10" />
+          </Ellipse>
+          <Ellipse x="3" y="3" width="96" height="96">
+            <Fill color="#16B6D7FC" />
+          </Ellipse>
+          <Arc centerX="51.0" centerY="51.0" width="98" height="98" startAngle="0" endAngle="360">
+            <Stroke color="#FF242734" thickness="2.0" />
+          </Arc>
+        </PartDraw>
+        <PartImage x="30" y="30" width="42" height="42" tintColor="#FFB1A3EE">
+          <Variant mode="AMBIENT" target="alpha" value="170" />
+          <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+        </PartImage>
+      </Complication>
+      <Complication type="SMALL_IMAGE">
+        <PartDraw x="0" y="0" width="102" height="102">
+          <Ellipse x="0" y="0" width="102" height="102">
+            <Fill color="#FF0A0B10" />
+          </Ellipse>
+          <Ellipse x="3" y="3" width="96" height="96">
+            <Fill color="#16B6D7FC" />
+          </Ellipse>
+          <Arc centerX="51.0" centerY="51.0" width="98" height="98" startAngle="0" endAngle="360">
+            <Stroke color="#FF242734" thickness="2.0" />
+          </Arc>
+        </PartDraw>
+        <PartImage x="30" y="30" width="42" height="42" tintColor="#FFB1A3EE">
+          <Variant mode="AMBIENT" target="alpha" value="170" />
+          <Image resource="[COMPLICATION.SMALL_IMAGE]" />
+        </PartImage>
+      </Complication>
+      <Complication type="PHOTO_IMAGE">
+        <PartImage x="15" y="15" width="72" height="72">
+          <Variant mode="AMBIENT" target="alpha" value="170" />
+          <Image resource="[COMPLICATION.PHOTO_IMAGE]" />
+        </PartImage>
+      </Complication>
+      <Complication type="RANGED_VALUE">
+        <PartDraw x="0" y="0" width="102" height="102">
+          <Ellipse x="0" y="0" width="102" height="102">
+            <Fill color="#FF0A0B10" />
+          </Ellipse>
+          <Line startX="51.0" startY="9.0" endX="51.0" endY="1.5">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="65.4" startY="11.5" endX="67.9" endY="4.5">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="78.0" startY="18.8" endX="82.8" endY="13.1">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="87.4" startY="30.0" endX="93.9" endY="26.2">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="92.4" startY="43.7" endX="99.7" endY="42.4">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="92.4" startY="58.3" endX="99.7" endY="59.6">
+            <Stroke color="#FF363A4C" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="87.4" startY="72.0" endX="93.9" endY="75.7">
+            <Stroke color="#FF363A4C" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="78.0" startY="83.2" endX="82.8" endY="88.9">
+            <Stroke color="#FF363A4C" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="24.0" startY="83.2" endX="19.2" endY="88.9">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="14.6" startY="72.0" endX="8.1" endY="75.8">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="9.6" startY="58.3" endX="2.3" endY="59.6">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="9.6" startY="43.7" endX="2.3" endY="42.4">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="14.6" startY="30.0" endX="8.1" endY="26.2">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="24.0" startY="18.8" endX="19.2" endY="13.1">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="36.6" startY="11.5" endX="34.1" endY="4.5">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Ellipse x="57.1" y="4.4" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="72.0" y="9.8" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="84.1" y="20.0" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="92.0" y="33.6" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="94.7" y="49.2" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="92.0" y="64.8" width="3.6" height="3.6">
+            <Fill color="#FF363A4C" />
+          </Ellipse>
+          <Ellipse x="84.1" y="78.4" width="3.6" height="3.6">
+            <Fill color="#FF363A4C" />
+          </Ellipse>
+          <Ellipse x="14.3" y="78.4" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="6.4" y="64.8" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="3.7" y="49.2" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="6.4" y="33.6" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="14.3" y="20.0" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="26.4" y="9.8" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="41.3" y="4.4" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+        </PartDraw>
+        <PartDraw x="0" y="0" width="102" height="102">
+          <Arc centerX="51.0" centerY="51.0" width="92" height="92" startAngle="216" endAngle="504">
+            <Transform target="endAngle" value="216 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 288" />
+            <Stroke color="#08B6D7FC" thickness="9" cap="BUTT" />
+          </Arc>
+        </PartDraw>
+        <PartText x="10" y="26" width="82" height="36">
+          <Variant mode="AMBIENT" target="alpha" value="220" />
+          <Text align="CENTER">
+            <Font family="compfont" size="26" weight="BOLD" color="#FFC8CEE6">
+              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+              </Template>
+            </Font>
+          </Text>
+        </PartText>
+        <PartImage x="41" y="80" width="20" height="20" tintColor="#FFB1A3EE">
+          <Variant mode="AMBIENT" target="alpha" value="170" />
+          <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+        </PartImage>
+      </Complication>
+      <Complication type="GOAL_PROGRESS">
+        <PartDraw x="0" y="0" width="102" height="102">
+          <Ellipse x="0" y="0" width="102" height="102">
+            <Fill color="#FF0A0B10" />
+          </Ellipse>
+          <Line startX="51.0" startY="9.0" endX="51.0" endY="1.5">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="65.4" startY="11.5" endX="67.9" endY="4.5">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="78.0" startY="18.8" endX="82.8" endY="13.1">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="87.4" startY="30.0" endX="93.9" endY="26.2">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="92.4" startY="43.7" endX="99.7" endY="42.4">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="92.4" startY="58.3" endX="99.7" endY="59.6">
+            <Stroke color="#FF363A4C" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="87.4" startY="72.0" endX="93.9" endY="75.7">
+            <Stroke color="#FF363A4C" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="78.0" startY="83.2" endX="82.8" endY="88.9">
+            <Stroke color="#FF363A4C" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="24.0" startY="83.2" endX="19.2" endY="88.9">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="14.6" startY="72.0" endX="8.1" endY="75.8">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="9.6" startY="58.3" endX="2.3" endY="59.6">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="9.6" startY="43.7" endX="2.3" endY="42.4">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="14.6" startY="30.0" endX="8.1" endY="26.2">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="24.0" startY="18.8" endX="19.2" endY="13.1">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="36.6" startY="11.5" endX="34.1" endY="4.5">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Ellipse x="57.1" y="4.4" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="72.0" y="9.8" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="84.1" y="20.0" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="92.0" y="33.6" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="94.7" y="49.2" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="92.0" y="64.8" width="3.6" height="3.6">
+            <Fill color="#FF363A4C" />
+          </Ellipse>
+          <Ellipse x="84.1" y="78.4" width="3.6" height="3.6">
+            <Fill color="#FF363A4C" />
+          </Ellipse>
+          <Ellipse x="14.3" y="78.4" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="6.4" y="64.8" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="3.7" y="49.2" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="6.4" y="33.6" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="14.3" y="20.0" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="26.4" y="9.8" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="41.3" y="4.4" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+        </PartDraw>
+        <PartDraw x="0" y="0" width="102" height="102">
+          <Arc centerX="51.0" centerY="51.0" width="92" height="92" startAngle="216" endAngle="504">
+            <Transform target="endAngle" value="216 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1) * 288" />
+            <Stroke color="#08B6D7FC" thickness="9" cap="BUTT" />
+          </Arc>
+        </PartDraw>
+        <PartText x="10" y="30" width="82" height="38">
+          <Variant mode="AMBIENT" target="alpha" value="220" />
+          <Text align="CENTER">
+            <Font family="compfont" size="24" weight="BOLD" color="#FFD9DFF7">
+              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+              </Template>
+            </Font>
+          </Text>
+        </PartText>
+        <PartImage x="41" y="80" width="20" height="20" tintColor="#FFB1A3EE">
+          <Variant mode="AMBIENT" target="alpha" value="170" />
+          <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+        </PartImage>
+      </Complication>
+      <Complication type="WEIGHTED_ELEMENTS">
+        <PartDraw x="0" y="0" width="102" height="102">
+          <Ellipse x="0" y="0" width="102" height="102">
+            <Fill color="#FF0A0B10" />
+          </Ellipse>
+          <Line startX="51.0" startY="9.0" endX="51.0" endY="1.5">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="65.4" startY="11.5" endX="67.9" endY="4.5">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="78.0" startY="18.8" endX="82.8" endY="13.1">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="87.4" startY="30.0" endX="93.9" endY="26.2">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="92.4" startY="43.7" endX="99.7" endY="42.4">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="92.4" startY="58.3" endX="99.7" endY="59.6">
+            <Stroke color="#FF363A4C" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="87.4" startY="72.0" endX="93.9" endY="75.7">
+            <Stroke color="#FF363A4C" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="78.0" startY="83.2" endX="82.8" endY="88.9">
+            <Stroke color="#FF363A4C" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="24.0" startY="83.2" endX="19.2" endY="88.9">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="14.6" startY="72.0" endX="8.1" endY="75.8">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="9.6" startY="58.3" endX="2.3" endY="59.6">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="9.6" startY="43.7" endX="2.3" endY="42.4">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="14.6" startY="30.0" endX="8.1" endY="26.2">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="24.0" startY="18.8" endX="19.2" endY="13.1">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="36.6" startY="11.5" endX="34.1" endY="4.5">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Ellipse x="57.1" y="4.4" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="72.0" y="9.8" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="84.1" y="20.0" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="92.0" y="33.6" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="94.7" y="49.2" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="92.0" y="64.8" width="3.6" height="3.6">
+            <Fill color="#FF363A4C" />
+          </Ellipse>
+          <Ellipse x="84.1" y="78.4" width="3.6" height="3.6">
+            <Fill color="#FF363A4C" />
+          </Ellipse>
+          <Ellipse x="14.3" y="78.4" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="6.4" y="64.8" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="3.7" y="49.2" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="6.4" y="33.6" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="14.3" y="20.0" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="26.4" y="9.8" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="41.3" y="4.4" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+        </PartDraw>
+        <PartText x="10" y="26" width="82" height="36">
+          <Variant mode="AMBIENT" target="alpha" value="220" />
+          <Text align="CENTER">
+            <Font family="compfont" size="26" weight="BOLD" color="#FFC8CEE6">
+              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+              </Template>
+            </Font>
+          </Text>
+        </PartText>
+        <PartImage x="41" y="80" width="20" height="20" tintColor="#FFB1A3EE">
+          <Variant mode="AMBIENT" target="alpha" value="170" />
+          <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+        </PartImage>
+      </Complication>
+    </ComplicationSlot>
+    <ComplicationSlot slotId="1" x="278" y="207" width="102" height="102" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+      <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
+      <BoundingOval x="0" y="0" width="102" height="102" />
+      <Complication type="SHORT_TEXT">
+        <PartDraw x="0" y="0" width="102" height="102">
+          <Ellipse x="0" y="0" width="102" height="102">
+            <Fill color="#FF0A0B10" />
+          </Ellipse>
+          <Ellipse x="3" y="3" width="96" height="96">
+            <Fill color="#16B6D7FC" />
+          </Ellipse>
+          <Arc centerX="51.0" centerY="51.0" width="98" height="98" startAngle="0" endAngle="360">
+            <Stroke color="#FF383C4E" thickness="3.5" />
+          </Arc>
+        </PartDraw>
+        <Condition>
+          <Expressions>
+            <Expression name="cor1_st_0">[COMPLICATION.MONOCHROMATIC_IMAGE] != null &amp;&amp; [COMPLICATION.TITLE] != null</Expression>
+            <Expression name="cor1_st_1">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+          </Expressions>
+          <Compare expression="cor1_st_0">
+            <PartImage x="40" y="12" width="21" height="21" tintColor="#FFB1A3EE">
+              <Variant mode="AMBIENT" target="alpha" value="170" />
+              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+            </PartImage>
+            <PartText x="10" y="32" width="82" height="35">
+              <Variant mode="AMBIENT" target="alpha" value="220" />
+              <Text align="CENTER">
+                <Font family="compfont" size="26" weight="BOLD" color="#FFD9DFF7">
+                  <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+                  </Template>
+                </Font>
+              </Text>
+            </PartText>
+            <PartText x="12" y="63" width="78" height="24">
+              <Variant mode="AMBIENT" target="alpha" value="220" />
+              <Text align="CENTER">
+                <Font family="compfont" size="18" weight="BOLD" color="#80B6D7FC">
+                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                  </Template>
+                </Font>
+              </Text>
+            </PartText>
+          </Compare>
+          <Compare expression="cor1_st_1">
+            <PartImage x="40" y="23" width="21" height="21" tintColor="#FFB1A3EE">
+              <Variant mode="AMBIENT" target="alpha" value="170" />
+              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+            </PartImage>
+            <PartText x="10" y="46" width="82" height="38">
+              <Variant mode="AMBIENT" target="alpha" value="220" />
+              <Text align="CENTER">
+                <Font family="compfont" size="28" weight="BOLD" color="#FFD9DFF7">
+                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                  </Template>
+                </Font>
+              </Text>
+            </PartText>
+          </Compare>
+          <Default>
+            <PartText x="10" y="26" width="82" height="36">
+              <Variant mode="AMBIENT" target="alpha" value="220" />
+              <Text align="CENTER">
+                <Font family="compfont" size="26" weight="BOLD" color="#FFC8CEE6">
+                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                  </Template>
+                </Font>
+              </Text>
+            </PartText>
+          </Default>
+        </Condition>
+      </Complication>
+      <Complication type="LONG_TEXT">
+        <PartDraw x="0" y="0" width="102" height="102">
+          <Ellipse x="0" y="0" width="102" height="102">
+            <Fill color="#FF0A0B10" />
+          </Ellipse>
+          <Ellipse x="3" y="3" width="96" height="96">
+            <Fill color="#16B6D7FC" />
+          </Ellipse>
+          <Arc centerX="51.0" centerY="51.0" width="98" height="98" startAngle="0" endAngle="360">
+            <Stroke color="#FF383C4E" thickness="3.5" />
+          </Arc>
+        </PartDraw>
+        <PartText x="10" y="22" width="82" height="24">
+          <Variant mode="AMBIENT" target="alpha" value="220" />
+          <Text align="CENTER">
+            <Font family="compfont" size="18" weight="BOLD" color="#FFB1A3EE">
+              <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+              </Template>
+            </Font>
+          </Text>
+        </PartText>
+        <PartText x="10" y="48" width="82" height="34">
+          <Variant mode="AMBIENT" target="alpha" value="220" />
+          <Text align="CENTER">
+            <Font family="compfont" size="24" weight="BOLD" color="#FFD9DFF7">
+              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+              </Template>
+            </Font>
+          </Text>
+        </PartText>
+      </Complication>
+      <Complication type="MONOCHROMATIC_IMAGE">
+        <PartDraw x="0" y="0" width="102" height="102">
+          <Ellipse x="0" y="0" width="102" height="102">
+            <Fill color="#FF0A0B10" />
+          </Ellipse>
+          <Ellipse x="3" y="3" width="96" height="96">
+            <Fill color="#16B6D7FC" />
+          </Ellipse>
+          <Arc centerX="51.0" centerY="51.0" width="98" height="98" startAngle="0" endAngle="360">
+            <Stroke color="#FF383C4E" thickness="3.5" />
+          </Arc>
+        </PartDraw>
+        <PartImage x="25" y="25" width="52" height="52" tintColor="#FFB1A3EE">
+          <Variant mode="AMBIENT" target="alpha" value="170" />
+          <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+        </PartImage>
+      </Complication>
+      <Complication type="SMALL_IMAGE">
+        <PartDraw x="0" y="0" width="102" height="102">
+          <Ellipse x="0" y="0" width="102" height="102">
+            <Fill color="#FF0A0B10" />
+          </Ellipse>
+          <Ellipse x="3" y="3" width="96" height="96">
+            <Fill color="#16B6D7FC" />
+          </Ellipse>
+          <Arc centerX="51.0" centerY="51.0" width="98" height="98" startAngle="0" endAngle="360">
+            <Stroke color="#FF383C4E" thickness="3.5" />
+          </Arc>
+        </PartDraw>
+        <PartImage x="25" y="25" width="52" height="52" tintColor="#FFB1A3EE">
+          <Variant mode="AMBIENT" target="alpha" value="170" />
+          <Image resource="[COMPLICATION.SMALL_IMAGE]" />
+        </PartImage>
+      </Complication>
+      <Complication type="PHOTO_IMAGE">
+        <PartImage x="15" y="15" width="72" height="72">
+          <Variant mode="AMBIENT" target="alpha" value="170" />
+          <Image resource="[COMPLICATION.PHOTO_IMAGE]" />
+        </PartImage>
+      </Complication>
+      <Complication type="RANGED_VALUE">
+        <PartDraw x="0" y="0" width="102" height="102">
+          <Ellipse x="0" y="0" width="102" height="102">
+            <Fill color="#FF0A0B10" />
+          </Ellipse>
+          <Line startX="51.0" startY="9.0" endX="51.0" endY="1.5">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="65.4" startY="11.5" endX="67.9" endY="4.5">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="78.0" startY="18.8" endX="82.8" endY="13.1">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="87.4" startY="30.0" endX="93.9" endY="26.2">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="92.4" startY="43.7" endX="99.7" endY="42.4">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="92.4" startY="58.3" endX="99.7" endY="59.6">
+            <Stroke color="#FF363A4C" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="87.4" startY="72.0" endX="93.9" endY="75.7">
+            <Stroke color="#FF363A4C" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="78.0" startY="83.2" endX="82.8" endY="88.9">
+            <Stroke color="#FF363A4C" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="24.0" startY="83.2" endX="19.2" endY="88.9">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="14.6" startY="72.0" endX="8.1" endY="75.8">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="9.6" startY="58.3" endX="2.3" endY="59.6">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="9.6" startY="43.7" endX="2.3" endY="42.4">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="14.6" startY="30.0" endX="8.1" endY="26.2">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="24.0" startY="18.8" endX="19.2" endY="13.1">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="36.6" startY="11.5" endX="34.1" endY="4.5">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Ellipse x="57.1" y="4.4" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="72.0" y="9.8" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="84.1" y="20.0" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="92.0" y="33.6" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="94.7" y="49.2" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="92.0" y="64.8" width="3.6" height="3.6">
+            <Fill color="#FF363A4C" />
+          </Ellipse>
+          <Ellipse x="84.1" y="78.4" width="3.6" height="3.6">
+            <Fill color="#FF363A4C" />
+          </Ellipse>
+          <Ellipse x="14.3" y="78.4" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="6.4" y="64.8" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="3.7" y="49.2" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="6.4" y="33.6" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="14.3" y="20.0" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="26.4" y="9.8" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="41.3" y="4.4" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+        </PartDraw>
+        <PartDraw x="0" y="0" width="102" height="102">
+          <Arc centerX="51.0" centerY="51.0" width="92" height="92" startAngle="216" endAngle="504">
+            <Transform target="endAngle" value="216 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 288" />
+            <Stroke color="#08B6D7FC" thickness="9" cap="BUTT" />
+          </Arc>
+        </PartDraw>
+        <PartText x="10" y="28" width="82" height="36">
+          <Variant mode="AMBIENT" target="alpha" value="220" />
+          <Text align="CENTER">
+            <Font family="compfont" size="26" weight="BOLD" color="#FFC8CEE6">
+              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+              </Template>
+            </Font>
+          </Text>
+        </PartText>
+        <PartImage x="41" y="80" width="20" height="20" tintColor="#FFB1A3EE">
+          <Variant mode="AMBIENT" target="alpha" value="170" />
+          <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+        </PartImage>
+      </Complication>
+      <Complication type="GOAL_PROGRESS">
+        <PartDraw x="0" y="0" width="102" height="102">
+          <Ellipse x="0" y="0" width="102" height="102">
+            <Fill color="#FF0A0B10" />
+          </Ellipse>
+          <Line startX="51.0" startY="9.0" endX="51.0" endY="1.5">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="65.4" startY="11.5" endX="67.9" endY="4.5">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="78.0" startY="18.8" endX="82.8" endY="13.1">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="87.4" startY="30.0" endX="93.9" endY="26.2">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="92.4" startY="43.7" endX="99.7" endY="42.4">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="92.4" startY="58.3" endX="99.7" endY="59.6">
+            <Stroke color="#FF363A4C" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="87.4" startY="72.0" endX="93.9" endY="75.7">
+            <Stroke color="#FF363A4C" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="78.0" startY="83.2" endX="82.8" endY="88.9">
+            <Stroke color="#FF363A4C" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="24.0" startY="83.2" endX="19.2" endY="88.9">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="14.6" startY="72.0" endX="8.1" endY="75.8">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="9.6" startY="58.3" endX="2.3" endY="59.6">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="9.6" startY="43.7" endX="2.3" endY="42.4">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="14.6" startY="30.0" endX="8.1" endY="26.2">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="24.0" startY="18.8" endX="19.2" endY="13.1">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="36.6" startY="11.5" endX="34.1" endY="4.5">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Ellipse x="57.1" y="4.4" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="72.0" y="9.8" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="84.1" y="20.0" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="92.0" y="33.6" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="94.7" y="49.2" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="92.0" y="64.8" width="3.6" height="3.6">
+            <Fill color="#FF363A4C" />
+          </Ellipse>
+          <Ellipse x="84.1" y="78.4" width="3.6" height="3.6">
+            <Fill color="#FF363A4C" />
+          </Ellipse>
+          <Ellipse x="14.3" y="78.4" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="6.4" y="64.8" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="3.7" y="49.2" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="6.4" y="33.6" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="14.3" y="20.0" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="26.4" y="9.8" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="41.3" y="4.4" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+        </PartDraw>
+        <PartDraw x="0" y="0" width="102" height="102">
+          <Arc centerX="51.0" centerY="51.0" width="92" height="92" startAngle="216" endAngle="504">
+            <Transform target="endAngle" value="216 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1) * 288" />
+            <Stroke color="#08B6D7FC" thickness="9" cap="BUTT" />
+          </Arc>
+        </PartDraw>
+        <PartText x="10" y="32" width="82" height="38">
+          <Variant mode="AMBIENT" target="alpha" value="220" />
+          <Text align="CENTER">
+            <Font family="compfont" size="24" weight="BOLD" color="#FFD9DFF7">
+              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+              </Template>
+            </Font>
+          </Text>
+        </PartText>
+        <PartImage x="41" y="80" width="20" height="20" tintColor="#FFB1A3EE">
+          <Variant mode="AMBIENT" target="alpha" value="170" />
+          <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+        </PartImage>
+      </Complication>
+      <Complication type="WEIGHTED_ELEMENTS">
+        <PartDraw x="0" y="0" width="102" height="102">
+          <Ellipse x="0" y="0" width="102" height="102">
+            <Fill color="#FF0A0B10" />
+          </Ellipse>
+          <Line startX="51.0" startY="9.0" endX="51.0" endY="1.5">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="65.4" startY="11.5" endX="67.9" endY="4.5">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="78.0" startY="18.8" endX="82.8" endY="13.1">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="87.4" startY="30.0" endX="93.9" endY="26.2">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="92.4" startY="43.7" endX="99.7" endY="42.4">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="92.4" startY="58.3" endX="99.7" endY="59.6">
+            <Stroke color="#FF363A4C" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="87.4" startY="72.0" endX="93.9" endY="75.7">
+            <Stroke color="#FF363A4C" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="78.0" startY="83.2" endX="82.8" endY="88.9">
+            <Stroke color="#FF363A4C" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="24.0" startY="83.2" endX="19.2" endY="88.9">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="14.6" startY="72.0" endX="8.1" endY="75.8">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="9.6" startY="58.3" endX="2.3" endY="59.6">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="9.6" startY="43.7" endX="2.3" endY="42.4">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="14.6" startY="30.0" endX="8.1" endY="26.2">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="24.0" startY="18.8" endX="19.2" endY="13.1">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Line startX="36.6" startY="11.5" endX="34.1" endY="4.5">
+            <Stroke color="#FF8E95C7" thickness="3.5" cap="ROUND" />
+          </Line>
+          <Ellipse x="57.1" y="4.4" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="72.0" y="9.8" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="84.1" y="20.0" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="92.0" y="33.6" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="94.7" y="49.2" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="92.0" y="64.8" width="3.6" height="3.6">
+            <Fill color="#FF363A4C" />
+          </Ellipse>
+          <Ellipse x="84.1" y="78.4" width="3.6" height="3.6">
+            <Fill color="#FF363A4C" />
+          </Ellipse>
+          <Ellipse x="14.3" y="78.4" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="6.4" y="64.8" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="3.7" y="49.2" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="6.4" y="33.6" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="14.3" y="20.0" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="26.4" y="9.8" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+          <Ellipse x="41.3" y="4.4" width="3.6" height="3.6">
+            <Fill color="#FF8E95C7" />
+          </Ellipse>
+        </PartDraw>
+        <PartText x="10" y="26" width="82" height="36">
+          <Variant mode="AMBIENT" target="alpha" value="220" />
+          <Text align="CENTER">
+            <Font family="compfont" size="26" weight="BOLD" color="#FFC8CEE6">
+              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+              </Template>
+            </Font>
+          </Text>
+        </PartText>
+        <PartImage x="41" y="80" width="20" height="20" tintColor="#FFB1A3EE">
+          <Variant mode="AMBIENT" target="alpha" value="170" />
+          <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+        </PartImage>
+      </Complication>
+    </ComplicationSlot>
+    <PartDraw x="80" y="153" width="124" height="64">
+      <Variant mode="AMBIENT" target="alpha" value="160" />
+      <RoundRectangle x="0" y="0" width="124" height="64" cornerRadiusX="32" cornerRadiusY="32">
+        <Fill color="#FF212226" />
+      </RoundRectangle>
+      <RoundRectangle x="5" y="5" width="114" height="54" cornerRadiusX="27" cornerRadiusY="27">
+        <Fill color="#FF000000" />
+      </RoundRectangle>
+      <RoundRectangle x="9" y="9" width="106" height="46" cornerRadiusX="23" cornerRadiusY="23">
+        <Fill color="#FF36383E" />
+      </RoundRectangle>
+    </PartDraw>
+    <DigitalClock x="0" y="0" width="450" height="450">
+      <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="80" y="151" width="124" height="64">
+        <Font family="facefont" size="36" weight="BOLD" color="#FFD9DFF7" />
+      </TimeText>
+    </DigitalClock>
+    <PartDraw x="0" y="0" width="450" height="450">
+      <Variant mode="AMBIENT" target="alpha" value="160" />
+      <Line startX="147.7" startY="243.6" endX="147.7" endY="231.1">
+        <Stroke color="#FFBDCAFF" thickness="5.5" cap="ROUND" />
+      </Line>
+      <Ellipse x="159.3" y="235.6" width="5.4" height="5.4">
+        <Fill color="#FF393D4E" />
+      </Ellipse>
+      <Line startX="171.7" startY="250.0" endX="177.9" endY="239.2">
+        <Stroke color="#FFBDCAFF" thickness="5.5" cap="ROUND" />
+      </Line>
+      <Ellipse x="184.0" y="249.9" width="5.4" height="5.4">
+        <Fill color="#FF393D4E" />
+      </Ellipse>
+      <Line startX="189.3" startY="267.6" endX="200.1" endY="261.4">
+        <Stroke color="#FFBDCAFF" thickness="5.5" cap="ROUND" />
+      </Line>
+      <Ellipse x="198.3" y="274.6" width="5.4" height="5.4">
+        <Fill color="#FF393D4E" />
+      </Ellipse>
+      <Line startX="195.7" startY="291.6" endX="208.2" endY="291.6">
+        <Stroke color="#FFBDCAFF" thickness="5.5" cap="ROUND" />
+      </Line>
+      <Ellipse x="198.3" y="303.2" width="5.4" height="5.4">
+        <Fill color="#FF393D4E" />
+      </Ellipse>
+      <Line startX="189.3" startY="315.6" endX="200.1" endY="321.9">
+        <Stroke color="#FFBDCAFF" thickness="5.5" cap="ROUND" />
+      </Line>
+      <Ellipse x="184.0" y="327.9" width="5.4" height="5.4">
+        <Fill color="#FF393D4E" />
+      </Ellipse>
+      <Line startX="171.7" startY="333.2" endX="177.9" endY="344.0">
+        <Stroke color="#FFBDCAFF" thickness="5.5" cap="ROUND" />
+      </Line>
+      <Ellipse x="159.3" y="342.2" width="5.4" height="5.4">
+        <Fill color="#FF393D4E" />
+      </Ellipse>
+      <Line startX="147.7" startY="339.6" endX="147.7" endY="352.1">
+        <Stroke color="#FFBDCAFF" thickness="5.5" cap="ROUND" />
+      </Line>
+      <Ellipse x="130.7" y="342.2" width="5.4" height="5.4">
+        <Fill color="#FF393D4E" />
+      </Ellipse>
+      <Line startX="123.7" startY="333.2" endX="117.4" endY="344.0">
+        <Stroke color="#FFBDCAFF" thickness="5.5" cap="ROUND" />
+      </Line>
+      <Ellipse x="106.0" y="327.9" width="5.4" height="5.4">
+        <Fill color="#FF393D4E" />
+      </Ellipse>
+      <Line startX="106.1" startY="315.6" endX="95.3" endY="321.9">
+        <Stroke color="#FFBDCAFF" thickness="5.5" cap="ROUND" />
+      </Line>
+      <Ellipse x="91.7" y="303.2" width="5.4" height="5.4">
+        <Fill color="#FF393D4E" />
+      </Ellipse>
+      <Line startX="99.7" startY="291.6" endX="87.2" endY="291.6">
+        <Stroke color="#FFBDCAFF" thickness="5.5" cap="ROUND" />
+      </Line>
+      <Ellipse x="91.7" y="274.6" width="5.4" height="5.4">
+        <Fill color="#FF393D4E" />
+      </Ellipse>
+      <Line startX="106.1" startY="267.6" endX="95.3" endY="261.4">
+        <Stroke color="#FFBDCAFF" thickness="5.5" cap="ROUND" />
+      </Line>
+      <Ellipse x="106.0" y="249.9" width="5.4" height="5.4">
+        <Fill color="#FF393D4E" />
+      </Ellipse>
+      <Line startX="123.7" startY="250.0" endX="117.4" endY="239.2">
+        <Stroke color="#FFBDCAFF" thickness="5.5" cap="ROUND" />
+      </Line>
+      <Ellipse x="130.7" y="235.6" width="5.4" height="5.4">
+        <Fill color="#FF393D4E" />
+      </Ellipse>
+      <Ellipse x="142.1" y="286.0" width="11.2" height="11.2">
+        <Fill color="#FF5C6280" />
+      </Ellipse>
+    </PartDraw>
+    <Group x="86" y="230" width="124" height="124" pivotX="0.5" pivotY="0.5" name="corsaGrp3">
+      <Variant mode="AMBIENT" target="alpha" value="180" />
+      <Transform target="angle" value="([HOUR_0_23] % 12) * 30" />
+      <PartDraw x="0" y="0" width="124" height="124">
+        <Rectangle x="44" y="0" width="36" height="19">
+          <Fill color="#FF000000" />
+        </Rectangle>
+        <RoundRectangle x="54.5" y="1.2" width="15.0" height="37.5" cornerRadiusX="7.5" cornerRadiusY="7.5">
+          <Fill color="#FFB1A3EF" />
+        </RoundRectangle>
+        <RoundRectangle x="58.2" y="5.0" width="7.6" height="30.0" cornerRadiusX="3.8" cornerRadiusY="3.8">
+          <Fill color="#FF000000" />
+        </RoundRectangle>
+      </PartDraw>
+      <PartText x="41" y="71" width="48" height="40" pivotX="0.5" pivotY="0.5">
+        <Transform target="angle" value="-([HOUR_0_23] % 12) * 30" />
+        <Text align="CENTER">
+          <Font family="facefont" size="32" weight="BOLD" color="#FFBDCAFF">
+            <Template>%d<Parameter expression="[HOUR_1_12]" />
+            </Template>
+          </Font>
+        </Text>
+      </PartText>
+    </Group>
+    <PartText x="220" y="282" width="70" height="29">
+      <Variant mode="AMBIENT" target="alpha" value="220" />
+      <Text align="CENTER">
+        <Font family="facefont" size="29" weight="BOLD" color="#FFBDCAFF">
+          <Template>%s<Parameter expression="[DAY_OF_WEEK_S]" />
+          </Template>
+        </Font>
+      </Text>
+    </PartText>
+    <PartDraw x="218" y="319" width="70" height="56">
+      <Variant mode="AMBIENT" target="alpha" value="160" />
+      <RoundRectangle x="0" y="0" width="70" height="56" cornerRadiusX="28" cornerRadiusY="28">
+        <Fill color="#FF181622" />
+      </RoundRectangle>
+      <RoundRectangle x="5" y="5" width="60" height="46" cornerRadiusX="23" cornerRadiusY="23">
+        <Fill color="#FF000000" />
+      </RoundRectangle>
+      <RoundRectangle x="9" y="9" width="52" height="38" cornerRadiusX="19" cornerRadiusY="19">
+        <Fill color="#FF353148" />
+      </RoundRectangle>
+    </PartDraw>
+    <PartText x="218" y="319" width="70" height="56">
+      <Variant mode="AMBIENT" target="alpha" value="220" />
+      <Text align="CENTER">
+        <Font family="facefont" size="34" weight="BOLD" color="#FFB1A3EF">
+          <Template>%s<Parameter expression="[DAY_Z]" />
+          </Template>
+        </Font>
+      </Text>
+    </PartText>
+    <AnalogClock x="0" y="0" width="450" height="450">
+      <MinuteHand resource="minute_hand" x="214" y="57" width="22" height="170" pivotX="0.5" pivotY="0.98824" />
+    </AnalogClock>
+    <PartDraw x="213" y="213" width="24" height="24">
+      <Ellipse x="0.7" y="0.7" width="22.6" height="22.6">
+        <Fill color="#FF5C6280" />
+      </Ellipse>
+      <Ellipse x="5.9" y="5.9" width="12.2" height="12.2">
+        <Fill color="#FF000000" />
+      </Ellipse>
+    </PartDraw>
   </Scene>
 </WatchFace>
