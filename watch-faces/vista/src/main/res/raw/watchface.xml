@@ -1,10 +1,11 @@
 <?xml version="1.0"?>
-<!-- Original WFF redraw matching the stock vista face layout; own fonts/artwork. -->
+<!-- Original WFF redraw mirroring stock Artist/Vista (Jan ixk/iyr/ArtistDigitalTimeElement: Ocean artwork + BitmapFont digits); own fonts/artwork. -->
 <WatchFace width="450" height="450">
   <Metadata key="CLOCK_TYPE" value="DIGITAL"/>
   <Metadata key="PREVIEW_TIME" value="10:09:36"/>
-  <BitmapFonts><BitmapFont name="traced"><Character name="0" resource="bf_0" width="42" height="64"/><Character name="1" resource="bf_1" width="22" height="64"/><Character name="2" resource="bf_2" width="33" height="64"/><Character name="3" resource="bf_3" width="34" height="64"/><Character name="4" resource="bf_4" width="38" height="64"/><Character name="5" resource="bf_5" width="35" height="64"/><Character name="6" resource="bf_6" width="36" height="64"/><Character name="7" resource="bf_7" width="32" height="64"/><Character name="8" resource="bf_8" width="35" height="64"/><Character name="9" resource="bf_9" width="36" height="64"/><Character name=":" resource="bf_colon" width="14" height="64"/></BitmapFont></BitmapFonts>
+  <BitmapFonts><BitmapFont name="traced"><Character name="0" resource="bf_0" width="45" height="62"/><Character name="1" resource="bf_1" width="27" height="62"/><Character name="2" resource="bf_2" width="38" height="62"/><Character name="3" resource="bf_3" width="38" height="62"/><Character name="4" resource="bf_4" width="41" height="62"/><Character name="5" resource="bf_5" width="39" height="62"/><Character name="6" resource="bf_6" width="40" height="62"/><Character name="7" resource="bf_7" width="38" height="62"/><Character name="8" resource="bf_8" width="39" height="62"/><Character name="9" resource="bf_9" width="40" height="62"/><Character name=":" resource="bf_colon" width="19" height="62"/></BitmapFont></BitmapFonts>
   <Scene backgroundColor="#FF000000">
-<PartImage x="0" y="0" width="450" height="450"><Image resource="bg"/></PartImage><DigitalClock x="0" y="0" width="450" height="450"><TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="104" y="73" width="200" height="72"><Variant mode="AMBIENT" target="alpha" value="190"/><Font family="facefont" size="64" weight="LIGHT" color="#FFFFFFFF"/></TimeText></DigitalClock>
+    <PartImage x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="120"/><Image resource="bg"/></PartImage>
+    <DigitalClock x="0" y="0" width="450" height="450"><TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="100" y="74" width="220" height="66"><Variant mode="AMBIENT" target="alpha" value="190"/><BitmapFont family="traced" size="62" color="#FFFFFFFF"/></TimeText></DigitalClock>
   </Scene>
 </WatchFace>
