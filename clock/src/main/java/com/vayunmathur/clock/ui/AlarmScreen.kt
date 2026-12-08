@@ -3,7 +3,6 @@ package com.vayunmathur.clock.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
@@ -75,7 +74,6 @@ fun AlarmScreen(
                     initialExpanded = alarm.id == initialExpandedAlarmId,
                 )
             }
-            item { Spacer(Modifier.height(80.dp)) }
         }
     }
 }
