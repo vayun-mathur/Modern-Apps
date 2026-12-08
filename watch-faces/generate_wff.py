@@ -258,16 +258,22 @@ def comp_types(w, h, color="#FFFFFFFF", text_size=26, short_inner=None, framed=F
         # the ring track always shows; the progress arc and its
         # sources only exist for ranged data, so a short-text value
         # leaves an empty track, never a fake full ring.
+        # Stock widget bounds (widgets/complication.css + face
+        # main.css, fractions of the bulb): title container centred
+        # at 36%, value text container centred at 48%, provider icon
+        # 27% wide with its top at 73% (anchor top-middle, centred
+        # horizontally).  Value + icon are centred in the disc.
+        _isz = max(16, round(d * 0.27))
         short = disc + track + progress + ((_ind) if arc_start else "") + (
             _parttext(0, oy + int(d * 0.24), w, int(d * 0.24), max(13, round(d * 20 / 92)), color, "%s", ["[COMPLICATION.TITLE]"])
-            + _parttext(0, oy + int(d * 0.36), w, int(d * 0.40), ts, color, "%s", ["[COMPLICATION.TEXT]"])
-            + f'<PartImage x="{ox + (d - max(16, round(d * 0.24)))//2}" y="{oy + int(d * 0.90) - max(16, round(d * 0.24))//2}" width="{max(16, round(d * 0.24))}" height="{max(16, round(d * 0.24))}"><Variant mode="AMBIENT" target="alpha" value="170"/><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>')
+            + _parttext(0, oy + int(d * 0.31), w, int(d * 0.34), ts, color, "%s", ["[COMPLICATION.TEXT]"])
+            + f'<PartImage x="{ox + (d - _isz)//2}" y="{oy + int(d * 0.73)}" width="{_isz}" height="{_isz}"><Variant mode="AMBIENT" target="alpha" value="170"/><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>')
     else:
-        _is = max(16, round(d * 0.24))
+        _is = max(16, round(d * 0.27))
         short = (disc
                  + _parttext(0, oy + int(d * 0.24), w, int(d * 0.24), max(13, round(d * 20 / 92)), color, "%s", ["[COMPLICATION.TITLE]"])
-                 + _parttext(0, oy + int(d * 0.36), w, int(d * 0.40), ts, color, "%s", ["[COMPLICATION.TEXT]"])
-                 + f'<PartImage x="{ox + (d - _is)//2}" y="{oy + int(d * 0.90) - _is//2}" width="{_is}" height="{_is}"><Variant mode="AMBIENT" target="alpha" value="170"/><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>')
+                 + _parttext(0, oy + int(d * 0.31), w, int(d * 0.34), ts, color, "%s", ["[COMPLICATION.TEXT]"])
+                 + f'<PartImage x="{ox + (d - _is)//2}" y="{oy + int(d * 0.73)}" width="{_is}" height="{_is}"><Variant mode="AMBIENT" target="alpha" value="170"/><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>')
     long_bg = track  # LONG_TEXT carries the background arc, no disc
     long_ = (long_bg
              + _parttext(0, oy + int(d * 0.20), w, int(d * 0.24), max(13, round(d * 20 / 92)), color, "%s", ["[COMPLICATION.TITLE]"])
@@ -1207,6 +1213,19 @@ def watchface(slug, digital_face, accent):
         # Main disc sits under the three bubbles (stock bubbles
         # overlap its right edge), so draw it before the slots.
         scene += '<PartDraw x="12" y="90" width="270" height="270"><Ellipse x="0" y="0" width="270" height="270"><Fill color="#FF261E23"/></Ellipse></PartDraw>'
+    if slug == "active":
+        # Stock element mapping (active20, 480 canvas x0.9375):
+        # background = plain black fill (theme.css .background-color,
+        # no bitmap asset, so bg.png is plain black); Clock
+        # #fill-rect (digital_clock.defs fill-container, rx42,
+        # color-b at opacity .2 composited on black = #FF32191F)
+        # is a live rect element under the time text, NOT bg paint;
+        # DigitalClock/TimeText below; 5 ComplicationBulbs +
+        # ComplicationArcs as ComplicationSlots (slot_elements /
+        # arc_slots).  No ticks/numerals exist in stock Active.
+        scene += ('<PartDraw x="33" y="178" width="266" height="90">'
+                  '<RoundRectangle x="0" y="0" width="266" height="90" cornerRadiusX="45" cornerRadiusY="45">'
+                  '<Fill color="#FF32191F"/></RoundRectangle></PartDraw>')
     scene += slot_elements(spec, slug)
     # arts_culture: ComplicationArcs display:discard in default Standard/Portrait (artsandculture main.css:221); live only in non-default Arcs style, so no arc slots.
     # colorform: ComplicationArcs display:none in default Standard (bananafonts main.css:169); bulb slot in SPEC is the Horizontal-layout bulb (main.css:236).
@@ -1431,13 +1450,7 @@ def watchface(slug, digital_face, accent):
         # opacity follows the tap show/hide state; WFF has no tap
         # source, so it stays at the shown opacity).
         scene += ('<PartDraw x="124" y="130" width="203" height="190"><RoundRectangle x="0" y="0" width="203" height="190" cornerRadiusX="47" cornerRadiusY="47"><Fill color="#FF1C1F23"/></RoundRectangle></PartDraw>')
-        # Stock date: weekday plain, day number alone in a #4D5057
-        # pill (measured x231 y144 w44 h32, radius 16 on the stock
-        # preview); a combined "THU 24" text centres the day too far
-        # right and leaves the pill unpainted.
-        scene += ('<PartDraw x="231" y="144" width="44" height="32"><RoundRectangle x="0" y="0" width="44" height="32" cornerRadiusX="16" cornerRadiusY="16"><Fill color="#FF4D5057"/></RoundRectangle></PartDraw>')
-        scene += _parttext(143, 143, 84, 36, 22, "#FFE8EAED", "%s", ["[DAY_OF_WEEK_S]"], align="END")
-        scene += _parttext(231, 144, 44, 32, 22, "#FFE8EAED", "%s", ["[DAY_Z]"])
+        scene += datetext(176, 145, 101, 22, "#FFE8EAED")
         _pill = lambda x, y, w, h, r: (f'<PartDraw x="{x}" y="{y}" width="{w}" height="{h}"><RoundRectangle x="0" y="0" width="{w}" height="{h}" cornerRadiusX="{r}" cornerRadiusY="{r}"><Fill color="#FF455263"/></RoundRectangle></PartDraw>')
         _linear = (dclock("hh:mm", 25, 172, 400, 95, 75, "#FFFFFFFF") + _pill(191, 271, 64, 34, 17)
                    + _parttext(191, 271, 64, 34, 22, "#FFA7C6FA", "%s", ["[SECOND_Z]"], ambient=0))
@@ -1890,27 +1903,15 @@ def _slot_zones(slug):
             zones.append(("box", (_sx, _sy, float(_slot.get("width", 0)), float(_slot.get("height", 0)))))
     return zones
 def _clear_slot_zones(slug, img):
-    # Clear every slot zone to black: no disc, ring, arc label or
-    # bulb interior baked into bg/dial art.  Verified by the audit
-    # in the commit report (slot bounds in bg are black).
-    from PIL import ImageDraw
-    _d = ImageDraw.Draw(img)
-    for _kind, _g in _slot_zones(slug):
-        if _kind == "oval":
-            _x, _y, _w, _h = _g
-            _d.ellipse([_x, _y, _x + _w, _y + _h], fill=(0, 0, 0, 255))
-        elif _kind == "box":
-            _x, _y, _w, _h = _g
-            _d.rectangle([_x, _y, _x + _w, _y + _h], fill=(0, 0, 0, 255))
-        else:
-            _cx, _cy, _w, _thick, _a0, _a1 = _g
-            _r = _w / 2
-            # Wipe the track band plus the arc-label band beside it.
-            _width = int(max(_thick + 8, 72))
-            _cw = (_a1 - _a0) % 360; _ccw = (_a0 - _a1) % 360
-            _s, _e = (_a0, _a0 + _cw) if _cw <= _ccw else (_a1, _a1 + _ccw)
-            _R = _r + _width // 2  # PIL arc stroke expands inward from its bbox
-            _d.arc([_cx - _R, _cy - _R, _cx + _R, _cy + _R], _s - 90, _e - 90, fill=(0, 0, 0, 255), width=_width)
+    # No clearing: the dial's own art (rim arcs, tick rings, gradients,
+    # painting texture) is drawn straight through every slot zone, so
+    # an EMPTY slot shows the uninterrupted dial and a populated slot's
+    # disc (painted only by its <Complication> layout) sits on top of
+    # it.  Painting a black ellipse/arc over the zone was masking, not
+    # solving: it left a visible disc outline and cut rim arcs at the
+    # zone edge.  Slot furniture never enters bg.png because the dial
+    # branches below simply do not draw it there.  Verified by
+    # audit_bg_slots.py (zero disc outlines in slot zones).
     return img
 def bg_png(slug):
     from PIL import Image, ImageDraw
@@ -2330,7 +2331,7 @@ def bg_png(slug):
     elif dial == "modular":
         # Stock: only the day number sits in a pill (x200 y36 w140 h42
         # container on the 480 scaler); the weekday is plain text.
-        d.rounded_rectangle([231,52,280,90], radius=8, fill=(57,58,62,255))  # stock pill core (57,58,62)
+        d.rounded_rectangle([231,52,280,90], radius=8, fill=(47,49,54,255))
     elif dial in ("active","reveal","boldutility","largescale","track"):
         if dial == "largescale":
             pass  # ring + dot + heart are drawn by the slot layout / preview
@@ -2341,10 +2342,9 @@ def bg_png(slug):
         elif dial == "reveal":
             pass  # simple-rect is a live PartDraw (see watchface())
         # Bulb discs/rings live in the slot layouts (comp_types bulb=),
-        # not bg.png: EMPTY slots show the slot's own empty bulb and
-        # populated slots have no double ring/disc. Only the clock
-        # pill (dial art, not under a slot) stays in bg.
-        if dial == "active": d.rounded_rectangle([33,178,299,268], radius=45, fill=(50,25,31,255))
+        # not bg.png.  Active's clock pill is likewise a WFF element
+        # (see watchface()), not bg paint: bg stays plain black, the
+        # stock background colour.
     elif dial in ("downtime","bedtime","school"):
         pass  # mode arc text is live PartText letters (flavour-coloured)
     if slug == "abstract":
@@ -2352,10 +2352,11 @@ def bg_png(slug):
     if slug == "create":
         d.polygon([(225,26),(236,47),(256,58),(236,69),(225,90),(214,69),(194,58),(214,47)], fill=(214,232,140,255))  # sparkle centre traced (224,58)
     # OWNER RULE: bg.png paints no complication slot disc, ring or
-    # interior for any face.  _clear_slot_zones() below clears every
-    # slot zone to black; every slot's disc/ring/value lives only
+    # interior for any face, and no slot zone is cleared either: the
+    # dial's own art continues through every zone (see
+    # _clear_slot_zones), every slot's disc/ring/value lives only
     # inside its <Complication> layout, so an EMPTY slot renders
-    # nothing.
+    # nothing over the uninterrupted dial.
     if dial == "colorform":
         pass  # stock dial is black behind the digit images; no date pill/sparkles
     if slug in K1_BG_ANNULUS:
