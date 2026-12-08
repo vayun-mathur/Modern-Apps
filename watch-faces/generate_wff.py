@@ -2179,6 +2179,11 @@ FACE_FONT_INSTANCES = {
     "weave":        ("GoogleSansFlex-550_W30 (tubes vertical Clock)", 550, 30, 0, 18),
     "curry":        ("GoogleSansFlex-650_RW100 (scanalog filled Clock; wght650 matches stock numeral ink)", 650, 100, 100, 18),
 }
+BF_FACES = {"active","modular","bold_utility","concentric","curry","corsa","chronograph","expedition","adventure","weave","rotation","track","large_scale","vista","arts_culture","bedtime","downtime","school","reveal","digital_bold","create"}
+_CUR_SLUG = [None]
+BF_SIZES = {"bedtime": 120, "downtime": 131, "school": 131, "reveal": 75, "digital_bold": 202, "create": 152}
+_BF_ACTIVE = [None]
+_BF_CACHE = {}
 def _face_font_file(slug):
     return "facefont-" + slug.replace("_", "") + ".ttf"
 def ensure_face_fonts():
