@@ -55,14 +55,12 @@ ARC_SAMPLE = {"modular": ["78", "52-137", "5,275", "70"],
               "concentric": ["28°", "68", "0.85", "65"],
               "expedition": ["28°", "100", "0.85", "65"],
               "corsa": ["68", "5,275", "28°", "70"],
-              "active": ["78", "52-137", "5,275", "70"],
-              "track": ["5,275"],
-              "analog_arcs": ["6:32PM", "UV 3", "500", "28°"]}
+              "active": ["78", "52-137", "5,275", "70"]}
 SLOT_SAMPLE = {
     "abstract": ["68"], "analog": ["68"], "shapes": ["68"],
     "adventure": ["68", "5,275"], "analog_arcs": ["68", "24", "68", "5,275"],
     "pacific": ["68", "68"], "corsa": ["68", "68"], "ink": ["68"] * 4,
-    "rotation": ["68"] * 4, "weave": ["sparkle", "run", "68"], "modular": ["68"] * 3,
+    "rotation": ["68"] * 4, "weave": ["68"] * 3, "modular": ["68"] * 3,
     "expedition": ["68", "5,275"], "colorform": ["68"], "active": ["68"] * 5,
     "reveal": ["68"] * 6, "time_in_time": ["28°", "24", "68"],
     "large_scale": ["68", "68"], "bold_utility": ["36", "68"],
@@ -70,7 +68,6 @@ SLOT_SAMPLE = {
     "prime": ["68"], "downtime": ["68"], "school": ["68"],
     "bedtime": ["68"], "track": ["5,275"], "create": ["68"] * 4,
 }
-ARC_FRACTION = {"bold_utility": [0.85, 0.65, 0.92, 0.42]}
 RANGED_FRACTION = {"68": 0.68, "5,275": 0.5275, "28°": 0.70, "78": 0.78,
                    "52-137": 0.38, "70": 0.70, "100": 1.0, "0.85": 0.85,
                    "65": 0.65, "36": 0.36, "24": 0.24}
@@ -293,33 +290,7 @@ class Renderer:
         tile = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         d = ImageDraw.Draw(tile)
         col = (255, 255, 255, 255)
-        if sample == "100":
-            # Battery pictogram (own): outline + cap + full level
-            d.rounded_rectangle([W * .08, H * .28, W * .84, H * .72], radius=H * .10, outline=col, width=max(2, int(W * .07)))
-            d.rectangle([W * .86, H * .40, W * .96, H * .60], fill=col)
-            d.rectangle([W * .16, H * .36, W * .76, H * .64], fill=col)
-        elif sample == "sparkle":
-            # Four-point sparkle (own path, as generator _sparkle_points)
-            pts = [(W * .50, H * .02), (W * .63, H * .37), (W * .98, H * .50),
-                   (W * .63, H * .63), (W * .50, H * .98), (W * .37, H * .63),
-                   (W * .02, H * .50), (W * .37, H * .37)]
-            d.polygon(pts, fill=col)
-        elif sample == "run":
-            # Running figure (own stick pictogram, thick round strokes)
-            lw = max(2, int(W * .09))
-            def _ln(a, b):
-                d.line([a, b], fill=col, width=lw)
-                for p in (a, b):
-                    d.ellipse([p[0] - lw / 2, p[1] - lw / 2, p[0] + lw / 2, p[1] + lw / 2], fill=col)
-            _ln((W * .56, H * .30), (W * .40, H * .54))
-            _ln((W * .48, H * .38), (W * .70, H * .46))
-            _ln((W * .48, H * .38), (W * .30, H * .30))
-            _ln((W * .40, H * .54), (W * .62, H * .68))
-            _ln((W * .62, H * .68), (W * .60, H * .90))
-            _ln((W * .40, H * .54), (W * .22, H * .66))
-            _ln((W * .22, H * .66), (W * .30, H * .84))
-            d.ellipse([W * .56, H * .06, W * .74, H * .24], fill=col)
-        elif "5,275" in sample or "steps" in sample.lower():
+        if "5,275" in sample or "steps" in sample.lower():
             # shoe: sole + upper (generator _shoe_glyph path, simplified)
             pts = [(W * .02, H * .78), (W * .06, H * .52), (W * .28, H * .30),
                    (W * .48, H * .34), (W * .72, H * .48), (W * .96, H * .66),
@@ -384,7 +355,17 @@ class Renderer:
             gw, gh = max(1, int(round(cw * scale))), max(1, int(round(chh * scale)))
             if g.size != (gw, gh):
                 g = g.resize((gw, gh), Image.BICUBIC)
-            g = self._tint(g, bf_el.get("color"))
+            # BitmapFont tint multiplies the glyph (fur colours
+            # baked into the glyph survive a white tint), unlike
+            # the solid-replace tint for monochrome PartImages.
+            _tv = bf_el.get("color")
+            if _tv is not None:
+                _tint = _color(_tv, self.config, self, extra)
+                _px = g.load()
+                for _gy in range(g.height):
+                    for _gx in range(g.width):
+                        _r, _gg, _b, _a = _px[_gx, _gy]
+                        _px[_gx, _gy] = (_r * _tint[0] // 255, _gg * _tint[1] // 255, _b * _tint[2] // 255, _a * _tint[3] // 255)
             glyphs.append(g)
             total_w += cw * scale + spacing
             max_h = max(max_h, gh)
@@ -868,16 +849,11 @@ class Renderer:
             samples = ARC_SAMPLE.get(self.slug, ["68", "5,275", "28°", "70"])
             text = samples[self._arc_index % len(samples)]
             self._arc_index += 1
-            if self.slug in ARC_FRACTION:
-                fraction_override = ARC_FRACTION[self.slug][(self._arc_index - 1) % len(ARC_FRACTION[self.slug])]
-            else:
-                fraction_override = None
         else:
             samples = SLOT_SAMPLE.get(self.slug, ["68"])
             text = samples[self._slot_index % len(samples)]
             self._slot_index += 1
-            fraction_override = None
-        fraction = fraction_override if fraction_override is not None else RANGED_FRACTION.get(text, 0.65)
+        fraction = RANGED_FRACTION.get(text, 0.65)
         slot_extra = dict(extra or {})
         slot_extra.update({
             "COMPLICATION.TEXT": text, "COMPLICATION.TITLE": "",
