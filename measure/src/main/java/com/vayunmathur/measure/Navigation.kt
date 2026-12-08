@@ -1,7 +1,6 @@
 package com.vayunmathur.measure
 
 import androidx.compose.runtime.Composable
-import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.SiblingPage
 import com.vayunmathur.library.util.OpenSettingsIfRequested
@@ -25,7 +24,7 @@ fun Navigation(viewModel: MeasureViewModel) {
         entry<Route.Ruler>(metadata = SiblingPage()) { RulerPage(backStack, viewModel) }
         entry<Route.ArMeasure>(metadata = SiblingPage()) { ArMeasurePage(backStack, viewModel) }
         entry<Route.Saved> { SavedMeasurementsPage(backStack, viewModel) }
-        entry<Route.Settings>(metadata = DialogPage()) { SettingsPage(backStack, viewModel) }
-        entry<Route.Diagnostics>(metadata = DialogPage()) { DiagnosticsPage(backStack, viewModel) }
+        entry<Route.Settings> { SettingsPage(backStack, viewModel) }
+        entry<Route.Diagnostics> { DiagnosticsPage(backStack, viewModel) }
     }
 }
