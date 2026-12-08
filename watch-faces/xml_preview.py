@@ -45,24 +45,24 @@ TIME_VALUES = {
 KIND_SAMPLE = {"hr": "68", "steps": "5,275", "weather": "28°", "sec": "36",
                "generic": "68", "comp_hr": "68", "comp_steps": "5,275",
                "ring_hr": "68"}
-ARC_SAMPLE = {"curry": ["", "", "", ""], "adventure": ["", "", "", ""], "modular": ["78", "52-137", "5,275", "70"],
+ARC_SAMPLE = {"modular": ["", "", "", ""],
               "bold_utility": ["100", "5,275", "68", "28°"],
-              "concentric": ["28°", "68", "0.85", "65"],
-              "expedition": ["", "", "", ""],
-              "corsa": ["68", "5,275", "28°", "70"], "bedtime": ["7:30AM"], "analog_arcs": ["", "", "", ""],
+              "concentric": ["", "", "", ""],
+              "expedition": ["28°", "100", "0.85", "65"],
+              "corsa": ["68", "5,275", "28°", "70"], "bedtime": ["7:30AM"],
               "track": ["5,275", "5,275", "5,275"], "downtime": ["MAGGIE"],
-              "active": ["", "", "", ""]}
+              "active": ["78", "52-137", "5,275", "70"]}
 SLOT_SAMPLE = {
     "abstract": ["68"], "analog": ["68"], "shapes": ["68"],
-    "adventure": ["", ""], "analog_arcs": ["", "", "", ""],
+    "adventure": ["68", "5,275"], "analog_arcs": ["68", "24", "68", "5,275"],
     "pacific": ["", ""], "corsa": ["", ""], "ink": ["68"] * 4,
-    "rotation": ["68"] * 4, "weave": ["", "", ""], "modular": ["68"] * 3,
-    "expedition": ["", ""], "colorform": [""], "active": ["", "", "", "", ""],
-    "reveal": ["68"] * 6, "time_in_time": ["28°", "24", "68"],
-    "large_scale": ["68", "68"], "bold_utility": ["36", "68"],
-    "chronograph": [""], "curry": [""], "field": ["24"],
+    "rotation": ["68"] * 4, "weave": ["68"] * 3, "modular": ["", "", ""],
+    "expedition": ["68", "5,275"], "colorform": ["68"], "active": ["68"] * 5,
+    "reveal": ["", "", "", "", "", ""], "time_in_time": ["28°", "24", "68"],
+    "large_scale": ["", ""], "bold_utility": ["36", "68"],
+    "chronograph": [""], "curry": ["28°"], "field": ["24"],
     "prime": ["68"], "downtime": ["5,275"], "school": ["68"],
-    "bedtime": ["68"], "track": ["5,275"], "create": [""] * 4,
+    "bedtime": ["68"], "track": ["5,275"], "create": ["68"] * 4,
 }
 RANGED_FRACTION = {"68": 0.68, "5,275": 0.5275, "28°": 0.70, "78": 0.78,
                    "52-137": 0.38, "70": 0.70, "100": 1.0, "0.85": 0.85,
@@ -243,8 +243,6 @@ class Renderer:
     def _tint(self, tile, tint_value):
         if tint_value is None:
             return tile
-        if _color(tint_value, self.config) == (255, 255, 255, 255):
-            return tile  # white tint is identity: coloured glyph bitmaps (Create fur) keep their baked colours
         from PIL import Image
         tint = _color(tint_value, self.config)
         alpha = tile.split()[3]
@@ -349,6 +347,11 @@ class Renderer:
             if fill:
                 d.pieslice(box, ps, pe, fill=fill)
             if stroke:
+                # PIL arc/ellipse outlines grow inward from the box;
+                # a WFF stroke is centred on its path, so expand the
+                # box by half the stroke width before drawing.
+                _hw = thick * ss / 2
+                box = [box[0] - _hw, box[1] - _hw, box[2] + _hw, box[3] + _hw]
                 if abs((end - start) % 360) < 0.01 and end != start:
                     d.ellipse(box, outline=stroke, width=max(1, int(thick * ss)))
                 else:
@@ -528,7 +531,7 @@ class Renderer:
 
     def _time_text(self, el, canvas, ox, oy, extra):
         fmt = el.get("format", "hh:mm")
-        hh, mm, ss = self.values["HOUR_1_12"], self.values["MINUTE"], self.values["SECOND"]
+        hh, mm, ss = PREVIEW_TIME
         if fmt == "hh":
             text = str(hh)
         elif fmt == "mm":
@@ -619,14 +622,14 @@ class Renderer:
             samples = ARC_SAMPLE.get(self.slug, ["68", "5,275", "28°", "70"])
             text = samples[self._arc_index % len(samples)]
             self._arc_index += 1
+            if text == "":
+                return  # EMPTY-default slot: paint nothing in preview
         else:
             samples = SLOT_SAMPLE.get(self.slug, ["68"])
             text = samples[self._slot_index % len(samples)]
             self._slot_index += 1
             if text == "":
                 return  # EMPTY sample: an unassigned slot paints nothing
-        if text == "":
-            return
         fraction = RANGED_FRACTION.get(text, 0.65)
         slot_extra = dict(extra or {})
         slot_extra.update({
