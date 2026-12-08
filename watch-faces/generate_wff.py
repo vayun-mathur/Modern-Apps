@@ -1981,10 +1981,13 @@ def _fit_heart(d, cx, cy, w):
     tile = Image.new("RGBA", mask.size, (49, 134, 255, 255)); px = tile.load(); W, H = mask.size
     for yy in range(H):
         for xx in range(W):
-            # Diagonal Fit band on the right/bottom, green->yellow->red.
-            if (xx/W) + (yy/H)*0.55 > 0.78:
-                f = yy/max(H-1, 1)
-                px[xx, yy] = (int(30 + 225*f), int(200 - 60*f if f < 0.5 else 230 - 165*(f*2-1)), int(110*(1-f)), 255) if f < 0.85 else (252, 65, 61, 255)
+            # Fit heart quadrants measured on orig: blue->green
+            # across the top, yellow->red across the bottom.
+            fx = xx/max(W-1, 1); fy = yy/max(H-1, 1)
+            if fy < 0.5:
+                px[xx, yy] = (int(49 + (30-49)*fx), int(134 + (200-134)*fx), int(255 + (110-255)*fx), 255)
+            else:
+                px[xx, yy] = (int(255 + (252-255)*fx), int(200 + (65-200)*fx), int(60 + (61-60)*fx), 255)
     tile.putalpha(mask.split()[3]); _paste_glyph(d, tile, cx, cy)
 def _runner(d, cx, cy, size, color, color2=None):
     c2 = color2 or color
@@ -2069,7 +2072,7 @@ FACE_FONT_INSTANCES = {
     "shapes":       ("GoogleSansFlex-700_RW100 (Jan bulb text)", 700, 100, 100, 18),
     "ink":          ("GoogleSansFlex-600_RW100 (Jan numerals/bulbs)", 600, 100, 100, 18),
     "weave":        ("GoogleSansFlex-550_W30 (tubes vertical Clock)", 550, 30, 0, 18),
-    "curry":        ("GoogleSansFlex-700_RW100 (scanalog filled Clock)", 700, 100, 100, 18),
+    "curry":        ("GoogleSansFlex-650_RW100 (scanalog filled Clock; wght650 matches stock numeral ink)", 650, 100, 100, 18),
 }
 def _face_font_file(slug):
     return "facefont-" + slug.replace("_", "") + ".ttf"
