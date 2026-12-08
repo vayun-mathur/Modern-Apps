@@ -467,7 +467,7 @@
             <PartDraw x="0" y="0" width="450" height="450">
               <Arc centerX="225.0" centerY="225.0" width="422.0" height="422.0" startAngle="13.26" endAngle="166.74">
                 <Transform target="endAngle" value="13.263 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 153.474" />
-                <Stroke color="#FFDEFFCE" thickness="26.0" cap="ROUND" />
+                <Stroke color="#FFBDBDC5" thickness="26.0" cap="ROUND" />
               </Arc>
             </PartDraw>
             <Group name="ind_trackRight_RA" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
@@ -495,7 +495,7 @@
             <PartDraw x="0" y="0" width="450" height="450">
               <Arc centerX="225.0" centerY="225.0" width="422.0" height="422.0" startAngle="13.26" endAngle="166.74">
                 <Transform target="endAngle" value="13.263 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 153.474" />
-                <Stroke color="#FFDEFFCE" thickness="26.0" cap="ROUND" />
+                <Stroke color="#FFBDBDC5" thickness="26.0" cap="ROUND" />
               </Arc>
             </PartDraw>
             <Group name="ind_trackRight_GO" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
@@ -514,13 +514,13 @@
       <ListOption id="stacked">
         <Group name="trackStacked" x="0" y="0" width="450" height="450">
           <DigitalClock x="0" y="0" width="450" height="450">
-            <TimeText format="hh" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="173" y="178" width="128" height="97">
+            <TimeText format="hh" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="164" y="178" width="128" height="97">
               <Variant mode="AMBIENT" target="alpha" value="190" />
               <Font family="facefont" size="106" weight="BOLD" color="#FFDEFFCE" />
             </TimeText>
           </DigitalClock>
           <DigitalClock x="0" y="0" width="450" height="450">
-            <TimeText format="mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="156" y="277" width="132" height="97">
+            <TimeText format="mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="159" y="277" width="132" height="97">
               <Variant mode="AMBIENT" target="alpha" value="190" />
               <Font family="facefont" size="106" weight="BOLD" color="#FF7FF0FF" />
             </TimeText>
