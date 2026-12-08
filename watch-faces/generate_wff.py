@@ -2155,8 +2155,39 @@ def ensure_face_fonts():
         opts = _subset.Options(layout_features="*", name_IDs="*", notdef_outline=True)
         st = _subset.Subsetter(options=opts); st.populate(unicodes=unicodes); st.subset(font)
         font.save(_out)
+
+_INST_FONT_CACHE = {}
+def _inst_font(wght, wdth, rond, size, opsz=18):
+    # Preview/bg-only per-element instance from the same variable
+    # source as the face fonts (stock faces render some elements
+    # with a different instance than the shipped Clock font; the
+    # device keeps one family per face, so this never changes the
+    # shipped font file).
+    key = (wght, wdth, rond, size, opsz)
+    if key in _INST_FONT_CACHE: return _INST_FONT_CACHE[key]
+    font = None
+    src = "/tmp/GoogleSansFlex.ttf"
+    if os.path.exists(src):
+        try:
+            import io
+            from fontTools.ttLib import TTFont
+            from fontTools.varLib.instancer import instantiateVariableFont
+            from PIL import ImageFont
+            f = TTFont(src)
+            instantiateVariableFont(f, {"opsz": opsz, "wdth": wdth, "wght": wght, "ROND": rond, "slnt": 0}, inplace=True)
+            buf = io.BytesIO(); f.save(buf); buf.seek(0)
+            font = ImageFont.truetype(buf, size)
+        except Exception:
+            font = None
+    if font is None: font = _font(size)
+    _INST_FONT_CACHE[key] = font
+    return font
+
 _FONT_SLUG = [None]
+_ELEM_FONT = [None]  # (wght, wdth, rond, opsz) per-element instance override for _font
 def _font(size, bold=True, weight=None):
+    if _ELEM_FONT[0] is not None:
+        return _inst_font(*_ELEM_FONT[0][:3], size, opsz=_ELEM_FONT[0][3])
     # Preview text must render with the same instance the device
     # gets: the per-face instanced file. `weight` is kept for call
     # compatibility but ignored - the instance IS the weight (stock
