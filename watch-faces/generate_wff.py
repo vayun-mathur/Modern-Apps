@@ -2257,7 +2257,7 @@ def bg_png(slug):
     elif dial == "modular":
         # Stock: only the day number sits in a pill (x200 y36 w140 h42
         # container on the 480 scaler); the weekday is plain text.
-        d.rounded_rectangle([231,52,280,90], radius=8, fill=(47,49,54,255))
+        d.rounded_rectangle([231,52,280,90], radius=8, fill=(57,58,62,255))  # stock pill core (57,58,62)
     elif dial in ("active","reveal","boldutility","largescale","track"):
         if dial == "largescale":
             pass  # ring + dot + heart are drawn by the slot layout / preview

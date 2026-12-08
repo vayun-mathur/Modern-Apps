@@ -45,8 +45,8 @@ TIME_VALUES = {
 KIND_SAMPLE = {"hr": "68", "steps": "5,275", "weather": "28°", "sec": "36",
                "generic": "68", "comp_hr": "68", "comp_steps": "5,275",
                "ring_hr": "68"}
-ARC_SAMPLE = {"curry": ["", "", "", ""], "adventure": ["", "", "", ""], "modular": ["78", "52-137", "5,275", "70"],
-              "bold_utility": ["", "", "", ""], "create": ["", "", "", ""],
+ARC_SAMPLE = {"curry": ["", "", "", ""], "adventure": ["", "", "", ""], "modular": ["", "", "", ""],
+              "bold_utility": ["100", "5,275", "68", "28°"],
               "concentric": ["28°", "68", "0.85", "65"],
               "expedition": ["", "", "", ""],
               "corsa": ["68", "5,275", "28°", "70"], "bedtime": ["7:30AM"], "analog_arcs": ["", "", "", ""],
@@ -56,13 +56,13 @@ SLOT_SAMPLE = {
     "abstract": ["68"], "analog": ["68"], "shapes": ["68"],
     "adventure": ["", ""], "analog_arcs": ["", "", "", ""],
     "pacific": ["", ""], "corsa": ["", ""], "ink": ["68"] * 4,
-    "rotation": ["68"] * 4, "weave": ["", "", ""], "modular": ["68"] * 3,
-    "expedition": ["", ""], "colorform": [""], "active": ["", "", "", "", ""],
-    "reveal": ["68"] * 6, "time_in_time": ["28°", "24", "68"],
-    "large_scale": ["", ""], "bold_utility": ["", ""],
+    "rotation": ["68"] * 4, "weave": ["", "", ""], "modular": ["", "", ""],
+    "expedition": ["", ""], "colorform": ["68"], "active": ["", "", "", "", ""],
+    "reveal": ["", "", "", "", "", ""], "time_in_time": ["28°", "24", "68"],
+    "large_scale": ["68", "68"], "bold_utility": ["36", "68"],
     "chronograph": [""], "curry": [""], "field": ["24"],
     "prime": ["68"], "downtime": ["5,275"], "school": ["68"],
-    "bedtime": ["68"], "track": ["5,275"], "create": ["", "", "", ""],
+    "bedtime": ["68"], "track": ["5,275"], "create": ["68"] * 4,
 }
 RANGED_FRACTION = {"68": 0.68, "5,275": 0.5275, "28°": 0.70, "78": 0.78,
                    "52-137": 0.38, "70": 0.70, "100": 1.0, "0.85": 0.85,
@@ -100,13 +100,6 @@ class Renderer:
         self.config_default = {}
         self._parse_configs()
         self.values = dict(TIME_VALUES)
-        if slug == "create":
-            # Create's stock preview instant is 04:28 (every other
-            # face's is 10:09:36): render the live digits at that
-            # instant so the preview shows the same digits.
-            self.values.update({"HOUR_0_23": 4, "HOUR_1_12": 4, "HOUR_1_24": 4, "HOUR": 4,
-                                "MINUTE": 28, "SECOND": 0, "MINUTE_Z": "28", "SECOND_Z": "00",
-                                "HOUR_ANGLE": 4 * 30 + 28 * 0.5, "MINUTE_ANGLE": 28 * 6.0, "SECOND_ANGLE": 0})
         self._font_cache = {}
         self._arc_index = 0
         self._slot_index = 0
