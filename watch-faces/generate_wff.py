@@ -79,7 +79,7 @@ FACES = [
 # preview renders sample values in them, the device shows the slot.
 SPEC = {
  "analog":       dict(mode="analog", dial="analog", center_hollow=True, hh="#FFA2C2F7", mh="#FFFFFFFF", sh="#FF2E5FB0", hw=34, mw=8, sw=3, hour_len=135, min_len=198, sec_len=203, center=12, slots=[(175,281,101,"hr")], ambient_dim=True, dial_accent="#FFA2C2F7", center_tint=2, flavor_opts=[("blue","Blue","#FFA2C2F7 #FFA2C2F7 #FF2E5FB0"),("sage","Sage","#FFCCE4DF #FFCCE4DF #FF9ECEC4"),("pink","Pink","#FFFABBFF #FFFABBFF #FFE040FB"),("amber","Amber","#FFFFD54F #FFFFD54F #FFF9AB78")]),
- "pilot":        dict(mode="analog", dial="pilot", hh="#FFCCE4DF", mh="#FFFFFFFF", sh="#FF9ECEC4", hw=33, mw=8, sw=3, hour_len=138, min_len=208, sec_len=203, center=11, center_hollow=True, outline_h=True, outline_wt=3, ambient_dim=True, dial_accent="#FFCCE4DF", center_tint=0, flavor_opts=[("sage","Sage","#FFCCE4DF #FFCCE4DF #FF9ECEC4"),("blue","Blue","#FFA2C2F7 #FFA2C2F7 #FF2E5FB0"),("pink","Pink","#FFFABBFF #FFFABBFF #FFE040FB"),("amber","Amber","#FFFFD54F #FFFFD54F #FFF9AB78")]),
+ "pilot":        dict(mode="analog", dial="pilot", hh="#FFCCE4DF", mh="#FFFFFFFF", sh="#FF9ECEC4", hw=33, mw=13, sw=3, hour_len=138, min_len=208, sec_len=203, center=11, center_hollow=True, outline_h=True, outline_wt=3, ambient_dim=True, dial_accent="#FFCCE4DF", center_tint=0, flavor_opts=[("sage","Sage","#FFCCE4DF #FFCCE4DF #FF9ECEC4"),("blue","Blue","#FFA2C2F7 #FFA2C2F7 #FF2E5FB0"),("pink","Pink","#FFFABBFF #FFFABBFF #FFE040FB"),("amber","Amber","#FFFFD54F #FFFFD54F #FFF9AB78")]),
  "concentric":   dict(mode="digital", dial="concentric", digital=[("hh",106,135,210,180,110,"#FFE8E2D9"),("mm",268,192,124,64,36,"#FFE8E2D9")]),
  "digital_bold": dict(mode="digital", dial="plain", flavor_default="bubblegum", digital=[("quad",115,86,226,284,202,["[CONFIGURATION.themeColor.0]","[CONFIGURATION.themeColor.1]","[CONFIGURATION.themeColor.2]","[CONFIGURATION.themeColor.3]"])], flavor_opts=[("bubblegum","Bubble Gum","#FFFFCBC9 #FFF99586 #FFFDB78F #FFFFCAED"),("a28","A28","#FFFFEECE #FFFFB94F #FFFDB78F #FFFFD786"),("a10","A10","#FFF1FFB7 #FFB0B692 #FFD0D9AA #FFD8EC81"),("a16","A16","#FFB5D093 #FFD3FF9B #FFADF7B9 #FF699D87"),("a33","A33","#FF99F3FF #FFA2C2F7 #FFAEB4FF #FF9DFFE8"),("a22","A22","#FFC2F8FF #FFFFD3AB #FFFFE7AB #FFFFB999")]),
  "modular":      dict(mode="digital", dial="modular", digital=[("hh:mm",0,103,450,143,131,"#FFFFFFFF","MEDIUM")], slots=[(64,245,94,"generic"),(178,300,94,"generic"),(293,245,94,"generic")]),  # default_arcs: Clock y110 h152 font140, bulbs (68,261,100),(190,320,100),(313,261,100) @480 x0.9375 (modular/main.css default_arcs)
@@ -1217,16 +1217,30 @@ def watchface(slug, digital_face, accent):
         # steps 8.2/10.3/8.1deg); Koru CSS text is 'Bedtime' /
         # 'Downtime Mode' / 'School Mode' uppercased, but the rendered
         # previews carry BEDTIME / DOWNTIME / SCHOOL alone.
-        _mode = {"bedtime": ("BEDTIME", 149, 30, 0.66), "downtime": ("DOWNTIME", 151, 26, 0.97), "school": ("SCHOOL", 145, 26, 0.79)}[slug]
+        _mode = {"bedtime": ("BEDTIME", 142, 26, 0.76), "downtime": ("DOWNTIME", 148, 26, 1.05), "school": ("SCHOOL", 145, 26, 0.79)}[slug]
         _txt, _rad, _sz, _fac = _mode
-        _total = len(_txt) * _sz * _fac
-        _step = math.degrees(_total / _rad) / max(len(_txt), 1)
-        for _i, _ch in enumerate(_txt):
-            if _ch == " ": continue
-            _a_deg = (_i - (len(_txt) - 1) / 2) * _step
-            _a = math.radians(_a_deg)
-            _x = int(225 + _rad * math.sin(_a) - 18); _y = int(225 - _rad * math.cos(_a) - 20)
-            scene += _parttext(_x, _y, 36, 40, _sz, "[CONFIGURATION.themeColor.0]", _ch, [], angle=int(round(_a_deg)), weight={"bedtime": "EXTRA_BOLD", "school": "BLACK"}.get(slug, "BOLD"))
+        if slug == "downtime":
+            # Stock arc placement is by cumulative glyph advance
+            # (letter centres D/O/W/T/I/M/E measured non-uniform on
+            # the stock preview), not uniform angular steps.
+            _af = _inst_font(*ARC_FONT[slug], _sz)
+            _widths = [_af.getlength(_ch) for _ch in _txt]
+            _cursor = -(sum(_widths) + 3.0 * (len(_txt) - 1)) / 2
+            for _ch, _chw in zip(_txt, _widths):
+                _off = _cursor + _chw / 2; _cursor += _chw + 3.0
+                _a_deg = math.degrees(_off / _rad)
+                _a = math.radians(_a_deg)
+                _x = int(225 + _rad * math.sin(_a) - 16); _y = int(225 - _rad * math.cos(_a) - 19)
+                scene += _parttext(_x, _y, 36, 40, _sz, "[CONFIGURATION.themeColor.0]", _ch, [], angle=int(round(_a_deg)), weight="BOLD", family="arcfont")
+        else:
+            _total = len(_txt) * _sz * _fac
+            _step = math.degrees(_total / _rad) / max(len(_txt), 1)
+            for _i, _ch in enumerate(_txt):
+                if _ch == " ": continue
+                _a_deg = (_i - (len(_txt) - 1) / 2) * _step
+                _a = math.radians(_a_deg)
+                _x = int(225 + _rad * math.sin(_a) - 18); _y = int(225 - _rad * math.cos(_a) - 20)
+                scene += _parttext(_x, _y, 36, 40, _sz, "[CONFIGURATION.themeColor.0]", _ch, [], angle=int(round(_a_deg)), weight={"bedtime": "EXTRA_BOLD", "school": "BLACK"}.get(slug, "BOLD"), family="arcfont" if slug in ("bedtime", "downtime") else "facefont")
     clocks = ""
     if slug == "colorform":
         clocks = colorform_elements()
@@ -1492,6 +1506,7 @@ def watchface(slug, digital_face, accent):
         scene += _parttext(39, 176, 52, 28, 24, "#FFBFE8F5", "%s", ["[MONTH_S]"], align="END")
         scene += _parttext(39, 200, 52, 28, 24, "#FFBFE8F5", "%s", ["[DAY_Z]"], align="END")
         scene += _parttext(353, 266, 72, 28, 24, "#FFC8E88A", "%s", ["[DAY_OF_WEEK_S]"], align="START")
+        scene += _parttext(199, 395, 50, 36, 28, "#FF6E7A54", "&", [])
     if slug == "corsa":
         # RushHour (480x0.9375): hours-ring current hour @34 color-b in
         # the 155,308,130 ring -> 145,289,122 @32 (main.css:368,339);
@@ -1616,6 +1631,14 @@ def dial_layers(slug):
     # accent layer when its colour is within 95 of the face accent.
     from PIL import Image
     import io
+    if slug in ("pilot", "pilot_bold"):
+        # Traced dial layers are shipped bitmap assets (numerals/ticks
+        # traced from the stock dial), not font renders: keep the
+        # committed assets byte-identical across regenerations.
+        _d = os.path.join(ROOT, slug, "src/main/res/drawable")
+        _base_p, _dial_p = os.path.join(_d, "dial_base.png"), os.path.join(_d, "dial.png")
+        if os.path.exists(_base_p) and os.path.exists(_dial_p):
+            return open(_base_p, "rb").read(), open(_dial_p, "rb").read()
     spec = SPEC[slug]; accent = C(spec["dial_accent"])
     img = Image.open(io.BytesIO(bg_png(slug))).convert("RGBA")
     base = Image.new("RGBA", (450, 450), (0, 0, 0, 0)); dial = Image.new("RGBA", (450, 450), (0, 0, 0, 0))
@@ -1791,7 +1814,7 @@ def bg_png(slug):
         _ticks(d, (204,228,223,255), r_out=223, major=17, minor=10, wmaj=3, wmin=2)  # ticks measure flush to r223 with 17/10 lengths on the stock preview (was r218, 13/7)
         for _lab, _cx, _cy, _up in [("12",225,79,True),("11",149,93,False),("1",301,93,False),("10",100,150,False),("2",357,150,False),("9",79,225,True),("8",93,301,False),("4",357,301,False),("7",149,357,False),("5",301,357,False),("6",225,371,True)]:
             if _up:
-                _glyph_text(d, (_cx, _cy), _lab, 68 if _lab == "12" else 72, (204,228,223,255), weight=850, stroke=0, stretch=1.18 if _lab in ("9", "6") else 1.0)  # upright 9/6 ink measures 47px wide vs 40 for the instance at size72; 12 pair 62 vs 69
+                _glyph_text(d, (_cx, _cy), _lab, 74 if _lab == "12" else 78, (204,228,223,255), weight=850, stroke=0, stretch=1.18 if _lab in ("9", "6") else 1.0)  # upright 9/6 ink measures 47px wide vs 40 for the instance at size72; 12 pair 62 vs 69
             else:
                 from PIL import Image as _PI, ImageDraw as _PD
                 _tile = _PI.new("RGBA", (150, 96), (0,0,0,0)); _td = _PD.Draw(_tile)
@@ -1810,8 +1833,8 @@ def bg_png(slug):
         # google_sans_flex wght500/wdth100/ROND100 (jrp case0).
         for _m in range(60):
             _a = math.radians(_m * 6 - 90); _maj = _m % 5 == 0
-            _ln = 20 if _maj else 10
-            d.line([225 + (221-_ln) * math.cos(_a), 225 + (221-_ln) * math.sin(_a), 225 + 221 * math.cos(_a), 225 + 221 * math.sin(_a)], fill=(204,228,223,255), width=5 if _maj else 2)
+            _ln = 23 if _maj else 10
+            d.line([225 + (223-_ln) * math.cos(_a), 225 + (223-_ln) * math.sin(_a), 225 + 223 * math.cos(_a), 225 + 223 * math.sin(_a)], fill=(204,228,223,255), width=5 if _maj else 2)
         # Jan radii (60,56) -> (141,131) rechecked against the one
         # hand-free numeral on the stock preview: "6" ink is 70x76 at
         # centre (225,354) (450 scale), which the (141,131) placement
@@ -2404,7 +2427,7 @@ FACE_FONT_INSTANCES = {
     "create":       ("GoogleSansFlex-stacked wght800/wdth100/ROND100 (bananafonts)", 800, 100, 100, 18),
     "active":       ("GoogleSansFlex-700_RW100 (active filled Clock)", 700, 100, 100, 18),
     "bedtime":      ("GoogleSansFlex-800_W110_R100 (bedtimemode Clock; arc: -800_W90)", 800, 110, 100, 18),
-    "downtime":     ("GoogleSansFlex-500_RW100 (downtimemode Clock)", 500, 100, 100, 18),
+    "downtime":     ("GoogleSansFlex-550_RW100 (downtimemode Clock)", 550, 100, 100, 18),
     "school":       ("GoogleSansFlex-1000_W110_R100 (schoolmode Clock; arc: -1000_W95)", 1000, 110, 100, 18),
     "track":        ("GoogleSansFlex-620_W110_R100 (Jan Track2, preview-matched)", 620, 110, 100, 18),
     "time_in_time": ("GoogleSansFlex-700_RW100 (Jan bulbs/date)", 700, 100, 100, 18),
@@ -3692,6 +3715,8 @@ if (missingReleaseSigningProperties.isNotEmpty()) {
             write(os.path.join(mod, "src/main/res/drawable/dial_base.png"), _base)
             write(os.path.join(mod, "src/main/res/drawable/dial.png"), _dial)
         write(os.path.join(mod, "src/main/res/font/facefont.ttf"), open(os.path.join(ROOT, "fonts", _face_font_file(slug)), "rb").read())
+        if slug in ARC_FONT:
+            write(os.path.join(mod, "src/main/res/font/arcfont.ttf"), _arc_font_bytes(slug))
         stale_preview = os.path.join(mod, "src/main/res/drawable/preview.xml")
         if os.path.exists(stale_preview): os.remove(stale_preview)
         if SPEC[slug]["mode"] in ("analog", "hybrid") or slug == "weave":
