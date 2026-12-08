@@ -74,7 +74,14 @@ class FileStreamSource(private val file: File, override val sha256: String) : St
  * never dials; the phone role owns the single dial loop and never listens,
  * dialling only its SDP-verified paired watch (see [PairedWatchSelector]).
  * The node owns the handshake, framing, data-item reassembly, stream
- * transfers and reconnect/backoff. Listeners become app-lifecycle-bound:
+ * transfers, session liveness and reconnect/backoff: a held session is
+ * PINGed on a cadence and reaped when no inbound frame arrives for the
+ * stale window, because a peer process killed without closing its socket
+ * leaves the RFCOMM stream half-open (no EOF), and an unreaped zombie
+ * session would reject every later handshake at adoption and wedge the
+ * link while both sides report Connected. A newly handshaked session
+ * displaces a held session that has been silent past the same window.
+ * Listeners become app-lifecycle-bound:
  * unlike the old GMS WearableListenerService, nothing wakes a dead process
  * when a message arrives — sync resumes on next start() and state documents
  * are republished then. That is the honest cost of dropping Play services.
@@ -89,10 +96,23 @@ class WearLinkNode(
     private val packageName: String = context.applicationContext.packageName,
     parentScope: CoroutineScope? = null,
     private val peerCache: PeerAddressCache? = null,
+    private val pingIntervalMillis: Long = DEFAULT_PING_INTERVAL_MS,
+    private val staleSessionMillis: Long = DEFAULT_STALE_SESSION_MS,
 ) {
     companion object {
         private const val TAG = "WearLink"
         private const val STREAM_ACK_WAIT_MS = 5_000L
+
+        /** Keepalive cadence for a held session; see [staleSessionMillis]. */
+        const val DEFAULT_PING_INTERVAL_MS = 10_000L
+
+        /**
+         * A held session with no inbound frame for this long is dead even
+         * when its socket never EOFs (a killed peer process can leave an
+         * RFCOMM stream half-open indefinitely): the watchdog closes it so
+         * the slot frees and the peer's next dial can be adopted.
+         */
+        const val DEFAULT_STALE_SESSION_MS = 35_000L
 
         /** Runtime permissions the hosting activity must grant before start. */
         val REQUIRED_PERMISSIONS = arrayOf(android.Manifest.permission.BLUETOOTH_CONNECT)
@@ -125,6 +145,7 @@ class WearLinkNode(
     }
     private var acceptJob: Job? = null
     private var connectJob: Job? = null
+    private var keepaliveJob: Job? = null
     private var lastGeneration = 0L
     private val receiving = mutableMapOf<Long, ReceivingStream>()
 
@@ -134,6 +155,9 @@ class WearLinkNode(
         private val writeLock = Any()
 
         @Volatile var open = true
+
+        /** Last inbound frame time (monotonic); the watchdog judges life by it. */
+        @Volatile var lastInboundNanos: Long = System.nanoTime()
 
         fun send(frame: WearLinkFrame) {
             synchronized(writeLock) {
@@ -181,7 +205,7 @@ class WearLinkNode(
 
     fun stop() {
         running = false
-        acceptJob?.cancel(); connectJob?.cancel()
+        acceptJob?.cancel(); connectJob?.cancel(); keepaliveJob?.cancel()
         activeSession?.close(); activeSession = null
         failPending()
         _state.value = WearLinkState.Stopped
@@ -404,18 +428,52 @@ class WearLinkNode(
 
     @Synchronized
     private fun adopt(session: Session, peerLabel: String): Boolean {
-        // One held connection: a second candidate never displaces the live
-        // session, so the link cannot flap between socket pairs.
+        // One held connection: a second candidate never displaces a live
+        // session, so the link cannot flap between socket pairs. A session
+        // that has produced no inbound frame for staleSessionMillis is not
+        // live, however: its peer is gone (a killed process can leave the
+        // RFCOMM stream half-open with no EOF ever arriving), so the newly
+        // handshaked session — a peer that just proved itself present —
+        // displaces it. Without this the held zombie wedges the link
+        // forever: every redial handshakes, is rejected here, and its data
+        // is written into a socket this side has already closed.
         val existing = activeSession
         if (existing != null && existing.open) {
-            session.close()
-            return false
+            val silentFor = (System.nanoTime() - existing.lastInboundNanos) / 1_000_000
+            if (silentFor < staleSessionMillis) {
+                session.close()
+                return false
+            }
+            Log.status(TAG, "displacing session silent for ${silentFor}ms")
+            existing.close()
         }
         activeSession = session
         _state.value = WearLinkState.Connected(peerLabel)
         logLink("link: role=$role connected to $peerLabel")
         scope.launch { readLoop(session, peerLabel) }
+        keepaliveJob?.cancel()
+        keepaliveJob = scope.launch { keepaliveLoop(session) }
         return true
+    }
+
+    /**
+     * PING the peer every [pingIntervalMillis] and reap the session when
+     * no inbound frame (PONG or anything else) has arrived for
+     * [staleSessionMillis]. Closing the session ends its read loop, which
+     * clears the held slot and lets the dial/accept loops re-establish.
+     */
+    private suspend fun keepaliveLoop(session: Session) {
+        while (running && session.open && activeSession === session) {
+            delay(pingIntervalMillis)
+            if (!running || !session.open || activeSession !== session) return
+            val silentFor = (System.nanoTime() - session.lastInboundNanos) / 1_000_000
+            if (silentFor >= staleSessionMillis) {
+                Log.status(TAG, "session silent for ${silentFor}ms; closing as dead")
+                session.close()
+                return
+            }
+            runCatching { session.send(WearLinkFrame(FrameType.PING, ids.next())) }
+        }
     }
 
     private fun readLoop(session: Session, peerLabel: String) {
@@ -426,6 +484,7 @@ class WearLinkNode(
                     Log.status(TAG, "session ended: peer closed")
                     break
                 }
+                session.lastInboundNanos = System.nanoTime()
                 dispatch(session, frame)
             }
         } catch (expected: Exception) {

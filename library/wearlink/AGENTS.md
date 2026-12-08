@@ -47,8 +47,14 @@ cached and re-verified by SDP before reuse; an inconclusive SDP round
 definitive SDP answer without the service drops it. Each side holds one
 connection and retries with the shared 1 s → 30 s exponential backoff.
 The cert-bound handshake carries the sender's role (initiator = phone,
-acceptor = watch) and rejects any other pairing. No Play services, no
-BLE scan/advertise, no location.
+acceptor = watch) and rejects any other pairing. A held session is kept
+alive honestly: the node PINGs it on a 10 s cadence and reaps it after
+35 s without any inbound frame, because a killed peer process can leave
+the RFCOMM stream half-open (its socket never EOFs), and an unreaped
+zombie would reject every later handshake at adoption — the link would
+report Connected on the dialling side while no data ever crosses. A
+freshly handshaked session displaces a held one silent past the same
+window. No Play services, no BLE scan/advertise, no location.
 
 Also hosts the shared phone<->wear wire protocols that were previously
 duplicated per app pair: each migrated protocol lives in
