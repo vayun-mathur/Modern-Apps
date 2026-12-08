@@ -210,13 +210,14 @@ def comp_types(w, h, color="#FFFFFFFF", text_size=26, short_inner=None, framed=F
     # bulb=(disc colour, ring colours, ring thickness) per-face
     # theme overrides; style="arc" = Expedition arc-background bulb.
     d = min(w, h); ox, oy = (w - d)//2, (h - d)//2
+    _ltint = f' tintColor="{icon_tint}"' if icon_tint else ""
     if w >= h * 1.8:  # ComplicationLinear: icon left, then text
         _is = max(18, h - 16)
         _ts = max(16, min(26, h - 14))
-        short = (f'<PartImage x="10" y="{(h - _is)//2}" width="{_is}" height="{_is}"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>'
+        short = (f'<PartImage x="10" y="{(h - _is)//2}" width="{_is}" height="{_is}"{_ltint}><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>'
                  + _parttext(16 + _is, 0, w - 24 - _is, h, _ts, color, "%s", ["[COMPLICATION.TEXT]"], align="START"))
         long_ = _parttext(8, 0, w - 16, h, max(14, _ts - 6), color, "%s", ["[COMPLICATION.TEXT]"])
-        mono = f'<PartImage x="{(w - _is)//2}" y="{(h - _is)//2}" width="{_is}" height="{_is}"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>'
+        mono = f'<PartImage x="{(w - _is)//2}" y="{(h - _is)//2}" width="{_is}" height="{_is}"{_ltint}><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>'
         small = mono.replace("MONOCHROMATIC_IMAGE", "SMALL_IMAGE")
         photo = f'<PartImage x="0" y="0" width="{w}" height="{h}"><Image resource="[COMPLICATION.PHOTO_IMAGE]"/></PartImage>'
         ranged = _parttext(0, 0, w, h, _ts, color, "%s", ["[COMPLICATION.TEXT]"])
@@ -708,9 +709,9 @@ def arc_slots(slug):
                    f'<BoundingArc centerX="{size/2}" centerY="{size/2}" width="{size}" height="{size}" thickness="{thick}" startAngle="{start}" endAngle="{end}"/>'
                    f'<Complication type="RANGED_VALUE">{ranged}</Complication><Complication type="SHORT_TEXT">{short}</Complication>{_long}<Complication type="GOAL_PROGRESS">{ranged}</Complication></ComplicationSlot>')
     return "".join(out)
-def box_slot(slot_id, x, y, w, h, provider, color="#FFFFFFFF", bulb=None):
+def box_slot(slot_id, x, y, w, h, provider, color="#FFFFFFFF", bulb=None, icon_tint=None):
     global _CUR_BULB; _prev = _CUR_BULB; _CUR_BULB = bulb
-    try: _types = comp_types(w, h, color, 22)
+    try: _types = comp_types(w, h, color, 22, icon_tint=icon_tint)
     finally: _CUR_BULB = _prev
     return (f'<ComplicationSlot slotId="{slot_id}" x="{x}" y="{y}" width="{w}" height="{h}" supportedTypes="{ALL_SLOT_TYPES}">'
             f'<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT"/>'
@@ -770,7 +771,7 @@ def concentric_rings():
     # whose own Transform counter-rotates (AbstractPartType allows
     # Transform + pivot), so digits travel but stay upright, as stock.
     out = []
-    for gname, expr, radius, size, col in [("secRing", "[SECOND] * 6", 210, 20, "#FFD2CDC3"), ("minRing", "[MINUTE] * 6 + [SECOND] / 10", 114, 20, "#FFAAA59B")]:
+    for gname, expr, radius, size, col in [("secRing", "[SECOND] * 6", 210, 23, "#FFD2CDC3"), ("minRing", "[MINUTE] * 6 + [SECOND] / 10", 114, 23, "#FFD8D2C8")]:
         parts = []
         for h in range(12):
             val = h * 5
@@ -836,6 +837,16 @@ def sec_ring_png():
     for m in range(60):
         a = math.radians(m * 6 - 90); r0, r1 = (50, 58) if m % 5 == 0 else (54, 58)
         d.line([60 + r0 * math.cos(a), 60 + r0 * math.sin(a), 60 + r1 * math.cos(a), 60 + r1 * math.sin(a)], fill=(197, 202, 233, 255), width=2)
+    return _png_bytes(img)
+def bulb_ticks_png():
+    # Corsa right-bulb dashed tick ring: 24 dashes + top value dot,
+    # drawn in the 101px bulb box (stock texture, see static preview).
+    from PIL import Image, ImageDraw
+    img = Image.new("RGBA", (101, 101), (0, 0, 0, 0)); d = ImageDraw.Draw(img)
+    for m in range(24):
+        a = math.radians(m * 15 - 90)
+        d.line([50.5 + 44 * math.cos(a), 50.5 + 44 * math.sin(a), 50.5 + 49 * math.cos(a), 50.5 + 49 * math.sin(a)], fill=(125,130,145,255), width=2)
+    d.ellipse([46, 1, 55, 9], fill=(196,181,235,255))
     return _png_bytes(img)
 def hour_disc_png():
     # Corsa hours-ring-hand disc (130px @480 -> 122px): 12 tick
@@ -1211,6 +1222,11 @@ def watchface(slug, digital_face, accent):
         # Mask the minute ring under the minute pill (stock rect-mask).
         scene += ('<PartDraw x="292" y="190" width="158" height="70"><Rectangle x="0" y="0" width="158" height="70">'
                   '<Fill color="#FF000000"/></Rectangle></PartDraw>')
+        # Pill outline is live above the masked rings (bg cannot hold
+        # it: the mask above would erase the bg outline's interior
+        # edges, leaving only its top/bottom strokes).
+        scene += ('<PartDraw x="288" y="186" width="182" height="78"><RoundRectangle x="0" y="0" width="182" height="78" cornerRadiusX="39" cornerRadiusY="39">'
+                  '<Stroke color="#FF8C8882" thickness="3"/></RoundRectangle></PartDraw>')
     if slug in ("bedtime", "downtime", "school"):
         # Stock previews show only the mode name on the top arc
         # (measured letter centres: radii 149/151/145 at 450, angular
@@ -1972,7 +1988,7 @@ def bg_png(slug):
         for val, deg in _bezel:
             _arc_text(d, str(val), 211, deg, 19, (72,82,66,255), flip=90 < deg < 270, spacing=0.62)
             _ha = math.radians(deg - 90); _hx, _hy = 225 + 195 * math.cos(_ha), 225 + 195 * math.sin(_ha)
-            d.ellipse([_hx-3.5,_hy-3.5,_hx+3.5,_hy+3.5], fill=(202,240,84,255))
+            d.ellipse([_hx-3.5,_hy-3.5,_hx+3.5,_hy+3.5], fill=(205,242,45,255))
         # Time ticks (dials.defs): major image 4x20, minor 4x12 at
         # fill-opacity .5, in the 400px dial @480 -> r169-188 @450.
         _ticks(d, (90,96,92,255), r_out=188, major=18, minor=11, wmaj=4, wmin=4, only_major=True)
@@ -1990,14 +2006,14 @@ def bg_png(slug):
         for (cx, cy, labs, angs) in [(124,225,["12","3","6","9"],[0,90,180,270]),(326,225,["30","10","20"],[0,90,270]),(225,326,["60","15","30","45"],[0,90,180,270])]:
             d.ellipse([cx-56,cy-56,cx+56,cy+56], fill=(41,50,42,255))
             for lab, ang in zip(labs, angs):
-                a = math.radians(ang - 90); _center_text(d, (cx + 28*math.cos(a), cy + 28*math.sin(a)), lab, _font(23), (198,208,198,255))
+                a = math.radians(ang - 90); _center_text(d, (cx + 28*math.cos(a), cy + 28*math.sin(a)), lab, _font(23), (160,170,160,255))
             for _tm in range(12):
                 _ta = math.radians(_tm * 30 - 90)
-                d.line([cx + 40 * math.cos(_ta), cy + 40 * math.sin(_ta), cx + 51 * math.cos(_ta), cy + 51 * math.sin(_ta)], fill=(198,208,198,255), width=4)
+                d.line([cx + 40 * math.cos(_ta), cy + 40 * math.sin(_ta), cx + 51 * math.cos(_ta), cy + 51 * math.sin(_ta)], fill=(160,170,160,255), width=4)
             for _sec in range(12):
                 for _off in (9, 19):
                     _ta = math.radians(_sec * 30 + _off - 90)
-                    d.line([cx + 47 * math.cos(_ta), cy + 47 * math.sin(_ta), cx + 53 * math.cos(_ta), cy + 53 * math.sin(_ta)], fill=(168,178,165,255), width=3)
+                    d.line([cx + 49 * math.cos(_ta), cy + 49 * math.sin(_ta), cx + 53 * math.cos(_ta), cy + 53 * math.sin(_ta)], fill=(125,135,125,255), width=3)
             # Needles are live PartImages now; bg keeps only the pin.
             d.ellipse([cx-5,cy-5,cx+5,cy+5], fill=(200,230,80,255))
     elif dial == "vista":
@@ -2406,7 +2422,7 @@ def _shoe(d, cx, cy, color):
 FACE_FONT_INSTANCES = {
     "analog":       ("GoogleSansFlex-600_RW100 (Jan default)", 600, 100, 100, 18),
     "pilot":        ("GoogleSansFlex-500_W120_R100 (measured stock bitmap numerals: 9 = 45x54/ink994 at size72, stem ~11px)", 500, 120, 100, 18),
-    "concentric":   ("GoogleSans-Clock-500 (minute: -600)", 500, 100, 0, 18),
+    "concentric":   ("GoogleSans-Clock-500 (minute: -600)", 600, 100, 0, 18),
     "digital_bold": ("google_sans_flex izq.java opsz144/wdth120/wght1000/ROND0 (already shipped)", 1000, 120, 0, 144),
     "modular":      ("GoogleSansFlex-450 (modular Clock)", 450, 100, 0, 18),
     "analog_arcs":  ("GoogleSansFlex-700_RW100 (arc/bulb text)", 700, 100, 100, 18),
@@ -2544,6 +2560,24 @@ def _glyph_text(d, xy, text, size, color, weight=1000, stroke=0, stretch=1.0, th
     if stretch != 1.0:
         tile = tile.resize((int(tile.width * stretch), tile.height), Image.BICUBIC)
     d._image.paste(tile, (int(xy[0] - tile.width / 2), int(xy[1] - tile.height / 2)), tile)
+
+def _paste_traced_96(d, cx, cy, w, h, color, flip=False):
+    # Traced closed-loop 9 (6 = the same form rotated 180): the stock
+    # dial glyphs are closed bowls with a hooked tail, a form the Flex
+    # instance does not have (its 9 is an open diagonal; IoU 0.47 vs
+    # 0.53 for this own polygon+ellipse tracing of the stock ink).
+    from PIL import Image, ImageDraw
+    ss = 4; W, H = int(w * ss), int(h * ss)
+    m = Image.new("L", (W, H), 0); md = ImageDraw.Draw(m)
+    md.ellipse([0.02 * W, 0.04 * H, 0.98 * W, 0.60 * H], fill=255)
+    _tail = [(0.68, 0.28), (0.97, 0.36), (0.95, 0.64), (0.80, 0.85), (0.54, 0.99), (0.18, 0.98), (0.05, 0.88), (0.20, 0.75), (0.46, 0.79), (0.66, 0.65), (0.68, 0.44)]
+    md.polygon([(x * W, y * H) for x, y in _tail], fill=255)
+    md.ellipse([0.20 * W, 0.15 * H, 0.80 * W, 0.50 * H], fill=0)
+    if flip: m = m.rotate(180)
+    m = m.resize((int(w), int(h)), Image.LANCZOS)
+    tile = Image.new("RGBA", (int(w), int(h)), color)
+    tile.putalpha(m)
+    d._image.paste(tile, (int(cx - w / 2), int(cy - h / 2)), tile)
 
 def _hand(draw, cx, cy, deg, length, width, fill):
     # Match the live hand_png shape: a rounded bar whose tip semicircle
@@ -3759,6 +3793,7 @@ if (missingReleaseSigningProperties.isNotEmpty()) {
             write(os.path.join(mod, "src/main/res/drawable/sec_ring.png"), sec_ring_png())
             write(os.path.join(mod, "src/main/res/drawable/sec_bezel.png"), sec_bezel_png())
             write(os.path.join(mod, "src/main/res/drawable/hour_disc.png"), hour_disc_png())
+            write(os.path.join(mod, "src/main/res/drawable/bulb_ticks.png"), bulb_ticks_png())
         # Bitmap preview, rendered last (after every bitmap asset the
         # XML references exists on disk) by interpreting the XML just
         # written above: preview == live by construction.

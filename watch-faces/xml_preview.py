@@ -48,16 +48,16 @@ KIND_SAMPLE = {"hr": "68", "steps": "5,275", "weather": "28°", "sec": "36",
 ARC_SAMPLE = {"modular": ["78", "52-137", "5,275", "70"],
               "bold_utility": ["100", "5,275", "68", "28°"],
               "concentric": ["28°", "68", "0.85", "65"],
-              "expedition": ["28°", "100", "0.85", "65"],
-              "corsa": ["68", "5,275", "28°", "70"], "bedtime": ["7:30AM"],
+              "expedition": ["", "", "", ""],
+              "corsa": ["68", "5,275", "28°", "70"], "bedtime": ["7:30AM"], "analog_arcs": ["", "", "", ""],
               "track": ["5,275", "5,275", "5,275"], "downtime": ["MAGGIE"],
-              "active": ["78", "52-137", "5,275", "70"]}
+              "active": ["", "", "", ""]}
 SLOT_SAMPLE = {
     "abstract": ["68"], "analog": ["68"], "shapes": ["68"],
-    "adventure": ["68", "5,275"], "analog_arcs": ["68", "24", "68", "5,275"],
+    "adventure": ["68", "5,275"], "analog_arcs": ["", "", "", ""],
     "pacific": ["", ""], "corsa": ["68", "68"], "ink": ["68"] * 4,
     "rotation": ["68"] * 4, "weave": ["68"] * 3, "modular": ["68"] * 3,
-    "expedition": ["68", "5,275"], "colorform": ["68"], "active": ["68"] * 5,
+    "expedition": ["", ""], "colorform": ["68"], "active": ["", "", "", "", ""],
     "reveal": ["68"] * 6, "time_in_time": ["28°", "24", "68"],
     "large_scale": ["68", "68"], "bold_utility": ["36", "68"],
     "chronograph": ["28°"], "curry": ["28°"], "field": ["24"],
@@ -623,6 +623,8 @@ class Renderer:
             self._slot_index += 1
             if text == "":
                 return  # EMPTY sample: an unassigned slot paints nothing
+        if text == "":
+            return
         fraction = RANGED_FRACTION.get(text, 0.65)
         slot_extra = dict(extra or {})
         slot_extra.update({
