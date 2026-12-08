@@ -14,7 +14,7 @@ Generated modules mirror the repo's common-conventions-app
 signing/build types/versioning (see README) without applying that
 convention. Regenerate: python3 watch-faces/generate_wff.py [slug...]
 """
-import math, os, re, shutil, struct, sys, zlib
+import base64, math, os, re, shutil, struct, sys, zlib
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SRC_PREVIEWS = os.path.join(ROOT, "..", "watch-wear", "src", "main", "res", "drawable")
 FACES = [
@@ -1965,6 +1965,23 @@ def bg_png(slug):
     # Weave bulbs: no disc in bg; the slot layout paints its own bulb.
     if dial == "colorform":
         pass  # stock dial is black behind the digit images; no date pill/sparkles
+    if slug in K1_BG_ANNULUS:
+        # K1: traced ring/tick ink (measured colour cells clipped to
+        # the static annulus) over the generator dial; see K1_CELLS.
+        from PIL import Image as _KImg, ImageDraw as _KDraw
+        _r0, _r1 = K1_BG_ANNULUS[slug]
+        _km = _KImg.new("L", (450, 450), 0); _kd = _KDraw.Draw(_km)
+        _kd.ellipse([225 - _r1, 225 - _r1, 225 + _r1, 225 + _r1], fill=255)
+        _kd.ellipse([225 - _r0, 225 - _r0, 225 + _r0, 225 + _r0], fill=0)
+        # Clip further to the generator dial's own ink (grown 3px):
+        # the mosaic recolours traced ring/tick ink only, so preview
+        # hands, labels and bulb art that cross the annulus at the
+        # preview time never leak into the live dial.
+        from PIL import ImageFilter as _KFil
+        _gink = img.convert("L").point(lambda v: 255 if v > 10 else 0).filter(_KFil.GaussianBlur(1))
+        _km = _KImg.composite(_km, _KImg.new("L", (450, 450), 0), _gink)
+        _kmoz = _k1_mosaic(slug)
+        img.paste(_kmoz, (0, 0), _km); d = ImageDraw.Draw(img); d._image = img
     return _png_bytes(img)
 def _bez(p0, p1, p2, p3, n=20):
     return [tuple((1-t)**3*p0[k] + 3*(1-t)**2*t*p1[k] + 3*(1-t)*t*t*p2[k] + t**3*p3[k] for k in (0, 1)) for t in [i/n for i in range(n + 1)]]
