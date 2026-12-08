@@ -1326,11 +1326,9 @@ def watchface(slug, digital_face, accent):
         scene += clocks  # stock default layout only
     elif slug == "weave":
         _horiz = dclock("hh:mm", 25, 140, 400, 169, 140, "#FFC6FF00")
-        # Live default is analog (tubes/main.css COMPLICATIONS_LAYOUT_STYLES=0
-        # analog, first option wins); the digital option is the
-        # digital_vertical layout the stock preview depicts, horizontal
-        # is digital_horizontal. Option order must match the declared
-        # ListConfiguration defaultValue="analog" below.
+        # Declared default is digital (the digital_vertical layout
+        # the stock preview depicts); analog and horizontal are the
+        # other ListConfiguration options, in declared order.
         scene += (f'<ListConfiguration id="layout"><ListOption id="analog"><Group name="weaveAnalog" x="0" y="0" width="450" height="450">{analogclock(spec)}</Group></ListOption>'
                   f'<ListOption id="digital"><Group name="weaveDigital" x="0" y="0" width="450" height="450">{clocks}</Group></ListOption>'
                   f'<ListOption id="horizontal"><Group name="weaveHorizontal" x="0" y="0" width="450" height="450">{_horiz}</Group></ListOption></ListConfiguration>')
@@ -1740,6 +1738,31 @@ def _tangential_label(d, text, radius, mid_deg, size, color):
     a = math.radians(mid_deg - 90); x, y = 225 + radius * math.cos(a), 225 + radius * math.sin(a)
     d._image.paste(tile, (int(x - tile.width/2), int(y - tile.height/2)), tile)
 _ARC_FONT_CACHE = {}
+# Shipped arc instances (res/font/arcfont.ttf) for the mode faces whose
+# live arc text uses a different Flex instance than the Clock font:
+# (wght, wdth, ROND) at opsz18, matching _mode_arc_font's specs.
+ARC_FONT = {"bedtime": (800, 90, 100), "downtime": (800, 120, 100)}
+def _arc_font_bytes(slug):
+    src = "/tmp/GoogleSansFlex.ttf"
+    wght, wdth, rond = ARC_FONT[slug]
+    if os.path.exists(src):
+        try:
+            import io
+            from fontTools.ttLib import TTFont
+            from fontTools.varLib.instancer import instantiateVariableFont
+            from fontTools import subset as _subset
+            font = TTFont(src)
+            instantiateVariableFont(font, {"opsz": 18, "wdth": wdth, "wght": wght, "ROND": rond, "slnt": 0}, inplace=True)
+            unicodes = list(range(0x20, 0x7F)) + [0xB0, 0xD7, 0x2013, 0x2014, 0x2019, 0x201C, 0x201D, 0x2026]
+            opts = _subset.Options(layout_features="*", name_IDs="*", notdef_outline=True)
+            st = _subset.Subsetter(options=opts); st.populate(unicodes=unicodes); st.subset(font)
+            buf = io.BytesIO(); font.save(buf); return buf.getvalue()
+        except Exception:
+            pass
+    shipped = os.path.join(ROOT, slug, "src", "main", "res", "font", "arcfont.ttf")
+    if os.path.exists(shipped):
+        return open(shipped, "rb").read()
+    return open(os.path.join(ROOT, "fonts", _face_font_file(slug)), "rb").read()
 def _mode_arc_font(slug, size):
     # Preview-only stock arc instances (Koru main.css textArc fonts:
     # bedtime 800_W90, downtime 800_W120, school 1000_W95, all
@@ -2291,6 +2314,7 @@ def bg_png(slug):
         _km = _KImg.composite(_km, _KImg.new("L", (450, 450), 0), _gink)
         _kmoz = _k1_mosaic(slug)
         img.paste(_kmoz, (0, 0), _km); d = ImageDraw.Draw(img); d._image = img
+    img = _traced_bg(slug, img)
     return _png_bytes(img)
 def _bez(p0, p1, p2, p3, n=20):
     return [tuple((1-t)**3*p0[k] + 3*(1-t)**2*t*p1[k] + 3*(1-t)*t*t*p2[k] + t**3*p3[k] for k in (0, 1)) for t in [i/n for i in range(n + 1)]]
