@@ -848,6 +848,25 @@ def _goo_alpha(v, W, H, tube_w=None, box=(0.03,0.02,0.97,0.98)):
         for cx,cy in out:
             dr.ellipse([cx-r,cy-r,cx+r,cy+r], fill=255)
     return img.resize((W, H), Image.LANCZOS)
+GOO_TUBE_W = {0:0.215, 1:0.215, 2:0.215, 3:0.215, 4:0.215, 5:0.215, 6:0.215, 7:0.215, 8:0.215, 9:0.215}  # measured: 0.27 over-fills, 0.20 under-fills (C25 sweep)
+def _pos_transform(tile, angle=0, scale=1.0, shear=0.0):
+    from PIL import Image
+    if scale != 1.0:
+        tile = tile.resize((max(1,int(tile.width*scale)), max(1,int(tile.height*scale))), Image.BICUBIC)
+    if shear:
+        w, h = tile.size
+        tile = tile.transform((w, h), Image.AFFINE, (1, shear, -shear*h/2, 0, 1, 0), resample=Image.BICUBIC)
+    if angle:
+        tile = tile.rotate(angle, resample=Image.BICUBIC, expand=False)
+    return tile
+CF_POS_TRANSFORM = [(-9, 0.92, -0.05), (-15, 1.0, 0.05), (8, 0.93, 0.24), (8, 0.95, 0.10)]  # TL angle -9 measured better (E1 sweep)
+CF_POSITIONS = [(34,94),(171,35),(144,248),(285,183)]
+CF_DROPS = True
+CF_ROW_LEAN = [(-15, -0.05), (8, 0.15)]
+CF_STOPS = [(0.0,(248,92,52)),(0.14,(248,158,52)),(0.28,(240,205,64)),(0.42,(190,222,84)),(0.56,(120,214,150)),(0.70,(110,202,228)),(0.84,(148,172,240)),(1.0,(182,158,228))]
+GOO_BOX = {}  # per-digit boxes; empty = default (0.02,0.02,0.92,0.98) in digit_bitmap (was undefined: colorform regen crashed)
+HAND_SHADOW = {}  # slugs with a stock hand-shadow layer in preview; empty = none (was undefined: analog preview regen crashed)
+
 def digit_bitmap(v, row=0, lean=False):
     # Colourform stock digits are glossy rainbow blobs; a WFF Font is
     # single-colour, so the digits ship as own PIL bitmaps selected
