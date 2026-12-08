@@ -91,7 +91,14 @@ internal fun CameraPreviewSurface(
                 modifier = previewModifier,
             )
         } else {
-            Box(modifier = previewModifier.background(Color.Black))
+            Box(modifier = previewModifier.background(Color.Black), contentAlignment = Alignment.Center) {
+                ErrorState(
+                    title = stringResource(R.string.camera_bind_failed_title),
+                    message = stringResource(R.string.camera_bind_failed_message),
+                    retryLabel = stringResource(UiR.string.retry),
+                    onRetry = { viewModel.retrySessionBind() },
+                )
+            }
         }
     }
 
@@ -112,7 +119,14 @@ internal fun CameraPreviewSurface(
                 modifier = previewModifier,
             )
         } else {
-            Box(modifier = previewModifier.background(Color.Black))
+            Box(modifier = previewModifier.background(Color.Black), contentAlignment = Alignment.Center) {
+                ErrorState(
+                    title = stringResource(R.string.camera_bind_failed_title),
+                    message = stringResource(R.string.camera_bind_failed_message),
+                    retryLabel = stringResource(UiR.string.retry),
+                    onRetry = { viewModel.retrySessionBind() },
+                )
+            }
         }
     }
     if (useCamera2Preview && !useCamera2NightPreview && !useCamera2SloMoPreview) {
@@ -148,7 +162,14 @@ internal fun CameraPreviewSurface(
                 modifier = previewModifier,
             )
         } else {
-            Box(modifier = previewModifier.background(Color.Black))
+            Box(modifier = previewModifier.background(Color.Black), contentAlignment = Alignment.Center) {
+                ErrorState(
+                    title = stringResource(R.string.camera_bind_failed_title),
+                    message = stringResource(R.string.camera_bind_failed_message),
+                    retryLabel = stringResource(UiR.string.retry),
+                    onRetry = { viewModel.retrySessionBind() },
+                )
+            }
         }
     }
     if (!useCamera2Preview && !useCamera2NightPreview && !useCamera2SloMoPreview) {
