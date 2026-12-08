@@ -321,7 +321,7 @@ def slot_elements(spec, slug=None):
             # Stock Analog Arcs top bulb: provider icon only, no value.
             provider = "EMPTY"
             inner = f'<PartImage x="{s//2 - 20}" y="{s//2 - 20}" width="40" height="40"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>'
-            out.append(f'<ComplicationSlot slotId="{i}" x="{x}" y="{y}" width="{s}" height="{s}" supportedTypes="{ALL_SLOT_TYPES}"><DefaultProviderPolicy defaultSystemProvider="{provider}" defaultSystemProviderType="MONOCHROMATIC_IMAGE"/><BoundingOval x="0" y="0" width="{s}" height="{s}"/>{comp_types(s, s, "#FFFFFFFF", 26, short_inner=inner, style=spec.get("bulb_style", "stock"))}</ComplicationSlot>')
+            out.append(f'<ComplicationSlot slotId="{i}" x="{x}" y="{y}" width="{s}" height="{s}" supportedTypes="{ALL_SLOT_TYPES}"><DefaultProviderPolicy defaultSystemProvider="{provider}" defaultSystemProviderType="MONOCHROMATIC_IMAGE"/><BoundingOval x="0" y="0" width="{s}" height="{s}"/>{comp_types(s, s, "#FFFFFFFF", 26, short_inner=inner, style=spec.get("bulb_style", "stock"), bulb=_bulb if spec.get("dial") == "arcs" else None)}</ComplicationSlot>')
             continue
         if kind == "weather":
             # TimeInTime top bulb (stock): pink arc track + value over provider glyph.
@@ -382,7 +382,7 @@ def slot_elements(spec, slug=None):
             # Editable date bubble (TimeInTime centre-right circle):
             # a real slot with a DATE default, not static text, so the
             # stock editor can reassign it like the other two bubbles.
-            out.append(f'<ComplicationSlot slotId="{i}" x="{x}" y="{y}" width="{s}" height="{s}" supportedTypes="{ALL_SLOT_TYPES}"><DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT"/><BoundingOval x="0" y="0" width="{s}" height="{s}"/>{comp_types(s, s, style=spec.get("bulb_style", "stock"), bulb=_bulb if spec.get("dial") == "timeintime" else None)}</ComplicationSlot>')
+            out.append(f'<ComplicationSlot slotId="{i}" x="{x}" y="{y}" width="{s}" height="{s}" supportedTypes="{ALL_SLOT_TYPES}"><DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT"/><BoundingOval x="0" y="0" width="{s}" height="{s}"/>{comp_types(s, s, style=spec.get("bulb_style", "stock"), bulb=_bulb if spec.get("dial") in ("timeintime", "arcs") else None)}</ComplicationSlot>')
             continue
         if kind == "date":
             out.append(_parttext(x, y + s//2 - 20, s, 40, 26, "#FFFFFFFF", "%s %s", ["[MONTH_S]", "[DAY_Z]"]))
