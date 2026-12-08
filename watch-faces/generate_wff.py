@@ -317,6 +317,11 @@ def slot_elements(spec, slug=None):
             _bulb = (_bd, _brings[i % len(_brings)], _th)
         elif isinstance(spec.get("bulb"), str):
             _bulb = spec["bulb"]
+        if spec.get("dial") == "expedition":
+            _bulb = ("#FF000000", "#FFCDDACD" if i == 0 else "#FF9BAF91", 6)
+        elif spec.get("dial") == "reveal":
+            _bulb = ("#FF212224" if i in (1, 5) else "#FF000000",
+                     ["#FFFF40B4", "#FF8A8D93", "#FF6EE682", "#FFFF5A5A", "#FF6EC8BE", "#FF6EBEF0"][i % 6], 8)
         if kind == "icon_hr":
             # Stock Analog Arcs top bulb: provider icon only, no value.
             provider = "EMPTY"
@@ -1027,6 +1032,91 @@ def colorform_elements():
     return (f'<Condition><Expressions><Expression name="cq12">[IS_24_HOUR_MODE] == 0</Expression><Expression name="cq24">[IS_24_HOUR_MODE] == 1</Expression></Expressions>'
             f'<Compare expression="cq12">{q12}</Compare><Compare expression="cq24">{q24}</Compare></Condition>')
 
+def create_digit_bitmap(v, p):
+    # Create stock digits are per-position coloured goo blobs with a
+    # vertical gradient (light crown, deep base) and a soft fur halo;
+    # a BitmapFont can only tint one flat colour, so each digit ships
+    # as its own gradient tile selected by Condition (cf. colorform).
+    from PIL import Image, ImageDraw, ImageFilter
+    import random as _rnd
+    Wd, Hd = 149, 188
+    bases = [(168, 224, 99), (246, 193, 119), (230, 130, 55), (217, 107, 217)]
+    base = bases[p]
+    def _sh(c, f):
+        return tuple(max(0, min(255, int(x * f))) for x in c)
+    if p == 3:  # bottom-right stock digit runs yellow -> pink -> teal
+        stops = [(0.0, (246, 205, 105)), (0.5, (224, 130, 190)), (1.0, (110, 195, 180))]
+    else:
+        stops = [(0.0, _sh(base, 1.12)), (0.55, base), (1.0, _sh(base, 0.85))]
+    def _col(t):
+        for i in range(len(stops) - 1):
+            if stops[i][0] <= t <= stops[i + 1][0]:
+                f = (t - stops[i][0]) / max(stops[i + 1][0] - stops[i][0], 1e-6)
+                return tuple(int(stops[i][1][k] + (stops[i + 1][1][k] - stops[i][1][k]) * f) for k in range(3))
+        return stops[-1][1]
+    # Ink clusters toward the face centre (stock stacked layout):
+    # each tile's goo box is offset to its centre-facing corner.
+    _boxes = [(0.42, 0.40, 0.92, 0.96), (0.08, 0.40, 0.58, 0.96),
+              (0.42, 0.16, 0.92, 0.68), (0.08, 0.16, 0.58, 0.68)]
+    alpha = _goo_alpha(v, Wd, Hd, tube_w=30, box=_boxes[p])
+    grad = Image.new("RGBA", (Wd, Hd), (0, 0, 0, 0)); gp = grad.load()
+    for yy in range(Hd):
+        c = _col(yy / max(Hd - 1, 1))
+        for xx in range(Wd):
+            gp[xx, yy] = (*c, 255)
+    grad.putalpha(alpha)
+    halo = Image.new("RGBA", (Wd, Hd), (*_sh(base, 0.8), 255))
+    halo.putalpha(alpha.filter(ImageFilter.GaussianBlur(3)).point(lambda a: int(a * 0.8)))
+    out = halo
+    out.alpha_composite(grad)
+    rng = _rnd.Random(7000 + p * 131 + int(v))
+    dr = ImageDraw.Draw(out); ap = out.load()
+    _alp = alpha.load()
+    for _ in range(350):  # short fur strands inside the tube ring
+        fx, fy = rng.randint(4, Wd - 5), rng.randint(4, Hd - 5)
+        if _alp[fx, fy] == 0:
+            continue
+        _sc = tuple(max(0, min(255, int(c * rng.choice((0.84, 1.14))))) for c in base[:3])
+        dr.line([fx, fy, fx + rng.randint(-3, 3), fy + rng.randint(-3, 3)], fill=_sc + (150,), width=2)
+    for _ in range(6):  # small star gems inside the tube, as on stock
+        for _try in range(20):
+            sx, sy = rng.randint(30, Wd - 31), rng.randint(30, Hd - 31)
+            if ap[sx, sy][3] > 120:
+                dr.polygon([(sx, sy - 6), (sx + 2, sy - 2), (sx + 6, sy), (sx + 2, sy + 2),
+                            (sx, sy + 6), (sx - 2, sy + 2), (sx - 6, sy), (sx - 2, sy - 2)], fill=(255, 255, 255, 225))
+                break
+    return _png_bytes(out)
+
+def _cdigits(x, y, w, h, p, expr):
+    out = []
+    for v in range(10):
+        img = f'<PartImage x="{x}" y="{y}" width="{w}" height="{h}"><Image resource="cd_{p}_{v}"/></PartImage>'
+        nm = f"cd{v}_{p}_{x}_{y}"
+        out.append(f'<Expression name="{nm}">{expr} == {v}</Expression><Compare expression="{nm}">{img}</Compare>')
+    # Condition schema: Expressions first, then Compare siblings; the
+    # pairs above interleave them, so rebuild in schema order.
+    exprs = "".join(o.split("</Expression>")[0] + "</Expression>" for o in out)
+    comps = "".join("<Compare" + o.split("<Compare", 1)[1] for o in out)
+    return f'<Condition><Expressions>{exprs}</Expressions>{comps}</Condition>'
+
+def create_elements():
+    # Stacked quad of gradient digit tiles (BananaFonts digit images
+    # 159x200 @480 -> 149x188 @450), hour-tens blank under 10 in 12h.
+    pos = [(76, 37), (225, 37), (76, 224), (225, 224)]
+    ht = _cdigits(pos[0][0], pos[0][1], 149, 188, 0, "floor([HOUR_1_12]/10)")
+    ht = (f'<Condition><Expressions><Expression name="cht">[HOUR_1_12] &gt;= 10</Expression></Expressions>'
+          f'<Compare expression="cht">{ht}</Compare></Condition>')
+    q12 = (ht + _cdigits(pos[1][0], pos[1][1], 149, 188, 1, "[HOUR_1_12]%10")
+           + _cdigits(pos[2][0], pos[2][1], 149, 188, 2, "floor([MINUTE]/10)")
+           + _cdigits(pos[3][0], pos[3][1], 149, 188, 3, "[MINUTE]%10"))
+    q24 = (_cdigits(pos[0][0], pos[0][1], 149, 188, 0, "floor([HOUR_0_23]/10)")
+           + _cdigits(pos[1][0], pos[1][1], 149, 188, 1, "[HOUR_0_23]%10")
+           + _cdigits(pos[2][0], pos[2][1], 149, 188, 2, "floor([MINUTE]/10)")
+           + _cdigits(pos[3][0], pos[3][1], 149, 188, 3, "[MINUTE]%10"))
+    return (f'<Condition><Expressions><Expression name="cq12">[IS_24_HOUR_MODE] == 0</Expression>'
+            f'<Expression name="cq24">[IS_24_HOUR_MODE] == 1</Expression></Expressions>'
+            f'<Compare expression="cq12">{q12}</Compare><Compare expression="cq24">{q24}</Compare></Condition>')
+
 def audit_extras(slug):
     # Group D animation/element audit (stock sources in SPEC comments):
     # time/accelerometer-driven live elements that a static bg.png
@@ -1171,26 +1261,24 @@ def watchface(slug, digital_face, accent):
         # Horizontal layout (horizontal_layout.defs): digit images
         # 100x180 -> 94x169, total w428 -> 401 from x21; month-date
         # @36 -> 34 at y88 -> 83 (bananafonts/main.css:244).
-        # Horizontal row uses the same per-digit PartTexts as the
+        # Horizontal row reuses the same gradient digit tiles as the
         # stacked quad (stock reuses the same digit images at
         # 100x180 -> 94x169), not a single DigitalClock.
-        _hc = ["#FFA8E063", "#FFF6C177", "#FFF2994A", "#FFD96BD9"]
-        _ht = digit_part(21, 140, 94, 169, 140, _hc[0], "floor([HOUR_1_12]/10)")
+        _ht = _cdigits(21, 140, 94, 169, 0, "floor([HOUR_1_12]/10)")
         _ht = (f'<Condition><Expressions><Expression name="hht">[HOUR_1_12] &gt;= 10</Expression></Expressions><Compare expression="hht">{_ht}</Compare></Condition>')
-        _hrow = (_ht + digit_part(115, 140, 94, 169, 140, _hc[1], "[HOUR_1_12]%10")
+        _hrow = (_ht + _cdigits(115, 140, 94, 169, 1, "[HOUR_1_12]%10")
                  + _parttext(209, 140, 32, 169, 140, "#FFFCEC96", ":", [])
-                 + digit_part(241, 140, 94, 169, 140, _hc[2], "floor([MINUTE]/10)")
-                 + digit_part(335, 140, 94, 169, 140, _hc[3], "[MINUTE]%10"))
-        _hrow24 = (digit_part(21, 140, 94, 169, 140, _hc[0], "floor([HOUR_0_23]/10)")
-                   + digit_part(115, 140, 94, 169, 140, _hc[1], "[HOUR_0_23]%10")
+                 + _cdigits(241, 140, 94, 169, 2, "floor([MINUTE]/10)")
+                 + _cdigits(335, 140, 94, 169, 3, "[MINUTE]%10"))
+        _hrow24 = (_cdigits(21, 140, 94, 169, 0, "floor([HOUR_0_23]/10)")
+                   + _cdigits(115, 140, 94, 169, 1, "[HOUR_0_23]%10")
                    + _parttext(209, 140, 32, 169, 140, "#FFFCEC96", ":", [])
-                   + digit_part(241, 140, 94, 169, 140, _hc[2], "floor([MINUTE]/10)")
-                   + digit_part(335, 140, 94, 169, 140, _hc[3], "[MINUTE]%10"))
+                   + _cdigits(241, 140, 94, 169, 2, "floor([MINUTE]/10)")
+                   + _cdigits(335, 140, 94, 169, 3, "[MINUTE]%10"))
         _horiz_digits = (f'<Condition><Expressions><Expression name="hq12">[IS_24_HOUR_MODE] == 0</Expression><Expression name="hq24">[IS_24_HOUR_MODE] == 1</Expression></Expressions>'
                          f'<Compare expression="hq12">{_hrow}</Compare><Compare expression="hq24">{_hrow24}</Compare></Condition>')
         horiz = (_horiz_digits
                  + _parttext(150, 83, 150, 36, 34, "#FFFCEC96", "%s %s", ["[MONTH_S]", "[DAY_Z]"]))
-        scene += quad_arc_slots("createArc", "#FFFCEC96")
         scene += (f'<ListConfiguration id="layout"><ListOption id="stacked"><Group name="createStacked" x="0" y="0" width="450" height="450">{stacked}</Group></ListOption>'
                   f'<ListOption id="horizontal"><Group name="createHorizontal" x="0" y="0" width="450" height="450">{horiz}</Group></ListOption></ListConfiguration>')
     elif slug == "modular":
@@ -1279,6 +1367,7 @@ def watchface(slug, digital_face, accent):
         # opacity follows the tap show/hide state; WFF has no tap
         # source, so it stays at the shown opacity).
         scene += ('<PartDraw x="124" y="130" width="203" height="190"><RoundRectangle x="0" y="0" width="203" height="190" cornerRadiusX="47" cornerRadiusY="47"><Fill color="#FF1C1F23"/></RoundRectangle></PartDraw>')
+        scene += ('<PartDraw x="233" y="143" width="38" height="31"><RoundRectangle x="0" y="0" width="38" height="31" cornerRadiusX="8" cornerRadiusY="8"><Fill color="#FF8F9299"/></RoundRectangle></PartDraw>')
         scene += datetext(176, 145, 101, 22, "#FFE8EAED")
         _pill = lambda x, y, w, h, r: (f'<PartDraw x="{x}" y="{y}" width="{w}" height="{h}"><RoundRectangle x="0" y="0" width="{w}" height="{h}" cornerRadiusX="{r}" cornerRadiusY="{r}"><Fill color="#FF455263"/></RoundRectangle></PartDraw>')
         _linear = (dclock("hh:mm", 25, 172, 400, 95, 75, "#FFFFFFFF") + _pill(191, 271, 64, 34, 17)
@@ -2007,7 +2096,8 @@ def bg_png(slug):
             # (stock indices: rect 4x16 active, small ticks dim).
             _ticks(d, (58,68,58,255), r_out=216, major=14, minor=7, wmaj=2, wmin=1)
             _ticks(d, (150,170,148,255), r_out=216, major=14, minor=7, wmaj=3, wmin=1, only_major=True)
-        d.ellipse([35,35,415,415], outline=(90,96,92,255), width=3)
+        if dial == "adventure":
+            d.ellipse([35,35,415,415], outline=(90,96,92,255), width=3)
         if dial == "adventure":
             d.polygon([(225,14),(213,32),(237,32)], fill=(228,228,228,255))
             d.rounded_rectangle([197,80,253,110], radius=9, fill=(178,178,183,255))

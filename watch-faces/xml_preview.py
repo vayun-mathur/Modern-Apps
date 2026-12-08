@@ -53,7 +53,7 @@ KIND_SAMPLE = {"hr": "68", "steps": "5,275", "weather": "28°", "sec": "36",
 ARC_SAMPLE = {"modular": ["78", "52-137", "5,275", "70"],
               "bold_utility": ["100", "5,275", "68", "28°"],
               "concentric": ["28°", "68", "0.85", "65"],
-              "expedition": ["28°", "100", "0.85", "65"],
+              "expedition": ["28°", "100", "0.85", "65", "10:10AM"],
               "corsa": ["68", "5,275", "28°", "70"],
               "active": ["78", "52-137", "5,275", "70"]}
 SLOT_SAMPLE = {
@@ -61,8 +61,8 @@ SLOT_SAMPLE = {
     "adventure": ["68", "5,275"], "analog_arcs": ["68", "24", "68", "5,275"],
     "pacific": ["68", "68"], "corsa": ["68", "68"], "ink": ["68"] * 4,
     "rotation": ["68"] * 4, "weave": ["68"] * 3, "modular": ["68"] * 3,
-    "expedition": ["68", "5,275"], "colorform": ["68"], "active": ["68"] * 5,
-    "reveal": ["68"] * 6, "time_in_time": ["28°", "24", "68"],
+    "expedition": ["10", "5,275"], "colorform": ["68"], "active": ["68"] * 5,
+    "reveal": ["500", "6:32", "5,275", "68", "28°", ""], "time_in_time": ["28°", "24", "68"],
     "large_scale": ["68", "68"], "bold_utility": ["36", "68"],
     "chronograph": ["28°"], "curry": ["28°"], "field": ["24"],
     "prime": ["68"], "downtime": ["68"], "school": ["68"],
@@ -70,7 +70,13 @@ SLOT_SAMPLE = {
 }
 RANGED_FRACTION = {"68": 0.68, "5,275": 0.5275, "28°": 0.70, "78": 0.78,
                    "52-137": 0.38, "70": 0.70, "100": 1.0, "0.85": 0.85,
-                   "65": 0.65, "36": 0.36, "24": 0.24}
+                   "65": 0.65, "36": 0.36, "24": 0.24, "10": 0.72,
+                   "500": 0.42, "6:32": 0.19, "": 0.44}
+# Per-slot preview fractions where the stock sample's arc sweep is
+# not a function of its displayed text (measured on stock previews).
+SLOT_FRACTION = {"reveal": [0.23, 1.0, 0.48, 0.73, 0.74, 0.0],
+                 "expedition": [0.72, 0.5275]}
+ARC_FRACTION = {"expedition": [0.85, 0.63, 0.50, 0.68, 0.0]}
 
 UNSUPPORTED_LOG = {}
 
@@ -558,6 +564,8 @@ class Renderer:
                         end = float(v)
                     elif t.get("target") == "startAngle":
                         start = float(v)
+            if end == start:
+                return
             box = [cx - rw, cy - rh, cx + rw, cy + rh]
             ps, pe = start - 90, end - 90
             if fill:
@@ -837,13 +845,18 @@ class Renderer:
         is_arc = el.find("BoundingArc") is not None
         if is_arc:
             samples = ARC_SAMPLE.get(self.slug, ["68", "5,275", "28°", "70"])
-            text = samples[self._arc_index % len(samples)]
+            idx = self._arc_index
+            text = samples[idx % len(samples)]
             self._arc_index += 1
+            _af = ARC_FRACTION.get(self.slug)
+            fraction = _af[idx % len(_af)] if _af else RANGED_FRACTION.get(text, 0.65)
         else:
             samples = SLOT_SAMPLE.get(self.slug, ["68"])
-            text = samples[self._slot_index % len(samples)]
+            idx = self._slot_index
+            text = samples[idx % len(samples)]
             self._slot_index += 1
-        fraction = RANGED_FRACTION.get(text, 0.65)
+            _sf = SLOT_FRACTION.get(self.slug)
+            fraction = _sf[idx % len(_sf)] if _sf else RANGED_FRACTION.get(text, 0.65)
         slot_extra = dict(extra or {})
         slot_extra.update({
             "COMPLICATION.TEXT": text, "COMPLICATION.TITLE": "",
