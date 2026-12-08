@@ -280,7 +280,31 @@ def comp_types(w, h, color="#FFFFFFFF", text_size=26, short_inner=None, framed=F
             f'<Complication type="MONOCHROMATIC_IMAGE">{mono}</Complication><Complication type="SMALL_IMAGE">{small}</Complication>'
             f'<Complication type="PHOTO_IMAGE">{photo}</Complication><Complication type="RANGED_VALUE">{ranged}</Complication>'
             f'<Complication type="GOAL_PROGRESS">{ranged}</Complication><Complication type="WEIGHTED_ELEMENTS">{weighted}</Complication>')
-def slot_elements(spec):
+
+def time_bulb_types(s, kind):
+    # TimeInTime bulbs (traced from the stock preview): a pale-pink
+    # ring (weather full, heart with a bottom gap for its glyph), a
+    # white indicator dot on the ring (weather 40deg, heart 300deg,
+    # WFF angles 0=top clockwise), value over the provider glyph.
+    _types = comp_types(s, s, "#FFFFFFFF", 26, bulb=("#FF1E181C", ["#FFFFCAED"], 10))
+    _aw = s - 13; _ac = (s - 6) / 2; _th = max(8, round(s * 12 / 118))
+    _dxw = int(s/2 + (s/2 - 6) * 0.643 - 9); _dyw = int(s/2 - (s/2 - 6) * 0.766 - 9)
+    _dxh = int(s/2 + (s/2 - 6) * -0.866 - 9); _dyh = int(s/2 - (s/2 - 6) * 0.5 - 9)
+    if kind == "weather":
+        _arc = (f'<PartDraw x="3" y="3" width="{s-6}" height="{s-6}"><Arc centerX="{_ac}" centerY="{_ac}" width="{_aw}" height="{_aw}" startAngle="0" endAngle="360"><Stroke color="#FFFFCAED" thickness="{_th}" cap="ROUND"/></Arc></PartDraw>'
+                f'<PartDraw x="{_dxw}" y="{_dyw}" width="18" height="18"><Ellipse x="0" y="0" width="18" height="18"><Fill color="#FF000000"/></Ellipse><Ellipse x="2" y="2" width="14" height="14"><Fill color="#FFFFFFFF"/></Ellipse></PartDraw>')
+    else:
+        _arc = (f'<PartDraw x="3" y="3" width="{s-6}" height="{s-6}"><Arc centerX="{_ac}" centerY="{_ac}" width="{_aw}" height="{_aw}" startAngle="200" endAngle="520"><Stroke color="#FFFFCAED" thickness="{_th}" cap="ROUND"/></Arc></PartDraw>'
+                f'<PartDraw x="{_dxh}" y="{_dyh}" width="18" height="18"><Ellipse x="0" y="0" width="18" height="18"><Fill color="#FF000000"/></Ellipse><Ellipse x="2" y="2" width="14" height="14"><Fill color="#FFFFFFFF"/></Ellipse></PartDraw>')
+    _short = (f'<PartDraw x="0" y="0" width="{s}" height="{s}"><Ellipse x="0" y="0" width="{s}" height="{s}"><Fill color="#FF000000"/></Ellipse></PartDraw>'
+              + _arc
+              + _parttext(0, s//6, s, 44, 30, "#FFFFFFFF", "%s", ["[COMPLICATION.TEXT]"])
+              + f'<PartImage x="{s//2 - 14}" y="{s - 42}" width="28" height="28"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>')
+    _pre, _rest = _types.split('<Complication type="SHORT_TEXT">', 1)
+    _old, _post = _rest.split('</Complication>', 1)
+    return _pre + '<Complication type="SHORT_TEXT">' + _short + '</Complication>' + _post
+
+def slot_elements(spec, slug=None):
     global _CUR_BULB; _CUR_BULB = spec.get("bulb")
     out = []
     providers = {"hr": "EMPTY", "steps": "EMPTY", "weather": "EMPTY", "comp_hr": "EMPTY", "comp_steps": "EMPTY"}
@@ -304,6 +328,9 @@ def slot_elements(spec):
             _ring = (f'<PartDraw x="3" y="3" width="{s-6}" height="{s-6}"><Arc centerX="{(s-6)//2}" centerY="{(s-6)//2}" width="{s-13}" height="{s-13}" startAngle="0" endAngle="360"><Stroke color="#33F48FB1" thickness="7" cap="ROUND"/></Arc></PartDraw>') if spec.get("dial") == "timeintime" else ""
             inner = (_ring + _parttext(0, s//6, s, 44, 30 if s < 120 else 38, "#FFFFFFFF", "%s", ["[COMPLICATION.TEXT]"])
                      + f'<PartImage x="{s//2 - 14}" y="{s - 42}" width="28" height="28"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>')
+            if spec.get("dial") == "timeintime":
+                out.append(f'<ComplicationSlot slotId="{i}" x="{x}" y="{y}" width="{s}" height="{s}" supportedTypes="{ALL_SLOT_TYPES}"><DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT"/><BoundingOval x="0" y="0" width="{s}" height="{s}"/>{time_bulb_types(s, "weather")}</ComplicationSlot>')
+                continue
             out.append(f'<ComplicationSlot slotId="{i}" x="{x}" y="{y}" width="{s}" height="{s}" supportedTypes="{ALL_SLOT_TYPES}"><DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT"/><BoundingOval x="0" y="0" width="{s}" height="{s}"/>{comp_types(s, s, "#FFFFFFFF", 26, short_inner=inner, style=spec.get("bulb_style", "stock"), bulb=_bulb if spec.get("dial") == "timeintime" else None)}</ComplicationSlot>')
             continue
         if kind in ("comp_hr", "comp_steps", "hr", "steps"):
@@ -394,7 +421,10 @@ def slot_elements(spec):
             out.append(f'<ComplicationSlot slotId="{i}" x="{x}" y="{y}" width="{s}" height="{s}" supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS"><DefaultProviderPolicy defaultSystemProvider="{provider}" defaultSystemProviderType="SHORT_TEXT"/><BoundingOval x="0" y="0" width="{s}" height="{s}"/>{"".join(_parts)}</ComplicationSlot>')
             continue
         if spec.get("dial") == "analog":
-            _all = comp_types(s, s, style=spec.get("bulb_style", "stock"))
+            # Stock Analog bulb: no disc, accent ring track + progress
+            # (complication-bulb arc) around the value, provider icon
+            # below. Black disc blends with the black dial.
+            _all = comp_types(s, s, bulb=("#FF000000", ["#FFA2C2F7"], 7))
             _keep = ("SHORT_TEXT", "MONOCHROMATIC_IMAGE", "SMALL_IMAGE", "RANGED_VALUE", "GOAL_PROGRESS", "WEIGHTED_ELEMENTS")
             _parts = []
             for _t in _keep:
@@ -611,7 +641,10 @@ def prime_slot():
     _parts = []
     for _t in _keep:
         _m = _all.split(f'<Complication type="{_t}">')
-        if len(_m) > 1: _parts.append(f'<Complication type="{_t}">' + _m[1].split('</Complication>')[0] + '</Complication>')
+        if len(_m) > 1:
+            _part = f'<Complication type="{_t}">' + _m[1].split('</Complication>')[0] + '</Complication>'
+            if _t == "SHORT_TEXT": _part = _part.replace('<PartImage x="10" y="7" width="18" height="18"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>', '')
+            _parts.append(_part)
     return (f'<ComplicationSlot slotId="0" x="117" y="38" width="220" height="33" supportedTypes="{" ".join(_keep)}">'
             f'<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT"/>'
             f'<BoundingBox x="0" y="0" width="220" height="33"/>{"".join(_parts)}</ComplicationSlot>')
@@ -1053,7 +1086,11 @@ def watchface(slug, digital_face, accent):
         scene = '<PartImage x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="110"/><Image resource="bg"/></PartImage>'
     else:
         scene = f'<PartImage x="0" y="0" width="450" height="450">{_amb}<Image resource="bg"/></PartImage>'
-    scene += slot_elements(spec)
+    if slug == "time_in_time":
+        # Main disc sits under the three bubbles (stock bubbles
+        # overlap its right edge), so draw it before the slots.
+        scene += '<PartDraw x="12" y="90" width="270" height="270"><Ellipse x="0" y="0" width="270" height="270"><Fill color="#FF261E23"/></Ellipse></PartDraw>'
+    scene += slot_elements(spec, slug)
     # arts_culture: ComplicationArcs display:discard in default Standard/Portrait (artsandculture main.css:221); live only in non-default Arcs style, so no arc slots.
     # colorform: ComplicationArcs display:none in default Standard (bananafonts main.css:169); bulb slot in SPEC is the Horizontal-layout bulb (main.css:236).
     if slug == "analog_arcs":
@@ -1113,6 +1150,14 @@ def watchface(slug, digital_face, accent):
             # measured at y218 on the stock previews.
             _msz, _mcol = el[5], el[6]
             _mwt = el[7] if len(el) > 7 else "BOLD"
+            if slug == "school":
+                # Stock School hour is tabular: the narrow '1' keeps
+                # the pair width (orig '1'/'0' centres 53/155 at 450),
+                # which a single proportional hh TimeText compresses.
+                clocks += tab_digit_row("hh", 9, 133, 190, 170, _msz, _mcol, cell=102)
+                clocks += _parttext(210, 133, 30, 170, _msz, _mcol, ":", [], weight=_mwt)
+                clocks += dclock("mm", 247, 133, 192, 170, _msz, _mcol, weight=_mwt, ambient=True, align="START")
+                continue
             clocks += dclock("hh", 11, 133, 190, 170, _msz, _mcol, weight=_mwt, ambient=True, align="END")
             clocks += _parttext(206, 133, 30, 170, _msz, _mcol, ":", [], weight=_mwt)
             clocks += dclock("mm", 247, 133, 192, 170, _msz, _mcol, weight=_mwt, ambient=True, align="START")
@@ -1199,7 +1244,13 @@ def watchface(slug, digital_face, accent):
     if spec.get("prime"):
         scene += prime_elements() + prime_slot()
     if slug == "time_in_time":
-        scene += ('<PartDraw x="12" y="90" width="270" height="270"><Ellipse x="0" y="0" width="270" height="270"><Fill color="#FF261E23"/></Ellipse></PartDraw>')
+        # Middle bubble is the stock date bubble: dark disc, month over
+        # day, small calendar glyph above. Live date sources express it
+        # directly, replacing the former date complication slot.
+        scene += ('<PartDraw x="305" y="170" width="110" height="110"><Ellipse x="0" y="0" width="110" height="110"><Fill color="#FF1E181C"/></Ellipse></PartDraw>')
+        scene += ('<PartDraw x="348" y="182" width="24" height="20"><Rectangle x="0" y="4" width="24" height="16"><Stroke color="#FFF48FB1" thickness="2"/></Rectangle><Line startX="4" startY="0" endX="4" endY="8"><Stroke color="#FFF48FB1" thickness="2"/></Line><Line startX="20" startY="0" endX="20" endY="8"><Stroke color="#FFF48FB1" thickness="2"/></Line></PartDraw>')
+        scene += _parttext(305, 204, 110, 30, 26, "#FFFFFFFF", "%s", ["[MONTH_S]"])
+        scene += _parttext(305, 232, 110, 40, 34, "#FFFFFFFF", "%s", ["[DAY_Z]"])
     if slug == "rotation":
         scene += rotation_index_disc()
     if spec["mode"] in ("analog", "hybrid"):
@@ -1679,7 +1730,7 @@ def bg_png(slug):
         for m in range(12):
             if m in (0, 3, 6, 9): continue
             a = math.radians(m * 30 - 90)
-            d.line([225 + 180 * math.cos(a), 225 + 180 * math.sin(a), 225 + 213 * math.cos(a), 225 + 213 * math.sin(a)], fill=(209,171,227,255), width=11)
+            d.line([225 + 188 * math.cos(a), 225 + 188 * math.sin(a), 225 + 213 * math.cos(a), 225 + 213 * math.sin(a)], fill=(209,171,227,255), width=10)
         _numerals(d, [("3",3),("6",6),("9",9)], 197, 78, (209,171,227,255), weight=500, stroke=0, ry=188)
         d.polygon([(206,13),(244,13),(225,42)], fill=(255,121,250,255))
     elif dial == "rotation":
@@ -1834,13 +1885,16 @@ def bg_png(slug):
         # y188-201; lake top y210, bottom shallow left (y238-287),
         # deep at x240-288 (y327-339); fore top y365 sloping to
         # y409, bottom to y449.
-        _hill = _smooth([(45,168),(66,141),(90,125),(122,125),(165,133),(210,148),(255,160),(325,172),(365,182),(373,190),(300,190),(205,184),(110,179),(60,177)]) + [(45,178)]  # bottom edge measured: black band under the hill at x60-200 y185 on the stock preview (hill bottom ~178-182 there, ~190 at right)
+        # Blob contours traced from the shipped dial (450 scale,
+        # column extremes of each colour region, palm-occluded lake
+        # columns interpolated along the south shore).
+        _hill = _smooth([(39, 223), (45, 169), (48, 163), (51, 157), (54, 154), (57, 150), (60, 147), (63, 143), (66, 139), (69, 136), (72, 134), (75, 131), (78, 129), (81, 128), (84, 127), (87, 126), (90, 125), (93, 125), (96, 125), (99, 125), (102, 125), (105, 125), (108, 125), (111, 125), (114, 125), (117, 125), (120, 125), (123, 125), (126, 125), (129, 125), (132, 125), (135, 126), (138, 126), (141, 126), (144, 126), (147, 127), (150, 127), (153, 127), (156, 128), (159, 130), (162, 129), (165, 130), (168, 131), (171, 132), (174, 133), (177, 134), (180, 137), (183, 137), (186, 137), (189, 138), (192, 139), (195, 140), (198, 141), (201, 142), (204, 143), (207, 144), (210, 145), (213, 146), (216, 147), (219, 148), (222, 150), (225, 151), (228, 152), (231, 153), (234, 154), (237, 155), (240, 156), (243, 157), (246, 157), (249, 158), (252, 158), (255, 158), (258, 159), (261, 159), (264, 160), (267, 160), (270, 161), (273, 161), (276, 162), (279, 162), (282, 163), (285, 163), (288, 164), (291, 164), (294, 164), (297, 165), (300, 166), (303, 166), (306, 167), (309, 168), (312, 168), (315, 169), (318, 169), (321, 170), (324, 171), (327, 171), (330, 172), (333, 173), (336, 173), (339, 174), (342, 174), (345, 175), (348, 176), (351, 176), (354, 177), (357, 178), (360, 179), (363, 181), (366, 182), (369, 184), (372, 185), (375, 197), (378, 197), (381, 197), (381, 197), (378, 197), (375, 197), (372, 188), (369, 188), (366, 188), (363, 188), (360, 188), (357, 188), (354, 188), (351, 188), (348, 188), (345, 188), (342, 187), (339, 187), (336, 187), (333, 187), (330, 187), (327, 187), (324, 187), (321, 187), (318, 187), (315, 187), (312, 187), (309, 187), (306, 186), (303, 186), (300, 186), (297, 186), (294, 186), (291, 186), (288, 186), (285, 186), (282, 186), (279, 186), (276, 186), (273, 186), (270, 185), (267, 185), (264, 185), (261, 185), (258, 185), (255, 185), (252, 185), (249, 185), (246, 185), (243, 184), (240, 184), (237, 184), (234, 184), (231, 184), (228, 184), (225, 184), (222, 183), (219, 183), (216, 183), (213, 182), (210, 182), (207, 182), (204, 182), (201, 181), (198, 181), (195, 181), (192, 180), (189, 180), (186, 180), (183, 180), (180, 179), (177, 179), (174, 179), (171, 178), (168, 178), (165, 178), (162, 178), (159, 177), (156, 177), (153, 177), (150, 177), (147, 177), (144, 177), (141, 177), (138, 177), (135, 177), (132, 177), (129, 177), (126, 177), (123, 177), (120, 177), (117, 177), (114, 177), (111, 177), (108, 177), (105, 177), (102, 177), (99, 177), (96, 177), (93, 176), (90, 176), (87, 176), (84, 176), (81, 176), (78, 176), (75, 176), (72, 176), (69, 176), (66, 176), (63, 176), (60, 176), (57, 176), (54, 176), (51, 176), (48, 174), (45, 171), (39, 223)])
         d.polygon(_hill, fill=(120,163,127,255))
-        # Lake: straight top edge, smoothed bottom/right shore only.
-        _shore = _smooth([(402,232),(410,272),(406,300),(388,313),(330,318),(275,320),(218,302),(185,272),(120,272),(85,255),(78,238),(60,222),(40,210),(27,206)], closed=False)
-        _lake = [(24,197),(398,197)] + _shore + [(24,206)]  # top-right corner measured: lake ink ends x396 at y200, x391 at y212 (ours ran to the 413 edge)
+        # Lake polygon traced from the shipped dial, palm notches
+        # included (the palm leaves are drawn over it next).
+        _lake = [(27, 201), (30, 198), (33, 197), (36, 197), (39, 197), (42, 197), (45, 197), (48, 197), (51, 198), (54, 198), (57, 198), (60, 198), (63, 198), (66, 198), (69, 198), (72, 198), (75, 198), (78, 198), (81, 198), (84, 198), (87, 198), (90, 198), (93, 198), (96, 198), (99, 198), (102, 198), (105, 198), (108, 198), (111, 197), (114, 197), (117, 197), (120, 197), (123, 197), (126, 197), (129, 197), (132, 197), (135, 197), (138, 197), (141, 197), (144, 197), (147, 197), (150, 197), (153, 197), (156, 197), (159, 197), (162, 197), (165, 197), (168, 197), (171, 197), (174, 197), (177, 197), (180, 197), (183, 197), (186, 197), (189, 197), (192, 197), (195, 197), (198, 197), (201, 197), (204, 197), (207, 197), (210, 197), (213, 197), (216, 197), (219, 197), (222, 197), (225, 197), (228, 197), (231, 197), (234, 197), (237, 197), (240, 197), (243, 197), (246, 197), (249, 197), (252, 197), (255, 197), (258, 197), (261, 197), (264, 197), (267, 197), (270, 197), (273, 197), (276, 197), (279, 197), (282, 197), (285, 197), (288, 197), (291, 197), (294, 197), (297, 197), (300, 197), (303, 243), (306, 197), (309, 197), (312, 197), (315, 197), (318, 197), (321, 197), (324, 197), (327, 197), (330, 197), (333, 197), (336, 197), (339, 197), (342, 197), (345, 197), (348, 197), (351, 197), (354, 197), (357, 197), (366, 269), (369, 198), (372, 198), (375, 198), (378, 198), (381, 198), (384, 198), (387, 198), (390, 198), (393, 199), (396, 200), (399, 293), (402, 280), (405, 276), (408, 268), (411, 254), (411, 259), (408, 283), (405, 298), (402, 304), (399, 306), (396, 205), (393, 208), (390, 214), (387, 220), (384, 228), (381, 240), (378, 252), (375, 258), (372, 265), (369, 273), (366, 292), (357, 197), (354, 205), (351, 212), (348, 218), (345, 225), (342, 254), (339, 271), (336, 271), (333, 258), (330, 250), (327, 243), (324, 235), (321, 228), (318, 220), (315, 215), (312, 210), (309, 210), (306, 219), (303, 289), (300, 287), (297, 284), (294, 282), (291, 279), (288, 274), (285, 271), (282, 269), (279, 267), (276, 265), (273, 263), (270, 261), (267, 262), (264, 318), (261, 318), (258, 318), (255, 318), (252, 317), (249, 317), (246, 316), (243, 315), (240, 314), (237, 314), (234, 313), (231, 310), (228, 308), (225, 305), (222, 303), (219, 298), (216, 292), (213, 287), (210, 282), (207, 279), (204, 276), (201, 275), (198, 273), (195, 272), (192, 271), (189, 269), (186, 269), (183, 269), (180, 269), (177, 269), (174, 269), (171, 269), (168, 269), (165, 269), (162, 269), (159, 268), (156, 268), (153, 268), (150, 268), (147, 268), (144, 268), (141, 268), (138, 268), (135, 268), (132, 268), (129, 268), (126, 268), (123, 268), (120, 268), (117, 268), (114, 268), (111, 268), (108, 268), (105, 268), (102, 267), (99, 267), (96, 266), (93, 266), (90, 265), (87, 265), (84, 261), (81, 258), (78, 239), (75, 233), (72, 230), (69, 227), (66, 226), (63, 225), (60, 224), (57, 223), (54, 222), (51, 222), (48, 222), (45, 222), (42, 222), (39, 222), (36, 222), (33, 222), (30, 222), (27, 218)]
         d.polygon(_lake, fill=(134,182,239,255))
-        _fore = _smooth([(84,348),(120,344),(160,350),(200,362),(240,378),(290,388),(337,392),(320,404),(250,419),(180,415),(130,398),(100,375),(86,360)])  # right edge measured on the stock preview: x237 at y378, lobe to x337 at y390
+        _fore = _smooth([(84, 348), (87, 346), (90, 343), (93, 342), (96, 344), (99, 344), (102, 344), (105, 344), (108, 344), (111, 345), (114, 345), (117, 346), (120, 347), (123, 347), (126, 347), (129, 348), (132, 348), (135, 348), (138, 350), (141, 350), (144, 350), (147, 351), (150, 351), (153, 351), (156, 351), (159, 351), (162, 352), (165, 352), (168, 352), (171, 352), (174, 352), (177, 353), (180, 353), (183, 354), (186, 355), (189, 355), (192, 356), (195, 356), (198, 358), (201, 359), (204, 361), (207, 363), (210, 364), (213, 366), (216, 368), (219, 369), (222, 371), (225, 373), (228, 375), (231, 376), (234, 377), (237, 379), (240, 379), (243, 380), (246, 381), (249, 381), (252, 382), (255, 382), (258, 382), (261, 382), (264, 383), (267, 383), (270, 384), (273, 384), (276, 384), (279, 384), (282, 384), (285, 384), (288, 384), (291, 383), (294, 383), (297, 383), (300, 383), (303, 383), (306, 384), (309, 383), (312, 383), (315, 382), (318, 382), (321, 382), (324, 382), (327, 382), (330, 382), (333, 382), (336, 385), (336, 391), (333, 392), (330, 394), (327, 395), (324, 397), (321, 398), (318, 400), (315, 401), (312, 403), (309, 404), (306, 406), (303, 407), (300, 408), (297, 409), (294, 410), (291, 410), (288, 411), (285, 411), (282, 412), (279, 413), (276, 413), (273, 414), (270, 415), (267, 416), (264, 417), (261, 417), (258, 417), (255, 418), (252, 418), (249, 418), (246, 420), (243, 420), (240, 420), (237, 420), (234, 420), (231, 420), (228, 420), (225, 420), (222, 420), (219, 420), (216, 420), (213, 420), (210, 420), (207, 420), (204, 419), (201, 418), (198, 418), (195, 417), (192, 417), (189, 416), (186, 415), (183, 414), (180, 413), (177, 412), (174, 411), (171, 410), (168, 409), (165, 409), (162, 408), (159, 407), (156, 406), (153, 404), (150, 403), (147, 402), (144, 401), (141, 400), (138, 399), (135, 397), (132, 396), (129, 395), (126, 393), (123, 391), (120, 390), (117, 388), (114, 386), (111, 383), (108, 382), (105, 380), (102, 377), (99, 373), (96, 370), (93, 366), (90, 364), (87, 360), (84, 355)])
         d.polygon(_fore, fill=(194,211,140,255))
         # Sun is scene art inside the stock Ocean scene (top-right,
         # centre ~376,129 d37 on 480 -> 353,121 d35 on 450): static
@@ -1852,15 +1906,7 @@ def bg_png(slug):
         # tips to y~215@480 -> 202) rooted at the lake's SE shore.
         # Broad tapered leaves (stock black area spans x262-413,
         # tips up to the lake top edge), not thin grass spikes.
-        for (bx, by, ln, ang) in [(300,330,100,-115),(318,330,122,-98),(340,330,132,-85),(368,328,118,-72),(398,326,110,-58)]:  # frond tips measured (264,257),(300,211),(341,202),(379,218) plus the edge frond at x420; broad near-vertical fronds, roots in the black SE mass
-            _a = math.radians(ang); _ux, _uy = math.cos(_a), math.sin(_a); _px, _py = -_uy, _ux
-            # Teardrop profile (half-widths at t=0/.3/.6/.85/1):
-            # the stock fronds are rounded leaves, widest above the
-            # middle, not base-wide triangles.
-            _prof = [(0, 11), (0.3, 16), (0.6, 15), (0.85, 8), (1, 0)]
-            _left = [(bx + _ux * ln * t - _px * w, by + _uy * ln * t - _py * w + (8 * t * t)) for t, w in _prof]
-            _right = [(bx + _ux * ln * t + _px * w, by + _uy * ln * t + _py * w + (8 * t * t)) for t, w in reversed(_prof)]
-            d.polygon(_left + _right, fill=(5,8,6,255))
+        pass  # palm silhouette is the lake polygon's traced south-shore notches (black on black below them)
     elif dial == "arts":
         # Artwork window exact (artsandculture/main.css:251, 456 grid):
         # #art-container 220x312 at x50% y80 top-middle -> (117,79,
@@ -2232,7 +2278,7 @@ FACE_FONT_INSTANCES = {
     "expedition":   ("GoogleSansFlex-500_RW100 (expedition Clock)", 500, 100, 100, 18),
     "pacific":      ("GoogleSansFlex-600_RW100 (Jan default)", 600, 100, 100, 18),
     "chronograph":  ("GoogleSansFlex-600_R100_W70 (hour markers)", 600, 70, 100, 18),
-    "vista":        ("GoogleSansFlex-210_W85 (Jan Artist; digit stem measures 4px at 62px cap height on the stock preview vs 6px at wght300)", 210, 85, 0, 18),
+    "vista":        ("GoogleSansFlex-210_W100 (Jan Artist; digit stem measures 4px at 62px cap height on the stock preview vs 6px at wght300)", 210, 100, 0, 18),
     "large_scale":  ("GoogleSansFlex-600_RW95 (Jan Accessible; '0' ink measures 79px wide / 19px stem at size150 on the stock preview vs 84/20 at wdth100)", 600, 95, 100, 18),
     "bold_utility": ("GoogleSansFlex-stacked wght800/wdth100/ROND100", 800, 100, 100, 18),
     "reveal":       ("GoogleSansFlex-450 (reveal Clock)", 450, 100, 0, 18),
