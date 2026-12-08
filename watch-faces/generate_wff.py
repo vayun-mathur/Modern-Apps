@@ -1946,7 +1946,7 @@ def bg_png(slug):
     if slug == "abstract":
         pass  # Stock default tick style is "none" (ilk.java:7): no tick ring/frame/markers in default dial
     if slug == "create":
-        d.polygon([(225,16),(236,37),(256,48),(236,59),(225,80),(214,59),(194,48),(214,37)], fill=(214,232,140,255))
+        d.polygon([(225,26),(236,47),(256,58),(236,69),(225,90),(214,69),(194,58),(214,47)], fill=(214,232,140,255))  # sparkle centre traced (224,58)
     for _si, (x, y, s, *k) in enumerate(spec.get("slots", [])):
         if spec.get("bulb"): continue  # disc/ring live in the slot layout
         if slug in ("abstract", "ink", "analog", "analog_arcs", "concentric", "pilot", "analog_bold", "pilot_bold", "pacific", "field", "adventure", "expedition", "modular", "bold_utility", "large_scale", "chronograph", "vista", "digital_bold", "colorform"): continue  # slot layouts own bulb disc/ring; bg must not double-paint
