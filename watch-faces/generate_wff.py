@@ -1300,26 +1300,24 @@ def watchface(slug, digital_face, accent):
         # Horizontal layout (horizontal_layout.defs): digit images
         # 100x180 -> 94x169, total w428 -> 401 from x21; month-date
         # @36 -> 34 at y88 -> 83 (bananafonts/main.css:244).
-        # Horizontal row uses the same per-digit PartTexts as the
+        # Horizontal row reuses the same gradient digit tiles as the
         # stacked quad (stock reuses the same digit images at
         # 100x180 -> 94x169), not a single DigitalClock.
-        _hc = ["#FFA8E063", "#FFF6C177", "#FFF2994A", "#FFD96BD9"]
-        _ht = digit_part(21, 140, 94, 169, 140, _hc[0], "floor([HOUR_1_12]/10)")
+        _ht = _cdigits(21, 140, 94, 169, 0, "floor([HOUR_1_12]/10)")
         _ht = (f'<Condition><Expressions><Expression name="hht">[HOUR_1_12] &gt;= 10</Expression></Expressions><Compare expression="hht">{_ht}</Compare></Condition>')
-        _hrow = (_ht + digit_part(115, 140, 94, 169, 140, _hc[1], "[HOUR_1_12]%10")
+        _hrow = (_ht + _cdigits(115, 140, 94, 169, 1, "[HOUR_1_12]%10")
                  + _parttext(209, 140, 32, 169, 140, "#FFFCEC96", ":", [])
-                 + digit_part(241, 140, 94, 169, 140, _hc[2], "floor([MINUTE]/10)")
-                 + digit_part(335, 140, 94, 169, 140, _hc[3], "[MINUTE]%10"))
-        _hrow24 = (digit_part(21, 140, 94, 169, 140, _hc[0], "floor([HOUR_0_23]/10)")
-                   + digit_part(115, 140, 94, 169, 140, _hc[1], "[HOUR_0_23]%10")
+                 + _cdigits(241, 140, 94, 169, 2, "floor([MINUTE]/10)")
+                 + _cdigits(335, 140, 94, 169, 3, "[MINUTE]%10"))
+        _hrow24 = (_cdigits(21, 140, 94, 169, 0, "floor([HOUR_0_23]/10)")
+                   + _cdigits(115, 140, 94, 169, 1, "[HOUR_0_23]%10")
                    + _parttext(209, 140, 32, 169, 140, "#FFFCEC96", ":", [])
-                   + digit_part(241, 140, 94, 169, 140, _hc[2], "floor([MINUTE]/10)")
-                   + digit_part(335, 140, 94, 169, 140, _hc[3], "[MINUTE]%10"))
+                   + _cdigits(241, 140, 94, 169, 2, "floor([MINUTE]/10)")
+                   + _cdigits(335, 140, 94, 169, 3, "[MINUTE]%10"))
         _horiz_digits = (f'<Condition><Expressions><Expression name="hq12">[IS_24_HOUR_MODE] == 0</Expression><Expression name="hq24">[IS_24_HOUR_MODE] == 1</Expression></Expressions>'
                          f'<Compare expression="hq12">{_hrow}</Compare><Compare expression="hq24">{_hrow24}</Compare></Condition>')
         horiz = (_horiz_digits
                  + _parttext(150, 83, 150, 36, 34, "#FFFCEC96", "%s %s", ["[MONTH_S]", "[DAY_Z]"]))
-        scene += quad_arc_slots("createArc", "#FFFCEC96")
         scene += (f'<ListConfiguration id="layout"><ListOption id="stacked"><Group name="createStacked" x="0" y="0" width="450" height="450">{stacked}</Group></ListOption>'
                   f'<ListOption id="horizontal"><Group name="createHorizontal" x="0" y="0" width="450" height="450">{horiz}</Group></ListOption></ListConfiguration>')
     elif slug == "modular":
