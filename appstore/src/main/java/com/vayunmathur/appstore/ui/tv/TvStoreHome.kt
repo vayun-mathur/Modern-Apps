@@ -83,7 +83,6 @@ internal fun TvStoreHomeScreen(
     val primaryFocus = remember { FocusRequester() }
     // Unkeyed: runs once. Keying on the update count would yank focus back to the
     // banner every time a check completes or an update installs and drops off.
-    TvInitialFocus(primaryFocus)
     when {
         state.isLoading && state.sections.isEmpty() ->
             TvLoading(label = stringResource(R.string.sync_in_progress))
@@ -92,7 +91,9 @@ internal fun TvStoreHomeScreen(
             body = stringResource(R.string.home_empty_message),
             icon = { IconPackage() },
         )
-        else -> TvGrid(columns = 3, modifier = modifier.fillMaxSize()) {
+        else -> {
+            TvInitialFocus(primaryFocus)
+            TvGrid(columns = 3, modifier = modifier.fillMaxSize()) {
             if (state.updateCount > 0) {
                 tvFullWidth(key = "updates") {
                     TvUpdatesBanner(
@@ -108,6 +109,7 @@ internal fun TvStoreHomeScreen(
                         categories = state.categories,
                         selected = state.selectedCategory,
                         onSelect = onSelectCategory,
+                        focusRequester = if (state.updateCount == 0) primaryFocus else null,
                     )
                 }
             }
@@ -121,7 +123,17 @@ internal fun TvStoreHomeScreen(
                     )
                 }
             }
-            tvHomeSections(state = state, onAppClick = onAppClick, onOpenBrowse = onOpenBrowse)
+            tvHomeSections(
+                state = state,
+                onAppClick = onAppClick,
+                onOpenBrowse = onOpenBrowse,
+                firstCardFocusRequester = if (state.updateCount == 0 && state.categories.isEmpty()) {
+                    primaryFocus
+                } else {
+                    null
+                },
+            )
+            }
         }
     }
 }
@@ -154,6 +166,7 @@ private fun TvCategoryChips(
     selected: String?,
     onSelect: (String?) -> Unit,
     modifier: Modifier = Modifier,
+    focusRequester: FocusRequester? = null,
 ) {
     // FlowRow would want the experimental layout API; a fixed 6-per-row chunk
     // reads the same on a TV and keeps the imports stable. The All chip leads.
@@ -170,6 +183,11 @@ private fun TvCategoryChips(
                             label = stringResource(R.string.filter_all),
                             selected = selected == null,
                             onClick = { onSelect(null) },
+                            modifier = if (focusRequester != null) {
+                                Modifier.focusRequester(focusRequester)
+                            } else {
+                                Modifier
+                            },
                         )
                     } else {
                         TvChip(
@@ -193,6 +211,7 @@ private fun LazyGridScope.tvHomeSections(
     state: TvHomeUiState,
     onAppClick: (UnifiedApp) -> Unit,
     onOpenBrowse: (TvSection) -> Unit,
+    firstCardFocusRequester: FocusRequester? = null,
 ) {
     state.sections.forEachIndexed { index, section ->
         tvGridHeader(
@@ -212,6 +231,11 @@ private fun LazyGridScope.tvHomeSections(
         items(cards, key = { "${section.id}-${it.packageName}" }) { app ->
             TvStoreAppCard(
                 app = app,
+                modifier = if (firstCardFocusRequester != null && index == 0 && app == cards.firstOrNull()) {
+                    Modifier.focusRequester(firstCardFocusRequester)
+                } else {
+                    Modifier
+                },
                 onClick = { onAppClick(app) },
                 installedIcon = state.installedIcons[app.packageName],
                 isInstalled = app.packageName in state.installedPackages,

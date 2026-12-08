@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.appstore.data.UnifiedApp
@@ -74,7 +75,6 @@ internal fun TvStoreUpdatesScreen(
     val status = updatesStatusText(state)
     // Unkeyed: runs once per visit. Keying on the count would yank focus back to
     // "Update all" every time a check completes or an update installs and drops off.
-    TvInitialFocus(primaryFocus)
     if (total == 0 && !state.isChecking) {
         TvEmptyState(
             title = stringResource(R.string.all_apps_up_to_date),
@@ -93,6 +93,7 @@ internal fun TvStoreUpdatesScreen(
     // cannot live inside it.
     val foreignTitle = stringResource(R.string.updates_foreign_title)
     val foreignSubtitle = stringResource(R.string.updates_foreign_subtitle)
+    TvInitialFocus(primaryFocus)
     TvGrid(columns = 3, modifier = modifier.fillMaxSize()) {
         tvUpdatesHeader(
             state = state,
@@ -100,6 +101,7 @@ internal fun TvStoreUpdatesScreen(
             anyInstalling = anyInstalling,
             onUpdateAll = onUpdateAll,
             onCheckForUpdates = onCheckForUpdates,
+            focusRequester = primaryFocus,
         )
         tvUpdateItems(
             state = state,
@@ -135,6 +137,7 @@ private fun LazyGridScope.tvUpdatesHeader(
     anyInstalling: Boolean,
     onUpdateAll: () -> Unit,
     onCheckForUpdates: () -> Unit,
+    focusRequester: FocusRequester? = null,
 ) {
     tvFullWidth(key = "header") {
         TvScreenHeader(
@@ -148,9 +151,19 @@ private fun LazyGridScope.tvUpdatesHeader(
                         primary = true,
                         enabled = !anyInstalling,
                         icon = { IconDownload() },
+                        modifier = if (focusRequester != null) {
+                            Modifier.focusRequester(focusRequester)
+                        } else {
+                            Modifier
+                        },
                     )
                 }
                 TvButton(
+                    modifier = if (focusRequester != null && state.updates.isEmpty()) {
+                        Modifier.focusRequester(focusRequester)
+                    } else {
+                        Modifier
+                    },
                     text = if (state.isChecking) {
                         stringResource(R.string.updates_checking)
                     } else {
