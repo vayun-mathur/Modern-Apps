@@ -1041,10 +1041,10 @@ def colorform_elements():
             exprs+=f'<Expression name="{nm}">{expr} == {v}</Expression>'
             comps+=f'<Compare expression="{nm}">{img}</Compare>'
         return f'<Condition><Expressions>{exprs}</Expressions>{comps}</Condition>'
-    ht12=digits(pos[0][0],pos[0][1],"floor([HOUR_1_12]/10)")
+    ht12=digits(0,"floor([HOUR_1_12]/10)")
     ht12=f'<Condition><Expressions><Expression name="cfht">[HOUR_1_12] &gt;= 10</Expression></Expressions><Compare expression="cfht">{ht12}</Compare></Condition>'
-    q12 = ht12 + digits(pos[1][0],pos[1][1],"[HOUR_1_12]%10") + digits(pos[2][0],pos[2][1],"floor([MINUTE]/10)") + digits(pos[3][0],pos[3][1],"[MINUTE]%10")
-    q24 = digits(pos[0][0],pos[0][1],"floor([HOUR_0_23]/10)") + digits(pos[1][0],pos[1][1],"[HOUR_0_23]%10") + digits(pos[2][0],pos[2][1],"floor([MINUTE]/10)") + digits(pos[3][0],pos[3][1],"[MINUTE]%10")
+    q12 = ht12 + digits(1,"[HOUR_1_12]%10") + digits(2,"floor([MINUTE]/10)") + digits(3,"[MINUTE]%10")
+    q24 = digits(0,"floor([HOUR_0_23]/10)") + digits(1,"[HOUR_0_23]%10") + digits(2,"floor([MINUTE]/10)") + digits(3,"[MINUTE]%10")
     return (f'<Condition><Expressions><Expression name="cq12">[IS_24_HOUR_MODE] == 0</Expression><Expression name="cq24">[IS_24_HOUR_MODE] == 1</Expression></Expressions>'
             f'<Compare expression="cq12">{q12}</Compare><Compare expression="cq24">{q24}</Compare></Condition>')
 
@@ -1379,7 +1379,7 @@ def watchface(slug, digital_face, accent):
         # is digital_horizontal. Option order must match the declared
         # ListConfiguration defaultValue="analog" below.
         scene += (f'<ListConfiguration id="layout"><ListOption id="analog"><Group name="weaveAnalog" x="0" y="0" width="450" height="450">{analogclock(spec)}</Group></ListOption>'
-                  f'<ListOption id="digital"><Group name="weaveDigital" x="0" y="0" width="450" height="450">{clocks}</Group></ListOption>'
+                  f'<ListOption id="digital"><Group name="weaveDigital" x="0" y="0" width="450" height="450">{"<PartDraw x=\"169\" y=\"300\" width=\"113\" height=\"113\"><Ellipse x=\"0\" y=\"0\" width=\"113\" height=\"113\"><Fill color=\"#FF000000\"/></Ellipse></PartDraw>" + clocks}</Group></ListOption>'
                   f'<ListOption id="horizontal"><Group name="weaveHorizontal" x="0" y="0" width="450" height="450">{_horiz}</Group></ListOption></ListConfiguration>')
     elif slug == "colorform":
         # BananaFonts layouts (bananafonts main.view): stacked digits
