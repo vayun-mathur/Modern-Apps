@@ -1,9 +1,11 @@
 package com.vayunmathur.euicc.ui
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -65,40 +67,51 @@ fun EuiccHomeScreen(
             IconButton(onClick = onReload, enabled = !state.loading) { IconRefresh() }
         },
     ) { pad ->
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(pad),
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(pad),
+            contentPadding = PaddingValues(vertical = Spacing.sm),
             verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
-            if (state.loading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-            state.error?.let {
-                Text(
-                    it,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm),
-                )
+            if (state.loading) {
+                item(key = "loading") { LinearProgressIndicator(modifier = Modifier.fillMaxWidth()) }
+            }
+            state.error?.let { error ->
+                item(key = "error") {
+                    Text(
+                        error,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm),
+                    )
+                }
             }
             if (enabled.isNotEmpty()) {
-                SettingsSection(title = stringResource(R.string.esim_enabled)) {
-                    for (profile in enabled) ProfileRow(profile, backStack)
+                item(key = "enabled") {
+                    SettingsSection(title = stringResource(R.string.esim_enabled)) {
+                        for (profile in enabled) ProfileRow(profile, backStack)
+                    }
                 }
             }
             if (disabled.isNotEmpty()) {
-                SettingsSection(title = stringResource(R.string.available_carriers)) {
-                    for (profile in disabled) ProfileRow(profile, backStack)
+                item(key = "disabled") {
+                    SettingsSection(title = stringResource(R.string.available_carriers)) {
+                        for (profile in disabled) ProfileRow(profile, backStack)
+                    }
                 }
             }
-            SettingsSection {
-                SettingsRow(
-                    title = stringResource(R.string.add_profile_title),
-                    enabled = !state.loading,
-                    onClick = onAddSim,
-                    leadingContent = { IconAdd() },
-                )
-                SettingsRow(
-                    title = stringResource(R.string.device_info_title),
-                    supportingText = state.eid?.let { stringResource(R.string.show_details) },
-                    onClick = { backStack.add(Route.DeviceInfo) },
-                )
+            item(key = "actions") {
+                SettingsSection {
+                    SettingsRow(
+                        title = stringResource(R.string.add_profile_title),
+                        enabled = !state.loading,
+                        onClick = onAddSim,
+                        leadingContent = { IconAdd() },
+                    )
+                    SettingsRow(
+                        title = stringResource(R.string.device_info_title),
+                        supportingText = state.eid?.let { stringResource(R.string.show_details) },
+                        onClick = { backStack.add(Route.DeviceInfo) },
+                    )
+                }
             }
         }
     }
