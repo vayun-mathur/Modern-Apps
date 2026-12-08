@@ -1,13 +1,7 @@
 package com.vayunmathur.music.ui
 
-import android.os.Bundle
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.wear.compose.material.MaterialTheme
+import androidx.compose.runtime.Composable
+import com.vayunmathur.library.wearlink.WearShellActivity
 import com.vayunmathur.music.data.WearMusicStore
 import com.vayunmathur.music.sync.WearLinkBridge
 
@@ -17,22 +11,18 @@ import com.vayunmathur.music.sync.WearLinkBridge
  * playback state, so visited pages work offline. Playback itself always
  * happens on the phone; this UI only sends ops and reflects state.
  */
-class WearMainActivity : ComponentActivity() {
+class WearMainActivity : WearShellActivity<WearRoute, WearMusicStore>(WearRoute.Home) {
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
+    override fun createStore() = WearMusicStore.get(this).also {
         // No Bluetooth prompt here: the Watch app owns the conduit link
         // and its permission. With the Watch app absent the bridge stays
         // NotInstalled/Unavailable and the local store keeps working.
-        val store = WearMusicStore.get(this).also {
-            WearLinkBridge.get(this)
-            it.publishWatchState()
-        }
-        setContent {
-            MaterialTheme {
-                var route by remember { mutableStateOf<WearRoute>(WearRoute.Home) }
-                WearMusicRoot(store = store, route = route, onRoute = { route = it })
-            }
-        }
+        WearLinkBridge.get(this)
+        it.publishWatchState()
+    }
+
+    @Composable
+    override fun Screen(route: WearRoute, navigate: (WearRoute) -> Unit) {
+        WearMusicRoot(store = store, route = route, onRoute = navigate)
     }
 }

@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
@@ -45,8 +46,8 @@ val context = LocalContext.current
         } else {
             items(snapshot.albums, key = { it.id }) { album ->
                 Chip(
-                    label = { Text(album.name, maxLines = 1) },
-                    secondaryLabel = { Text(album.artistName, maxLines = 1) },
+                    label = { Text(album.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    secondaryLabel = { Text(album.artistName, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     onClick = { onRoute(WearRoute.AlbumDetail(album.id)) },
                     colors = ChipDefaults.secondaryChipColors(),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),

@@ -8,6 +8,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.wear.compose.foundation.lazy.ScalingLazyListScope
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.material.Chip
@@ -86,7 +87,7 @@ internal fun ScalingLazyListScope.wearNavItem(
     item {
         Chip(
             onClick = { onRoute(route) },
-            label = { Text(label, maxLines = 1) },
+            label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
             colors = ChipDefaults.secondaryChipColors(),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
         )
@@ -128,8 +129,8 @@ internal fun ScalingLazyListScope.wearTrackItems(
     }
     items(snapshot.tracks, key = { it.id }) { track ->
         Chip(
-            label = { Text((if (track.id == playback.trackId) "▶ " else "") + track.title, maxLines = 1) },
-            secondaryLabel = { Text(track.artist, maxLines = 1) },
+            label = { Text((if (track.id == playback.trackId) "▶ " else "") + track.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            secondaryLabel = { Text(track.artist, maxLines = 1, overflow = TextOverflow.Ellipsis) },
             onClick = {
                 onEnqueueOp(
                     WearMusicOp(
@@ -148,7 +149,7 @@ internal fun ScalingLazyListScope.wearTrackItems(
         item {
             val context = LocalContext.current
             Chip(
-                label = { Text(stringResource(R.string.wear_load_more), maxLines = 1) },
+                label = { Text(stringResource(R.string.wear_load_more), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 onClick = { WearLinkBridge.requestPage(context, WearPageRequest(page, snapshot.nextCursor)) },
                 colors = ChipDefaults.secondaryChipColors(),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),

@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Chip
@@ -51,6 +52,7 @@ val context = LocalContext.current
                 style = MaterialTheme.typography.title3,
                 textAlign = TextAlign.Center,
                 maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
             )
         }
@@ -61,6 +63,7 @@ val context = LocalContext.current
                     style = MaterialTheme.typography.body2,
                     textAlign = TextAlign.Center,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
                 )
             }
@@ -75,7 +78,7 @@ val context = LocalContext.current
         }
         item {
             Chip(
-                label = { Text(stringResource(R.string.wear_seek_back), maxLines = 1) },
+                label = { Text(stringResource(R.string.wear_seek_back), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 onClick = {
                     onOp(WearMusicOp(WearOpKind.SEEK, positionMs = (playback.positionMs - 30_000L).coerceAtLeast(0L)))
                 },
@@ -85,7 +88,7 @@ val context = LocalContext.current
         }
         item {
             Chip(
-                label = { Text(stringResource(R.string.wear_seek_forward), maxLines = 1) },
+                label = { Text(stringResource(R.string.wear_seek_forward), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 onClick = {
                     onOp(WearMusicOp(WearOpKind.SEEK, positionMs = playback.positionMs + 30_000L))
                 },
@@ -95,7 +98,7 @@ val context = LocalContext.current
         }
         item {
             Chip(
-                label = { Text(stringResource(R.string.wear_previous), maxLines = 1) },
+                label = { Text(stringResource(R.string.wear_previous), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 onClick = { onOp(WearMusicOp(WearOpKind.SKIP_PREVIOUS)) },
                 colors = ChipDefaults.secondaryChipColors(),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
@@ -107,6 +110,7 @@ val context = LocalContext.current
                     Text(
                         stringResource(if (playback.isPlaying) R.string.wear_pause else R.string.wear_play),
                         maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     )
                 },
                 onClick = { onOp(WearMusicOp(WearOpKind.TOGGLE_PLAY_PAUSE)) },
@@ -116,7 +120,7 @@ val context = LocalContext.current
         }
         item {
             Chip(
-                label = { Text(stringResource(R.string.wear_next), maxLines = 1) },
+                label = { Text(stringResource(R.string.wear_next), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 onClick = { onOp(WearMusicOp(WearOpKind.SKIP_NEXT)) },
                 colors = ChipDefaults.secondaryChipColors(),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
@@ -128,6 +132,7 @@ val context = LocalContext.current
                     Text(
                         stringResource(R.string.wear_shuffle) + ": " + if (playback.shuffle) "on" else "off",
                         maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     )
                 },
                 onClick = { onOp(WearMusicOp(WearOpKind.TOGGLE_SHUFFLE)) },
@@ -137,7 +142,7 @@ val context = LocalContext.current
         }
         item {
             Chip(
-                label = { Text(stringResource(R.string.wear_repeat), maxLines = 1) },
+                label = { Text(stringResource(R.string.wear_repeat), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 onClick = { onOp(WearMusicOp(WearOpKind.CYCLE_REPEAT)) },
                 colors = ChipDefaults.secondaryChipColors(),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
@@ -145,7 +150,7 @@ val context = LocalContext.current
         }
         item {
             Chip(
-                label = { Text(stringResource(R.string.wear_queue), maxLines = 1) },
+                label = { Text(stringResource(R.string.wear_queue), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 onClick = { onRoute(WearRoute.Queue) },
                 colors = ChipDefaults.secondaryChipColors(),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
@@ -154,7 +159,7 @@ val context = LocalContext.current
         playback.trackId?.let { trackId ->
             item {
                 Chip(
-                    label = { Text(stringResource(R.string.wear_add_to_playlist), maxLines = 1) },
+                    label = { Text(stringResource(R.string.wear_add_to_playlist), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     onClick = { onRoute(WearRoute.AddToPlaylist(trackId)) },
                     colors = ChipDefaults.secondaryChipColors(),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),

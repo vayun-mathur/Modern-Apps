@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.itemsIndexed
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
@@ -41,8 +42,8 @@ val context = LocalContext.current
         } else {
             itemsIndexed(playback.queue, key = { _, track -> track.id }) { index, track ->
                 Chip(
-                    label = { Text((if (index == playback.queueIndex) "▶ " else "") + track.title, maxLines = 1) },
-                    secondaryLabel = { Text(track.artist, maxLines = 1) },
+                    label = { Text((if (index == playback.queueIndex) "▶ " else "") + track.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    secondaryLabel = { Text(track.artist, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     onClick = {
                         onOp(
                             WearMusicOp(WearOpKind.PLAY_TRACKS, trackIds = playback.queue.map { it.id }, startIndex = index),
