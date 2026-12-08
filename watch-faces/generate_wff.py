@@ -761,10 +761,11 @@ def quad_arc_slots(prefix, text_color="#FFFFFFFF"):
                 f'<Font family="facefont" size="24" weight="BOLD" color="{text_color}"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]"/></Template></Font></TextCircular></PartText>')
         ranged = (f'<PartDraw x="18" y="18" width="414" height="414"><Arc centerX="207" centerY="207" width="404" height="404" startAngle="{a0}" endAngle="{a1}"><Stroke color="#33FFFFFF" thickness="10" cap="ROUND"/></Arc>'
                   f'<Arc centerX="207" centerY="207" width="404" height="404" startAngle="{a0}" endAngle="{a1}"><Transform target="endAngle" value="{a0} + ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) * 60 / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1, 1000000)"/><Stroke color="{text_color}" thickness="10" cap="ROUND"/></Arc></PartDraw>' + circ)
+        _qtrack = (f'<PartDraw x="18" y="18" width="414" height="414"><Arc centerX="207" centerY="207" width="404" height="404" startAngle="{a0}" endAngle="{a1}"><Stroke color="#33FFFFFF" thickness="10" cap="ROUND"/></Arc></PartDraw>')
         out.append(f'<ComplicationSlot slotId="{prefix}{q}" x="0" y="0" width="450" height="450" supportedTypes="SHORT_TEXT LONG_TEXT RANGED_VALUE">'
                    f'<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT"/>'
                    f'<BoundingArc centerX="225" centerY="225" width="414" height="414" thickness="10" startAngle="{a0}" endAngle="{a1}"/>'
-                   f'<Complication type="SHORT_TEXT">{circ}</Complication><Complication type="LONG_TEXT">{circ}</Complication><Complication type="RANGED_VALUE">{ranged}</Complication></ComplicationSlot>')
+                   f'<Complication type="SHORT_TEXT">{_qtrack}{circ}</Complication><Complication type="LONG_TEXT">{_qtrack}{circ}</Complication><Complication type="RANGED_VALUE">{ranged}</Complication></ComplicationSlot>')
     return "".join(out)
 def concentric_rings():
     # Upright numerals on rotating rings: a Group rotating with the
@@ -1300,26 +1301,24 @@ def watchface(slug, digital_face, accent):
         # Horizontal layout (horizontal_layout.defs): digit images
         # 100x180 -> 94x169, total w428 -> 401 from x21; month-date
         # @36 -> 34 at y88 -> 83 (bananafonts/main.css:244).
-        # Horizontal row uses the same per-digit PartTexts as the
+        # Horizontal row reuses the same gradient digit tiles as the
         # stacked quad (stock reuses the same digit images at
         # 100x180 -> 94x169), not a single DigitalClock.
-        _hc = ["#FFA8E063", "#FFF6C177", "#FFF2994A", "#FFD96BD9"]
-        _ht = digit_part(21, 140, 94, 169, 140, _hc[0], "floor([HOUR_1_12]/10)")
+        _ht = _cdigits(21, 140, 94, 169, 0, "floor([HOUR_1_12]/10)")
         _ht = (f'<Condition><Expressions><Expression name="hht">[HOUR_1_12] &gt;= 10</Expression></Expressions><Compare expression="hht">{_ht}</Compare></Condition>')
-        _hrow = (_ht + digit_part(115, 140, 94, 169, 140, _hc[1], "[HOUR_1_12]%10")
+        _hrow = (_ht + _cdigits(115, 140, 94, 169, 1, "[HOUR_1_12]%10")
                  + _parttext(209, 140, 32, 169, 140, "#FFFCEC96", ":", [])
-                 + digit_part(241, 140, 94, 169, 140, _hc[2], "floor([MINUTE]/10)")
-                 + digit_part(335, 140, 94, 169, 140, _hc[3], "[MINUTE]%10"))
-        _hrow24 = (digit_part(21, 140, 94, 169, 140, _hc[0], "floor([HOUR_0_23]/10)")
-                   + digit_part(115, 140, 94, 169, 140, _hc[1], "[HOUR_0_23]%10")
+                 + _cdigits(241, 140, 94, 169, 2, "floor([MINUTE]/10)")
+                 + _cdigits(335, 140, 94, 169, 3, "[MINUTE]%10"))
+        _hrow24 = (_cdigits(21, 140, 94, 169, 0, "floor([HOUR_0_23]/10)")
+                   + _cdigits(115, 140, 94, 169, 1, "[HOUR_0_23]%10")
                    + _parttext(209, 140, 32, 169, 140, "#FFFCEC96", ":", [])
-                   + digit_part(241, 140, 94, 169, 140, _hc[2], "floor([MINUTE]/10)")
-                   + digit_part(335, 140, 94, 169, 140, _hc[3], "[MINUTE]%10"))
+                   + _cdigits(241, 140, 94, 169, 2, "floor([MINUTE]/10)")
+                   + _cdigits(335, 140, 94, 169, 3, "[MINUTE]%10"))
         _horiz_digits = (f'<Condition><Expressions><Expression name="hq12">[IS_24_HOUR_MODE] == 0</Expression><Expression name="hq24">[IS_24_HOUR_MODE] == 1</Expression></Expressions>'
                          f'<Compare expression="hq12">{_hrow}</Compare><Compare expression="hq24">{_hrow24}</Compare></Condition>')
         horiz = (_horiz_digits
                  + _parttext(150, 83, 150, 36, 34, "#FFFCEC96", "%s %s", ["[MONTH_S]", "[DAY_Z]"]))
-        scene += quad_arc_slots("createArc", "#FFFCEC96")
         scene += (f'<ListConfiguration id="layout"><ListOption id="stacked"><Group name="createStacked" x="0" y="0" width="450" height="450">{stacked}</Group></ListOption>'
                   f'<ListOption id="horizontal"><Group name="createHorizontal" x="0" y="0" width="450" height="450">{horiz}</Group></ListOption></ListConfiguration>')
     elif slug == "modular":
@@ -1424,6 +1423,7 @@ def watchface(slug, digital_face, accent):
         # opacity follows the tap show/hide state; WFF has no tap
         # source, so it stays at the shown opacity).
         scene += ('<PartDraw x="124" y="130" width="203" height="190"><RoundRectangle x="0" y="0" width="203" height="190" cornerRadiusX="47" cornerRadiusY="47"><Fill color="#FF1C1F23"/></RoundRectangle></PartDraw>')
+        scene += ('<PartDraw x="231" y="148" width="37" height="23"><RoundRectangle x="0" y="0" width="37" height="23" cornerRadiusX="7" cornerRadiusY="7"><Fill color="#FF4D5057"/></RoundRectangle></PartDraw>')
         scene += datetext(176, 145, 101, 22, "#FFE8EAED")
         _pill = lambda x, y, w, h, r: (f'<PartDraw x="{x}" y="{y}" width="{w}" height="{h}"><RoundRectangle x="0" y="0" width="{w}" height="{h}" cornerRadiusX="{r}" cornerRadiusY="{r}"><Fill color="#FF455263"/></RoundRectangle></PartDraw>')
         _linear = (dclock("hh:mm", 25, 172, 400, 95, 75, "#FFFFFFFF") + _pill(191, 271, 64, 34, 17)
@@ -2258,7 +2258,7 @@ def bg_png(slug):
     elif dial == "modular":
         # Stock: only the day number sits in a pill (x200 y36 w140 h42
         # container on the 480 scaler); the weekday is plain text.
-        d.rounded_rectangle([231,52,280,90], radius=8, fill=(47,49,54,255))
+        d.rounded_rectangle([231,52,280,90], radius=8, fill=(57,58,62,255))  # stock pill core (57,58,62)
     elif dial in ("active","reveal","boldutility","largescale","track"):
         if dial == "largescale":
             pass  # ring + dot + heart are drawn by the slot layout / preview
