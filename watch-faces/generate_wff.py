@@ -194,7 +194,7 @@ def _parttext(x, y, w, h, size, color, template, params, align="CENTER", ambient
             f'{_font_el}</Text></PartText>')
 
 ALL_SLOT_TYPES = "SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS"
-def comp_types(w, h, color="#FFFFFFFF", text_size=26, short_inner=None, framed=False, bulb=None, style="stock", ring_color=None, arc_start=0, arc_sweep=360):
+def comp_types(w, h, color="#FFFFFFFF", text_size=26, short_inner=None, framed=False, bulb=None, style="stock", ring_color=None, arc_start=0, arc_sweep=360, bare_mono=False, no_disc=False, disc_color=None, disc_outline=None, icon_tint=None):
     # 1-to-1 translation of the stock ComplicationBulb widget
     # (rwf widgets/complication.css, 92px reference bulb):
     # - background DISC (r50%, opacity .2) only for SHORT_TEXT,
@@ -230,7 +230,8 @@ def comp_types(w, h, color="#FFFFFFFF", text_size=26, short_inner=None, framed=F
     _ring_col = ring_color or (bulb[1][0] if bulb and isinstance(bulb[1], (list, tuple)) else bulb[1] if bulb else "#FFFFFFFF")
     _ring_th = bulb[2] if bulb else max(3, round(d * 6 / 92))
     disc = (f'<PartDraw x="0" y="0" width="{w}" height="{h}">'
-            f'<Ellipse x="0" y="0" width="{w}" height="{h}"><Fill color="{_disc_col}"/></Ellipse></PartDraw>')
+            f'<Ellipse x="0" y="0" width="{w}" height="{h}"><Fill color="{disc_color or _disc_col}"/></Ellipse></PartDraw>'
+            + (f'<PartDraw x="0" y="0" width="{w}" height="{h}"><Ellipse x="1" y="1" width="{w-2}" height="{h-2}"><Stroke color="{disc_outline}" thickness="2"/></Ellipse></PartDraw>' if disc_outline else ""))
     _in = 3
     track = (f'<PartDraw x="{ox + _in}" y="{oy + _in}" width="{d - 2*_in}" height="{d - 2*_in}">'
              f'<Arc centerX="{(d - 2*_in)/2}" centerY="{(d - 2*_in)/2}" width="{d - 2*_in - _ring_th}" height="{d - 2*_in - _ring_th}" startAngle="0" endAngle="360"><Stroke color="{'#33' + _ring_col[3:] if len(_ring_col) == 9 else '#33FFFFFF'}" thickness="{_ring_th}" cap="ROUND"/></Arc></PartDraw>')
@@ -271,10 +272,10 @@ def comp_types(w, h, color="#FFFFFFFF", text_size=26, short_inner=None, framed=F
     long_ = (long_bg
              + _parttext(0, oy + int(d * 0.20), w, int(d * 0.24), max(13, round(d * 20 / 92)), color, "%s", ["[COMPLICATION.TITLE]"])
              + _parttext(0, oy + int(d * 0.44), w, int(d * 0.40), max(16, round(d * 26 / 92)), color, "%s", ["[COMPLICATION.TEXT]"]))
-    bare_mono = False  # stock mono/small bulbs carry the disc at 56% image size
     _ms = int(d * 0.30) if bare_mono else int(d * 0.56); _mo = ox + (d - _ms)//2; _my = oy + (d - _ms)//2
-    mono = ("" if bare_mono else disc) + f'<PartImage x="{_mo}" y="{_my}" width="{_ms}" height="{_ms}"><Variant mode="AMBIENT" target="alpha" value="170"/><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>'
-    small = ("" if bare_mono else disc) + f'<PartImage x="{_mo}" y="{_my}" width="{_ms}" height="{_ms}"><Variant mode="AMBIENT" target="alpha" value="170"/><Image resource="[COMPLICATION.SMALL_IMAGE]"/></PartImage>'
+    _tint = f' tintColor="{icon_tint}"' if icon_tint else ""
+    mono = ("" if bare_mono else disc) + f'<PartImage x="{_mo}" y="{_my}" width="{_ms}" height="{_ms}"{_tint}><Variant mode="AMBIENT" target="alpha" value="170"/><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>'
+    small = ("" if bare_mono else disc) + f'<PartImage x="{_mo}" y="{_my}" width="{_ms}" height="{_ms}"{_tint}><Variant mode="AMBIENT" target="alpha" value="170"/><Image resource="[COMPLICATION.SMALL_IMAGE]"/></PartImage>'
     _ps = int(d * 0.707); _po = ox + (d - _ps)//2; _py = oy + (d - _ps)//2
     photo = f'<PartImage x="{_po}" y="{_py}" width="{_ps}" height="{_ps}"><Image resource="[COMPLICATION.PHOTO_IMAGE]"/></PartImage>'
     _ranged_text = _parttext(0, oy + int(d * 0.36), w, int(d * 0.40), ts, color, "%s", ["[COMPLICATION.TEXT]"])
@@ -2460,6 +2461,9 @@ _CUR_SLUG = [None]
 BF_SIZES = {"bedtime": 120, "downtime": 131, "school": 131, "reveal": 75, "digital_bold": 202, "create": 152}
 _BF_ACTIVE = [None]
 _BF_CACHE = {}
+ARC_FONT = {}
+def _arc_font_bytes(slug):
+    return open(os.path.join(ROOT, "fonts", _face_font_file(slug)), "rb").read()
 def _face_font_file(slug):
     return "facefont-" + slug.replace("_", "") + ".ttf"
 def ensure_face_fonts():
