@@ -2563,7 +2563,7 @@ def preview_png(slug, is_digital, accent):
             # at the end of preview_png like school's.
             _arc_text(d, "MAGGIE", 128, 180, 25, _defcol, flip=True, spacing=1.05, font=_mode_arc_font(slug, 25), letter_spacing=1.9, stroke=0)
     kind_sample = {"hr": "68", "steps": "5,275", "weather": "28°", "sec": "36", "generic": "68", "comp_hr": "68", "comp_steps": "5,275", "ring_hr": "68"}
-    arc_sample = {"modular": ["78", "52-137", "5,275", "70"], "bold_utility": ["100", "5,275", "68", "28°"], "concentric": ["28°", "68", "0.85", "65"], "expedition": ["28°", "100", "0.85", "65"]}
+    arc_sample = {"modular": ["78", "68", "5,275", "70"], "bold_utility": ["100", "5,275", "68", "28°"], "concentric": ["28°", "68", "0.85", "65"], "expedition": ["28°", "100", "0.85", "65"]}
     if slug in ("modular", "active", "bold_utility", "concentric", "expedition"):
         _size, _thick, _col = {"modular": (432, 11, [(103,255,139,255),(255,90,90,255),(103,255,139,255),(255,230,100,255)]), "active": (430, 13, (255,126,156,255)), "bold_utility": (438, 14, (96,103,167,255)), "concentric": (355, 4, (216,196,172,255)), "expedition": (379, 6, (197,254,75,255))}[slug]
         _cols = _col if isinstance(_col, list) else [_col] * 4
@@ -2641,7 +2641,7 @@ def preview_png(slug, is_digital, accent):
             _a = math.radians(_s + 12 if slug == "modular" else _m); _rt = _r
             _alab = ({"corsa": ["68", "5,275", "28°", "70"]} | arc_sample).get(slug, ["68"]*4)[_q]
             _lr = (_rt - 2) if slug in ("concentric", "modular") else (_rt + 20) if slug == "bold_utility" else (_rt - 18)
-            if slug not in ("bold_utility", "modular"): _center_text(d, (225 + _lr * math.sin(_a), 225 - _lr * math.cos(_a)), _alab, _font(20), (232,195,160,255) if slug == "concentric" else W)
+            if slug not in ("bold_utility", "modular", "concentric"): _center_text(d, (225 + _lr * math.sin(_a), 225 - _lr * math.cos(_a)), _alab, _font(20), (232,195,160,255) if slug == "concentric" else W)
     if slug == "reveal":
         d.rounded_rectangle([124,130,327,320], radius=47, fill=(28,31,35,255))  # live simple-rect
         # Stock preview samples (varied providers, not uniform 68):

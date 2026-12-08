@@ -50,19 +50,19 @@ TIME_VALUES = {
 KIND_SAMPLE = {"hr": "68", "steps": "5,275", "weather": "28°", "sec": "36",
                "generic": "68", "comp_hr": "68", "comp_steps": "5,275",
                "ring_hr": "68"}
-ARC_SAMPLE = {"modular": ["78", "52-137", "5,275", "70"],
+ARC_SAMPLE = {"track": ["5,275"], "modular": ["78", "68", "5,275", "70"],
               "bold_utility": ["100", "5,275", "68", "28°"],
               "concentric": ["28°", "68", "0.85", "65"],
-              "expedition": ["28°", "100", "0.85", "65", "10:10AM"],
+              "expedition": ["28°", "100", "0.85", "65"],
               "corsa": ["68", "5,275", "28°", "70"],
               "active": ["78", "52-137", "5,275", "70"]}
 SLOT_SAMPLE = {
     "abstract": ["68"], "analog": ["68"], "shapes": ["68"],
     "adventure": ["68", "5,275"], "analog_arcs": ["68", "24", "68", "5,275"],
-    "pacific": ["68", "68"], "corsa": ["68", "68"], "ink": ["68"] * 4,
+    "pacific": ["68", "68"], "corsa": ["sparkle", "68"], "ink": ["68"] * 4,
     "rotation": ["68"] * 4, "weave": ["68"] * 3, "modular": ["68"] * 3,
-    "expedition": ["10", "5,275"], "colorform": ["68"], "active": ["68"] * 5,
-    "reveal": ["500", "6:32", "5,275", "68", "28°", ""], "time_in_time": ["28°", "24", "68"],
+    "expedition": ["68", "5,275"], "colorform": ["68"], "active": ["68"] * 5,
+    "reveal": ["500", "6:32", "5,275", "68", "28°", "run"], "time_in_time": ["28°", "24", "68"],
     "large_scale": ["68", "68"], "bold_utility": ["36", "68"],
     "chronograph": ["28°"], "curry": ["28°"], "field": ["24"],
     "prime": ["68"], "downtime": ["68"], "school": ["68"],
@@ -70,13 +70,7 @@ SLOT_SAMPLE = {
 }
 RANGED_FRACTION = {"68": 0.68, "5,275": 0.5275, "28°": 0.70, "78": 0.78,
                    "52-137": 0.38, "70": 0.70, "100": 1.0, "0.85": 0.85,
-                   "65": 0.65, "36": 0.36, "24": 0.24, "10": 0.72,
-                   "500": 0.42, "6:32": 0.19, "": 0.44}
-# Per-slot preview fractions where the stock sample's arc sweep is
-# not a function of its displayed text (measured on stock previews).
-SLOT_FRACTION = {"reveal": [0.23, 1.0, 0.48, 0.73, 0.74, 0.0],
-                 "expedition": [0.72, 0.5275]}
-ARC_FRACTION = {"expedition": [0.85, 0.63, 0.50, 0.68, 0.0]}
+                   "65": 0.65, "36": 0.36, "24": 0.24}
 
 UNSUPPORTED_LOG = {}
 
@@ -296,6 +290,32 @@ class Renderer:
         tile = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         d = ImageDraw.Draw(tile)
         col = (255, 255, 255, 255)
+        if sample == "sparkle":
+            # four-point sparkle glyph (own drawing)
+            cx, cy = W / 2, H / 2
+            pts = [(cx, cy - H * .48), (cx + W * .10, cy - H * .10), (cx + W * .48, cy),
+                   (cx + W * .10, cy + H * .10), (cx, cy + H * .48), (cx - W * .10, cy + H * .10),
+                   (cx - W * .48, cy), (cx - W * .10, cy - H * .10)]
+            d.polygon(pts, fill=col)
+            tile = tile.resize((max(1, int(w)), max(1, int(h))), Image.BICUBIC)
+            return self._tint(tile, tint_value) if tint_value else tile
+        if sample == "run":
+            # runner glyph (stick figure, own drawing)
+            cx, cy = W / 2, H / 2
+            d.ellipse([cx + W * .05, cy - H * .38, cx + W * .22, cy - H * .21], fill=col)
+            for (a, b) in [((0.02, -0.18), (-0.20, 0.02)), ((0.02, -0.18), (0.22, -0.02)), ((0.22, -0.02), (0.30, -0.20)), ((0.02, -0.18), (-0.05, 0.10)), ((-0.05, 0.10), (0.12, 0.28)), ((0.12, 0.28), (0.26, 0.34)), ((-0.05, 0.10), (-0.24, 0.26)), ((-0.24, 0.26), (-0.16, 0.38))]:
+                d.line([cx + a[0] * W, cy + a[1] * H, cx + b[0] * W, cy + b[1] * H], fill=col, width=max(2, int(W * .09)))
+            tile = tile.resize((max(1, int(w)), max(1, int(h))), Image.BICUBIC)
+            return self._tint(tile, tint_value) if tint_value else tile
+        if sample == "500":
+            # calorie drop/flame glyph (own drawing)
+            pts = [(W * .5, H * .05), (W * .78, H * .45), (W * .85, H * .68),
+                   (W * .68, H * .92), (W * .5, H * .97), (W * .32, H * .92),
+                   (W * .15, H * .68), (W * .22, H * .45)]
+            d.polygon(pts, fill=col)
+            d.ellipse([W * .38, H * .55, W * .62, H * .88], fill=col)
+            tile = tile.resize((max(1, int(w)), max(1, int(h))), Image.BICUBIC)
+            return self._tint(tile, tint_value) if tint_value else tile
         if "5,275" in sample or "steps" in sample.lower():
             # shoe: sole + upper (generator _shoe_glyph path, simplified)
             pts = [(W * .02, H * .78), (W * .06, H * .52), (W * .28, H * .30),
@@ -303,7 +323,7 @@ class Renderer:
                    (W * .98, H * .78)]
             d.polygon(pts, fill=col)
             d.rounded_rectangle([0, H * .74, W, H * .94], radius=H * .08, fill=col)
-        elif "°" in sample:
+        elif "°" in sample or ":" in sample:
             # sun: disc + rays
             cx, cy, r = W / 2, H / 2, W * .22
             d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=col)
@@ -564,8 +584,6 @@ class Renderer:
                         end = float(v)
                     elif t.get("target") == "startAngle":
                         start = float(v)
-            if end == start:
-                return
             box = [cx - rw, cy - rh, cx + rw, cy + rh]
             ps, pe = start - 90, end - 90
             if fill:
@@ -720,13 +738,17 @@ class Renderer:
             t = self._text_tile(ch, font_el, extra)
             widths.append(t.width if t is not None else f.getlength(ch))
         total_ang = sum(widths) / r * 180 / math.pi
-        sweep = (end - start) % 360 or 360.0
+        # Direction-aware sweep: for COUNTER_CLOCKWISE arcs the
+        # angular extent runs from start down to end, so the centre
+        # is start - sweep/2 (not the 330deg wrap of (end-start)%360,
+        # which placed flipped labels in the opposite quadrant).
+        sweep = ((end - start) if clockwise else (start - end)) % 360 or 360.0
         if align == "START":
             cur = start
         elif align == "END":
             cur = start + sweep - total_ang if clockwise else start - sweep + total_ang
         else:
-            mid = start + sweep / 2
+            mid = start + sweep / 2 if clockwise else start - sweep / 2
             cur = mid - total_ang / 2 if clockwise else mid + total_ang / 2
         for ch, chw in zip(text, widths):
             step = chw / r * 180 / math.pi
@@ -845,18 +867,13 @@ class Renderer:
         is_arc = el.find("BoundingArc") is not None
         if is_arc:
             samples = ARC_SAMPLE.get(self.slug, ["68", "5,275", "28°", "70"])
-            idx = self._arc_index
-            text = samples[idx % len(samples)]
+            text = samples[self._arc_index % len(samples)]
             self._arc_index += 1
-            _af = ARC_FRACTION.get(self.slug)
-            fraction = _af[idx % len(_af)] if _af else RANGED_FRACTION.get(text, 0.65)
         else:
             samples = SLOT_SAMPLE.get(self.slug, ["68"])
-            idx = self._slot_index
-            text = samples[idx % len(samples)]
+            text = samples[self._slot_index % len(samples)]
             self._slot_index += 1
-            _sf = SLOT_FRACTION.get(self.slug)
-            fraction = _sf[idx % len(_sf)] if _sf else RANGED_FRACTION.get(text, 0.65)
+        fraction = RANGED_FRACTION.get(text, 0.65)
         slot_extra = dict(extra or {})
         slot_extra.update({
             "COMPLICATION.TEXT": text, "COMPLICATION.TITLE": "",
