@@ -1973,11 +1973,11 @@ def bg_png(slug):
     # Weave bulbs: no disc in bg; the slot layout paints its own bulb.
     if dial == "colorform":
         pass  # stock dial is black behind the digit images; no date pill/sparkles
-    if slug in K1_BG_ANNULUS:
+    if slug in globals().get("K1_BG_ANNULUS", {}):
         # K1: traced ring/tick ink (measured colour cells clipped to
         # the static annulus) over the generator dial; see K1_CELLS.
         from PIL import Image as _KImg, ImageDraw as _KDraw
-        _r0, _r1 = K1_BG_ANNULUS[slug]
+        _r0, _r1 = globals()["K1_BG_ANNULUS"][slug]
         _km = _KImg.new("L", (450, 450), 0); _kd = _KDraw.Draw(_km)
         _kd.ellipse([225 - _r1, 225 - _r1, 225 + _r1, 225 + _r1], fill=255)
         _kd.ellipse([225 - _r0, 225 - _r0, 225 + _r0, 225 + _r0], fill=0)
@@ -2155,6 +2155,13 @@ FACE_FONT_INSTANCES = {
     "weave":        ("GoogleSansFlex-550_W30 (tubes vertical Clock)", 550, 30, 0, 18),
     "curry":        ("GoogleSansFlex-650_RW100 (scanalog filled Clock; wght650 matches stock numeral ink)", 650, 100, 100, 18),
 }
+BF_FACES = {"active","modular","bold_utility","concentric","curry","corsa","chronograph","expedition","adventure","weave","rotation","track","large_scale","vista","arts_culture","bedtime","downtime","school","reveal","digital_bold","create"}
+_CUR_SLUG = [None]
+BF_SIZES = {"bedtime": 120, "downtime": 131, "school": 131, "reveal": 75, "digital_bold": 202, "create": 152}
+
+_BF_ACTIVE = [None]
+
+_BF_CACHE = {}
 def _face_font_file(slug):
     return "facefont-" + slug.replace("_", "") + ".ttf"
 def ensure_face_fonts():
@@ -3150,6 +3157,94 @@ def write(path, content):
         open(path, "wb").write(content)
     else:
         open(path, "w").write(content)
+def _bf_font_xml(slug):
+    chars = ""
+    for ch, (_b, w, h) in sorted(bitmap_glyph_pngs(slug).items()):
+        res = "bf_colon" if ch == ":" else f"bf_{ch}"
+        chars += f'<Character name="{ch}" resource="{res}" width="{w}" height="{h}"/>'
+    return f'<BitmapFonts><BitmapFont name="traced">{chars}</BitmapFont></BitmapFonts>'
+
+def _bf_parttext(x, y, w, h, size, color, template, params, align="CENTER", ambient=220):
+    if not params:
+        inner = f'<![CDATA[{template}]]>'
+    else:
+        ps = "".join(f'<Parameter expression="{p}"/>' for p in params)
+        inner = f'<Template><![CDATA[{template}]]>{ps}</Template>'
+    return (f'<PartText x="{x}" y="{y}" width="{w}" height="{h}"><Variant mode="AMBIENT" target="alpha" value="{ambient}"/><Text align="{align}">'
+            f'<BitmapFont family="bf" size="{size}" color="{color}">{inner}</BitmapFont></Text></PartText>')
+
+def _bf_primary_size(slug):
+    sz = [el[5] for el in SPEC[slug].get("digital", []) if isinstance(el[5], int)]
+    return max(sz) if sz else 51
+
+def _bitmap_text(d, cx, cy, text, size, color):
+    # Draw text with THE SAME glyph bitmaps the live BitmapFont uses,
+    # tinted to `color` (RGBA tuple), scaled from primary size to `size`.
+    from PIL import Image
+    slug = _FONT_SLUG[0]; prim = _bf_primary_size(slug); scale = size / prim
+    glyphs = bitmap_glyph_images(slug)
+    parts = []
+    total = 0
+    for ch in text:
+        if ch not in glyphs: continue
+        g = glyphs[ch]; w = max(1, int(g.width * scale)); h = max(1, int(g.height * scale))
+        parts.append((g, w, h)); total += w
+    x = cx - total / 2
+    for g, w, h in parts:
+        tiled = g.resize((w, h), Image.LANCZOS)
+        solid = Image.new("RGBA", (w, h), color)
+        solid.putalpha(tiled.split()[3].point(lambda a: a * color[3] // 255))
+        d._image.paste(solid, (int(x), int(cy - h/2)), solid); x += w
+
+def bf_glyphs(slug):
+    if slug in _BF_CACHE: return _BF_CACHE[slug]
+    from PIL import Image, ImageDraw
+    _FONT_SLUG[0] = slug
+    size = BF_SIZES[slug]; font = _font(size)
+    out = {}
+    for ch in "0123456789:":
+        tile = Image.new("RGBA", (size * 2, size * 2), (0, 0, 0, 0))
+        td = ImageDraw.Draw(tile)
+        td.text((size, size), ch, font=font, fill=(255, 255, 255, 255), anchor="mm")
+        box = tile.getbbox() or (0, 0, tile.width, tile.height)
+        tile = tile.crop(box)
+        out[ch] = (_png_bytes(tile), tile.width, tile.height)
+    _BF_CACHE[slug] = out
+    return out
+
+def bitmap_fonts_xml(slug):
+    chars = "".join(f'<Character name="{ch}" resource="bf_{"colon" if ch == ":" else ch}" width="{w}" height="{h}"/>'
+                    for ch, (_b, w, h) in bf_glyphs(slug).items())
+    return f'\n  <BitmapFonts><BitmapFont name="bf">{chars}</BitmapFont></BitmapFonts>'
+
+def bitmap_glyph_images(slug):
+    # Own renders of the face's traced stock instance (FACE_FONT_INSTANCES
+    # outlines in fonts/facefont-<slug>.ttf): white glyphs, 3x supersample,
+    # no stock bitmap files. Returns {char: PIL RGBA image at primary size}.
+    if slug in _BF_CACHE: return _BF_CACHE[slug]
+    from PIL import Image, ImageDraw
+    _FONT_SLUG[0] = slug
+    prim = _bf_primary_size(slug); ss = 3
+    font = _font(prim * ss)
+    font1 = _font(prim)
+    out = {}
+    for ch in "0123456789:":
+        # Glyph cell = font advance x primary size (side bearings kept),
+        # so live BitmapFont advance matches the traced instance's metrics.
+        adv = max(1, int(round(font1.getlength(ch))))
+        tile = Image.new("RGBA", (prim * ss * 2, prim * ss * 2), (0,0,0,0))
+        td = ImageDraw.Draw(tile)
+        td.text((tile.width//2, tile.height//2), ch, font=font, fill=(255,255,255,255), anchor="mm")
+        cx, cy = tile.width//2, tile.height//2
+        tile = tile.crop((cx - adv*ss//2, cy - prim*ss//2, cx - adv*ss//2 + adv*ss, cy - prim*ss//2 + prim*ss))
+        tile = tile.resize((adv, prim), Image.LANCZOS)
+        out[ch] = tile
+    _BF_CACHE[slug] = out
+    return out
+
+def bitmap_glyph_pngs(slug):
+    return {ch: (_png_bytes(img), img.width, img.height) for ch, img in bitmap_glyph_images(slug).items()}
+
 def main():
     ensure_face_fonts()
     only = sys.argv[1:] or [f[0] for f in FACES]
