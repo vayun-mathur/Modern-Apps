@@ -1,30 +1,30 @@
 <?xml version="1.0"?>
 <!-- Original WFF redraw mirroring stock ArtsAndCultureWatchFaceService (artsandculture/main.view+css); own fonts/artwork. -->
 <WatchFace width="450" height="450">
-  <Metadata key="CLOCK_TYPE" value="DIGITAL"/>
-  <Metadata key="PREVIEW_TIME" value="10:09:36"/>
+  <Metadata key="CLOCK_TYPE" value="DIGITAL" />
+  <Metadata key="PREVIEW_TIME" value="10:09:36" />
   <Scene backgroundColor="#FF000000">
-    <PartImage x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="110"/><Image resource="bg"/></PartImage>
+    <PartImage x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="0" /><Image resource="bg" /></PartImage>
     <Group name="artsInteractive" x="0" y="0" width="450" height="450">
-      <Variant mode="AMBIENT" target="alpha" value="0"/>
+      <Variant mode="AMBIENT" target="alpha" value="0" />
       <Condition><Expressions><Expression name="aq12">[IS_24_HOUR_MODE] == 0</Expression><Expression name="aq24">[IS_24_HOUR_MODE] == 1</Expression></Expressions>
         <Compare expression="aq12">
-          <PartText x="0" y="0" width="450" height="450"><TextCircular centerX="225" centerY="225" width="404" height="404" startAngle="10" endAngle="38" direction="CLOCKWISE" align="CENTER"><Font family="facefont" size="50" weight="BOLD" color="#FFCDE8A0"><Template><![CDATA[%d]]><Parameter expression="[HOUR_1_12]"/></Template></Font></TextCircular></PartText>
+          <PartText x="0" y="0" width="450" height="450"><TextCircular centerX="225" centerY="225" width="404" height="404" startAngle="10" endAngle="38" direction="CLOCKWISE" align="CENTER"><Font family="facefont" size="50" weight="BOLD" color="#FFCDE8A0"><Template>%d<Parameter expression="[HOUR_1_12]" /></Template></Font></TextCircular></PartText>
         </Compare>
         <Compare expression="aq24">
-          <PartText x="0" y="0" width="450" height="450"><TextCircular centerX="225" centerY="225" width="404" height="404" startAngle="10" endAngle="38" direction="CLOCKWISE" align="CENTER"><Font family="facefont" size="50" weight="BOLD" color="#FFCDE8A0"><Template><![CDATA[%d%d]]><Parameter expression="floor([HOUR_0_23]/10)"/><Parameter expression="[HOUR_0_23]%10"/></Template></Font></TextCircular></PartText>
+          <PartText x="0" y="0" width="450" height="450"><TextCircular centerX="225" centerY="225" width="404" height="404" startAngle="10" endAngle="38" direction="CLOCKWISE" align="CENTER"><Font family="facefont" size="50" weight="BOLD" color="#FFCDE8A0"><Template>%d%d<Parameter expression="floor([HOUR_0_23]/10)" /><Parameter expression="[HOUR_0_23]%10" /></Template></Font></TextCircular></PartText>
         </Compare>
       </Condition>
-      <PartText x="0" y="0" width="450" height="450"><TextCircular centerX="225" centerY="225" width="404" height="404" startAngle="37" endAngle="65" direction="CLOCKWISE" align="CENTER"><Font family="facefont" size="50" weight="BOLD" color="#FFA8DCD8"><Template><![CDATA[%s]]><Parameter expression="[MINUTE_Z]"/></Template></Font></TextCircular></PartText>
+      <PartText x="0" y="0" width="450" height="450"><TextCircular centerX="225" centerY="225" width="404" height="404" startAngle="37" endAngle="65" direction="CLOCKWISE" align="CENTER"><Font family="facefont" size="50" weight="BOLD" color="#FFA8DCD8"><Template>%s<Parameter expression="[MINUTE_Z]" /></Template></Font></TextCircular></PartText>
     </Group>
     <Group name="artsAmbient" x="0" y="0" width="450" height="450" alpha="0">
-      <Variant mode="AMBIENT" target="alpha" value="255"/>
-      <DigitalClock x="0" y="0" width="450" height="450"><TimeText format="hh" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="225" y="20" width="180" height="190"><Font family="facefont" size="168" weight="BOLD" color="#FFCDE8A0"/></TimeText></DigitalClock>
-      <DigitalClock x="0" y="0" width="450" height="450"><TimeText format="mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="225" y="210" width="180" height="190"><Font family="facefont" size="168" weight="BOLD" color="#FFA8DCD8"/></TimeText></DigitalClock>
+      <Variant mode="AMBIENT" target="alpha" value="255" />
+      <DigitalClock x="0" y="0" width="450" height="450"><TimeText format="hh" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="45" y="10" width="360" height="215"><Font family="facefont" size="211" weight="BOLD" color="#FFCDE8A0" /></TimeText></DigitalClock>
+      <DigitalClock x="0" y="0" width="450" height="450"><TimeText format="mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="45" y="220" width="360" height="215"><Font family="facefont" size="211" weight="BOLD" color="#FFA8DCD8" /></TimeText></DigitalClock>
     </Group>
-    <PartText x="39" y="176" width="52" height="28"><Variant mode="AMBIENT" target="alpha" value="220"/><Text align="END"><Font family="facefont" size="24" weight="BOLD" color="#FFBFE8F5"><Template><![CDATA[%s]]><Parameter expression="[MONTH_S]"/></Template></Font></Text></PartText>
-    <PartText x="39" y="200" width="52" height="28"><Variant mode="AMBIENT" target="alpha" value="220"/><Text align="END"><Font family="facefont" size="24" weight="BOLD" color="#FFBFE8F5"><Template><![CDATA[%s]]><Parameter expression="[DAY_Z]"/></Template></Font></Text></PartText>
-    <PartText x="353" y="266" width="72" height="28"><Variant mode="AMBIENT" target="alpha" value="220"/><Text align="START"><Font family="facefont" size="24" weight="BOLD" color="#FFC8E88A"><Template><![CDATA[%s]]><Parameter expression="[DAY_OF_WEEK_S]"/></Template></Font></Text></PartText>
-    <PartText x="195" y="396" width="60" height="52"><Variant mode="AMBIENT" target="alpha" value="220"/><Text align="CENTER"><Font family="facefont" size="44" weight="BOLD" color="#FF6E7A54">&amp;</Font></Text></PartText>
+    <PartText x="39" y="176" width="52" height="28"><Variant mode="AMBIENT" target="alpha" value="220" /><Text align="END"><Font family="facefont" size="24" weight="BOLD" color="#FFBFE8F5"><Template>%s<Parameter expression="[MONTH_S]" /></Template></Font></Text></PartText>
+    <PartText x="39" y="200" width="52" height="28"><Variant mode="AMBIENT" target="alpha" value="220" /><Text align="END"><Font family="facefont" size="24" weight="BOLD" color="#FFBFE8F5"><Template>%s<Parameter expression="[DAY_Z]" /></Template></Font></Text></PartText>
+    <PartText x="353" y="266" width="72" height="28"><Variant mode="AMBIENT" target="alpha" value="220" /><Text align="START"><Font family="facefont" size="24" weight="BOLD" color="#FFC8E88A"><Template>%s<Parameter expression="[DAY_OF_WEEK_S]" /></Template></Font></Text></PartText>
+    <PartText x="195" y="396" width="60" height="52"><Variant mode="AMBIENT" target="alpha" value="220" /><Text align="CENTER"><Font family="facefont" size="44" weight="BOLD" color="#FF6E7A54">&amp;</Font></Text></PartText>
   </Scene>
 </WatchFace>
