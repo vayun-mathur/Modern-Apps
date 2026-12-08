@@ -84,7 +84,11 @@ broadcast to, and unregistered open requests — the camera op included
 pins every app's receiver, permission, package and send path), and
 `ConduitHost`/`ConduitRuntime` used by the two
 Watch apps' `ConduitService`s (the phone host is created with
-`WearLinkRole.PHONE`, the watch host with `WearLinkRole.WATCH`). Merged phone/watch pairs ship as
+`WearLinkRole.PHONE`, the watch host with `WearLinkRole.WATCH`),
+and `ForegroundPromotion`/`startWithForegroundFallback` (the guarded
+foreground-promotion and service-start logic both services use: a
+denied promotion or foreground start never stops the host, and
+promotion retries on the next start command or bind). Merged phone/watch pairs ship as
 single APKs whose phone and watch experiences pick their side at
 runtime. This module declares no Bluetooth permissions; only the
 Watch apps (:watch, :watch:wear) do.
