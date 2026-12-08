@@ -1,5 +1,5 @@
 <?xml version="1.0"?>
-<!-- Original WFF redraw matching the stock ink face layout; own fonts/artwork. -->
+<!-- Original WFF redraw mirroring stock TidalPoolWatchFaceService (jrp/jst); own fonts/artwork. -->
 <WatchFace width="450" height="450">
   <Metadata key="CLOCK_TYPE" value="ANALOG"/>
   <Metadata key="PREVIEW_TIME" value="10:09:36"/>
