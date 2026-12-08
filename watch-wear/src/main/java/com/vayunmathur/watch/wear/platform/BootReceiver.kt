@@ -5,7 +5,12 @@ import android.content.Context
 import android.content.Intent
 import com.vayunmathur.watch.wear.service.ConduitService
 
-/** Starts the conduit foreground service after boot or app replacement. */
+/**
+ * Restarts the conduit service after boot or app replacement. The
+ * start is guarded in [ConduitService.start]: a background foreground
+ * start denied at boot falls back to a plain start, whose service
+ * keeps listening and retries foreground promotion itself.
+ */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {

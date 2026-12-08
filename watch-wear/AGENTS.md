@@ -23,7 +23,13 @@ Every other watch app reaches the phone through `WearLinkClientNode`.
 ## Conduit
 - Local clients: signature-permission Messenger bound service
   (`service/ConduitService`, foreground `connectedDevice`), restarted
-  by `platform/BootReceiver` on boot/replacement.
+  by `platform/BootReceiver` on boot/replacement. Foreground
+  promotion is best-effort via `:library:wearlink`
+  `ForegroundPromotion`: a background start denied foreground state
+  keeps the plain started/bound service (and its RFCOMM accept loop)
+  running, and promotion retries on the next start command or bind;
+  `ConduitService.start` falls back from `startForegroundService` to
+  a plain start so boot/replacement receivers never throw.
 - Routing/protocol: `com.vayunmathur.library.wearlink.conduit` in
   `:library:wearlink`, shared with `:watch`; route key is the first
   path segment.

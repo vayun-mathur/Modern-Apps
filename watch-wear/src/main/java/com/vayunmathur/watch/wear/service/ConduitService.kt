@@ -10,8 +10,12 @@ import android.content.pm.ServiceInfo
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.WearLinkRole
 import com.vayunmathur.library.wearlink.conduit.ConduitHost
+import com.vayunmathur.library.wearlink.conduit.ConduitStartMode
+import com.vayunmathur.library.wearlink.conduit.ForegroundPromotion
+import com.vayunmathur.library.wearlink.conduit.startWithForegroundFallback
 
 /**
  * Foreground host for the one WearLink conduit on this device.
@@ -22,11 +26,25 @@ import com.vayunmathur.library.wearlink.conduit.ConduitHost
  * platform signature check is symmetric). Started on boot by
  * BootReceiver and on first bind; the foreground notification keeps
  * the RFCOMM link alive while any client is bound.
+ *
+ * Foreground promotion is best-effort: on API 31+ a background start
+ * (boot, package replacement, bind) may be denied foreground state.
+ * Denial never stops this service — the accept loop keeps listening
+ * as a plain started/bound service and promotion retries on the next
+ * start command or bind.
  */
 class ConduitService : Service() {
 
     private lateinit var host: ConduitHost
-    private var foregroundStarted = false
+
+    private val foregroundPromotion =
+        ForegroundPromotion {
+            startForeground(
+                NOTIFICATION_ID,
+                buildNotification(),
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE,
+            )
+        }
 
     override fun onCreate() {
         super.onCreate()
@@ -38,19 +56,27 @@ class ConduitService : Service() {
         // without the RFCOMM listener there is no SDP record for the
         // phone to verify, so a bind-created service must listen too.
         host.start()
+        // Promote as early as possible: a service launched through
+        // startForegroundService must reach startForeground promptly,
+        // and a foreground-state start should win immediately. Denial
+        // leaves the started host listening (see class doc).
+        tryPromoteForeground()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        startForegroundNow()
-        if (!foregroundStarted) return START_NOT_STICKY
+        tryPromoteForeground()
         host.start()
+        // Sticky even while non-foreground: a killed plain-started
+        // service must be recreated so the listener comes back.
         return START_STICKY
     }
 
     override fun onBind(intent: Intent?): IBinder {
-        ContextCompat.startForegroundService(
-            this, Intent(this, ConduitService::class.java),
-        )
+        tryPromoteForeground()
+        // Ensure the service outlives the bind, promoting when the
+        // platform allows it and plain-starting when it does not.
+        // The binder is returned either way.
+        ensureStarted()
         return host.messenger.binder
     }
 
@@ -64,18 +90,26 @@ class ConduitService : Service() {
         super.onDestroy()
     }
 
-    private fun startForegroundNow() {
-        if (foregroundStarted) return
-        val notification = buildNotification()
-        try {
-            startForeground(
-                NOTIFICATION_ID,
-                notification,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE,
-            )
-            foregroundStarted = true
-        } catch (_: Exception) {
-            stopSelf()
+    /**
+     * Attempt foreground promotion. Failure is logged and swallowed:
+     * it must never stop the service, or the RFCOMM listener that
+     * [ConduitHost.start] launched in [onCreate] would die with it.
+     */
+    private fun tryPromoteForeground() {
+        if (!foregroundPromotion.tryPromote()) {
+            Log.status(TAG, "foreground promotion denied; conduit keeps listening non-foreground")
+        }
+    }
+
+    /** Guarded self-start so the service stays started after unbind. */
+    private fun ensureStarted() {
+        val intent = Intent(this, ConduitService::class.java)
+        val mode = startWithForegroundFallback(
+            foregroundStart = { ContextCompat.startForegroundService(this, intent) },
+            plainStart = { startService(intent) },
+        )
+        if (mode == ConduitStartMode.FAILED) {
+            Log.status(TAG, "conduit self-start denied; bound service keeps running")
         }
     }
 
@@ -95,15 +129,27 @@ class ConduitService : Service() {
     }
 
     companion object {
+        private const val TAG = "WatchConduitService"
         private const val CHANNEL_ID = "watch_conduit"
         private const val NOTIFICATION_ID = 0x5743
 
-        /** Start the conduit foreground service (boot / first use). */
+        /**
+         * Start the conduit service (boot / first use). A foreground
+         * start from a background receiver is denied on API 31+, so
+         * fall back to a plain start: the service still creates its
+         * host and retries promotion itself. Never throws to the
+         * receiver, or boot would lose the listener entirely.
+         */
         fun start(context: Context) {
-            ContextCompat.startForegroundService(
-                context.applicationContext,
-                Intent(context.applicationContext, ConduitService::class.java),
+            val appContext = context.applicationContext
+            val intent = Intent(appContext, ConduitService::class.java)
+            val mode = startWithForegroundFallback(
+                foregroundStart = { ContextCompat.startForegroundService(appContext, intent) },
+                plainStart = { appContext.startService(intent) },
             )
+            if (mode == ConduitStartMode.FAILED) {
+                Log.status(TAG, "conduit start denied from background; will retry on next bind or launch")
+            }
         }
     }
 }
