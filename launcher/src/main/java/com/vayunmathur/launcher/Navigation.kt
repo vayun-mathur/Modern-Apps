@@ -40,7 +40,7 @@ fun Navigation(
         // straight over it.
         MainNavigation(backStack, containerColor = Color.Transparent) {
             entry<Route.Home> { HomePage(backStack, viewModel) }
-            entry<Route.Settings>(metadata = DialogPage()) { SettingsPage(backStack, viewModel) }
+            entry<Route.Settings> { SettingsPage(backStack, viewModel) }
             entry<Route.UninstallDialog>(metadata = DialogPage()) { route ->
                 UninstallDialogContent(
                     label = route.label,
