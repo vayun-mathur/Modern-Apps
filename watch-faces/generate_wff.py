@@ -208,11 +208,12 @@ def comp_types(w, h, color="#FFFFFFFF", text_size=26, short_inner=None, framed=F
     # bulb=(disc colour, ring colours, ring thickness) per-face
     # theme overrides; style="arc" = Expedition arc-background bulb.
     d = min(w, h); ox, oy = (w - d)//2, (h - d)//2
-    if w >= h * 1.8:  # ComplicationLinear: icon left, then text
-        _is = max(18, h - 16)
-        _ts = max(16, min(26, h - 14))
-        short = (f'<PartImage x="10" y="{(h - _is)//2}" width="{_is}" height="{_is}"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>'
-                 + _parttext(16 + _is, 0, w - 24 - _is, h, _ts, color, "%s", ["[COMPLICATION.TEXT]"], align="START"))
+    if w >= h * 1.8:  # ComplicationLinear: centred icon+text group (stock flex row)
+        _is = 20
+        _ts = 22
+        _gx = max(0, (w - 88) // 2)
+        short = (f'<PartImage x="{_gx}" y="{(h - _is)//2}" width="{_is}" height="{_is}"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>'
+                 + _parttext(_gx + _is + 6, 0, 62, h, _ts, color, "%s", ["[COMPLICATION.TEXT]"], align="START"))
         long_ = _parttext(8, 0, w - 16, h, max(14, _ts - 6), color, "%s", ["[COMPLICATION.TEXT]"])
         mono = f'<PartImage x="{(w - _is)//2}" y="{(h - _is)//2}" width="{_is}" height="{_is}"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>'
         small = mono.replace("MONOCHROMATIC_IMAGE", "SMALL_IMAGE")
@@ -317,11 +318,16 @@ def slot_elements(spec, slug=None):
             _bulb = (_bd, _brings[i % len(_brings)], _th)
         elif isinstance(spec.get("bulb"), str):
             _bulb = spec["bulb"]
+        if spec.get("dial") == "expedition":
+            _bulb = ("#FF000000", "#FFCDDACD" if i == 0 else "#FF9BAF91", 6)
+        elif spec.get("dial") == "reveal":
+            _bulb = ("#FF212224" if i in (1, 5) else "#FF000000",
+                     ["#FFFF40B4", "#FF8A8D93", "#FF6EE682", "#FFFF5A5A", "#FF6EC8BE", "#FF6EBEF0"][i % 6], 8)
         if kind == "icon_hr":
             # Stock Analog Arcs top bulb: provider icon only, no value.
             provider = "EMPTY"
             inner = f'<PartImage x="{s//2 - 20}" y="{s//2 - 20}" width="40" height="40"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>'
-            out.append(f'<ComplicationSlot slotId="{i}" x="{x}" y="{y}" width="{s}" height="{s}" supportedTypes="{ALL_SLOT_TYPES}"><DefaultProviderPolicy defaultSystemProvider="{provider}" defaultSystemProviderType="MONOCHROMATIC_IMAGE"/><BoundingOval x="0" y="0" width="{s}" height="{s}"/>{comp_types(s, s, "#FFFFFFFF", 26, short_inner=inner, style=spec.get("bulb_style", "stock"))}</ComplicationSlot>')
+            out.append(f'<ComplicationSlot slotId="{i}" x="{x}" y="{y}" width="{s}" height="{s}" supportedTypes="{ALL_SLOT_TYPES}"><DefaultProviderPolicy defaultSystemProvider="{provider}" defaultSystemProviderType="MONOCHROMATIC_IMAGE"/><BoundingOval x="0" y="0" width="{s}" height="{s}"/>{comp_types(s, s, "#FFFFFFFF", 26, short_inner=inner, style=spec.get("bulb_style", "stock"), bulb=_bulb if spec.get("dial") == "arcs" else None)}</ComplicationSlot>')
             continue
         if kind == "weather":
             # TimeInTime top bulb (stock): pink arc track + value over provider glyph.
@@ -382,7 +388,7 @@ def slot_elements(spec, slug=None):
             # Editable date bubble (TimeInTime centre-right circle):
             # a real slot with a DATE default, not static text, so the
             # stock editor can reassign it like the other two bubbles.
-            out.append(f'<ComplicationSlot slotId="{i}" x="{x}" y="{y}" width="{s}" height="{s}" supportedTypes="{ALL_SLOT_TYPES}"><DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT"/><BoundingOval x="0" y="0" width="{s}" height="{s}"/>{comp_types(s, s, style=spec.get("bulb_style", "stock"), bulb=_bulb if spec.get("dial") == "timeintime" else None)}</ComplicationSlot>')
+            out.append(f'<ComplicationSlot slotId="{i}" x="{x}" y="{y}" width="{s}" height="{s}" supportedTypes="{ALL_SLOT_TYPES}"><DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT"/><BoundingOval x="0" y="0" width="{s}" height="{s}"/>{comp_types(s, s, style=spec.get("bulb_style", "stock"), bulb=_bulb if spec.get("dial") in ("timeintime", "arcs") else None)}</ComplicationSlot>')
             continue
         if kind == "date":
             out.append(_parttext(x, y + s//2 - 20, s, 40, 26, "#FFFFFFFF", "%s %s", ["[MONTH_S]", "[DAY_Z]"]))
@@ -481,6 +487,39 @@ def bold_digit_row(fmt, x, y, w, h, size, color):
     return (f'<Condition><Expressions><Expression name="bq12">[IS_24_HOUR_MODE] == 0</Expression>'
             f'<Expression name="bq24">[IS_24_HOUR_MODE] == 1</Expression></Expressions>'
             f'<Compare expression="bq12">{row12}</Compare><Compare expression="bq24">{row24}</Compare></Condition>')
+
+def mode_digit_row(slug, size, color, weight="BOLD"):
+    # Mode faces (bedtime/downtime/school): tabular BitmapFont row
+    # (traced glyphs, "0"-advance cells, colon centred at x221, ink
+    # centre y218 - both measured on the stock previews). Fixed
+    # cells keep the split hh : mm geometry the Koru CSS declares
+    # while letting the traced glyphs (not the proportional Font)
+    # set the ink width.
+    _glyphs = bitmap_glyph_pngs(slug)
+    _prim = _bf_primary_size(slug)
+    _sc = size / _prim
+    _cfac = {"bedtime": 0.93, "school": 0.92, "downtime": 0.86}.get(slug, 1.0)
+    _cell = max(1, int(round(_glyphs["0"][1] * _sc * _cfac)))
+    _cw = max(1, int(round(_glyphs[":"][1] * _sc)))
+    _bh = int(size * 1.28); _by = 218 - _bh // 2
+    _colon_x = 226 - _cw // 2
+    def _d(cx, expr):
+        return digit_part(cx - _cell // 2, _by, _cell, _bh, size, color, expr, weight)
+    def _row(h_tens, h_ones):
+        _tens = (f'<Condition><Expressions><Expression name="mht">[HOUR_1_12] &gt;= 10</Expression></Expressions>'
+                 f'<Compare expression="mht">{_d(_colon_x - _cell - _cell // 2, h_tens)}</Compare></Condition>') if h_tens else ""
+        # 24h row always shows the tens digit.
+        if h_tens and "0_23" in h_tens:
+            _tens = _d(_colon_x - _cell - _cell // 2, h_tens)
+        return (_tens + _d(_colon_x - _cell // 2, h_ones)
+                + _parttext(_colon_x, _by, _cw, _bh, size, color, ":", [], weight=weight)
+                + _d(_colon_x + _cw + _cell // 2, "floor([MINUTE]/10)")
+                + _d(_colon_x + _cw + _cell + _cell // 2, "[MINUTE]%10"))
+    _r12 = _row("floor([HOUR_1_12]/10)", "[HOUR_1_12]%10")
+    _r24 = _row("floor([HOUR_0_23]/10)", "[HOUR_0_23]%10")
+    return (f'<Condition><Expressions><Expression name="mq12">[IS_24_HOUR_MODE] == 0</Expression>'
+            f'<Expression name="mq24">[IS_24_HOUR_MODE] == 1</Expression></Expressions>'
+            f'<Compare expression="mq12">{_r12}</Compare><Compare expression="mq24">{_r24}</Compare></Condition>')
 def tab_digit_row(fmt, x, y, w, h, size, color, cell=76, cy_off=-4):
     # Tabular (tnum) stacked rows: one PartText per digit in a cell of
     # '0'-advance width, so a narrow '1' keeps the pair width the stock
@@ -935,6 +974,22 @@ def _pos_transform(tile, angle=0, scale=1.0, shear=0.0):
     return tile
 CF_POS_TRANSFORM = [(-9, 0.92, -0.05), (-15, 1.0, 0.05), (8, 0.93, 0.24), (8, 0.95, 0.10)]  # TL angle -9 measured better (E1 sweep)
 CF_POSITIONS = [(34,94),(171,35),(144,248),(285,183)]
+# Traced goo outlines for 1/0/9 (segmented from the stock
+# preview incl. gloss; zlib+base64 binary masks, native bbox).
+CF_TRACED_MASKS = {
+    1: (121, 178, "eNrt3EFuwzAMRFHe/9K/6wBtYoszGjUm17UexnAdhRRS5SleqjYVv1VGtdO8rRBro7lSIVYvc71SrlLmZqVcQqxIhogMGRgyMiGYDEyvUi4pl5RLyl2TycCQgQnBhGBCMCGYEEwIJgQTgm8tuN29/vcu9+MVxi+CCnjpaRHAi09pym3Dy/+VTXj9bdCDG2+hlNuCCcG91/063PyYMbv6wNgCY3XL68php4u3I2p11bDXpe+eGLjOC4zVLaerDYw7MFa3jK40MP7AMfiowIRgJrBjs9Zt6ehgYavocYGd8Pp+fAL/D1h38IUvgCewEK4T4QkshGvgOwsFdvHtTwhl4NoV2AVjhJsdSEtvaQWu02G5WwI3Bhtmj7rpheo+2aeesjGRYOsgfEharmvuGZs/egeuf1+uOhBzcwXdSZxbayiPAF1fxXH0SFkpmKfBDDyBPTADb4J5GszAm2CeBjPwJpiBN8EMvAlm4E0wA58Lz50eeGCVy9zpgWcXcBY8X1+OhR/X/viKDtcD+8W5cVOl3Eq5ijMcPrkqI5evUm7qVxPf0LWlMuoLf++KH4gOFR4="),
+    0: (156, 192, "eNrt3MtyIzEMQ1H8/09jtllMVeIWAV7bwtrFHEvpl9iWFIz/F23Hv4TqWuP5lWBhTZ2fhSsr6HwWriyI80i4sgjOpuI8GjBtFGdTcU4ETJvB2VicsTYnA6ad4cy12ViczcWBbTYWZ67NxuLMtZlrs7k4sM3G4sy1+dqe4M7/RMw289U5ttM6OdpAqZBtpFad9kK1Pu3v9QK2Zm8kcFpqf8vAwbVCG7JtXgOXbCoe75H7mq2O43m94D1+16aqbfuxba2/XbSpa/PX2nRSM71idm2phca9F2SuLbWu/Y42QD9g812xT7QR+k/gYbu2a6u2YsGHqe8p5Nqu7V1PIddGvSG/NoOvWE1bsOl/OqXG2pLvIxzaXLO9XNacYfMArTSlNndKzZ1Sc6fUH2erTGmV9ta2zx42VWxm2T562MS1SdgpFXbYJIhNizT9/tE52fCw/fyUzhOwTWX0evU9No+eQcDD5sVhg9m0ZvP32O6wrdtevr/p2fzWNm3ZfG0lWsvm97ZpyWau7eFz5bfbnj6OF2xO2bw3bAXb8wWWuM1c28m6VNjmqM1rNIJNKzanbd6iJW3Ha8eLfe8128SSe2jNfqYbEMGZa5tqosx3Yub6O+NtItdtib1Gev8cCryz3J+Cv0/EVL1Eo3OmYqgHe1w12FM/eZXAD6Ok7SyRs2WbhraR950TmIbe5pC8PSR5V80eLvnEtkETmIbea1lgGnprb/SW6FGcsLZWc2eJlsE1u+pbtHGcRgOmTeIUCFc2g1MsYNqhTvFwZer/5iKrUzdYWL6NmQWKk6boHwws02o="),
+    9: (126, 188, "eNrt3MtWwzAMhGG//0sPC85hAbTY0oz/xEErNs5Xp6Sx5MsYrdBvMTaE3gYnRz+A5oO03b4KQdouX40g7S6vdqB43ZcpULzCyxkovspLHK9AoLhQfJaXQF6kLoG8BPIidQnkdbguFBeKv+R1K736gd05Wl9v3rme3n9cO/zOX+lSQ9/rsdDOODBZbpQsrBiHw+u8NRWw6/Y8JIev/hf5098Fnsh+k1339T1T9Eh23aanqk3Jrpv0WKntaH3qwnqkrrA+0XndXy+NGkz6ywYb9NbbK5A/TPJtvfX+6o7j/2wT1CfaGLL/ysMc1g0vsHrqqn16Pd/1VH2qWaKr5lQrD0QqXv/61XVB+ri6PnB9HKiPC+h6ou7L46Jfe0JfycwP09eKUUjXU/pqFTCCT5eD0K5b+UHqpaK7HV+qRe3GlV2+uJib7cX9emuOy2hX5hZ9eGlmE8VtC7WrlSCH3SmDobhhd4A6entnRFMvLp0wLt/IFDBn9clUIIaXtiLJqn+/5IV3Ed0B13NxeO/YcXjvzfAMXM/FRdosroPw9uj3rrhh4H9P3JJwbbRF2iJteDc0aQuk+7y3nrbbhrdhg3RoHXgQB+3EXAlgw9veQdq/zyaFS6BO4hKnS6AuUj8N/7wo1fNpPXTLZd1Duvp9izpi4evK4A+cq55fe8xQHNHv8j5ncXQYBR+bNFCcPa8KzVjYc8LYJBU+oI2sS8AH49lXlm3X0UIcWYK8dfEVLnnDMw01/phZPXgql16zAS8T+ntNWfyc6Te5+NgRGrvu9OtP8POvTHwAJnXrDA=="),
+}
+# Traced gloss (white highlight) masks for 1/0/9, same bboxes
+# as CF_TRACED_MASKS.
+CF_GLOSS_MASKS = {
+    1: "eNrtnNEOwiAMRfn/n77GmGzqi7FsvdCe80w8gQ0KpXMMgE3RC481XS2ZzDKZJZN5HbGqi31jPWxi24T6MruWTQIXAAAAAAAAAPzEk0Vw5S9cGZvm2WaXt3rKVybxQl65vKXFS3nl8ooOlxEv5qXDdJg5zCq9VXjottMa3cS1T0vr1CKZDuKuzIMp1WJKag0AAIBbwozLawlurqjq3kYY78ZcXt+dnDqI25Xot/sago986HCSF3Gat18xAZlXRnpr8ZYFI/r8nTTx0S4yVPGbqqNd7ClFxWe76GMKid/a6UrxH4fK6Asy1+F08TnUShYfSZqJqTgzjU3i58olpc6m+Q35fC2Drly3FF3rZ1fqWJiZD00U2eWJB+JCW8yGFSsNS1aa/7HKyIfSEQCAsjwAy+QBfg==",
+    0: "eNrt3EFuwzAMBVHe/9LMNgiSiKJN8suYWRvBq+RKqtHYjIia87eEaWI8/5KyTUXnrqvzI3EODhy/EWor3QVcw0+gbEvjemY+heu6LZVtX3UyNlO22aatdxlM2BrX6B2cz+JCVw7hYheObLD3DHAN7pYF5255gvbj8v7zVnj7HbwhF7S5uzFM8zJG+qxXT/v46ATNu5YSDdqPOdmm1dp8/7TiQ7bAnlu+nf37+ODiMWKz2WGz2LSNDJtFdvHFfJdtVyHbzLAtN53IsJXbLG8rP3Js2drO6qvD9qRtKVelnWZzbBmb0MP2lc0mbaZrM90pxVb0Fz82bJ0PmLBxu2HD9tAlxLFhw4btETbOb9iwHWDjcPlA20nPuMx0cdhSODNZnJksziQTphERERERERERERERERERERER0aXk/6lK/AXksjC+55CDib/IWFcmYIN2L41hO5N24jvahTcE3W1U9lwke5zkxE9EREREwr0AOsw6RQ==",
+    9: "eNrtnFGuwyAMBLn/pbdfT+oH4QVie1N55gCeokShYNgxAI7QNzZx6U/QGqM61a+bON0pesmol9MuGfVy2tXYPuZ1y167RcWFvGjymcorZ78Led3kO5XXzv2TZ4Edewf76GwfVvmfn0UfAAAAAAAAvAbjMtm5RyD5tmccvchLd6VdTruMdl8P2i1vPHQx9De9ch2+M1659/vunVcvGr4efbc/kgAAAAAAAAAAAL+HdzfNapfdLuwmeWu7rHKz3XtTxH5HqNU5lOxe4bJkcoN4WTK5Nb4umitfV809DvFf1UT3jbpp8nuFU+T3H2e8fO+CeaT95G59kPz0Yn+A/UmswEP500yDB/aIQIVTe0yaw5k9KkriRB6ZY7Frjw3R2LQHJ3js2aPjQ7bs8dklCfacnZOE0JbwoQ+jvXb58aJ4rmG0O1Z+dStQp9t+Mnrm77TdAgAAAAC/yQdpzozy",
+}
+# Traced digit bboxes per clock position (x, y, w, h) at 450.
+CF_TRACED_POS = [(37,103,121,178),(171,28,156,192),(146,249,133,178),(294,176,126,188)]
 CF_DROPS = True
 CF_ROW_LEAN = [(-15, -0.05), (8, 0.15)]
 CF_STOPS = [(0.0,(248,92,52)),(0.14,(248,158,52)),(0.28,(240,205,64)),(0.42,(190,222,84)),(0.56,(120,214,150)),(0.70,(110,202,228)),(0.84,(148,172,240)),(1.0,(182,158,228))]
@@ -972,6 +1027,41 @@ def digit_bitmap(v, row=0, lean=False):
     # the stock centre-line fills the blob and leaves open counters
     # where the centre-line loops (0/6/8/9), matching the stock solid
     # goo shapes instead of a hollow font-glyph ring.
+    def _grad_col_cf(t):
+        # Rainbow ramp fitted to the stock preview ink (21 bins over
+        # the global field t); end bins keep the CF_STOPS hues.
+        _ramp = [(0.00,(248,92,52)),(0.05,(240,110,40)),(0.10,(227,90,27)),(0.15,(236,98,27)),(0.20,(229,126,25)),(0.25,(224,162,23)),(0.30,(210,192,24)),(0.35,(185,205,37)),(0.40,(164,207,54)),(0.45,(156,204,76)),(0.50,(158,205,67)),(0.55,(131,201,127)),(0.60,(112,200,199)),(0.65,(113,196,211)),(0.70,(114,185,226)),(0.75,(130,171,236)),(0.80,(148,156,231)),(0.85,(155,149,228)),(0.90,(164,149,218)),(0.95,(170,155,225)),(1.00,(182,158,228))]
+        t = min(1.0, max(0.0, t))
+        for i in range(len(_ramp)-1):
+            if _ramp[i][0] <= t <= _ramp[i+1][0]:
+                f = (t-_ramp[i][0])/(_ramp[i+1][0]-_ramp[i][0]); c0,c1 = _ramp[i][1],_ramp[i+1][1]
+                return tuple(int(c0[k]+(c1[k]-c0[k])*f) for k in range(3))
+        return _ramp[-1][1]
+    _tkey = ("t" if row == 0 else "b") + str(int(v))
+    if _tkey in CF_TRACED.get("tiles", {}):
+        # Traced-preview digits (1/0 top, 0/9 bottom): outline
+        # polygons from CF_TRACED, rainbow field fitted to the stock
+        # preview (t = 0.000404*gx + 0.002262*gy - 0.092 in 450
+        # coords), traced white gloss polygons clipped inside.
+        from PIL import Image as _TImg, ImageDraw as _TDraw, ImageFilter as _TFil
+        _tr = CF_TRACED["tiles"][_tkey]; _SS = 3
+        _mk = _TImg.new("L", (Wd*_SS, Hd*_SS), 0); _md = _TDraw.Draw(_mk)
+        for _p in _tr["polys"]:
+            _pts = [(x*Wd*_SS, y*Hd*_SS) for x, y in _p["pts"]]
+            _md.polygon(_pts, fill=0 if _p["hole"] else 255)
+        alpha = _mk.resize((Wd, Hd), _TImg.LANCZOS)
+        grad = Image.new("RGBA", (Wd, Hd), (0,0,0,0)); gd = grad.load()
+        for yy in range(Hd):
+            for xx in range(Wd):
+                _t = 0.000404*(_tr["ox"]+xx) + 0.002262*(_tr["oy"]+yy) - 0.092
+                gd[xx,yy] = (*_grad_col_cf(_t), 255)
+        grad.putalpha(alpha)
+        _gl = _TImg.new("RGBA", (Wd, Hd), (0,0,0,0)); _gd2 = _TDraw.Draw(_gl)
+        for _gp in _tr["gloss"]:
+            _gd2.polygon([(x*Wd, y*Hd) for x, y in _gp], fill=(255,255,255,235))
+        _gl = _gl.filter(_TFil.GaussianBlur(1.2))
+        grad = _TImg.alpha_composite(grad, _gl)
+        return _png_bytes(grad)
     alpha = _goo_alpha(v, Wd, Hd)  # default goo extent box (0.03,0.02,0.97,0.98); per-digit boxes measured worse
     grad = Image.new("RGBA", (Wd, Hd), (0,0,0,0)); gd = grad.load()
     # Rainbow profile sampled from the stock preview (top red/orange
@@ -1020,11 +1110,96 @@ def colorform_elements():
             exprs+=f'<Expression name="{nm}">{expr} == {v}</Expression>'
             comps+=f'<Compare expression="{nm}">{img}</Compare>'
         return f'<Condition><Expressions>{exprs}</Expressions>{comps}</Condition>'
-    ht12=digits(pos[0][0],pos[0][1],"floor([HOUR_1_12]/10)")
+    ht12=digits(0,"floor([HOUR_1_12]/10)")
     ht12=f'<Condition><Expressions><Expression name="cfht">[HOUR_1_12] &gt;= 10</Expression></Expressions><Compare expression="cfht">{ht12}</Compare></Condition>'
-    q12 = ht12 + digits(pos[1][0],pos[1][1],"[HOUR_1_12]%10") + digits(pos[2][0],pos[2][1],"floor([MINUTE]/10)") + digits(pos[3][0],pos[3][1],"[MINUTE]%10")
-    q24 = digits(pos[0][0],pos[0][1],"floor([HOUR_0_23]/10)") + digits(pos[1][0],pos[1][1],"[HOUR_0_23]%10") + digits(pos[2][0],pos[2][1],"floor([MINUTE]/10)") + digits(pos[3][0],pos[3][1],"[MINUTE]%10")
+    q12 = ht12 + digits(1,"[HOUR_1_12]%10") + digits(2,"floor([MINUTE]/10)") + digits(3,"[MINUTE]%10")
+    q24 = digits(0,"floor([HOUR_0_23]/10)") + digits(1,"[HOUR_0_23]%10") + digits(2,"floor([MINUTE]/10)") + digits(3,"[MINUTE]%10")
     return (f'<Condition><Expressions><Expression name="cq12">[IS_24_HOUR_MODE] == 0</Expression><Expression name="cq24">[IS_24_HOUR_MODE] == 1</Expression></Expressions>'
+            f'<Compare expression="cq12">{q12}</Compare><Compare expression="cq24">{q24}</Compare></Condition>')
+
+def create_digit_bitmap(v, p):
+    # Create stock digits are per-position coloured goo blobs with a
+    # vertical gradient (light crown, deep base) and a soft fur halo;
+    # a BitmapFont can only tint one flat colour, so each digit ships
+    # as its own gradient tile selected by Condition (cf. colorform).
+    from PIL import Image, ImageDraw, ImageFilter
+    import random as _rnd
+    Wd, Hd = 149, 188
+    bases = [(168, 224, 99), (246, 193, 119), (230, 130, 55), (217, 107, 217)]
+    base = bases[p]
+    def _sh(c, f):
+        return tuple(max(0, min(255, int(x * f))) for x in c)
+    if p == 3:  # bottom-right stock digit runs yellow -> pink -> teal
+        stops = [(0.0, (246, 205, 105)), (0.5, (224, 130, 190)), (1.0, (110, 195, 180))]
+    else:
+        stops = [(0.0, _sh(base, 1.12)), (0.55, base), (1.0, _sh(base, 0.85))]
+    def _col(t):
+        for i in range(len(stops) - 1):
+            if stops[i][0] <= t <= stops[i + 1][0]:
+                f = (t - stops[i][0]) / max(stops[i + 1][0] - stops[i][0], 1e-6)
+                return tuple(int(stops[i][1][k] + (stops[i + 1][1][k] - stops[i][1][k]) * f) for k in range(3))
+        return stops[-1][1]
+    # Ink clusters toward the face centre (stock stacked layout):
+    # each tile's goo box is offset to its centre-facing corner.
+    _boxes = [(0.42, 0.40, 0.92, 0.96), (0.08, 0.40, 0.58, 0.96),
+              (0.42, 0.16, 0.92, 0.68), (0.08, 0.16, 0.58, 0.68)]
+    alpha = _goo_alpha(v, Wd, Hd, tube_w=30, box=_boxes[p])
+    grad = Image.new("RGBA", (Wd, Hd), (0, 0, 0, 0)); gp = grad.load()
+    for yy in range(Hd):
+        c = _col(yy / max(Hd - 1, 1))
+        for xx in range(Wd):
+            gp[xx, yy] = (*c, 255)
+    grad.putalpha(alpha)
+    halo = Image.new("RGBA", (Wd, Hd), (*_sh(base, 0.8), 255))
+    halo.putalpha(alpha.filter(ImageFilter.GaussianBlur(3)).point(lambda a: int(a * 0.8)))
+    out = halo
+    out.alpha_composite(grad)
+    rng = _rnd.Random(7000 + p * 131 + int(v))
+    dr = ImageDraw.Draw(out); ap = out.load()
+    _alp = alpha.load()
+    for _ in range(350):  # short fur strands inside the tube ring
+        fx, fy = rng.randint(4, Wd - 5), rng.randint(4, Hd - 5)
+        if _alp[fx, fy] == 0:
+            continue
+        _sc = tuple(max(0, min(255, int(c * rng.choice((0.84, 1.14))))) for c in base[:3])
+        dr.line([fx, fy, fx + rng.randint(-3, 3), fy + rng.randint(-3, 3)], fill=_sc + (150,), width=2)
+    for _ in range(6):  # small star gems inside the tube, as on stock
+        for _try in range(20):
+            sx, sy = rng.randint(30, Wd - 31), rng.randint(30, Hd - 31)
+            if ap[sx, sy][3] > 120:
+                dr.polygon([(sx, sy - 6), (sx + 2, sy - 2), (sx + 6, sy), (sx + 2, sy + 2),
+                            (sx, sy + 6), (sx - 2, sy + 2), (sx - 6, sy), (sx - 2, sy - 2)], fill=(255, 255, 255, 225))
+                break
+    return _png_bytes(out)
+
+def _cdigits(x, y, w, h, p, expr):
+    out = []
+    for v in range(10):
+        img = f'<PartImage x="{x}" y="{y}" width="{w}" height="{h}"><Image resource="cd_{p}_{v}"/></PartImage>'
+        nm = f"cd{v}_{p}_{x}_{y}"
+        out.append(f'<Expression name="{nm}">{expr} == {v}</Expression><Compare expression="{nm}">{img}</Compare>')
+    # Condition schema: Expressions first, then Compare siblings; the
+    # pairs above interleave them, so rebuild in schema order.
+    exprs = "".join(o.split("</Expression>")[0] + "</Expression>" for o in out)
+    comps = "".join("<Compare" + o.split("<Compare", 1)[1] for o in out)
+    return f'<Condition><Expressions>{exprs}</Expressions>{comps}</Condition>'
+
+def create_elements():
+    # Stacked quad of gradient digit tiles (BananaFonts digit images
+    # 159x200 @480 -> 149x188 @450), hour-tens blank under 10 in 12h.
+    pos = [(76, 37), (225, 37), (76, 224), (225, 224)]
+    ht = _cdigits(pos[0][0], pos[0][1], 149, 188, 0, "floor([HOUR_1_12]/10)")
+    ht = (f'<Condition><Expressions><Expression name="cht">[HOUR_1_12] &gt;= 10</Expression></Expressions>'
+          f'<Compare expression="cht">{ht}</Compare></Condition>')
+    q12 = (ht + _cdigits(pos[1][0], pos[1][1], 149, 188, 1, "[HOUR_1_12]%10")
+           + _cdigits(pos[2][0], pos[2][1], 149, 188, 2, "floor([MINUTE]/10)")
+           + _cdigits(pos[3][0], pos[3][1], 149, 188, 3, "[MINUTE]%10"))
+    q24 = (_cdigits(pos[0][0], pos[0][1], 149, 188, 0, "floor([HOUR_0_23]/10)")
+           + _cdigits(pos[1][0], pos[1][1], 149, 188, 1, "[HOUR_0_23]%10")
+           + _cdigits(pos[2][0], pos[2][1], 149, 188, 2, "floor([MINUTE]/10)")
+           + _cdigits(pos[3][0], pos[3][1], 149, 188, 3, "[MINUTE]%10"))
+    return (f'<Condition><Expressions><Expression name="cq12">[IS_24_HOUR_MODE] == 0</Expression>'
+            f'<Expression name="cq24">[IS_24_HOUR_MODE] == 1</Expression></Expressions>'
             f'<Compare expression="cq12">{q12}</Compare><Compare expression="cq24">{q24}</Compare></Condition>')
 
 def audit_extras(slug):
@@ -1053,6 +1228,78 @@ def audit_extras(slug):
         return ""  # rim arcs are dial/complication arcs in stock; no sweeping segment element
     return ""
 
+WEAVE_GRID = [
+    [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [43, 58, 25], [41, 55, 24], [48, 65, 28], [43, 59, 26], [39, 51, 24], [48, 63, 29], [0, 0, 0], [48, 62, 32], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]],
+    [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [46, 62, 27], [45, 61, 26], [53, 71, 30], [49, 66, 28], [62, 85, 35], [64, 86, 37], [64, 85, 38], [54, 71, 33], [69, 92, 43], [51, 65, 34], [58, 75, 40], [48, 61, 34], [44, 56, 32], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]],
+    [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [48, 64, 30], [50, 66, 31], [58, 78, 34], [65, 89, 36], [71, 99, 38], [70, 97, 37], [73, 102, 39], [73, 100, 39], [78, 108, 41], [74, 100, 43], [73, 98, 43], [79, 104, 49], [74, 95, 49], [66, 85, 45], [57, 73, 38], [58, 73, 42], [45, 54, 34], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]],
+    [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [36, 47, 22], [57, 75, 35], [65, 86, 38], [71, 96, 41], [82, 110, 47], [75, 102, 40], [73, 100, 38], [66, 91, 34], [63, 88, 31], [61, 85, 32], [66, 91, 35], [68, 92, 40], [71, 96, 41], [71, 94, 45], [77, 101, 49], [85, 110, 58], [73, 93, 54], [64, 80, 48], [49, 60, 38], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]],
+    [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [58, 77, 36], [60, 79, 37], [78, 105, 46], [81, 109, 46], [92, 123, 53], [81, 113, 41], [67, 95, 31], [49, 71, 21], [47, 68, 21], [50, 71, 23], [35, 50, 16], [35, 49, 16], [44, 61, 23], [51, 71, 27], [61, 81, 38], [59, 79, 35], [85, 110, 58], [83, 105, 59], [78, 99, 57], [75, 94, 56], [59, 72, 46], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]],
+    [[0, 0, 0], [0, 0, 0], [0, 0, 0], [50, 64, 33], [57, 75, 38], [75, 98, 47], [95, 127, 56], [100, 136, 55], [91, 126, 48], [72, 103, 35], [49, 70, 23], [57, 77, 14], [169, 204, 2], [196, 235, 0], [0, 0, 0], [161, 194, 0], [199, 239, 0], [204, 245, 0], [157, 190, 8], [68, 90, 28], [73, 95, 46], [88, 113, 60], [102, 129, 73], [101, 124, 78], [76, 94, 59], [77, 93, 60], [54, 66, 44], [0, 0, 0], [0, 0, 0], [0, 0, 0]],
+    [[0, 0, 0], [0, 0, 0], [49, 62, 35], [58, 74, 41], [75, 98, 50], [96, 126, 59], [108, 145, 63], [102, 139, 55], [87, 121, 45], [60, 86, 28], [47, 65, 17], [197, 237, 0], [210, 252, 0], [198, 238, 0], [0, 0, 0], [193, 231, 0], [208, 250, 0], [199, 238, 0], [209, 251, 0], [156, 189, 6], [69, 90, 43], [84, 109, 56], [108, 137, 79], [94, 117, 72], [89, 110, 69], [67, 81, 54], [57, 69, 46], [0, 0, 0], [0, 0, 0], [0, 0, 0]],
+    [[0, 0, 0], [0, 0, 0], [60, 76, 44], [81, 103, 58], [103, 133, 70], [116, 152, 73], [114, 152, 68], [101, 136, 58], [78, 108, 40], [57, 80, 26], [38, 53, 17], [191, 229, 0], [193, 231, 0], [198, 237, 0], [0, 0, 0], [196, 234, 0], [201, 241, 0], [0, 0, 0], [208, 250, 0], [194, 233, 0], [61, 80, 38], [81, 106, 52], [93, 118, 67], [114, 140, 87], [110, 134, 86], [105, 127, 85], [91, 109, 75], [76, 89, 65], [0, 0, 0], [0, 0, 0]],
+    [[0, 0, 0], [0, 0, 0], [64, 81, 46], [89, 113, 65], [106, 137, 73], [92, 120, 60], [109, 144, 66], [103, 139, 60], [83, 115, 44], [58, 80, 30], [35, 50, 16], [0, 0, 0], [192, 231, 0], [198, 237, 0], [0, 0, 0], [190, 228, 0], [201, 241, 0], [0, 0, 0], [209, 252, 0], [170, 205, 4], [53, 70, 33], [87, 110, 63], [109, 138, 80], [109, 138, 80], [107, 130, 84], [92, 111, 75], [84, 100, 70], [63, 73, 53], [0, 0, 0], [0, 0, 0]],
+    [[0, 0, 0], [55, 67, 42], [71, 89, 53], [95, 121, 69], [106, 136, 74], [106, 138, 70], [102, 134, 64], [94, 127, 55], [75, 102, 42], [52, 73, 27], [35, 49, 16], [0, 0, 0], [192, 231, 0], [198, 237, 0], [0, 0, 0], [190, 228, 0], [201, 241, 0], [0, 0, 0], [209, 252, 0], [176, 212, 2], [54, 71, 34], [87, 112, 59], [93, 120, 63], [113, 138, 87], [106, 129, 83], [95, 115, 78], [90, 107, 77], [97, 113, 85], [72, 84, 65], [0, 0, 0]],
+    [[0, 0, 0], [58, 71, 45], [64, 79, 50], [51, 65, 37], [38, 48, 25], [0, 0, 0], [70, 92, 44], [78, 104, 46], [71, 96, 41], [54, 74, 28], [38, 52, 20], [0, 0, 0], [192, 231, 0], [198, 237, 0], [0, 0, 0], [190, 228, 0], [201, 241, 0], [0, 0, 0], [209, 252, 0], [162, 195, 5], [54, 71, 34], [78, 101, 53], [67, 85, 48], [41, 50, 32], [35, 44, 28], [60, 71, 52], [65, 77, 56], [76, 89, 65], [50, 56, 46], [47, 54, 44]],
+    [[52, 62, 42], [46, 56, 37], [36, 45, 28], [71, 88, 61], [66, 79, 58], [65, 78, 58], [70, 85, 61], [72, 89, 60], [44, 59, 26], [44, 61, 24], [35, 48, 19], [0, 0, 0], [192, 231, 0], [198, 237, 0], [0, 0, 0], [190, 228, 0], [201, 241, 0], [0, 0, 0], [209, 252, 0], [180, 217, 2], [53, 70, 34], [39, 50, 28], [67, 83, 55], [70, 86, 61], [65, 78, 58], [66, 79, 58], [71, 88, 61], [43, 52, 37], [46, 52, 43], [49, 56, 46]],
+    [[37, 45, 30], [32, 38, 26], [68, 85, 54], [50, 60, 45], [37, 42, 36], [35, 39, 34], [42, 48, 39], [60, 74, 51], [73, 93, 56], [33, 43, 19], [31, 42, 18], [0, 0, 0], [192, 231, 0], [198, 237, 0], [0, 0, 0], [200, 240, 0], [204, 245, 0], [162, 194, 0], [207, 248, 0], [144, 173, 8], [35, 45, 24], [68, 88, 52], [63, 77, 52], [44, 51, 41], [35, 40, 34], [36, 41, 35], [47, 56, 43], [66, 83, 54], [45, 59, 35], [34, 39, 32]],
+    [[36, 41, 30], [71, 93, 49], [53, 67, 42], [31, 37, 29], [125, 126, 126], [195, 195, 195], [0, 0, 0], [39, 48, 34], [64, 83, 47], [0, 0, 0], [31, 41, 19], [0, 0, 0], [194, 233, 0], [201, 241, 0], [0, 0, 0], [185, 222, 0], [208, 250, 0], [210, 251, 0], [206, 248, 0], [163, 196, 3], [32, 42, 22], [67, 87, 49], [42, 52, 35], [0, 0, 0], [101, 102, 102], [195, 195, 195], [176, 177, 176], [49, 62, 40], [71, 93, 50], [31, 35, 29]],
+    [[0, 0, 0], [68, 93, 44], [42, 55, 30], [178, 178, 178], [232, 232, 232], [247, 247, 247], [204, 204, 204], [35, 40, 31], [56, 75, 37], [0, 0, 0], [0, 0, 0], [0, 0, 0], [168, 202, 0], [185, 222, 0], [0, 0, 0], [0, 0, 0], [184, 221, 0], [186, 224, 0], [173, 208, 1], [31, 38, 22], [0, 0, 0], [59, 79, 39], [32, 40, 25], [57, 58, 58], [198, 198, 198], [222, 222, 222], [167, 168, 168], [39, 50, 28], [66, 89, 43], [30, 34, 27]],
+    [[32, 38, 27], [69, 97, 38], [43, 60, 25], [175, 176, 176], [233, 233, 233], [247, 247, 247], [205, 206, 205], [34, 45, 23], [57, 80, 32], [0, 0, 0], [0, 0, 0], [190, 228, 0], [202, 243, 0], [201, 242, 0], [184, 221, 0], [168, 201, 0], [198, 237, 0], [206, 247, 0], [198, 237, 0], [144, 173, 2], [0, 0, 0], [60, 84, 33], [33, 46, 20], [177, 178, 178], [212, 213, 213], [210, 211, 211], [54, 55, 55], [39, 54, 23], [67, 94, 37], [0, 0, 0]],
+    [[33, 38, 29], [72, 104, 35], [54, 79, 25], [34, 50, 16], [123, 123, 123], [196, 196, 196], [0, 0, 0], [41, 60, 19], [66, 96, 31], [31, 38, 23], [164, 197, 2], [207, 249, 0], [201, 242, 0], [206, 247, 0], [202, 242, 0], [195, 233, 0], [207, 249, 0], [197, 236, 0], [207, 249, 0], [120, 144, 12], [33, 40, 25], [69, 100, 32], [43, 63, 20], [0, 0, 0], [0, 0, 0], [185, 186, 185], [128, 132, 123], [50, 74, 23], [71, 103, 34], [34, 38, 32]],
+    [[35, 41, 32], [0, 0, 0], [70, 105, 28], [53, 80, 20], [40, 62, 15], [39, 59, 14], [45, 68, 16], [63, 95, 24], [74, 110, 31], [33, 42, 24], [105, 127, 14], [209, 251, 0], [192, 230, 0], [201, 240, 0], [202, 242, 0], [204, 244, 0], [205, 246, 0], [0, 0, 0], [204, 244, 0], [182, 218, 2], [36, 44, 28], [68, 102, 30], [66, 99, 25], [46, 70, 17], [39, 59, 14], [40, 61, 15], [50, 76, 19], [68, 103, 27], [36, 45, 29], [35, 40, 33]],
+    [[51, 58, 48], [51, 58, 47], [31, 37, 28], [73, 112, 26], [69, 107, 23], [69, 107, 22], [72, 111, 24], [71, 108, 27], [37, 45, 28], [56, 67, 45], [178, 213, 3], [209, 251, 0], [192, 231, 0], [201, 240, 0], [202, 243, 0], [204, 245, 0], [205, 246, 0], [0, 0, 0], [204, 244, 0], [148, 177, 13], [52, 61, 44], [0, 0, 0], [68, 104, 27], [73, 112, 25], [69, 107, 22], [69, 107, 23], [73, 113, 26], [41, 48, 36], [46, 52, 43], [51, 57, 47]],
+    [[51, 58, 47], [45, 51, 41], [74, 84, 69], [69, 79, 63], [62, 72, 56], [36, 42, 31], [38, 45, 33], [68, 80, 58], [89, 105, 76], [56, 67, 45], [119, 143, 15], [210, 252, 0], [192, 231, 0], [201, 240, 0], [202, 243, 0], [197, 236, 0], [208, 249, 0], [192, 230, 0], [208, 250, 0], [184, 221, 2], [61, 72, 53], [86, 99, 77], [90, 104, 81], [85, 97, 80], [0, 0, 0], [33, 38, 31], [50, 56, 46], [59, 67, 55], [64, 72, 60], [0, 0, 0]],
+    [[0, 0, 0], [71, 80, 65], [96, 108, 89], [94, 109, 85], [99, 115, 88], [108, 125, 97], [118, 137, 106], [98, 116, 84], [91, 107, 77], [59, 70, 50], [151, 181, 9], [210, 252, 0], [192, 231, 0], [201, 240, 0], [202, 243, 0], [181, 217, 0], [200, 239, 0], [203, 243, 0], [210, 252, 0], [113, 135, 15], [67, 76, 62], [84, 96, 75], [104, 120, 94], [117, 133, 110], [120, 136, 111], [121, 136, 112], [104, 118, 97], [79, 90, 74], [67, 76, 62], [0, 0, 0]],
+    [[0, 0, 0], [0, 0, 0], [64, 72, 59], [86, 97, 80], [99, 112, 92], [106, 121, 96], [107, 124, 96], [117, 136, 104], [94, 109, 84], [58, 68, 49], [135, 162, 12], [210, 252, 0], [192, 231, 0], [201, 240, 0], [202, 243, 0], [0, 0, 0], [0, 0, 0], [199, 238, 0], [203, 244, 0], [82, 98, 13], [74, 84, 69], [93, 106, 86], [125, 141, 116], [119, 135, 111], [92, 104, 86], [119, 135, 111], [99, 111, 92], [68, 76, 63], [0, 0, 0], [0, 0, 0]],
+    [[0, 0, 0], [0, 0, 0], [75, 84, 69], [94, 106, 87], [116, 130, 107], [116, 132, 108], [121, 137, 112], [101, 114, 94], [89, 103, 80], [69, 80, 61], [184, 221, 0], [210, 252, 0], [191, 229, 0], [201, 241, 0], [201, 241, 0], [0, 0, 0], [179, 214, 0], [208, 250, 0], [194, 232, 0], [43, 49, 40], [65, 74, 61], [91, 103, 84], [123, 139, 115], [132, 149, 123], [131, 147, 122], [115, 129, 107], [87, 99, 81], [66, 75, 61], [0, 0, 0], [0, 0, 0]],
+    [[0, 0, 0], [0, 0, 0], [0, 0, 0], [59, 67, 56], [72, 82, 68], [96, 108, 89], [95, 108, 89], [119, 135, 111], [90, 103, 84], [78, 88, 72], [55, 64, 34], [203, 244, 0], [209, 251, 0], [209, 251, 0], [197, 236, 0], [0, 0, 0], [194, 232, 0], [205, 247, 0], [96, 114, 15], [56, 63, 52], [59, 67, 55], [107, 122, 100], [115, 131, 107], [127, 143, 118], [113, 127, 104], [86, 97, 80], [65, 73, 60], [52, 58, 48], [0, 0, 0], [0, 0, 0]],
+    [[0, 0, 0], [0, 0, 0], [0, 0, 0], [58, 66, 54], [82, 92, 76], [81, 91, 75], [111, 125, 103], [113, 128, 105], [96, 109, 89], [78, 88, 72], [63, 72, 59], [72, 84, 38], [188, 225, 2], [176, 211, 3], [37, 42, 34], [37, 42, 34], [167, 201, 1], [88, 103, 25], [49, 56, 46], [63, 71, 59], [83, 94, 77], [111, 126, 104], [112, 126, 104], [105, 120, 98], [84, 96, 79], [62, 70, 57], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]],
+    [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [50, 56, 46], [61, 69, 56], [83, 93, 77], [85, 96, 79], [90, 102, 84], [97, 110, 90], [37, 42, 35], [74, 84, 69], [61, 69, 56], [55, 62, 51], [43, 49, 40], [43, 48, 40], [65, 74, 61], [60, 68, 56], [53, 60, 49], [86, 97, 80], [98, 111, 91], [112, 127, 105], [92, 104, 86], [81, 92, 76], [70, 79, 65], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]],
+    [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [52, 59, 48], [71, 80, 66], [101, 115, 94], [92, 104, 85], [87, 98, 81], [82, 92, 76], [87, 98, 81], [84, 95, 78], [80, 91, 75], [77, 88, 72], [77, 87, 72], [81, 92, 76], [90, 102, 84], [89, 101, 83], [97, 110, 91], [83, 93, 77], [75, 84, 70], [65, 73, 60], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]],
+    [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [57, 65, 53], [65, 74, 61], [72, 82, 67], [79, 90, 74], [95, 108, 89], [87, 99, 82], [90, 101, 84], [96, 109, 90], [89, 101, 83], [93, 105, 86], [87, 99, 81], [90, 101, 83], [76, 86, 71], [76, 85, 70], [56, 64, 52], [35, 39, 32], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]],
+    [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [47, 53, 43], [49, 55, 45], [58, 66, 54], [57, 64, 52], [77, 88, 72], [65, 72, 60], [76, 85, 70], [72, 82, 67], [76, 86, 71], [57, 64, 52], [65, 74, 60], [54, 61, 50], [54, 61, 50], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]],
+    [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [51, 58, 47], [0, 0, 0], [57, 63, 53], [51, 57, 47], [54, 61, 50], [0, 0, 0], [49, 55, 45], [52, 57, 47], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]],
+]
+INK_POOL_GRID = [
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 2, 3, 90, 7, 0, 0, 0],
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 128, 4, 5, 9, 3, 0, 0],
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 18, 3, 5, 8, 10, 8, 0, 0],
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 161, 3, 3, 4, 6, 11, 11, 10, 0, 0],
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 9, 7, 6, 6, 6, 5, 6, 15, 15, 14, 0, 0],
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 140, 7, 11, 12, 10, 7, 6, 8, 17, 20, 18, 1, 0],
+    [0, 0, 0, 0, 0, 0, 0, 176, 2, 5, 12, 17, 13, 9, 6, 8, 9, 13, 23, 22, 22, 0],
+    [0, 0, 0, 0, 0, 0, 0, 0, 5, 20, 25, 25, 15, 8, 9, 12, 11, 5, 17, 26, 49, 0],
+    [0, 0, 0, 0, 0, 0, 0, 2, 27, 39, 32, 27, 12, 8, 13, 16, 18, 2, 0, 16, 1, 0],
+    [0, 0, 0, 0, 0, 4, 1, 1, 42, 48, 35, 17, 3, 2, 10, 15, 20, 8, 0, 0, 0, 0],
+    [0, 0, 0, 0, 20, 2, 0, 0, 29, 32, 14, 4, 0, 0, 9, 9, 17, 19, 0, 0, 0, 0],
+    [0, 0, 0, 6, 30, 2, 0, 1, 2, 10, 4, 2, 0, 0, 10, 12, 17, 20, 0, 2, 0, 0],
+    [0, 0, 0, 41, 14, 10, 1, 1, 2, 2, 5, 3, 2, 5, 10, 16, 29, 0, 0, 1, 0, 0],
+    [0, 0, 39, 15, 11, 5, 5, 1, 1, 1, 2, 7, 5, 2, 2, 26, 5, 10, 6, 0, 0, 0],
+    [0, 27, 17, 16, 11, 4, 0, 8, 1, 0, 1, 7, 5, 2, 12, 0, 2, 25, 0, 0, 0, 0],
+    [2, 50, 20, 18, 13, 7, 0, 6, 16, 15, 10, 8, 17, 5, 3, 12, 23, 5, 0, 0, 0, 0],
+    [91, 109, 90, 41, 27, 22, 19, 22, 26, 25, 21, 5, 17, 40, 57, 52, 9, 0, 0, 0, 0, 0],
+    [70, 103, 107, 96, 74, 40, 20, 6, 2, 3, 5, 43, 62, 74, 42, 16, 0, 0, 0, 0, 0, 0],
+    [26, 36, 74, 91, 92, 82, 58, 23, 14, 37, 61, 75, 71, 11, 0, 0, 0, 0, 0, 0, 0, 0],
+    [0, 23, 37, 42, 52, 65, 72, 58, 67, 76, 66, 20, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    [0, 0, 0, 1, 15, 42, 63, 57, 17, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+]
+def weave_bulb_png(s=226):
+    # Traced Tubes bulb: dark centre, grey-green top rim, saturated
+    # green bottom rim (stock complication gradient overlays).
+    from PIL import Image as _I
+    img = _I.new("RGBA", (s, s), (0,0,0,0)); px = img.load()
+    for yy in range(s):
+        for xx in range(s):
+            rr = (((xx - s/2) ** 2 + (yy - s/2) ** 2) ** 0.5) / (s/2)
+            if rr <= 1:
+                t = rr ** 3
+                r_, g_, b_ = 8 + 62 * t, 14 + 116 * t, 8 + 38 * t
+                top = max(0.0, (s/2 - yy) / (s/2)) * rr
+                r_, g_, b_ = (r_ + (59 - r_) * top * 0.55, g_ + (71 - g_) * top * 0.55, b_ + (54 - b_) * top * 0.55)
+                px[xx, yy] = (int(r_), int(g_), int(b_), 255)
+    return _png_bytes(img)
+
 def ink_frame_png(idx):
     # Own transparent pool-wisp overlay for Ink frame idx (of 10):
     # wisps rotated idx*36deg about centre, blurred like bg pool.
@@ -1063,16 +1310,16 @@ def ink_frame_png(idx):
     base = idx * 0.628
     # Stock frame: pool swirl lives in the SE quadrant only, with a
     # bright curl along the bottom rim; the NW half stays near-black.
-    for _i in range(28):
-        a = base * 0.15 + rnd.uniform(-0.5, 1.6); rr = rnd.uniform(55, 175)
+    for _i in range(16):
+        a = base * 0.15 + rnd.uniform(0.0, 1.35); rr = rnd.uniform(70, 160)
         cx, cy = 225 + rr*math.cos(a)*0.92, 225 + rr*math.sin(a)*0.8
-        w, h = rnd.uniform(26,90), rnd.uniform(9,26)
-        d.ellipse([cx-w,cy-h,cx+w,cy+h], fill=(200,200,215,rnd.randint(16,48)))
-    d.arc([28,28,422,422], 25, 85, fill=(232,232,242,85), width=15)
-    for _i in range(14):  # bright rim curl along the lower edge
-        a = math.radians(rnd.uniform(18, 100)); rr = rnd.uniform(150, 195)
+        w, h = rnd.uniform(24,65), rnd.uniform(9,20)
+        d.ellipse([cx-w,cy-h,cx+w,cy+h], fill=(200,200,215,rnd.randint(5,14)))
+    d.arc([28,28,422,422], 35, 100, fill=(232,232,242,38), width=13)
+    for _i in range(8):  # bright rim curl along the lower edge
+        a = math.radians(rnd.uniform(25, 95)); rr = rnd.uniform(155, 195)
         cx, cy = 225 + rr*math.cos(a), 225 + rr*math.sin(a)
-        d.ellipse([cx-30,cy-10,cx+30,cy+10], fill=(225,225,238,rnd.randint(28,60)))
+        d.ellipse([cx-28,cy-9,cx+28,cy+9], fill=(225,225,238,rnd.randint(10,26)))
     img = img.filter(ImageFilter.GaussianBlur(11))
     return _png_bytes(img)
 
@@ -1119,7 +1366,7 @@ def watchface(slug, digital_face, accent):
         # steps 8.2/10.3/8.1deg); Koru CSS text is 'Bedtime' /
         # 'Downtime Mode' / 'School Mode' uppercased, but the rendered
         # previews carry BEDTIME / DOWNTIME / SCHOOL alone.
-        _mode = {"bedtime": ("BEDTIME", 149, 30, 0.66), "downtime": ("DOWNTIME", 151, 26, 0.97), "school": ("SCHOOL", 145, 26, 0.79)}[slug]
+        _mode = {"bedtime": ("BEDTIME", 149, 27, 0.66), "downtime": ("DOWNTIME", 151, 26, 0.97), "school": ("SCHOOL", 145, 26, 0.79)}[slug]
         _txt, _rad, _sz, _fac = _mode
         _total = len(_txt) * _sz * _fac
         _step = math.degrees(_total / _rad) / max(len(_txt), 1)
@@ -1171,26 +1418,24 @@ def watchface(slug, digital_face, accent):
         # Horizontal layout (horizontal_layout.defs): digit images
         # 100x180 -> 94x169, total w428 -> 401 from x21; month-date
         # @36 -> 34 at y88 -> 83 (bananafonts/main.css:244).
-        # Horizontal row uses the same per-digit PartTexts as the
+        # Horizontal row reuses the same gradient digit tiles as the
         # stacked quad (stock reuses the same digit images at
         # 100x180 -> 94x169), not a single DigitalClock.
-        _hc = ["#FFA8E063", "#FFF6C177", "#FFF2994A", "#FFD96BD9"]
-        _ht = digit_part(21, 140, 94, 169, 140, _hc[0], "floor([HOUR_1_12]/10)")
+        _ht = _cdigits(21, 140, 94, 169, 0, "floor([HOUR_1_12]/10)")
         _ht = (f'<Condition><Expressions><Expression name="hht">[HOUR_1_12] &gt;= 10</Expression></Expressions><Compare expression="hht">{_ht}</Compare></Condition>')
-        _hrow = (_ht + digit_part(115, 140, 94, 169, 140, _hc[1], "[HOUR_1_12]%10")
+        _hrow = (_ht + _cdigits(115, 140, 94, 169, 1, "[HOUR_1_12]%10")
                  + _parttext(209, 140, 32, 169, 140, "#FFFCEC96", ":", [])
-                 + digit_part(241, 140, 94, 169, 140, _hc[2], "floor([MINUTE]/10)")
-                 + digit_part(335, 140, 94, 169, 140, _hc[3], "[MINUTE]%10"))
-        _hrow24 = (digit_part(21, 140, 94, 169, 140, _hc[0], "floor([HOUR_0_23]/10)")
-                   + digit_part(115, 140, 94, 169, 140, _hc[1], "[HOUR_0_23]%10")
+                 + _cdigits(241, 140, 94, 169, 2, "floor([MINUTE]/10)")
+                 + _cdigits(335, 140, 94, 169, 3, "[MINUTE]%10"))
+        _hrow24 = (_cdigits(21, 140, 94, 169, 0, "floor([HOUR_0_23]/10)")
+                   + _cdigits(115, 140, 94, 169, 1, "[HOUR_0_23]%10")
                    + _parttext(209, 140, 32, 169, 140, "#FFFCEC96", ":", [])
-                   + digit_part(241, 140, 94, 169, 140, _hc[2], "floor([MINUTE]/10)")
-                   + digit_part(335, 140, 94, 169, 140, _hc[3], "[MINUTE]%10"))
+                   + _cdigits(241, 140, 94, 169, 2, "floor([MINUTE]/10)")
+                   + _cdigits(335, 140, 94, 169, 3, "[MINUTE]%10"))
         _horiz_digits = (f'<Condition><Expressions><Expression name="hq12">[IS_24_HOUR_MODE] == 0</Expression><Expression name="hq24">[IS_24_HOUR_MODE] == 1</Expression></Expressions>'
                          f'<Compare expression="hq12">{_hrow}</Compare><Compare expression="hq24">{_hrow24}</Compare></Condition>')
         horiz = (_horiz_digits
                  + _parttext(150, 83, 150, 36, 34, "#FFFCEC96", "%s %s", ["[MONTH_S]", "[DAY_Z]"]))
-        scene += quad_arc_slots("createArc", "#FFFCEC96")
         scene += (f'<ListConfiguration id="layout"><ListOption id="stacked"><Group name="createStacked" x="0" y="0" width="450" height="450">{stacked}</Group></ListOption>'
                   f'<ListOption id="horizontal"><Group name="createHorizontal" x="0" y="0" width="450" height="450">{horiz}</Group></ListOption></ListConfiguration>')
     elif slug == "modular":
@@ -1203,7 +1448,7 @@ def watchface(slug, digital_face, accent):
         # is digital_horizontal. Option order must match the declared
         # ListConfiguration defaultValue="analog" below.
         scene += (f'<ListConfiguration id="layout"><ListOption id="analog"><Group name="weaveAnalog" x="0" y="0" width="450" height="450">{analogclock(spec)}</Group></ListOption>'
-                  f'<ListOption id="digital"><Group name="weaveDigital" x="0" y="0" width="450" height="450">{clocks}</Group></ListOption>'
+                  f'<ListOption id="digital"><Group name="weaveDigital" x="0" y="0" width="450" height="450">{"<PartDraw x=\"169\" y=\"300\" width=\"113\" height=\"113\"><Ellipse x=\"0\" y=\"0\" width=\"113\" height=\"113\"><Fill color=\"#FF000000\"/></Ellipse></PartDraw>" + clocks}</Group></ListOption>'
                   f'<ListOption id="horizontal"><Group name="weaveHorizontal" x="0" y="0" width="450" height="450">{_horiz}</Group></ListOption></ListConfiguration>')
     elif slug == "colorform":
         # BananaFonts layouts (bananafonts main.view): stacked digits
@@ -1279,6 +1524,7 @@ def watchface(slug, digital_face, accent):
         # opacity follows the tap show/hide state; WFF has no tap
         # source, so it stays at the shown opacity).
         scene += ('<PartDraw x="124" y="130" width="203" height="190"><RoundRectangle x="0" y="0" width="203" height="190" cornerRadiusX="47" cornerRadiusY="47"><Fill color="#FF1C1F23"/></RoundRectangle></PartDraw>')
+        scene += ('<PartDraw x="233" y="143" width="38" height="31"><RoundRectangle x="0" y="0" width="38" height="31" cornerRadiusX="8" cornerRadiusY="8"><Fill color="#FF8F9299"/></RoundRectangle></PartDraw>')
         scene += datetext(176, 145, 101, 22, "#FFE8EAED")
         _pill = lambda x, y, w, h, r: (f'<PartDraw x="{x}" y="{y}" width="{w}" height="{h}"><RoundRectangle x="0" y="0" width="{w}" height="{h}" cornerRadiusX="{r}" cornerRadiusY="{r}"><Fill color="#FF455263"/></RoundRectangle></PartDraw>')
         _linear = (dclock("hh:mm", 25, 172, 400, 95, 75, "#FFFFFFFF") + _pill(191, 271, 64, 34, 17)
@@ -1812,7 +2058,7 @@ def bg_png(slug):
             _vd.ellipse([_cx-_w,_cy-_h,_cx+_w,_cy+_h], fill=(0,0,0,_ir.randint(60,120)))
         _void = _void.filter(_IF.GaussianBlur(9))
         img.paste(_void, (0,0), _void); d = ImageDraw.Draw(img); d._image = img
-        _numerals(d, [("12",0),("3",3),("6",6),("9",9)], 196, 36, (200,204,210,255), weight=550, stroke=0)
+        _numerals(d, [("12",0),("3",3),("6",6),("9",9)], 196, 40, (200,204,210,255), weight=550, stroke=0)
     elif dial == "timeintime":
         pass  # main disc + hands are live PartDraw/AnalogClock elements; bg stays black
     elif dial == "arcs":
@@ -1961,6 +2207,7 @@ def bg_png(slug):
         # contained, so repaint the black surround.
         d.rectangle([0,79,117,387], fill=(0,0,0,255)); d.rectangle([333,79,450,387], fill=(0,0,0,255))
         d.rectangle([117,0,333,79], fill=(0,0,0,255)); d.rectangle([117,387,333,450], fill=(0,0,0,255))
+        _center_text(d, (225,418), "&", _font(28), (110,122,84,255))
     elif dial == "weave":
         # Exact pill pattern from stock Tubes pills.defs (317 pills,
         # translate/rotate/rect translated 480->450; pill brightness
@@ -2007,7 +2254,8 @@ def bg_png(slug):
             # (stock indices: rect 4x16 active, small ticks dim).
             _ticks(d, (58,68,58,255), r_out=216, major=14, minor=7, wmaj=2, wmin=1)
             _ticks(d, (150,170,148,255), r_out=216, major=14, minor=7, wmaj=3, wmin=1, only_major=True)
-        d.ellipse([35,35,415,415], outline=(90,96,92,255), width=3)
+        if dial == "adventure":
+            d.ellipse([35,35,415,415], outline=(90,96,92,255), width=3)
         if dial == "adventure":
             d.polygon([(225,14),(213,32),(237,32)], fill=(228,228,228,255))
             d.rounded_rectangle([197,80,253,110], radius=9, fill=(178,178,183,255))
@@ -2268,7 +2516,7 @@ FACE_FONT_INSTANCES = {
     "analog":       ("GoogleSansFlex-600_RW100 (Jan default)", 600, 100, 100, 18),
     "pilot":        ("GoogleSansFlex-500_W120_R100 (measured stock bitmap numerals: 9 = 45x54/ink994 at size72, stem ~11px)", 500, 120, 100, 18),
     "concentric":   ("GoogleSans-Clock-500 (minute: -600)", 500, 100, 0, 18),
-    "digital_bold": ("google_sans_flex izq.java opsz144/wdth120/wght1000/ROND0 (already shipped)", 1000, 120, 0, 144),
+    "digital_bold": ("google_sans_flex izq.java opsz144/wdth120/wght1000/ROND0 (already shipped)", 1000, 135, 0, 144),
     "modular":      ("GoogleSansFlex-450 (modular Clock)", 450, 100, 0, 18),
     "analog_arcs":  ("GoogleSansFlex-700_RW100 (arc/bulb text)", 700, 100, 100, 18),
     "analog_bold":  ("GoogleSansFlex Rounded wght1000/wdth80/ROND100 (iwy case20)", 1000, 80, 100, 18),
@@ -2473,7 +2721,7 @@ def preview_png(slug, is_digital, accent):
             # at the end of preview_png like school's.
             _arc_text(d, "MAGGIE", 128, 180, 25, _defcol, flip=True, spacing=1.05, font=_mode_arc_font(slug, 25), letter_spacing=1.9, stroke=0)
     kind_sample = {"hr": "68", "steps": "5,275", "weather": "28°", "sec": "36", "generic": "68", "comp_hr": "68", "comp_steps": "5,275", "ring_hr": "68"}
-    arc_sample = {"modular": ["78", "52-137", "5,275", "70"], "bold_utility": ["100", "5,275", "68", "28°"], "concentric": ["28°", "68", "0.85", "65"], "expedition": ["28°", "100", "0.85", "65"]}
+    arc_sample = {"modular": ["78", "68", "5,275", "70"], "bold_utility": ["100", "5,275", "68", "28°"], "concentric": ["28°", "68", "0.85", "65"], "expedition": ["28°", "100", "0.85", "65"]}
     if slug in ("modular", "active", "bold_utility", "concentric", "expedition"):
         _size, _thick, _col = {"modular": (432, 11, [(103,255,139,255),(255,90,90,255),(103,255,139,255),(255,230,100,255)]), "active": (430, 13, (255,126,156,255)), "bold_utility": (438, 14, (96,103,167,255)), "concentric": (355, 4, (216,196,172,255)), "expedition": (379, 6, (197,254,75,255))}[slug]
         _cols = _col if isinstance(_col, list) else [_col] * 4
@@ -2551,7 +2799,7 @@ def preview_png(slug, is_digital, accent):
             _a = math.radians(_s + 12 if slug == "modular" else _m); _rt = _r
             _alab = ({"corsa": ["68", "5,275", "28°", "70"]} | arc_sample).get(slug, ["68"]*4)[_q]
             _lr = (_rt - 2) if slug in ("concentric", "modular") else (_rt + 20) if slug == "bold_utility" else (_rt - 18)
-            if slug not in ("bold_utility", "modular"): _center_text(d, (225 + _lr * math.sin(_a), 225 - _lr * math.cos(_a)), _alab, _font(20), (232,195,160,255) if slug == "concentric" else W)
+            if slug not in ("bold_utility", "modular", "concentric"): _center_text(d, (225 + _lr * math.sin(_a), 225 - _lr * math.cos(_a)), _alab, _font(20), (232,195,160,255) if slug == "concentric" else W)
     if slug == "reveal":
         d.rounded_rectangle([124,130,327,320], radius=47, fill=(28,31,35,255))  # live simple-rect
         # Stock preview samples (varied providers, not uniform 68):

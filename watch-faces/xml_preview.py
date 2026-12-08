@@ -54,6 +54,7 @@ ARC_SAMPLE = {"modular": ["78", "52-137", "5,275", "70"],
               "bold_utility": ["100", "5,275", "68", "28°"],
               "concentric": ["28°", "68", "0.85", "65"],
               "expedition": ["28°", "100", "0.85", "65"],
+              "adventure": ["6:32PM", "UV 3", "1,500", "FULL"],
               "corsa": ["68", "5,275", "28°", "70"],
               "active": ["78", "52-137", "5,275", "70"]}
 SLOT_SAMPLE = {
@@ -61,8 +62,8 @@ SLOT_SAMPLE = {
     "adventure": ["68", "5,275"], "analog_arcs": ["68", "24", "68", "5,275"],
     "pacific": ["68", "68"], "corsa": ["68", "68"], "ink": ["68"] * 4,
     "rotation": ["68"] * 4, "weave": ["68"] * 3, "modular": ["68"] * 3,
-    "expedition": ["68", "5,275"], "colorform": ["68"], "active": ["68"] * 5,
-    "reveal": ["68"] * 6, "time_in_time": ["28°", "24", "68"],
+    "expedition": ["10", "5,275"], "colorform": ["68"], "active": ["68"] * 5,
+    "reveal": ["500", "6:32", "5,275", "68", "28°", "68"], "time_in_time": ["28°", "24", "68"],
     "large_scale": ["68", "68"], "bold_utility": ["36", "68"],
     "chronograph": ["28°"], "curry": ["28°"], "field": ["24"],
     "prime": ["68"], "downtime": ["68"], "school": ["68"],
@@ -70,7 +71,7 @@ SLOT_SAMPLE = {
 }
 RANGED_FRACTION = {"68": 0.68, "5,275": 0.5275, "28°": 0.70, "78": 0.78,
                    "52-137": 0.38, "70": 0.70, "100": 1.0, "0.85": 0.85,
-                   "65": 0.65, "36": 0.36, "24": 0.24}
+                   "65": 0.65, "36": 0.36, "24": 0.24, "500": 0.62, "10": 0.75}
 
 UNSUPPORTED_LOG = {}
 
@@ -297,6 +298,14 @@ class Renderer:
                    (W * .98, H * .78)]
             d.polygon(pts, fill=col)
             d.rounded_rectangle([0, H * .74, W, H * .94], radius=H * .08, fill=col)
+            tile = tile.rotate(28, resample=Image.BICUBIC, center=(W / 2, H / 2))
+        elif sample.strip() == "10":
+            # waves: two sine strokes (expedition water sample)
+            for row in (0.38, 0.62):
+                pts = [(W * (0.08 + 0.84 * k / 24.0),
+                        H * row + H * 0.10 * math.sin(k * math.pi / 6.0))
+                       for k in range(25)]
+                d.line(pts, fill=col, width=max(2, int(W * .06)))
         elif "°" in sample:
             # sun: disc + rays
             cx, cy, r = W / 2, H / 2, W * .22
@@ -712,13 +721,17 @@ class Renderer:
             t = self._text_tile(ch, font_el, extra)
             widths.append(t.width if t is not None else f.getlength(ch))
         total_ang = sum(widths) / r * 180 / math.pi
-        sweep = (end - start) % 360 or 360.0
+        # Counter-clockwise arcs run start -> end decreasing (the
+        # generator emits start > end for flipped/bottom arcs); the
+        # sweep and midpoint must follow the direction, otherwise
+        # bottom text lands at the top with inverted glyphs.
+        sweep = ((end - start) if clockwise else (start - end)) % 360 or 360.0
         if align == "START":
             cur = start
         elif align == "END":
             cur = start + sweep - total_ang if clockwise else start - sweep + total_ang
         else:
-            mid = start + sweep / 2
+            mid = start + sweep / 2 if clockwise else start - sweep / 2
             cur = mid - total_ang / 2 if clockwise else mid + total_ang / 2
         for ch, chw in zip(text, widths):
             step = chw / r * 180 / math.pi
