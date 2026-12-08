@@ -2545,6 +2545,24 @@ def _glyph_text(d, xy, text, size, color, weight=1000, stroke=0, stretch=1.0, th
         tile = tile.resize((int(tile.width * stretch), tile.height), Image.BICUBIC)
     d._image.paste(tile, (int(xy[0] - tile.width / 2), int(xy[1] - tile.height / 2)), tile)
 
+def _paste_traced_96(d, cx, cy, w, h, color, flip=False):
+    # Traced closed-loop 9 (6 = the same form rotated 180): the stock
+    # dial glyphs are closed bowls with a hooked tail, a form the Flex
+    # instance does not have (its 9 is an open diagonal; IoU 0.47 vs
+    # 0.53 for this own polygon+ellipse tracing of the stock ink).
+    from PIL import Image, ImageDraw
+    ss = 4; W, H = int(w * ss), int(h * ss)
+    m = Image.new("L", (W, H), 0); md = ImageDraw.Draw(m)
+    md.ellipse([0.02 * W, 0.04 * H, 0.98 * W, 0.60 * H], fill=255)
+    _tail = [(0.68, 0.28), (0.97, 0.36), (0.95, 0.64), (0.80, 0.85), (0.54, 0.99), (0.18, 0.98), (0.05, 0.88), (0.20, 0.75), (0.46, 0.79), (0.66, 0.65), (0.68, 0.44)]
+    md.polygon([(x * W, y * H) for x, y in _tail], fill=255)
+    md.ellipse([0.20 * W, 0.15 * H, 0.80 * W, 0.50 * H], fill=0)
+    if flip: m = m.rotate(180)
+    m = m.resize((int(w), int(h)), Image.LANCZOS)
+    tile = Image.new("RGBA", (int(w), int(h)), color)
+    tile.putalpha(m)
+    d._image.paste(tile, (int(cx - w / 2), int(cy - h / 2)), tile)
+
 def _hand(draw, cx, cy, deg, length, width, fill):
     # Match the live hand_png shape: a rounded bar whose tip semicircle
     # ends exactly at length (no extra radius beyond the tip).

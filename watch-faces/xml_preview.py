@@ -8,18 +8,23 @@ sample date THU 24 MAY) in active mode.
 
 Supported: PartImage (bitmap assets, tint, alpha, angle Transform),
 PartDraw (Arc/Ellipse/Rectangle/RoundRectangle/Line with stroke/fill,
-Transform endAngle/startAngle), Text/TimeText/PartText with the shipped
-res/font/facefont.ttf (size, alignment, PartText angle), TextCircular,
-Group (x/y translate + angle Transform around pivot), AnalogClock /
-DigitalClock hands and time text, ComplicationSlot rendered through the
-slot's own Complication layout for its DefaultProviderPolicy type using
-the same sample-value table the previous hand-drawn preview used,
+Linear/Radial/SweepGradient fills, WeightedStroke flattened to its
+first colour, Transform endAngle/startAngle), Text/TimeText/PartText
+with the shipped res/font/facefont.ttf (size, alignment, letterSpacing,
+lineHeight, weight stroke for BLACK/EXTRA_BOLD, PartText angle),
+BitmapFont text from the face's bf_*.png glyphs + Character widths,
+TextCircular (elliptical radii, direction, align), Group (x/y translate
++ angle Transform around pivot), AnalogClock / DigitalClock hands
+(resource or child PartImage, rotated to 10:09:36) and time text,
+ComplicationSlot rendered through the slot's own Complication layout
+for its DefaultProviderPolicy type using the same sample-value table
+the previous hand-drawn preview used, with own sample provider icons
+(heart/shoe/sun by sample value) tinted by the PartImage tintColor,
 Condition/Compare on sample/time values, and [HOUR]/[MINUTE]/[SECOND]
 style expression arithmetic (floor/clamp/%/comparisons).
 
-Logged as unsupported (per face, see UNSUPPORTED_LOG): complication
-image placeholders ([COMPLICATION.*_IMAGE] have no bitmap asset to
-paint -- a neutral placeholder disc is drawn), ambient Variants
+Logged as unsupported (per face, see UNSUPPORTED_LOG): PHOTO_IMAGE
+complication placeholders (no sample bitmap exists), ambient Variants
 (active mode only, by design), and any expression/tag the evaluator
 cannot resolve (the element is skipped, never invented).
 """
@@ -49,21 +54,23 @@ ARC_SAMPLE = {"modular": ["78", "52-137", "5,275", "70"],
               "bold_utility": ["100", "5,275", "68", "28°"],
               "concentric": ["28°", "68", "0.85", "65"],
               "expedition": ["28°", "100", "0.85", "65"],
-              "corsa": ["68", "5,275", "28°", "70"], "bedtime": ["7:30AM"],
-              "track": ["5,275", "5,275", "5,275"], "downtime": ["MAGGIE"],
-              "active": ["78", "52-137", "5,275", "70"]}
+              "corsa": ["68", "5,275", "28°", "70"],
+              "active": ["78", "52-137", "5,275", "70"],
+              "track": ["5,275"],
+              "analog_arcs": ["6:32PM", "UV 3", "500", "28°"]}
 SLOT_SAMPLE = {
     "abstract": ["68"], "analog": ["68"], "shapes": ["68"],
     "adventure": ["68", "5,275"], "analog_arcs": ["68", "24", "68", "5,275"],
-    "pacific": ["", ""], "corsa": ["68", "68"], "ink": ["68"] * 4,
-    "rotation": ["68"] * 4, "weave": ["68"] * 3, "modular": ["68"] * 3,
+    "pacific": ["68", "68"], "corsa": ["68", "68"], "ink": ["68"] * 4,
+    "rotation": ["68"] * 4, "weave": ["sparkle", "run", "68"], "modular": ["68"] * 3,
     "expedition": ["68", "5,275"], "colorform": ["68"], "active": ["68"] * 5,
     "reveal": ["68"] * 6, "time_in_time": ["28°", "24", "68"],
     "large_scale": ["68", "68"], "bold_utility": ["36", "68"],
     "chronograph": ["28°"], "curry": ["28°"], "field": ["24"],
-    "prime": ["68"], "downtime": ["5,275"], "school": ["68"],
+    "prime": ["68"], "downtime": ["68"], "school": ["68"],
     "bedtime": ["68"], "track": ["5,275"], "create": ["68"] * 4,
 }
+ARC_FRACTION = {"bold_utility": [0.85, 0.65, 0.92, 0.42]}
 RANGED_FRACTION = {"68": 0.68, "5,275": 0.5275, "28°": 0.70, "78": 0.78,
                    "52-137": 0.38, "70": 0.70, "100": 1.0, "0.85": 0.85,
                    "65": 0.65, "36": 0.36, "24": 0.24}
@@ -71,9 +78,18 @@ RANGED_FRACTION = {"68": 0.68, "5,275": 0.5275, "28°": 0.70, "78": 0.78,
 UNSUPPORTED_LOG = {}
 
 
-def _color(value, config):
+def _color(value, config, renderer=None, extra=None):
     if value is None:
         return (255, 255, 255, 255)
+    if "extractColor" in value and renderer is not None:
+        inner = re.search(r"extractColor\((.*)\)\s*$", value.strip())
+        if inner:
+            resolved = renderer.eval_expr(inner.group(1), extra)
+            if isinstance(resolved, str) and resolved.startswith("#"):
+                value = resolved
+            else:
+                renderer._note(f"extractColor-unsupported:{value[:40]}")
+                return (255, 255, 255, 255)
     m = re.fullmatch(r"\[CONFIGURATION\.([\w.]+)\.(\d+)\]", value.strip())
     if m:
         colors = config.get(m.group(1), [])
@@ -104,14 +120,19 @@ class Renderer:
         self._arc_index = 0
         self._slot_index = 0
         self.bitmap_fonts = {}
-        _bfs = self.root.find("BitmapFonts")
-        if _bfs is not None:
-            for _bf in _bfs.findall("BitmapFont"):
-                self.bitmap_fonts[_bf.get("name")] = {
-                    _c.get("name"): (_c.get("resource"),
-                                      float(_c.get("width", 0)),
-                                      float(_c.get("height", 0)))
-                    for _c in _bf.findall("Character")}
+        bf_root = self.root.find("BitmapFonts")
+        if bf_root is not None:
+            for bf in bf_root.findall("BitmapFont"):
+                chars = {}
+                for ch in bf.findall("Character"):
+                    try:
+                        chars[ch.get("name")] = (ch.get("resource"),
+                                                 float(ch.get("width", 0)),
+                                                 float(ch.get("height", 0)))
+                    except (TypeError, ValueError):
+                        continue
+                if chars:
+                    self.bitmap_fonts[bf.get("name")] = chars
         from PIL import Image
         bg = _color(self.root.find("Scene").get("backgroundColor", "#FF000000"), self.config)
         self.img = Image.new("RGBA", (450, 450), bg)
@@ -185,15 +206,12 @@ class Renderer:
             return out
         return (font_el.text or "").strip()
 
-    def font(self, size, family="facefont"):
+    def font(self, size):
         size = max(1, int(round(float(size))))
-        key = (size, family)
-        if key in self._font_cache:
-            return self._font_cache[key]
+        if size in self._font_cache:
+            return self._font_cache[size]
         from PIL import ImageFont
-        path = os.path.join(self.res_dir, "font", family + ".ttf")
-        if not os.path.exists(path):
-            path = os.path.join(self.res_dir, "font", "facefont.ttf")
+        path = os.path.join(self.res_dir, "font", "facefont.ttf")
         candidates = [path, "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
                       "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"]
         f = ImageFont.load_default()
@@ -204,7 +222,7 @@ class Renderer:
                     break
                 except Exception:
                     continue
-        self._font_cache[key] = f
+        self._font_cache[size] = f
         return f
 
     def render(self):
@@ -250,6 +268,188 @@ class Renderer:
         solid.putalpha(alpha.point(lambda a: a * tint[3] // 255))
         return solid
 
+    def _sample_icon_tile(self, resource, w, h, tint_value, extra):
+        """Own sample provider icon, tinted like live (PartImage tintColor).
+
+        Icon choice follows the slot sample value, mirroring the
+        generator's preview icon paths: steps -> shoe, degrees ->
+        sun, otherwise heart-rate heart.  PHOTO_IMAGE has no sample
+        bitmap: a neutral placeholder is drawn and logged.
+        """
+        from PIL import Image, ImageDraw
+        if "PHOTO_IMAGE" in resource:
+            self._note("complication-image:photo-placeholder")
+            tile = Image.new("RGBA", (max(1, int(w)), max(1, int(h))), (90, 90, 100, 255))
+            d = ImageDraw.Draw(tile)
+            d.polygon([(w * .15, h * .8), (w * .42, h * .45), (w * .58, h * .62),
+                       (w * .72, h * .5), (w * .88, h * .8)], fill=(200, 200, 210, 255))
+            d.ellipse([w * .62, h * .15, w * .8, h * .33], fill=(230, 220, 160, 255))
+            return tile
+        sample = ""
+        if extra:
+            sample = str(extra.get("COMPLICATION.TEXT", ""))
+        ss = 3
+        W, H = max(2, int(w * ss)), max(2, int(h * ss))
+        tile = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        d = ImageDraw.Draw(tile)
+        col = (255, 255, 255, 255)
+        if sample == "100":
+            # Battery pictogram (own): outline + cap + full level
+            d.rounded_rectangle([W * .08, H * .28, W * .84, H * .72], radius=H * .10, outline=col, width=max(2, int(W * .07)))
+            d.rectangle([W * .86, H * .40, W * .96, H * .60], fill=col)
+            d.rectangle([W * .16, H * .36, W * .76, H * .64], fill=col)
+        elif sample == "sparkle":
+            # Four-point sparkle (own path, as generator _sparkle_points)
+            pts = [(W * .50, H * .02), (W * .63, H * .37), (W * .98, H * .50),
+                   (W * .63, H * .63), (W * .50, H * .98), (W * .37, H * .63),
+                   (W * .02, H * .50), (W * .37, H * .37)]
+            d.polygon(pts, fill=col)
+        elif sample == "run":
+            # Running figure (own stick pictogram, thick round strokes)
+            lw = max(2, int(W * .09))
+            def _ln(a, b):
+                d.line([a, b], fill=col, width=lw)
+                for p in (a, b):
+                    d.ellipse([p[0] - lw / 2, p[1] - lw / 2, p[0] + lw / 2, p[1] + lw / 2], fill=col)
+            _ln((W * .56, H * .30), (W * .40, H * .54))
+            _ln((W * .48, H * .38), (W * .70, H * .46))
+            _ln((W * .48, H * .38), (W * .30, H * .30))
+            _ln((W * .40, H * .54), (W * .62, H * .68))
+            _ln((W * .62, H * .68), (W * .60, H * .90))
+            _ln((W * .40, H * .54), (W * .22, H * .66))
+            _ln((W * .22, H * .66), (W * .30, H * .84))
+            d.ellipse([W * .56, H * .06, W * .74, H * .24], fill=col)
+        elif "5,275" in sample or "steps" in sample.lower():
+            # shoe: sole + upper (generator _shoe_glyph path, simplified)
+            pts = [(W * .02, H * .78), (W * .06, H * .52), (W * .28, H * .30),
+                   (W * .48, H * .34), (W * .72, H * .48), (W * .96, H * .66),
+                   (W * .98, H * .78)]
+            d.polygon(pts, fill=col)
+            d.rounded_rectangle([0, H * .74, W, H * .94], radius=H * .08, fill=col)
+        elif "°" in sample:
+            # sun: disc + rays
+            cx, cy, r = W / 2, H / 2, W * .22
+            d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=col)
+            for k in range(8):
+                a = k * math.pi / 4
+                d.line([cx + W * .32 * math.cos(a), cy + H * .32 * math.sin(a),
+                        cx + W * .46 * math.cos(a), cy + H * .46 * math.sin(a)],
+                       fill=col, width=max(2, int(W * .07)))
+        else:
+            # heart (Material favorite outline, generator _heart_points)
+            pts = []
+            for t in range(41):
+                th = math.pi * t / 20.0
+                hx = 16 * math.sin(th) ** 3
+                hy = (13 * math.cos(th) - 5 * math.cos(2 * th)
+                      - 2 * math.cos(3 * th) - math.cos(4 * th))
+                pts.append((W / 2 + hx * W / 38.0, H / 2 - hy * H / 38.0))
+            d.polygon(pts, fill=col)
+        tile = tile.resize((max(1, int(w)), max(1, int(h))), Image.BICUBIC)
+        return self._tint(tile, tint_value) if tint_value else tile
+
+    def _bitmap_tile(self, text, bf_el, extra):
+        """Render text with the face's BitmapFont glyph bitmaps."""
+        from PIL import Image
+        chars = self.bitmap_fonts.get(bf_el.get("family", ""))
+        if not chars:
+            self._note(f"bitmapfont-missing:{bf_el.get('family')}")
+            return None
+        size = float(bf_el.get("size", 0)) or None
+        heights = [v[2] for v in chars.values() if v[2]] or [size or 20]
+        scale = (size / heights[0]) if size else 1.0
+        spacing = 0.0
+        if bf_el.get("letterSpacing"):
+            try:
+                lv = float(bf_el.get("letterSpacing"))
+                spacing = lv * (size or heights[0]) if abs(lv) < 3 else lv
+            except ValueError:
+                spacing = 0.0
+        glyphs, total_w, max_h = [], 0.0, 1
+        for ch in text:
+            entry = chars.get(ch) or chars.get(ch.upper()) or chars.get(" ")
+            if entry is None:
+                self._note(f"bitmapfont-glyph:{ch}")
+                glyphs.append(None)
+                total_w += (size or heights[0]) * 0.5 + spacing
+                continue
+            res, cw, chh = entry
+            path = os.path.join(self.res_dir, "drawable", res + ".png")
+            if not os.path.exists(path):
+                self._note(f"missing-resource:{res}")
+                glyphs.append(None)
+                total_w += cw * scale + spacing
+                continue
+            g = Image.open(path).convert("RGBA")
+            gw, gh = max(1, int(round(cw * scale))), max(1, int(round(chh * scale)))
+            if g.size != (gw, gh):
+                g = g.resize((gw, gh), Image.BICUBIC)
+            g = self._tint(g, bf_el.get("color"))
+            glyphs.append(g)
+            total_w += cw * scale + spacing
+            max_h = max(max_h, gh)
+        if not any(glyphs):
+            return None
+        tile = Image.new("RGBA", (max(1, int(math.ceil(total_w))), max_h), (0, 0, 0, 0))
+        cx = 0.0
+        for ch, g in zip(text, glyphs):
+            entry = chars.get(ch) or chars.get(ch.upper()) or chars.get(" ")
+            adv = (entry[1] * scale if entry else (size or heights[0]) * 0.5)
+            if g is not None:
+                tile.paste(g, (int(round(cx)), max_h - g.height), g)
+            cx += adv + spacing
+        return tile
+
+    def _gradient_tile(self, grad_el, w, h, extra):
+        """Linear/Radial/Sweep gradient tile (0..w, 0..h local coords)."""
+        from PIL import Image
+        stops = []
+        for c in grad_el:
+            if c.tag in ("Color", "Stop"):
+                try:
+                    off = float(c.get("offset", len(stops) / 4.0))
+                except ValueError:
+                    off = 0.0
+                stops.append((off, _color(c.get("color"), self.config, self, extra)))
+            elif c.tag == "WeightedStroke":
+                stops.append((0.0, _color(c.get("color"), self.config, self, extra)))
+        if not stops:
+            return None
+        stops.sort(key=lambda s: s[0])
+
+        def at(t):
+            if t <= stops[0][0]:
+                return stops[0][1]
+            for (o0, c0), (o1, c1) in zip(stops, stops[1:]):
+                if t <= o1:
+                    f = 0.0 if o1 == o0 else (t - o0) / (o1 - o0)
+                    return tuple(int(c0[i] + (c1[i] - c0[i]) * f) for i in range(4))
+            return stops[-1][1]
+
+        img = Image.new("RGBA", (max(1, int(w)), max(1, int(h))))
+        px = img.load()
+        if grad_el.tag == "RadialGradient":
+            cx = float(grad_el.get("centerX", w / 2)); cy = float(grad_el.get("centerY", h / 2))
+            rad = max(float(grad_el.get("radius", max(w, h) / 2)), 1.0)
+            for yy in range(img.height):
+                for xx in range(img.width):
+                    px[xx, yy] = at(min(1.0, math.hypot(xx - cx, yy - cy) / rad))
+        elif grad_el.tag == "SweepGradient":
+            cx = float(grad_el.get("centerX", w / 2)); cy = float(grad_el.get("centerY", h / 2))
+            for yy in range(img.height):
+                for xx in range(img.width):
+                    px[xx, yy] = at((math.degrees(math.atan2(yy - cy, xx - cx)) + 180) / 360.0)
+        else:  # LinearGradient
+            x0 = float(grad_el.get("x1", 0)); y0 = float(grad_el.get("y1", 0))
+            x1 = float(grad_el.get("x2", w)); y1 = float(grad_el.get("y2", 0))
+            dx, dy = x1 - x0, y1 - y0
+            den = dx * dx + dy * dy or 1.0
+            for yy in range(img.height):
+                for xx in range(img.width):
+                    t = ((xx - x0) * dx + (yy - y0) * dy) / den
+                    px[xx, yy] = at(max(0.0, min(1.0, t)))
+        return img
+
     def tag_PartImage(self, el, canvas, ox, oy, extra):
         from PIL import Image
         x, y = ox + float(el.get("x", 0)), oy + float(el.get("y", 0))
@@ -259,13 +459,23 @@ class Renderer:
             return
         res = img_el.get("resource", "")
         if res.startswith("[COMPLICATION"):
-            self._note(f"complication-image:{res}")
-            from PIL import ImageDraw
-            d = ImageDraw.Draw(canvas)
-            if el.get("tintColor"):
-                d.ellipse([x, y + h * 0.15, x + w, y + h * 0.85], fill=_color(el.get("tintColor"), self.config))
+            tile = self._sample_icon_tile(res, w, h, el.get("tintColor"), extra)
+            if tile is None:
+                self._note(f"complication-image:{res}")
+                return
+            alpha = self._alpha(el)
+            if alpha != 255:
+                tile.putalpha(tile.split()[3].point(lambda a: a * alpha // 255))
+            angle = self._transform_angle(el, extra)
+            if angle:
+                px = x + float(el.get("pivotX", 0.5)) * w
+                py = y + float(el.get("pivotY", 0.5)) * h
+                layer = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+                self._paste(layer, tile, x, y)
+                layer = layer.rotate(-angle, resample=Image.BICUBIC, center=(px, py))
+                canvas.paste(layer, (0, 0), layer)
             else:
-                d.ellipse([x, y, x + w, y + h], outline=(255, 255, 255, 90), width=2)
+                self._paste(canvas, tile, x, y)
             return
         path = os.path.join(self.res_dir, "drawable", res + ".png")
         if not os.path.exists(path):
@@ -300,7 +510,7 @@ class Renderer:
         for shape in el:
             if shape.tag in ("Transform", "Variant"):
                 continue
-            self._draw_shape(d, shape, ss, extra)
+            self._draw_shape(d, shape, ss, extra, layer)
         layer = layer.resize((w, h), Image.BICUBIC)
         angle = self._transform_angle(el, extra)
         if angle:
@@ -313,11 +523,40 @@ class Renderer:
         else:
             self._paste(canvas, layer, x, y)
 
-    def _draw_shape(self, d, shape, ss, extra):
+    def _gradient_for(self, parent_el, w, h, extra):
+        if parent_el is None:
+            return None
+        for tag in ("LinearGradient", "RadialGradient", "SweepGradient"):
+            g = parent_el.find(tag)
+            if g is not None:
+                return self._gradient_tile(g, w, h, extra)
+        return None
+
+    def _draw_shape(self, d, shape, ss, extra, layer=None):
+        from PIL import Image, ImageDraw
         fill_el, stroke_el = shape.find("Fill"), shape.find("Stroke")
-        fill = _color(fill_el.get("color"), self.config) if fill_el is not None else None
-        stroke = _color(stroke_el.get("color"), self.config) if stroke_el is not None else None
+        fill = _color(fill_el.get("color"), self.config, self, extra) if fill_el is not None else None
+        stroke = _color(stroke_el.get("color"), self.config, self, extra) if stroke_el is not None else None
         thick = float(stroke_el.get("thickness", 1)) if stroke_el is not None else 1
+        grad = None
+        if fill_el is not None:
+            sw = float(shape.get("width", 0)) or 100.0
+            sh = float(shape.get("height", 0)) or 100.0
+            grad = self._gradient_for(fill_el, int(sw * ss), int(sh * ss), extra)
+        if stroke_el is not None:
+            ws = stroke_el.find("WeightedStroke")
+            if ws is not None:
+                stroke = _color(ws.get("color"), self.config, self, extra)
+                self._note("weighted-stroke:flattened")
+                try:
+                    thick = float(ws.get("thickness", thick))
+                except (TypeError, ValueError):
+                    pass
+            sg = self._gradient_for(stroke_el, layer.width if layer is not None else 100,
+                                    layer.height if layer is not None else 100, extra)
+            if sg is not None:
+                self._note("stroke-gradient:flattened")
+                stroke = sg.getpixel((sg.width // 2, sg.height // 2))
         if fill is not None and fill[3] == 0:
             fill = None
         if stroke is not None and stroke[3] == 0:
@@ -326,7 +565,13 @@ class Renderer:
             box = [float(shape.get(k)) * ss for k in ("x", "y")]
             box += [(float(shape.get("x")) + float(shape.get("width"))) * ss,
                     (float(shape.get("y")) + float(shape.get("height"))) * ss]
-            if fill:
+            if grad is not None and layer is not None:
+                mask = Image.new("L", layer.size, 0)
+                ImageDraw.Draw(mask).ellipse(box, fill=255)
+                full = Image.new("RGBA", layer.size, (0, 0, 0, 0))
+                full.paste(grad, (int(box[0]), int(box[1])))
+                layer.paste(full, (0, 0), mask)
+            elif fill:
                 d.ellipse(box, fill=fill)
             if stroke:
                 d.ellipse(box, outline=stroke, width=max(1, int(thick * ss)))
@@ -362,6 +607,17 @@ class Renderer:
             box += [(float(shape.get("x")) + float(shape.get("width"))) * ss,
                     (float(shape.get("y")) + float(shape.get("height"))) * ss]
             r = float(shape.get("cornerRadiusX", 0)) * ss if shape.tag == "RoundRectangle" else 0
+            if grad is not None and layer is not None:
+                mask = Image.new("L", layer.size, 0)
+                md = ImageDraw.Draw(mask)
+                if r:
+                    md.rounded_rectangle(box, radius=r, fill=255)
+                else:
+                    md.rectangle(box, fill=255)
+                full = Image.new("RGBA", layer.size, (0, 0, 0, 0))
+                full.paste(grad, (int(box[0]), int(box[1])))
+                layer.paste(full, (0, 0), mask)
+                fill = None
             if r:
                 d.rounded_rectangle(box, radius=r, fill=fill, outline=stroke,
                                     width=max(1, int(thick * ss)) if stroke else 1)
@@ -376,75 +632,54 @@ class Renderer:
         else:
             self._note(f"shape:{shape.tag}")
 
-    def _bitmap_tile(self, text, font_el):
-        # BitmapFont (family="traced"): compose the shipped bf_*.png
-        # glyphs, tinted to the element colour and scaled so the glyph
-        # cell height equals the element size (WFF BitmapFont scaling).
-        from PIL import Image
-        chars = self.bitmap_fonts.get(font_el.get("family"), {})
-        if not chars:
-            self._note(f"bitmapfont:{font_el.get('family')}")
-            return None
-        size = float(font_el.get("size", 20))
-        color = _color(font_el.get("color"), self.config)
-        parts, total_w = [], 0
-        for ch in text:
-            if ch not in chars:
-                continue
-            res, cw, chh = chars[ch]
-            path = os.path.join(self.res_dir, "drawable", res + ".png")
-            if not os.path.exists(path):
-                path = os.path.join(self.res_dir, "drawable-nodpi", res + ".png")
-            if not os.path.exists(path):
-                self._note(f"bitmapfont-resource:{res}")
-                continue
-            glyph = Image.open(path).convert("RGBA")
-            scale = size / chh if chh else 1.0
-            nw, nh = max(1, int(round(cw * scale))), max(1, int(round(size)))
-            glyph = glyph.resize((nw, nh), Image.LANCZOS)
-            parts.append(self._tint(glyph, font_el.get("color")))
-            total_w += nw
-        if not parts:
-            return None
-        tile = Image.new("RGBA", (total_w, int(round(size))), (0, 0, 0, 0))
-        x = 0
-        for glyph in parts:
-            tile.paste(glyph, (x, 0), glyph)
-            x += glyph.width
-        return tile
-
     def _text_tile(self, text, font_el, extra):
         from PIL import Image, ImageDraw
         if not text:
             return None
         if font_el is not None and font_el.tag == "BitmapFont":
-            return self._bitmap_tile(text, font_el)
+            tile = self._bitmap_tile(text, font_el, extra)
+            if tile is not None:
+                return tile
+            # fall through to facefont approximation for missing glyphs
         size = float(font_el.get("size", 20)) if font_el is not None else 20
-        color = _color(font_el.get("color"), self.config) if font_el is not None else (255, 255, 255, 255)
-        f = self.font(size, font_el.get("family", "facefont") if font_el is not None else "facefont")
-        spacing = 0
+        color = _color(font_el.get("color"), self.config, self, extra) if font_el is not None else (255, 255, 255, 255)
+        f = self.font(size)
+        weight = font_el.get("weight", "") if font_el is not None else ""
+        stroke = 1 if weight in ("BLACK", "EXTRA_BOLD") else 0
+        spacing = 0.0
         if font_el is not None and font_el.get("letterSpacing"):
             try:
-                spacing = float(font_el.get("letterSpacing"))
+                lv = float(font_el.get("letterSpacing"))
+                spacing = lv * size if abs(lv) < 3 else lv
             except ValueError:
-                spacing = 0
+                spacing = 0.0
+        line_h = size
+        if font_el is not None and font_el.get("lineHeight"):
+            try:
+                lh = float(font_el.get("lineHeight"))
+                line_h = size * lh if lh < 10 else lh
+            except ValueError:
+                line_h = size
+        lines = text.split("\n")
         tmp = ImageDraw.Draw(Image.new("RGBA", (4, 4)))
-        if spacing:
-            width = sum(f.getlength(ch) + spacing for ch in text)
-        else:
-            width = f.getlength(text)
-        box = tmp.textbbox((0, 0), text, font=f)
-        w = max(1, int(math.ceil(width)) + 4)
-        h = max(1, int(box[3] - box[1]) + 4)
+
+        def line_width(s):
+            return sum(f.getlength(ch) + spacing for ch in s) if spacing else f.getlength(s)
+
+        box = tmp.textbbox((0, 0), lines[0] or "Ag", font=f)
+        w = max(1, int(math.ceil(max(line_width(s) for s in lines))) + 4)
+        h = max(1, int((box[3] - box[1]) + line_h * (len(lines) - 1)) + 4)
         tile = Image.new("RGBA", (w, h), (0, 0, 0, 0))
         td = ImageDraw.Draw(tile)
-        if spacing:
-            cx = 2.0
-            for ch in text:
-                td.text((cx - box[0], 2 - box[1]), ch, font=f, fill=color)
-                cx += f.getlength(ch) + spacing
-        else:
-            td.text((2 - box[0], 2 - box[1]), text, font=f, fill=color)
+        for li, line in enumerate(lines):
+            y0 = 2 - box[1] + li * line_h
+            if spacing:
+                cx = 2.0
+                for ch in line:
+                    td.text((cx - box[0], y0), ch, font=f, fill=color, stroke_width=stroke, stroke_fill=color)
+                    cx += f.getlength(ch) + spacing
+            else:
+                td.text((2 - box[0], y0), line, font=f, fill=color, stroke_width=stroke, stroke_fill=color)
         return tile
 
     def _place_text(self, canvas, tile, x, y, w, h, align):
@@ -494,24 +729,34 @@ class Renderer:
             return
         cx = ox + float(el.get("centerX"))
         cy = oy + float(el.get("centerY"))
-        r = float(el.get("width")) / 2
+        rx = float(el.get("width")) / 2
+        ry = float(el.get("height", el.get("width"))) / 2
+        r = max((rx + ry) / 2, 1.0)
         start, end = float(el.get("startAngle", 0)), float(el.get("endAngle", 360))
         clockwise = el.get("direction", "CLOCKWISE") != "COUNTER_CLOCKWISE"
-        f = self.font(float(font_el.get("size", 20)) if font_el is not None else 20, font_el.get("family", "facefont") if font_el is not None else "facefont")
-        widths = [f.getlength(ch) for ch in text]
-        total_ang = sum(widths) / max(r, 1) * 180 / math.pi
-        mid = (start + end) / 2
-        if clockwise and end < start:
-            mid = ((start + end + 360) / 2) % 360
-        cur = mid - total_ang / 2 if clockwise else mid + total_ang / 2
+        align = el.get("align", "CENTER")
+        f = self.font(float(font_el.get("size", 20)) if font_el is not None and font_el.tag == "Font" else 20)
+        widths = []
+        for ch in text:
+            t = self._text_tile(ch, font_el, extra)
+            widths.append(t.width if t is not None else f.getlength(ch))
+        total_ang = sum(widths) / r * 180 / math.pi
+        sweep = (end - start) % 360 or 360.0
+        if align == "START":
+            cur = start
+        elif align == "END":
+            cur = start + sweep - total_ang if clockwise else start - sweep + total_ang
+        else:
+            mid = start + sweep / 2
+            cur = mid - total_ang / 2 if clockwise else mid + total_ang / 2
         for ch, chw in zip(text, widths):
-            step = chw / max(r, 1) * 180 / math.pi
+            step = chw / r * 180 / math.pi
             a = cur + step / 2 if clockwise else cur - step / 2
             tile = self._text_tile(ch, font_el, extra)
             if tile is None:
                 continue
             rad = math.radians(a)
-            px, py = cx + r * math.sin(rad), cy - r * math.cos(rad)
+            px, py = cx + rx * math.sin(rad), cy - ry * math.cos(rad)
             rot = -a if clockwise else 180 - a
             rotated = tile.rotate(rot, resample=Image.BICUBIC, expand=True)
             self._paste(canvas, rotated, px - rotated.width / 2, py - rotated.height / 2)
@@ -550,20 +795,26 @@ class Renderer:
                   "SecondHand": self.values["SECOND_ANGLE"]}
         for hand in el:
             if hand.tag not in angles:
-                continue
-            res = hand.get("resource")
-            path = os.path.join(self.res_dir, "drawable", res + ".png")
-            if not os.path.exists(path):
-                self._note(f"missing-resource:{res}")
+                self.render_node(hand, canvas, ox, oy, extra)
                 continue
             x = ox + float(hand.get("x", 0)); y = oy + float(hand.get("y", 0))
             w, h = float(hand.get("width", 0)), float(hand.get("height", 0))
-            tile = Image.open(path).convert("RGBA")
-            if (tile.width, tile.height) != (int(w), int(h)):
-                tile = tile.resize((max(1, int(w)), max(1, int(h))), Image.BICUBIC)
-            tile = self._tint(tile, hand.get("tintColor"))
             layer = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
-            self._paste(layer, tile, x, y)
+            kids = [c for c in hand if c.tag not in ("Variant", "Transform")]
+            if kids:
+                for kid in kids:
+                    self.render_node(kid, layer, x, y, extra)
+            else:
+                res = hand.get("resource")
+                path = os.path.join(self.res_dir, "drawable", res + ".png")
+                if not os.path.exists(path):
+                    self._note(f"missing-resource:{res}")
+                    continue
+                tile = Image.open(path).convert("RGBA")
+                if (tile.width, tile.height) != (int(w), int(h)):
+                    tile = tile.resize((max(1, int(w)), max(1, int(h))), Image.BICUBIC)
+                tile = self._tint(tile, hand.get("tintColor"))
+                self._paste(layer, tile, x, y)
             px = x + float(hand.get("pivotX", 0.5)) * w
             py = y + float(hand.get("pivotY", 0.5)) * h
             layer = layer.rotate(-angles[hand.tag], resample=Image.BICUBIC, center=(px, py))
@@ -617,13 +868,16 @@ class Renderer:
             samples = ARC_SAMPLE.get(self.slug, ["68", "5,275", "28°", "70"])
             text = samples[self._arc_index % len(samples)]
             self._arc_index += 1
+            if self.slug in ARC_FRACTION:
+                fraction_override = ARC_FRACTION[self.slug][(self._arc_index - 1) % len(ARC_FRACTION[self.slug])]
+            else:
+                fraction_override = None
         else:
             samples = SLOT_SAMPLE.get(self.slug, ["68"])
             text = samples[self._slot_index % len(samples)]
             self._slot_index += 1
-            if text == "":
-                return  # EMPTY sample: an unassigned slot paints nothing
-        fraction = RANGED_FRACTION.get(text, 0.65)
+            fraction_override = None
+        fraction = fraction_override if fraction_override is not None else RANGED_FRACTION.get(text, 0.65)
         slot_extra = dict(extra or {})
         slot_extra.update({
             "COMPLICATION.TEXT": text, "COMPLICATION.TITLE": "",
