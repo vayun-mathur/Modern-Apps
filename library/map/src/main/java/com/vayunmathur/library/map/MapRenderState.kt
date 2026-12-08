@@ -4,11 +4,12 @@ package com.vayunmathur.library.map
  * Whether this map surface is actually drawing.
  *
  * Exists because both failure paths used to be silent: a `Log.e` and a flat background
- * rectangle, with nothing the host could react to. The *state* lives here; the rendered
- * message does not. `:library:map` has no resources and deliberately no material3, so a
- * themed, translated message belongs in `:library:ui` — see `MapUnavailableMessage` there,
- * which takes plain parameters rather than a [MapRenderState] so `:library:ui` never has to
- * depend on this module.
+ * rectangle, with nothing the host could react to. The *state* lives here. The themed,
+ * translated message belongs in `:library:ui` — see `MapUnavailableMessage` there, which
+ * takes plain parameters rather than a [MapRenderState] so `:library:ui` never has to
+ * depend on this module — and `VectorMap`'s default fallback draws this module's own
+ * minimal equivalent (`MapUnavailableFallback`) so a host that passes no fallback still
+ * gets an explanation rather than the flat rectangle.
  *
  * ## Not exhaustive
  *

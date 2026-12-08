@@ -321,7 +321,21 @@ internal fun VulkanMapSurface(
     // Over the TextureView rather than instead of it: the listener that reports the failure
     // only runs once the view is attached, so removing the view would remove the thing that
     // produces the state.
-    (renderer.renderState as? MapRenderState.Unavailable)?.let { fallback(it) }
+    MapFallbackOverlay(renderer.renderState, fallback)
+}
+
+/**
+ * Draws [fallback] over the surface exactly when the renderer reports
+ * [MapRenderState.Unavailable]; every other state draws nothing here
+ * (the surface itself, or its clear colour while initialising). A named
+ * seam so the failure branch is testable without a GPU surface.
+ */
+@Composable
+internal fun MapFallbackOverlay(
+    state: MapRenderState,
+    fallback: @Composable (MapRenderState.Unavailable) -> Unit,
+) {
+    (state as? MapRenderState.Unavailable)?.let { fallback(it) }
 }
 
 /**

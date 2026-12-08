@@ -63,8 +63,11 @@ internal val MapOnlineDefault: StateFlow<Boolean> = OnlineAlways
  * style is a ~14-layer stand-in rather than an authored one.
  *
  * If Vulkan fails to initialise the map shows its background colour rather than crashing,
- * and everything that failed is in logcat under `MapRenderer`. Hosts that want to say so can
- * pass [fallback]; `:library:ui` has a themed message for it. Validation layers are on in
+ * and everything that failed is in logcat under `MapRenderer`. The [fallback] slot says
+ * what is drawn over that colour on failure; by default it draws
+ * [MapUnavailableFallback], so a host that passes nothing still explains the failure
+ * instead of shipping a silent flat rectangle. Hosts that want the themed message (or a
+ * retry) pass their own — `:library:ui` has one. Validation layers are on in
  * debug builds.
  *
  * @param style [MapStyle.Standard] or [MapStyle.Muted] — muted for hosts drawing their own
@@ -109,8 +112,10 @@ internal val MapOnlineDefault: StateFlow<Boolean> = OnlineAlways
  *   makes that unnecessary and nothing else wanted the second signal, so this now means
  *   what its name says and nothing more.
  * @param fallback drawn over the surface when the renderer could not be brought up, so a
- *   failure is not a silent flat rectangle. Defaults to drawing nothing, which is the old
- *   behaviour. `:library:ui` has a themed, translated message for this.
+ *   failure is not a silent flat rectangle. `null` (the default) draws
+ *   [MapUnavailableFallback] — a minimal surface-colour-plus-text explanation inside this
+ *   module, because `:library:map` must not depend on `:library:ui` for its themed,
+ *   translated version. Pass a lambda to replace it entirely (themed message, retry, …).
  */
 @Composable
 fun VectorMap(
@@ -174,7 +179,7 @@ fun VectorMap(
      */
     onMapClickWithScreen: ((MapClick) -> Unit)? = null,
     onFrame: () -> Unit = {},
-    fallback: @Composable (MapRenderState.Unavailable) -> Unit = {},
+    fallback: (@Composable (MapRenderState.Unavailable) -> Unit)? = null,
     /**
      * Show the per-step native frame-time table over the map. Off by default so release
      * pays nothing; a dev host passes true (e.g. from its `DEV_BUILD`). Polls the native
@@ -230,6 +235,12 @@ fun VectorMap(
     // `maps`' MapLayers is one — permanently unskippable.
     val mapScope = remember(cameraState) { MapScope(cameraState) }
 
+    // A host that passes no fallback still gets an explanation on renderer
+    // failure, never a silent flat rectangle: the in-module default, themed
+    // by the same darkBasemap the host chose for the basemap itself. An
+    // explicit fallback replaces it entirely.
+    val effectiveFallback = resolveMapFallback(fallback, darkBasemap)
+
     Box(
         modifier
             .fillMaxSize()
@@ -262,7 +273,7 @@ fun VectorMap(
             vehicles = vehicles,
             modifier = Modifier.fillMaxSize(),
             onFrame = onFrame,
-            fallback = fallback,
+            fallback = effectiveFallback,
             showFrameStats = showFrameStats,
             online = online,
         )
@@ -353,6 +364,17 @@ private fun GeoreferencedOverlay(overlay: ImageOverlay, cameraState: CameraState
         }
     }
 }
+
+/**
+ * The fallback [VectorMap] actually draws: the host's own when it passed
+ * one, [MapUnavailableFallback] when it did not. Kept as a named seam so
+ * the no-silent-rectangle default is testable without a GPU surface.
+ */
+internal fun resolveMapFallback(
+    fallback: (@Composable (MapRenderState.Unavailable) -> Unit)?,
+    darkBasemap: Boolean,
+): @Composable (MapRenderState.Unavailable) -> Unit =
+    fallback ?: { MapUnavailableFallback(darkBasemap = darkBasemap) }
 
 /**
  * How far around a tap to look for a POI.

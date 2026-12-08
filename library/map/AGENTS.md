@@ -22,7 +22,8 @@
 **Gotchas:** Another agent is mid-refactor here (tile cache moved `tile/cache.rs` → `tile/cache/` dir, `MapTileCache` touched in maps/) — check `git status`/`git log` on this module before deep work; rendering bugs are usually Rust-side.
 
 ## Key files
-- com/vayunmathur/library/map/VectorMap.kt
+- com/vayunmathur/library/map/VectorMap.kt — `fallback = null` (default) draws `MapUnavailableFallback` on renderer failure, so no host ships a silent flat rectangle by omission; an explicit fallback replaces it
+- com/vayunmathur/library/map/MapUnavailableFallback.kt — in-module minimal unavailable message (surface colour + text; this module must not depend on `:library:ui` for the themed version)
 - com/vayunmathur/library/map/MapScope.kt
 - com/vayunmathur/library/map/MapStyle.kt
 - com/vayunmathur/library/map/MapNative.kt — Rust bridge
