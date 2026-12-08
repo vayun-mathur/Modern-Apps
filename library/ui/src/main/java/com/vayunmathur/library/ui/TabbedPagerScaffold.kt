@@ -16,8 +16,13 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalLayoutDirection
 import com.vayunmathur.library.util.BottomNavBar
 import com.vayunmathur.library.util.BottomNavBarItem
@@ -102,10 +107,25 @@ fun TabbedPagerScaffold(
     when (tabStyle) {
         TabStyle.BottomNav -> {
             if (isExpandedWidth()) {
+                // Measured height of the leading bottom bar. When it renders
+                // anything, this scaffold's bottom padding (bar height plus
+                // navigationBars ∪ ime via the shared wrapper) already lifts
+                // the pager by a keyboard height, so the pager must publish
+                // host ownership — the same measured detection
+                // MainNavigation's NavHostChrome uses — or a page's own
+                // scaffold folds the IME a second time. An empty bar
+                // measures zero and publishes nothing, so pages keep owning
+                // the IME there. An outer host's ownership is preserved.
+                var leadingBottomBarHeightPx by remember { mutableIntStateOf(0) }
+                val outerOwnsBottomInsets = LocalHostOwnsBottomInsets.current
                 Scaffold(
                     modifier = modifier,
                     topBar = topBar,
-                    bottomBar = leadingBottomBar,
+                    bottomBar = {
+                        Box(Modifier.onSizeChanged { leadingBottomBarHeightPx = it.height }) {
+                            leadingBottomBar()
+                        }
+                    },
                     floatingActionButton = floatingActionButton,
                 ) { padding ->
                     // Do not forward the top padding: inner pages own their top
@@ -121,27 +141,33 @@ fun TabbedPagerScaffold(
                     val end = padding.calculateEndPadding(direction)
                     val top = padding.calculateTopPadding()
                     val bottom = padding.calculateBottomPadding()
-                    Row(
-                        Modifier.padding(start = start, end = end, bottom = bottom),
+                    val hostOwnsBottomInsets =
+                        outerOwnsBottomInsets || leadingBottomBarHeightPx > 0
+                    CompositionLocalProvider(
+                        LocalHostOwnsBottomInsets provides hostOwnsBottomInsets,
                     ) {
-                        NavigationRail(Modifier.fillMaxHeight()) {
-                            tabs.forEachIndexed { index, tab ->
-                                NavigationRailItem(
-                                    selected = pagerState.currentPage == index,
-                                    onClick = { select(index) },
-                                    icon = tab.icon ?: {},
-                                    label = { Text(tab.label) },
-                                )
+                        Row(
+                            Modifier.padding(start = start, end = end, bottom = bottom),
+                        ) {
+                            NavigationRail(Modifier.fillMaxHeight()) {
+                                tabs.forEachIndexed { index, tab ->
+                                    NavigationRailItem(
+                                        selected = pagerState.currentPage == index,
+                                        onClick = { select(index) },
+                                        icon = tab.icon ?: {},
+                                        label = { Text(tab.label) },
+                                    )
+                                }
                             }
+                            HorizontalPager(
+                                state = pagerState,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .consumeWindowInsets(
+                                        PaddingValues(start = start, top = top),
+                                    ),
+                            ) { page -> tabs[page].content() }
                         }
-                        HorizontalPager(
-                            state = pagerState,
-                            modifier = Modifier
-                                .weight(1f)
-                                .consumeWindowInsets(
-                                    PaddingValues(start = start, top = top),
-                                ),
-                        ) { page -> tabs[page].content() }
                     }
                 }
             } else {
@@ -258,10 +284,20 @@ fun <T : NavKey> TabbedPagerScaffold(
     }
 
     if (isExpandedWidth()) {
+        // Same measured ownership publication as the pager overload's
+        // expanded branch: a rendered leading bottom bar means this
+        // scaffold's bottom padding already lifts the content by
+        // navigationBars ∪ ime, so hosted pages must not fold it again.
+        var leadingBottomBarHeightPx by remember { mutableIntStateOf(0) }
+        val outerOwnsBottomInsets = LocalHostOwnsBottomInsets.current
         Scaffold(
             modifier = modifier,
             topBar = topBar,
-            bottomBar = leadingBottomBar,
+            bottomBar = {
+                Box(Modifier.onSizeChanged { leadingBottomBarHeightPx = it.height }) {
+                    leadingBottomBar()
+                }
+            },
         ) { padding ->
             // Same expanded forwarding as the pager overload: the top is not
             // forwarded (inner pages own their top bar) and is consumed on
@@ -271,27 +307,33 @@ fun <T : NavKey> TabbedPagerScaffold(
             val end = padding.calculateEndPadding(direction)
             val top = padding.calculateTopPadding()
             val bottom = padding.calculateBottomPadding()
-            Row(
-                Modifier.padding(start = start, end = end, bottom = bottom),
+            val hostOwnsBottomInsets =
+                outerOwnsBottomInsets || leadingBottomBarHeightPx > 0
+            CompositionLocalProvider(
+                LocalHostOwnsBottomInsets provides hostOwnsBottomInsets,
             ) {
-                NavigationRail(Modifier.fillMaxHeight()) {
-                    tabs.forEach { tab ->
-                        NavigationRailItem(
-                            selected = tab.route == current,
-                            onClick = { select(tab) },
-                            icon = tab.icon ?: {},
-                            label = { Text(tab.label) },
-                        )
+                Row(
+                    Modifier.padding(start = start, end = end, bottom = bottom),
+                ) {
+                    NavigationRail(Modifier.fillMaxHeight()) {
+                        tabs.forEach { tab ->
+                            NavigationRailItem(
+                                selected = tab.route == current,
+                                onClick = { select(tab) },
+                                icon = tab.icon ?: {},
+                                label = { Text(tab.label) },
+                            )
+                        }
                     }
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .consumeWindowInsets(
+                                PaddingValues(start = start, top = top),
+                            ),
+                    ) { content(current) }
                 }
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .consumeWindowInsets(
-                            PaddingValues(start = start, top = top),
-                        ),
-                ) { content(current) }
             }
         }
     } else {

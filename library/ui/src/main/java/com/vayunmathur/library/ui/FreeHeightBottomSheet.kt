@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
@@ -95,6 +96,25 @@ import kotlin.math.roundToInt
  * @param contentKey identifies what [sheetContent] is currently showing. When it
  *   changes, the learned content-height ceiling is discarded so taller content is
  *   not trapped at the previous content's height.
+ *
+ * **IME:** the scaffold reads the IME inset itself and unions it with the
+ * navigation bar (never sums them — a visible keyboard already covers the
+ * nav bar). While the keyboard is taller than the nav bar, the room the
+ * sheet may expand into shrinks by the difference, so an expanded sheet
+ * holding a text field pulls its top down instead of leaving its field
+ * under the keyboard. Hosts must not bolt their own `imePadding()` on for
+ * this; maps' old outer-scaffold workaround is exactly what this replaces.
+ *
+ * **The [content] hand-off contract:** `content` receives
+ * `PaddingValues(bottom = peek)` — the *peek* height only, captured when
+ * the peek last measured. It does not track the sheet as the user drags
+ * or expands it, and it is not a guarantee of clearance from an expanded
+ * sheet. A host whose content must stay clear of the sheet at *any*
+ * height clears it dynamically via `state.liftPx` (a height in pixels,
+ * read in a layout lambda — e.g. offset floating chrome by
+ * `IntOffset(0, -liftPx.toInt())`), which tracks the sheet every frame.
+ * Hosts that ignore the [PaddingValues] and never read `liftPx` get
+ * peek-only clearance by their own choice, not the library's.
  */
 @Composable
 fun FreeHeightBottomSheetScaffold(
@@ -111,9 +131,13 @@ fun FreeHeightBottomSheetScaffold(
     val density = LocalDensity.current
     // The window insets are read as values, not applied as modifiers: the peek has
     // to clear the navigation bar and the expanded sheet must stop below the status
-    // bar, or its drag handle ends up untappable underneath it.
+    // bar, or its drag handle ends up untappable underneath it. The IME joins the
+    // same read so a sheet with a focused text field shrinks its available room
+    // instead of expanding under the keyboard (unioned, not summed — see
+    // [freeHeightAvailablePx]).
     val navBarPx = WindowInsets.navigationBars.getBottom(density)
     val statusBarPx = WindowInsets.statusBars.getTop(density)
+    val imePx = WindowInsets.ime.getBottom(density)
     var containerHeightPx by remember { mutableIntStateOf(0) }
     var sheetContentHeightPx by remember { mutableIntStateOf(0) }
     var peekRegionPx by remember { mutableIntStateOf(0) }
@@ -122,7 +146,7 @@ fun FreeHeightBottomSheetScaffold(
     // Keyed off the header rather than the region: the drag handle is always there and
     // always measures, so a region height alone cannot tell a sheet with an empty header
     // slot from one that has yet to fill it, and such a sheet would peek at a bare handle.
-    val availablePx = (containerHeightPx - statusBarPx).coerceAtLeast(0)
+    val availablePx = freeHeightAvailablePx(containerHeightPx, statusBarPx, navBarPx, imePx)
     val peekPx = when {
         headerHeightPx > 0 -> peekRegionPx + navBarPx
         // Guarded on having measured: before the first layout pass a fraction of nothing
@@ -131,7 +155,7 @@ fun FreeHeightBottomSheetScaffold(
             (availablePx * sheetPeekFraction).roundToInt()
         else -> with(density) { sheetPeekHeight.roundToPx() } + navBarPx
     }
-    LaunchedEffect(containerHeightPx, peekPx, statusBarPx) {
+    LaunchedEffect(containerHeightPx, peekPx, statusBarPx, availablePx) {
         if (containerHeightPx > 0) {
             state.onMeasured(peekPx.toFloat(), availablePx.toFloat())
         }
@@ -246,6 +270,25 @@ fun FreeHeightBottomSheetScaffold(
         }
     }
 }
+
+/**
+ * Room the sheet may expand into, in pixels: the container below the
+ * status bar, shrunk by the IME only where the keyboard is taller than
+ * the navigation bar it already covers.
+ *
+ * Unioned, never summed: with no keyboard this is exactly the old
+ * `container - statusBar`; with the keyboard up an expanded sheet's
+ * ceiling drops by `ime - navBar`, so its content (a text field, say)
+ * is not left under the keys. A keyboard shorter than the nav bar
+ * (a floating or split keyboard) shrinks nothing.
+ */
+internal fun freeHeightAvailablePx(
+    containerHeightPx: Int,
+    statusBarPx: Int,
+    navBarPx: Int,
+    imePx: Int,
+): Int = (containerHeightPx - statusBarPx - (imePx - navBarPx).coerceAtLeast(0))
+    .coerceAtLeast(0)
 
 /**
  * The drag handle and [header], measured against unbounded height so what they report

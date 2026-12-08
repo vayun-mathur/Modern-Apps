@@ -16,12 +16,31 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+
+/**
+ * Extra bottom `contentPadding` a list scaffold adds when a floating
+ * action button floats over its list: FAB height plus the margins
+ * around it, so the last row can scroll clear of the button instead of
+ * resting under it. The value logviewer's list established
+ * (`FAB_CLEARANCE = 88.dp` there) — one shared constant so every list
+ * scaffold clears the same button the same way.
+ */
+internal val FabClearance: Dp = 88.dp
+
+/** List bottom padding: the scaffold's own bottom plus [FabClearance] when a FAB is present. */
+internal fun listBottomPadding(scaffoldBottom: Dp, hasFab: Boolean): Dp =
+    scaffoldBottom + if (hasFab) FabClearance else 0.dp
 
 /**
  * A scaffold whose body is a single lazily-composed list.
@@ -41,6 +60,13 @@ import androidx.compose.ui.unit.dp
  * the [TopAppBar] for you; with neither, and no [topBar], no bar is drawn. Everything
  * else matches the shared [Scaffold] wrapper (same param names/types) so it stays a
  * drop-in replacement.
+ *
+ * When [floatingActionButton] renders anything (measured, so a FAB that
+ * only appears for some states counts only while it is on screen), the
+ * list's bottom `contentPadding` grows by [FabClearance] so the last
+ * row scrolls clear of the button. Screens must not add their own
+ * trailing spacer for the same button — that double-counts the
+ * clearance as an always-visible gap.
  *
  * [expandedWidthPadding] is extra horizontal padding applied on top of
  * [horizontalPadding] only on expanded widths - the two-pane tablet/foldable
@@ -125,12 +151,16 @@ fun LazyListScaffold(
         }
     val resolvedTopBar: @Composable () -> Unit =
         searchBar ?: topBar ?: plainBar ?: @Composable {}
+    // Measured FAB height: the slot's default renders nothing, and a
+    // state-gated FAB (health's menu, notes' create button) renders only
+    // sometimes — either way a zero measurement means no clearance.
+    var fabHeightPx by remember { mutableIntStateOf(0) }
     Scaffold(
     modifier.nestedScroll(behavior.nestedScrollConnection),
     resolvedTopBar,
     bottomBar,
     snackbarHost,
-    floatingActionButton,
+    { Box(Modifier.onSizeChanged { fabHeightPx = it.height }) { floatingActionButton() } },
     floatingActionButtonPosition,
     containerColor,
 ) { pad ->
@@ -147,7 +177,7 @@ fun LazyListScaffold(
                 start = pad.calculateStartPadding(dir) + horizontalPadding + extra,
                 end = pad.calculateEndPadding(dir) + horizontalPadding + extra,
                 top = pad.calculateTopPadding(),
-                bottom = pad.calculateBottomPadding(),
+                bottom = listBottomPadding(pad.calculateBottomPadding(), fabHeightPx > 0),
             ),
             verticalArrangement = verticalArrangement,
             content = content,

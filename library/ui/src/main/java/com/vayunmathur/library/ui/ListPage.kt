@@ -2,9 +2,12 @@ package com.vayunmathur.library.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -19,12 +22,15 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.NavKey
@@ -153,6 +159,10 @@ internal fun <T : DatabaseItem, Route : NavKey> ListPageContent(
     val behavior = scrollBehavior ?: appBarScrollBehavior()
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
+    // Measured height of the combined FAB slot ([fab] plus the built-in
+    // add button): non-zero only while a button actually floats over the
+    // list, which is exactly when the list needs FAB clearance below.
+    var fabHeightPx by remember { mutableIntStateOf(0) }
 
     Scaffold(
         modifier = Modifier.nestedScroll(behavior.nestedScrollConnection),
@@ -183,14 +193,16 @@ internal fun <T : DatabaseItem, Route : NavKey> ListPageContent(
         },
         bottomBar = bottomBar,
         floatingActionButton = {
-            Column {
-                fab?.invoke()
-                if (editPage != null && !isEditPage(backStack.backStack.lastOrNull())) {
-                    FloatingActionButton(
-                        onClick = { backStack.add(editPage()) },
-                        modifier = Modifier.dropsAway(),
-                    ) {
-                        IconAdd()
+            Box(Modifier.onSizeChanged { fabHeightPx = it.height }) {
+                Column {
+                    fab?.invoke()
+                    if (editPage != null && !isEditPage(backStack.backStack.lastOrNull())) {
+                        FloatingActionButton(
+                            onClick = { backStack.add(editPage()) },
+                            modifier = Modifier.dropsAway(),
+                        ) {
+                            IconAdd()
+                        }
                     }
                 }
             }
@@ -202,10 +214,19 @@ internal fun <T : DatabaseItem, Route : NavKey> ListPageContent(
             refreshEnabled = refreshEnabled,
             padding = paddingValues,
         ) { refreshPad ->
+        val direction = LocalLayoutDirection.current
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = paddingValues
+            contentPadding = PaddingValues(
+                start = paddingValues.calculateStartPadding(direction),
+                end = paddingValues.calculateEndPadding(direction),
+                top = paddingValues.calculateTopPadding(),
+                bottom = listBottomPadding(
+                    paddingValues.calculateBottomPadding(),
+                    hasFab = fabHeightPx > 0,
+                ),
+            )
         ) {
             items(displayed, key = { it.id }, contentType = { it::class }) { item ->
                 val modifier = itemModifier(item)

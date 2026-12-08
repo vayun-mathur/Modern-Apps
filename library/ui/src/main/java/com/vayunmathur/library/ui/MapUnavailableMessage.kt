@@ -17,7 +17,9 @@ import androidx.compose.ui.unit.dp
 /**
  * Shown in place of a map whose renderer could not start.
  *
- * Pass this as `VectorMap`'s `fallback` slot:
+ * Pass this as `VectorMap`'s `fallback` slot to get the themed,
+ * translated message (a host that passes nothing gets `:library:map`'s
+ * own minimal default instead — never a silent flat rectangle):
  *
  * ```
  * VectorMap(cameraState = camera, fallback = { MapUnavailableMessage() })

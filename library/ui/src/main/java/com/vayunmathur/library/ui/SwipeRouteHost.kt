@@ -6,7 +6,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import com.vayunmathur.library.util.LocalHostOwnsBottomInsets
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.NavKey
 import com.vayunmathur.library.util.navigateToSibling
@@ -43,6 +50,18 @@ import com.vayunmathur.library.util.navigateToSiblingOffset
  * [content] — in the same place in the tree. [bottomBar] is not gated:
  * bottom navigation is app chrome, present over pushed destinations
  * exactly as the caller's own bar policy decides.
+ *
+ * Bottom-inset ownership: when [bottomBar] renders a bar (measured, the
+ * NavHostChrome detection) or the caller passes
+ * [bottomBarOwnsInsets] = true, this host publishes
+ * `LocalHostOwnsBottomInsets` around [content]. Its scaffold's bottom
+ * padding — bar height plus `navigationBars ∪ ime` from the shared
+ * wrapper — already lifts the content by a keyboard height, so a hosted
+ * screen's own scaffold (or a nested `MainNavigation`, which preserves
+ * an outer host's ownership) must drop the same bottom instead of
+ * folding the IME a second time. With no bar rendered, nothing is
+ * published and hosted screens keep owning the IME themselves. An outer
+ * host's ownership is preserved either way.
  */
 @Composable
 fun <T : NavKey> SwipeRouteHost(
@@ -53,11 +72,22 @@ fun <T : NavKey> SwipeRouteHost(
     topBar: @Composable () -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
     floatingActionButton: @Composable (T) -> Unit = {},
+    /**
+     * True when [bottomBar] itself claims `navigationBars ∪ ime` even
+     * though it may not be measured yet (the NavHostChrome seam on
+     * `MainNavigation`). A rendered bar is detected automatically;
+     * pass this only to force ownership before the bar's first layout
+     * or for a bar that claims insets without measuring a height.
+     */
+    bottomBarOwnsInsets: Boolean = false,
     content: @Composable (T) -> Unit,
 ) {
     val current = backStack.last()
     val routes = tabs.map { it.route }
     val selectedIndex = routes.indexOf(current)
+    var bottomBarHeightPx by remember { mutableIntStateOf(0) }
+    val hostOwnsBottomInsets = LocalHostOwnsBottomInsets.current ||
+        bottomBarOwnsInsets || bottomBarHeightPx > 0
     Scaffold(
         modifier = modifier,
         topBar = {
@@ -77,16 +107,24 @@ fun <T : NavKey> SwipeRouteHost(
                 }
             }
         },
-        bottomBar = bottomBar,
+        bottomBar = {
+            Box(Modifier.onSizeChanged { bottomBarHeightPx = it.height }) {
+                bottomBar()
+            }
+        },
         floatingActionButton = { floatingActionButton(current) },
     ) { padding ->
-        Box(
-            Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .swipeBetweenRoutes { offset ->
-                    backStack.navigateToSiblingOffset(routes, offset)
-                },
-        ) { content(current) }
+        CompositionLocalProvider(
+            LocalHostOwnsBottomInsets provides hostOwnsBottomInsets,
+        ) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .swipeBetweenRoutes { offset ->
+                        backStack.navigateToSiblingOffset(routes, offset)
+                    },
+            ) { content(current) }
+        }
     }
 }

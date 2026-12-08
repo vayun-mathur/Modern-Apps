@@ -21,7 +21,7 @@
 **Entry points + reading order:** `MaActivity.kt` → `AppScaffold.kt` → `Icons.kt` → `Messages.kt` → `DynamicTheme.kt`, then the area you need.
 **Gotchas:**
 - One public `@Composable` per file, named as the file; closed package roots still apply inside this library
-- Never `imePadding()`/`navigationBarsPadding()`/`systemBarsPadding()` in this library's reusable components: the shared `Scaffold` wrapper owns IME (`contentWindowInsets ∪ ime`, consumed as `navigationBars ∪ ime` for content, so a stray inset modifier under an AppScaffold-family screen is a no-op). The one exception to that ownership is a host bottom bar that already claims `navigationBars ∪ ime` (`LocalHostOwnsBottomInsets`, published by `MainNavigation` and by `TabbedPagerScaffold`'s bottom tab bar): the wrapper then drops the bottom side from its content insets so the keyboard lifts content once, through the bar. Exceptions that still own their insets: `bottomBar`-slot bars (`EditorBottomBar`, `BottomAppBar` — outside consumed content) and non-Scaffold overlays (`HistoryScrubberCard` — nav-bars only, suppressed with justification)
+- Never `imePadding()`/`navigationBarsPadding()`/`systemBarsPadding()` in this library's reusable components: the shared `Scaffold` wrapper owns IME (`contentWindowInsets ∪ ime`, consumed as `navigationBars ∪ ime` for content, so a stray inset modifier under an AppScaffold-family screen is a no-op). The one exception to that ownership is a host bottom bar that already claims `navigationBars ∪ ime` (`LocalHostOwnsBottomInsets`, published by `MainNavigation`, by `TabbedPagerScaffold`'s bottom tab bar in every width branch — compact unconditionally, expanded when its leading bottom bar measures rendered — and by `SwipeRouteHost` when its bottom bar measures rendered or `bottomBarOwnsInsets` is passed): the wrapper then drops the bottom side from its content insets so the keyboard lifts content once, through the bar. Exceptions that still own their insets: `bottomBar`-slot bars (`EditorBottomBar`, `BottomAppBar` — outside consumed content) and non-Scaffold overlays (`HistoryScrubberCard` — nav-bars only, suppressed with justification)
 - Connectivity UI (`OfflineAware`/`rememberIsOnline`) lives in `:library:network`, not here
 - `MaFragmentActivity(autoSetContent=false)` + `showContent()` is the biometric-gate pattern (passwords, photos)
 
@@ -32,7 +32,7 @@
 - com/vayunmathur/library/ui/FullyDrawn.kt — `FullyDrawnWhen(ready)` composable: signals TTFD once primary content is interactive (drive `ready` from loaded-content state, never first frame)
 - com/vayunmathur/library/ui/AppScaffold.kt
 - com/vayunmathur/library/ui/DetailScaffold.kt
-- com/vayunmathur/library/ui/LazyListScaffold.kt
+- com/vayunmathur/library/ui/LazyListScaffold.kt — list scaffold; adds `FabClearance` (88.dp) to the list's bottom `contentPadding` whenever its FAB slot measures rendered (same clearance in `ListPage.kt`)
 - com/vayunmathur/library/ui/TabbedPagerScaffold.kt
 - com/vayunmathur/library/ui/SwipeBetweenRoutes.kt — `Modifier.swipeBetweenRoutes`: horizontal swipe/fling on a content region becomes a sibling-route switch (inner horizontal scrollers and vertical lists win their gestures)
 - com/vayunmathur/library/ui/SwipeRouteHost.kt — sibling-route host: top bar + tab row + bottom bar/FAB rendered outside the swiping content (and outside any hosted `MainNavigation`), so host chrome stays still and only content takes the route transition
@@ -85,7 +85,7 @@
 - com/vayunmathur/library/ui/ExpandVisibility.kt
 - com/vayunmathur/library/ui/FadeVisibility.kt
 - com/vayunmathur/library/ui/PopVisibility.kt
-- com/vayunmathur/library/ui/FreeHeightBottomSheet.kt
+- com/vayunmathur/library/ui/FreeHeightBottomSheet.kt — free-height sheet scaffold; unions IME into its available-height read (keyboard taller than the nav bar shrinks the expansion room), and its `content` PaddingValues hand-off is peek-only (hosts clear an expanded sheet via `FreeHeightSheetState.liftPx`)
 - com/vayunmathur/library/ui/FreeHeightSheetState.kt
 ### Media viewer
 - com/vayunmathur/library/ui/ZoomState.kt — pure zoom/pan value + anchored pinch, clamp, double-tap math
