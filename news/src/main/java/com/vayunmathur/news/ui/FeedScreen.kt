@@ -178,7 +178,7 @@ internal fun FeedContent(
             if (isMediumWidth()) {
                 LazyVerticalGrid(
                     columns = adaptiveGridCells(280.dp),
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.weight(1f).fillMaxSize(),
                     contentPadding = PaddingValues(horizontal = 4.dp),
                 ) {
                     gridItems(shownStories, key = { it.id }) { story ->
@@ -194,7 +194,7 @@ internal fun FeedContent(
                     }
                 }
             } else {
-                LazyColumn(modifier = Modifier.fillMaxSize()) {
+                LazyColumn(modifier = Modifier.weight(1f).fillMaxSize()) {
                     items(shownStories, key = { it.id }) { story ->
                         val representativeCached = cachedByUrl[story.representative.url]
                         StoryRow(
