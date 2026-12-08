@@ -403,6 +403,40 @@ def datewin_slot(slug):
             f'<BoundingBox x="0" y="0" width="{w}" height="{h}"/>{types}</ComplicationSlot>')
 def digit_part(x, y, w, h, size, color, expr, weight="BOLD"):
     return _parttext(x, y, w, h, size, color, "%d", [expr], weight=weight)
+def bold_digit_row(fmt, x, y, w, h, size, color):
+    # BoldUtility stacked digits are tabular in stock (GoogleSansFlex-stacked:
+    # every digit advance 93 at size150, ink centres at pair centre-2 +/-45,
+    # ink centre 6px above the pair-box centre, measured on the stock preview).
+    # One PartText per digit keeps the live face tabular with the shipped
+    # proportional instance; a single hh/mm DigitalClock cannot.
+    cx, cy = x + w // 2 - 2, y + h // 2 - (1 if fmt == "hh" else 4)  # stock ink centres 125/314 (row spacing 189, not 192)
+    def cell(dx, expr):
+        return digit_part(dx - 71, cy - 96, 142, 192, size, color, expr)
+    if fmt == "mm":
+        return cell(cx - 45, "floor([MINUTE]/10)") + cell(cx + 45, "[MINUTE]%10")
+    tens12 = (f'<Condition><Expressions><Expression name="bht">[HOUR_1_12] &gt;= 10</Expression></Expressions>'
+              f'<Compare expression="bht">{cell(cx - 45, "floor([HOUR_1_12]/10)")}</Compare></Condition>')
+    row12 = tens12 + cell(cx + 45, "[HOUR_1_12]%10")
+    row24 = cell(cx - 45, "floor([HOUR_0_23]/10)") + cell(cx + 45, "[HOUR_0_23]%10")
+    return (f'<Condition><Expressions><Expression name="bq12">[IS_24_HOUR_MODE] == 0</Expression>'
+            f'<Expression name="bq24">[IS_24_HOUR_MODE] == 1</Expression></Expressions>'
+            f'<Compare expression="bq12">{row12}</Compare><Compare expression="bq24">{row24}</Compare></Condition>')
+def tab_digit_row(fmt, x, y, w, h, size, color, cell=76, cy_off=-4):
+    # Tabular (tnum) stacked rows: one PartText per digit in a cell of
+    # '0'-advance width, so a narrow '1' keeps the pair width the stock
+    # tnum clock shows. cy_off centres the ink on the stock ink centre.
+    cx, cy = x + w // 2, y + h // 2 + cy_off
+    def cellpart(dx, expr):
+        return digit_part(dx - int(size * 0.95) // 2, cy - int(size * 1.28) // 2, int(size * 0.95), int(size * 1.28), size, color, expr)
+    if fmt == "mm":
+        return cellpart(cx - cell // 2, "floor([MINUTE]/10)") + cellpart(cx + cell // 2, "[MINUTE]%10")
+    tens12 = (f'<Condition><Expressions><Expression name="wht">[HOUR_1_12] &gt;= 10</Expression></Expressions>'
+              f'<Compare expression="wht">{cellpart(cx - cell // 2, "floor([HOUR_1_12]/10)")}</Compare></Condition>')
+    row12 = tens12 + cellpart(cx + cell // 2, "[HOUR_1_12]%10")
+    row24 = cellpart(cx - cell // 2, "floor([HOUR_0_23]/10)") + cellpart(cx + cell // 2, "[HOUR_0_23]%10")
+    return (f'<Condition><Expressions><Expression name="wq12">[IS_24_HOUR_MODE] == 0</Expression>'
+            f'<Expression name="wq24">[IS_24_HOUR_MODE] == 1</Expression></Expressions>'
+            f'<Compare expression="wq12">{row12}</Compare><Compare expression="wq24">{row24}</Compare></Condition>')
 def quad_elements(x, y, w, h, size, colors, pad12=False, weight="BOLD"):
     dw, dh = w // 2, h // 2
     # Each digit's PartText box must hold the font metrics
@@ -745,8 +779,11 @@ def sec_bezel_png():
     from PIL import Image, ImageDraw
     img = Image.new("RGBA", (450, 450), (0, 0, 0, 0)); d = ImageDraw.Draw(img)
     for s in range(0, 60, 2):
-        a = math.radians(s * 6 - 90); x, y = 225 + 214 * math.cos(a), 225 + 214 * math.sin(a)
-        _center_text(d, (x, y), f"{s:02d}", _font(19), (122, 131, 141, 255))
+        # Stock base positions (digits-00 at right, -6deg/s clockwise-from-top
+        # via sin/cos): theta = 90-6s; the face-level Transform adds the
+        # stock zero-angle 60, so at [SECOND]=36 digit 00 sits at 294.
+        a = math.radians(90 - s * 6); x, y = 225 + 214 * math.sin(a), 225 - 214 * math.cos(a)
+        _center_text(d, (x, y), f"{s:02d}", _font(19), (85, 90, 95, 255))
     return _png_bytes(img)
 # Traced BananaFonts goo centre-lines (unit box, x right / y down).
 # 0,1,9 traced from the colorform stock preview and 0,4,2,8 from the
@@ -1075,7 +1112,7 @@ def watchface(slug, digital_face, accent):
     if spec.get("prime"):
         scene += prime_elements() + prime_slot()
     if slug == "time_in_time":
-        scene += ('<PartDraw x="12" y="89" width="272" height="272"><Ellipse x="0" y="0" width="272" height="272"><Fill color="#FF261E23"/></Ellipse></PartDraw>')
+        scene += ('<PartDraw x="12" y="90" width="270" height="270"><Ellipse x="0" y="0" width="270" height="270"><Fill color="#FF261E23"/></Ellipse></PartDraw>')
     if slug == "rotation":
         scene += rotation_index_disc()
     if spec["mode"] in ("analog", "hybrid"):
@@ -1171,7 +1208,7 @@ def watchface(slug, digital_face, accent):
         # Centre stack: date above the hands' centre, digital time just
         # below it, weather complication text under that (Koru centre
         # container at 50%-88 with date -30 / time -14 offsets).
-        scene += _parttext(140, 103, 170, 34, 26, "#FF202124", "%s %s", ["[MONTH_S]", "[DAY_Z]"])
+        scene += _parttext(140, 92, 170, 34, 26, "#FF202124", "%s %s", ["[MONTH_S]", "[DAY_Z]"])  # stock date ink centre y109
         scene += box_slot("wx", 170, 160, 111, 19, "EMPTY", color="#FF202124")
         # Subdials in the default (time) mode: left/right are the
         # chronograph elapsed hands at rest (pointing up; WFF has no
@@ -2593,6 +2630,29 @@ def preview_png(slug, is_digital, accent):
             fmt, x, y, w, h, size, color = el[:7]
             text = {"hh": "10", "mm": "09", "hh:mm": "10:09 AM" if slug == "chronograph" else "10:09", "hh:mm:ss": "10:09:36 AM" if slug == "curry" else "10:09:36"}[fmt]
             if slug == "weave":
+                # Tabular per-digit cells, mirroring tab_digit_row():
+                # cell centres at pair centre -38/+38, ink centre -4.
+                from PIL import Image as _WImg2
+                _wf = _font(size)
+                for _ci, _ch in enumerate(text):
+                    _wt = _WImg2.new("RGBA", (240, 240), (0,0,0,0)); _wd = ImageDraw.Draw(_wt)
+                    _wd.text((120, 120), _ch, font=_wf, fill=(210,252,0,255), anchor="mm")
+                    _wcx = x + w/2 + (-38 if _ci == 0 else 38); _wcy = y + h/2 - 4
+                    img.paste(_wt, (int(_wcx - 120), int(_wcy - 120)), _wt)
+                d = ImageDraw.Draw(img); d._image = img
+            elif slug == "bold_utility":
+                # Tabular per-digit cells, mirroring bold_digit_row():
+                # advance-centred (anchor mm, not ink bbox, so '1' keeps
+                # its stacked left offset), pair centre -2, ink centre -6.
+                from PIL import Image as _BImg
+                _bf = _font(size, weight=800)
+                for _ci, _ch in enumerate(text):
+                    _bt = _BImg.new("RGBA", (240, 240), (0,0,0,0)); _bd = ImageDraw.Draw(_bt)
+                    _bd.text((120, 120), _ch, font=_bf, fill=C(color), anchor="mm")
+                    _bcx = x + w/2 - 2 + (-45 if _ci == 0 else 45); _bcy = y + h/2 - (1 if fmt == "hh" else 4)
+                    img.paste(_bt, (int(_bcx - 120), int(_bcy - 120)), _bt)
+                d = ImageDraw.Draw(img); d._image = img
+            elif slug == "weave":
                 from PIL import Image as _VImg
                 _vt = _VImg.new("RGBA", (300, 220), (0,0,0,0)); _vd = ImageDraw.Draw(_vt)
                 _center_text(_vd, (150, 110), text, _font(size), (210,252,0,255))
