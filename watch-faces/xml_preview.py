@@ -45,7 +45,7 @@ TIME_VALUES = {
 KIND_SAMPLE = {"hr": "68", "steps": "5,275", "weather": "28°", "sec": "36",
                "generic": "68", "comp_hr": "68", "comp_steps": "5,275",
                "ring_hr": "68"}
-ARC_SAMPLE = {"modular": ["78", "52-137", "5,275", "70"],
+ARC_SAMPLE = {"curry": ["", "", "", ""], "adventure": ["", "", "", ""], "modular": ["78", "52-137", "5,275", "70"],
               "bold_utility": ["100", "5,275", "68", "28°"],
               "concentric": ["28°", "68", "0.85", "65"],
               "expedition": ["", "", "", ""],
@@ -54,13 +54,13 @@ ARC_SAMPLE = {"modular": ["78", "52-137", "5,275", "70"],
               "active": ["", "", "", ""]}
 SLOT_SAMPLE = {
     "abstract": ["68"], "analog": ["68"], "shapes": ["68"],
-    "adventure": ["68", "5,275"], "analog_arcs": ["", "", "", ""],
-    "pacific": ["", ""], "corsa": ["68", "68"], "ink": ["68"] * 4,
-    "rotation": ["68"] * 4, "weave": ["68"] * 3, "modular": ["68"] * 3,
+    "adventure": ["", ""], "analog_arcs": ["", "", "", ""],
+    "pacific": ["", ""], "corsa": ["", ""], "ink": ["68"] * 4,
+    "rotation": ["68"] * 4, "weave": ["", "", ""], "modular": ["68"] * 3,
     "expedition": ["", ""], "colorform": ["68"], "active": ["", "", "", "", ""],
     "reveal": ["68"] * 6, "time_in_time": ["28°", "24", "68"],
     "large_scale": ["68", "68"], "bold_utility": ["36", "68"],
-    "chronograph": ["28°"], "curry": ["28°"], "field": ["24"],
+    "chronograph": [""], "curry": [""], "field": ["24"],
     "prime": ["68"], "downtime": ["5,275"], "school": ["68"],
     "bedtime": ["68"], "track": ["5,275"], "create": ["68"] * 4,
 }
