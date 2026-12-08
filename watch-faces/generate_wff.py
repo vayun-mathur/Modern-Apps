@@ -1946,7 +1946,7 @@ def bg_png(slug):
     if slug == "abstract":
         pass  # Stock default tick style is "none" (ilk.java:7): no tick ring/frame/markers in default dial
     if slug == "create":
-        d.polygon([(225,16),(236,37),(256,48),(236,59),(225,80),(214,59),(194,48),(214,37)], fill=(214,232,140,255))
+        d.polygon([(225,26),(236,47),(256,58),(236,69),(225,90),(214,69),(194,58),(214,47)], fill=(214,232,140,255))  # sparkle centre traced (224,58)
     for _si, (x, y, s, *k) in enumerate(spec.get("slots", [])):
         if spec.get("bulb"): continue  # disc/ring live in the slot layout
         if slug in ("abstract", "ink", "analog", "analog_arcs", "concentric", "pilot", "analog_bold", "pilot_bold", "pacific", "field", "adventure", "expedition", "modular", "bold_utility", "large_scale", "chronograph", "vista", "digital_bold", "colorform"): continue  # slot layouts own bulb disc/ring; bg must not double-paint
@@ -2786,8 +2786,34 @@ def preview_png(slug, is_digital, accent):
         _dd.rounded_rectangle([88, 10, 138, 46], radius=16, fill=(37,37,61,255))
         _center_text(_dd, (113, 28), "24", _font(24, weight=800), (174,146,236,255))
         _dtile = _dtile.rotate(28, resample=_DImg.BICUBIC, expand=True)
-        img.paste(_dtile, (18, 22), _dtile); d = ImageDraw.Draw(img); d._image = img
-        for (_sx, _sy, _sr) in [(185, 70, 12), (158, 238, 11), (330, 172, 9), (398, 308, 12)]:
+        img.paste(_dtile, (-6, -22), _dtile)  # traced THU/24 position (stock pill bbox 122-174,15-57 at 450); d = ImageDraw.Draw(img); d._image = img
+        # Traced goo drops (stock preview ink outlines, global 450
+        # coords, rainbow gradient by global y + traced gloss), 3x SS.
+        from PIL import Image as _DrImg, ImageDraw as _DrDraw
+        _SS = 3
+        _ov = _DrImg.new("RGBA", (450*_SS, 450*_SS), (0,0,0,0)); _od = _DrDraw.Draw(_ov)
+        for _poly, _glosses in CF_DROPS_TRACED:
+            _pts = [(x*_SS, y*_SS) for x, y in _smooth_poly(_poly)]
+            _od.polygon(_pts, fill=(255,255,255,255))
+        _mask = _ov.split()[3]
+        _gradimg = _DrImg.new("RGBA", (450*_SS, 450*_SS), (0,0,0,0)); _gp = _gradimg.load()
+        for _yy in range(450*_SS):
+            _t = _yy / (450*_SS - 1)
+            _c = None
+            for _si in range(len(CF_STOPS)-1):
+                if CF_STOPS[_si][0] <= _t <= CF_STOPS[_si+1][0]:
+                    _f = (_t-CF_STOPS[_si][0])/(CF_STOPS[_si+1][0]-CF_STOPS[_si][0]); _c0,_c1 = CF_STOPS[_si][1],CF_STOPS[_si+1][1]
+                    _c = tuple(int(_c0[_k]+(_c1[_k]-_c0[_k])*_f) for _k in range(3)); break
+            if _c is None: _c = CF_STOPS[-1][1]
+            for _xx in range(450*_SS): _gp[_xx,_yy] = (*_c,255)
+        _gradimg.putalpha(_mask)
+        _od2 = _DrDraw.Draw(_gradimg)
+        for _poly, _glosses in CF_DROPS_TRACED:
+            for _g in _glosses:
+                _od2.polygon([(x*_SS, y*_SS) for x, y in _smooth_poly(_g)], fill=(255,255,255,235))
+        _gradimg = _gradimg.resize((450,450), _DrImg.LANCZOS)
+        img.paste(_gradimg, (0,0), _gradimg); d = ImageDraw.Draw(img); d._image = img
+        for (_sx, _sy, _sr) in [(188, 64, 13), (162, 244, 12), (387, 314, 13)]:
             d.polygon([(_sx,_sy-_sr),(_sx+3,_sy-3),(_sx+_sr,_sy),(_sx+3,_sy+3),(_sx,_sy+_sr),(_sx-3,_sy+3),(_sx-_sr,_sy),(_sx-3,_sy-3)], fill=(255,255,255,235))
     if slug == "rotation":
         # Index disc at preview time (36s -> index 7 at 210 degrees,
