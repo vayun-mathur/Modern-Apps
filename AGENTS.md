@@ -44,7 +44,7 @@ Monorepo: ~100 Gradle modules + Rust workspace. Do scoped work only.
 | locationprovider | `library/locationprovider/` | location abstraction |
 | aosp-stubs | `library/aosp-stubs/` | compile-only hidden-API stubs |
 | sdk:games/cast/openassistant | `sdk/games/`, `sdk/cast/`, `sdk/openassistant/` | achievements / casting / assistant tools |
-| build-logic | `build-logic/` | `common-conventions-app`, `common-conventions-library`, `launcherIcon`, `rustNativeLib` |
+| build-logic | `build-logic/` | `common-conventions-app`, `common-conventions-library`, `common-conventions-wear`, `VersionInfo` (shared `version.txt` read), `launcherIcon`, `rustNativeLib` |
 | lint-rules | `lint-rules/` | ToastUsage + DirectComposeAnimation + FileLength + DirectAndroidLog + DialogAsRoute + RouteScreenshotCoverage + FixtureDeterminism + NoDeadClick (fatal) + others |
 
 ### Apps (Gradle key → dir)

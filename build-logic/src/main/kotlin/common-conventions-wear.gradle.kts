@@ -8,28 +8,29 @@ plugins {
 }
 
 // Lint-sweep decision (warn-then-error rollout): this convention is
-// intentionally NOT wired to detekt or :lint-rules. No module applies it
-// (settings.gradle.kts has no wear consumers), so there is no slice to keep
-// green. If a wear module lands, wire `dev.detekt` + the app lint block at
-// warning parity with common-conventions-app before its first commit.
+// intentionally NOT wired to detekt or :lint-rules. It is applied by
+// :watch:wear (settings.gradle.kts maps it to watch-wear/); wire
+// `dev.detekt` + the app lint block at warning parity with
+// common-conventions-app before relying on ./check for a wear module.
 
 val libs = the<org.gradle.accessors.dm.LibrariesForLibs>()
 
 wireRoomSchemaLocation()
 
 // Shared with common-conventions-app: version.txt is read once per build via
-// the Gradle extra cache (see readVersionInfoOnce there). No wear module
-// exists yet (settings.gradle.kts has no wear consumers); when one lands,
-// call readVersionInfoOnce() instead of re-adding a local reader.
-//
-// NOTE: this script must not call functions declared in another precompiled
-// script plugin (each compiles to an isolated class): the values below are
-// inlined defaults, replaced by the real readVersionInfoOnce() call when a
-// wear consumer appears.
+// the Gradle extra cache (see readVersionInfo in VersionInfo.kt), so a Wear
+// OS companion always carries the same versionCode/versionName as its phone
+// app. The two deliberately share an applicationId and signing, so a lower
+// wear versionCode is rejected on-device as a version downgrade and the
+// phone APK silently stays installed instead.
 val proguardFile
     get() = File(rootDir, "proguard-rules.pro")
 
-val (appVersionCode, appVersionName) = 1 to "1.0"
+val (releaseVersionCode, appVersionName) = readVersionInfo()
+
+// -PversionCodeOverride handling lives in VersionInfo.kt
+// (versionCodeWithOverride), shared with common-conventions-app.
+val appVersionCode: Int = versionCodeWithOverride(releaseVersionCode)
 
 // Adaptive launcher icons are generated at build time from Material Symbols
 // (same mechanism as common-conventions-app). Each app declares its symbol via
