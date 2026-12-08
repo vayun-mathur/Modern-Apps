@@ -16,6 +16,10 @@ convention. Regenerate: python3 watch-faces/generate_wff.py [slug...]
 """
 import base64, math, os, re, shutil, struct, sys, zlib
 ROOT = os.path.dirname(os.path.abspath(__file__))
+# Preview bitmaps are rendered by interpreting the face's own
+# res/raw/watchface.xml (see xml_preview.py), never hand-drawn per face.
+sys.path.insert(0, ROOT)
+from xml_preview import render_preview_from_xml  # noqa: E402
 SRC_PREVIEWS = os.path.join(ROOT, "..", "watch-wear", "src", "main", "res", "drawable")
 FACES = [
     ("analog", "Watch Analog", False, "#FF8AB4F8"), ("pilot", "Watch Pilot", False, "#FF8AB4F8"),
@@ -3287,9 +3291,6 @@ if (missingReleaseSigningProperties.isNotEmpty()) {
             write(os.path.join(mod, "src/main/res/drawable/dial_base.png"), _base)
             write(os.path.join(mod, "src/main/res/drawable/dial.png"), _dial)
         write(os.path.join(mod, "src/main/res/font/facefont.ttf"), open(os.path.join(ROOT, "fonts", _face_font_file(slug)), "rb").read())
-        # Bitmap preview: the face-selection UI casts the preview
-        # Icon to BitmapDrawable and crashes on vector drawables.
-        write(os.path.join(mod, "src/main/res/drawable/preview.png"), preview_png(slug, is_digital, accent))
         stale_preview = os.path.join(mod, "src/main/res/drawable/preview.xml")
         if os.path.exists(stale_preview): os.remove(stale_preview)
         if SPEC[slug]["mode"] in ("analog", "hybrid") or slug == "weave":
@@ -3326,6 +3327,13 @@ if (missingReleaseSigningProperties.isNotEmpty()) {
             write(os.path.join(mod, "src/main/res/drawable/sec_ring.png"), sec_ring_png())
             write(os.path.join(mod, "src/main/res/drawable/sec_bezel.png"), sec_bezel_png())
             write(os.path.join(mod, "src/main/res/drawable/hour_disc.png"), hour_disc_png())
+        # Bitmap preview, rendered last (after every bitmap asset the
+        # XML references exists on disk) by interpreting the XML just
+        # written above: preview == live by construction.
+        _prev_img, _prev_unsupported = render_preview_from_xml(slug)
+        if _prev_unsupported:
+            print(f"preview {slug}: unsupported {_prev_unsupported}")
+        write(os.path.join(mod, "src/main/res/drawable/preview.png"), _png_bytes(_prev_img))
         gname = "watch-faces-" + slug.replace("_", "")
         write(os.path.join(mod, "AGENTS.md"),
               f"# AGENTS.md \u2014 watch-faces/{slug}/ (':{gname}')\n\n> Resource-only Watch Face Format face. Global rules in root `AGENTS.md` apply.\n\n- WFF v4 (Wear OS 6/API 36), `android:hasCode=\"false\"`, no code/service.\n- Package `{pkg}`: Watch Face Push faces for the Watch app (`com.vayunmathur.watch`) must be named `<client>.watchfacepush.<name>`; the Watch app pushes it via Watch Face Push; standalone `adb install` also works.\n- Face definition: `src/main/res/raw/watchface.xml`; metadata: `src/main/res/xml/watch_face_info.xml`; dial in `res/drawable/bg.png`, bitmap `res/drawable/preview.png`.\n- Signing/build types mirror `common-conventions-app` without applying it (dev is debug-signed, release needs the `RELEASE_*` properties, version from root `version.txt`).\n- Regenerate from `watch-faces/generate_wff.py`; verify with official wff-validator v4 + the Push validator (`watch-faces/apks/README.md`) + `./gradlew :{gname}:assembleDev :{gname}:lintVitalRelease`. The validated APK and its token live in `watch-faces/apks/`.\n")

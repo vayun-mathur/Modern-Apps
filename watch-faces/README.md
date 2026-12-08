@@ -37,8 +37,12 @@ run against every face here).
   needed here (faces scale from 450).
 - Metadata/preview: `res/xml/watch_face_info.xml` with
   `<Preview value="@drawable/preview"/>` (only required element),
-  plus `Category`/`Editable` used here. Preview drawables are this
-  repo's own existing `face_*_preview` vectors, copied per face.
+  plus `Category`/`Editable` used here. `preview.png` is rendered
+  by `xml_preview.py` (`render_preview_from_xml(slug)`, imported by
+  `generate_wff.py`), which interprets the face's own
+  `res/raw/watchface.xml` at `PREVIEW_TIME` 10:09:36 with the stock
+  sample complication values — the preview is the live face by
+  construction, not a per-face drawing.
 - Elements used (all XSD-validated v4): `DigitalClock/TimeText`
   (`format="hh:mm"`, `hourFormat="SYNC_TO_DEVICE"`), `AnalogClock`
   with `HourHand/MinuteHand/SecondHand resource="*_hand"` (own vector
