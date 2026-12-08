@@ -1075,7 +1075,7 @@ def watchface(slug, digital_face, accent):
     if spec.get("prime"):
         scene += prime_elements() + prime_slot()
     if slug == "time_in_time":
-        scene += ('<PartDraw x="12" y="89" width="272" height="272"><Ellipse x="0" y="0" width="272" height="272"><Fill color="#FF261E23"/></Ellipse></PartDraw>')
+        scene += ('<PartDraw x="12" y="90" width="270" height="270"><Ellipse x="0" y="0" width="270" height="270"><Fill color="#FF261E23"/></Ellipse></PartDraw>')
     if slug == "rotation":
         scene += rotation_index_disc()
     if spec["mode"] in ("analog", "hybrid"):
