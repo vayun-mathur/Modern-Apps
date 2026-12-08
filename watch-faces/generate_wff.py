@@ -1341,8 +1341,9 @@ def watchface(slug, digital_face, accent):
         decl = f'<ListConfiguration id="layout" displayName="Layout" defaultValue="{lopts[0][0]}">{opts}</ListConfiguration>'
         userconf = (f'\n  <UserConfigurations>{decl}</UserConfigurations>' if not userconf
                     else userconf.replace('</UserConfigurations>', decl + '</UserConfigurations>'))
+    _bfonts = f'\n  {_bf_font_xml(slug)}' if slug in BF_FACES else ''
     return (f'<?xml version="1.0"?>\n<!-- Original WFF redraw matching the stock {slug} face layout; own fonts/artwork. -->\n'
-            f'<WatchFace width="450" height="450">\n  <Metadata key="CLOCK_TYPE" value="{clock}"/>\n  <Metadata key="PREVIEW_TIME" value="10:09:36"/>{userconf}\n  <Scene backgroundColor="#FF000000">\n{scene}\n  </Scene>\n</WatchFace>\n')
+            f'<WatchFace width="450" height="450">\n  <Metadata key="CLOCK_TYPE" value="{clock}"/>\n  <Metadata key="PREVIEW_TIME" value="10:09:36"/>{userconf}{_bfonts}\n  <Scene backgroundColor="#FF000000">\n{scene}\n  </Scene>\n</WatchFace>\n')
 def segment_hand_png(w, h, color, seg, shadow=None):
     # Only the top `seg` fraction of the bitmap is painted; the rest is
     # transparent, so the hand reads as a floating segment (Abstract).
@@ -3418,7 +3419,8 @@ if (missingReleaseSigningProperties.isNotEmpty()) {
                 write(os.path.join(mod, f"src/main/res/drawable/digit_t_{_v}.png"), digit_bitmap(_v, 0))
                 write(os.path.join(mod, f"src/main/res/drawable/digit_b_{_v}.png"), digit_bitmap(_v, 1))
         if slug in BF_SIZES:
-            for _ch, (_blob, _w, _h) in bf_glyphs(slug).items():
+            for _ch, _g in bf_glyphs(slug).items():
+                _blob = _g[0] if isinstance(_g, tuple) else _png_bytes(_g)
                 write(os.path.join(mod, f"src/main/res/drawable/bf_{'colon' if _ch == ':' else _ch}.png"), _blob)
         if slug == "ink":
             for _fi in range(10):
