@@ -208,11 +208,12 @@ def comp_types(w, h, color="#FFFFFFFF", text_size=26, short_inner=None, framed=F
     # bulb=(disc colour, ring colours, ring thickness) per-face
     # theme overrides; style="arc" = Expedition arc-background bulb.
     d = min(w, h); ox, oy = (w - d)//2, (h - d)//2
-    if w >= h * 1.8:  # ComplicationLinear: icon left, then text
-        _is = max(18, h - 16)
-        _ts = max(16, min(26, h - 14))
-        short = (f'<PartImage x="10" y="{(h - _is)//2}" width="{_is}" height="{_is}"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>'
-                 + _parttext(16 + _is, 0, w - 24 - _is, h, _ts, color, "%s", ["[COMPLICATION.TEXT]"], align="START"))
+    if w >= h * 1.8:  # ComplicationLinear: centred icon+text group (stock flex row)
+        _is = 20
+        _ts = 22
+        _gx = max(0, (w - 88) // 2)
+        short = (f'<PartImage x="{_gx}" y="{(h - _is)//2}" width="{_is}" height="{_is}"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>'
+                 + _parttext(_gx + _is + 6, 0, 62, h, _ts, color, "%s", ["[COMPLICATION.TEXT]"], align="START"))
         long_ = _parttext(8, 0, w - 16, h, max(14, _ts - 6), color, "%s", ["[COMPLICATION.TEXT]"])
         mono = f'<PartImage x="{(w - _is)//2}" y="{(h - _is)//2}" width="{_is}" height="{_is}"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>'
         small = mono.replace("MONOCHROMATIC_IMAGE", "SMALL_IMAGE")
@@ -486,6 +487,39 @@ def bold_digit_row(fmt, x, y, w, h, size, color):
     return (f'<Condition><Expressions><Expression name="bq12">[IS_24_HOUR_MODE] == 0</Expression>'
             f'<Expression name="bq24">[IS_24_HOUR_MODE] == 1</Expression></Expressions>'
             f'<Compare expression="bq12">{row12}</Compare><Compare expression="bq24">{row24}</Compare></Condition>')
+
+def mode_digit_row(slug, size, color, weight="BOLD"):
+    # Mode faces (bedtime/downtime/school): tabular BitmapFont row
+    # (traced glyphs, "0"-advance cells, colon centred at x221, ink
+    # centre y218 - both measured on the stock previews). Fixed
+    # cells keep the split hh : mm geometry the Koru CSS declares
+    # while letting the traced glyphs (not the proportional Font)
+    # set the ink width.
+    _glyphs = bitmap_glyph_pngs(slug)
+    _prim = _bf_primary_size(slug)
+    _sc = size / _prim
+    _cfac = {"bedtime": 0.93, "school": 0.92, "downtime": 0.86}.get(slug, 1.0)
+    _cell = max(1, int(round(_glyphs["0"][1] * _sc * _cfac)))
+    _cw = max(1, int(round(_glyphs[":"][1] * _sc)))
+    _bh = int(size * 1.28); _by = 218 - _bh // 2
+    _colon_x = 226 - _cw // 2
+    def _d(cx, expr):
+        return digit_part(cx - _cell // 2, _by, _cell, _bh, size, color, expr, weight)
+    def _row(h_tens, h_ones):
+        _tens = (f'<Condition><Expressions><Expression name="mht">[HOUR_1_12] &gt;= 10</Expression></Expressions>'
+                 f'<Compare expression="mht">{_d(_colon_x - _cell - _cell // 2, h_tens)}</Compare></Condition>') if h_tens else ""
+        # 24h row always shows the tens digit.
+        if h_tens and "0_23" in h_tens:
+            _tens = _d(_colon_x - _cell - _cell // 2, h_tens)
+        return (_tens + _d(_colon_x - _cell // 2, h_ones)
+                + _parttext(_colon_x, _by, _cw, _bh, size, color, ":", [], weight=weight)
+                + _d(_colon_x + _cw + _cell // 2, "floor([MINUTE]/10)")
+                + _d(_colon_x + _cw + _cell + _cell // 2, "[MINUTE]%10"))
+    _r12 = _row("floor([HOUR_1_12]/10)", "[HOUR_1_12]%10")
+    _r24 = _row("floor([HOUR_0_23]/10)", "[HOUR_0_23]%10")
+    return (f'<Condition><Expressions><Expression name="mq12">[IS_24_HOUR_MODE] == 0</Expression>'
+            f'<Expression name="mq24">[IS_24_HOUR_MODE] == 1</Expression></Expressions>'
+            f'<Compare expression="mq12">{_r12}</Compare><Compare expression="mq24">{_r24}</Compare></Condition>')
 def tab_digit_row(fmt, x, y, w, h, size, color, cell=76, cy_off=-4):
     # Tabular (tnum) stacked rows: one PartText per digit in a cell of
     # '0'-advance width, so a narrow '1' keeps the pair width the stock
@@ -1297,7 +1331,7 @@ def watchface(slug, digital_face, accent):
         # steps 8.2/10.3/8.1deg); Koru CSS text is 'Bedtime' /
         # 'Downtime Mode' / 'School Mode' uppercased, but the rendered
         # previews carry BEDTIME / DOWNTIME / SCHOOL alone.
-        _mode = {"bedtime": ("BEDTIME", 149, 30, 0.66), "downtime": ("DOWNTIME", 151, 26, 0.97), "school": ("SCHOOL", 145, 26, 0.79)}[slug]
+        _mode = {"bedtime": ("BEDTIME", 149, 27, 0.66), "downtime": ("DOWNTIME", 151, 26, 0.97), "school": ("SCHOOL", 145, 26, 0.79)}[slug]
         _txt, _rad, _sz, _fac = _mode
         _total = len(_txt) * _sz * _fac
         _step = math.degrees(_total / _rad) / max(len(_txt), 1)
@@ -1989,7 +2023,7 @@ def bg_png(slug):
             _vd.ellipse([_cx-_w,_cy-_h,_cx+_w,_cy+_h], fill=(0,0,0,_ir.randint(60,120)))
         _void = _void.filter(_IF.GaussianBlur(9))
         img.paste(_void, (0,0), _void); d = ImageDraw.Draw(img); d._image = img
-        _numerals(d, [("12",0),("3",3),("6",6),("9",9)], 196, 36, (200,204,210,255), weight=550, stroke=0)
+        _numerals(d, [("12",0),("3",3),("6",6),("9",9)], 196, 40, (200,204,210,255), weight=550, stroke=0)
     elif dial == "timeintime":
         pass  # main disc + hands are live PartDraw/AnalogClock elements; bg stays black
     elif dial == "arcs":
@@ -2138,6 +2172,7 @@ def bg_png(slug):
         # contained, so repaint the black surround.
         d.rectangle([0,79,117,387], fill=(0,0,0,255)); d.rectangle([333,79,450,387], fill=(0,0,0,255))
         d.rectangle([117,0,333,79], fill=(0,0,0,255)); d.rectangle([117,387,333,450], fill=(0,0,0,255))
+        _center_text(d, (225,418), "&", _font(28), (110,122,84,255))
     elif dial == "weave":
         # Exact pill pattern from stock Tubes pills.defs (317 pills,
         # translate/rotate/rect translated 480->450; pill brightness
@@ -2446,7 +2481,7 @@ FACE_FONT_INSTANCES = {
     "analog":       ("GoogleSansFlex-600_RW100 (Jan default)", 600, 100, 100, 18),
     "pilot":        ("GoogleSansFlex-500_W120_R100 (measured stock bitmap numerals: 9 = 45x54/ink994 at size72, stem ~11px)", 500, 120, 100, 18),
     "concentric":   ("GoogleSans-Clock-500 (minute: -600)", 500, 100, 0, 18),
-    "digital_bold": ("google_sans_flex izq.java opsz144/wdth120/wght1000/ROND0 (already shipped)", 1000, 120, 0, 144),
+    "digital_bold": ("google_sans_flex izq.java opsz144/wdth120/wght1000/ROND0 (already shipped)", 1000, 135, 0, 144),
     "modular":      ("GoogleSansFlex-450 (modular Clock)", 450, 100, 0, 18),
     "analog_arcs":  ("GoogleSansFlex-700_RW100 (arc/bulb text)", 700, 100, 100, 18),
     "analog_bold":  ("GoogleSansFlex Rounded wght1000/wdth80/ROND100 (iwy case20)", 1000, 80, 100, 18),
