@@ -144,6 +144,20 @@ extensions.configure<com.android.build.api.variant.ApplicationAndroidComponentsE
             cacheDir.set(materialSymbolsCache)
         }
         variant.sources.res?.addGeneratedSourceDirectory(gen, GenerateLauncherIconTask::outputDir)
+        // Android XR: every app ships the same APK on phones and headsets, so
+        // the spatial uses-feature (required=false), the optional XR input
+        // features and the FULL_SPACE_MANAGED start mode are injected into
+        // the merged manifest here rather than hand-written per app (see
+        // InjectXrManifestTask). No app uses Home Space.
+        val injectXrManifest =
+            tasks.register<InjectXrManifestTask>("inject${variant.name.replaceFirstChar { it.uppercase() }}XrManifest")
+        variant.artifacts
+            .use(injectXrManifest)
+            .wiredWithFiles(
+                InjectXrManifestTask::mergedManifest,
+                InjectXrManifestTask::updatedManifest,
+            )
+            .toTransform(com.android.build.api.artifact.SingleArtifact.MERGED_MANIFEST)
     }
 }
 
