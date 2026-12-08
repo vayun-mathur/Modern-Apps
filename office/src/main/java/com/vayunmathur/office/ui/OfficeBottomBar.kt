@@ -4,8 +4,12 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import com.vayunmathur.library.ui.DropdownMenu
@@ -107,7 +111,8 @@ fun OfficeBottomBar(
 ) {
     Surface(tonalElevation = 3.dp) {
         Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).navigationBarsPadding().padding(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+                .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime)).padding(
                 horizontal = 4.dp,
                 vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically
