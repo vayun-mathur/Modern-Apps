@@ -223,7 +223,7 @@ def comp_types(w, h, color="#FFFFFFFF", text_size=26, short_inner=None, framed=F
                 f'<Complication type="PHOTO_IMAGE">{photo}</Complication><Complication type="RANGED_VALUE">{ranged}</Complication>'
                 f'<Complication type="GOAL_PROGRESS">{ranged}</Complication>')
     if isinstance(bulb, str): bulb = (bulb, ["#FFFFFFFF"], 6)
-    _disc_col = bulb[0] if bulb else "#FF2B2733"
+    _disc_col = bulb[0] if bulb else ("#FF0B0B0D" if _CUR_SLUG[0] in ("adventure", "expedition", "reveal", "large_scale", "curry", "create", "digital_bold") else "#FF2B2733")
     _ring_col = ring_color or (bulb[1][0] if bulb and isinstance(bulb[1], (list, tuple)) else bulb[1] if bulb else "#FFFFFFFF")
     _ring_th = bulb[2] if bulb else max(3, round(d * 6 / 92))
     disc = (f'<PartDraw x="0" y="0" width="{w}" height="{h}">'
@@ -312,7 +312,9 @@ def slot_elements(spec):
             # Adventure's flavour colour on the value text. Track's bulb
             # is the opposite order (stock: shoe glyph over the count).
             provider = providers[kind]
-            tcol = "[CONFIGURATION.themeColor.0]" if spec.get("flavor") else "#FFFFFFFF"
+            # Adventure bulb values are white on the stock preview (the
+            # flavour colour lives on the time and the bottom icon only).
+            tcol = "#FFFFFFFF" if spec.get("dial") == "adventure" else ("[CONFIGURATION.themeColor.0]" if spec.get("flavor") else "#FFFFFFFF")
             if spec.get("dial") == "track":
                 inner = (f'<PartImage x="{s//2 - 14}" y="{s//6}" width="28" height="28"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>'
                          + _parttext(0, s//2 - 2, s, 44, 26, tcol, "%s", ["[COMPLICATION.TEXT]"]))
