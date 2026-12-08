@@ -168,7 +168,7 @@ fun ImportIcsScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(paddingValues),
-                    contentPadding = PaddingValues(16.dp),
+                    contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 80.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     item {
@@ -266,9 +266,6 @@ fun ImportIcsScreen(
                         EventCard(event = event)
                     }
 
-                    item {
-                        Spacer(Modifier.height(80.dp)) // FAB padding
-                    }
                 }
             }
         }
