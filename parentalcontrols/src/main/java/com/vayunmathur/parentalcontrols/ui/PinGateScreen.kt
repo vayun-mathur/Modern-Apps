@@ -43,9 +43,9 @@ fun PinGateScreen(error: String?, lockedOut: Boolean, actions: PinGateActions) {
 
     AppScaffold(
         title = stringResource(R.string.pin_title),
-    ) {
+    ) { pad ->
         Column(
-            modifier = Modifier.fillMaxSize().padding(24.dp),
+            modifier = Modifier.fillMaxSize().padding(pad).padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         ) {
