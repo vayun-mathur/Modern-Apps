@@ -49,19 +49,19 @@ ARC_SAMPLE = {"modular": ["78", "52-137", "5,275", "70"],
               "bold_utility": ["100", "5,275", "68", "28°"],
               "concentric": ["28°", "68", "0.85", "65"],
               "expedition": ["28°", "100", "0.85", "65"],
-              "corsa": ["68", "5,275", "28°", "70"],
-              "active": ["78", "52-137", "5,275", "70"]}
+              "corsa": ["68", "5,275", "28°", "70"], "bedtime": ["7:30AM"],
+              "active": ["78", "52-137", "5,275", "70"], "track": ["5,275", "5,275", "5,275"], "downtime": ["MAGGIE"]}
 SLOT_SAMPLE = {
     "abstract": ["68"], "analog": ["68"], "shapes": ["68"],
     "adventure": ["68", "5,275"], "analog_arcs": ["68", "24", "68", "5,275"],
-    "pacific": ["68", "68"], "corsa": ["68", "68"], "ink": ["68"] * 4,
-    "rotation": ["68"] * 4, "weave": ["68"] * 3, "modular": ["68"] * 3,
+    "pacific": ["68", "68"], "corsa": ["", "68"], "ink": ["68"] * 4,
+    "rotation": ["68"] * 4, "weave": ["68"] * 3, "modular": ["", "", ""],
     "expedition": ["68", "5,275"], "colorform": ["68"], "active": ["68"] * 5,
     "reveal": ["68"] * 6, "time_in_time": ["28°", "24", "68"],
     "large_scale": ["68", "68"], "bold_utility": ["36", "68"],
     "chronograph": ["28°"], "curry": ["28°"], "field": ["24"],
-    "prime": ["68"], "downtime": ["68"], "school": ["68"],
-    "bedtime": ["68"], "track": ["5,275"], "create": ["68"] * 4,
+    "prime": ["68"], "school": ["68"],
+    "bedtime": ["68"], "track": ["5,275"], "create": ["68"] * 4, "downtime": ["5,275"],
 }
 RANGED_FRACTION = {"68": 0.68, "5,275": 0.5275, "28°": 0.70, "78": 0.78,
                    "52-137": 0.38, "70": 0.70, "100": 1.0, "0.85": 0.85,
@@ -373,12 +373,14 @@ class Renderer:
                 spacing = float(font_el.get("letterSpacing"))
             except ValueError:
                 spacing = 0
+        weight = font_el.get("weight", "") if font_el is not None else ""
+        stroke = 0
         tmp = ImageDraw.Draw(Image.new("RGBA", (4, 4)))
         if spacing:
             width = sum(f.getlength(ch) + spacing for ch in text)
         else:
             width = f.getlength(text)
-        box = tmp.textbbox((0, 0), text, font=f)
+        box = tmp.textbbox((0, 0), text, font=f, stroke_width=stroke)
         w = max(1, int(math.ceil(width)) + 4)
         h = max(1, int(box[3] - box[1]) + 4)
         tile = Image.new("RGBA", (w, h), (0, 0, 0, 0))
@@ -386,10 +388,10 @@ class Renderer:
         if spacing:
             cx = 2.0
             for ch in text:
-                td.text((cx - box[0], 2 - box[1]), ch, font=f, fill=color)
+                td.text((cx - box[0], 2 - box[1]), ch, font=f, fill=color, stroke_width=stroke, stroke_fill=color)
                 cx += f.getlength(ch) + spacing
         else:
-            td.text((2 - box[0], 2 - box[1]), text, font=f, fill=color)
+            td.text((2 - box[0], 2 - box[1]), text, font=f, fill=color, stroke_width=stroke, stroke_fill=color)
         return tile
 
     def _place_text(self, canvas, tile, x, y, w, h, align):
@@ -548,6 +550,8 @@ class Renderer:
             self.render_node(gc, canvas, ox, oy, extra)
 
     def tag_ComplicationSlot(self, el, canvas, ox, oy, extra):
+        if self.slug == "pacific":
+            return  # stock preview bulbs are empty pill markers; EMPTY slot paints nothing
         x, y = ox + float(el.get("x", 0)), oy + float(el.get("y", 0))
         is_arc = el.find("BoundingArc") is not None
         if is_arc:
