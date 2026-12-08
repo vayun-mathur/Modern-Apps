@@ -13,12 +13,12 @@
     <PartImage x="0" y="0" width="450" height="450">
       <Image resource="bg" />
     </PartImage>
-    <ComplicationSlot slotId="0" x="179" y="66" width="91" height="91" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="0" x="180" y="67" width="90" height="90" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
-      <BoundingOval x="0" y="0" width="91" height="91" />
+      <BoundingOval x="0" y="0" width="90" height="90" />
       <Complication type="SHORT_TEXT">
-        <PartDraw x="0" y="0" width="91" height="91">
-          <Ellipse x="0.0" y="0.0" width="91.0" height="91.0">
+        <PartDraw x="0" y="0" width="90" height="90">
+          <Ellipse x="0.0" y="0.0" width="90.0" height="90.0">
             <Fill color="#33BDBDC5" />
           </Ellipse>
         </PartDraw>
@@ -62,10 +62,10 @@
                 <Expression name="longTxt">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
               </Expressions>
               <Compare expression="longTxt">
-                <PartText x="3" y="46" width="85" height="29">
+                <PartText x="3" y="45" width="84" height="29">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="25" weight="BOLD" color="#FFD0D0D8">
+                    <Font family="compfont" size="26" weight="BOLD" color="#FFD0D0D8">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -73,7 +73,7 @@
                 </PartText>
               </Compare>
               <Default>
-                <PartText x="3" y="46" width="85" height="29">
+                <PartText x="3" y="45" width="84" height="29">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
                     <Font family="compfont" size="26" weight="BOLD" color="#FFD0D0D8">
@@ -332,7 +332,7 @@
     </ComplicationSlot>
     <ComplicationSlot slotId="trackArc" x="0" y="0" width="450" height="450" supportedTypes="RANGED_VALUE GOAL_PROGRESS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="RANGED_VALUE" />
-      <BoundingArc centerX="225.0" centerY="225.0" width="449.0" height="449.0" thickness="24.0" startAngle="13.263" endAngle="346.737" />
+      <BoundingArc centerX="225.0" centerY="225.0" width="449.0" height="449.0" thickness="23.5" startAngle="13.263" endAngle="346.737" />
       <Complication type="RANGED_VALUE">
         <Condition>
           <Expressions>
@@ -340,19 +340,19 @@
           </Expressions>
           <Compare expression="lay_trackArc">
             <PartDraw x="0" y="0" width="450" height="450">
-              <Arc centerX="225.0" centerY="225.0" width="425.0" height="425.0" startAngle="13.26" endAngle="346.74">
-                <Stroke color="#33BDBDC5" thickness="24.0" cap="ROUND" />
+              <Arc centerX="225.0" centerY="225.0" width="425.5" height="425.5" startAngle="13.26" endAngle="346.74">
+                <Stroke color="#33BDBDC5" thickness="23.5" cap="ROUND" />
               </Arc>
             </PartDraw>
             <PartDraw x="0" y="0" width="450" height="450">
-              <Arc centerX="225.0" centerY="225.0" width="425.0" height="425.0" startAngle="13.26" endAngle="346.74">
+              <Arc centerX="225.0" centerY="225.0" width="425.5" height="425.5" startAngle="13.26" endAngle="346.74">
                 <Transform target="endAngle" value="13.263 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 333.474" />
-                <Stroke color="#FFBDBDC5" thickness="24.0" cap="ROUND" />
+                <Stroke color="#FFBDBDC5" thickness="23.5" cap="ROUND" />
               </Arc>
             </PartDraw>
             <Group name="ind_trackArc_RA" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
               <Transform target="angle" value="13.263 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 333.474" />
-              <PartDraw x="216" y="4" width="18" height="18">
+              <PartDraw x="216" y="3" width="18" height="18">
                 <Ellipse x="1.2" y="1.2" width="15.6" height="15.6">
                   <Fill color="#FF000000" />
                 </Ellipse>
@@ -368,19 +368,19 @@
           </Expressions>
           <Compare expression="lay_trackArc">
             <PartDraw x="0" y="0" width="450" height="450">
-              <Arc centerX="225.0" centerY="225.0" width="425.0" height="425.0" startAngle="13.26" endAngle="346.74">
-                <Stroke color="#33BDBDC5" thickness="24.0" cap="ROUND" />
+              <Arc centerX="225.0" centerY="225.0" width="425.5" height="425.5" startAngle="13.26" endAngle="346.74">
+                <Stroke color="#33BDBDC5" thickness="23.5" cap="ROUND" />
               </Arc>
             </PartDraw>
             <PartDraw x="0" y="0" width="450" height="450">
-              <Arc centerX="225.0" centerY="225.0" width="425.0" height="425.0" startAngle="13.26" endAngle="346.74">
+              <Arc centerX="225.0" centerY="225.0" width="425.5" height="425.5" startAngle="13.26" endAngle="346.74">
                 <Transform target="endAngle" value="13.263 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 333.474" />
-                <Stroke color="#FFBDBDC5" thickness="24.0" cap="ROUND" />
+                <Stroke color="#FFBDBDC5" thickness="23.5" cap="ROUND" />
               </Arc>
             </PartDraw>
             <Group name="ind_trackArc_GO" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
               <Transform target="angle" value="13.263 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 333.474" />
-              <PartDraw x="216" y="4" width="18" height="18">
+              <PartDraw x="216" y="3" width="18" height="18">
                 <Ellipse x="1.2" y="1.2" width="15.6" height="15.6">
                   <Fill color="#FF000000" />
                 </Ellipse>
@@ -467,7 +467,7 @@
             <PartDraw x="0" y="0" width="450" height="450">
               <Arc centerX="225.0" centerY="225.0" width="422.0" height="422.0" startAngle="13.26" endAngle="166.74">
                 <Transform target="endAngle" value="13.263 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 153.474" />
-                <Stroke color="#FFBDBDC5" thickness="26.0" cap="ROUND" />
+                <Stroke color="#FFDEFFCE" thickness="26.0" cap="ROUND" />
               </Arc>
             </PartDraw>
             <Group name="ind_trackRight_RA" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
@@ -495,7 +495,7 @@
             <PartDraw x="0" y="0" width="450" height="450">
               <Arc centerX="225.0" centerY="225.0" width="422.0" height="422.0" startAngle="13.26" endAngle="166.74">
                 <Transform target="endAngle" value="13.263 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 153.474" />
-                <Stroke color="#FFBDBDC5" thickness="26.0" cap="ROUND" />
+                <Stroke color="#FFDEFFCE" thickness="26.0" cap="ROUND" />
               </Arc>
             </PartDraw>
             <Group name="ind_trackRight_GO" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
@@ -514,13 +514,13 @@
       <ListOption id="stacked">
         <Group name="trackStacked" x="0" y="0" width="450" height="450">
           <DigitalClock x="0" y="0" width="450" height="450">
-            <TimeText format="hh" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="164" y="178" width="128" height="97">
+            <TimeText format="hh" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="173" y="178" width="128" height="97">
               <Variant mode="AMBIENT" target="alpha" value="190" />
               <Font family="facefont" size="106" weight="BOLD" color="#FFDEFFCE" />
             </TimeText>
           </DigitalClock>
           <DigitalClock x="0" y="0" width="450" height="450">
-            <TimeText format="mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="159" y="277" width="132" height="97">
+            <TimeText format="mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="156" y="277" width="132" height="97">
               <Variant mode="AMBIENT" target="alpha" value="190" />
               <Font family="facefont" size="106" weight="BOLD" color="#FF7FF0FF" />
             </TimeText>
