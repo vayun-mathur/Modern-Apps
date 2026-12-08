@@ -11,17 +11,21 @@ PartDraw (Arc/Ellipse/Rectangle/RoundRectangle/Line with stroke/fill,
 Transform endAngle/startAngle), Text/TimeText/PartText with the shipped
 res/font/facefont.ttf (size, alignment, PartText angle), TextCircular,
 Group (x/y translate + angle Transform around pivot), AnalogClock /
-DigitalClock hands and time text, ComplicationSlot rendered through the
-slot's own Complication layout for its DefaultProviderPolicy type using
-the same sample-value table the previous hand-drawn preview used,
-Condition/Compare on sample/time values, and [HOUR]/[MINUTE]/[SECOND]
-style expression arithmetic (floor/clamp/%/comparisons).
+DigitalClock hands and time text, Condition/Compare on sample/time
+values, and [HOUR]/[MINUTE]/[SECOND] style expression arithmetic
+(floor/clamp/%/comparisons).
+
+OWNER RULE: complications not present render nothing.  Every
+ComplicationSlot is EMPTY by default, so the preview paints nothing
+for any slot: no sample text, icons, discs, rings or progress.
+Complication layouts are provider-rendered only; a slot with no
+provider has no layout to paint.
 
 Logged as unsupported (per face, see UNSUPPORTED_LOG): complication
-image placeholders ([COMPLICATION.*_IMAGE] have no bitmap asset to
-paint -- a neutral placeholder disc is drawn), ambient Variants
-(active mode only, by design), and any expression/tag the evaluator
-cannot resolve (the element is skipped, never invented).
+images ([COMPLICATION.*_IMAGE] have no bitmap asset to paint --
+nothing is drawn), ambient Variants (active mode only, by design),
+and any expression/tag the evaluator cannot resolve (the element
+is skipped, never invented).
 """
 import math
 import os
@@ -42,31 +46,10 @@ TIME_VALUES = {
     "SECOND_Z": "36", "MINUTE_Z": "09", "TIMEZONE_ABB": "PDT",
 }
 
-KIND_SAMPLE = {"hr": "68", "steps": "5,275", "weather": "28°", "sec": "36",
-               "generic": "68", "comp_hr": "68", "comp_steps": "5,275",
-               "ring_hr": "68"}
-ARC_SAMPLE = {"curry": ["", "", "", ""], "adventure": ["", "", "", ""], "modular": ["", "", "", ""],
-              "bold_utility": ["", "", "", ""],
-              "concentric": ["", "", "", ""],
-              "expedition": ["", "", "", ""],
-              "corsa": ["68", "5,275", "28°", "70"], "bedtime": ["7:30AM"], "analog_arcs": ["", "", "", ""],
-              "track": ["5,275", "5,275", "5,275"], "downtime": ["MAGGIE"],
-              "active": ["", "", "", ""]}
-SLOT_SAMPLE = {
-    "abstract": ["68"], "analog": ["68"], "shapes": ["68"],
-    "adventure": ["", ""], "analog_arcs": ["", "", "", ""],
-    "pacific": ["", ""], "corsa": ["", ""], "ink": ["68"] * 4,
-    "rotation": ["68"] * 4, "weave": ["", "", ""], "modular": [""] * 3,
-    "expedition": ["", ""], "colorform": ["68"], "active": ["", "", "", "", ""],
-    "reveal": [""] * 6, "time_in_time": ["28°", "24", "68"],
-    "large_scale": ["68", "68"], "bold_utility": ["", ""],
-    "chronograph": [""], "curry": [""], "field": ["24"],
-    "prime": ["68"], "downtime": ["5,275"], "school": ["68"],
-    "bedtime": ["68"], "track": ["5,275"], "create": ["68"] * 4,
-}
-RANGED_FRACTION = {"68": 0.68, "5,275": 0.5275, "28°": 0.70, "78": 0.78,
-                   "52-137": 0.38, "70": 0.70, "100": 1.0, "0.85": 0.85,
-                   "65": 0.65, "36": 0.36, "24": 0.24}
+KIND_SAMPLE = {}
+ARC_SAMPLE = {}
+SLOT_SAMPLE = {}
+RANGED_FRACTION = {}
 
 UNSUPPORTED_LOG = {}
 
@@ -261,13 +244,8 @@ class Renderer:
             return
         res = img_el.get("resource", "")
         if res.startswith("[COMPLICATION"):
+            # No provider image in an EMPTY slot: render nothing.
             self._note(f"complication-image:{res}")
-            from PIL import ImageDraw
-            d = ImageDraw.Draw(canvas)
-            if el.get("tintColor"):
-                d.ellipse([x, y + h * 0.15, x + w, y + h * 0.85], fill=_color(el.get("tintColor"), self.config))
-            else:
-                d.ellipse([x, y, x + w, y + h], outline=(255, 255, 255, 90), width=2)
             return
         path = os.path.join(self.res_dir, "drawable", res + ".png")
         if not os.path.exists(path):
@@ -613,42 +591,14 @@ class Renderer:
             self.render_node(gc, canvas, ox, oy, extra)
 
     def tag_ComplicationSlot(self, el, canvas, ox, oy, extra):
-        x, y = ox + float(el.get("x", 0)), oy + float(el.get("y", 0))
-        is_arc = el.find("BoundingArc") is not None
-        if is_arc:
-            samples = ARC_SAMPLE.get(self.slug, ["68", "5,275", "28°", "70"])
-            text = samples[self._arc_index % len(samples)]
+        # EMPTY-default: no provider is present, so no Complication
+        # layout is provider-rendered and the slot paints nothing.
+        # Sample text/icons/rings are never invented here.
+        if el.find("BoundingArc") is not None:
             self._arc_index += 1
         else:
-            samples = SLOT_SAMPLE.get(self.slug, ["68"])
-            text = samples[self._slot_index % len(samples)]
             self._slot_index += 1
-            if text == "":
-                return  # EMPTY sample: an unassigned slot paints nothing
-        if text == "":
-            return
-        fraction = RANGED_FRACTION.get(text, 0.65)
-        slot_extra = dict(extra or {})
-        slot_extra.update({
-            "COMPLICATION.TEXT": text, "COMPLICATION.TITLE": "",
-            "COMPLICATION.RANGED_VALUE_VALUE": fraction * 100,
-            "COMPLICATION.RANGED_VALUE_MIN": 0, "COMPLICATION.RANGED_VALUE_MAX": 100,
-            "COMPLICATION.GOAL_PROGRESS_VALUE": fraction * 100,
-        })
-        policy = el.find("DefaultProviderPolicy")
-        want = policy.get("defaultSystemProviderType") if policy is not None else None
-        chosen = None
-        for comp in el.findall("Complication"):
-            if comp.get("type") == want:
-                chosen = comp
-                break
-        if chosen is None:
-            comps = el.findall("Complication")
-            chosen = comps[0] if comps else None
-        if chosen is None:
-            return
-        for child in chosen:
-            self.render_node(child, canvas, x, y, slot_extra)
+        return
 
     def tag_ListConfiguration(self, el, canvas, ox, oy, extra):
         # Scene-level layout switch: render only the default option.

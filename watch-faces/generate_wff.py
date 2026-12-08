@@ -181,7 +181,7 @@ def analogclock(spec):
             f'<MinuteHand resource="minute_hand" x="{cx - mw // 2}" y="{cy - ml}" width="{mw}" height="{ml + mt}" pivotX="0.5" pivotY="{ml / (ml + mt):.5f}">{amb}</MinuteHand>'
             f'{sec}</AnalogClock>'
             + centre)
-def _parttext(x, y, w, h, size, color, template, params, align="CENTER", ambient=220, angle=None, weight="BOLD", bf=False):
+def _parttext(x, y, w, h, size, color, template, params, align="CENTER", ambient=220, angle=None, weight="BOLD", bf=False, family="facefont"):
     if not params:
         inner = f'<![CDATA[{template}]]>'
     else:
@@ -189,7 +189,7 @@ def _parttext(x, y, w, h, size, color, template, params, align="CENTER", ambient
         inner = f'<Template><![CDATA[{template}]]>{ps}</Template>'
     ang = f' angle="{angle}"' if angle is not None else ''
     _font_el = (f'<BitmapFont family="traced" size="{size}" color="{color}">{inner}</BitmapFont>' if bf
-                else f'<Font family="facefont" size="{size}" weight="{weight}" color="{color}">{inner}</Font>')
+                else f'<Font family="{family}" size="{size}" weight="{weight}" color="{color}">{inner}</Font>')
     return (f'<PartText x="{x}" y="{y}" width="{w}" height="{h}"{ang}><Variant mode="AMBIENT" target="alpha" value="{ambient}"/><Text align="{align}">'
             f'{_font_el}</Text></PartText>')
 
@@ -374,7 +374,8 @@ def slot_elements(spec, slug=None):
             provider = "EMPTY"
             # Stock Large Scale: value centred in the ring, provider
             # icon (heart) below it -- not the generic icon-over-value.
-            inner = ((f'<PartDraw x="3" y="3" width="{s-6}" height="{s-6}"><Arc centerX="{(s-6)//2}" centerY="{(s-6)//2}" width="{s-13}" height="{s-13}" startAngle="200" endAngle="510">'
+            inner = ((f'<PartDraw x="3" y="3" width="{s-6}" height="{s-6}"><Arc centerX="{(s-6)//2}" centerY="{(s-6)//2}" width="{s-13}" height="{s-13}" startAngle="200" endAngle="510"><Stroke color="#3380FDD5" thickness="16" cap="ROUND"/></Arc></PartDraw>'
+                       f'<PartDraw x="3" y="3" width="{s-6}" height="{s-6}"><Arc centerX="{(s-6)//2}" centerY="{(s-6)//2}" width="{s-13}" height="{s-13}" startAngle="200" endAngle="510">'
                        f'<Transform target="endAngle" value="200 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) * 455 / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1, 1000000), 0, 310)"/>'
                        f'<Stroke color="#FF80FDD5" thickness="16" cap="ROUND"/></Arc></PartDraw>'
                        f'<Group name="ind" x="0" y="0" width="{s}" height="{s}" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="200 + ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) * 180 / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1, 1000000)"/>'
@@ -701,8 +702,10 @@ def arc_slots(slug):
                   + (f'<Group name="arcind{q}" x="0" y="0" width="{size}" height="{size}" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="{start} + ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) * {sweep} / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1, 1000000)"/>'
                      f'<PartDraw x="{size//2 - 7}" y="3" width="14" height="14"><Ellipse x="0" y="0" width="14" height="14"><Fill color="#FF000000"/></Ellipse><Ellipse x="2" y="2" width="10" height="10"><Fill color="{_cols[q]}"/></Ellipse></PartDraw></Group>')
                   + _arc_circ(size, _cmid, 30, _ats, _acol, "[COMPLICATION.TEXT]", flip_mid=mid))
-        short = _arc_circ(size, _cmid, 30, _ats, _acol, "[COMPLICATION.TEXT]", flip_mid=mid) + _icon
-        long_ = _arc_circ(size, _cmid, 30, _ats - 2, _acol, "[COMPLICATION.TITLE]", flip_mid=mid)
+        _track = (f'<PartDraw x="0" y="0" width="{size}" height="{size}">'
+                  f'<Arc centerX="{size/2}" centerY="{size/2}" width="{size-thick}" height="{size-thick}" startAngle="{start}" endAngle="{end}"><Stroke color="#33FFFFFF" thickness="{thick}" cap="ROUND"/></Arc></PartDraw>')
+        short = _track + _arc_circ(size, _cmid, 30, _ats, _acol, "[COMPLICATION.TEXT]", flip_mid=mid) + _icon
+        long_ = _track + _arc_circ(size, _cmid, 30, _ats - 2, _acol, "[COMPLICATION.TITLE]", flip_mid=mid)
         _types = "RANGED_VALUE SHORT_TEXT GOAL_PROGRESS WEIGHTED_ELEMENTS" if slug == "concentric" else "RANGED_VALUE SHORT_TEXT LONG_TEXT GOAL_PROGRESS"
         _long = f'<Complication type="WEIGHTED_ELEMENTS">{ranged}</Complication>' if slug == "concentric" else f'<Complication type="LONG_TEXT">{long_}</Complication>'
         out.append(f'<ComplicationSlot slotId="arc{q}" x="{x0}" y="{x0}" width="{size}" height="{size}" supportedTypes="{_types}">'
@@ -729,7 +732,9 @@ def arcs_arc_slot():
               f'<Transform target="endAngle" value="{start} + ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) * {end-start} / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1, 1000000)"/>'
               f'<Stroke color="#FFB0E8EC" thickness="26" cap="ROUND"/></Arc></PartDraw>'
               + _parttext(45, 198, 84, 34, 22, "#FFFFFFFF", "%s", ["[COMPLICATION.TEXT]"]))
-    short = _parttext(45, 198, 84, 34, 22, "#FFFFFFFF", "%s", ["[COMPLICATION.TEXT]"])
+    _track = (f'<PartDraw x="0" y="0" width="430" height="430">'
+              f'<Arc centerX="215" centerY="215" width="404" height="404" startAngle="{start}" endAngle="{end}"><Stroke color="#33FFFFFF" thickness="26" cap="ROUND"/></Arc></PartDraw>')
+    short = _track + _parttext(45, 198, 84, 34, 22, "#FFFFFFFF", "%s", ["[COMPLICATION.TEXT]"])
     return (f'<ComplicationSlot slotId="arcL" x="10" y="10" width="430" height="430" supportedTypes="RANGED_VALUE SHORT_TEXT LONG_TEXT">'
             f'<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="RANGED_VALUE"/>'
             f'<BoundingArc centerX="215" centerY="215" width="430" height="430" thickness="26" startAngle="{start}" endAngle="{end}"/>'
@@ -759,13 +764,14 @@ def quad_arc_slots(prefix, text_color="#FFFFFFFF"):
         a0, a1 = mid - 30, mid + 30
         circ = (f'<PartText x="0" y="0" width="450" height="450"><TextCircular centerX="225" centerY="225" width="388" height="388" startAngle="{a0}" endAngle="{a1}" direction="CLOCKWISE" align="CENTER">'
                 f'<Font family="facefont" size="24" weight="BOLD" color="{text_color}"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]"/></Template></Font></TextCircular></PartText>')
+        _track = (f'<PartDraw x="18" y="18" width="414" height="414"><Arc centerX="207" centerY="207" width="404" height="404" startAngle="{a0}" endAngle="{a1}"><Stroke color="#33FFFFFF" thickness="10" cap="ROUND"/></Arc></PartDraw>')
+        circ = _track + circ
         ranged = (f'<PartDraw x="18" y="18" width="414" height="414"><Arc centerX="207" centerY="207" width="404" height="404" startAngle="{a0}" endAngle="{a1}"><Stroke color="#33FFFFFF" thickness="10" cap="ROUND"/></Arc>'
                   f'<Arc centerX="207" centerY="207" width="404" height="404" startAngle="{a0}" endAngle="{a1}"><Transform target="endAngle" value="{a0} + ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) * 60 / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1, 1000000)"/><Stroke color="{text_color}" thickness="10" cap="ROUND"/></Arc></PartDraw>' + circ)
-        _qtrack = (f'<PartDraw x="18" y="18" width="414" height="414"><Arc centerX="207" centerY="207" width="404" height="404" startAngle="{a0}" endAngle="{a1}"><Stroke color="#33FFFFFF" thickness="10" cap="ROUND"/></Arc></PartDraw>')
         out.append(f'<ComplicationSlot slotId="{prefix}{q}" x="0" y="0" width="450" height="450" supportedTypes="SHORT_TEXT LONG_TEXT RANGED_VALUE">'
                    f'<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT"/>'
                    f'<BoundingArc centerX="225" centerY="225" width="414" height="414" thickness="10" startAngle="{a0}" endAngle="{a1}"/>'
-                   f'<Complication type="SHORT_TEXT">{_qtrack}{circ}</Complication><Complication type="LONG_TEXT">{_qtrack}{circ}</Complication><Complication type="RANGED_VALUE">{ranged}</Complication></ComplicationSlot>')
+                   f'<Complication type="SHORT_TEXT">{circ}</Complication><Complication type="LONG_TEXT">{circ}</Complication><Complication type="RANGED_VALUE">{ranged}</Complication></ComplicationSlot>')
     return "".join(out)
 def concentric_rings():
     # Upright numerals on rotating rings: a Group rotating with the
@@ -1301,24 +1307,26 @@ def watchface(slug, digital_face, accent):
         # Horizontal layout (horizontal_layout.defs): digit images
         # 100x180 -> 94x169, total w428 -> 401 from x21; month-date
         # @36 -> 34 at y88 -> 83 (bananafonts/main.css:244).
-        # Horizontal row reuses the same gradient digit tiles as the
+        # Horizontal row uses the same per-digit PartTexts as the
         # stacked quad (stock reuses the same digit images at
         # 100x180 -> 94x169), not a single DigitalClock.
-        _ht = _cdigits(21, 140, 94, 169, 0, "floor([HOUR_1_12]/10)")
+        _hc = ["#FFA8E063", "#FFF6C177", "#FFF2994A", "#FFD96BD9"]
+        _ht = digit_part(21, 140, 94, 169, 140, _hc[0], "floor([HOUR_1_12]/10)")
         _ht = (f'<Condition><Expressions><Expression name="hht">[HOUR_1_12] &gt;= 10</Expression></Expressions><Compare expression="hht">{_ht}</Compare></Condition>')
-        _hrow = (_ht + _cdigits(115, 140, 94, 169, 1, "[HOUR_1_12]%10")
+        _hrow = (_ht + digit_part(115, 140, 94, 169, 140, _hc[1], "[HOUR_1_12]%10")
                  + _parttext(209, 140, 32, 169, 140, "#FFFCEC96", ":", [])
-                 + _cdigits(241, 140, 94, 169, 2, "floor([MINUTE]/10)")
-                 + _cdigits(335, 140, 94, 169, 3, "[MINUTE]%10"))
-        _hrow24 = (_cdigits(21, 140, 94, 169, 0, "floor([HOUR_0_23]/10)")
-                   + _cdigits(115, 140, 94, 169, 1, "[HOUR_0_23]%10")
+                 + digit_part(241, 140, 94, 169, 140, _hc[2], "floor([MINUTE]/10)")
+                 + digit_part(335, 140, 94, 169, 140, _hc[3], "[MINUTE]%10"))
+        _hrow24 = (digit_part(21, 140, 94, 169, 140, _hc[0], "floor([HOUR_0_23]/10)")
+                   + digit_part(115, 140, 94, 169, 140, _hc[1], "[HOUR_0_23]%10")
                    + _parttext(209, 140, 32, 169, 140, "#FFFCEC96", ":", [])
-                   + _cdigits(241, 140, 94, 169, 2, "floor([MINUTE]/10)")
-                   + _cdigits(335, 140, 94, 169, 3, "[MINUTE]%10"))
+                   + digit_part(241, 140, 94, 169, 140, _hc[2], "floor([MINUTE]/10)")
+                   + digit_part(335, 140, 94, 169, 140, _hc[3], "[MINUTE]%10"))
         _horiz_digits = (f'<Condition><Expressions><Expression name="hq12">[IS_24_HOUR_MODE] == 0</Expression><Expression name="hq24">[IS_24_HOUR_MODE] == 1</Expression></Expressions>'
                          f'<Compare expression="hq12">{_hrow}</Compare><Compare expression="hq24">{_hrow24}</Compare></Condition>')
         horiz = (_horiz_digits
                  + _parttext(150, 83, 150, 36, 34, "#FFFCEC96", "%s %s", ["[MONTH_S]", "[DAY_Z]"]))
+        scene += quad_arc_slots("createArc", "#FFFCEC96")
         scene += (f'<ListConfiguration id="layout"><ListOption id="stacked"><Group name="createStacked" x="0" y="0" width="450" height="450">{stacked}</Group></ListOption>'
                   f'<ListOption id="horizontal"><Group name="createHorizontal" x="0" y="0" width="450" height="450">{horiz}</Group></ListOption></ListConfiguration>')
     elif slug == "modular":
@@ -1423,7 +1431,6 @@ def watchface(slug, digital_face, accent):
         # opacity follows the tap show/hide state; WFF has no tap
         # source, so it stays at the shown opacity).
         scene += ('<PartDraw x="124" y="130" width="203" height="190"><RoundRectangle x="0" y="0" width="203" height="190" cornerRadiusX="47" cornerRadiusY="47"><Fill color="#FF1C1F23"/></RoundRectangle></PartDraw>')
-        scene += ('<PartDraw x="231" y="148" width="37" height="23"><RoundRectangle x="0" y="0" width="37" height="23" cornerRadiusX="7" cornerRadiusY="7"><Fill color="#FF4D5057"/></RoundRectangle></PartDraw>')
         scene += datetext(176, 145, 101, 22, "#FFE8EAED")
         _pill = lambda x, y, w, h, r: (f'<PartDraw x="{x}" y="{y}" width="{w}" height="{h}"><RoundRectangle x="0" y="0" width="{w}" height="{h}" cornerRadiusX="{r}" cornerRadiusY="{r}"><Fill color="#FF455263"/></RoundRectangle></PartDraw>')
         _linear = (dclock("hh:mm", 25, 172, 400, 95, 75, "#FFFFFFFF") + _pill(191, 271, 64, 34, 17)
@@ -1451,10 +1458,11 @@ def watchface(slug, digital_face, accent):
                   '<Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>')
         _bicon = ('<PartImage x="182" y="322" width="36" height="36"><Variant mode="AMBIENT" target="alpha" value="170"/>'
                   '<Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>')
+        _btrack = ('<PartDraw x="0" y="0" width="400" height="400"><Arc centerX="200" centerY="200" width="252" height="252" startAngle="152" endAngle="208"><Stroke color="#33FFFFFF" thickness="6" cap="ROUND"/></Arc></PartDraw>')
         scene += (f'<ComplicationSlot slotId="bedtimeArc" x="25" y="25" width="400" height="400" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE">'
                   f'<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT"/>'
                   f'<BoundingArc centerX="200" centerY="200" width="252" height="252" thickness="36" startAngle="152" endAngle="208"/>'
-                  f'<Complication type="SHORT_TEXT">{_bicon2}{_circ}</Complication><Complication type="LONG_TEXT">{_bicon2}{_circ}</Complication>'
+                  f'<Complication type="SHORT_TEXT">{_btrack}{_bicon2}{_circ}</Complication><Complication type="LONG_TEXT">{_btrack}{_bicon2}{_circ}</Complication>'
                   f'<Complication type="MONOCHROMATIC_IMAGE">{_bicon}</Complication><Complication type="SMALL_IMAGE">{_bicon}</Complication></ComplicationSlot>')
     if slug in ("downtime", "school"):
         # Original linear complication centred at 50%/30% (480 scaler).
@@ -1464,10 +1472,11 @@ def watchface(slug, digital_face, accent):
                       'startAngle="208" endAngle="152" direction="COUNTER_CLOCKWISE" align="CENTER">'
                       '<Font family="facefont" size="26" weight="BOLD" color="[CONFIGURATION.themeColor.0]">'
                       '<Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]"/></Template></Font></TextCircular></PartText>')
+            _dtrack = ('<PartDraw x="0" y="0" width="400" height="400"><Arc centerX="200" centerY="200" width="262" height="262" startAngle="152" endAngle="208"><Stroke color="#33FFFFFF" thickness="6" cap="ROUND"/></Arc></PartDraw>')
             scene += (f'<ComplicationSlot slotId="downtimeArc" x="25" y="25" width="400" height="400" supportedTypes="SHORT_TEXT LONG_TEXT">'
                       f'<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT"/>'
                       f'<BoundingArc centerX="200" centerY="200" width="262" height="262" thickness="36" startAngle="152" endAngle="208"/>'
-                      f'<Complication type="SHORT_TEXT">{_dcirc}</Complication><Complication type="LONG_TEXT">{_dcirc}</Complication></ComplicationSlot>')
+                      f'<Complication type="SHORT_TEXT">{_dtrack}{_dcirc}</Complication><Complication type="LONG_TEXT">{_dtrack}{_dcirc}</Complication></ComplicationSlot>')
     if slug in ("field",):
         scene += datewin_slot(slug)
     if slug == "adventure":
@@ -1496,10 +1505,11 @@ def watchface(slug, digital_face, accent):
                   '<Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]"/></Template></Font></TextCircular></PartText>')
         # Top local-time pill (stock: globe + zone time at top centre).
         scene += box_slot("toptime", 150, 90, 150, 38, "EMPTY", color="#FFE8EAED")
+        _etrack = ('<PartDraw x="0" y="0" width="236" height="236"><Arc centerX="118" centerY="118" width="190" height="190" startAngle="324" endAngle="396"><Stroke color="#33FFFFFF" thickness="6" cap="ROUND"/></Arc></PartDraw>')
         scene += (f'<ComplicationSlot slotId="arc8" x="107" y="107" width="236" height="236" supportedTypes="SHORT_TEXT LONG_TEXT">'
                   f'<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT"/>'
                   f'<BoundingArc centerX="118" centerY="118" width="190" height="190" thickness="36" startAngle="324" endAngle="36"/>'
-                  f'<Complication type="SHORT_TEXT">{_ecirc}</Complication><Complication type="LONG_TEXT">{_ecirc}</Complication></ComplicationSlot>')
+                  f'<Complication type="SHORT_TEXT">{_etrack}{_ecirc}</Complication><Complication type="LONG_TEXT">{_etrack}{_ecirc}</Complication></ComplicationSlot>')
     if slug == "chronograph":
         # Centre stack: date above the hands' centre, digital time just
         # below it, weather complication text under that (Koru centre
@@ -1560,11 +1570,16 @@ def watchface(slug, digital_face, accent):
             _dir = "COUNTER_CLOCKWISE" if _flip else "CLOCKWISE"
             _circ = (f'<PartText x="0" y="0" width="436" height="436"><TextCircular centerX="218" centerY="218" width="422" height="422" startAngle="{_a0}" endAngle="{_a1}" direction="{_dir}" align="CENTER">'
                      f'<Font family="facefont" size="24" weight="BOLD" color="#FFF0795A"><Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]"/></Template></Font></TextCircular></PartText>')
-            _track = ''  # rim track+progress are dial art in bg.png; slot carries curved value text
-            scene += (f'<ComplicationSlot slotId="rim{_aid}" x="7" y="7" width="436" height="436" supportedTypes="SHORT_TEXT LONG_TEXT">'
+            # Track + progress are slot furniture: only inside the
+            # <Complication> layouts below, never in bg.png.
+            _s0, _s1 = min(_a0, _a1), max(_a0, _a1)
+            _track = (f'<PartDraw x="0" y="0" width="436" height="436"><Arc centerX="218" centerY="218" width="422" height="422" startAngle="{_s0}" endAngle="{_s1}"><Stroke color="#FF4A251B" thickness="15" cap="ROUND"/></Arc>'
+                      f'<Arc centerX="218" centerY="218" width="422" height="422" startAngle="{_s0}" endAngle="{_s1}"><Transform target="endAngle" value="{_s0} + ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) * {_s1 - _s0} / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1, 1000000)"/><Stroke color="#FFF0795A" thickness="15" cap="ROUND"/></Arc></PartDraw>')
+            scene += (f'<ComplicationSlot slotId="rim{_aid}" x="7" y="7" width="436" height="436" supportedTypes="SHORT_TEXT LONG_TEXT RANGED_VALUE GOAL_PROGRESS">'
                       f'<DefaultProviderPolicy defaultSystemProvider="{_prov}" defaultSystemProviderType="SHORT_TEXT"/>'
                       f'<BoundingArc centerX="218" centerY="218" width="422" height="422" thickness="15" startAngle="{_a0}" endAngle="{_a1}"/>'
-                      f'<Complication type="SHORT_TEXT">{_track}{_circ}</Complication><Complication type="LONG_TEXT">{_track}{_circ}</Complication></ComplicationSlot>')
+                      f'<Complication type="SHORT_TEXT">{_track}{_circ}</Complication><Complication type="LONG_TEXT">{_track}{_circ}</Complication>'
+                      f'<Complication type="RANGED_VALUE">{_track}{_circ}</Complication><Complication type="GOAL_PROGRESS">{_track}{_circ}</Complication></ComplicationSlot>')
     if slug == "adventure":
         scene += _parttext(201, 70, 48, 28, 19, "#FF202124", "%s", ["[AMPM_STRING_SHORT]"])
         # Perimeter arc complications: concentric with the face
@@ -1578,6 +1593,8 @@ def watchface(slug, digital_face, accent):
                     f'<Font family="facefont" size="19" weight="BOLD" color="[CONFIGURATION.themeColor.0]">'
                     f'<Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]"/></Template></Font></TextCircular></PartText>')
             circ_long = circ.replace("[COMPLICATION.TEXT]", "[COMPLICATION.TITLE]")
+            _atrack = (f'<PartDraw x="0" y="0" width="450" height="450"><Arc centerX="225" centerY="225" width="380" height="380" startAngle="{mid - 28}" endAngle="{mid + 28}"><Stroke color="#33FFFFFF" thickness="5" cap="ROUND"/></Arc></PartDraw>')
+            circ = _atrack + circ; circ_long = _atrack + circ_long
             _aprog = (f'<PartDraw x="0" y="0" width="450" height="450"><Arc centerX="225" centerY="225" width="380" height="380" startAngle="{mid - 28}" endAngle="{mid + 28}"><Stroke color="#33FFFFFF" thickness="5" cap="ROUND"/></Arc>'
                       f'<Arc centerX="225" centerY="225" width="380" height="380" startAngle="{mid - 28}" endAngle="{mid + 28}"><Transform target="endAngle" value="{mid - 28} + ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) * 56 / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1, 1000000)"/><Stroke color="[CONFIGURATION.themeColor.0]" thickness="5" cap="ROUND"/></Arc></PartDraw>')
             scene += (f'<ComplicationSlot slotId="arc{aid}" x="0" y="0" width="450" height="450" supportedTypes="SHORT_TEXT LONG_TEXT RANGED_VALUE GOAL_PROGRESS">'
@@ -1835,6 +1852,60 @@ def ring_png(kind):
         _ticks(d, (98,110,124,255), r_out=222, major=14, minor=7)
     return _png_bytes(img)
 K1_BG_ANNULUS = {}  # traced annulus mosaic disabled; _k1_mosaic data not in tree
+def _traced_bg(slug, img):
+    # OWNER RULE: no traced dial overlay.  Traced stock dials baked
+    # complication slot discs/rings/interiors into bg.png; the live
+    # dial keeps only non-complication art and slot furniture lives
+    # only inside <Complication> layouts (provider-rendered).
+    return img
+def _slot_zones(slug):
+    # Every ComplicationSlot zone in the face's live XML, as
+    # (kind, geometry) in 450-canvas coordinates.  Read from the XML
+    # on disk (main() writes watchface.xml before bg.png); fall back
+    # to generating it in memory.
+    import xml.etree.ElementTree as _ET
+    _xml_path = os.path.join(ROOT, slug, "src/main/res/raw/watchface.xml")
+    if os.path.exists(_xml_path):
+        _root = _ET.parse(_xml_path).getroot()
+    else:
+        _face = next((f for f in FACES if f[0] == slug), (slug, slug, False, "#FFFFFFFF"))
+        _root = _ET.fromstring(watchface(_face[0], _face[2], _face[3]))
+    zones = []
+    for _slot in _root.iter("ComplicationSlot"):
+        _sx, _sy = float(_slot.get("x", 0)), float(_slot.get("y", 0))
+        _oval = _slot.find("BoundingOval"); _box = _slot.find("BoundingBox"); _arc = _slot.find("BoundingArc")
+        if _oval is not None:
+            zones.append(("oval", (_sx + float(_oval.get("x", 0)), _sy + float(_oval.get("y", 0)), float(_oval.get("width", 0)), float(_oval.get("height", 0)))))
+        elif _box is not None:
+            zones.append(("box", (_sx + float(_box.get("x", 0)), _sy + float(_box.get("y", 0)), float(_box.get("width", 0)), float(_box.get("height", 0)))))
+        elif _arc is not None:
+            zones.append(("arc", (_sx + float(_arc.get("centerX", 0)), _sy + float(_arc.get("centerY", 0)), float(_arc.get("width", 0)), float(_arc.get("thickness", 10)), float(_arc.get("startAngle", 0)), float(_arc.get("endAngle", 360)))))
+        else:
+            zones.append(("box", (_sx, _sy, float(_slot.get("width", 0)), float(_slot.get("height", 0)))))
+    return zones
+def _clear_slot_zones(slug, img):
+    # Clear every slot zone to black: no disc, ring, arc label or
+    # bulb interior baked into bg/dial art.  Verified by the audit
+    # in the commit report (slot bounds in bg are black).
+    from PIL import ImageDraw
+    _d = ImageDraw.Draw(img)
+    for _kind, _g in _slot_zones(slug):
+        if _kind == "oval":
+            _x, _y, _w, _h = _g
+            _d.ellipse([_x, _y, _x + _w, _y + _h], fill=(0, 0, 0, 255))
+        elif _kind == "box":
+            _x, _y, _w, _h = _g
+            _d.rectangle([_x, _y, _x + _w, _y + _h], fill=(0, 0, 0, 255))
+        else:
+            _cx, _cy, _w, _thick, _a0, _a1 = _g
+            _r = _w / 2
+            # Wipe the track band plus the arc-label band beside it.
+            _width = int(max(_thick + 8, 72))
+            _cw = (_a1 - _a0) % 360; _ccw = (_a0 - _a1) % 360
+            _s, _e = (_a0, _a0 + _cw) if _cw <= _ccw else (_a1, _a1 + _ccw)
+            _R = _r + _width // 2  # PIL arc stroke expands inward from its bbox
+            _d.arc([_cx - _R, _cy - _R, _cx + _R, _cy + _R], _s - 90, _e - 90, fill=(0, 0, 0, 255), width=_width)
+    return img
 def bg_png(slug):
     from PIL import Image, ImageDraw
     _FONT_SLUG[0] = slug
@@ -2237,15 +2308,10 @@ def bg_png(slug):
         # seconds pills are live slot/PartDraw elements, not bg art.
         d.rounded_rectangle([71,150,195,214], radius=30, fill=(31,32,36,255))
     elif dial == "curry":
-        # Rim segments (PIL angles: 0=east, clockwise): dark track
-        # per quadrant + salmon progress + peach end segment, as in
-        # the stock preview (gaps at the quadrant boundaries).
-        # Per-quadrant rim (stock ComplicationArc in the 466 container
-        # @480 -> r218/width15 @450, start 14 sweep 62 per quadrant):
-        # dark track (color-d at 30%) under a salmon gradient arc
-        # (peach at the start end, brown at the far end).
-        for _mid, _st, _en in [(315, 300, 321), (45, 36, 74), (135, 124, 158), (225, 210, 254)]:
-            d.arc([7,7,443,443], _en - 90, _mid + 31 - 90, fill=(74,37,27,255), width=15)
+        # Rim quadrant arcs are complication slots: their track and
+        # progress live only inside the slots' <Complication> layouts
+        # (see watchface()), never baked into bg.png.  An EMPTY slot
+        # therefore paints no rim segment at all.
         # Hour dial (dial_hours.png 416 @480 -> 390 @450, centre):
         # hour ticks r196, numerals at r156 in color-b, light weight.
         _ticks(d, (235,235,235,255), r_out=196, major=16, minor=5, wmaj=5, wmin=3)
@@ -2258,7 +2324,7 @@ def bg_png(slug):
     elif dial == "modular":
         # Stock: only the day number sits in a pill (x200 y36 w140 h42
         # container on the 480 scaler); the weekday is plain text.
-        d.rounded_rectangle([231,52,280,90], radius=8, fill=(57,58,62,255))  # stock pill core (57,58,62)
+        d.rounded_rectangle([231,52,280,90], radius=8, fill=(47,49,54,255))
     elif dial in ("active","reveal","boldutility","largescale","track"):
         if dial == "largescale":
             pass  # ring + dot + heart are drawn by the slot layout / preview
@@ -2279,22 +2345,11 @@ def bg_png(slug):
         pass  # Stock default tick style is "none" (ilk.java:7): no tick ring/frame/markers in default dial
     if slug == "create":
         d.polygon([(225,26),(236,47),(256,58),(236,69),(225,90),(214,69),(194,58),(214,47)], fill=(214,232,140,255))  # sparkle centre traced (224,58)
-    for _si, (x, y, s, *k) in enumerate(spec.get("slots", [])):
-        if spec.get("bulb"): continue  # disc/ring live in the slot layout
-        if slug in ("abstract", "ink", "analog", "analog_arcs", "concentric", "pilot", "analog_bold", "pilot_bold", "pacific", "field", "adventure", "expedition", "modular", "bold_utility", "large_scale", "chronograph", "vista", "digital_bold", "colorform"): continue  # slot layouts own bulb disc/ring; bg must not double-paint
-        if k and k[0] == "date":
-            d.ellipse([x, y, x + s, y + s], fill=(24,24,28,255)); continue
-        if dial == "arcs" and k and k[0] in ("icon_hr", "generic"):
-            d.ellipse([x, y, x + s, y + s], fill=(24,24,28,255)); continue
-        if dial == "track":
-            continue
-        if dial in ("analog","timeintime","arcs") or (dial not in ("modular","active","reveal","largescale","rotation","shapes","boldutility","weave","chrono")):
-            _ring = None if (dial == "timeintime" and _si == 1) else (C(spec.get("hh", "#FFFFFFFF")) if spec.get("hh") else (255,255,255,255))
-            if dial == "arcs":
-                _slot(d, x, y, s, ring=None, fillc=(48,50,54,255))
-            else:
-                _slot(d, x, y, s, ring=_ring, fillc=(24,24,28,255) if (dial == "timeintime" and _si == 1) else (0,0,0,255), width=11 if dial == "analog" else 7)
-    # Weave bulbs: no disc in bg; the slot layout paints its own bulb.
+    # OWNER RULE: bg.png paints no complication slot disc, ring or
+    # interior for any face.  _clear_slot_zones() below clears every
+    # slot zone to black; every slot's disc/ring/value lives only
+    # inside its <Complication> layout, so an EMPTY slot renders
+    # nothing.
     if dial == "colorform":
         pass  # stock dial is black behind the digit images; no date pill/sparkles
     if slug in K1_BG_ANNULUS:
@@ -2315,6 +2370,7 @@ def bg_png(slug):
         _kmoz = _k1_mosaic(slug)
         img.paste(_kmoz, (0, 0), _km); d = ImageDraw.Draw(img); d._image = img
     img = _traced_bg(slug, img)
+    img = _clear_slot_zones(slug, img)
     return _png_bytes(img)
 def _bez(p0, p1, p2, p3, n=20):
     return [tuple((1-t)**3*p0[k] + 3*(1-t)**2*t*p1[k] + 3*(1-t)*t*t*p2[k] + t**3*p3[k] for k in (0, 1)) for t in [i/n for i in range(n + 1)]]
@@ -2485,9 +2541,6 @@ _CUR_SLUG = [None]
 BF_SIZES = {"bedtime": 120, "downtime": 131, "school": 131, "reveal": 75, "digital_bold": 202, "create": 152}
 _BF_ACTIVE = [None]
 _BF_CACHE = {}
-ARC_FONT = {}
-def _arc_font_bytes(slug):
-    return open(os.path.join(ROOT, "fonts", _face_font_file(slug)), "rb").read()
 def _face_font_file(slug):
     return "facefont-" + slug.replace("_", "") + ".ttf"
 def ensure_face_fonts():
@@ -3624,6 +3677,9 @@ def bitmap_glyph_images(slug):
 
 def bitmap_glyph_pngs(slug):
     return {ch: (_png_bytes(img), img.width, img.height) for ch, img in bitmap_glyph_images(slug).items()}
+
+def bf_glyphs(slug):
+    return bitmap_glyph_pngs(slug)
 
 def _bf_font_xml(slug):
     chars = ""
