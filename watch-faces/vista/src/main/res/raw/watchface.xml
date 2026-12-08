@@ -3,7 +3,8 @@
 <WatchFace width="450" height="450">
   <Metadata key="CLOCK_TYPE" value="DIGITAL"/>
   <Metadata key="PREVIEW_TIME" value="10:09:36"/>
+  <BitmapFonts><BitmapFont name="traced"><Character name="0" resource="bf_0" width="38" height="64"/><Character name="1" resource="bf_1" width="21" height="64"/><Character name="2" resource="bf_2" width="31" height="64"/><Character name="3" resource="bf_3" width="31" height="64"/><Character name="4" resource="bf_4" width="34" height="64"/><Character name="5" resource="bf_5" width="31" height="64"/><Character name="6" resource="bf_6" width="33" height="64"/><Character name="7" resource="bf_7" width="29" height="64"/><Character name="8" resource="bf_8" width="32" height="64"/><Character name="9" resource="bf_9" width="33" height="64"/><Character name=":" resource="bf_colon" width="14" height="64"/></BitmapFont></BitmapFonts>
   <Scene backgroundColor="#FF000000">
-<PartImage x="0" y="0" width="450" height="450"><Image resource="bg"/></PartImage><DigitalClock x="0" y="0" width="450" height="450"><TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="104" y="63" width="200" height="92"><Variant mode="AMBIENT" target="alpha" value="190"/><Font family="facefont" size="80" weight="LIGHT" color="#FFFFFFFF"/></TimeText></DigitalClock>
+<PartImage x="0" y="0" width="450" height="450"><Image resource="bg"/></PartImage><DigitalClock x="0" y="0" width="450" height="450"><TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="104" y="73" width="200" height="72"><Variant mode="AMBIENT" target="alpha" value="190"/><BitmapFont family="traced" size="64" color="#FFFFFFFF"/></TimeText></DigitalClock>
   </Scene>
 </WatchFace>

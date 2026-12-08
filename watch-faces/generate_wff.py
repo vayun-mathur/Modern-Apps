@@ -183,8 +183,11 @@ def _parttext(x, y, w, h, size, color, template, params, align="CENTER", ambient
         ps = "".join(f'<Parameter expression="{p}"/>' for p in params)
         inner = f'<Template><![CDATA[{template}]]>{ps}</Template>'
     ang = f' angle="{angle}"' if angle is not None else ''
-    return (f'<PartText x="{x}" y="{y}" width="{w}" height="{h}"{ang}><Variant mode="AMBIENT" target="alpha" value="{ambient}"/><Text align="{align}"><Font family="facefont" size="{size}" weight="{weight}" color="{color}">'
-            f'{inner}</Font></Text></PartText>')
+    _bf = _CUR_SLUG[0] in BF_FACES and template in ("%d", ":")
+    _open = f'<BitmapFont family="traced" size="{size}" color="{color}">' if _bf else f'<Font family="facefont" size="{size}" weight="{weight}" color="{color}">'
+    _close = '</BitmapFont>' if _bf else '</Font>'
+    return (f'<PartText x="{x}" y="{y}" width="{w}" height="{h}"{ang}><Variant mode="AMBIENT" target="alpha" value="{ambient}"/><Text align="{align}">{_open}'
+            f'{inner}{_close}</Text></PartText>')
 
 ALL_SLOT_TYPES = "SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS"
 def comp_types(w, h, color="#FFFFFFFF", text_size=26, short_inner=None, framed=False, bulb=None, style="stock", ring_color=None):
@@ -985,6 +988,7 @@ def ink_frame_png(idx):
     return _png_bytes(img)
 
 def watchface(slug, digital_face, accent):
+    _CUR_SLUG[0] = slug
     spec = SPEC[slug]
     _amb = '<Variant mode="AMBIENT" target="alpha" value="150"/>' if spec.get("ambient_dim") else ""
     if spec.get("flavor_opts") and spec.get("dial_accent"):
@@ -3318,6 +3322,9 @@ if (missingReleaseSigningProperties.isNotEmpty()) {
             for _v in range(10):
                 write(os.path.join(mod, f"src/main/res/drawable/digit_t_{_v}.png"), digit_bitmap(_v, 0))
                 write(os.path.join(mod, f"src/main/res/drawable/digit_b_{_v}.png"), digit_bitmap(_v, 1))
+        if slug in BF_SIZES:
+            for _ch, (_blob, _w, _h) in bf_glyphs(slug).items():
+                write(os.path.join(mod, f"src/main/res/drawable/bf_{'colon' if _ch == ':' else _ch}.png"), _blob)
         if slug == "ink":
             for _fi in range(10):
                 write(os.path.join(mod, f"src/main/res/drawable/ink_anim_{_fi}.png"), ink_frame_png(_fi))
