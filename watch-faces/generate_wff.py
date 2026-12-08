@@ -1431,7 +1431,13 @@ def watchface(slug, digital_face, accent):
         # opacity follows the tap show/hide state; WFF has no tap
         # source, so it stays at the shown opacity).
         scene += ('<PartDraw x="124" y="130" width="203" height="190"><RoundRectangle x="0" y="0" width="203" height="190" cornerRadiusX="47" cornerRadiusY="47"><Fill color="#FF1C1F23"/></RoundRectangle></PartDraw>')
-        scene += datetext(176, 145, 101, 22, "#FFE8EAED")
+        # Stock date: weekday plain, day number alone in a #4D5057
+        # pill (measured x231 y144 w44 h32, radius 16 on the stock
+        # preview); a combined "THU 24" text centres the day too far
+        # right and leaves the pill unpainted.
+        scene += ('<PartDraw x="231" y="144" width="44" height="32"><RoundRectangle x="0" y="0" width="44" height="32" cornerRadiusX="16" cornerRadiusY="16"><Fill color="#FF4D5057"/></RoundRectangle></PartDraw>')
+        scene += _parttext(143, 143, 84, 36, 22, "#FFE8EAED", "%s", ["[DAY_OF_WEEK_S]"], align="END")
+        scene += _parttext(231, 144, 44, 32, 22, "#FFE8EAED", "%s", ["[DAY_Z]"])
         _pill = lambda x, y, w, h, r: (f'<PartDraw x="{x}" y="{y}" width="{w}" height="{h}"><RoundRectangle x="0" y="0" width="{w}" height="{h}" cornerRadiusX="{r}" cornerRadiusY="{r}"><Fill color="#FF455263"/></RoundRectangle></PartDraw>')
         _linear = (dclock("hh:mm", 25, 172, 400, 95, 75, "#FFFFFFFF") + _pill(191, 271, 64, 34, 17)
                    + _parttext(191, 271, 64, 34, 22, "#FFA7C6FA", "%s", ["[SECOND_Z]"], ambient=0))
@@ -2324,7 +2330,7 @@ def bg_png(slug):
     elif dial == "modular":
         # Stock: only the day number sits in a pill (x200 y36 w140 h42
         # container on the 480 scaler); the weekday is plain text.
-        d.rounded_rectangle([231,52,280,90], radius=8, fill=(47,49,54,255))
+        d.rounded_rectangle([231,52,280,90], radius=8, fill=(57,58,62,255))  # stock pill core (57,58,62)
     elif dial in ("active","reveal","boldutility","largescale","track"):
         if dial == "largescale":
             pass  # ring + dot + heart are drawn by the slot layout / preview
