@@ -1,9 +1,12 @@
 package com.vayunmathur.home.ui
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -42,19 +45,22 @@ fun HubScreen(
             OutlinedButton(onClick = onDisconnect) { Text(stringResource(R.string.hub_disconnect)) }
         },
     ) { padding ->
-        Column(
-            modifier = Modifier.padding(padding).padding(16.dp),
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (status.isNotBlank()) {
-                Text(status, color = MaterialTheme.colorScheme.error)
+                item(key = "status") {
+                    Text(status, color = MaterialTheme.colorScheme.error)
+                }
             }
             if (snapshot == null) {
-                Text(stringResource(R.string.hub_waiting))
+                item(key = "waiting") { Text(stringResource(R.string.hub_waiting)) }
             } else if (snapshot.devices.isEmpty()) {
-                Text(stringResource(R.string.hub_no_devices))
+                item(key = "empty") { Text(stringResource(R.string.hub_no_devices)) }
             } else {
-                snapshot.devices.forEach { device ->
+                items(snapshot.devices, key = { it.nodeId }) { device ->
                     val onOff =
                         snapshot.attributes
                             .firstOrNull {
