@@ -1716,7 +1716,10 @@ def hand_png(w, h, color, outline=False, outline_w=3, slot=0, shadow=False, slot
     img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     col = C(color)
-    inset = min(2, max(0, (w - 1) // 2))
+    # Outline and narrow (second) hands use the full spec width: an
+    # inset shrank a 3px second hand to a 1px hairline. Solid hands
+    # keep the historical 2px inset (their tips measured with it).
+    inset = 0 if (outline or w < 8) else min(2, max(0, (w - 1) // 2))
     box = [inset * s, 2 * s, (w - inset) * s, (h - 2) * s]
     if shadow:
         # Stock Jan bold hands cast a soft offset shadow (visible in
