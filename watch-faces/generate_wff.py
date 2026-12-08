@@ -1027,6 +1027,41 @@ def digit_bitmap(v, row=0, lean=False):
     # the stock centre-line fills the blob and leaves open counters
     # where the centre-line loops (0/6/8/9), matching the stock solid
     # goo shapes instead of a hollow font-glyph ring.
+    def _grad_col_cf(t):
+        # Rainbow ramp fitted to the stock preview ink (21 bins over
+        # the global field t); end bins keep the CF_STOPS hues.
+        _ramp = [(0.00,(248,92,52)),(0.05,(240,110,40)),(0.10,(227,90,27)),(0.15,(236,98,27)),(0.20,(229,126,25)),(0.25,(224,162,23)),(0.30,(210,192,24)),(0.35,(185,205,37)),(0.40,(164,207,54)),(0.45,(156,204,76)),(0.50,(158,205,67)),(0.55,(131,201,127)),(0.60,(112,200,199)),(0.65,(113,196,211)),(0.70,(114,185,226)),(0.75,(130,171,236)),(0.80,(148,156,231)),(0.85,(155,149,228)),(0.90,(164,149,218)),(0.95,(170,155,225)),(1.00,(182,158,228))]
+        t = min(1.0, max(0.0, t))
+        for i in range(len(_ramp)-1):
+            if _ramp[i][0] <= t <= _ramp[i+1][0]:
+                f = (t-_ramp[i][0])/(_ramp[i+1][0]-_ramp[i][0]); c0,c1 = _ramp[i][1],_ramp[i+1][1]
+                return tuple(int(c0[k]+(c1[k]-c0[k])*f) for k in range(3))
+        return _ramp[-1][1]
+    _tkey = ("t" if row == 0 else "b") + str(int(v))
+    if _tkey in CF_TRACED.get("tiles", {}):
+        # Traced-preview digits (1/0 top, 0/9 bottom): outline
+        # polygons from CF_TRACED, rainbow field fitted to the stock
+        # preview (t = 0.000404*gx + 0.002262*gy - 0.092 in 450
+        # coords), traced white gloss polygons clipped inside.
+        from PIL import Image as _TImg, ImageDraw as _TDraw, ImageFilter as _TFil
+        _tr = CF_TRACED["tiles"][_tkey]; _SS = 3
+        _mk = _TImg.new("L", (Wd*_SS, Hd*_SS), 0); _md = _TDraw.Draw(_mk)
+        for _p in _tr["polys"]:
+            _pts = [(x*Wd*_SS, y*Hd*_SS) for x, y in _p["pts"]]
+            _md.polygon(_pts, fill=0 if _p["hole"] else 255)
+        alpha = _mk.resize((Wd, Hd), _TImg.LANCZOS)
+        grad = Image.new("RGBA", (Wd, Hd), (0,0,0,0)); gd = grad.load()
+        for yy in range(Hd):
+            for xx in range(Wd):
+                _t = 0.000404*(_tr["ox"]+xx) + 0.002262*(_tr["oy"]+yy) - 0.092
+                gd[xx,yy] = (*_grad_col_cf(_t), 255)
+        grad.putalpha(alpha)
+        _gl = _TImg.new("RGBA", (Wd, Hd), (0,0,0,0)); _gd2 = _TDraw.Draw(_gl)
+        for _gp in _tr["gloss"]:
+            _gd2.polygon([(x*Wd, y*Hd) for x, y in _gp], fill=(255,255,255,235))
+        _gl = _gl.filter(_TFil.GaussianBlur(1.2))
+        grad = _TImg.alpha_composite(grad, _gl)
+        return _png_bytes(grad)
     alpha = _goo_alpha(v, Wd, Hd)  # default goo extent box (0.03,0.02,0.97,0.98); per-digit boxes measured worse
     grad = Image.new("RGBA", (Wd, Hd), (0,0,0,0)); gd = grad.load()
     # Rainbow profile sampled from the stock preview (top red/orange
