@@ -24,6 +24,13 @@ service.
 `connectedDevice`) hosts `ConduitHost` -> `ConduitRouter`, which
 routes by first path segment between local Messenger clients and
 the peer. `platform/BootReceiver` restarts it on boot/replacement.
+Foreground promotion is best-effort via `:library:wearlink`
+`ForegroundPromotion`: a background start denied foreground state
+keeps the plain started/bound service, its dial loop and the sync
+scheduler running, and promotion retries on the next start command
+or bind; `ConduitService.start` falls back from
+`startForegroundService` to a plain start so boot/replacement
+receivers never throw.
 The single status screen renders `ConduitRuntime.state` (link state,
 registered apps, per-app counters) and offers the Bluetooth
 permission grant.
