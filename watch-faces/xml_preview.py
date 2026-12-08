@@ -51,7 +51,344 @@ ARC_SAMPLE = {}
 SLOT_SAMPLE = {}
 RANGED_FRACTION = {}
 
+# Measurement-only stock sample payloads (used ONLY when sample=True or
+# XML_PREVIEW_SAMPLE=1; shipped preview.png stays EMPTY-honest with sample=False).
+SAMPLE_SLOTS = {
+    # active (orig/active.png: active20 Plus)
+    ("active", "0"): {
+        "type": "MONOCHROMATIC_IMAGE",
+        "COMPLICATION.MONOCHROMATIC_IMAGE": "runner",
+    },
+    ("active", "1"): {
+        "type": "GOAL_PROGRESS",
+        "COMPLICATION.TEXT": "5,275",
+        "COMPLICATION.GOAL_PROGRESS_VALUE": 5275.0,
+        "COMPLICATION.GOAL_PROGRESS_TARGET_VALUE": 10000.0,
+        "COMPLICATION.MONOCHROMATIC_IMAGE": "shoe",
+    },
+    ("active", "2"): {
+        "type": "RANGED_VALUE",
+        "COMPLICATION.TEXT": "68",
+        "COMPLICATION.RANGED_VALUE_VALUE": 68.0,
+        "COMPLICATION.RANGED_VALUE_MIN": 40.0,
+        "COMPLICATION.RANGED_VALUE_MAX": 115.0,
+        "COMPLICATION.RANGED_VALUE_TYPE": 1,
+        "COMPLICATION.MONOCHROMATIC_IMAGE": "heart",
+    },
+    ("active", "3"): {
+        "type": "MONOCHROMATIC_IMAGE",
+        "COMPLICATION.MONOCHROMATIC_IMAGE": "fitbit_heart",
+    },
+    ("active", "4"): {
+        "type": "RANGED_VALUE",
+        "COMPLICATION.TEXT": "28°",
+        "COMPLICATION.RANGED_VALUE_VALUE": 28.0,
+        "COMPLICATION.RANGED_VALUE_MIN": 16.0,
+        "COMPLICATION.RANGED_VALUE_MAX": 34.0,
+        "COMPLICATION.RANGED_VALUE_TYPE": 1,
+        "COMPLICATION.RANGED_VALUE_COLORS": ["#FFA8647C", "#FFE8C8D4", "#FFFFFFFF"],
+        "COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE": True,
+    },
+    ("active", "arc0"): {
+        "type": "GOAL_PROGRESS",
+        "COMPLICATION.TEXT": "500",
+        "COMPLICATION.TITLE": "2K",
+        "COMPLICATION.GOAL_PROGRESS_VALUE": 500.0,
+        "COMPLICATION.GOAL_PROGRESS_TARGET_VALUE": 2000.0,
+        "COMPLICATION.MONOCHROMATIC_IMAGE": "flame",
+    },
+    ("active", "arc2"): {
+        "type": "GOAL_PROGRESS",
+        "COMPLICATION.TEXT": "3.1",
+        "COMPLICATION.TITLE": "7 mi",
+        "COMPLICATION.GOAL_PROGRESS_VALUE": 3.1,
+        "COMPLICATION.GOAL_PROGRESS_TARGET_VALUE": 7.0,
+        "COMPLICATION.MONOCHROMATIC_IMAGE": "pin",
+    },
+    ("active", "arc3"): {
+        "type": "GOAL_PROGRESS",
+        "COMPLICATION.TEXT": "77",
+        "COMPLICATION.TITLE": "30",
+        "COMPLICATION.GOAL_PROGRESS_VALUE": 77.0,
+        "COMPLICATION.GOAL_PROGRESS_TARGET_VALUE": 30.0,
+        "COMPLICATION.MONOCHROMATIC_IMAGE": "shoe",
+    },
+    # reveal (orig/reveal.png: reveal linear)
+    ("reveal", "bulb0"): {
+        "type": "GOAL_PROGRESS",
+        "COMPLICATION.TEXT": "5,275",
+        "COMPLICATION.GOAL_PROGRESS_VALUE": 5275.0,
+        "COMPLICATION.GOAL_PROGRESS_TARGET_VALUE": 10000.0,
+        "COMPLICATION.GOAL_PROGRESS_COLORS": ["#FF64FC88"],
+        "COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE": False,
+        "COMPLICATION.MONOCHROMATIC_IMAGE": "shoe",
+        "_ICON_COLOR": "#FF64FC88",
+    },
+    ("reveal", "bulb1"): {
+        "type": "RANGED_VALUE",
+        "COMPLICATION.TEXT": "28°",
+        "COMPLICATION.RANGED_VALUE_VALUE": 28.0,
+        "COMPLICATION.RANGED_VALUE_MIN": 16.0,
+        "COMPLICATION.RANGED_VALUE_MAX": 34.0,
+        "COMPLICATION.RANGED_VALUE_TYPE": 1,
+        "COMPLICATION.RANGED_VALUE_COLORS": ["#FFB8D5D6", "#FF83E1C1", "#FF67CDF6"],
+        "COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE": True,
+    },
+    ("reveal", "bulb2"): {
+        "type": "SMALL_IMAGE",
+        "COMPLICATION.SMALL_IMAGE": "runner_mc",
+        "COMPLICATION.SMALL_IMAGE_TYPE": 1,
+    },
+    ("reveal", "bulb3"): {
+        "type": "RANGED_VALUE",
+        "COMPLICATION.TEXT": "68",
+        "COMPLICATION.RANGED_VALUE_VALUE": 68.0,
+        "COMPLICATION.RANGED_VALUE_MIN": 40.0,
+        "COMPLICATION.RANGED_VALUE_MAX": 115.0,
+        "COMPLICATION.RANGED_VALUE_TYPE": 1,
+        "COMPLICATION.RANGED_VALUE_COLORS": ["#FFFC5054"],
+        "COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE": False,
+        "COMPLICATION.MONOCHROMATIC_IMAGE": "heart",
+        "_ICON_COLOR": "#FFFC5054",
+    },
+    ("reveal", "bulb4"): {
+        "type": "SHORT_TEXT",
+        "COMPLICATION.TITLE": "6:32",
+        "COMPLICATION.TEXT": "PM",
+        "COMPLICATION.MONOCHROMATIC_IMAGE": "sunrise",
+        "_ICON_COLOR": "#FFFFAB00",
+    },
+    ("reveal", "bulb5"): {
+        "type": "GOAL_PROGRESS",
+        "COMPLICATION.TEXT": "500",
+        "COMPLICATION.GOAL_PROGRESS_VALUE": 500.0,
+        "COMPLICATION.GOAL_PROGRESS_TARGET_VALUE": 2000.0,
+        "COMPLICATION.GOAL_PROGRESS_COLORS": ["#FFDC149C"],
+        "COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE": False,
+        "COMPLICATION.MONOCHROMATIC_IMAGE": "flame",
+        "_ICON_COLOR": "#FFDC149C",
+    },
+    # modular (orig/modular.png: modular default_arcs)
+    ("modular", "bulb7"): {
+        "type": "SMALL_IMAGE",
+        "COMPLICATION.SMALL_IMAGE": "heart_mc",
+        "COMPLICATION.SMALL_IMAGE_TYPE": 1,
+    },
+    ("modular", "bulb8"): {
+        "type": "SMALL_IMAGE",
+        "COMPLICATION.SMALL_IMAGE": "sparkle_mc",
+        "COMPLICATION.SMALL_IMAGE_TYPE": 1,
+    },
+    ("modular", "bulb9"): {
+        "type": "SMALL_IMAGE",
+        "COMPLICATION.SMALL_IMAGE": "runner_mc",
+        "COMPLICATION.SMALL_IMAGE_TYPE": 1,
+    },
+    ("modular", "arc0"): {
+        "type": "GOAL_PROGRESS",
+        "COMPLICATION.TEXT": "78",
+        "COMPLICATION.GOAL_PROGRESS_VALUE": 78.0,
+        "COMPLICATION.GOAL_PROGRESS_TARGET_VALUE": 100.0,
+        "COMPLICATION.GOAL_PROGRESS_COLORS": ["#FF64FC88"],
+        "COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE": False,
+        "COMPLICATION.MONOCHROMATIC_IMAGE": "fitbit_heart",
+        "_ICON_COLOR": "#FF64FC88",
+    },
+    ("modular", "arc1"): {
+        "type": "RANGED_VALUE",
+        "COMPLICATION.TEXT": "68",
+        "COMPLICATION.TITLE": "52-137",
+        "COMPLICATION.RANGED_VALUE_VALUE": 81.0,
+        "COMPLICATION.RANGED_VALUE_MIN": 52.0,
+        "COMPLICATION.RANGED_VALUE_MAX": 137.0,
+        "COMPLICATION.RANGED_VALUE_TYPE": 1,
+        "COMPLICATION.RANGED_VALUE_COLORS": ["#FFFC5054"],
+        "COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE": False,
+        "COMPLICATION.MONOCHROMATIC_IMAGE": "heart",
+        "_ICON_COLOR": "#FFFC5054",
+    },
+    ("modular", "arc2"): {
+        "type": "GOAL_PROGRESS",
+        "COMPLICATION.TEXT": "5,275",
+        "COMPLICATION.TITLE": "10K",
+        "COMPLICATION.GOAL_PROGRESS_VALUE": 5275.0,
+        "COMPLICATION.GOAL_PROGRESS_TARGET_VALUE": 10000.0,
+        "COMPLICATION.GOAL_PROGRESS_COLORS": ["#FF64FC88"],
+        "COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE": False,
+        "COMPLICATION.MONOCHROMATIC_IMAGE": "shoe",
+        "_ICON_COLOR": "#FF64FC88",
+    },
+    ("modular", "arc3"): {
+        "type": "RANGED_VALUE",
+        "COMPLICATION.TEXT": "68°",
+        "COMPLICATION.RANGED_VALUE_VALUE": 67.5,
+        "COMPLICATION.RANGED_VALUE_MIN": 50.0,
+        "COMPLICATION.RANGED_VALUE_MAX": 70.0,
+        "COMPLICATION.RANGED_VALUE_TYPE": 1,
+        "COMPLICATION.RANGED_VALUE_COLORS": ["#FFFFF060", "#FFFFA870", "#FFFF6868"],
+        "COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE": True,
+        "COMPLICATION.MONOCHROMATIC_IMAGE": "cloud",
+        "_ICON_COLOR": "#FFF59A7D",
+    },
+    # bold_utility (orig/bold_utility.png: boldutility20 layout 3)
+    ("bold_utility", "arc0"): {
+        "type": "RANGED_VALUE",
+        "COMPLICATION.TEXT": "100",
+        "COMPLICATION.RANGED_VALUE_VALUE": 100.0,
+        "COMPLICATION.RANGED_VALUE_MIN": 0.0,
+        "COMPLICATION.RANGED_VALUE_MAX": 100.0,
+        "COMPLICATION.RANGED_VALUE_TYPE": 2,
+        "COMPLICATION.MONOCHROMATIC_IMAGE": "battery",
+    },
+    ("bold_utility", "arc1"): {
+        "type": "GOAL_PROGRESS",
+        "COMPLICATION.TEXT": "5,275",
+        "COMPLICATION.GOAL_PROGRESS_VALUE": 5600.0,
+        "COMPLICATION.GOAL_PROGRESS_TARGET_VALUE": 10000.0,
+        "COMPLICATION.MONOCHROMATIC_IMAGE": "shoe",
+    },
+    ("bold_utility", "arc2"): {
+        "type": "RANGED_VALUE",
+        "COMPLICATION.TEXT": "68",
+        "COMPLICATION.RANGED_VALUE_VALUE": 68.0,
+        "COMPLICATION.RANGED_VALUE_MIN": 40.0,
+        "COMPLICATION.RANGED_VALUE_MAX": 115.0,
+        "COMPLICATION.RANGED_VALUE_TYPE": 1,
+        "COMPLICATION.MONOCHROMATIC_IMAGE": "heart",
+    },
+    ("bold_utility", "arc3"): {
+        "type": "RANGED_VALUE",
+        "COMPLICATION.TEXT": "28°",
+        "COMPLICATION.RANGED_VALUE_VALUE": 26.0,
+        "COMPLICATION.RANGED_VALUE_MIN": 16.0,
+        "COMPLICATION.RANGED_VALUE_MAX": 34.0,
+        "COMPLICATION.RANGED_VALUE_TYPE": 1,
+        "COMPLICATION.RANGED_VALUE_COLORS": ["#FF656CB0", "#FFB8C2F8", "#FFFFFFFF"],
+        "COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE": True,
+        "COMPLICATION.MONOCHROMATIC_IMAGE": "cloud",
+    },
+    # track (orig/track.png: Track2 main tracker)
+    ("track", "0"): {
+        "type": "SHORT_TEXT",
+        "COMPLICATION.TEXT": "5,275",
+        "COMPLICATION.MONOCHROMATIC_IMAGE": "shoe",
+    },
+    ("track", "trackArc"): {
+        "type": "GOAL_PROGRESS",
+        "COMPLICATION.GOAL_PROGRESS_VALUE": 5240.0,
+        "COMPLICATION.GOAL_PROGRESS_TARGET_VALUE": 10000.0,
+    },
+    # concentric (orig/concentric.png: concentric20 Dials and Arcs)
+    ("concentric", "arc0"): {
+        "type": "RANGED_VALUE",
+        "COMPLICATION.TEXT": "28°",
+        "COMPLICATION.RANGED_VALUE_VALUE": 28.0,
+        "COMPLICATION.RANGED_VALUE_MIN": 16.0,
+        "COMPLICATION.RANGED_VALUE_MAX": 34.0,
+        "COMPLICATION.RANGED_VALUE_TYPE": 1,
+        "COMPLICATION.RANGED_VALUE_COLORS": ["#FF786A62", "#FFE8D0B8"],
+        "COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE": True,
+        "COMPLICATION.MONOCHROMATIC_IMAGE": "cloud",
+    },
+    ("concentric", "arc1"): {
+        "type": "RANGED_VALUE",
+        "COMPLICATION.TEXT": "68",
+        "COMPLICATION.RANGED_VALUE_VALUE": 68.0,
+        "COMPLICATION.RANGED_VALUE_MIN": 40.0,
+        "COMPLICATION.RANGED_VALUE_MAX": 120.0,
+        "COMPLICATION.RANGED_VALUE_TYPE": 1,
+        "COMPLICATION.MONOCHROMATIC_IMAGE": "heart",
+    },
+    ("concentric", "arc2"): {
+        "type": "GOAL_PROGRESS",
+        "COMPLICATION.TEXT": "0.85",
+        "COMPLICATION.GOAL_PROGRESS_VALUE": 0.85,
+        "COMPLICATION.GOAL_PROGRESS_TARGET_VALUE": 1.25,
+        "COMPLICATION.MONOCHROMATIC_IMAGE": "pin",
+    },
+    ("concentric", "arc3"): {
+        "type": "GOAL_PROGRESS",
+        "COMPLICATION.TEXT": "65",
+        "COMPLICATION.GOAL_PROGRESS_VALUE": 65.0,
+        "COMPLICATION.GOAL_PROGRESS_TARGET_VALUE": 50.0,
+        "COMPLICATION.MONOCHROMATIC_IMAGE": "fitbit_heart",
+    },
+}
+
 UNSUPPORTED_LOG = {}
+
+
+def _sample_icon(name, w, h, tint=(255, 255, 255, 255)):
+    """Simple vector complication glyphs for measurement-only sample mode."""
+    from PIL import Image, ImageDraw
+    ss = 4
+    W, H = max(4, int(round(w)) * ss), max(4, int(round(h)) * ss)
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    cx, cy = W / 2.0, H / 2.0
+    r = min(W, H) * 0.42
+    c = tint
+    if name == "heart":
+        # Classic filled heart
+        d.ellipse([cx - r, cy - r * 0.85, cx + r * 0.05, cy + r * 0.15], fill=c)
+        d.ellipse([cx - r * 0.05, cy - r * 0.85, cx + r, cy + r * 0.15], fill=c)
+        d.polygon([(cx - r * 0.94, cy - r * 0.15), (cx + r * 0.94, cy - r * 0.15), (cx, cy + r * 0.95)], fill=c)
+    elif name == "fitbit_heart":
+        d.ellipse([cx - r, cy - r * 0.85, cx + r * 0.05, cy + r * 0.15], fill=c)
+        d.ellipse([cx - r * 0.05, cy - r * 0.85, cx + r, cy + r * 0.15], fill=c)
+        d.polygon([(cx - r * 0.94, cy - r * 0.15), (cx + r * 0.94, cy - r * 0.15), (cx, cy + r * 0.95)], fill=c)
+        d.line([(cx - r * 0.4, cy + r * 0.3), (cx + r * 0.4, cy - r * 0.4)], fill=(0, 0, 0, 0), width=max(2, int(r * 0.2)))
+    elif name == "heart_mc":
+        # Multicolor Fitbit-style heart
+        d.ellipse([cx - r, cy - r * 0.85, cx + r * 0.05, cy + r * 0.15], fill=(48, 132, 252, 255))
+        d.ellipse([cx - r * 0.05, cy - r * 0.85, cx + r, cy + r * 0.15], fill=(60, 210, 120, 255))
+        d.polygon([(cx - r * 0.94, cy - r * 0.15), (cx, cy - r * 0.15), (cx, cy + r * 0.95)], fill=(48, 132, 252, 255))
+        d.polygon([(cx, cy - r * 0.15), (cx + r * 0.94, cy - r * 0.15), (cx, cy + r * 0.95)], fill=(252, 70, 60, 255))
+    elif name == "sparkle_mc":
+        # 4-point Gemini-style curved star
+        pts = [(cx, cy - r * 1.05), (cx + r * 0.22, cy - r * 0.22), (cx + r * 1.05, cy),
+               (cx + r * 0.22, cy + r * 0.22), (cx, cy + r * 1.05), (cx - r * 0.22, cy + r * 0.22),
+               (cx - r * 1.05, cy), (cx - r * 0.22, cy - r * 0.22)]
+        d.polygon(pts, fill=(80, 160, 252, 255))
+        d.polygon([(cx, cy - r * 1.05), (cx + r * 0.22, cy - r * 0.22), (cx, cy), (cx - r * 0.22, cy - r * 0.22)], fill=(252, 70, 60, 255))
+        d.polygon([(cx - r * 1.05, cy), (cx - r * 0.22, cy - r * 0.22), (cx, cy), (cx - r * 0.22, cy + r * 0.22)], fill=(252, 200, 30, 255))
+        d.polygon([(cx, cy + r * 1.05), (cx + r * 0.22, cy + r * 0.22), (cx, cy), (cx - r * 0.22, cy + r * 0.22)], fill=(60, 200, 110, 255))
+    elif name in ("runner", "runner_mc"):
+        rc = (40, 190, 232, 255) if name == "runner_mc" else c
+        sw = max(2, int(r * 0.28))
+        d.ellipse([cx + r * 0.08, cy - r * 0.92, cx + r * 0.56, cy - r * 0.44], fill=rc)
+        d.line([(cx + r * 0.16, cy - r * 0.30), (cx - r * 0.12, cy + r * 0.22)], fill=rc, width=sw)
+        d.line([(cx - r * 0.56, cy - r * 0.14), (cx + r * 0.16, cy - r * 0.30), (cx + r * 0.66, cy - r * 0.04)], fill=rc, width=sw)
+        d.line([(cx - r * 0.12, cy + r * 0.22), (cx - r * 0.64, cy + r * 0.68)], fill=rc, width=sw)
+        d.line([(cx - r * 0.12, cy + r * 0.22), (cx + r * 0.28, cy + r * 0.42), (cx + r * 0.34, cy + r * 0.86)], fill=rc, width=sw)
+    elif name == "shoe":
+        # Running shoe angled at ~45 deg like Wear OS Steps icon
+        pts = [(cx - r * 0.45, cy - r * 0.85), (cx + r * 0.05, cy - r * 0.45),
+               (cx + r * 0.35, cy - r * 0.15), (cx + r * 0.85, cy + r * 0.45),
+               (cx + r * 0.55, cy + r * 0.82), (cx - r * 0.78, cy - r * 0.28)]
+        d.polygon(pts, fill=c)
+        d.line([(cx - r * 0.75, cy - r * 0.05), (cx + r * 0.32, cy + r * 0.85)], fill=c, width=max(2, int(r * 0.20)))
+    elif name == "flame":
+        d.ellipse([cx - r * 0.58, cy - r * 0.1, cx + r * 0.58, cy + r * 0.9], fill=c)
+        d.polygon([(cx - r * 0.55, cy + r * 0.3), (cx, cy - r * 0.95), (cx + r * 0.55, cy + r * 0.3)], fill=c)
+    elif name == "cloud":
+        d.ellipse([cx - r * 0.85, cy - r * 0.1, cx - r * 0.05, cy + r * 0.6], fill=c)
+        d.ellipse([cx - r * 0.45, cy - r * 0.55, cx + r * 0.45, cy + r * 0.35], fill=c)
+        d.ellipse([cx + r * 0.05, cy - r * 0.15, cx + r * 0.85, cy + r * 0.6], fill=c)
+        d.rectangle([cx - r * 0.5, cy + r * 0.1, cx + r * 0.5, cy + r * 0.6], fill=c)
+    elif name == "battery":
+        d.rectangle([cx - r * 0.25, cy - r * 0.9, cx + r * 0.25, cy - r * 0.68], fill=c)
+        d.rounded_rectangle([cx - r * 0.48, cy - r * 0.68, cx + r * 0.48, cy + r * 0.88], radius=r * 0.16, fill=c)
+    elif name == "pin":
+        d.ellipse([cx - r * 0.58, cy - r * 0.85, cx + r * 0.58, cy + r * 0.3], fill=c)
+        d.polygon([(cx - r * 0.5, cy - r * 0.05), (cx + r * 0.5, cy - r * 0.05), (cx, cy + r * 0.92)], fill=c)
+        d.ellipse([cx - r * 0.22, cy - r * 0.5, cx + r * 0.22, cy - r * 0.06], fill=(0, 0, 0, 0))
+    elif name == "sunrise":
+        d.pieslice([cx - r * 0.55, cy - r * 0.35, cx + r * 0.55, cy + r * 0.75], 180, 360, fill=c)
+        d.rectangle([cx - r * 0.85, cy + r * 0.3, cx + r * 0.85, cy + r * 0.5], fill=c)
+    else:
+        d.ellipse([cx - r * 0.6, cy - r * 0.6, cx + r * 0.6, cy + r * 0.6], fill=c)
+    return im.resize((max(1, int(round(w))), max(1, int(round(h)))), Image.LANCZOS)
 
 
 def _color(value, config):
@@ -71,8 +408,9 @@ def _color(value, config):
 
 
 class Renderer:
-    def __init__(self, slug):
+    def __init__(self, slug, sample=False):
         self.slug = slug
+        self.sample = bool(sample)
         self.face_dir = os.path.join(ROOT, slug, "src", "main")
         self.res_dir = os.path.join(self.face_dir, "res")
         xml_path = os.path.join(self.res_dir, "raw", "watchface.xml")
@@ -131,15 +469,33 @@ class Renderer:
             v = vals[idx] if idx < len(vals) else ""
             return repr(v) if not re.fullmatch(r"-?\d+(\.\d+)?", str(v)) else str(v)
 
+        def var_sub(m):
+            key = m.group(1)
+            if key in values:
+                v = values[key]
+                if v is None:
+                    return "None"
+                if isinstance(v, (str, list, bool)):
+                    return repr(v)
+                return str(v)
+            if key.startswith("COMPLICATION."):
+                return "None"
+            return "0"
+
         s = re.sub(r"\[CONFIGURATION\.([\w]+)\.(\d+)\]", cfg_sub, expr)
-        s = re.sub(r"\[([A-Z_0-9.]+)\]",
-                   lambda m: repr(values[m.group(1)]) if isinstance(values.get(m.group(1)), str)
-                   else str(values.get(m.group(1), 0)), s)
+        s = re.sub(r"\[([A-Z_0-9.]+)\]", var_sub, s)
         s = s.replace("&&", " and ").replace("||", " or ")
+        s = re.sub(r"\bnull\b", "None", s)
         s = re.sub(r"(?<![<>=!])=(?!=)", "==", s)
+        # Simple ternary support: "cond ? a : b" -> "(a if cond else b)"
+        if "?" in s and ":" in s:
+            m = re.fullmatch(r"\s*(.+?)\s*\?\s*(.+?)\s*:\s*(.+)\s*", s)
+            if m:
+                s = f"(({m.group(2)}) if ({m.group(1)}) else ({m.group(3)}))"
         env = {"floor": math.floor, "ceil": math.ceil, "round": round,
                "clamp": lambda v, lo, hi: max(lo, min(hi, v)),
-               "min": min, "max": max, "abs": abs}
+               "min": min, "max": max, "abs": abs,
+               "textLength": lambda v: len(str(v)) if v is not None else 0}
         try:
             return eval(s, {"__builtins__": {}}, env)
         except Exception:
@@ -244,21 +600,33 @@ class Renderer:
             return
         res = img_el.get("resource", "")
         if res.startswith("[COMPLICATION"):
-            # No provider image in an EMPTY slot: render nothing.
-            self._note(f"complication-image:{res}")
-            return
-        path = os.path.join(self.res_dir, "drawable", res + ".png")
-        if not os.path.exists(path):
-            self._note(f"missing-resource:{res}")
-            return
-        tile = Image.open(path).convert("RGBA")
-        if (tile.width, tile.height) != (int(w), int(h)):
-            tile = tile.resize((max(1, int(w)), max(1, int(h))), Image.BICUBIC)
-        tile = self._tint(tile, el.get("tintColor"))
+            if self.sample and extra:
+                icon_key = res.strip("[]")
+                icon_name = extra.get(icon_key)
+                if not icon_name:
+                    return
+                tint_str = el.get("tintColor")
+                if tint_str is None and extra.get("_ICON_COLOR"):
+                    tint_str = extra["_ICON_COLOR"]
+                tint = _color(tint_str, self.config) if tint_str else (255, 255, 255, 255)
+                tile = _sample_icon(icon_name, max(1, w), max(1, h), tint=tint)
+            else:
+                # No provider image in an EMPTY slot: render nothing.
+                self._note(f"complication-image:{res}")
+                return
+        else:
+            path = os.path.join(self.res_dir, "drawable", res + ".png")
+            if not os.path.exists(path):
+                self._note(f"missing-resource:{res}")
+                return
+            tile = Image.open(path).convert("RGBA")
+            if (tile.width, tile.height) != (int(w), int(h)):
+                tile = tile.resize((max(1, int(w)), max(1, int(h))), Image.BICUBIC)
+            tile = self._tint(tile, el.get("tintColor"))
         alpha = self._alpha(el)
         if alpha != 255:
             tile.putalpha(tile.split()[3].point(lambda a: a * alpha // 255))
-        angle = self._transform_angle(el, extra)
+        angle = float(el.get("angle", 0) or 0) + self._transform_angle(el, extra)
         if angle:
             px = x + float(el.get("pivotX", 0.5)) * w
             py = y + float(el.get("pivotY", 0.5)) * h
@@ -322,21 +690,87 @@ class Renderer:
                         end = float(v)
                     elif t.get("target") == "startAngle":
                         start = float(v)
-            box = [cx - rw, cy - rh, cx + rw, cy + rh]
-            ps, pe = start - 90, end - 90
-            if fill:
-                d.pieslice(box, ps, pe, fill=fill)
-            if stroke:
-                if abs((end - start) % 360) < 0.01 and end != start:
-                    d.ellipse(box, outline=stroke, width=max(1, int(thick * ss)))
+            wstroke_el = shape.find("WeightedStroke")
+            if wstroke_el is not None:
+                thick = float(wstroke_el.get("thickness", 1))
+                w_ss = max(1, int(round(thick * ss)))
+                half = thick * ss / 2.0
+                box = [cx - rw - half, cy - rh - half, cx + rw + half, cy + rh + half]
+                raw_cols = wstroke_el.get("colors", "")
+                if raw_cols.startswith("[") and raw_cols.endswith("]"):
+                    col_list = (extra or {}).get(raw_cols[1:-1]) or []
                 else:
-                    d.arc(box, ps, pe, fill=stroke, width=max(1, int(thick * ss)))
-                    if stroke_el is not None and stroke_el.get("cap") == "ROUND":
-                        for ang in (start, end):
-                            a = math.radians(ang - 90)
-                            ex, ey = cx + rw * math.cos(a), cy + rh * math.sin(a)
-                            r = thick * ss / 2
-                            d.ellipse([ex - r, ey - r, ex + r, ey + r], fill=stroke)
+                    col_list = raw_cols.split()
+                cols = [_color(c, self.config) for c in col_list if c]
+                raw_interp = wstroke_el.get("interpolate", "FALSE")
+                if raw_interp.startswith("[") and raw_interp.endswith("]"):
+                    interp = bool((extra or {}).get(raw_interp[1:-1], False))
+                else:
+                    interp = raw_interp.upper() == "TRUE"
+                cap_round = wstroke_el.get("cap", "BUTT") == "ROUND"
+                sweep = end - start
+                if cols and sweep > 0.01:
+                    if len(cols) == 1 or not interp:
+                        # Single color or discrete segments
+                        raw_w = wstroke_el.get("weights", "")
+                        if raw_w.startswith("[") and raw_w.endswith("]"):
+                            wts = (extra or {}).get(raw_w[1:-1]) or [1.0] * len(cols)
+                        elif raw_w:
+                            wts = [float(x) for x in raw_w.split()]
+                        else:
+                            wts = [1.0] * len(cols)
+                        gap = float(wstroke_el.get("discreteGap", 0))
+                        tot_w = sum(wts) or 1.0
+                        avail = max(0.1, sweep - gap * max(0, len(cols) - 1))
+                        cur = start
+                        for idx, (col, wt) in enumerate(zip(cols, wts)):
+                            seg = avail * (wt / tot_w)
+                            if seg >= 359.9:
+                                d.ellipse(box, outline=col, width=w_ss)
+                            else:
+                                d.arc(box, cur - 90, cur + seg - 90, fill=col, width=w_ss)
+                                if cap_round:
+                                    for ang in (cur, cur + seg):
+                                        a = math.radians(ang - 90)
+                                        ex, ey = cx + rw * math.cos(a), cy + rh * math.sin(a)
+                                        d.ellipse([ex - half, ey - half, ex + half, ey + half], fill=col)
+                            cur += seg + gap
+                    else:
+                        # Smooth interpolated color ramp along [start, end]
+                        steps = max(24, int(abs(sweep) * 2))
+                        for i in range(steps):
+                            t0 = i / steps
+                            t1 = (i + 1) / steps
+                            pos = t0 * (len(cols) - 1)
+                            ci = min(len(cols) - 2, int(pos))
+                            f = pos - ci
+                            c0, c1 = cols[ci], cols[ci + 1]
+                            col = tuple(int(c0[k] + (c1[k] - c0[k]) * f) for k in range(4))
+                            a0 = start + sweep * t0
+                            a1 = start + sweep * t1
+                            d.arc(box, a0 - 90, a1 - 90 + 0.4, fill=col, width=w_ss)
+                        if cap_round:
+                            for ang, col in ((start, cols[0]), (end, cols[-1])):
+                                a = math.radians(ang - 90)
+                                ex, ey = cx + rw * math.cos(a), cy + rh * math.sin(a)
+                                d.ellipse([ex - half, ey - half, ex + half, ey + half], fill=col)
+            else:
+                half = thick * ss / 2.0
+                box = [cx - rw - half, cy - rh - half, cx + rw + half, cy + rh + half]
+                ps, pe = start - 90, end - 90
+                if fill:
+                    d.pieslice([cx - rw, cy - rh, cx + rw, cy + rh], ps, pe, fill=fill)
+                if stroke:
+                    sweep = end - start
+                    if abs(sweep) >= 359.9:
+                        d.ellipse(box, outline=stroke, width=max(1, int(round(thick * ss))))
+                    elif abs(sweep) > 0.01:
+                        d.arc(box, ps, pe, fill=stroke, width=max(1, int(round(thick * ss))))
+                        if stroke_el is not None and stroke_el.get("cap") == "ROUND":
+                            for ang in (start, end):
+                                a = math.radians(ang - 90)
+                                ex, ey = cx + rw * math.cos(a), cy + rh * math.sin(a)
+                                d.ellipse([ex - half, ey - half, ex + half, ey + half], fill=stroke)
         elif shape.tag in ("Rectangle", "RoundRectangle"):
             box = [float(shape.get(k)) * ss for k in ("x", "y")]
             box += [(float(shape.get("x")) + float(shape.get("width"))) * ss,
@@ -465,7 +899,7 @@ class Renderer:
             canvas.paste(layer_target, (0, 0), layer_target)
 
     def _text_circular(self, el, canvas, ox, oy, extra):
-        from PIL import Image
+        from PIL import Image, ImageDraw
         font_el = el.find("Font")
         if font_el is None:
             font_el = el.find("BitmapFont")
@@ -477,24 +911,47 @@ class Renderer:
         r = float(el.get("width")) / 2
         start, end = float(el.get("startAngle", 0)), float(el.get("endAngle", 360))
         clockwise = el.get("direction", "CLOCKWISE") != "COUNTER_CLOCKWISE"
-        f = self.font(float(font_el.get("size", 20)) if font_el is not None else 20, font_el.get("family", "facefont") if font_el is not None else "facefont")
+        size = float(font_el.get("size", 20)) if font_el is not None else 20
+        family = font_el.get("family", "facefont") if font_el is not None else "facefont"
+        color = _color(font_el.get("color"), self.config) if font_el is not None else (255, 255, 255, 255)
+        f = self.font(size, family)
+        tmp = ImageDraw.Draw(Image.new("RGBA", (4, 4)))
+        ref = tmp.textbbox((0, 0), "08A", font=f)
+        ref_top, ref_bot = ref[1], ref[3]
+        ref_h = max(1, int(ref_bot - ref_top) + 4)
         widths = [f.getlength(ch) for ch in text]
         total_ang = sum(widths) / max(r, 1) * 180 / math.pi
-        mid = (start + end) / 2
-        if clockwise and end < start:
-            mid = ((start + end + 360) / 2) % 360
-        cur = mid - total_ang / 2 if clockwise else mid + total_ang / 2
+        align = el.get("align", "CENTER")
+        if clockwise:
+            span = (end - start) % 360 or 360
+            if align == "START":
+                cur = start
+            elif align == "END":
+                cur = start + span - total_ang
+            else:
+                cur = start + span / 2 - total_ang / 2
+        else:
+            span = (start - end) % 360 or 360
+            if align == "START":
+                cur = start
+            elif align == "END":
+                cur = start - span + total_ang
+            else:
+                cur = start - span / 2 + total_ang / 2
         for ch, chw in zip(text, widths):
             step = chw / max(r, 1) * 180 / math.pi
             a = cur + step / 2 if clockwise else cur - step / 2
-            tile = self._text_tile(ch, font_el, extra)
-            if tile is None:
-                continue
-            rad = math.radians(a)
-            px, py = cx + r * math.sin(rad), cy - r * math.cos(rad)
-            rot = -a if clockwise else 180 - a
-            rotated = tile.rotate(rot, resample=Image.BICUBIC, expand=True)
-            self._paste(canvas, rotated, px - rotated.width / 2, py - rotated.height / 2)
+            if ch.strip():
+                ch_box = tmp.textbbox((0, 0), ch, font=f)
+                w = max(1, int(math.ceil(max(chw, ch_box[2] - ch_box[0]))) + 4)
+                tile = Image.new("RGBA", (w, ref_h), (0, 0, 0, 0))
+                td = ImageDraw.Draw(tile)
+                td.text(((w - chw) / 2.0, 2 - ref_top), ch, font=f, fill=color)
+                rad = math.radians(a)
+                px, py = cx + r * math.sin(rad), cy - r * math.cos(rad)
+                rot = -a if clockwise else 180 - a
+                rotated = tile.rotate(rot, resample=Image.BICUBIC, expand=True)
+                self._paste(canvas, rotated, px - rotated.width / 2, py - rotated.height / 2)
             cur += step if clockwise else -step
 
     def tag_DigitalClock(self, el, canvas, ox, oy, extra):
@@ -553,7 +1010,7 @@ class Renderer:
         from PIL import Image
         x, y = ox + float(el.get("x", 0)), oy + float(el.get("y", 0))
         w, h = float(el.get("width", 0)), float(el.get("height", 0))
-        angle = self._transform_angle(el, extra)
+        angle = float(el.get("angle", 0) or 0) + self._transform_angle(el, extra)
         alpha = self._alpha(el)
         target = canvas
         if angle or alpha != 255:
@@ -576,29 +1033,56 @@ class Renderer:
         if expr_el is not None:
             for e in expr_el.findall("Expression"):
                 exprs[e.get("name")] = e.text or ""
+        matched = False
+        default_el = None
         for child in el:
             if child.tag == "Compare":
-                name = child.get("expression")
-                val = self.eval_expr(exprs.get(name, name), extra)
-                if val:
-                    for gc in child:
-                        self.render_node(gc, canvas, ox, oy, extra)
+                if not matched:
+                    name = child.get("expression")
+                    val = self.eval_expr(exprs.get(name, name), extra)
+                    if val:
+                        matched = True
+                        for gc in child:
+                            self.render_node(gc, canvas, ox, oy, extra)
+            elif child.tag == "Default":
+                default_el = child
             elif child.tag != "Expressions":
                 self.render_node(child, canvas, ox, oy, extra)
+        if not matched and default_el is not None:
+            for gc in default_el:
+                self.render_node(gc, canvas, ox, oy, extra)
 
     def tag_Compare(self, el, canvas, ox, oy, extra):
         for gc in el:
             self.render_node(gc, canvas, ox, oy, extra)
 
     def tag_ComplicationSlot(self, el, canvas, ox, oy, extra):
-        # EMPTY-default: no provider is present, so no Complication
-        # layout is provider-rendered and the slot paints nothing.
-        # Sample text/icons/rings are never invented here.
+        # EMPTY-default: when sample=False (default, used for shipped
+        # preview.png), no provider is present and the slot paints nothing.
+        # Measurement-only sample mode (sample=True / XML_PREVIEW_SAMPLE=1)
+        # binds stock sample data and walks the slot's own <Complication>.
         if el.find("BoundingArc") is not None:
             self._arc_index += 1
         else:
             self._slot_index += 1
-        return
+        if not self.sample:
+            return
+        slot_id = el.get("slotId")
+        payload = SAMPLE_SLOTS.get((self.slug, slot_id))
+        if not payload:
+            return
+        want_type = payload.get("type")
+        comp_extra = dict(extra or {})
+        for k, v in payload.items():
+            if k != "type":
+                comp_extra[k] = v
+        sx = ox + float(el.get("x", 0))
+        sy = oy + float(el.get("y", 0))
+        for comp in el.findall("Complication"):
+            if comp.get("type") == want_type:
+                for child in comp:
+                    self.render_node(child, canvas, sx, sy, comp_extra)
+                return
 
     def tag_ListConfiguration(self, el, canvas, ox, oy, extra):
         # Scene-level layout switch: render only the default option.
@@ -622,22 +1106,42 @@ class Renderer:
         pass
 
 
-def render_preview_from_xml(slug):
-    renderer = Renderer(slug)
+def render_preview_from_xml(slug, sample=False):
+    renderer = Renderer(slug, sample=sample)
     return renderer.render(), list(renderer.unsupported)
 
 
 def main():
     import sys
-    slugs = sys.argv[1:]
+    args = sys.argv[1:]
+    sample = os.environ.get("XML_PREVIEW_SAMPLE") == "1"
+    out_dir = None
+    slugs = []
+    i = 0
+    while i < len(args):
+        if args[i] == "--sample":
+            sample = True
+        elif args[i] == "--out-dir" and i + 1 < len(args):
+            out_dir = args[i + 1]
+            i += 1
+        else:
+            slugs.append(args[i])
+        i += 1
     if not slugs:
         slugs = sorted(d for d in os.listdir(ROOT)
                        if os.path.exists(os.path.join(ROOT, d, "src", "main", "res", "raw", "watchface.xml")))
+    if sample and not out_dir:
+        out_dir = "/tmp/sample-previews"
+    if out_dir:
+        os.makedirs(out_dir, exist_ok=True)
     for slug in slugs:
-        img, unsupported = render_preview_from_xml(slug)
-        out = os.path.join(ROOT, slug, "src", "main", "res", "drawable", "preview.png")
+        img, unsupported = render_preview_from_xml(slug, sample=sample)
+        if out_dir:
+            out = os.path.join(out_dir, f"{slug}.png")
+        else:
+            out = os.path.join(ROOT, slug, "src", "main", "res", "drawable", "preview.png")
         img.convert("RGBA").save(out)
-        print(f"{slug}: wrote {out} unsupported={unsupported}")
+        print(f"{slug}: wrote {out} sample={sample} unsupported={unsupported}")
     return 0
 
 
