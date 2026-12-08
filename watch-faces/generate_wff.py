@@ -2412,10 +2412,8 @@ def preview_png(slug, is_digital, accent):
             else:
                 d.ellipse([x, y, x+s, y+s], fill=(0,0,0,255))
             if _i == 0:
-                # Full runner glyph (stock mono icon, lavender).
-                d.ellipse([_cx+3,_cy-25,_cx+17,_cy-11], fill=_lav)
-                for _j in [((3,-8),(-4,4)), ((3,-8),(12,1)), ((12,1),(17,-5)), ((3,-8),(-11,-2)), ((-4,4),(5,12)), ((5,12),(14,14)), ((-4,4),(-12,13)), ((-12,13),(-7,19))]:
-                    d.line([_cx+_j[0][0], _cy+_j[0][1], _cx+_j[1][0], _cy+_j[1][1]], fill=_lav, width=6)
+                # Full runner glyph (shared stock-pose runner, lavender).
+                _runner(d, _cx, _cy, 52, _lav)
             elif _i == 1:
                 d.arc(_box, 290, 360, fill=_disc, width=_bw); d.arc(_box, 0, 60, fill=_disc, width=_bw)
                 d.arc(_box, 120, 280, fill=_pink, width=_bw)
