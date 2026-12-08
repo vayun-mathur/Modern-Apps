@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.lifecycle.lifecycleScope
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.util.IntentHelper
+import com.vayunmathur.library.xr.ui.SpatialAppHost
 import com.vayunmathur.library.util.onFileDrop
 import com.vayunmathur.notes.data.NotesRepository
 import com.vayunmathur.notes.platform.FormFactor
@@ -100,7 +101,10 @@ class MainActivity : MaActivity() {
             // window before the image-reference rewrite lands may briefly
             // miss an image; the rewrite updates the row (and the open note)
             // as soon as it completes.
-            Navigation(notesViewModel)
+            // XR: spatial panel on headsets, direct render everywhere else.
+            SpatialAppHost {
+                Navigation(notesViewModel)
+            }
         }
     }
 

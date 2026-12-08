@@ -26,6 +26,25 @@
         android:name="android.hardware.touchscreen"
         android:required="false" />
 
+    <!-- Android XR (Wave 0 spike): same APK on phones and headsets. The
+         spatial feature is never required, so phone/watch installs are
+         unaffected; the FULL_SPACE_MANAGED start mode only takes effect
+         on XR devices. Input features stay optional: gaze, hand tracking
+         and controllers must all work, none may be hard-required.
+         Wave 1 moves this block into the build-logic app convention. -->
+    <uses-feature
+        android:name="android.software.xr.api.spatial"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.xr.input.controller"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.xr.input.hand_tracking"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.xr.input.eye_tracking"
+        android:required="false" />
+
     <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
 
@@ -49,6 +68,11 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
         android:theme="@style/Theme.General">
+
+        <!-- XR launch space: full space (owner decision: no Home Space). -->
+        <property
+            android:name="android.window.PROPERTY_XR_ACTIVITY_START_MODE"
+            android:value="XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED" />
 
         <!-- Watch experience is paired with the phone app, not standalone. -->
         <meta-data
