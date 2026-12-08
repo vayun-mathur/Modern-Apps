@@ -63,7 +63,14 @@ class ConduitSyncTriggerReceiver : BroadcastReceiver() {
                     try {
                         val sync = WearContactsSync(appContext, scope)
                         sync.start()
-                        sync.triggerPush()
+                        // The bind completes asynchronously: publishing
+                        // before registration reports loses every send,
+                        // and finishing the async window first lets the
+                        // process die before the publish lands. Wait for
+                        // the first conduit status, then push inline and
+                        // only then release the receiver.
+                        sync.awaitConduitReady()
+                        sync.pushSnapshotNow()
                     } finally {
                         pending.finish()
                     }

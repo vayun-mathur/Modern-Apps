@@ -187,6 +187,48 @@ class WearContactsProtocolTest {
     }
 
     @Test
+    fun `manifest stays tiny regardless of book size and photos`() {
+        // The manifest carries only six scalar fields (generation, counts,
+        // timestamp): it never embeds per-contact summaries or photos, so
+        // its encoded size is independent of the book. Pin that budget so
+        // the conduit's manifest item can never grow toward the ~1 MB
+        // Messenger Binder transaction limit: the manifest arriving is
+        // what completes a snapshot on the watch, so it must stay the
+        // smallest item on the wire.
+        val photo = "A".repeat(8_000)
+        val book = (1..89).map {
+            WearContact(it.toLong(), "Person %02d".format(it), listOf("+1 415 555 %04d".format(it)), photoBase64 = photo)
+        }
+        val selected = WearSnapshotBuilder.select(book)
+        val chunks = WearSnapshotBuilder.chunk(5L, selected)
+        val manifest = WearSnapshotBuilder.manifest(5L, book.size, selected, chunks.size, 123L)
+        val manifestBytes = WearContactsProtocol.json.encodeToString(manifest).encodeToByteArray()
+        assertTrue(manifestBytes.size <= 256, "manifest is ${manifestBytes.size} bytes")
+        assertEquals(
+            """{"generation":5,"chunkCount":${chunks.size},"totalContacts":89,"includedContacts":89,"truncated":false,"sentAtMillis":123}""",
+            manifestBytes.decodeToString(),
+        )
+        // Every item of an all-photos 89-contact publish stays far under
+        // the Binder limit (chunks are capped by construction).
+        for (chunk in chunks) {
+            val bytes = WearContactsProtocol.json.encodeToString(chunk).encodeToByteArray().size
+            assertTrue(bytes <= WearContactsProtocol.MAX_CHUNK_BYTES, "chunk ${chunk.index} is $bytes")
+            assertTrue(bytes < 900_000, "chunk ${chunk.index} approaches the Binder limit: $bytes")
+        }
+        // Same budget at the protocol's contact cap with a maximal photo.
+        val maxBook = (1..WearContactsProtocol.MAX_CONTACTS).map {
+            WearContact(it.toLong(), "Person %04d".format(it), listOf("1"), photoBase64 = "A".repeat(10_922))
+        }
+        val maxSelected = WearSnapshotBuilder.select(maxBook)
+        val maxChunks = WearSnapshotBuilder.chunk(6L, maxSelected)
+        val maxManifest = WearSnapshotBuilder.manifest(6L, maxBook.size, maxSelected, maxChunks.size, 123L)
+        assertTrue(
+            WearContactsProtocol.json.encodeToString(maxManifest).encodeToByteArray().size <= 256,
+            "cap-sized manifest grew",
+        )
+    }
+
+    @Test
     fun `search matches name phone digits and email by token`() {
         val contacts = listOf(
             WearContact(1L, "Ada Lovelace", listOf("+1 (415) 555-0100"), listOf("ada@example.com")),

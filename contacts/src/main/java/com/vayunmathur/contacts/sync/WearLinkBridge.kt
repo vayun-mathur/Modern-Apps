@@ -7,6 +7,7 @@ import com.vayunmathur.library.wearlink.contacts.WearContactsManifest
 import com.vayunmathur.library.wearlink.contacts.WearContactsProtocol
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.WearLinkListener
+import com.vayunmathur.library.wearlink.WearLinkState
 import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
 import com.vayunmathur.library.wearlink.conduit.WearLinkClientNode
 import kotlinx.coroutines.CoroutineScope
@@ -68,11 +69,28 @@ object WearLinkBridge {
         }
         // Conduit appId = first path segment of the contacts paths (the
         // ConduitProtocol route key), not the RFCOMM handshake capability.
-        return WearLinkClientNode(
+        val client = WearLinkClientNode(
             context,
             ConduitProtocol.routeKey(WearContactsProtocol.MANIFEST_PATH),
             listener,
         ).also { it.start() }
+        // Ask the phone for a snapshot on every link Connected transition
+        // while the local book is empty: push from the phone is not
+        // one-shot (its Connected trigger fires on its own host's view of
+        // the link), so the watch must not depend on a single create-time
+        // request that can race the conduit bind and be lost. Mirrors the
+        // watchfaces bridge's link-driven refresh.
+        scope.launch {
+            var wasConnected = false
+            client.state.collect { linkState ->
+                val connected = linkState is WearLinkState.Connected
+                if (connected && !wasConnected && store(context).snapshot.value.contacts.isEmpty()) {
+                    WearWatchStatePublisher.requestSnapshot(context)
+                }
+                wasConnected = connected
+            }
+        }
+        return client
     }
 
     /** Live-session check for capability probing (conduit link state, no node query). */

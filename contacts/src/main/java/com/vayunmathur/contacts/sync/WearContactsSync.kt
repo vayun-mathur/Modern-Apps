@@ -33,6 +33,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.serialization.encodeToString
 
@@ -182,6 +183,11 @@ class WearContactsSync(
 
     /** Publish already-mapped watch rows (the watch-request republish path). */
     fun publishWearContacts(rows: List<WearContact>) {
+        scope.launch(Dispatchers.IO) { publishWearContactsNow(rows) }
+    }
+
+    /** [publishWearContacts] without the fire-and-forget hop: sends inline. */
+    private suspend fun publishWearContactsNow(rows: List<WearContact>) {
         val selected = WearSnapshotBuilder.select(rows)
         val generation = System.currentTimeMillis()
         val chunks = WearSnapshotBuilder.chunk(generation, selected)
@@ -193,26 +199,24 @@ class WearContactsSync(
             sentAtMillis = generation,
         )
         _lastManifest.value = manifest
-        scope.launch(Dispatchers.IO) {
-            // Chunks first, manifest last — sent as one data item for the
-            // manifest and one per chunk path, preserving the watch-side
-            // reassembler's "apply only when the manifest's count is
-            // complete" rule over the conduit's data items.
-            var allSent = true
-            for (chunk in chunks) {
-                val sent = node.putData(
-                    WearContactsProtocol.chunkPath(chunk.index),
-                    WearContactsProtocol.json.encodeToString(chunk).encodeToByteArray(),
-                )
-                allSent = allSent && sent
-            }
-            val manifestSent = node.putData(
-                WearContactsProtocol.MANIFEST_PATH,
-                WearContactsProtocol.json.encodeToString(manifest).encodeToByteArray(),
+        // Chunks first, manifest last — sent as one data item for the
+        // manifest and one per chunk path, preserving the watch-side
+        // reassembler's "apply only when the manifest's count is
+        // complete" rule over the conduit's data items.
+        var allSent = true
+        for (chunk in chunks) {
+            val sent = node.putData(
+                WearContactsProtocol.chunkPath(chunk.index),
+                WearContactsProtocol.json.encodeToString(chunk).encodeToByteArray(),
             )
-            if (!allSent || !manifestSent) {
-                Log.status(TAG, "snapshot publish not fully delivered (conduit link not connected)")
-            }
+            allSent = allSent && sent
+        }
+        val manifestSent = node.putData(
+            WearContactsProtocol.MANIFEST_PATH,
+            WearContactsProtocol.json.encodeToString(manifest).encodeToByteArray(),
+        )
+        if (!allSent || !manifestSent) {
+            Log.status(TAG, "snapshot publish not fully delivered (conduit link not connected)")
         }
     }
 
@@ -229,9 +233,26 @@ class WearContactsSync(
 
     private fun republish() {
         scope.launch(Dispatchers.IO) {
-            runCatching { publishWearContacts(loadWearContacts(context)) }
+            runCatching { publishWearContactsNow(loadWearContacts(context)) }
                 .onFailure { Log.status(TAG, "republish failed: ${it.message}") }
         }
+    }
+
+    /**
+     * Wait until the conduit bind has registered and reported a first
+     * link status, or [timeoutMillis] elapses. A cold process created by
+     * the sync-trigger broadcast must not publish into a not-yet-bound
+     * node (every send would return false and be lost) nor finish its
+     * async window before the publish lands; returns false on timeout.
+     */
+    suspend fun awaitConduitReady(timeoutMillis: Long = 10_000): Boolean =
+        kotlinx.coroutines.withTimeoutOrNull(timeoutMillis) {
+            node.state.first { it != WearLinkState.Stopped }
+        } != null
+
+    /** Load the current book and publish it inline, awaiting every send. */
+    suspend fun pushSnapshotNow() {
+        publishWearContactsNow(loadWearContacts(context))
     }
 
     /** Watch asked to delete a contact: delete it from the phone's provider book, then republish. */
