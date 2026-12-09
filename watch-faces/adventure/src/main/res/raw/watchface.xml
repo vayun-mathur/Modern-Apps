@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <WatchFace width="450" height="450">
   <Metadata key="CLOCK_TYPE" value="DIGITAL" />
   <Metadata key="PREVIEW_TIME" value="10:09:36" />
@@ -424,31 +424,31 @@
         <Line startX="50" startY="225" endX="400" endY="225">
           <Stroke color="[CONFIGURATION.themeColor.3]" thickness="2.0" />
         </Line>
-        <Line startX="225" startY="240" endX="225" endY="384">
+        <Line startX="225" startY="240" endX="225" endY="390">
           <Stroke color="[CONFIGURATION.themeColor.3]" thickness="2.0" />
         </Line>
-        <Ellipse x="186.2" y="29.0" width="12.0" height="12.0">
+        <Ellipse x="185.2" y="28.1" width="14.0" height="14.0">
           <Fill color="[CONFIGURATION.themeColor.3]" />
         </Ellipse>
-        <Ellipse x="251.8" y="29.0" width="12.0" height="12.0">
+        <Ellipse x="250.8" y="28.1" width="14.0" height="14.0">
           <Fill color="[CONFIGURATION.themeColor.3]" />
         </Ellipse>
-        <Ellipse x="409.4" y="188.8" width="12.0" height="12.0">
+        <Ellipse x="410.2" y="187.5" width="14.0" height="14.0">
           <Fill color="[CONFIGURATION.themeColor.3]" />
         </Ellipse>
-        <Ellipse x="409.4" y="249.2" width="12.0" height="12.0">
+        <Ellipse x="410.2" y="246.1" width="14.0" height="14.0">
           <Fill color="[CONFIGURATION.themeColor.3]" />
         </Ellipse>
-        <Ellipse x="251.8" y="409.0" width="12.0" height="12.0">
+        <Ellipse x="250.8" y="407.9" width="14.0" height="14.0">
           <Fill color="[CONFIGURATION.themeColor.3]" />
         </Ellipse>
-        <Ellipse x="186.2" y="409.0" width="12.0" height="12.0">
+        <Ellipse x="185.2" y="407.9" width="14.0" height="14.0">
           <Fill color="[CONFIGURATION.themeColor.3]" />
         </Ellipse>
-        <Ellipse x="28.6" y="249.2" width="12.0" height="12.0">
+        <Ellipse x="25.8" y="246.1" width="14.0" height="14.0">
           <Fill color="[CONFIGURATION.themeColor.3]" />
         </Ellipse>
-        <Ellipse x="28.6" y="188.8" width="12.0" height="12.0">
+        <Ellipse x="25.8" y="187.5" width="14.0" height="14.0">
           <Fill color="[CONFIGURATION.themeColor.3]" />
         </Ellipse>
       </PartDraw>
@@ -491,9 +491,9 @@
             </Font>
           </Text>
         </PartText>
-        <PartText x="95" y="108" width="260" height="90">
+        <PartText x="94" y="108" width="260" height="90">
           <Text align="CENTER">
-            <Font family="clockfont" size="85" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">
+            <Font family="clockfont" size="86" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">
               <Template>%d:%s<Parameter expression="[HOUR_1_12]" />
                 <Parameter expression="[MINUTE_Z]" />
               </Template>
@@ -503,8 +503,8 @@
       </Compare>
       <Default>
         <DigitalClock x="0" y="0" width="450" height="450">
-          <TimeText format="hh:mm" hourFormat="24" align="CENTER" x="95" y="108" width="260" height="90">
-            <Font family="clockfont" size="85" weight="NORMAL" color="[CONFIGURATION.themeColor.1]" />
+          <TimeText format="hh:mm" hourFormat="24" align="CENTER" x="94" y="108" width="260" height="90">
+            <Font family="clockfont" size="86" weight="NORMAL" color="[CONFIGURATION.themeColor.1]" />
           </TimeText>
         </DigitalClock>
       </Default>
@@ -542,25 +542,25 @@
         </RoundRectangle>
       </PartDraw>
     </Group>
-    <PartText x="58" y="211" width="59" height="28">
+    <PartText x="58" y="212" width="59" height="28">
       <Variant mode="AMBIENT" target="alpha" value="200" />
       <Text align="CENTER">
-        <Font family="monofont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+        <Font family="monofont" size="19" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
           <Template>%s<Parameter expression="[DAY_OF_WEEK_S]" />
           </Template>
         </Font>
       </Text>
     </PartText>
-    <PartText x="133" y="210" width="162" height="30">
+    <PartText x="133" y="211" width="162" height="30">
       <Variant mode="AMBIENT" target="alpha" value="0" />
       <Text align="CENTER">
-        <Font family="monofont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.3]">DIGITAL MODE</Font>
+        <Font family="monofont" size="19" weight="BOLD" color="[CONFIGURATION.themeColor.3]">DIGITAL MODE</Font>
       </Text>
     </PartText>
-    <PartText x="310" y="211" width="80" height="28">
+    <PartText x="310" y="212" width="80" height="28">
       <Variant mode="AMBIENT" target="alpha" value="200" />
       <Text align="CENTER">
-        <Font family="monofont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+        <Font family="monofont" size="19" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
           <Template>%s %s<Parameter expression="[MONTH_S]" />
             <Parameter expression="[DAY]" />
           </Template>
@@ -719,7 +719,7 @@
                 </Font>
               </Text>
             </PartText>
-            <PartImage x="46" y="85" width="28" height="28" tintColor="[CONFIGURATION.themeColor.1]">
+            <PartImage x="44" y="83" width="32" height="32" tintColor="[CONFIGURATION.themeColor.1]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
@@ -776,7 +776,7 @@
                 </Font>
               </Text>
             </PartText>
-            <PartImage x="46" y="85" width="28" height="28" tintColor="[CONFIGURATION.themeColor.1]">
+            <PartImage x="44" y="83" width="32" height="32" tintColor="[CONFIGURATION.themeColor.1]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
@@ -837,7 +837,7 @@
                 </Font>
               </Text>
             </PartText>
-            <PartImage x="46" y="85" width="28" height="28" tintColor="[CONFIGURATION.themeColor.1]">
+            <PartImage x="44" y="83" width="32" height="32" tintColor="[CONFIGURATION.themeColor.1]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
@@ -1046,7 +1046,7 @@
                 </Font>
               </Text>
             </PartText>
-            <PartImage x="46" y="85" width="28" height="28" tintColor="[CONFIGURATION.themeColor.1]">
+            <PartImage x="44" y="83" width="32" height="32" tintColor="[CONFIGURATION.themeColor.1]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
@@ -1103,7 +1103,7 @@
                 </Font>
               </Text>
             </PartText>
-            <PartImage x="46" y="85" width="28" height="28" tintColor="[CONFIGURATION.themeColor.1]">
+            <PartImage x="44" y="83" width="32" height="32" tintColor="[CONFIGURATION.themeColor.1]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
@@ -1164,7 +1164,7 @@
                 </Font>
               </Text>
             </PartText>
-            <PartImage x="46" y="85" width="28" height="28" tintColor="[CONFIGURATION.themeColor.1]">
+            <PartImage x="44" y="83" width="32" height="32" tintColor="[CONFIGURATION.themeColor.1]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
@@ -2097,7 +2097,7 @@
             <Expression name="arc3_sti">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="arc3_sti">
-            <PartImage x="329" y="366" width="22" height="22" angle="-36.5" tintColor="[CONFIGURATION.themeColor.1]">
+            <PartImage x="326" y="363" width="28" height="28" angle="-36.5" tintColor="[CONFIGURATION.themeColor.1]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <WatchFace width="450" height="450">
   <Metadata key="CLOCK_TYPE" value="DIGITAL" />
   <Metadata key="PREVIEW_TIME" value="10:09:36" />
@@ -1198,12 +1198,12 @@
             <Variant mode="AMBIENT" target="alpha" value="190" />
             <Font family="facefont" size="57" weight="MEDIUM" color="[CONFIGURATION.themeColor.0]" />
           </TimeText>
-          <TimeText format="mm" hourFormat="12" align="START" x="206" y="144" width="82" height="58">
+          <TimeText format="mm" hourFormat="12" align="START" x="208" y="144" width="82" height="58">
             <Variant mode="AMBIENT" target="alpha" value="190" />
             <Font family="facefont" size="57" weight="MEDIUM" color="[CONFIGURATION.themeColor.0]" />
           </TimeText>
         </DigitalClock>
-        <PartText x="192" y="143" width="20" height="58">
+        <PartText x="193" y="141" width="20" height="58">
           <Variant mode="AMBIENT" target="alpha" value="190" />
           <Text align="CENTER">
             <Font family="facefont" size="57" weight="MEDIUM" color="[CONFIGURATION.themeColor.0]">:</Font>
@@ -2186,7 +2186,7 @@
             </PartImage>
             <PartText x="0" y="0" width="450" height="450">
               <Variant mode="AMBIENT" target="alpha" value="220" />
-              <TextCircular centerX="225" centerY="225" width="386.0" height="386.0" startAngle="20.5" endAngle="32.5" direction="CLOCKWISE" align="CENTER">
+              <TextCircular centerX="225" centerY="225" width="386.0" height="386.0" startAngle="22.0" endAngle="34.0" direction="CLOCKWISE" align="CENTER">
                 <Font family="monobold" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
@@ -2221,7 +2221,7 @@
             </Group>
             <PartText x="0" y="0" width="450" height="450">
               <Variant mode="AMBIENT" target="alpha" value="220" />
-              <TextCircular centerX="225" centerY="225" width="386.0" height="386.0" startAngle="67.5" endAngle="76.5" direction="CLOCKWISE" align="CENTER">
+              <TextCircular centerX="225" centerY="225" width="386.0" height="386.0" startAngle="68.0" endAngle="77.0" direction="CLOCKWISE" align="CENTER">
                 <Font family="monobold" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Template>%d<Parameter expression="round([COMPLICATION.RANGED_VALUE_MAX])" />
                   </Template>
@@ -2236,7 +2236,7 @@
             </PartImage>
             <PartText x="0" y="0" width="450" height="450">
               <Variant mode="AMBIENT" target="alpha" value="220" />
-              <TextCircular centerX="225" centerY="225" width="379.0" height="379.0" startAngle="22.0" endAngle="44.5" direction="CLOCKWISE" align="CENTER">
+              <TextCircular centerX="225" centerY="225" width="379.0" height="379.0" startAngle="22.0" endAngle="36.0" direction="CLOCKWISE" align="CENTER">
                 <Font family="monobold" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Template>%s %s<Parameter expression="[COMPLICATION.TEXT]" />
                     <Parameter expression="[COMPLICATION.TITLE]" />
@@ -3598,16 +3598,18 @@
         </PartImage>
       </Complication>
     </ComplicationSlot>
+    <Group name="expSecHalo" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5" alpha="128">
+      <Variant mode="AMBIENT" target="alpha" value="0" />
+      <Transform target="angle" value="([SECOND] + [MILLISECOND] / 1000) * 6" />
+      <PartDraw x="215" y="73" width="20" height="20">
+        <Ellipse x="0" y="0" width="20" height="20">
+          <Fill color="[CONFIGURATION.themeColor.3]" />
+        </Ellipse>
+      </PartDraw>
+    </Group>
     <Group name="expSec" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
       <Variant mode="AMBIENT" target="alpha" value="0" />
       <Transform target="angle" value="([SECOND] + [MILLISECOND] / 1000) * 6" />
-      <Group x="215" y="73" width="20" height="20" alpha="128" name="g_expedition_57">
-        <PartDraw x="0" y="0" width="20" height="20">
-          <Ellipse x="0" y="0" width="20" height="20">
-            <Fill color="[CONFIGURATION.themeColor.3]" />
-          </Ellipse>
-        </PartDraw>
-      </Group>
       <PartDraw x="220" y="78" width="10" height="10">
         <Ellipse x="0" y="0" width="10" height="10">
           <Fill color="[CONFIGURATION.themeColor.3]" />

@@ -116,10 +116,10 @@
               <Expression name="revRtl">[LANGUAGE_TEXT_DIRECTION] == 1</Expression>
             </Expressions>
             <Compare expression="revRtl">
-              <PartText x="160" y="144" width="66" height="30">
+              <PartText x="164" y="145" width="66" height="30">
                 <Variant mode="AMBIENT" target="alpha" value="220" />
                 <Text align="START">
-                  <Font family="facefont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
+                  <Font family="datefont" size="24" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
                     <Template>%s<Parameter expression="[DAY_OF_WEEK_S]" />
                     </Template>
                   </Font>
@@ -127,10 +127,10 @@
               </PartText>
             </Compare>
             <Default>
-              <PartText x="160" y="144" width="66" height="30">
+              <PartText x="164" y="145" width="66" height="30">
                 <Variant mode="AMBIENT" target="alpha" value="220" />
                 <Text align="END">
-                  <Font family="facefont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
+                  <Font family="datefont" size="24" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
                     <Template>%s<Parameter expression="[DAY_OF_WEEK_S]" />
                     </Template>
                   </Font>
@@ -138,10 +138,10 @@
               </PartText>
             </Default>
           </Condition>
-          <PartText x="232" y="144" width="41" height="30">
+          <PartText x="232" y="145" width="41" height="30">
             <Variant mode="AMBIENT" target="alpha" value="220" />
             <Text align="CENTER">
-              <Font family="facefont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
+              <Font family="datefont" size="24" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
                 <Template>%s<Parameter expression="[DAY_Z]" />
                 </Template>
               </Font>
@@ -192,7 +192,7 @@
               <PartText x="240" y="222" width="64" height="40">
                 <Variant mode="AMBIENT" target="alpha" value="0" />
                 <Text align="CENTER">
-                  <Font family="facefont" size="30" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                  <Font family="compfont" size="30" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
                     <Template>%s<Parameter expression="[SECOND_Z]" />
                     </Template>
                   </Font>
@@ -227,10 +227,10 @@
                   </RoundRectangle>
                 </PartDraw>
               </Group>
-              <PartText x="191" y="271" width="64" height="34">
+              <PartText x="191" y="269" width="64" height="34">
                 <Variant mode="AMBIENT" target="alpha" value="0" />
                 <Text align="CENTER">
-                  <Font family="facefont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                  <Font family="compfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
                     <Template>%s<Parameter expression="[SECOND_Z]" />
                     </Template>
                   </Font>
