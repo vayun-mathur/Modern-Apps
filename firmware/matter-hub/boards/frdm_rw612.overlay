@@ -1,0 +1,14 @@
+/*
+ * Devicetree overlay for bench prototyping on the NXP FRDM-RW612 dev board.
+ * Maps the FRDM on-board RGB LED and SW2 user button onto the same aliases
+ * used by src/main.c so the identical binary logic runs on both boards.
+ */
+
+/ {
+	aliases {
+		led-blue = &blue_led;
+		led-green = &green_led;
+		led-red = &red_led;
+		sw0 = &user_button_1;
+	};
+};

@@ -3,23 +3,22 @@ package com.vayunmathur.home.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
-import com.vayunmathur.home.domain.CommissioningState
-import com.vayunmathur.home.domain.DeviceBackend
-import com.vayunmathur.home.domain.HubAttributeState
-import com.vayunmathur.home.domain.HubDeviceState
-import com.vayunmathur.home.domain.HubRoom
-import com.vayunmathur.home.domain.HubState
+import com.vayunmathur.home.network.BleHubCandidate
 import com.vayunmathur.home.network.DiscoveredHub
 import com.vayunmathur.home.platform.ClientPhase
-import com.vayunmathur.home.platform.HubStatus
 import com.vayunmathur.home.protocol.AttributeDto
 import com.vayunmathur.home.protocol.ClusterId
+import com.vayunmathur.home.protocol.ColorAttribute
 import com.vayunmathur.home.protocol.DeviceDto
 import com.vayunmathur.home.protocol.EndpointDto
+import com.vayunmathur.home.protocol.HomeContract
+import com.vayunmathur.home.protocol.HubInfoDto
 import com.vayunmathur.home.protocol.HubSnapshotDto
 import com.vayunmathur.home.protocol.LevelAttribute
+import com.vayunmathur.home.protocol.MatterDeviceType
 import com.vayunmathur.home.protocol.OnOffAttribute
 import com.vayunmathur.home.protocol.RoomDto
+import com.vayunmathur.home.protocol.TemperatureAttribute
 import com.vayunmathur.library.ui.DynamicTheme
 
 /** Phone-shaped preview size (same bucket as the other apps). */
@@ -28,54 +27,62 @@ private const val PHONE = "spec:width=411dp,height=891dp,dpi=420"
 /** 1920x1080-class TV: 960x540dp at 320dpi. */
 private const val TV = "spec:width=960dp,height=540dp,dpi=320"
 
-private val fixtureHub = DiscoveredHub("hub-100001", "TV Hub", "192.168.1.20", 41001)
+private val fixtureHub =
+    DiscoveredHub(
+        hubId = "hub-rw612-01",
+        name = "Matter Hub",
+        host = "192.168.1.42",
+        port = HomeContract.DEFAULT_PORT,
+    )
 
 private val fixtureSnapshot =
     HubSnapshotDto(
-        hubId = "hub-100001",
-        hubName = "TV Hub",
+        hubId = "hub-rw612-01",
+        hubName = "Matter Hub",
         rooms = listOf(RoomDto("living-room", "Living room")),
         devices =
             listOf(
                 DeviceDto(
-                    nodeId = 1L,
-                    name = "This TV",
+                    nodeId = 1001L,
+                    name = "Floor Lamp",
                     roomId = "living-room",
-                    endpoints = listOf(EndpointDto(1, listOf(ClusterId.ON_OFF, ClusterId.LEVEL_CONTROL))),
+                    endpoints =
+                        listOf(
+                            EndpointDto(
+                                1,
+                                listOf(ClusterId.ON_OFF, ClusterId.LEVEL_CONTROL, ClusterId.COLOR_CONTROL),
+                            ),
+                        ),
+                    deviceType = MatterDeviceType.COLOR_TEMP_LIGHT,
+                ),
+                DeviceDto(
+                    nodeId = 1002L,
+                    name = "Climate Sensor",
+                    roomId = "living-room",
+                    endpoints = listOf(EndpointDto(1, listOf(ClusterId.TEMPERATURE_MEASUREMENT))),
+                    deviceType = MatterDeviceType.TEMPERATURE_SENSOR,
                 ),
             ),
         attributes =
             listOf(
-                AttributeDto(1L, 1, ClusterId.ON_OFF, OnOffAttribute.ON_OFF, "true"),
-                AttributeDto(1L, 1, ClusterId.LEVEL_CONTROL, LevelAttribute.CURRENT_LEVEL, "128"),
+                AttributeDto(1001L, 1, ClusterId.ON_OFF, OnOffAttribute.ON_OFF, "true"),
+                AttributeDto(1001L, 1, ClusterId.LEVEL_CONTROL, LevelAttribute.CURRENT_LEVEL, "180"),
+                AttributeDto(1001L, 1, ClusterId.COLOR_CONTROL, ColorAttribute.COLOR_TEMPERATURE_MIREDS, "320"),
+                AttributeDto(1002L, 1, ClusterId.TEMPERATURE_MEASUREMENT, TemperatureAttribute.MEASURED_VALUE, "2150"),
             ),
-    )
-
-private val fixtureHubState =
-    HubState(
-        rooms = listOf(HubRoom("living-room", "Living room")),
-        devices =
-            listOf(
-                HubDeviceState(
-                    nodeId = 1L,
-                    name = "This TV",
-                    roomId = "living-room",
-                    backend = DeviceBackend.TV_SELF,
-                    endpoints = mapOf(1 to listOf(ClusterId.ON_OFF, ClusterId.LEVEL_CONTROL)),
-                ),
-            ),
-        attributes =
-            listOf(
-                HubAttributeState(1L, 1, ClusterId.ON_OFF, OnOffAttribute.ON_OFF, "true"),
-                HubAttributeState(1L, 1, ClusterId.LEVEL_CONTROL, LevelAttribute.CURRENT_LEVEL, "128"),
+        hubInfo =
+            HubInfoDto(
+                firmwareVersion = "0.1.0",
+                wifiSsid = "HomeWiFi",
+                threadActive = true,
+                threadChannel = 15,
+                threadNetworkName = "MA-Thread",
             ),
     )
 
 /**
- * Store-listing images for `:home`: the phone picker, hub and device
- * screens, plus the TV hub and TV device screens. All fixtures are fixed
- * literals so renders reproduce from a clean checkout.
- * `./gradlew :home:metadata` copies renders into metadata_data/photos/home/.
+ * Store-listing and RouteScreenshotCoverage previews for `:home` covering
+ * every phone and TV client route with deterministic fixtures.
  */
 class MetadataPreviews {
     @PreviewTest
@@ -88,16 +95,37 @@ class MetadataPreviews {
                 lastHub = null,
                 phase = ClientPhase.SEARCHING,
                 status = "",
+                localNetworkBlocked = false,
                 onPick = {},
                 onRetry = {},
+                onSetupNewHub = {},
             )
         }
     }
 
     @PreviewTest
-    @Preview(name = "2-hub", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "2-hub-setup", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
-    fun Preview2Hub() {
+    fun Preview2HubSetup() {
+        DynamicTheme(darkTheme = true) {
+            HubSetupScreen(
+                candidates = listOf(BleHubCandidate("AA:BB:CC:DD:EE:01", "MA-Hub-EE01", -52)),
+                scanning = false,
+                provisionStatus = null,
+                bluetoothReady = true,
+                onNavigateBack = {},
+                onStartScan = {},
+                onStopScan = {},
+                onProvision = { _, _, _, _ -> },
+                onOpenProvisionedHub = { _, _, _, _ -> },
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "3-hub", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview3Hub() {
         DynamicTheme(darkTheme = true) {
             HubScreen(
                 snapshot = fixtureSnapshot,
@@ -105,112 +133,87 @@ class MetadataPreviews {
                 busy = false,
                 onNavigateBack = {},
                 onOpenDevice = {},
+                onAddDevice = {},
                 onDisconnect = {},
             )
         }
     }
 
     @PreviewTest
-    @Preview(name = "3-device", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "4-device", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
-    fun Preview3Device() {
+    fun Preview4Device() {
         DynamicTheme(darkTheme = true) {
             DeviceScreen(
                 snapshot = fixtureSnapshot,
-                nodeId = 1L,
+                nodeId = 1001L,
                 status = "",
+                sharingCode = null,
                 onNavigateBack = {},
                 onCommand = { _, _, _, _, _ -> },
                 onOpenCommission = {},
+                onRename = { _, _ -> },
+                onOpenSharingWindow = {},
+                onRemove = {},
             )
         }
     }
 
     @PreviewTest
-    @Preview(name = "4-commission", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "5-commission", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
-    fun Preview4Commission() {
+    fun Preview5Commission() {
         DynamicTheme(darkTheme = true) {
             CommissionScreen(
-                snapshot =
-                    fixtureSnapshot.copy(
-                        devices =
-                            fixtureSnapshot.devices +
-                                DeviceDto(
-                                    nodeId = 1_003_840L,
-                                    name = "Matter device",
-                                    endpoints = emptyList(),
-                                    backend = "MATTER_NODE",
-                                    commissioningState = "DISCOVERED",
-                                    vendorId = 0xFFF1,
-                                    productId = 0x8000,
-                                    deviceType = 256,
-                                ),
-                    ),
-                nodeId = 1_003_840L,
+                snapshot = fixtureSnapshot,
+                nodeId = null,
                 status = "",
                 busy = false,
                 onNavigateBack = {},
-                onCommission = { _, _ -> },
+                onCommissionNode = { _, _ -> },
+                onCommissionPayload = { _, _, _, _ -> },
             )
         }
     }
 
     @PreviewTest
-    @Preview(name = "1-tv-home", device = TV, group = "tv")
+    @Preview(name = "1-tv-hubs", device = TV, group = "tv")
     @Composable
-    fun Preview1TvHome() {
+    fun Preview1TvHubs() {
+        HomeTvTheme {
+            TvHubPickerScreen(
+                hubs = listOf(fixtureHub),
+                lastHub = null,
+                status = "",
+                localNetworkBlocked = false,
+                onPick = {},
+                onRetry = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "2-tv-hub", device = TV, group = "tv")
+    @Composable
+    fun Preview2TvHub() {
         HomeTvTheme {
             TvHubScreen(
-                status =
-                    HubStatus(
-                        running = true,
-                        hubName = "TV Hub",
-                        addressLabel = "Port 41001",
-                        connectedPhones = 1,
-                    ),
-                state = fixtureHubState,
+                snapshot = fixtureSnapshot,
+                status = "",
                 onOpenDevice = {},
+                onDisconnect = {},
             )
         }
     }
 
     @PreviewTest
-    @Preview(name = "3-tv-commission", device = TV, group = "tv")
+    @Preview(name = "3-tv-device", device = TV, group = "tv")
     @Composable
-    fun Preview3TvCommission() {
-        HomeTvTheme {
-            TvCommissionScreen(
-                state =
-                    fixtureHubState.copy(
-                        devices =
-                            fixtureHubState.devices +
-                                HubDeviceState(
-                                    nodeId = 1_003_840L,
-                                    name = "Matter device",
-                                    backend = DeviceBackend.MATTER_NODE,
-                                    vendorId = 0xFFF1,
-                                    productId = 0x8000,
-                                    deviceType = 256,
-                                    commissioningState = CommissioningState.DISCOVERED,
-                                ),
-                    ),
-                nodeId = 1_003_840L,
-                matterDetail = "",
-                onNavigateBack = {},
-                onCommission = {},
-            )
-        }
-    }
-
-    @PreviewTest
-    @Preview(name = "2-tv-device", device = TV, group = "tv")
-    @Composable
-    fun Preview2TvDevice() {
+    fun Preview3TvDevice() {
         HomeTvTheme {
             TvDeviceScreen(
-                state = fixtureHubState,
-                nodeId = 1L,
+                snapshot = fixtureSnapshot,
+                nodeId = 1001L,
                 onNavigateBack = {},
                 onCommand = { _, _, _, _, _ -> },
             )

@@ -1,68 +1,68 @@
 package com.vayunmathur.home.domain
 
-/**
- * Pure commissioning lifecycle and Thread-dataset data for Matter nodes.
- *
- * The hub is not a Thread border router: Thread devices reach the fabric
- * through an external border router, and what the hub eventually hands a
- * CHIP controller is that router's active operational dataset. The
- * dataset is carried here as validated data only — nothing in this file
- * provisions Thread, joins a Thread network, or pretends to.
- *
- * [CommissioningEvent] values move a node through [CommissioningState].
- */
-enum class CommissioningEvent {
-    BEGIN,
-    SUCCEED,
-    FAIL,
-    REDISCOVER,
-}
+import com.vayunmathur.home.protocol.HubBleContract
 
 /**
- * The commissioning state machine. Illegal moves return null rather than
- * throwing, so UI and hub code can refuse a stale tap honestly.
+ * Pure validation helpers for Matter pairing payloads and Wi-Fi hub
+ * provisioning inputs. No Android or Compose types here.
  */
 object MatterCommissioning {
-    fun transition(
-        current: CommissioningState,
-        event: CommissioningEvent,
-    ): CommissioningState? =
-        when (event) {
-            CommissioningEvent.BEGIN ->
-                if (current == CommissioningState.DISCOVERED || current == CommissioningState.FAILED) {
-                    CommissioningState.COMMISSIONING
-                } else {
-                    null
-                }
+    /** Minimum length of a Matter QR payload (`MT:` plus Base38 encoded fields). */
+    const val MIN_QR_PAYLOAD_LENGTH: Int = 22
 
-            CommissioningEvent.SUCCEED ->
-                if (current == CommissioningState.COMMISSIONING) CommissioningState.OPERATIONAL else null
+    /** Minimum WPA2/WPA3 passphrase length when the network is not open. */
+    const val MIN_WIFI_PSK_BYTES: Int = 8
 
-            CommissioningEvent.FAIL ->
-                if (current == CommissioningState.COMMISSIONING) CommissioningState.FAILED else null
+    private const val QR_PREFIX: String = "MT:"
+    private const val BASE38_ALPHABET: String = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ-."
 
-            CommissioningEvent.REDISCOVER ->
-                if (current == CommissioningState.FAILED) CommissioningState.DISCOVERED else null
+    /** True when [payload] is a structurally valid Matter QR string (`MT:...`). */
+    fun isValidQrPayload(payload: String): Boolean {
+        val trimmed = payload.trim()
+        if (!trimmed.startsWith(QR_PREFIX) || trimmed.length < MIN_QR_PAYLOAD_LENGTH) return false
+        return trimmed.substring(QR_PREFIX.length).all { it in BASE38_ALPHABET }
+    }
+
+    /** True when [input] is either a Matter QR payload or an 11/21-digit manual code. */
+    fun isValidPayload(input: String): Boolean = isValidQrPayload(input) || isValidManualCode(input)
+
+    /** Normalizes a QR payload (trimmed) or manual code (spaces and dashes stripped). */
+    fun normalizePayload(input: String): String {
+        val trimmed = input.trim()
+        return if (trimmed.startsWith(QR_PREFIX)) trimmed else normalizeManualCode(trimmed)
+    }
+
+    /** Validates Wi-Fi credentials before sending them to the hub over BLE or LAN. */
+    fun validateWifiCredentials(
+        ssid: String,
+        psk: String,
+    ): WifiValidationError? {
+        val ssidBytes = ssid.encodeToByteArray().size
+        val pskBytes = psk.encodeToByteArray().size
+        return when {
+            ssidBytes == 0 -> WifiValidationError.EMPTY_SSID
+            ssidBytes > HubBleContract.MAX_SSID_BYTES -> WifiValidationError.SSID_TOO_LONG
+            pskBytes in 1 until MIN_WIFI_PSK_BYTES -> WifiValidationError.PSK_TOO_SHORT
+            pskBytes > HubBleContract.MAX_PSK_BYTES -> WifiValidationError.PSK_TOO_LONG
+            else -> null
         }
-
-    /** Why a Matter command/commission cannot be carried out on this build. */
-    const val TRANSPORT_UNAVAILABLE: String =
-        "Matter control is not available on this hub: the CHIP controller library did not load."
-
-    /** Why a commissioning attempt without a setup code cannot proceed. */
-    const val SETUP_CODE_REQUIRED: String =
-        "A setup code is required: enter the device's manual pairing code from the phone app."
+    }
 }
 
-/** Normalises a manual pairing code as typed: spaces and dashes removed. */
+/** Pure validation failure reasons for Wi-Fi provisioning inputs. */
+enum class WifiValidationError {
+    EMPTY_SSID,
+    SSID_TOO_LONG,
+    PSK_TOO_SHORT,
+    PSK_TOO_LONG,
+}
+
+/** Normalizes a manual pairing code as typed: spaces and dashes removed. */
 fun normalizeManualCode(code: String): String = code.filter { it != ' ' && it != '-' }
 
 /**
  * A Matter manual pairing code as printed on a device label: 11 digits
  * (standard) or 21 digits (long), including the Verhoeff check digit.
- * The CHIP controller verifies the check digit itself during pairing;
- * this gate only refuses input that cannot be a manual code at all, so
- * the hub never starts a commissioning attempt on a typo'd shape.
  */
 fun isValidManualCode(code: String): Boolean {
     val normalized = normalizeManualCode(code)
@@ -72,75 +72,3 @@ fun isValidManualCode(code: String): Boolean {
 
 private const val MANUAL_CODE_LENGTH: Int = 11
 private const val MANUAL_CODE_LONG_LENGTH: Int = 21
-
-/**
- * A commissioning request as the user supplies it from a setup label/QR.
- * Pure validation only; the setup code itself is never persisted.
- */
-data class CommissioningRequest(
-    val discriminator: Int,
-    val setupCode: String,
-) {
-    /** Discriminator must be 12-bit and the setup code an 8-digit PIN. */
-    val isValid: Boolean
-        get() =
-            discriminator in 0..0xFFF &&
-                setupCode.length == SETUP_CODE_LENGTH &&
-                setupCode.all { it.isDigit() } &&
-                setupCode !in WEAK_SETUP_CODES
-
-    companion object {
-        const val SETUP_CODE_LENGTH: Int = 8
-
-        // Codes the Matter spec forbids (repeating / sequential runs).
-        val WEAK_SETUP_CODES: Set<String> =
-            setOf(
-                "00000000",
-                "11111111",
-                "22222222",
-                "33333333",
-                "44444444",
-                "55555555",
-                "66666666",
-                "77777777",
-                "88888888",
-                "99999999",
-                "12345678",
-                "87654321",
-            )
-    }
-}
-
-/**
- * An external border router's active Thread operational dataset, carried
- * as data for a future CHIP controller. Hex fields are validated as
- * even-length hex; the hub stores and forwards the dataset, it does not
- * create or join the Thread network it describes.
- */
-data class ThreadDataset(
-    val networkName: String,
-    /** 16-hex-char extended PAN id. */
-    val extendedPanId: String,
-    /** 32-hex-char network key; empty when the dataset is supplied without it. */
-    val networkKey: String = "",
-    val channel: Int? = null,
-) {
-    val isValid: Boolean
-        get() =
-            networkName.isNotBlank() &&
-                isHex(extendedPanId, EXTENDED_PAN_ID_HEX) &&
-                (networkKey.isEmpty() || isHex(networkKey, NETWORK_KEY_HEX)) &&
-                (channel == null || channel in MIN_THREAD_CHANNEL..MAX_THREAD_CHANNEL)
-
-    companion object {
-        const val EXTENDED_PAN_ID_HEX: Int = 16
-        const val NETWORK_KEY_HEX: Int = 32
-        const val MIN_THREAD_CHANNEL: Int = 11
-        const val MAX_THREAD_CHANNEL: Int = 26
-    }
-}
-
-private fun isHex(
-    value: String,
-    length: Int,
-): Boolean = value.length == length && value.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }

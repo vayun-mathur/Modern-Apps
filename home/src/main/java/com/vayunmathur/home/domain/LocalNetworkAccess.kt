@@ -4,18 +4,14 @@ package com.vayunmathur.home.domain
  * Local Network Protection gate for hub discovery (pure, JVM-testable).
  *
  * `ACCESS_LOCAL_NETWORK` exists only since API 37 (Android 17), where it is
- * a runtime permission: an app targeting API 37 that has not been granted it
- * gets a `SecurityException` from NSD discovery/registration and cannot reach
- * local-network addresses at all. Below API 37 the permission does not exist
- * and discovery needs no runtime grant. The permission string is kept here
- * (not as an Android type) so this rule stays testable off-device; it must
- * always equal `Manifest.permission.ACCESS_LOCAL_NETWORK`.
+ * a runtime permission. Below API 37 the permission does not exist and
+ * discovery needs no runtime grant.
  */
 object LocalNetworkAccess {
     /** The runtime permission string, equal to `Manifest.permission.ACCESS_LOCAL_NETWORK`. */
     const val PERMISSION: String = "android.permission.ACCESS_LOCAL_NETWORK"
 
-    /** First API level with Local Network Protection (Android 17, CINNAMON_BUN). */
+    /** First API level with Local Network Protection (Android 17). */
     const val REQUIRED_SDK: Int = 37
 
     /** True when [sdkInt] enforces Local Network Protection. */
@@ -29,12 +25,29 @@ object LocalNetworkAccess {
 }
 
 /**
+ * Runtime Bluetooth permission gate for BLE Wi-Fi provisioning of a new
+ * hardware hub (pure, JVM-testable).
+ */
+object BleProvisionAccess {
+    /** Runtime permissions required for BLE scan + GATT connect on Android 12+ (API 31+). */
+    val PERMISSIONS: List<String> =
+        listOf(
+            "android.permission.BLUETOOTH_SCAN",
+            "android.permission.BLUETOOTH_CONNECT",
+        )
+
+    /** First API level requiring `BLUETOOTH_SCAN` and `BLUETOOTH_CONNECT`. */
+    const val REQUIRED_SDK: Int = 31
+
+    /** True when [sdkInt] requires runtime Bluetooth scan/connect grants. */
+    fun requiresRuntimeGrant(sdkInt: Int): Boolean = sdkInt >= REQUIRED_SDK
+}
+
+/**
  * De-duplicates in-flight NSD resolves for one service instance.
  *
- * A hub re-announces often; resolving every announcement leaks listeners, but
- * a resolve whose callback never arrives must not block that instance for the
- * rest of the process. A claim therefore expires after [timeoutMs]: the caller
- * passes monotonic timestamps, so this class stays pure and testable.
+ * A claim expires after [timeoutMs] so an unanswered platform resolve never
+ * blocks future announcements of the same hub.
  */
 class ResolveGate(
     private val timeoutMs: Long,

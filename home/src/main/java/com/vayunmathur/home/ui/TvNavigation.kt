@@ -3,43 +3,47 @@ package com.vayunmathur.home.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.platform.LocalContext
 import com.vayunmathur.home.Route
-import com.vayunmathur.home.platform.HubController
+import com.vayunmathur.home.platform.HomeViewModel
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.rememberNavBackStack
 
-/** TV-role navigation host: hub status, then one device's controls. */
+/** TV client navigation host: D-pad hub picker, connected hub grid, and device controls. */
 @Composable
-fun TvNavigation() {
-    val controller = HubController.get(LocalContext.current)
-    val status by controller.status.collectAsState()
-    val state by controller.state.collectAsState()
-    val backStack = rememberNavBackStack<Route>(Route.TvHome)
+fun TvNavigation(viewModel: HomeViewModel) {
+    val state by viewModel.state.collectAsState()
+    val backStack = rememberNavBackStack<Route>(Route.TvHubs)
     MainNavigation(backStack) {
-        entry<Route.TvHome> {
-            TvHubScreen(
-                status = status,
-                state = state,
-                onOpenDevice = { nodeId -> backStack.add(Route.TvDevice(nodeId)) },
-                onOpenMatter = { nodeId -> backStack.add(Route.TvCommission(nodeId)) },
+        entry<Route.TvHubs> {
+            TvHubPickerScreen(
+                hubs = state.hubs,
+                lastHub = state.lastHub,
+                status = state.status,
+                localNetworkBlocked = state.localNetworkBlocked,
+                onPick = { hub ->
+                    viewModel.connect(hub)
+                    backStack.add(Route.TvHub(hub.hubId))
+                },
+                onRetry = viewModel::rediscover,
             )
         }
-        entry<Route.TvCommission> { route ->
-            TvCommissionScreen(
-                state = state,
-                nodeId = route.nodeId,
-                matterDetail = status.matterDetail,
-                onNavigateBack = { backStack.pop() },
-                onCommission = { nodeId -> controller.commissionNode(nodeId) },
+        entry<Route.TvHub> {
+            TvHubScreen(
+                snapshot = state.snapshot,
+                status = state.status,
+                onOpenDevice = { nodeId -> backStack.add(Route.TvDevice(nodeId)) },
+                onDisconnect = {
+                    viewModel.disconnect()
+                    backStack.pop()
+                },
             )
         }
         entry<Route.TvDevice> { route ->
             TvDeviceScreen(
-                state = state,
+                snapshot = state.snapshot,
                 nodeId = route.nodeId,
                 onNavigateBack = { backStack.pop() },
-                onCommand = controller::applyLocalCommand,
+                onCommand = viewModel::sendCommand,
             )
         }
     }

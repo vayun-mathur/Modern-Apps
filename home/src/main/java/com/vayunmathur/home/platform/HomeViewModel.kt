@@ -9,12 +9,16 @@ import androidx.lifecycle.viewModelScope
 import com.vayunmathur.home.data.HomePrefs
 import com.vayunmathur.home.data.RememberedHub
 import com.vayunmathur.home.domain.ReconnectPolicy
+import com.vayunmathur.home.network.BleHubCandidate
 import com.vayunmathur.home.network.DiscoveredHub
 import com.vayunmathur.home.network.HubConnection
 import com.vayunmathur.home.network.Networking
 import com.vayunmathur.home.protocol.HomeContract
 import com.vayunmathur.home.protocol.HomeMessage
+import com.vayunmathur.home.protocol.HubProvisionStatus
 import com.vayunmathur.home.protocol.HubSnapshotDto
+import com.vayunmathur.home.protocol.HubWifiProvision
+import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,33 +27,44 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-/** Phone-role connection phase (in-screen state, not navigation). */
+private const val TAG = "HomeViewModel"
+
+/** Connection phase for a hub session (in-screen state, not navigation). */
 enum class ClientPhase { SEARCHING, CONNECTING, CONNECTED, FAILED }
 
-/** UI state for the phone role. Navigation itself lives in Route. */
+/** One-time multi-admin sharing payload returned by the hub. */
+data class SharingCode(
+    val nodeId: Long,
+    val manualCode: String,
+    val qrCode: String,
+)
+
+/** UI state shared by both phone and TV clients of the hardware Matter hub. */
 data class HomeUiState(
     val phase: ClientPhase = ClientPhase.SEARCHING,
     val hubs: List<DiscoveredHub> = emptyList(),
     val lastHub: RememberedHub? = null,
     val connectedHub: DiscoveredHub? = null,
+    val capabilities: Set<String> = emptySet(),
     val snapshot: HubSnapshotDto? = null,
     val status: String = "",
     val busy: Boolean = false,
     /** True when the platform refused local-network access (not an empty network). */
     val localNetworkBlocked: Boolean = false,
+    /** Unprovisioned Wi-Fi Matter hubs discovered over BLE GATT. */
+    val bleHubs: List<BleHubCandidate> = emptyList(),
+    val bleScanning: Boolean = false,
+    val bleProvisionStatus: HubProvisionStatus? = null,
+    /** Latest multi-admin sharing code opened for a device, if any. */
+    val sharingCode: SharingCode? = null,
 )
 
 /**
- * Phone-role owner: discovers TV hubs, connects to one, folds its state
- * updates, and sends commands. Hub selection and device detail are Routes;
- * this holds only the live session and its snapshot.
- *
- * A session that drops while the user still wants it (the hub rebooted,
- * the TV slept, Wi-Fi roamed) is re-established automatically with
- * [ReconnectPolicy] backoff for as long as this ViewModel lives and the
- * user has not disconnected: the hub and device screens keep their last
- * snapshot and show a reconnecting status instead of dead controls. The
- * hub answers a fresh hello with a full snapshot, so state resyncs itself.
+ * Shared client owner for both phones and TVs: discovers Wi-Fi Matter hubs
+ * over NSD, connects and auto-reconnects via [ReconnectPolicy], folds live
+ * [HomeMessage.StateChanged] and [HomeMessage.Snapshot] frames, sends device
+ * commands and commissioning/registry requests, and drives BLE Wi-Fi
+ * provisioning for new hubs.
  */
 class HomeViewModel(
     application: Application,
@@ -60,42 +75,62 @@ class HomeViewModel(
     private val _state = MutableStateFlow(HomeUiState())
     val state: StateFlow<HomeUiState> = _state.asStateFlow()
 
+    /** True when the device's Bluetooth adapter is enabled for BLE hub setup. */
+    val bluetoothReady: Boolean get() = networking.isBluetoothReady()
+
     private var connection: HubConnection? = null
     private var sessionJob: Job? = null
     private var nextRequestId: Long = FIRST_REQUEST_ID
 
-    /** The hub the user opened; reconnects target it until disconnect. */
     private var sessionHub: DiscoveredHub? = null
-
-    /** True from [connect] until [disconnect]: a drop means reconnect, not failure. */
     private var wantSession: Boolean = false
-
     private var reconnectJob: Job? = null
     private var reconnectAttempt: Int = 0
+    private var pendingShareNodeId: Long? = null
 
     init {
         viewModelScope.launch { _state.value = _state.value.copy(lastHub = prefs.lastHub.first()) }
         viewModelScope.launch {
-            networking.hubs.collect { hubs ->
-                _state.value = _state.value.copy(hubs = hubs)
-            }
+            networking.hubs.collect { hubs -> _state.value = _state.value.copy(hubs = hubs) }
         }
         viewModelScope.launch {
             networking.localNetworkBlocked.collect { blocked ->
                 _state.value = _state.value.copy(localNetworkBlocked = blocked)
             }
         }
+        viewModelScope.launch {
+            networking.bleHubs.collect { hubs -> _state.value = _state.value.copy(bleHubs = hubs) }
+        }
+        viewModelScope.launch {
+            networking.bleScanning.collect { scanning -> _state.value = _state.value.copy(bleScanning = scanning) }
+        }
+        viewModelScope.launch {
+            networking.bleProvisionStatus.collect { status ->
+                _state.value = _state.value.copy(bleProvisionStatus = status)
+            }
+        }
         networking.startDiscovery()
     }
 
-    /** Restarts the hub browse (the no-hub-found retry). */
+    /** Restarts LAN hub discovery. */
     fun rediscover() {
         networking.stopDiscovery()
         networking.startDiscovery()
         _state.value = _state.value.copy(phase = ClientPhase.SEARCHING, status = "")
     }
 
+    /** Opens a session to [hub] and keeps it reconnected until [disconnect]. */
     fun connect(hub: DiscoveredHub) {
+        if (hub.protocolVersion != HomeContract.PROTOCOL_VERSION) {
+            _state.value =
+                _state.value.copy(
+                    phase = ClientPhase.FAILED,
+                    status =
+                        "Hub uses protocol v${hub.protocolVersion}, " +
+                            "but this app requires v${HomeContract.PROTOCOL_VERSION}.",
+                )
+            return
+        }
         wantSession = true
         sessionHub = hub
         reconnectAttempt = 0
@@ -124,13 +159,14 @@ class HomeViewModel(
                 connection = opened
                 sessionHub = hub
                 opened.startReading { onSessionClosed(opened) }
-                opened.send(HomeMessage.Hello(HomeContract.PROTOCOL_VERSION, Build.MODEL ?: "Phone"))
+                opened.send(HomeMessage.Hello(HomeContract.PROTOCOL_VERSION, Build.MODEL ?: "Client"))
                 sessionJob?.cancel()
                 sessionJob =
                     viewModelScope.launch {
                         opened.incoming.collect { message -> onMessage(hub, message) }
                     }
             } catch (e: SecurityException) {
+                Log.status(TAG, "local network access refused for connect", e)
                 wantSession = false
                 _state.value =
                     _state.value.copy(
@@ -155,17 +191,14 @@ class HomeViewModel(
         }
     }
 
-    /** The live session ended. Reconnect unless the user left it on purpose. */
     private fun onSessionClosed(closed: HubConnection) {
         viewModelScope.launch {
-            // A stale socket closing after a newer session opened is not news.
             if (connection !== closed) return@launch
             connection = null
             sessionJob?.cancel()
             sessionJob = null
             if (!wantSession) return@launch
-            _state.value =
-                _state.value.copy(busy = false, status = "Connection lost. Reconnecting…")
+            _state.value = _state.value.copy(busy = false, status = "Connection lost. Reconnecting…")
             val target = sessionHub ?: _state.value.connectedHub ?: return@launch
             scheduleReconnect(target)
         }
@@ -179,10 +212,7 @@ class HomeViewModel(
             viewModelScope.launch {
                 delay(waitMs)
                 if (!wantSession) return@launch
-                // The hub may have restarted on a new port; prefer a fresh
-                // discovery of the same hub over the remembered address.
-                val fresh =
-                    _state.value.hubs.firstOrNull { it.hubId == fallback.hubId } ?: fallback
+                val fresh = _state.value.hubs.firstOrNull { it.hubId == fallback.hubId } ?: fallback
                 openSession(fresh)
             }
     }
@@ -201,12 +231,12 @@ class HomeViewModel(
             _state.value.copy(
                 phase = ClientPhase.SEARCHING,
                 connectedHub = null,
+                capabilities = emptySet(),
                 snapshot = null,
                 busy = false,
+                sharingCode = null,
             )
         if (active != null) {
-            // The polite Bye is a socket write: it belongs on the IO
-            // dispatcher inside send(), launched here so a tap never blocks.
             viewModelScope.launch {
                 runCatching { active.send(HomeMessage.Bye) }
                 active.close()
@@ -214,7 +244,7 @@ class HomeViewModel(
         }
     }
 
-    /** Sends one command to the connected hub. */
+    /** Sends one Matter cluster command to the connected hub. */
     fun sendCommand(
         nodeId: Long,
         endpointId: Int,
@@ -222,36 +252,88 @@ class HomeViewModel(
         commandId: Int,
         args: Map<String, String> = emptyMap(),
     ) {
-        val active =
-            connection ?: run {
-                // Never drop a tap silently: the screens show this status.
-                _state.value =
-                    _state.value.copy(
-                        status =
-                            if (wantSession) {
-                                "Reconnecting… that change was not sent."
-                            } else {
-                                "Not connected."
-                            },
-                    )
-                return
-            }
-        val message =
+        sendIfConnected("that change") {
             HomeMessage.InvokeCommand(nextRequestId++, nodeId, endpointId, clusterId, commandId, args)
-        // Called from Compose toggles/sliders on the main thread: launch so
-        // the framed write happens on Networking's IO dispatcher, not here.
-        viewModelScope.launch { active.send(message) }
+        }
     }
 
-    /**
-     * Asks the connected hub to commission [nodeId] with the manual
-     * pairing [setupCode] entered on this phone. The hub runs the attempt
-     * on its own fabric and answers with a CommissionResult plus fresh
-     * snapshots as the lifecycle moves.
-     */
+    /** Commissions an already-discovered Matter node by manual setup code. */
     fun commissionDevice(
         nodeId: Long,
         setupCode: String,
+    ) {
+        sendIfConnected("that commissioning request", markBusy = true) {
+            HomeMessage.CommissionDevice(nextRequestId++, nodeId, setupCode)
+        }
+    }
+
+    /** Commissions any new Matter-over-Thread or Matter-over-Wi-Fi device via QR or manual payload. */
+    fun commissionByPayload(
+        payload: String,
+        wifiSsid: String = "",
+        wifiPsk: String = "",
+        name: String = "",
+        roomId: String? = null,
+    ) {
+        sendIfConnected("that commissioning request", markBusy = true) {
+            HomeMessage.CommissionByPayload(
+                requestId = nextRequestId++,
+                payload = payload,
+                wifiSsid = wifiSsid,
+                wifiPsk = wifiPsk,
+                name = name,
+                roomId = roomId,
+            )
+        }
+    }
+
+    fun renameDevice(
+        nodeId: Long,
+        name: String,
+    ) {
+        sendIfConnected("that rename") {
+            HomeMessage.RenameDevice(nextRequestId++, nodeId, name)
+        }
+    }
+
+    fun removeDevice(nodeId: Long) {
+        sendIfConnected("that removal", markBusy = true) {
+            HomeMessage.RemoveDevice(nextRequestId++, nodeId)
+        }
+    }
+
+    fun openCommissioningWindow(nodeId: Long) {
+        pendingShareNodeId = nodeId
+        sendIfConnected("that sharing request", markBusy = true) {
+            HomeMessage.OpenCommissioningWindow(nextRequestId++, nodeId)
+        }
+    }
+
+    fun clearSharingCode() {
+        _state.value = _state.value.copy(sharingCode = null)
+    }
+
+    // --- BLE Wi-Fi provisioning for a new Wi-Fi-only hardware hub ---
+
+    fun startBleHubScan() = networking.startBleHubScan()
+
+    fun stopBleHubScan() = networking.stopBleHubScan()
+
+    fun provisionHubWifi(
+        address: String,
+        ssid: String,
+        psk: String,
+        hubName: String,
+    ) {
+        networking.provisionHubWifi(address, HubWifiProvision(ssid = ssid, psk = psk, hubName = hubName))
+    }
+
+    fun clearBleProvisionStatus() = networking.clearBleProvisionStatus()
+
+    private inline fun sendIfConnected(
+        actionLabel: String,
+        markBusy: Boolean = false,
+        build: () -> HomeMessage,
     ) {
         val active =
             connection ?: run {
@@ -259,15 +341,17 @@ class HomeViewModel(
                     _state.value.copy(
                         status =
                             if (wantSession) {
-                                "Reconnecting… that commissioning request was not sent."
+                                "Reconnecting… $actionLabel was not sent."
                             } else {
                                 "Not connected."
                             },
                     )
                 return
             }
-        _state.value = _state.value.copy(busy = true, status = "")
-        val message = HomeMessage.CommissionDevice(nextRequestId++, nodeId, setupCode)
+        if (markBusy) {
+            _state.value = _state.value.copy(busy = true, status = "")
+        }
+        val message = build()
         viewModelScope.launch { active.send(message) }
     }
 
@@ -276,73 +360,85 @@ class HomeViewModel(
         message: HomeMessage,
     ) {
         when (message) {
-            is HomeMessage.HelloAck -> {
-                reconnectAttempt = 0
-                reconnectJob?.cancel()
+            is HomeMessage.HelloAck -> onHelloAck(hub, message)
+            is HomeMessage.Snapshot -> _state.value = _state.value.copy(snapshot = message.snapshot, busy = false)
+            is HomeMessage.StateChanged -> onStateChanged(message)
+            is HomeMessage.Refused ->
+                _state.value =
+                    _state.value.copy(phase = ClientPhase.FAILED, busy = false, status = message.reason)
+            is HomeMessage.CommandResult ->
                 _state.value =
                     _state.value.copy(
-                        phase = ClientPhase.CONNECTED,
                         busy = false,
-                        connectedHub = hub,
-                        status = "",
+                        status = if (message.success) "" else message.detail.ifBlank { "Command failed." },
                     )
-                prefs.rememberHub(RememberedHub(message.hubId, message.hubName, hub.host, hub.port))
+            is HomeMessage.CommissionResult ->
                 _state.value =
                     _state.value.copy(
-                        lastHub = RememberedHub(message.hubId, message.hubName, hub.host, hub.port),
-                    )
-            }
-            is HomeMessage.Snapshot -> {
-                _state.value = _state.value.copy(snapshot = message.snapshot)
-            }
-            is HomeMessage.StateChanged -> {
-                val current = _state.value.snapshot ?: return
-                val nextAttrs =
-                    current.attributes.filterNot {
-                        it.nodeId == message.attribute.nodeId &&
-                            it.endpointId == message.attribute.endpointId &&
-                            it.clusterId == message.attribute.clusterId &&
-                            it.attributeId == message.attribute.attributeId
-                    } + message.attribute
-                _state.value = _state.value.copy(snapshot = current.copy(attributes = nextAttrs))
-            }
-            is HomeMessage.Refused -> {
-                _state.value =
-                    _state.value.copy(
-                        phase = ClientPhase.FAILED,
                         busy = false,
-                        status = message.reason,
+                        status =
+                            if (message.success) {
+                                ""
+                            } else {
+                                message.detail.ifBlank { "Commissioning did not complete." }
+                            },
                     )
-            }
-            is HomeMessage.CommandResult -> {
-                if (!message.success) {
-                    _state.value = _state.value.copy(status = message.detail.ifBlank { "Command failed." })
-                }
-            }
-            is HomeMessage.CommissionResult -> onCommissionResult(message)
-            // HubConnection pings every session; the hub expects the echo.
+            is HomeMessage.CommissioningWindowResult -> onCommissioningWindowResult(message)
             is HomeMessage.Ping -> connection?.send(HomeMessage.Pong(message.nonce))
             else -> Unit
         }
     }
 
-    /** Folds a commissioning outcome into the session status. */
-    private fun onCommissionResult(message: HomeMessage.CommissionResult) {
+    private suspend fun onHelloAck(
+        hub: DiscoveredHub,
+        message: HomeMessage.HelloAck,
+    ) {
+        reconnectAttempt = 0
+        reconnectJob?.cancel()
+        val remembered = RememberedHub(message.hubId, message.hubName, hub.host, hub.port)
         _state.value =
             _state.value.copy(
+                phase = ClientPhase.CONNECTED,
                 busy = false,
-                status =
-                    if (message.success) {
-                        ""
-                    } else {
-                        message.detail.ifBlank { "Commissioning did not complete." }
-                    },
+                connectedHub = hub,
+                capabilities = message.capabilities.toSet(),
+                status = "",
+                lastHub = remembered,
             )
+        prefs.rememberHub(remembered)
+    }
+
+    private fun onStateChanged(message: HomeMessage.StateChanged) {
+        val current = _state.value.snapshot ?: return
+        val nextAttrs =
+            current.attributes.filterNot {
+                it.nodeId == message.attribute.nodeId &&
+                    it.endpointId == message.attribute.endpointId &&
+                    it.clusterId == message.attribute.clusterId &&
+                    it.attributeId == message.attribute.attributeId
+            } + message.attribute
+        _state.value = _state.value.copy(snapshot = current.copy(attributes = nextAttrs))
+    }
+
+    private fun onCommissioningWindowResult(message: HomeMessage.CommissioningWindowResult) {
+        val nodeId = pendingShareNodeId
+        pendingShareNodeId = null
+        _state.value =
+            if (message.success && nodeId != null) {
+                _state.value.copy(
+                    busy = false,
+                    status = "",
+                    sharingCode = SharingCode(nodeId, message.manualCode, message.qrCode),
+                )
+            } else {
+                _state.value.copy(
+                    busy = false,
+                    status = message.detail.ifBlank { "Could not open a sharing window." },
+                )
+            }
     }
 
     override fun onCleared() {
-        // viewModelScope is being torn down, so no Bye launch can be relied
-        // on here: closing the socket is the teardown signal the hub reads.
         sessionJob?.cancel()
         connection?.close()
         connection = null

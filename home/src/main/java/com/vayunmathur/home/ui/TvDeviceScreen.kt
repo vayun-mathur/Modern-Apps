@@ -13,46 +13,71 @@ import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.vayunmathur.home.R
-import com.vayunmathur.home.domain.DeviceBackend
-import com.vayunmathur.home.domain.HubState
+import com.vayunmathur.home.domain.formatHumidityPercent
+import com.vayunmathur.home.domain.formatTemperatureC
 import com.vayunmathur.home.protocol.ClusterId
+import com.vayunmathur.home.protocol.DoorLockAttribute
+import com.vayunmathur.home.protocol.DoorLockCommand
+import com.vayunmathur.home.protocol.HubSnapshotDto
+import com.vayunmathur.home.protocol.HumidityAttribute
 import com.vayunmathur.home.protocol.LevelAttribute
 import com.vayunmathur.home.protocol.LevelCommand
+import com.vayunmathur.home.protocol.OccupancyAttribute
 import com.vayunmathur.home.protocol.OnOffAttribute
 import com.vayunmathur.home.protocol.OnOffCommand
+import com.vayunmathur.home.protocol.TemperatureAttribute
 import com.vayunmathur.library.tv.TvButton
 import com.vayunmathur.library.tv.TvInitialFocus
 import com.vayunmathur.library.tv.TvSwitchRow
+import com.vayunmathur.library.ui.IconLock
 import com.vayunmathur.library.ui.IconVolumeUp
 
-/**
- * TV-local controls for one device, driven through the hub's own command
- * path so the TV and connected phones always see the same state.
- */
+/** TV client D-pad controls for one Matter device on the connected hub. */
 @Composable
 fun TvDeviceScreen(
-    state: HubState,
+    snapshot: HubSnapshotDto?,
     nodeId: Long,
     onNavigateBack: () -> Unit,
     onCommand: (Long, Int, Int, Int, Map<String, String>) -> Unit,
 ) {
     val focusRequester = remember { FocusRequester() }
     TvInitialFocus(focusRequester)
-    val device = state.devices.firstOrNull { it.nodeId == nodeId }
-    val endpointId = device?.endpoints?.keys?.firstOrNull() ?: 1
+    val device = snapshot?.devices?.firstOrNull { it.nodeId == nodeId }
+    val endpointId = device?.endpoints?.firstOrNull()?.endpointId ?: 1
+    val attrs = snapshot?.attributes?.filter { it.nodeId == nodeId }.orEmpty()
     val onOff =
-        state.attributes
-            .firstOrNull {
-                it.nodeId == nodeId && it.clusterId == ClusterId.ON_OFF && it.attributeId == OnOffAttribute.ON_OFF
-            }?.value == "true"
+        attrs.firstOrNull { it.clusterId == ClusterId.ON_OFF && it.attributeId == OnOffAttribute.ON_OFF }?.value ==
+            "true"
     val level =
-        state.attributes
+        attrs
             .firstOrNull {
-                it.nodeId == nodeId &&
-                    it.clusterId == ClusterId.LEVEL_CONTROL &&
-                    it.attributeId == LevelAttribute.CURRENT_LEVEL
+                it.clusterId == ClusterId.LEVEL_CONTROL && it.attributeId == LevelAttribute.CURRENT_LEVEL
             }?.value
             ?.toIntOrNull() ?: 0
+    val lockValue =
+        attrs
+            .firstOrNull { it.clusterId == ClusterId.DOOR_LOCK && it.attributeId == DoorLockAttribute.LOCK_STATE }
+            ?.value
+    val locked = lockValue == "1" || lockValue.equals("locked", ignoreCase = true)
+    val tempDisplay =
+        attrs
+            .firstOrNull {
+                it.clusterId == ClusterId.TEMPERATURE_MEASUREMENT &&
+                    it.attributeId == TemperatureAttribute.MEASURED_VALUE
+            }?.value
+            ?.let(::formatTemperatureC)
+    val humidityDisplay =
+        attrs
+            .firstOrNull {
+                it.clusterId == ClusterId.RELATIVE_HUMIDITY &&
+                    it.attributeId == HumidityAttribute.MEASURED_VALUE
+            }?.value
+            ?.let(::formatHumidityPercent)
+    val occupancyValue =
+        attrs
+            .firstOrNull {
+                it.clusterId == ClusterId.OCCUPANCY_SENSING && it.attributeId == OccupancyAttribute.OCCUPANCY
+            }?.value
 
     Column(
         modifier = Modifier.padding(horizontal = 48.dp, vertical = 28.dp),
@@ -65,11 +90,7 @@ fun TvDeviceScreen(
         if (device == null) {
             Text(stringResource(R.string.device_missing))
         } else {
-            val clusters = device.endpoints.values.flatten()
-            if (device.backend == DeviceBackend.MATTER_NODE) {
-                Text(matterStateText(device.commissioningState))
-                Text(stringResource(R.string.matter_unavailable))
-            }
+            val clusters = device.endpoints.flatMap { it.clusterIds }
             if (ClusterId.ON_OFF in clusters) {
                 TvSwitchRow(
                     headline = stringResource(R.string.device_power),
@@ -112,6 +133,34 @@ fun TvDeviceScreen(
                             mapOf(LevelCommand.ARG_LEVEL to (level + 32).coerceAtMost(254).toString()),
                         )
                     },
+                )
+            }
+            if (ClusterId.DOOR_LOCK in clusters) {
+                TvButton(
+                    text = stringResource(if (locked) R.string.tv_unlock else R.string.tv_lock),
+                    icon = { IconLock() },
+                    onClick = {
+                        onCommand(
+                            nodeId,
+                            endpointId,
+                            ClusterId.DOOR_LOCK,
+                            if (locked) DoorLockCommand.UNLOCK else DoorLockCommand.LOCK,
+                            emptyMap(),
+                        )
+                    },
+                )
+            }
+            if (tempDisplay != null) {
+                Text("${stringResource(R.string.device_temperature)}: $tempDisplay")
+            }
+            if (humidityDisplay != null) {
+                Text("${stringResource(R.string.device_humidity)}: $humidityDisplay")
+            }
+            if (occupancyValue != null) {
+                val occupied = occupancyValue == "true" || occupancyValue == "1"
+                Text(
+                    "${stringResource(R.string.device_occupancy)}: " +
+                        stringResource(if (occupied) R.string.device_occupied else R.string.device_clear),
                 )
             }
         }

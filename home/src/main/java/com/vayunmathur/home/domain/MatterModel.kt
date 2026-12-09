@@ -2,108 +2,22 @@ package com.vayunmathur.home.domain
 
 import kotlin.math.roundToInt
 
-/**
- * Pure Matter-shaped domain model for the hub.
- *
- * A device is a node with endpoints; each endpoint carries clusters, and
- * each cluster has attributes and commands. The ids are the real Matter
- * cluster/attribute/command numbers for the subset the hub implements
- * (OnOff, LevelControl, ColorControl, TemperatureMeasurement-ish reads), so
- * a future CHIP controller can map this model onto commissioned nodes
- * without reshaping stored data. No Android or Compose types here.
- *
- * How far a hub device's control path reaches today is [DeviceBackend].
- */
-enum class DeviceBackend {
-    /** The hub's own TV endpoint (volume as level, mute as on/off). */
-    TV_SELF,
-
-    /** State kept by the hub and reflected in its UI; no external actuator. */
-    HUB_STATE,
-
-    /**
-     * A real external Matter node on the hub's own fabric. Discovery and
-     * the registry record are real today; command/control still needs the
-     * CHIP controller transport (see [CommissioningState]).
-     */
-    MATTER_NODE,
-}
-
-/** Where a Matter node sits in its commissioning lifecycle. */
+/** Where a Matter node sits in its commissioning lifecycle on the hub. */
 enum class CommissioningState {
-    /** Seen on the LAN (commissionable or operational mDNS) but not commissioned. */
+    /** Seen on the LAN or BLE but not yet commissioned onto the hub fabric. */
     DISCOVERED,
 
-    /** Commissioning was started and has not finished. */
+    /** Commissioning is currently running on the hub. */
     COMMISSIONING,
 
-    /** Commissioned into the hub fabric and expected to answer commands. */
+    /** Commissioned onto the hub fabric and controllable. */
     OPERATIONAL,
 
-    /** Commissioning was attempted and did not complete. */
+    /** The most recent commissioning attempt did not complete. */
     FAILED,
 }
 
-/** One device in hub state, as the UI and wire snapshot both consume it. */
-data class HubDeviceState(
-    val nodeId: Long,
-    val name: String,
-    val roomId: String? = null,
-    val reachable: Boolean = true,
-    val backend: DeviceBackend = DeviceBackend.HUB_STATE,
-    /** endpointId to cluster ids on that endpoint. */
-    val endpoints: Map<Int, List<Int>> = emptyMap(),
-    /** Matter fabric id for [DeviceBackend.MATTER_NODE] devices; null otherwise. */
-    val fabricId: Long? = null,
-    /** Matter vendor id (from discovery VP or BasicInformation); null when unknown. */
-    val vendorId: Int? = null,
-    /** Matter product id (from discovery VP); null when unknown. */
-    val productId: Int? = null,
-    /** Matter device type of the primary endpoint; null when unknown. */
-    val deviceType: Int? = null,
-    /** Commissioning lifecycle for Matter nodes; OPERATIONAL for hub-local devices. */
-    val commissioningState: CommissioningState = CommissioningState.OPERATIONAL,
-)
-
-/** One attribute value in hub state. */
-data class HubAttributeState(
-    val nodeId: Long,
-    val endpointId: Int,
-    val clusterId: Int,
-    val attributeId: Int,
-    val value: String,
-)
-
-/** The hub's whole home: rooms, devices and current attribute values. */
-data class HubState(
-    val rooms: List<HubRoom> = emptyList(),
-    val devices: List<HubDeviceState> = emptyList(),
-    val attributes: List<HubAttributeState> = emptyList(),
-) {
-    fun attribute(
-        nodeId: Long,
-        endpointId: Int,
-        clusterId: Int,
-        attributeId: Int,
-    ): String? =
-        attributes
-            .firstOrNull {
-                it.nodeId == nodeId &&
-                    it.endpointId == endpointId &&
-                    it.clusterId == clusterId &&
-                    it.attributeId == attributeId
-            }?.value
-
-    fun device(nodeId: Long): HubDeviceState? = devices.firstOrNull { it.nodeId == nodeId }
-}
-
-/** One room in the home. */
-data class HubRoom(
-    val id: String,
-    val name: String,
-)
-
-/** Converts AudioManager-style levels: Matter level 0..254 to 0..[max]. */
+/** Converts slider positions and Matter levels (0..254). */
 object LevelScale {
     const val MATTER_MAX: Int = 254
 
@@ -117,12 +31,6 @@ object LevelScale {
         max: Int,
     ): Int {
         if (max <= 0) return 0
-        // Integer half-up rounding, not Float roundToInt: the Float path
-        // rounds exact midpoints to the even neighbour (127 over a 0..25
-        // stream is exactly 12.5 and landed on 12), so the midpoint drifted
-        // one stream step low depending on the max. Half-up is the rounding
-        // the rest of the hub assumes, and the endpoints stay exact:
-        // 0 -> 0 and 254 -> max, with every stream index round-tripping.
         val clamped = level.coerceIn(0, MATTER_MAX)
         return (clamped * max + MATTER_MAX / 2) / MATTER_MAX
     }
@@ -136,12 +44,22 @@ object LevelScale {
         return (clamped * MATTER_MAX + max / 2) / max
     }
 
-    /**
-     * The Matter level a slider position commits on drag end. Rounding (not
-     * truncation) keeps the committed value at the position the user sees:
-     * 0f commits 0 and 254f commits 254 exactly.
-     */
+    /** The Matter level a slider commits on drag end (exact 0 and 254 endpoints). */
     fun fromSlider(value: Float): Int = value.roundToInt().coerceIn(0, MATTER_MAX)
+}
+
+/** Converts Matter color temperature values between mireds (153..500) and Kelvin. */
+object ColorTempScale {
+    const val MIN_MIREDS: Int = 153
+    const val MAX_MIREDS: Int = 500
+    private const val MICRO_KELVIN: Int = 1_000_000
+
+    fun clampMireds(value: Float): Int = value.roundToInt().coerceIn(MIN_MIREDS, MAX_MIREDS)
+
+    fun miredsToKelvin(mireds: Int): Int {
+        val clamped = mireds.coerceIn(MIN_MIREDS, MAX_MIREDS)
+        return (MICRO_KELVIN / clamped.toDouble()).roundToInt()
+    }
 }
 
 /** Parses a typed attribute value as an on/off boolean; null when invalid. */
@@ -152,5 +70,34 @@ fun parseOnOff(value: String): Boolean? =
         else -> null
     }
 
-/** Parses a typed attribute value as a Matter level; null when invalid. */
+/** Parses a typed attribute value as a Matter level (0..254); null when invalid. */
 fun parseLevel(value: String): Int? = value.toIntOrNull()?.coerceIn(0, LevelScale.MATTER_MAX)
+
+/** Formats a Matter TemperatureMeasurement value (centi-degrees C or decimal) for display. */
+fun formatTemperatureC(raw: String): String? {
+    val asInt = raw.toIntOrNull()
+    if (asInt != null) {
+        val whole = asInt / CENTI_SCALE
+        val tenths = kotlin.math.abs(asInt % CENTI_SCALE) / TENTHS_DIVISOR
+        val sign = if (asInt < 0 && whole == 0) "-" else ""
+        return "$sign$whole.$tenths°C"
+    }
+    val asDouble = raw.toDoubleOrNull() ?: return null
+    val scaled = (asDouble * TENTHS_DIVISOR).roundToInt()
+    val whole = scaled / TENTHS_DIVISOR
+    val tenths = kotlin.math.abs(scaled % TENTHS_DIVISOR)
+    val sign = if (scaled < 0 && whole == 0) "-" else ""
+    return "$sign$whole.$tenths°C"
+}
+
+/** Formats a Matter RelativeHumidity value (hundredths of a percent or integer percent). */
+fun formatHumidityPercent(raw: String): String? {
+    val asInt = raw.toIntOrNull() ?: return null
+    val percent = if (asInt > MAX_PERCENT) (asInt + HALF_CENTI) / CENTI_SCALE else asInt
+    return "${percent.coerceIn(0, MAX_PERCENT)}%"
+}
+
+private const val CENTI_SCALE: Int = 100
+private const val HALF_CENTI: Int = 50
+private const val TENTHS_DIVISOR: Int = 10
+private const val MAX_PERCENT: Int = 100

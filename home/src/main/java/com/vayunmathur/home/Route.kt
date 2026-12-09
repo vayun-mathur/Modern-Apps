@@ -4,50 +4,57 @@ import com.vayunmathur.library.util.NavKey
 import kotlinx.serialization.Serializable
 
 /**
- * Home destinations for both roles of the single APK.
+ * Home client destinations for phone and TV form factors.
  *
- * Major screen changes are routes, never in-screen state machines: picking
- * a hub and opening a device are destinations carrying their ids. The TV
- * hub and the phone client share this graph; MainActivity seeds it with
- * the destination for the device's role.
+ * Major screen changes are routes carrying their ids, never in-screen state
+ * machines. Both form factors talk to the dedicated Wi-Fi Matter hub over
+ * `_ma-home._tcp`.
  */
 @Serializable
 sealed interface Route : NavKey {
-    /** Phone: hubs found on the LAN (and the remembered hub). */
+    /** Phone: hardware Matter hubs found on the LAN (plus last hub and BLE setup). */
     @Serializable
     data object Hubs : Route
 
-    /** Phone: one connected hub's rooms and devices. */
+    /** Phone: first-boot BLE Wi-Fi provisioning for an unconfigured hardware hub. */
+    @Serializable
+    data object HubSetup : Route
+
+    /** Phone: one connected hub's rooms, devices, and health. */
     @Serializable
     data class Hub(
         val hubId: String,
     ) : Route
 
-    /** Phone: one device's controls on the connected hub. */
+    /** Phone: one device's controls and settings on the connected hub. */
     @Serializable
     data class Device(
         val nodeId: Long,
     ) : Route
 
-    /** TV: hub status, rooms and devices. */
-    @Serializable
-    data object TvHome : Route
-
-    /** TV: one device's controls, driven from the hub itself. */
-    @Serializable
-    data class TvDevice(
-        val nodeId: Long,
-    ) : Route
-
-    /** TV: one discovered Matter node's commissioning detail and action. */
-    @Serializable
-    data class TvCommission(
-        val nodeId: Long,
-    ) : Route
-
-    /** Phone: enter a discovered Matter node's manual pairing code. */
+    /**
+     * Phone: commission a Matter device onto the connected hub's fabric.
+     * When [nodeId] is null, commissions a brand-new device from a QR or manual
+     * pairing payload (BLE/Thread or Wi-Fi).
+     */
     @Serializable
     data class Commission(
+        val nodeId: Long? = null,
+    ) : Route
+
+    /** TV: D-pad hub picker for hardware Matter hubs on the LAN. */
+    @Serializable
+    data object TvHubs : Route
+
+    /** TV: D-pad rooms and devices grid on one connected Matter hub. */
+    @Serializable
+    data class TvHub(
+        val hubId: String,
+    ) : Route
+
+    /** TV: D-pad controls for one device on the connected hub. */
+    @Serializable
+    data class TvDevice(
         val nodeId: Long,
     ) : Route
 }

@@ -171,7 +171,7 @@ class NetworkingThreadingTest {
         const val HUB_ID = "hub-test"
         const val HUB_NAME = "Test Hub"
         const val CLIENT_NAME = "Phone test"
-        const val PROTOCOL_VERSION = 1
+        const val PROTOCOL_VERSION = 2
         const val BACKLOG = 50
         const val SOCKET_TIMEOUT_MS = 5_000
         const val JOIN_TIMEOUT_MS = 5_000L

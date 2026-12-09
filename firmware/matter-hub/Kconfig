@@ -1,0 +1,39 @@
+mainmenu "MA Wi-Fi Matter Hub"
+
+config MA_HUB_FIRMWARE_VERSION
+	string "Firmware version string reported in HubInfoDto and BLE CHAR_INFO"
+	default "0.1.0"
+
+config MA_HUB_DEFAULT_NAME
+	string "Default friendly name before user provisioning"
+	default "Matter Hub"
+
+config MA_HUB_TCP_PORT
+	int "TCP port for _ma-home._tcp LAN client sessions"
+	default 55400
+
+config MA_HUB_MAX_CLIENTS
+	int "Maximum concurrent phone/TV TCP clients"
+	default 4
+	range 1 8
+
+config MA_HUB_MAX_DEVICES
+	int "Maximum paired Matter devices stored in NVS registry"
+	default 64
+	range 8 128
+
+config MA_HUB_MAX_ROOMS
+	int "Maximum rooms stored in NVS registry"
+	default 16
+	range 4 32
+
+config MA_HUB_CHIP
+	bool "Link NXP connectedhomeip Matter Controller (C++ SDK)"
+	default n
+	help
+	  Enable when building inside an NXP/Zephyr workspace with the
+	  connectedhomeip Matter Controller module checked out. When disabled,
+	  hub_matter.c exposes the full OTBR + registry + protocol engine with
+	  stubbed Matter invocations for bench bring-up.
+
+source "Kconfig.zephyr"

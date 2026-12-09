@@ -4,25 +4,21 @@
     <!-- MAOS: opt out of the GrapheneOS Sensors permission (OTHER_SENSORS). -->
     <uses-permission android:name="com.vayunmathur.permission.SENSORS_OPTOUT" />
 
-    <!-- LAN hub: NSD discovery/advertisement and hub sockets on local Wi-Fi. -->
+    <!-- LAN client: NSD discovery and framed TCP sessions to the hardware Matter hub. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
-    <!-- Local Network Protection (API 37+): a runtime permission there — declaring it
-         is not enough, HubPickerScreen requests it and discovery reports the refusal
-         instead of an empty network. Unknown (and ignored) below API 37. -->
+    <!-- Local Network Protection (API 37+): runtime permission on Android 17+. -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
-    <!-- Audio actuation: TvEndpointController drives the TV music stream
-         (level + mute) through AudioManager, which silently ignores volume
-         changes from apps that do not hold this permission. -->
-    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
-    <!-- Both roles install everywhere: leanback/touchscreen are not required,
-         so the one APK lands on phones and TVs alike. -->
+    <!-- BLE Wi-Fi provisioning of an unconfigured Wi-Fi-only Matter hub (phone). -->
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+
+    <!-- One client APK installs on both phones and TVs. -->
     <uses-feature
         android:name="android.software.leanback"
         android:required="false" />
@@ -31,6 +27,9 @@
         android:required="false" />
     <uses-feature
         android:name="android.hardware.wifi"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.bluetooth_le"
         android:required="false" />
 
     <application
@@ -56,10 +55,5 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity>
-
-        <service
-            android:name=".service.HubService"
-            android:exported="false"
-            android:foregroundServiceType="connectedDevice" />
     </application>
 </manifest>

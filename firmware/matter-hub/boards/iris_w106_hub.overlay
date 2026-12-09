@@ -1,0 +1,44 @@
+/*
+ * Devicetree overlay for the custom Wi-Fi-only IRIS-W106-10B (NXP RW612)
+ * Matter hub carrier board.
+ *
+ * Pin assignments match the verified u-blox IRIS-W10 series datasheet
+ * (UBX-23002331 R07):
+ *   - RGB status LED: GPIO42 (M8, Blue), GPIO43 (N8, Green), GPIO44 (M7, Red)
+ *   - User button:    GPIO51 (N4, active-low tactile switch to GND)
+ *   - Console UART:   FC3 TxD=GPIO26 (A10), RxD=GPIO24 (B9)
+ *   - QSPI PSRAM:     FlexSPI B (A2/A3/A4/A5/B3/B4) — optional APS6404L-3SQR
+ */
+
+/ {
+	aliases {
+		led-blue = &hub_led_blue;
+		led-green = &hub_led_green;
+		led-red = &hub_led_red;
+		sw0 = &hub_button;
+	};
+
+	leds {
+		compatible = "gpio-leds";
+		hub_led_blue: led_blue {
+			gpios = <&hsgpio1 10 GPIO_ACTIVE_LOW>; /* GPIO42 = port1 pin10 (M8) */
+			label = "Hub Blue LED";
+		};
+		hub_led_green: led_green {
+			gpios = <&hsgpio1 11 GPIO_ACTIVE_LOW>; /* GPIO43 = port1 pin11 (N8) */
+			label = "Hub Green LED";
+		};
+		hub_led_red: led_red {
+			gpios = <&hsgpio1 12 GPIO_ACTIVE_LOW>; /* GPIO44 = port1 pin12 (M7) */
+			label = "Hub Red LED";
+		};
+	};
+
+	gpio_keys {
+		compatible = "gpio-keys";
+		hub_button: button_0 {
+			gpios = <&hsgpio1 19 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>; /* GPIO51 = port1 pin19 (N4) */
+			label = "Identify / Factory Reset";
+		};
+	};
+};

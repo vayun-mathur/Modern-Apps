@@ -12,21 +12,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.home.R
-import com.vayunmathur.home.protocol.ClusterId
+import com.vayunmathur.home.protocol.DeviceDto
 import com.vayunmathur.home.protocol.HubSnapshotDto
-import com.vayunmathur.home.protocol.LevelAttribute
-import com.vayunmathur.home.protocol.OnOffAttribute
 import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
-import com.vayunmathur.library.ui.IconTv
+import com.vayunmathur.library.ui.IconAdd
 import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.Text
 
 /**
- * Phone view of one connected hub: its rooms and devices with live state.
- * Tapping a device opens its controls (Route.Device).
+ * Phone view of one connected hardware Matter hub: hub health, rooms, and
+ * paired devices with live attribute readouts.
  */
 @Composable
 fun HubScreen(
@@ -35,6 +34,7 @@ fun HubScreen(
     busy: Boolean,
     onNavigateBack: () -> Unit,
     onOpenDevice: (Long) -> Unit,
+    onAddDevice: () -> Unit,
     onDisconnect: () -> Unit,
 ) {
     AppScaffold(
@@ -45,6 +45,7 @@ fun HubScreen(
             OutlinedButton(onClick = onDisconnect) { Text(stringResource(R.string.hub_disconnect)) }
         },
     ) { padding ->
+        val grouped = if (snapshot != null && snapshot.devices.isNotEmpty()) groupDevicesByRoom(snapshot) else emptyList()
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(16.dp),
@@ -57,44 +58,86 @@ fun HubScreen(
             }
             if (snapshot == null) {
                 item(key = "waiting") { Text(stringResource(R.string.hub_waiting)) }
-            } else if (snapshot.devices.isEmpty()) {
-                item(key = "empty") { Text(stringResource(R.string.hub_no_devices)) }
             } else {
-                items(snapshot.devices, key = { it.nodeId }) { device ->
-                    val onOff =
-                        snapshot.attributes
-                            .firstOrNull {
-                                it.nodeId == device.nodeId &&
-                                    it.clusterId == ClusterId.ON_OFF &&
-                                    it.attributeId == OnOffAttribute.ON_OFF
-                            }?.value
-                    val level =
-                        snapshot.attributes
-                            .firstOrNull {
-                                it.nodeId == device.nodeId &&
-                                    it.clusterId == ClusterId.LEVEL_CONTROL &&
-                                    it.attributeId == LevelAttribute.CURRENT_LEVEL
-                            }?.value
-                    val stateLabel =
-                        listOfNotNull(
-                            onOff?.let { if (it == "true") "On" else "Off" },
-                            level?.let { "Level $it" },
-                            if (!device.reachable) "Unreachable" else null,
-                        ).joinToString(" · ")
-                    Card(modifier = Modifier.fillMaxWidth()) {
-                        ListItem(
-                            headlineContent = { Text(device.name) },
-                            supportingContent = { if (stateLabel.isNotBlank()) Text(stateLabel) },
-                            leadingContent = { IconTv() },
-                            trailingContent = {
-                                OutlinedButton(onClick = { onOpenDevice(device.nodeId) }) {
-                                    Text(stringResource(R.string.hub_open))
-                                }
-                            },
-                        )
+                snapshot.hubInfo?.let { info ->
+                    item(key = "hub-info") {
+                        val summary =
+                            listOfNotNull(
+                                info.wifiSsid.takeIf { it.isNotBlank() },
+                                if (info.threadActive && info.threadChannel != null) {
+                                    stringResource(
+                                        R.string.hub_thread_active,
+                                        info.threadChannel!!,
+                                        info.threadNetworkName.ifBlank { "Thread" },
+                                    )
+                                } else {
+                                    stringResource(R.string.hub_thread_inactive)
+                                },
+                                info.firmwareVersion.takeIf { it.isNotBlank() }?.let {
+                                    stringResource(R.string.hub_firmware, it)
+                                },
+                            ).joinToString(" · ")
+                        if (summary.isNotBlank()) {
+                            Text(
+                                text = summary,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+                item(key = "add-device") {
+                    Button(
+                        onClick = onAddDevice,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        IconAdd()
+                        Text(stringResource(R.string.hub_add_device))
+                    }
+                }
+                if (snapshot.devices.isEmpty()) {
+                    item(key = "empty") { Text(stringResource(R.string.hub_no_devices)) }
+                } else {
+                    grouped.forEachIndexed { groupIndex, (roomName, devices) ->
+                        if (roomName != null) {
+                            item(key = "room-$groupIndex-$roomName") {
+                                Text(roomName, style = MaterialTheme.typography.titleSmall)
+                            }
+                        }
+                        items(devices, key = { it.nodeId }) { device ->
+                            val stateLabel = deviceSummaryText(snapshot, device)
+                            Card(modifier = Modifier.fillMaxWidth()) {
+                                ListItem(
+                                    headlineContent = { Text(device.name) },
+                                    supportingContent = { if (stateLabel.isNotBlank()) Text(stateLabel) },
+                                    leadingContent = { HomeDeviceIcon(device.deviceType) },
+                                    trailingContent = {
+                                        OutlinedButton(onClick = { onOpenDevice(device.nodeId) }) {
+                                            Text(stringResource(R.string.hub_open))
+                                        }
+                                    },
+                                )
+                            }
+                        }
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun groupDevicesByRoom(snapshot: HubSnapshotDto): List<Pair<String?, List<DeviceDto>>> {
+    if (snapshot.rooms.isEmpty()) return listOf(null to snapshot.devices)
+    val roomIds = snapshot.rooms.map { it.id }.toSet()
+    val groups = mutableListOf<Pair<String?, List<DeviceDto>>>()
+    snapshot.rooms.forEach { room ->
+        val members = snapshot.devices.filter { it.roomId == room.id }
+        if (members.isNotEmpty()) groups += room.name to members
+    }
+    val unassigned = snapshot.devices.filter { it.roomId == null || it.roomId !in roomIds }
+    if (unassigned.isNotEmpty()) {
+        groups += stringResource(R.string.hub_unassigned_room) to unassigned
+    }
+    return groups
 }

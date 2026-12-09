@@ -5,16 +5,16 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 
-/** Which role this device plays for :home. */
-enum class HomeRole { TV_HUB, PHONE }
+/** Which UI presentation this client uses. Both phone and TV are clients of the hardware Matter hub. */
+enum class UiFormFactor { TV, PHONE }
 
 /**
- * TV detection for the single Home APK (the launcher technique): TV UI mode,
- * or the leanback feature without a touchscreen. A TV runs the hub; every
- * other device runs the phone client against it.
+ * Form-factor detection for the single Home client APK: TV UI mode, or the
+ * leanback feature without a touchscreen, renders D-pad TV screens; every
+ * other device renders the phone screens.
  */
 object FormFactor {
-    fun role(context: Context): HomeRole = if (isTv(context)) HomeRole.TV_HUB else HomeRole.PHONE
+    fun current(context: Context): UiFormFactor = if (isTv(context)) UiFormFactor.TV else UiFormFactor.PHONE
 
     fun isTv(context: Context): Boolean {
         val uiMode =

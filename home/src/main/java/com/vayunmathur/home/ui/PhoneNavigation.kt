@@ -4,11 +4,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import com.vayunmathur.home.Route
+import com.vayunmathur.home.network.DiscoveredHub
 import com.vayunmathur.home.platform.HomeViewModel
+import com.vayunmathur.home.protocol.HomeContract
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.rememberNavBackStack
 
-/** Phone-role navigation host: hub picker, then hub and device routes. */
+/** Phone client navigation host: hub picker, BLE hub setup, hub, device, and commissioning routes. */
 @Composable
 fun PhoneNavigation(viewModel: HomeViewModel) {
     val state by viewModel.state.collectAsState()
@@ -26,6 +28,39 @@ fun PhoneNavigation(viewModel: HomeViewModel) {
                     backStack.add(Route.Hub(hub.hubId))
                 },
                 onRetry = viewModel::rediscover,
+                onSetupNewHub = {
+                    viewModel.clearBleProvisionStatus()
+                    backStack.add(Route.HubSetup)
+                },
+            )
+        }
+        entry<Route.HubSetup> {
+            HubSetupScreen(
+                candidates = state.bleHubs,
+                scanning = state.bleScanning,
+                provisionStatus = state.bleProvisionStatus,
+                bluetoothReady = viewModel.bluetoothReady,
+                onNavigateBack = {
+                    viewModel.stopBleHubScan()
+                    backStack.pop()
+                },
+                onStartScan = viewModel::startBleHubScan,
+                onStopScan = viewModel::stopBleHubScan,
+                onProvision = viewModel::provisionHubWifi,
+                onOpenProvisionedHub = { hubId, ip, port, hubName ->
+                    viewModel.stopBleHubScan()
+                    viewModel.rediscover()
+                    val hub =
+                        DiscoveredHub(
+                            hubId = hubId,
+                            name = hubName.ifBlank { "Matter Hub" },
+                            host = ip,
+                            port = port.takeIf { it > 0 } ?: HomeContract.DEFAULT_PORT,
+                        )
+                    viewModel.connect(hub)
+                    backStack.pop()
+                    backStack.add(Route.Hub(hub.hubId))
+                },
             )
         }
         entry<Route.Hub> {
@@ -35,6 +70,7 @@ fun PhoneNavigation(viewModel: HomeViewModel) {
                 busy = state.busy,
                 onNavigateBack = { backStack.pop() },
                 onOpenDevice = { nodeId -> backStack.add(Route.Device(nodeId)) },
+                onAddDevice = { backStack.add(Route.Commission(nodeId = null)) },
                 onDisconnect = {
                     viewModel.disconnect()
                     backStack.pop()
@@ -46,9 +82,19 @@ fun PhoneNavigation(viewModel: HomeViewModel) {
                 snapshot = state.snapshot,
                 nodeId = route.nodeId,
                 status = state.status,
-                onNavigateBack = { backStack.pop() },
+                sharingCode = state.sharingCode?.takeIf { it.nodeId == route.nodeId },
+                onNavigateBack = {
+                    viewModel.clearSharingCode()
+                    backStack.pop()
+                },
                 onCommand = viewModel::sendCommand,
                 onOpenCommission = { nodeId -> backStack.add(Route.Commission(nodeId)) },
+                onRename = viewModel::renameDevice,
+                onOpenSharingWindow = viewModel::openCommissioningWindow,
+                onRemove = { nodeId ->
+                    viewModel.removeDevice(nodeId)
+                    backStack.pop()
+                },
             )
         }
         entry<Route.Commission> { route ->
@@ -58,7 +104,10 @@ fun PhoneNavigation(viewModel: HomeViewModel) {
                 status = state.status,
                 busy = state.busy,
                 onNavigateBack = { backStack.pop() },
-                onCommission = viewModel::commissionDevice,
+                onCommissionNode = viewModel::commissionDevice,
+                onCommissionPayload = { payload, ssid, psk, name ->
+                    viewModel.commissionByPayload(payload, ssid, psk, name)
+                },
             )
         }
     }

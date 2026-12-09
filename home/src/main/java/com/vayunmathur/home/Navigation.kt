@@ -6,13 +6,10 @@ import com.vayunmathur.home.ui.PhoneNavigation
 import com.vayunmathur.home.ui.TvNavigation
 
 /**
- * Navigation host for both roles.
+ * Navigation host for phone and TV client layouts.
  *
- * The start destination is the role's home: the hub picker on a phone, the
- * hub status on a TV. Opening a hub or a device pushes a route carrying
- * its id; connection phases stay inside the ViewModel and never become
- * destinations. Role hosts live in ui/PhoneNavigation.kt and
- * ui/TvNavigation.kt.
+ * Both form factors consume the same [HomeViewModel] against the dedicated
+ * hardware Matter hub; [isTv] selects only the D-pad vs touch presentation.
  */
 @Composable
 fun Navigation(
@@ -20,7 +17,7 @@ fun Navigation(
     isTv: Boolean,
 ) {
     if (isTv) {
-        TvNavigation()
+        TvNavigation(viewModel)
     } else {
         PhoneNavigation(viewModel)
     }

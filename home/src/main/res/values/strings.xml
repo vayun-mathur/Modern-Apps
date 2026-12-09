@@ -2,31 +2,69 @@
 <resources>
     <string name="app_name">Home</string>
 
-    <string name="hub_channel_name">Home hub</string>
-    <string name="hub_channel_desc">Shown while this TV serves as the home hub</string>
-    <string name="hub_running">Hub is serving on this network</string>
-
-    <string name="picker_hint">Hubs on this Wi-Fi. Open Home on your TV first; it appears here with no pairing code.</string>
-    <string name="picker_none_title">No hub found</string>
-    <string name="picker_none_body">No TV hub is advertising on this network yet. Open Home on the TV, join the same Wi-Fi here, then search again.</string>
+    <string name="picker_hint">Matter hubs on this Wi-Fi. Plug in your hub and connect it to this network, or set up a new hub over Bluetooth.</string>
+    <string name="picker_none_title">No Matter hub found</string>
+    <string name="picker_none_body">No Matter hub is advertising on this Wi-Fi yet. Power on your hub, join the same Wi-Fi, or set up a new hub over Bluetooth.</string>
     <string name="picker_retry">Search again</string>
+    <string name="picker_setup_hub">Set up new hub</string>
     <string name="picker_blocked_title">Local network access is off</string>
-    <string name="picker_blocked_body">Android blocks finding devices on your Wi-Fi until Home is allowed local network access. Allow it, then search again.</string>
+    <string name="picker_blocked_body">Android blocks finding hubs on your Wi-Fi until Home is allowed local network access. Allow it, then search again.</string>
     <string name="picker_blocked_allow">Allow local network access</string>
     <string name="picker_connect">Connect</string>
     <string name="picker_last_hub">Last hub: %1$s</string>
+    <string name="picker_incompatible">Protocol v%1$d (requires v%2$d)</string>
+
+    <string name="setup_title">Set up Matter hub</string>
+    <string name="setup_hint">Power on your Wi-Fi Matter hub. Unconfigured hubs advertise over Bluetooth as MA-Hub-xxxx.</string>
+    <string name="setup_ble_permission_title">Bluetooth access needed</string>
+    <string name="setup_ble_permission_body">Grant Bluetooth scan and connect access to find a new Matter hub and send it your Wi-Fi credentials.</string>
+    <string name="setup_ble_permission_allow">Allow Bluetooth</string>
+    <string name="setup_bt_off">Turn on Bluetooth to find a nearby Matter hub.</string>
+    <string name="setup_scan">Scan for hubs</string>
+    <string name="setup_none">No unconfigured Matter hub found nearby yet.</string>
+    <string name="setup_selected">Selected hub: %1$s</string>
+    <string name="setup_ssid_label">Wi-Fi network name (SSID)</string>
+    <string name="setup_psk_label">Wi-Fi password (blank for open)</string>
+    <string name="setup_hub_name_label">Hub name</string>
+    <string name="setup_hub_name_hint">Matter Hub</string>
+    <string name="setup_send">Connect hub to Wi-Fi</string>
+    <string name="setup_connected_open">Open hub</string>
+    <string name="setup_err_empty_ssid">Enter a Wi-Fi network name.</string>
+    <string name="setup_err_ssid_long">Wi-Fi network name must be 32 bytes or fewer.</string>
+    <string name="setup_err_psk_short">WPA Wi-Fi passwords must be at least 8 characters (or blank for an open network).</string>
+    <string name="setup_err_psk_long">Wi-Fi password must be 64 bytes or fewer.</string>
 
     <string name="hub_disconnect">Disconnect</string>
+    <string name="hub_add_device">Add device</string>
     <string name="hub_waiting">Connecting to the hub…</string>
-    <string name="hub_no_devices">The hub has no devices yet.</string>
+    <string name="hub_no_devices">No Matter devices paired yet. Add a device to commission it onto the hub.</string>
     <string name="hub_open">Open</string>
+    <string name="hub_unassigned_room">Other devices</string>
+    <string name="hub_thread_active">Thread ch %1$d · %2$s</string>
+    <string name="hub_thread_inactive">Thread inactive</string>
+    <string name="hub_firmware">Firmware %1$s</string>
 
     <string name="device_title">Device</string>
     <string name="device_missing">This device is no longer on the hub.</string>
     <string name="device_power">Power</string>
     <string name="device_level">Level</string>
     <string name="device_level_value">Level %1$d of 254</string>
+    <string name="device_color_temp">Color temperature</string>
+    <string name="device_color_temp_value">%1$d K</string>
+    <string name="device_lock">Lock</string>
+    <string name="device_locked">Locked</string>
+    <string name="device_unlocked">Unlocked</string>
+    <string name="device_temperature">Temperature</string>
+    <string name="device_humidity">Humidity</string>
+    <string name="device_occupancy">Occupancy</string>
+    <string name="device_occupied">Occupied</string>
+    <string name="device_clear">Clear</string>
     <string name="device_no_controls">This device reports no controls.</string>
+    <string name="device_rename_label">Device name</string>
+    <string name="device_rename_save">Save name</string>
+    <string name="device_share">Open sharing code</string>
+    <string name="device_share_manual">Sharing code: %1$s</string>
+    <string name="device_remove">Remove from hub</string>
 
     <string name="matter_state_discovered">Discovered — not commissioned</string>
     <string name="matter_state_commissioning">Commissioning…</string>
@@ -34,16 +72,22 @@
     <string name="matter_state_failed">Commissioning did not complete</string>
     <string name="matter_commission">Commission this device</string>
     <string name="matter_vendor_product">Vendor %1$d · Product %2$d</string>
-    <string name="matter_unavailable">Matter control is not available on this hub yet.</string>
-    <string name="matter_code_title">Add this device to the hub</string>
-    <string name="matter_code_body">Enter the manual pairing code printed on the device or in its guide. The hub adds the device to its own fabric; the code is used once and not saved.</string>
-    <string name="matter_code_label">Manual pairing code</string>
-    <string name="matter_code_hint">11 or 21 digits</string>
-    <string name="matter_code_invalid">That does not look like a manual pairing code (11 or 21 digits).</string>
+    <string name="matter_code_title">Add Matter device</string>
+    <string name="matter_code_body">Enter the Matter QR code text (MT:…) or the 11/21-digit manual pairing code printed on the device. Thread devices receive the hub\'s Border Router dataset automatically.</string>
+    <string name="matter_code_label">Pairing code or QR payload</string>
+    <string name="matter_code_hint">MT:… or 11/21 digits</string>
+    <string name="matter_code_invalid">Enter a Matter QR payload (MT:…) or an 11/21-digit manual code.</string>
+    <string name="matter_wifi_hint">Optional for Matter-over-Wi-Fi devices (leave blank for Thread or to reuse the hub\'s Wi-Fi):</string>
+    <string name="matter_device_name_label">Device name (optional)</string>
     <string name="matter_code_start">Commission</string>
 
+    <string name="tv_hubs_title">Matter hubs</string>
+    <string name="tv_hubs_none">No Matter hub found on this Wi-Fi. Power on your hub or set it up from the Home phone app.</string>
     <string name="tv_devices">Devices</string>
     <string name="tv_level_down">Level down</string>
     <string name="tv_level_up">Level up</string>
+    <string name="tv_lock">Lock</string>
+    <string name="tv_unlock">Unlock</string>
+    <string name="tv_disconnect">Switch hub</string>
     <string name="tv_back">Back</string>
 </resources>

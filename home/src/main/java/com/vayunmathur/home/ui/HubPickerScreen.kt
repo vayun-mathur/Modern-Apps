@@ -28,24 +28,20 @@ import com.vayunmathur.home.data.RememberedHub
 import com.vayunmathur.home.domain.LocalNetworkAccess
 import com.vayunmathur.home.network.DiscoveredHub
 import com.vayunmathur.home.platform.ClientPhase
+import com.vayunmathur.home.protocol.HomeContract
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
+import com.vayunmathur.library.ui.IconBluetooth
 import com.vayunmathur.library.ui.IconHome
-import com.vayunmathur.library.ui.IconTv
 import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.Text
 
 /**
- * Phone start screen: hubs found on this Wi-Fi, plus the remembered hub.
- *
- * Open LAN join: tapping a hub connects with no pairing code. With no hub
- * found the screen says so and offers a fresh browse; it never invents a
- * hub or claims a connection that did not happen. When the platform has
- * refused local-network access (API 37+ without the runtime grant) the
- * screen says that instead, and offers the permission request: an empty
- * network and a blocked browse must not look the same.
+ * Phone start screen: hardware Matter hubs found on this Wi-Fi, the remembered
+ * hub, and a Bluetooth provisioning entry point for setting up a new hub.
  */
 @Composable
 fun HubPickerScreen(
@@ -56,6 +52,7 @@ fun HubPickerScreen(
     localNetworkBlocked: Boolean,
     onPick: (DiscoveredHub) -> Unit,
     onRetry: () -> Unit,
+    onSetupNewHub: () -> Unit,
 ) {
     val context = LocalContext.current
     var permissionGranted by remember {
@@ -70,9 +67,6 @@ fun HubPickerScreen(
             permissionGranted = granted
             if (granted) onRetry()
         }
-    // Discovery cannot work without the grant, so ask for it as this screen
-    // appears (the screen exists only to discover); the blocked card below
-    // re-offers the request when the answer was no.
     LaunchedEffect(Unit) {
         if (!permissionGranted) {
             permissionLauncher.launch(LocalNetworkAccess.PERMISSION)
@@ -83,6 +77,12 @@ fun HubPickerScreen(
         title = stringResource(R.string.app_name),
         isRefreshing = phase == ClientPhase.SEARCHING || phase == ClientPhase.CONNECTING,
         onRefresh = onRetry,
+        actions = {
+            OutlinedButton(onClick = onSetupNewHub) {
+                IconBluetooth()
+                Text(stringResource(R.string.picker_setup_hub))
+            }
+        },
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
@@ -127,18 +127,37 @@ fun HubPickerScreen(
                         )
                         Text(stringResource(R.string.picker_none_body))
                         Button(onClick = onRetry) { Text(stringResource(R.string.picker_retry)) }
+                        OutlinedButton(onClick = onSetupNewHub) {
+                            Text(stringResource(R.string.picker_setup_hub))
+                        }
                     }
                 }
                 }
             }
             items(hubs, key = { it.hubId }) { hub ->
+                val compatible = hub.protocolVersion == HomeContract.PROTOCOL_VERSION
                 Card(modifier = Modifier.fillMaxWidth()) {
                     ListItem(
                         headlineContent = { Text(hub.name) },
-                        supportingContent = { Text("${hub.host}:${hub.port}") },
-                        leadingContent = { IconTv() },
+                        supportingContent = {
+                            Text(
+                                if (compatible) {
+                                    "${hub.host}:${hub.port}"
+                                } else {
+                                    stringResource(
+                                        R.string.picker_incompatible,
+                                        hub.protocolVersion,
+                                        HomeContract.PROTOCOL_VERSION,
+                                    )
+                                },
+                            )
+                        },
+                        leadingContent = { IconHome() },
                         trailingContent = {
-                            Button(onClick = { onPick(hub) }) { Text(stringResource(R.string.picker_connect)) }
+                            Button(
+                                onClick = { onPick(hub) },
+                                enabled = compatible,
+                            ) { Text(stringResource(R.string.picker_connect)) }
                         },
                     )
                 }

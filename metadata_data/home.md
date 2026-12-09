@@ -1,9 +1,9 @@
-Control your TV hub from your phone
+Control your Matter smart home from your phone or TV
 
 Features:
-- Open on a TV and it becomes the home hub on your Wi-Fi, with no account and no pairing code
-- Open on a phone on the same network to see the hub's devices and control them live
-- The hub's first device is the TV itself: phone controls drive its volume and mute
-- Device state is kept on the hub and stays in step on the TV and every connected phone
+- Connects over local Wi-Fi to your dedicated Matter hub with no account and no cloud
+- Set up a new Wi-Fi Matter hub directly over Bluetooth from the app
+- Commission Matter-over-Thread and Matter-over-Wi-Fi devices with QR or manual pairing codes
+- Control lights, dimmers, color temperature, plugs, locks, and view climate and occupancy sensors on both phone and TV
 
 100% offline on your local network
