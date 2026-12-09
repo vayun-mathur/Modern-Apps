@@ -3,15 +3,15 @@
   <Metadata key="CLOCK_TYPE" value="DIGITAL" />
   <Metadata key="PREVIEW_TIME" value="10:09:36" />
   <UserConfigurations>
-    <ColorConfiguration id="themeColor" displayName="Color" defaultValue="melon">
-      <ColorOption id="melon" displayName="Melon" colors="#FFFFD88A #FFFFD786 #FFE2963D #FFFFE5B2" />
+    <ColorConfiguration id="themeColor" displayName="Color" defaultValue="marigold">
+      <ColorOption id="marigold" displayName="Marigold" colors="#FFFFD786" />
     </ColorConfiguration>
   </UserConfigurations>
   <Scene backgroundColor="#FF000000">
     <PartText x="0" y="0" width="450" height="450">
       <Variant mode="AMBIENT" target="alpha" value="220" />
       <TextCircular centerX="225" centerY="225" width="263" height="263" startAngle="-35" endAngle="35" direction="CLOCKWISE" align="CENTER">
-        <Font family="arcfont" size="26" weight="BLACK" color="[CONFIGURATION.themeColor.1]">SCHOOL</Font>
+        <Font family="arcfont" size="26" weight="BLACK" color="[CONFIGURATION.themeColor.0]">SCHOOL</Font>
       </TextCircular>
     </PartText>
     <Condition>
@@ -23,7 +23,7 @@
         <PartText x="3" y="133" width="102" height="170">
           <Variant mode="AMBIENT" target="alpha" value="190" />
           <Text align="CENTER">
-            <Font family="facefont" size="131" weight="BLACK" color="[CONFIGURATION.themeColor.1]">
+            <Font family="facefont" size="131" weight="BLACK" color="[CONFIGURATION.themeColor.0]">
               <Template>%d<Parameter expression="floor([HOUR_1_12]/10)" />
               </Template>
             </Font>
@@ -32,22 +32,22 @@
         <PartText x="104" y="133" width="102" height="170">
           <Variant mode="AMBIENT" target="alpha" value="190" />
           <Text align="CENTER">
-            <Font family="facefont" size="131" weight="BLACK" color="[CONFIGURATION.themeColor.1]">
+            <Font family="facefont" size="131" weight="BLACK" color="[CONFIGURATION.themeColor.0]">
               <Template>%d<Parameter expression="[HOUR_1_12]%10" />
               </Template>
             </Font>
           </Text>
         </PartText>
         <PartText x="203" y="133" width="44" height="170">
-          <Variant mode="AMBIENT" target="alpha" value="220" />
+          <Variant mode="AMBIENT" target="alpha" value="190" />
           <Text align="CENTER">
-            <Font family="facefont" size="131" weight="BLACK" color="[CONFIGURATION.themeColor.1]">:</Font>
+            <Font family="facefont" size="131" weight="BLACK" color="[CONFIGURATION.themeColor.0]">:</Font>
           </Text>
         </PartText>
         <PartText x="245" y="133" width="102" height="170">
           <Variant mode="AMBIENT" target="alpha" value="190" />
           <Text align="CENTER">
-            <Font family="facefont" size="131" weight="BLACK" color="[CONFIGURATION.themeColor.1]">
+            <Font family="facefont" size="131" weight="BLACK" color="[CONFIGURATION.themeColor.0]">
               <Template>%d<Parameter expression="floor([MINUTE]/10)" />
               </Template>
             </Font>
@@ -56,7 +56,7 @@
         <PartText x="341" y="133" width="102" height="170">
           <Variant mode="AMBIENT" target="alpha" value="190" />
           <Text align="CENTER">
-            <Font family="facefont" size="131" weight="BLACK" color="[CONFIGURATION.themeColor.1]">
+            <Font family="facefont" size="131" weight="BLACK" color="[CONFIGURATION.themeColor.0]">
               <Template>%d<Parameter expression="[MINUTE]%10" />
               </Template>
             </Font>
@@ -67,7 +67,7 @@
         <PartText x="3" y="133" width="102" height="170">
           <Variant mode="AMBIENT" target="alpha" value="190" />
           <Text align="CENTER">
-            <Font family="facefont" size="131" weight="BLACK" color="[CONFIGURATION.themeColor.1]">
+            <Font family="facefont" size="131" weight="BLACK" color="[CONFIGURATION.themeColor.0]">
               <Template>%d<Parameter expression="floor([HOUR_0_23]/10)" />
               </Template>
             </Font>
@@ -76,22 +76,22 @@
         <PartText x="104" y="133" width="102" height="170">
           <Variant mode="AMBIENT" target="alpha" value="190" />
           <Text align="CENTER">
-            <Font family="facefont" size="131" weight="BLACK" color="[CONFIGURATION.themeColor.1]">
+            <Font family="facefont" size="131" weight="BLACK" color="[CONFIGURATION.themeColor.0]">
               <Template>%d<Parameter expression="[HOUR_0_23]%10" />
               </Template>
             </Font>
           </Text>
         </PartText>
         <PartText x="203" y="133" width="44" height="170">
-          <Variant mode="AMBIENT" target="alpha" value="220" />
+          <Variant mode="AMBIENT" target="alpha" value="190" />
           <Text align="CENTER">
-            <Font family="facefont" size="131" weight="BLACK" color="[CONFIGURATION.themeColor.1]">:</Font>
+            <Font family="facefont" size="131" weight="BLACK" color="[CONFIGURATION.themeColor.0]">:</Font>
           </Text>
         </PartText>
         <PartText x="245" y="133" width="102" height="170">
           <Variant mode="AMBIENT" target="alpha" value="190" />
           <Text align="CENTER">
-            <Font family="facefont" size="131" weight="BLACK" color="[CONFIGURATION.themeColor.1]">
+            <Font family="facefont" size="131" weight="BLACK" color="[CONFIGURATION.themeColor.0]">
               <Template>%d<Parameter expression="floor([MINUTE]/10)" />
               </Template>
             </Font>
@@ -100,7 +100,7 @@
         <PartText x="341" y="133" width="102" height="170">
           <Variant mode="AMBIENT" target="alpha" value="190" />
           <Text align="CENTER">
-            <Font family="facefont" size="131" weight="BLACK" color="[CONFIGURATION.themeColor.1]">
+            <Font family="facefont" size="131" weight="BLACK" color="[CONFIGURATION.themeColor.0]">
               <Template>%d<Parameter expression="[MINUTE]%10" />
               </Template>
             </Font>
@@ -117,14 +117,14 @@
             <Expression name="school_lin_0">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="school_lin_0">
-            <PartImage x="71" y="7" width="20" height="20" tintColor="[CONFIGURATION.themeColor.1]" alpha="255">
+            <PartImage x="71" y="7" width="20" height="20" tintColor="[CONFIGURATION.themeColor.0]" alpha="255">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
             <PartText x="92" y="4" width="120" height="26" alpha="255">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="START">
-                <Font family="compfont" size="25" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
+                <Font family="compfont" size="25" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -135,7 +135,7 @@
             <PartText x="0" y="4" width="226" height="26" alpha="255">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
-                <Font family="compfont" size="25" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
+                <Font family="compfont" size="25" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -148,7 +148,7 @@
         <PartText x="4" y="4" width="218" height="26" alpha="255">
           <Variant mode="AMBIENT" target="alpha" value="220" />
           <Text align="CENTER">
-            <Font family="compfont" size="23" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
+            <Font family="compfont" size="23" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
               <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
               </Template>
             </Font>
@@ -156,13 +156,13 @@
         </PartText>
       </Complication>
       <Complication type="MONOCHROMATIC_IMAGE">
-        <PartImage x="103" y="7" width="20" height="20" tintColor="[CONFIGURATION.themeColor.1]" alpha="255">
+        <PartImage x="103" y="7" width="20" height="20" tintColor="[CONFIGURATION.themeColor.0]" alpha="255">
           <Variant mode="AMBIENT" target="alpha" value="170" />
           <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
         </PartImage>
       </Complication>
       <Complication type="SMALL_IMAGE">
-        <PartImage x="103" y="7" width="20" height="20" tintColor="[CONFIGURATION.themeColor.1]" alpha="255">
+        <PartImage x="103" y="7" width="20" height="20" tintColor="[CONFIGURATION.themeColor.0]" alpha="255">
           <Variant mode="AMBIENT" target="alpha" value="170" />
           <Image resource="[COMPLICATION.SMALL_IMAGE]" />
         </PartImage>
@@ -179,14 +179,14 @@
             <Expression name="school_lin_0">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="school_lin_0">
-            <PartImage x="71" y="7" width="20" height="20" tintColor="[CONFIGURATION.themeColor.1]" alpha="255">
+            <PartImage x="71" y="7" width="20" height="20" tintColor="[CONFIGURATION.themeColor.0]" alpha="255">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
             <PartText x="92" y="4" width="120" height="26" alpha="255">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="START">
-                <Font family="compfont" size="25" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
+                <Font family="compfont" size="25" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -197,7 +197,7 @@
             <PartText x="0" y="4" width="226" height="26" alpha="255">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
-                <Font family="compfont" size="25" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
+                <Font family="compfont" size="25" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -212,14 +212,14 @@
             <Expression name="school_lin_0">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="school_lin_0">
-            <PartImage x="71" y="7" width="20" height="20" tintColor="[CONFIGURATION.themeColor.1]" alpha="255">
+            <PartImage x="71" y="7" width="20" height="20" tintColor="[CONFIGURATION.themeColor.0]" alpha="255">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
             <PartText x="92" y="4" width="120" height="26" alpha="255">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="START">
-                <Font family="compfont" size="25" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
+                <Font family="compfont" size="25" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -230,7 +230,7 @@
             <PartText x="0" y="4" width="226" height="26" alpha="255">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
-                <Font family="compfont" size="25" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
+                <Font family="compfont" size="25" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -247,7 +247,7 @@
         <PartText x="0" y="0" width="400" height="400">
           <Variant mode="AMBIENT" target="alpha" value="180" />
           <TextCircular centerX="200" centerY="200" width="259" height="259" startAngle="208" endAngle="152" direction="COUNTER_CLOCKWISE" align="CENTER">
-            <Font family="arcfont" size="26" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
+            <Font family="arcfont" size="26" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
               <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
               </Template>
             </Font>
@@ -258,7 +258,7 @@
         <PartText x="0" y="0" width="400" height="400">
           <Variant mode="AMBIENT" target="alpha" value="180" />
           <TextCircular centerX="200" centerY="200" width="259" height="259" startAngle="208" endAngle="152" direction="COUNTER_CLOCKWISE" align="CENTER">
-            <Font family="arcfont" size="26" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
+            <Font family="arcfont" size="26" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
               <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
               </Template>
             </Font>

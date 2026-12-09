@@ -300,9 +300,10 @@ def _color(value, config):
 
 
 class Renderer:
-    def __init__(self, slug, sample_complications=False):
+    def __init__(self, slug, sample_complications=False, ambient=False):
         self.slug = slug
         self.sample_complications = bool(sample_complications)
+        self.ambient = bool(ambient)
         self.face_dir = os.path.join(ROOT, slug, "src", "main")
         self.res_dir = os.path.join(self.face_dir, "res")
         xml_path = os.path.join(self.res_dir, "raw", "watchface.xml")
@@ -326,7 +327,9 @@ class Renderer:
                                       float(_c.get("height", 0)))
                     for _c in _bf.findall("Character")}
         from PIL import Image
-        bg = _color(self.root.find("Scene").get("backgroundColor", "#FF000000"), self.config)
+        scene = self.root.find("Scene")
+        bg_val = self._attr(scene, "backgroundColor", "#FF000000")
+        bg = _color(bg_val, self.config)
         self.img = Image.new("RGBA", (450, 450), bg)
 
     def _parse_configs(self):
@@ -361,10 +364,6 @@ class Renderer:
             v = vals[idx] if idx < len(vals) else ""
             return repr(v) if not re.fullmatch(r"-?\d+(\.\d+)?", str(v)) else str(v)
 
-        def cfg_id_sub(m):
-            cid = m.group(1)
-            return repr(self.config_default.get(cid, ""))
-
         def val_sub(m):
             k = m.group(1)
             if k not in values:
@@ -377,7 +376,6 @@ class Renderer:
             return str(v)
 
         s = re.sub(r"\[CONFIGURATION\.([\w]+)\.(\d+)\]", cfg_sub, expr)
-        s = re.sub(r"\[CONFIGURATION\.([\w]+)\]", cfg_id_sub, s)
         s = re.sub(r"\[([A-Z_0-9.]+)\]", val_sub, s)
         s = s.replace("&&", " and ").replace("||", " or ")
         s = re.sub(r"\bnull\b", "None", s)
@@ -402,9 +400,15 @@ class Renderer:
     def resolve_text(self, font_el, extra=None):
         if font_el is None:
             return ""
+        outline_el = font_el.find("Outline")
+        if outline_el is not None:
+            return self.resolve_text(outline_el, extra)
         upper_el = font_el.find("Upper")
         if upper_el is not None:
             return self.resolve_text(upper_el, extra).upper()
+        lower_el = font_el.find("Lower")
+        if lower_el is not None:
+            return self.resolve_text(lower_el, extra).lower()
         tmpl = font_el.find("Template")
         if tmpl is not None:
             fmt = tmpl.text or "%s"
@@ -462,9 +466,32 @@ class Renderer:
             return
         handler(el, canvas, ox, oy, extra)
 
+    def _variant_raw(self, el, target):
+        if not self.ambient or el is None:
+            return None
+        for v in el.findall("Variant"):
+            if v.get("mode") == "AMBIENT" and v.get("target") == target:
+                return v.get("value")
+        return None
+
+    def _attr(self, el, name, default=None):
+        v = self._variant_raw(el, name)
+        if v is not None:
+            return v
+        return el.get(name, default)
+
     def _alpha(self, el, base=255):
-        a = el.get("alpha")
-        return int(float(a)) if a is not None else base
+        a = self._variant_raw(el, "alpha")
+        if a is None:
+            a = el.get("alpha")
+        if a is None:
+            return base
+        try:
+            v = float(a)
+        except ValueError:
+            ev = self.eval_expr(a)
+            v = float(ev) if isinstance(ev, (int, float)) else float(base)
+        return max(0, min(255, int(round(v))))
 
     def _transform_angle(self, el, extra):
         for t in el.findall("Transform"):
@@ -493,8 +520,11 @@ class Renderer:
 
     def tag_PartImage(self, el, canvas, ox, oy, extra):
         from PIL import Image
-        x, y = ox + float(el.get("x", 0)), oy + float(el.get("y", 0))
-        w, h = float(el.get("width", 0)), float(el.get("height", 0))
+        alpha = self._alpha(el)
+        if alpha <= 0:
+            return
+        x, y = ox + float(self._attr(el, "x", 0)), oy + float(self._attr(el, "y", 0))
+        w, h = float(self._attr(el, "width", 0)), float(self._attr(el, "height", 0))
         img_el = el.find("Image")
         if img_el is None:
             return
@@ -508,14 +538,13 @@ class Renderer:
             icon_name = extra.get(key)
             if not icon_name:
                 return
-            tint_str = el.get("tintColor")
+            tint_str = self._attr(el, "tintColor")
             if tint_str is None and extra.get("_ICON_COLOR"):
                 tint_str = extra["_ICON_COLOR"]
             tint = _color(tint_str, self.config) if tint_str else (255, 255, 255, 255)
-            alpha = self._alpha(el)
             col = (tint[0], tint[1], tint[2], tint[3] * alpha // 255)
             tile = _draw_sample_icon(icon_name, w, h, col)
-            angle = float(el.get("angle", 0) or 0) + self._transform_angle(el, extra)
+            angle = float(self._attr(el, "angle", 0) or 0) + self._transform_angle(el, extra)
             if angle:
                 px = x + float(el.get("pivotX", 0.5)) * w
                 py = y + float(el.get("pivotY", 0.5)) * h
@@ -533,11 +562,10 @@ class Renderer:
         tile = Image.open(path).convert("RGBA")
         if (tile.width, tile.height) != (int(w), int(h)):
             tile = tile.resize((max(1, int(w)), max(1, int(h))), Image.BICUBIC)
-        tile = self._tint(tile, el.get("tintColor"))
-        alpha = self._alpha(el)
+        tile = self._tint(tile, self._attr(el, "tintColor"))
         if alpha != 255:
             tile.putalpha(tile.split()[3].point(lambda a: a * alpha // 255))
-        angle = float(el.get("angle", 0) or 0) + self._transform_angle(el, extra)
+        angle = float(self._attr(el, "angle", 0) or 0) + self._transform_angle(el, extra)
         if angle:
             px = x + float(el.get("pivotX", 0.5)) * w
             py = y + float(el.get("pivotY", 0.5)) * h
@@ -550,11 +578,14 @@ class Renderer:
 
     def tag_PartDraw(self, el, canvas, ox, oy, extra):
         from PIL import Image, ImageDraw
-        x, y = ox + float(el.get("x", 0)), oy + float(el.get("y", 0))
+        alpha = self._alpha(el)
+        if alpha <= 0:
+            return
+        x, y = ox + float(self._attr(el, "x", 0)), oy + float(self._attr(el, "y", 0))
         ss = 3
         pad = 2
-        w = int(float(el.get("width", 0))) or 450
-        h = int(float(el.get("height", 0))) or 450
+        w = int(float(self._attr(el, "width", 0))) or 450
+        h = int(float(self._attr(el, "height", 0))) or 450
         layer = Image.new("RGBA", (max(1, (w + 2 * pad) * ss), max(1, (h + 2 * pad) * ss)), (0, 0, 0, 0))
         d = ImageDraw.Draw(layer)
         for shape in el:
@@ -562,7 +593,9 @@ class Renderer:
                 continue
             self._draw_shape(d, shape, ss, extra, pad * ss)
         layer = layer.resize((w + 2 * pad, h + 2 * pad), Image.BICUBIC)
-        angle = self._transform_angle(el, extra)
+        if alpha != 255:
+            layer.putalpha(layer.split()[3].point(lambda a: a * alpha // 255))
+        angle = float(self._attr(el, "angle", 0) or 0) + self._transform_angle(el, extra)
         if angle:
             full = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
             self._paste(full, layer, x - pad, y - pad)
@@ -750,6 +783,12 @@ class Renderer:
             return self._bitmap_tile(text, font_el)
         size = float(font_el.get("size", 20)) if font_el is not None else 20
         color = _color(font_el.get("color"), self.config) if font_el is not None else (255, 255, 255, 255)
+        outline_el = font_el.find("Outline") if font_el is not None else None
+        stroke_w = 0
+        stroke_col = None
+        if outline_el is not None:
+            stroke_w = max(1, int(round(float(outline_el.get("width", 2)))))
+            stroke_col = _color(outline_el.get("color"), self.config)
         f = self.font(size, font_el.get("family", "facefont") if font_el is not None else "facefont")
         spacing = 0
         if font_el is not None and font_el.get("letterSpacing"):
@@ -762,18 +801,21 @@ class Renderer:
             width = sum(f.getlength(ch) + spacing for ch in text)
         else:
             width = f.getlength(text)
-        box = tmp.textbbox((0, 0), text, font=f)
-        w = max(1, int(math.ceil(width)) + 4)
-        h = max(1, int(box[3] - box[1]) + 4)
+        box = tmp.textbbox((0, 0), text, font=f, stroke_width=stroke_w)
+        pad = 2 + stroke_w
+        w = max(1, int(math.ceil(width)) + 2 * pad)
+        h = max(1, int(box[3] - box[1]) + 2 * pad)
         tile = Image.new("RGBA", (w, h), (0, 0, 0, 0))
         td = ImageDraw.Draw(tile)
         if spacing:
-            cx = 2.0
+            cx = float(pad)
             for ch in text:
-                td.text((cx - box[0], 2 - box[1]), ch, font=f, fill=color)
+                td.text((cx - box[0], pad - box[1]), ch, font=f, fill=color,
+                        stroke_width=stroke_w, stroke_fill=stroke_col)
                 cx += f.getlength(ch) + spacing
         else:
-            td.text((2 - box[0], 2 - box[1]), text, font=f, fill=color)
+            td.text((pad - box[0], pad - box[1]), text, font=f, fill=color,
+                    stroke_width=stroke_w, stroke_fill=stroke_col)
         return tile
 
     def _place_text(self, canvas, tile, x, y, w, h, align):
@@ -790,10 +832,12 @@ class Renderer:
 
     def tag_PartText(self, el, canvas, ox, oy, extra):
         from PIL import Image
-        x, y = ox + float(el.get("x", 0)), oy + float(el.get("y", 0))
-        w, h = float(el.get("width", 0)), float(el.get("height", 0))
-        angle = float(el.get("angle", 0) or 0) + self._transform_angle(el, extra)
         alpha = self._alpha(el)
+        if alpha <= 0:
+            return
+        x, y = ox + float(self._attr(el, "x", 0)), oy + float(self._attr(el, "y", 0))
+        w, h = float(self._attr(el, "width", 0)), float(self._attr(el, "height", 0))
+        angle = float(self._attr(el, "angle", 0) or 0) + self._transform_angle(el, extra)
         layer_target = canvas
         if angle or alpha != 255:
             layer_target = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
@@ -873,13 +917,25 @@ class Renderer:
             cur += step if clockwise else -step
 
     def tag_DigitalClock(self, el, canvas, ox, oy, extra):
+        from PIL import Image
+        alpha = self._alpha(el)
+        if alpha <= 0:
+            return
+        dx, dy = ox + float(self._attr(el, "x", 0)), oy + float(self._attr(el, "y", 0))
+        target = canvas if alpha == 255 else Image.new("RGBA", canvas.size, (0, 0, 0, 0))
         for child in el:
             if child.tag == "TimeText":
-                self._time_text(child, canvas, ox, oy, extra)
-            else:
-                self.render_node(child, canvas, ox, oy, extra)
+                self._time_text(child, target, dx, dy, extra)
+            elif child.tag not in ("Transform", "Variant"):
+                self.render_node(child, target, dx, dy, extra)
+        if target is not canvas:
+            target.putalpha(target.split()[3].point(lambda a: a * alpha // 255))
+            canvas.paste(target, (0, 0), target)
 
     def _time_text(self, el, canvas, ox, oy, extra):
+        alpha = self._alpha(el)
+        if alpha <= 0:
+            return
         fmt = el.get("format", "hh:mm")
         hh, mm, ss = self.values["HOUR_1_12"], self.values["MINUTE"], self.values["SECOND"]
         if fmt in ("hh", "h"):
@@ -894,31 +950,41 @@ class Renderer:
         if font_el is None:
             font_el = el.find("BitmapFont")
         tile = self._text_tile(text, font_el, extra)
-        x, y = ox + float(el.get("x", 0)), oy + float(el.get("y", 0))
-        self._place_text(canvas, tile, x, y, float(el.get("width", 0)),
-                         float(el.get("height", 0)), el.get("align", "CENTER"))
+        if tile is not None and alpha != 255:
+            tile.putalpha(tile.split()[3].point(lambda a: a * alpha // 255))
+        x, y = ox + float(self._attr(el, "x", 0)), oy + float(self._attr(el, "y", 0))
+        self._place_text(canvas, tile, x, y, float(self._attr(el, "width", 0)),
+                         float(self._attr(el, "height", 0)), el.get("align", "CENTER"))
 
     def tag_AnalogClock(self, el, canvas, ox, oy, extra):
         from PIL import Image
-        ax = ox + float(el.get("x", 0))
-        ay = oy + float(el.get("y", 0))
+        clock_alpha = self._alpha(el)
+        if clock_alpha <= 0:
+            return
+        ax = ox + float(self._attr(el, "x", 0))
+        ay = oy + float(self._attr(el, "y", 0))
         angles = {"HourHand": self.values["HOUR_ANGLE"],
                   "MinuteHand": self.values["MINUTE_ANGLE"],
                   "SecondHand": self.values["SECOND_ANGLE"]}
         for hand in el:
             if hand.tag not in angles:
                 continue
+            halpha = self._alpha(hand) * clock_alpha // 255
+            if halpha <= 0:
+                continue
             res = hand.get("resource")
             path = os.path.join(self.res_dir, "drawable", res + ".png")
             if not os.path.exists(path):
                 self._note(f"missing-resource:{res}")
                 continue
-            x = ax + float(hand.get("x", 0)); y = ay + float(hand.get("y", 0))
-            w, h = float(hand.get("width", 0)), float(hand.get("height", 0))
+            x = ax + float(self._attr(hand, "x", 0)); y = ay + float(self._attr(hand, "y", 0))
+            w, h = float(self._attr(hand, "width", 0)), float(self._attr(hand, "height", 0))
             tile = Image.open(path).convert("RGBA")
             if (tile.width, tile.height) != (int(w), int(h)):
                 tile = tile.resize((max(1, int(w)), max(1, int(h))), Image.BICUBIC)
-            tile = self._tint(tile, hand.get("tintColor"))
+            tile = self._tint(tile, self._attr(hand, "tintColor"))
+            if halpha != 255:
+                tile.putalpha(tile.split()[3].point(lambda a: a * halpha // 255))
             layer = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
             self._paste(layer, tile, x, y)
             px = x + float(hand.get("pivotX", 0.5)) * w
@@ -928,10 +994,12 @@ class Renderer:
 
     def tag_Group(self, el, canvas, ox, oy, extra):
         from PIL import Image
-        x, y = ox + float(el.get("x", 0)), oy + float(el.get("y", 0))
-        w, h = float(el.get("width", 0)), float(el.get("height", 0))
-        angle = float(el.get("angle", 0) or 0) + self._transform_angle(el, extra)
         alpha = self._alpha(el)
+        if alpha <= 0:
+            return
+        x, y = ox + float(self._attr(el, "x", 0)), oy + float(self._attr(el, "y", 0))
+        w, h = float(self._attr(el, "width", 0)), float(self._attr(el, "height", 0))
+        angle = float(self._attr(el, "angle", 0) or 0) + self._transform_angle(el, extra)
         target = canvas
         if angle or alpha != 255:
             target = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
@@ -978,6 +1046,7 @@ class Renderer:
             self.render_node(gc, canvas, ox, oy, extra)
 
     def tag_ComplicationSlot(self, el, canvas, ox, oy, extra):
+        from PIL import Image
         # EMPTY-default: no provider is present, so no Complication
         # layout is provider-rendered and the slot paints nothing.
         # Measurement-only sample rendering runs ONLY when explicitly enabled
@@ -987,6 +1056,9 @@ class Renderer:
         else:
             self._slot_index += 1
         if not self.sample_complications:
+            return
+        slot_alpha = self._alpha(el)
+        if slot_alpha <= 0:
             return
         sid = el.get("slotId")
         sample = STOCK_SAMPLES.get((self.slug, sid))
@@ -1005,7 +1077,7 @@ class Renderer:
                 break
         if comp is None:
             return
-        sx, sy = ox + float(el.get("x", 0)), oy + float(el.get("y", 0))
+        sx, sy = ox + float(self._attr(el, "x", 0)), oy + float(self._attr(el, "y", 0))
         comp_extra = dict(extra) if extra else {}
         comp_extra["COMPLICATION.TEXT"] = sample.get("text")
         comp_extra["COMPLICATION.TITLE"] = sample.get("title")
@@ -1025,8 +1097,12 @@ class Renderer:
         comp_extra["COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE"] = sample.get("goal_interpolate", False)
         if sample.get("icon_color"):
             comp_extra["_ICON_COLOR"] = sample["icon_color"]
+        target = canvas if slot_alpha == 255 else Image.new("RGBA", canvas.size, (0, 0, 0, 0))
         for child in comp:
-            self.render_node(child, canvas, sx, sy, comp_extra)
+            self.render_node(child, target, sx, sy, comp_extra)
+        if target is not canvas:
+            target.putalpha(target.split()[3].point(lambda a: a * slot_alpha // 255))
+            canvas.paste(target, (0, 0), target)
 
     def tag_ListConfiguration(self, el, canvas, ox, oy, extra):
         # Scene-level layout switch: render only the default option.
@@ -1050,9 +1126,31 @@ class Renderer:
         pass
 
 
-def render_preview_from_xml(slug, sample_complications=False):
-    renderer = Renderer(slug, sample_complications=sample_complications)
+def render_preview_from_xml(slug, sample_complications=False, ambient=False):
+    renderer = Renderer(slug, sample_complications=sample_complications, ambient=ambient)
     return renderer.render(), list(renderer.unsupported)
+
+
+def compute_opr(img):
+    """Compute Wear OS on-pixel ratio (mean channel intensity %) and lit pixel % inside r=225 circle."""
+    rgb = img.convert("RGB")
+    px = rgb.load()
+    n = 0
+    lit = 0
+    rgb_sum = 0
+    for y in range(450):
+        dy2 = (y - 225) ** 2
+        for x in range(450):
+            if (x - 225) ** 2 + dy2 > 225 ** 2:
+                continue
+            r, g, b = px[x, y]
+            n += 1
+            rgb_sum += r + g + b
+            if r > 8 or g > 8 or b > 8:
+                lit += 1
+    opr_pct = 100.0 * rgb_sum / max(3 * 255 * n, 1)
+    lit_pct = 100.0 * lit / max(n, 1)
+    return opr_pct, lit_pct
 
 
 def _slot_zones(slug):
@@ -1176,6 +1274,8 @@ def main():
     ap.add_argument("slugs", nargs="*")
     ap.add_argument("--sample-complications", "--sample", dest="sample_complications", action="store_true",
                     help="Measurement-only sample complication rendering (never overwrites shipped preview.png)")
+    ap.add_argument("--ambient", action="store_true",
+                    help="Measurement-only ambient/AOD mode rendering (applies Variant mode=AMBIENT; never overwrites shipped preview.png)")
     ap.add_argument("--score", action="store_true",
                     help="Score slot-zone pixdiff vs stock previews in both sample-mode and EMPTY mode")
     ap.add_argument("--out-dir", default=None,
@@ -1183,6 +1283,7 @@ def main():
     ap.add_argument("--orig-dir", default="/tmp/wff-investigate/orig")
     args = ap.parse_args()
     sample_mode = args.sample_complications or os.environ.get("WFF_SAMPLE_COMPLICATIONS") == "1"
+    ambient_mode = args.ambient or os.environ.get("WFF_AMBIENT") == "1"
     slugs = args.slugs
     if not slugs:
         slugs = sorted(d for d in os.listdir(ROOT)
@@ -1200,17 +1301,21 @@ def main():
                 img, _ = render_preview_from_xml(slug, sample_complications=True)
                 img.convert("RGBA").save(os.path.join(args.out_dir, f"{slug}.png"))
         return 0
-    if sample_mode and not args.out_dir:
-        raise SystemExit("Refusing to overwrite shipped preview.png in sample mode; pass --out-dir or --score")
+    if (sample_mode or ambient_mode) and not args.out_dir:
+        raise SystemExit("Refusing to overwrite shipped preview.png in sample/ambient mode; pass --out-dir or --score")
     for slug in slugs:
-        img, unsupported = render_preview_from_xml(slug, sample_complications=sample_mode)
+        img, unsupported = render_preview_from_xml(slug, sample_complications=sample_mode, ambient=ambient_mode)
         if args.out_dir:
             os.makedirs(args.out_dir, exist_ok=True)
             out = os.path.join(args.out_dir, f"{slug}.png")
         else:
             out = os.path.join(ROOT, slug, "src", "main", "res", "drawable", "preview.png")
         img.convert("RGBA").save(out)
-        print(f"{slug}: wrote {out} unsupported={unsupported}")
+        extra_info = ""
+        if ambient_mode:
+            opr, lit = compute_opr(img)
+            extra_info = f" opr={opr:4.1f}% lit={lit:4.1f}%"
+        print(f"{slug:13s}: wrote {out}{extra_info} unsupported={unsupported}")
     return 0
 
 

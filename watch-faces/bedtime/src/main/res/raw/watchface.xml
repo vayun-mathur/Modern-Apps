@@ -4,32 +4,32 @@
   <Metadata key="PREVIEW_TIME" value="10:09:36" />
   <UserConfigurations>
     <ColorConfiguration id="themeColor" displayName="Color" defaultValue="vermillion">
-      <ColorOption id="vermillion" displayName="Vermillion" colors="#FFE22B41 #FFCE3C5F #FFDE3D5A #FFFA3D5F" />
+      <ColorOption id="vermillion" displayName="Vermillion" colors="#FFFA3D5F" />
     </ColorConfiguration>
   </UserConfigurations>
   <Scene backgroundColor="#FF000000">
     <PartText x="0" y="0" width="450" height="450" alpha="204">
-      <Variant mode="AMBIENT" target="alpha" value="220" />
+      <Variant mode="AMBIENT" target="alpha" value="180" />
       <TextCircular centerX="225" centerY="225" width="290" height="290" startAngle="-35" endAngle="35" direction="CLOCKWISE" align="CENTER">
-        <Font family="arcfont" size="26" weight="EXTRA_BOLD" color="[CONFIGURATION.themeColor.3]">BEDTIME</Font>
+        <Font family="arcfont" size="26" weight="EXTRA_BOLD" color="[CONFIGURATION.themeColor.0]">BEDTIME</Font>
       </TextCircular>
     </PartText>
     <DigitalClock x="0" y="0" width="450" height="450">
       <TimeText format="hh" hourFormat="SYNC_TO_DEVICE" align="END" x="11" y="133" width="190" height="170" alpha="230">
         <Variant mode="AMBIENT" target="alpha" value="190" />
-        <Font family="facefont" size="120" weight="EXTRA_BOLD" color="[CONFIGURATION.themeColor.3]" />
+        <Font family="facefont" size="120" weight="EXTRA_BOLD" color="[CONFIGURATION.themeColor.0]" />
       </TimeText>
     </DigitalClock>
     <PartText x="206" y="133" width="30" height="170" alpha="230">
-      <Variant mode="AMBIENT" target="alpha" value="220" />
+      <Variant mode="AMBIENT" target="alpha" value="190" />
       <Text align="CENTER">
-        <Font family="facefont" size="120" weight="EXTRA_BOLD" color="[CONFIGURATION.themeColor.3]">:</Font>
+        <Font family="facefont" size="120" weight="EXTRA_BOLD" color="[CONFIGURATION.themeColor.0]">:</Font>
       </Text>
     </PartText>
     <DigitalClock x="0" y="0" width="450" height="450">
       <TimeText format="mm" hourFormat="SYNC_TO_DEVICE" align="START" x="247" y="133" width="192" height="170" alpha="230">
         <Variant mode="AMBIENT" target="alpha" value="190" />
-        <Font family="facefont" size="120" weight="EXTRA_BOLD" color="[CONFIGURATION.themeColor.3]" />
+        <Font family="facefont" size="120" weight="EXTRA_BOLD" color="[CONFIGURATION.themeColor.0]" />
       </TimeText>
     </DigitalClock>
     <ComplicationSlot slotId="bedtimeArc" x="25" y="25" width="400" height="400" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE">
@@ -41,14 +41,14 @@
             <Expression name="bed_st_0">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="bed_st_0">
-            <PartImage x="133" y="306" width="20" height="20" tintColor="[CONFIGURATION.themeColor.3]" alpha="204" angle="26.0">
+            <PartImage x="133" y="306" width="20" height="20" tintColor="[CONFIGURATION.themeColor.0]" alpha="204" angle="26.0">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
             <PartText x="0" y="0" width="400" height="400" alpha="204">
               <Variant mode="AMBIENT" target="alpha" value="180" />
               <TextCircular centerX="200" centerY="200" width="259" height="259" startAngle="200" endAngle="150" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="arcfont" size="28" weight="BOLD" color="[CONFIGURATION.themeColor.3]" letterSpacing="0.8">
+                <Font family="arcfont" size="28" weight="BOLD" color="[CONFIGURATION.themeColor.0]" letterSpacing="0.8">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -59,7 +59,7 @@
             <PartText x="0" y="0" width="400" height="400" alpha="204">
               <Variant mode="AMBIENT" target="alpha" value="180" />
               <TextCircular centerX="200" centerY="200" width="256" height="256" startAngle="208" endAngle="152" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="arcfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                <Font family="arcfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -72,7 +72,7 @@
         <PartText x="0" y="0" width="400" height="400" alpha="204">
           <Variant mode="AMBIENT" target="alpha" value="180" />
           <TextCircular centerX="200" centerY="200" width="256" height="256" startAngle="208" endAngle="152" direction="COUNTER_CLOCKWISE" align="CENTER">
-            <Font family="arcfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+            <Font family="arcfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
               <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
               </Template>
             </Font>
@@ -80,13 +80,13 @@
         </PartText>
       </Complication>
       <Complication type="MONOCHROMATIC_IMAGE">
-        <PartImage x="188" y="316" width="24" height="24" tintColor="[CONFIGURATION.themeColor.3]" alpha="204">
+        <PartImage x="188" y="316" width="24" height="24" tintColor="[CONFIGURATION.themeColor.0]" alpha="204">
           <Variant mode="AMBIENT" target="alpha" value="170" />
           <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
         </PartImage>
       </Complication>
       <Complication type="SMALL_IMAGE">
-        <PartImage x="188" y="316" width="24" height="24" tintColor="[CONFIGURATION.themeColor.3]" alpha="204">
+        <PartImage x="188" y="316" width="24" height="24" tintColor="[CONFIGURATION.themeColor.0]" alpha="204">
           <Variant mode="AMBIENT" target="alpha" value="170" />
           <Image resource="[COMPLICATION.SMALL_IMAGE]" />
         </PartImage>

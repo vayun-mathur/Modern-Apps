@@ -749,9 +749,18 @@
               </TextCircular>
             </PartText>
             <Group name="g_n14_curry_2" x="0" y="0" width="450" height="450" alpha="77">
+              <Variant mode="AMBIENT" target="alpha" value="0" />
               <PartDraw x="0" y="0" width="450" height="450">
                 <Arc centerX="225" centerY="225" width="422" height="422" startAngle="306.0" endAngle="345.0">
                   <Stroke color="[CONFIGURATION.themeColor.3]" thickness="15" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+            </Group>
+            <Group name="g_n14_curry_2_aod" x="0" y="0" width="450" height="450" alpha="0">
+              <Variant mode="AMBIENT" target="alpha" value="77" />
+              <PartDraw x="0" y="0" width="450" height="450">
+                <Arc centerX="225" centerY="225" width="422" height="422" startAngle="306.0" endAngle="345.0">
+                  <Stroke color="[CONFIGURATION.themeColor.3]" thickness="7.5" cap="ROUND" />
                 </Arc>
               </PartDraw>
             </Group>
@@ -773,9 +782,18 @@
               </TextCircular>
             </PartText>
             <Group name="g_n14_curry_3" x="0" y="0" width="450" height="450" alpha="77">
+              <Variant mode="AMBIENT" target="alpha" value="0" />
               <PartDraw x="0" y="0" width="450" height="450">
                 <Arc centerX="225" centerY="225" width="422" height="422" startAngle="306.0" endAngle="345.0">
                   <Stroke color="[CONFIGURATION.themeColor.3]" thickness="15" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+            </Group>
+            <Group name="g_n14_curry_3_aod" x="0" y="0" width="450" height="450" alpha="0">
+              <Variant mode="AMBIENT" target="alpha" value="77" />
+              <PartDraw x="0" y="0" width="450" height="450">
+                <Arc centerX="225" centerY="225" width="422" height="422" startAngle="306.0" endAngle="345.0">
+                  <Stroke color="[CONFIGURATION.themeColor.3]" thickness="7.5" cap="ROUND" />
                 </Arc>
               </PartDraw>
             </Group>
@@ -808,9 +826,18 @@
               </TextCircular>
             </PartText>
             <Group name="g_n14_curry_4" x="0" y="0" width="450" height="450" alpha="77">
+              <Variant mode="AMBIENT" target="alpha" value="0" />
               <PartDraw x="0" y="0" width="450" height="450">
                 <Arc centerX="225" centerY="225" width="422" height="422" startAngle="306.0" endAngle="345.0">
                   <Stroke color="[CONFIGURATION.themeColor.3]" thickness="15" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+            </Group>
+            <Group name="g_n14_curry_4_aod" x="0" y="0" width="450" height="450" alpha="0">
+              <Variant mode="AMBIENT" target="alpha" value="77" />
+              <PartDraw x="0" y="0" width="450" height="450">
+                <Arc centerX="225" centerY="225" width="422" height="422" startAngle="306.0" endAngle="345.0">
+                  <Stroke color="[CONFIGURATION.themeColor.3]" thickness="7.5" cap="ROUND" />
                 </Arc>
               </PartDraw>
             </Group>
@@ -832,9 +859,18 @@
               </TextCircular>
             </PartText>
             <Group name="g_n14_curry_5" x="0" y="0" width="450" height="450" alpha="77">
+              <Variant mode="AMBIENT" target="alpha" value="0" />
               <PartDraw x="0" y="0" width="450" height="450">
                 <Arc centerX="225" centerY="225" width="422" height="422" startAngle="306.0" endAngle="345.0">
                   <Stroke color="[CONFIGURATION.themeColor.3]" thickness="15" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+            </Group>
+            <Group name="g_n14_curry_5_aod" x="0" y="0" width="450" height="450" alpha="0">
+              <Variant mode="AMBIENT" target="alpha" value="77" />
+              <PartDraw x="0" y="0" width="450" height="450">
+                <Arc centerX="225" centerY="225" width="422" height="422" startAngle="306.0" endAngle="345.0">
+                  <Stroke color="[CONFIGURATION.themeColor.3]" thickness="7.5" cap="ROUND" />
                 </Arc>
               </PartDraw>
             </Group>
@@ -862,9 +898,18 @@
           </TextCircular>
         </PartText>
         <Group name="g_n14_curry_6" x="0" y="0" width="450" height="450" alpha="77">
+          <Variant mode="AMBIENT" target="alpha" value="0" />
           <PartDraw x="0" y="0" width="450" height="450">
             <Arc centerX="225" centerY="225" width="422" height="422" startAngle="306.0" endAngle="345.0">
               <Stroke color="[CONFIGURATION.themeColor.3]" thickness="15" cap="ROUND" />
+            </Arc>
+          </PartDraw>
+        </Group>
+        <Group name="g_n14_curry_6_aod" x="0" y="0" width="450" height="450" alpha="0">
+          <Variant mode="AMBIENT" target="alpha" value="77" />
+          <PartDraw x="0" y="0" width="450" height="450">
+            <Arc centerX="225" centerY="225" width="422" height="422" startAngle="306.0" endAngle="345.0">
+              <Stroke color="[CONFIGURATION.themeColor.3]" thickness="7.5" cap="ROUND" />
             </Arc>
           </PartDraw>
         </Group>
@@ -987,9 +1032,18 @@
               </TextCircular>
             </PartText>
             <Group name="g_n14_curry_7" x="0" y="0" width="450" height="450" alpha="77">
+              <Variant mode="AMBIENT" target="alpha" value="0" />
               <PartDraw x="0" y="0" width="450" height="450">
                 <Arc centerX="225" centerY="225" width="422" height="422" startAngle="33.0" endAngle="75.0">
                   <Stroke color="[CONFIGURATION.themeColor.3]" thickness="15" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+            </Group>
+            <Group name="g_n14_curry_7_aod" x="0" y="0" width="450" height="450" alpha="0">
+              <Variant mode="AMBIENT" target="alpha" value="77" />
+              <PartDraw x="0" y="0" width="450" height="450">
+                <Arc centerX="225" centerY="225" width="422" height="422" startAngle="33.0" endAngle="75.0">
+                  <Stroke color="[CONFIGURATION.themeColor.3]" thickness="7.5" cap="ROUND" />
                 </Arc>
               </PartDraw>
             </Group>
@@ -1011,9 +1065,18 @@
               </TextCircular>
             </PartText>
             <Group name="g_n14_curry_8" x="0" y="0" width="450" height="450" alpha="77">
+              <Variant mode="AMBIENT" target="alpha" value="0" />
               <PartDraw x="0" y="0" width="450" height="450">
                 <Arc centerX="225" centerY="225" width="422" height="422" startAngle="33.0" endAngle="75.0">
                   <Stroke color="[CONFIGURATION.themeColor.3]" thickness="15" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+            </Group>
+            <Group name="g_n14_curry_8_aod" x="0" y="0" width="450" height="450" alpha="0">
+              <Variant mode="AMBIENT" target="alpha" value="77" />
+              <PartDraw x="0" y="0" width="450" height="450">
+                <Arc centerX="225" centerY="225" width="422" height="422" startAngle="33.0" endAngle="75.0">
+                  <Stroke color="[CONFIGURATION.themeColor.3]" thickness="7.5" cap="ROUND" />
                 </Arc>
               </PartDraw>
             </Group>
@@ -1046,9 +1109,18 @@
               </TextCircular>
             </PartText>
             <Group name="g_n14_curry_9" x="0" y="0" width="450" height="450" alpha="77">
+              <Variant mode="AMBIENT" target="alpha" value="0" />
               <PartDraw x="0" y="0" width="450" height="450">
                 <Arc centerX="225" centerY="225" width="422" height="422" startAngle="33.0" endAngle="75.0">
                   <Stroke color="[CONFIGURATION.themeColor.3]" thickness="15" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+            </Group>
+            <Group name="g_n14_curry_9_aod" x="0" y="0" width="450" height="450" alpha="0">
+              <Variant mode="AMBIENT" target="alpha" value="77" />
+              <PartDraw x="0" y="0" width="450" height="450">
+                <Arc centerX="225" centerY="225" width="422" height="422" startAngle="33.0" endAngle="75.0">
+                  <Stroke color="[CONFIGURATION.themeColor.3]" thickness="7.5" cap="ROUND" />
                 </Arc>
               </PartDraw>
             </Group>
@@ -1070,9 +1142,18 @@
               </TextCircular>
             </PartText>
             <Group name="g_n14_curry_10" x="0" y="0" width="450" height="450" alpha="77">
+              <Variant mode="AMBIENT" target="alpha" value="0" />
               <PartDraw x="0" y="0" width="450" height="450">
                 <Arc centerX="225" centerY="225" width="422" height="422" startAngle="33.0" endAngle="75.0">
                   <Stroke color="[CONFIGURATION.themeColor.3]" thickness="15" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+            </Group>
+            <Group name="g_n14_curry_10_aod" x="0" y="0" width="450" height="450" alpha="0">
+              <Variant mode="AMBIENT" target="alpha" value="77" />
+              <PartDraw x="0" y="0" width="450" height="450">
+                <Arc centerX="225" centerY="225" width="422" height="422" startAngle="33.0" endAngle="75.0">
+                  <Stroke color="[CONFIGURATION.themeColor.3]" thickness="7.5" cap="ROUND" />
                 </Arc>
               </PartDraw>
             </Group>
@@ -1100,9 +1181,18 @@
           </TextCircular>
         </PartText>
         <Group name="g_n14_curry_11" x="0" y="0" width="450" height="450" alpha="77">
+          <Variant mode="AMBIENT" target="alpha" value="0" />
           <PartDraw x="0" y="0" width="450" height="450">
             <Arc centerX="225" centerY="225" width="422" height="422" startAngle="33.0" endAngle="75.0">
               <Stroke color="[CONFIGURATION.themeColor.3]" thickness="15" cap="ROUND" />
+            </Arc>
+          </PartDraw>
+        </Group>
+        <Group name="g_n14_curry_11_aod" x="0" y="0" width="450" height="450" alpha="0">
+          <Variant mode="AMBIENT" target="alpha" value="77" />
+          <PartDraw x="0" y="0" width="450" height="450">
+            <Arc centerX="225" centerY="225" width="422" height="422" startAngle="33.0" endAngle="75.0">
+              <Stroke color="[CONFIGURATION.themeColor.3]" thickness="7.5" cap="ROUND" />
             </Arc>
           </PartDraw>
         </Group>
@@ -1235,9 +1325,18 @@
               </TextCircular>
             </PartText>
             <Group name="g_n14_curry_12" x="0" y="0" width="450" height="450" alpha="77">
+              <Variant mode="AMBIENT" target="alpha" value="0" />
               <PartDraw x="0" y="0" width="450" height="450">
                 <Arc centerX="225" centerY="225" width="422" height="422" startAngle="129.0" endAngle="165.0">
                   <Stroke color="[CONFIGURATION.themeColor.3]" thickness="15" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+            </Group>
+            <Group name="g_n14_curry_12_aod" x="0" y="0" width="450" height="450" alpha="0">
+              <Variant mode="AMBIENT" target="alpha" value="77" />
+              <PartDraw x="0" y="0" width="450" height="450">
+                <Arc centerX="225" centerY="225" width="422" height="422" startAngle="129.0" endAngle="165.0">
+                  <Stroke color="[CONFIGURATION.themeColor.3]" thickness="7.5" cap="ROUND" />
                 </Arc>
               </PartDraw>
             </Group>
@@ -1259,9 +1358,18 @@
               </TextCircular>
             </PartText>
             <Group name="g_n14_curry_13" x="0" y="0" width="450" height="450" alpha="77">
+              <Variant mode="AMBIENT" target="alpha" value="0" />
               <PartDraw x="0" y="0" width="450" height="450">
                 <Arc centerX="225" centerY="225" width="422" height="422" startAngle="129.0" endAngle="165.0">
                   <Stroke color="[CONFIGURATION.themeColor.3]" thickness="15" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+            </Group>
+            <Group name="g_n14_curry_13_aod" x="0" y="0" width="450" height="450" alpha="0">
+              <Variant mode="AMBIENT" target="alpha" value="77" />
+              <PartDraw x="0" y="0" width="450" height="450">
+                <Arc centerX="225" centerY="225" width="422" height="422" startAngle="129.0" endAngle="165.0">
+                  <Stroke color="[CONFIGURATION.themeColor.3]" thickness="7.5" cap="ROUND" />
                 </Arc>
               </PartDraw>
             </Group>
@@ -1294,9 +1402,18 @@
               </TextCircular>
             </PartText>
             <Group name="g_n14_curry_14" x="0" y="0" width="450" height="450" alpha="77">
+              <Variant mode="AMBIENT" target="alpha" value="0" />
               <PartDraw x="0" y="0" width="450" height="450">
                 <Arc centerX="225" centerY="225" width="422" height="422" startAngle="129.0" endAngle="165.0">
                   <Stroke color="[CONFIGURATION.themeColor.3]" thickness="15" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+            </Group>
+            <Group name="g_n14_curry_14_aod" x="0" y="0" width="450" height="450" alpha="0">
+              <Variant mode="AMBIENT" target="alpha" value="77" />
+              <PartDraw x="0" y="0" width="450" height="450">
+                <Arc centerX="225" centerY="225" width="422" height="422" startAngle="129.0" endAngle="165.0">
+                  <Stroke color="[CONFIGURATION.themeColor.3]" thickness="7.5" cap="ROUND" />
                 </Arc>
               </PartDraw>
             </Group>
@@ -1318,9 +1435,18 @@
               </TextCircular>
             </PartText>
             <Group name="g_n14_curry_15" x="0" y="0" width="450" height="450" alpha="77">
+              <Variant mode="AMBIENT" target="alpha" value="0" />
               <PartDraw x="0" y="0" width="450" height="450">
                 <Arc centerX="225" centerY="225" width="422" height="422" startAngle="129.0" endAngle="165.0">
                   <Stroke color="[CONFIGURATION.themeColor.3]" thickness="15" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+            </Group>
+            <Group name="g_n14_curry_15_aod" x="0" y="0" width="450" height="450" alpha="0">
+              <Variant mode="AMBIENT" target="alpha" value="77" />
+              <PartDraw x="0" y="0" width="450" height="450">
+                <Arc centerX="225" centerY="225" width="422" height="422" startAngle="129.0" endAngle="165.0">
+                  <Stroke color="[CONFIGURATION.themeColor.3]" thickness="7.5" cap="ROUND" />
                 </Arc>
               </PartDraw>
             </Group>
@@ -1348,9 +1474,18 @@
           </TextCircular>
         </PartText>
         <Group name="g_n14_curry_16" x="0" y="0" width="450" height="450" alpha="77">
+          <Variant mode="AMBIENT" target="alpha" value="0" />
           <PartDraw x="0" y="0" width="450" height="450">
             <Arc centerX="225" centerY="225" width="422" height="422" startAngle="129.0" endAngle="165.0">
               <Stroke color="[CONFIGURATION.themeColor.3]" thickness="15" cap="ROUND" />
+            </Arc>
+          </PartDraw>
+        </Group>
+        <Group name="g_n14_curry_16_aod" x="0" y="0" width="450" height="450" alpha="0">
+          <Variant mode="AMBIENT" target="alpha" value="77" />
+          <PartDraw x="0" y="0" width="450" height="450">
+            <Arc centerX="225" centerY="225" width="422" height="422" startAngle="129.0" endAngle="165.0">
+              <Stroke color="[CONFIGURATION.themeColor.3]" thickness="7.5" cap="ROUND" />
             </Arc>
           </PartDraw>
         </Group>
@@ -1483,9 +1618,18 @@
               </TextCircular>
             </PartText>
             <Group name="g_n14_curry_17" x="0" y="0" width="450" height="450" alpha="77">
+              <Variant mode="AMBIENT" target="alpha" value="0" />
               <PartDraw x="0" y="0" width="450" height="450">
                 <Arc centerX="225" centerY="225" width="422" height="422" startAngle="213.0" endAngle="255.0">
                   <Stroke color="[CONFIGURATION.themeColor.3]" thickness="15" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+            </Group>
+            <Group name="g_n14_curry_17_aod" x="0" y="0" width="450" height="450" alpha="0">
+              <Variant mode="AMBIENT" target="alpha" value="77" />
+              <PartDraw x="0" y="0" width="450" height="450">
+                <Arc centerX="225" centerY="225" width="422" height="422" startAngle="213.0" endAngle="255.0">
+                  <Stroke color="[CONFIGURATION.themeColor.3]" thickness="7.5" cap="ROUND" />
                 </Arc>
               </PartDraw>
             </Group>
@@ -1507,9 +1651,18 @@
               </TextCircular>
             </PartText>
             <Group name="g_n14_curry_18" x="0" y="0" width="450" height="450" alpha="77">
+              <Variant mode="AMBIENT" target="alpha" value="0" />
               <PartDraw x="0" y="0" width="450" height="450">
                 <Arc centerX="225" centerY="225" width="422" height="422" startAngle="213.0" endAngle="255.0">
                   <Stroke color="[CONFIGURATION.themeColor.3]" thickness="15" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+            </Group>
+            <Group name="g_n14_curry_18_aod" x="0" y="0" width="450" height="450" alpha="0">
+              <Variant mode="AMBIENT" target="alpha" value="77" />
+              <PartDraw x="0" y="0" width="450" height="450">
+                <Arc centerX="225" centerY="225" width="422" height="422" startAngle="213.0" endAngle="255.0">
+                  <Stroke color="[CONFIGURATION.themeColor.3]" thickness="7.5" cap="ROUND" />
                 </Arc>
               </PartDraw>
             </Group>
@@ -1542,9 +1695,18 @@
               </TextCircular>
             </PartText>
             <Group name="g_n14_curry_19" x="0" y="0" width="450" height="450" alpha="77">
+              <Variant mode="AMBIENT" target="alpha" value="0" />
               <PartDraw x="0" y="0" width="450" height="450">
                 <Arc centerX="225" centerY="225" width="422" height="422" startAngle="213.0" endAngle="255.0">
                   <Stroke color="[CONFIGURATION.themeColor.3]" thickness="15" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+            </Group>
+            <Group name="g_n14_curry_19_aod" x="0" y="0" width="450" height="450" alpha="0">
+              <Variant mode="AMBIENT" target="alpha" value="77" />
+              <PartDraw x="0" y="0" width="450" height="450">
+                <Arc centerX="225" centerY="225" width="422" height="422" startAngle="213.0" endAngle="255.0">
+                  <Stroke color="[CONFIGURATION.themeColor.3]" thickness="7.5" cap="ROUND" />
                 </Arc>
               </PartDraw>
             </Group>
@@ -1566,9 +1728,18 @@
               </TextCircular>
             </PartText>
             <Group name="g_n14_curry_20" x="0" y="0" width="450" height="450" alpha="77">
+              <Variant mode="AMBIENT" target="alpha" value="0" />
               <PartDraw x="0" y="0" width="450" height="450">
                 <Arc centerX="225" centerY="225" width="422" height="422" startAngle="213.0" endAngle="255.0">
                   <Stroke color="[CONFIGURATION.themeColor.3]" thickness="15" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+            </Group>
+            <Group name="g_n14_curry_20_aod" x="0" y="0" width="450" height="450" alpha="0">
+              <Variant mode="AMBIENT" target="alpha" value="77" />
+              <PartDraw x="0" y="0" width="450" height="450">
+                <Arc centerX="225" centerY="225" width="422" height="422" startAngle="213.0" endAngle="255.0">
+                  <Stroke color="[CONFIGURATION.themeColor.3]" thickness="7.5" cap="ROUND" />
                 </Arc>
               </PartDraw>
             </Group>
@@ -1596,9 +1767,18 @@
           </TextCircular>
         </PartText>
         <Group name="g_n14_curry_21" x="0" y="0" width="450" height="450" alpha="77">
+          <Variant mode="AMBIENT" target="alpha" value="0" />
           <PartDraw x="0" y="0" width="450" height="450">
             <Arc centerX="225" centerY="225" width="422" height="422" startAngle="213.0" endAngle="255.0">
               <Stroke color="[CONFIGURATION.themeColor.3]" thickness="15" cap="ROUND" />
+            </Arc>
+          </PartDraw>
+        </Group>
+        <Group name="g_n14_curry_21_aod" x="0" y="0" width="450" height="450" alpha="0">
+          <Variant mode="AMBIENT" target="alpha" value="77" />
+          <PartDraw x="0" y="0" width="450" height="450">
+            <Arc centerX="225" centerY="225" width="422" height="422" startAngle="213.0" endAngle="255.0">
+              <Stroke color="[CONFIGURATION.themeColor.3]" thickness="7.5" cap="ROUND" />
             </Arc>
           </PartDraw>
         </Group>

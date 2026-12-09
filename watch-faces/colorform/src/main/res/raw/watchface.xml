@@ -1,16 +1,1857 @@
-<?xml version="1.0"?>
-<!-- Original WFF redraw mirroring stock PrideWatchFaceService (jrp/jrq/jrc); own fonts/artwork. -->
+<?xml version='1.0' encoding='utf-8'?>
 <WatchFace width="450" height="450">
   <Metadata key="CLOCK_TYPE" value="DIGITAL" />
   <Metadata key="PREVIEW_TIME" value="10:09:36" />
-  <UserConfigurations><ListConfiguration id="layout" displayName="Layout" defaultValue="stacked"><ListOption id="stacked" displayName="Stacked" /><ListOption id="horizontal" displayName="Horizontal" /></ListConfiguration></UserConfigurations>
+  <UserConfigurations>
+    <ListConfiguration id="layout" displayName="Layout" defaultValue="stacked">
+      <ListOption id="stacked" displayName="Stacked" />
+      <ListOption id="horizontal" displayName="Horizontal" />
+    </ListConfiguration>
+  </UserConfigurations>
   <Scene backgroundColor="#FF000000">
-<ListConfiguration id="layout"><ListOption id="stacked"><Group name="colorformStacked" x="0" y="0" width="450" height="450"><Condition><Expressions><Expression name="cq12">[IS_24_HOUR_MODE] == 0</Expression><Expression name="cq24">[IS_24_HOUR_MODE] == 1</Expression></Expressions><Compare expression="cq12"><Condition><Expressions><Expression name="d0_36_103">floor([HOUR_1_12]/10) == 0</Expression><Expression name="d1_36_103">floor([HOUR_1_12]/10) == 1</Expression><Expression name="d2_36_103">floor([HOUR_1_12]/10) == 2</Expression><Expression name="d3_36_103">floor([HOUR_1_12]/10) == 3</Expression><Expression name="d4_36_103">floor([HOUR_1_12]/10) == 4</Expression><Expression name="d5_36_103">floor([HOUR_1_12]/10) == 5</Expression><Expression name="d6_36_103">floor([HOUR_1_12]/10) == 6</Expression><Expression name="d7_36_103">floor([HOUR_1_12]/10) == 7</Expression><Expression name="d8_36_103">floor([HOUR_1_12]/10) == 8</Expression><Expression name="d9_36_103">floor([HOUR_1_12]/10) == 9</Expression></Expressions><Compare expression="d0_36_103"><PartImage x="36" y="103" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_t_0" /></PartImage></Compare><Compare expression="d1_36_103"><PartImage x="36" y="103" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_t_1" /></PartImage></Compare><Compare expression="d2_36_103"><PartImage x="36" y="103" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_t_2" /></PartImage></Compare><Compare expression="d3_36_103"><PartImage x="36" y="103" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_t_3" /></PartImage></Compare><Compare expression="d4_36_103"><PartImage x="36" y="103" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_t_4" /></PartImage></Compare><Compare expression="d5_36_103"><PartImage x="36" y="103" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_t_5" /></PartImage></Compare><Compare expression="d6_36_103"><PartImage x="36" y="103" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_t_6" /></PartImage></Compare><Compare expression="d7_36_103"><PartImage x="36" y="103" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_t_7" /></PartImage></Compare><Compare expression="d8_36_103"><PartImage x="36" y="103" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_t_8" /></PartImage></Compare><Compare expression="d9_36_103"><PartImage x="36" y="103" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_t_9" /></PartImage></Compare></Condition><Condition><Expressions><Expression name="d0_171_27">[HOUR_1_12]%10 == 0</Expression><Expression name="d1_171_27">[HOUR_1_12]%10 == 1</Expression><Expression name="d2_171_27">[HOUR_1_12]%10 == 2</Expression><Expression name="d3_171_27">[HOUR_1_12]%10 == 3</Expression><Expression name="d4_171_27">[HOUR_1_12]%10 == 4</Expression><Expression name="d5_171_27">[HOUR_1_12]%10 == 5</Expression><Expression name="d6_171_27">[HOUR_1_12]%10 == 6</Expression><Expression name="d7_171_27">[HOUR_1_12]%10 == 7</Expression><Expression name="d8_171_27">[HOUR_1_12]%10 == 8</Expression><Expression name="d9_171_27">[HOUR_1_12]%10 == 9</Expression></Expressions><Compare expression="d0_171_27"><PartImage x="171" y="27" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_t_0" /></PartImage></Compare><Compare expression="d1_171_27"><PartImage x="171" y="27" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_t_1" /></PartImage></Compare><Compare expression="d2_171_27"><PartImage x="171" y="27" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_t_2" /></PartImage></Compare><Compare expression="d3_171_27"><PartImage x="171" y="27" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_t_3" /></PartImage></Compare><Compare expression="d4_171_27"><PartImage x="171" y="27" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_t_4" /></PartImage></Compare><Compare expression="d5_171_27"><PartImage x="171" y="27" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_t_5" /></PartImage></Compare><Compare expression="d6_171_27"><PartImage x="171" y="27" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_t_6" /></PartImage></Compare><Compare expression="d7_171_27"><PartImage x="171" y="27" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_t_7" /></PartImage></Compare><Compare expression="d8_171_27"><PartImage x="171" y="27" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_t_8" /></PartImage></Compare><Compare expression="d9_171_27"><PartImage x="171" y="27" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_t_9" /></PartImage></Compare></Condition><Condition><Expressions><Expression name="d0_146_248">floor([MINUTE]/10) == 0</Expression><Expression name="d1_146_248">floor([MINUTE]/10) == 1</Expression><Expression name="d2_146_248">floor([MINUTE]/10) == 2</Expression><Expression name="d3_146_248">floor([MINUTE]/10) == 3</Expression><Expression name="d4_146_248">floor([MINUTE]/10) == 4</Expression><Expression name="d5_146_248">floor([MINUTE]/10) == 5</Expression><Expression name="d6_146_248">floor([MINUTE]/10) == 6</Expression><Expression name="d7_146_248">floor([MINUTE]/10) == 7</Expression><Expression name="d8_146_248">floor([MINUTE]/10) == 8</Expression><Expression name="d9_146_248">floor([MINUTE]/10) == 9</Expression></Expressions><Compare expression="d0_146_248"><PartImage x="146" y="248" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_b_0" /></PartImage></Compare><Compare expression="d1_146_248"><PartImage x="146" y="248" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_b_1" /></PartImage></Compare><Compare expression="d2_146_248"><PartImage x="146" y="248" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_b_2" /></PartImage></Compare><Compare expression="d3_146_248"><PartImage x="146" y="248" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_b_3" /></PartImage></Compare><Compare expression="d4_146_248"><PartImage x="146" y="248" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_b_4" /></PartImage></Compare><Compare expression="d5_146_248"><PartImage x="146" y="248" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_b_5" /></PartImage></Compare><Compare expression="d6_146_248"><PartImage x="146" y="248" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_b_6" /></PartImage></Compare><Compare expression="d7_146_248"><PartImage x="146" y="248" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_b_7" /></PartImage></Compare><Compare expression="d8_146_248"><PartImage x="146" y="248" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_b_8" /></PartImage></Compare><Compare expression="d9_146_248"><PartImage x="146" y="248" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_b_9" /></PartImage></Compare></Condition><Condition><Expressions><Expression name="d0_293_175">[MINUTE]%10 == 0</Expression><Expression name="d1_293_175">[MINUTE]%10 == 1</Expression><Expression name="d2_293_175">[MINUTE]%10 == 2</Expression><Expression name="d3_293_175">[MINUTE]%10 == 3</Expression><Expression name="d4_293_175">[MINUTE]%10 == 4</Expression><Expression name="d5_293_175">[MINUTE]%10 == 5</Expression><Expression name="d6_293_175">[MINUTE]%10 == 6</Expression><Expression name="d7_293_175">[MINUTE]%10 == 7</Expression><Expression name="d8_293_175">[MINUTE]%10 == 8</Expression><Expression name="d9_293_175">[MINUTE]%10 == 9</Expression></Expressions><Compare expression="d0_293_175"><PartImage x="293" y="175" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_b_0" /></PartImage></Compare><Compare expression="d1_293_175"><PartImage x="293" y="175" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_b_1" /></PartImage></Compare><Compare expression="d2_293_175"><PartImage x="293" y="175" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_b_2" /></PartImage></Compare><Compare expression="d3_293_175"><PartImage x="293" y="175" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_b_3" /></PartImage></Compare><Compare expression="d4_293_175"><PartImage x="293" y="175" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_b_4" /></PartImage></Compare><Compare expression="d5_293_175"><PartImage x="293" y="175" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_b_5" /></PartImage></Compare><Compare expression="d6_293_175"><PartImage x="293" y="175" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_b_6" /></PartImage></Compare><Compare expression="d7_293_175"><PartImage x="293" y="175" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_b_7" /></PartImage></Compare><Compare expression="d8_293_175"><PartImage x="293" y="175" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_b_8" /></PartImage></Compare><Compare expression="d9_293_175"><PartImage x="293" y="175" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_b_9" /></PartImage></Compare></Condition></Compare><Compare expression="cq24"><Condition><Expressions><Expression name="d0_36_103">floor([HOUR_0_23]/10) == 0</Expression><Expression name="d1_36_103">floor([HOUR_0_23]/10) == 1</Expression><Expression name="d2_36_103">floor([HOUR_0_23]/10) == 2</Expression><Expression name="d3_36_103">floor([HOUR_0_23]/10) == 3</Expression><Expression name="d4_36_103">floor([HOUR_0_23]/10) == 4</Expression><Expression name="d5_36_103">floor([HOUR_0_23]/10) == 5</Expression><Expression name="d6_36_103">floor([HOUR_0_23]/10) == 6</Expression><Expression name="d7_36_103">floor([HOUR_0_23]/10) == 7</Expression><Expression name="d8_36_103">floor([HOUR_0_23]/10) == 8</Expression><Expression name="d9_36_103">floor([HOUR_0_23]/10) == 9</Expression></Expressions><Compare expression="d0_36_103"><PartImage x="36" y="103" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_t_0" /></PartImage></Compare><Compare expression="d1_36_103"><PartImage x="36" y="103" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_t_1" /></PartImage></Compare><Compare expression="d2_36_103"><PartImage x="36" y="103" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_t_2" /></PartImage></Compare><Compare expression="d3_36_103"><PartImage x="36" y="103" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_t_3" /></PartImage></Compare><Compare expression="d4_36_103"><PartImage x="36" y="103" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_t_4" /></PartImage></Compare><Compare expression="d5_36_103"><PartImage x="36" y="103" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_t_5" /></PartImage></Compare><Compare expression="d6_36_103"><PartImage x="36" y="103" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_t_6" /></PartImage></Compare><Compare expression="d7_36_103"><PartImage x="36" y="103" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_t_7" /></PartImage></Compare><Compare expression="d8_36_103"><PartImage x="36" y="103" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_t_8" /></PartImage></Compare><Compare expression="d9_36_103"><PartImage x="36" y="103" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_t_9" /></PartImage></Compare></Condition><Condition><Expressions><Expression name="d0_171_27">[HOUR_0_23]%10 == 0</Expression><Expression name="d1_171_27">[HOUR_0_23]%10 == 1</Expression><Expression name="d2_171_27">[HOUR_0_23]%10 == 2</Expression><Expression name="d3_171_27">[HOUR_0_23]%10 == 3</Expression><Expression name="d4_171_27">[HOUR_0_23]%10 == 4</Expression><Expression name="d5_171_27">[HOUR_0_23]%10 == 5</Expression><Expression name="d6_171_27">[HOUR_0_23]%10 == 6</Expression><Expression name="d7_171_27">[HOUR_0_23]%10 == 7</Expression><Expression name="d8_171_27">[HOUR_0_23]%10 == 8</Expression><Expression name="d9_171_27">[HOUR_0_23]%10 == 9</Expression></Expressions><Compare expression="d0_171_27"><PartImage x="171" y="27" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_t_0" /></PartImage></Compare><Compare expression="d1_171_27"><PartImage x="171" y="27" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_t_1" /></PartImage></Compare><Compare expression="d2_171_27"><PartImage x="171" y="27" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_t_2" /></PartImage></Compare><Compare expression="d3_171_27"><PartImage x="171" y="27" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_t_3" /></PartImage></Compare><Compare expression="d4_171_27"><PartImage x="171" y="27" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_t_4" /></PartImage></Compare><Compare expression="d5_171_27"><PartImage x="171" y="27" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_t_5" /></PartImage></Compare><Compare expression="d6_171_27"><PartImage x="171" y="27" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_t_6" /></PartImage></Compare><Compare expression="d7_171_27"><PartImage x="171" y="27" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_t_7" /></PartImage></Compare><Compare expression="d8_171_27"><PartImage x="171" y="27" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_t_8" /></PartImage></Compare><Compare expression="d9_171_27"><PartImage x="171" y="27" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_t_9" /></PartImage></Compare></Condition><Condition><Expressions><Expression name="d0_146_248">floor([MINUTE]/10) == 0</Expression><Expression name="d1_146_248">floor([MINUTE]/10) == 1</Expression><Expression name="d2_146_248">floor([MINUTE]/10) == 2</Expression><Expression name="d3_146_248">floor([MINUTE]/10) == 3</Expression><Expression name="d4_146_248">floor([MINUTE]/10) == 4</Expression><Expression name="d5_146_248">floor([MINUTE]/10) == 5</Expression><Expression name="d6_146_248">floor([MINUTE]/10) == 6</Expression><Expression name="d7_146_248">floor([MINUTE]/10) == 7</Expression><Expression name="d8_146_248">floor([MINUTE]/10) == 8</Expression><Expression name="d9_146_248">floor([MINUTE]/10) == 9</Expression></Expressions><Compare expression="d0_146_248"><PartImage x="146" y="248" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_b_0" /></PartImage></Compare><Compare expression="d1_146_248"><PartImage x="146" y="248" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_b_1" /></PartImage></Compare><Compare expression="d2_146_248"><PartImage x="146" y="248" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_b_2" /></PartImage></Compare><Compare expression="d3_146_248"><PartImage x="146" y="248" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_b_3" /></PartImage></Compare><Compare expression="d4_146_248"><PartImage x="146" y="248" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_b_4" /></PartImage></Compare><Compare expression="d5_146_248"><PartImage x="146" y="248" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_b_5" /></PartImage></Compare><Compare expression="d6_146_248"><PartImage x="146" y="248" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_b_6" /></PartImage></Compare><Compare expression="d7_146_248"><PartImage x="146" y="248" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_b_7" /></PartImage></Compare><Compare expression="d8_146_248"><PartImage x="146" y="248" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_b_8" /></PartImage></Compare><Compare expression="d9_146_248"><PartImage x="146" y="248" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_b_9" /></PartImage></Compare></Condition><Condition><Expressions><Expression name="d0_293_175">[MINUTE]%10 == 0</Expression><Expression name="d1_293_175">[MINUTE]%10 == 1</Expression><Expression name="d2_293_175">[MINUTE]%10 == 2</Expression><Expression name="d3_293_175">[MINUTE]%10 == 3</Expression><Expression name="d4_293_175">[MINUTE]%10 == 4</Expression><Expression name="d5_293_175">[MINUTE]%10 == 5</Expression><Expression name="d6_293_175">[MINUTE]%10 == 6</Expression><Expression name="d7_293_175">[MINUTE]%10 == 7</Expression><Expression name="d8_293_175">[MINUTE]%10 == 8</Expression><Expression name="d9_293_175">[MINUTE]%10 == 9</Expression></Expressions><Compare expression="d0_293_175"><PartImage x="293" y="175" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_b_0" /></PartImage></Compare><Compare expression="d1_293_175"><PartImage x="293" y="175" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_b_1" /></PartImage></Compare><Compare expression="d2_293_175"><PartImage x="293" y="175" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_b_2" /></PartImage></Compare><Compare expression="d3_293_175"><PartImage x="293" y="175" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_b_3" /></PartImage></Compare><Compare expression="d4_293_175"><PartImage x="293" y="175" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_b_4" /></PartImage></Compare><Compare expression="d5_293_175"><PartImage x="293" y="175" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_b_5" /></PartImage></Compare><Compare expression="d6_293_175"><PartImage x="293" y="175" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_b_6" /></PartImage></Compare><Compare expression="d7_293_175"><PartImage x="293" y="175" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_b_7" /></PartImage></Compare><Compare expression="d8_293_175"><PartImage x="293" y="175" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_b_8" /></PartImage></Compare><Compare expression="d9_293_175"><PartImage x="293" y="175" width="149" height="188"><Variant mode="AMBIENT" target="alpha" value="102" /><Image resource="digit_b_9" /></PartImage></Compare></Condition></Compare></Condition><Condition><Expressions><Expression name="cfd1">[DAY_OF_WEEK] == 1</Expression><Expression name="cfd2">[DAY_OF_WEEK] == 2</Expression><Expression name="cfd3">[DAY_OF_WEEK] == 3</Expression><Expression name="cfd4">[DAY_OF_WEEK] == 4</Expression><Expression name="cfd5">[DAY_OF_WEEK] == 5</Expression><Expression name="cfd6">[DAY_OF_WEEK] == 6</Expression><Expression name="cfd7">[DAY_OF_WEEK] == 7</Expression></Expressions><Compare expression="cfd1"><PartText x="53" y="66" width="38" height="38" angle="-32"><Variant mode="AMBIENT" target="alpha" value="153" /><Text align="CENTER"><Font family="facefont" size="27" weight="BOLD" color="#FFF47415">S</Font></Text></PartText><PartText x="69" y="54" width="38" height="38" angle="-32"><Variant mode="AMBIENT" target="alpha" value="153" /><Text align="CENTER"><Font family="facefont" size="27" weight="BOLD" color="#FFE4CB16">U</Font></Text></PartText><PartText x="85" y="38" width="38" height="38" angle="-32"><Variant mode="AMBIENT" target="alpha" value="153" /><Text align="CENTER"><Font family="facefont" size="27" weight="BOLD" color="#FFABDF1C">N</Font></Text></PartText></Compare><Compare expression="cfd2"><PartText x="53" y="66" width="38" height="38" angle="-32"><Variant mode="AMBIENT" target="alpha" value="153" /><Text align="CENTER"><Font family="facefont" size="27" weight="BOLD" color="#FFF47415">M</Font></Text></PartText><PartText x="69" y="54" width="38" height="38" angle="-32"><Variant mode="AMBIENT" target="alpha" value="153" /><Text align="CENTER"><Font family="facefont" size="27" weight="BOLD" color="#FFE4CB16">O</Font></Text></PartText><PartText x="85" y="38" width="38" height="38" angle="-32"><Variant mode="AMBIENT" target="alpha" value="153" /><Text align="CENTER"><Font family="facefont" size="27" weight="BOLD" color="#FFABDF1C">N</Font></Text></PartText></Compare><Compare expression="cfd3"><PartText x="53" y="66" width="38" height="38" angle="-32"><Variant mode="AMBIENT" target="alpha" value="153" /><Text align="CENTER"><Font family="facefont" size="27" weight="BOLD" color="#FFF47415">T</Font></Text></PartText><PartText x="69" y="54" width="38" height="38" angle="-32"><Variant mode="AMBIENT" target="alpha" value="153" /><Text align="CENTER"><Font family="facefont" size="27" weight="BOLD" color="#FFE4CB16">U</Font></Text></PartText><PartText x="85" y="38" width="38" height="38" angle="-32"><Variant mode="AMBIENT" target="alpha" value="153" /><Text align="CENTER"><Font family="facefont" size="27" weight="BOLD" color="#FFABDF1C">E</Font></Text></PartText></Compare><Compare expression="cfd4"><PartText x="53" y="66" width="38" height="38" angle="-32"><Variant mode="AMBIENT" target="alpha" value="153" /><Text align="CENTER"><Font family="facefont" size="27" weight="BOLD" color="#FFF47415">W</Font></Text></PartText><PartText x="69" y="54" width="38" height="38" angle="-32"><Variant mode="AMBIENT" target="alpha" value="153" /><Text align="CENTER"><Font family="facefont" size="27" weight="BOLD" color="#FFE4CB16">E</Font></Text></PartText><PartText x="85" y="38" width="38" height="38" angle="-32"><Variant mode="AMBIENT" target="alpha" value="153" /><Text align="CENTER"><Font family="facefont" size="27" weight="BOLD" color="#FFABDF1C">D</Font></Text></PartText></Compare><Compare expression="cfd5"><PartText x="53" y="66" width="38" height="38" angle="-32"><Variant mode="AMBIENT" target="alpha" value="153" /><Text align="CENTER"><Font family="facefont" size="27" weight="BOLD" color="#FFF47415">T</Font></Text></PartText><PartText x="69" y="54" width="38" height="38" angle="-32"><Variant mode="AMBIENT" target="alpha" value="153" /><Text align="CENTER"><Font family="facefont" size="27" weight="BOLD" color="#FFE4CB16">H</Font></Text></PartText><PartText x="85" y="38" width="38" height="38" angle="-32"><Variant mode="AMBIENT" target="alpha" value="153" /><Text align="CENTER"><Font family="facefont" size="27" weight="BOLD" color="#FFABDF1C">U</Font></Text></PartText></Compare><Compare expression="cfd6"><PartText x="53" y="66" width="38" height="38" angle="-32"><Variant mode="AMBIENT" target="alpha" value="153" /><Text align="CENTER"><Font family="facefont" size="27" weight="BOLD" color="#FFF47415">F</Font></Text></PartText><PartText x="69" y="54" width="38" height="38" angle="-32"><Variant mode="AMBIENT" target="alpha" value="153" /><Text align="CENTER"><Font family="facefont" size="27" weight="BOLD" color="#FFE4CB16">R</Font></Text></PartText><PartText x="85" y="38" width="38" height="38" angle="-32"><Variant mode="AMBIENT" target="alpha" value="153" /><Text align="CENTER"><Font family="facefont" size="27" weight="BOLD" color="#FFABDF1C">I</Font></Text></PartText></Compare><Compare expression="cfd7"><PartText x="53" y="66" width="38" height="38" angle="-32"><Variant mode="AMBIENT" target="alpha" value="153" /><Text align="CENTER"><Font family="facefont" size="27" weight="BOLD" color="#FFF47415">S</Font></Text></PartText><PartText x="69" y="54" width="38" height="38" angle="-32"><Variant mode="AMBIENT" target="alpha" value="153" /><Text align="CENTER"><Font family="facefont" size="27" weight="BOLD" color="#FFE4CB16">A</Font></Text></PartText><PartText x="85" y="38" width="38" height="38" angle="-32"><Variant mode="AMBIENT" target="alpha" value="153" /><Text align="CENTER"><Font family="facefont" size="27" weight="BOLD" color="#FFABDF1C">T</Font></Text></PartText></Compare></Condition><PartDraw x="120" y="14" width="56" height="40" angle="-28"><Variant mode="AMBIENT" target="alpha" value="0" /><RoundRectangle x="0" y="0" width="56" height="40" cornerRadiusX="18" cornerRadiusY="18"><Fill color="#FF25253D" /></RoundRectangle></PartDraw><PartText x="120" y="16" width="56" height="36" angle="-28"><Variant mode="AMBIENT" target="alpha" value="153" /><Text align="CENTER"><Font family="facefont" size="24" weight="BOLD" color="#FFAE92EC"><Template>%s<Parameter expression="[DAY_Z]" /></Template></Font></Text></PartText><PartImage x="173" y="50" width="30" height="30"><Image resource="sparkle" /></PartImage><PartImage x="148" y="230" width="28" height="28"><Image resource="sparkle" /></PartImage><PartImage x="384" y="278" width="32" height="32"><Image resource="sparkle" /></PartImage><PartImage x="340" y="240" width="24" height="24"><Image resource="sparkle" /></PartImage><PartImage x="0" y="0" width="450" height="450"><Image resource="cf_drops" /></PartImage></Group></ListOption><ListOption id="horizontal"><Group name="colorformHorizontal" x="0" y="0" width="450" height="450"><Condition><Expressions><Expression name="cfq12">[IS_24_HOUR_MODE] == 0</Expression><Expression name="cfq24">[IS_24_HOUR_MODE] == 1</Expression></Expressions><Compare expression="cfq12"><Condition><Expressions><Expression name="hd0_21">floor([HOUR_1_12]/10) == 0</Expression><Expression name="hd1_21">floor([HOUR_1_12]/10) == 1</Expression><Expression name="hd2_21">floor([HOUR_1_12]/10) == 2</Expression><Expression name="hd3_21">floor([HOUR_1_12]/10) == 3</Expression><Expression name="hd4_21">floor([HOUR_1_12]/10) == 4</Expression><Expression name="hd5_21">floor([HOUR_1_12]/10) == 5</Expression><Expression name="hd6_21">floor([HOUR_1_12]/10) == 6</Expression><Expression name="hd7_21">floor([HOUR_1_12]/10) == 7</Expression><Expression name="hd8_21">floor([HOUR_1_12]/10) == 8</Expression><Expression name="hd9_21">floor([HOUR_1_12]/10) == 9</Expression></Expressions><Compare expression="hd0_21"><PartImage x="21" y="140" width="94" height="169"><Image resource="digit_t_0" /></PartImage></Compare><Compare expression="hd1_21"><PartImage x="21" y="140" width="94" height="169"><Image resource="digit_t_1" /></PartImage></Compare><Compare expression="hd2_21"><PartImage x="21" y="140" width="94" height="169"><Image resource="digit_t_2" /></PartImage></Compare><Compare expression="hd3_21"><PartImage x="21" y="140" width="94" height="169"><Image resource="digit_t_3" /></PartImage></Compare><Compare expression="hd4_21"><PartImage x="21" y="140" width="94" height="169"><Image resource="digit_t_4" /></PartImage></Compare><Compare expression="hd5_21"><PartImage x="21" y="140" width="94" height="169"><Image resource="digit_t_5" /></PartImage></Compare><Compare expression="hd6_21"><PartImage x="21" y="140" width="94" height="169"><Image resource="digit_t_6" /></PartImage></Compare><Compare expression="hd7_21"><PartImage x="21" y="140" width="94" height="169"><Image resource="digit_t_7" /></PartImage></Compare><Compare expression="hd8_21"><PartImage x="21" y="140" width="94" height="169"><Image resource="digit_t_8" /></PartImage></Compare><Compare expression="hd9_21"><PartImage x="21" y="140" width="94" height="169"><Image resource="digit_t_9" /></PartImage></Compare></Condition><Condition><Expressions><Expression name="hd0_115">[HOUR_1_12]%10 == 0</Expression><Expression name="hd1_115">[HOUR_1_12]%10 == 1</Expression><Expression name="hd2_115">[HOUR_1_12]%10 == 2</Expression><Expression name="hd3_115">[HOUR_1_12]%10 == 3</Expression><Expression name="hd4_115">[HOUR_1_12]%10 == 4</Expression><Expression name="hd5_115">[HOUR_1_12]%10 == 5</Expression><Expression name="hd6_115">[HOUR_1_12]%10 == 6</Expression><Expression name="hd7_115">[HOUR_1_12]%10 == 7</Expression><Expression name="hd8_115">[HOUR_1_12]%10 == 8</Expression><Expression name="hd9_115">[HOUR_1_12]%10 == 9</Expression></Expressions><Compare expression="hd0_115"><PartImage x="115" y="140" width="94" height="169"><Image resource="digit_t_0" /></PartImage></Compare><Compare expression="hd1_115"><PartImage x="115" y="140" width="94" height="169"><Image resource="digit_t_1" /></PartImage></Compare><Compare expression="hd2_115"><PartImage x="115" y="140" width="94" height="169"><Image resource="digit_t_2" /></PartImage></Compare><Compare expression="hd3_115"><PartImage x="115" y="140" width="94" height="169"><Image resource="digit_t_3" /></PartImage></Compare><Compare expression="hd4_115"><PartImage x="115" y="140" width="94" height="169"><Image resource="digit_t_4" /></PartImage></Compare><Compare expression="hd5_115"><PartImage x="115" y="140" width="94" height="169"><Image resource="digit_t_5" /></PartImage></Compare><Compare expression="hd6_115"><PartImage x="115" y="140" width="94" height="169"><Image resource="digit_t_6" /></PartImage></Compare><Compare expression="hd7_115"><PartImage x="115" y="140" width="94" height="169"><Image resource="digit_t_7" /></PartImage></Compare><Compare expression="hd8_115"><PartImage x="115" y="140" width="94" height="169"><Image resource="digit_t_8" /></PartImage></Compare><Compare expression="hd9_115"><PartImage x="115" y="140" width="94" height="169"><Image resource="digit_t_9" /></PartImage></Compare></Condition><PartDraw x="209" y="185" width="32" height="80"><Ellipse x="8" y="0" width="16" height="16"><Fill color="#FFF6C177" /></Ellipse><Ellipse x="8" y="64" width="16" height="16"><Fill color="#FF7ED3E8" /></Ellipse></PartDraw><Condition><Expressions><Expression name="hd0_241">floor([MINUTE]/10) == 0</Expression><Expression name="hd1_241">floor([MINUTE]/10) == 1</Expression><Expression name="hd2_241">floor([MINUTE]/10) == 2</Expression><Expression name="hd3_241">floor([MINUTE]/10) == 3</Expression><Expression name="hd4_241">floor([MINUTE]/10) == 4</Expression><Expression name="hd5_241">floor([MINUTE]/10) == 5</Expression><Expression name="hd6_241">floor([MINUTE]/10) == 6</Expression><Expression name="hd7_241">floor([MINUTE]/10) == 7</Expression><Expression name="hd8_241">floor([MINUTE]/10) == 8</Expression><Expression name="hd9_241">floor([MINUTE]/10) == 9</Expression></Expressions><Compare expression="hd0_241"><PartImage x="241" y="140" width="94" height="169"><Image resource="digit_t_0" /></PartImage></Compare><Compare expression="hd1_241"><PartImage x="241" y="140" width="94" height="169"><Image resource="digit_t_1" /></PartImage></Compare><Compare expression="hd2_241"><PartImage x="241" y="140" width="94" height="169"><Image resource="digit_t_2" /></PartImage></Compare><Compare expression="hd3_241"><PartImage x="241" y="140" width="94" height="169"><Image resource="digit_t_3" /></PartImage></Compare><Compare expression="hd4_241"><PartImage x="241" y="140" width="94" height="169"><Image resource="digit_t_4" /></PartImage></Compare><Compare expression="hd5_241"><PartImage x="241" y="140" width="94" height="169"><Image resource="digit_t_5" /></PartImage></Compare><Compare expression="hd6_241"><PartImage x="241" y="140" width="94" height="169"><Image resource="digit_t_6" /></PartImage></Compare><Compare expression="hd7_241"><PartImage x="241" y="140" width="94" height="169"><Image resource="digit_t_7" /></PartImage></Compare><Compare expression="hd8_241"><PartImage x="241" y="140" width="94" height="169"><Image resource="digit_t_8" /></PartImage></Compare><Compare expression="hd9_241"><PartImage x="241" y="140" width="94" height="169"><Image resource="digit_t_9" /></PartImage></Compare></Condition><Condition><Expressions><Expression name="hd0_335">[MINUTE]%10 == 0</Expression><Expression name="hd1_335">[MINUTE]%10 == 1</Expression><Expression name="hd2_335">[MINUTE]%10 == 2</Expression><Expression name="hd3_335">[MINUTE]%10 == 3</Expression><Expression name="hd4_335">[MINUTE]%10 == 4</Expression><Expression name="hd5_335">[MINUTE]%10 == 5</Expression><Expression name="hd6_335">[MINUTE]%10 == 6</Expression><Expression name="hd7_335">[MINUTE]%10 == 7</Expression><Expression name="hd8_335">[MINUTE]%10 == 8</Expression><Expression name="hd9_335">[MINUTE]%10 == 9</Expression></Expressions><Compare expression="hd0_335"><PartImage x="335" y="140" width="94" height="169"><Image resource="digit_t_0" /></PartImage></Compare><Compare expression="hd1_335"><PartImage x="335" y="140" width="94" height="169"><Image resource="digit_t_1" /></PartImage></Compare><Compare expression="hd2_335"><PartImage x="335" y="140" width="94" height="169"><Image resource="digit_t_2" /></PartImage></Compare><Compare expression="hd3_335"><PartImage x="335" y="140" width="94" height="169"><Image resource="digit_t_3" /></PartImage></Compare><Compare expression="hd4_335"><PartImage x="335" y="140" width="94" height="169"><Image resource="digit_t_4" /></PartImage></Compare><Compare expression="hd5_335"><PartImage x="335" y="140" width="94" height="169"><Image resource="digit_t_5" /></PartImage></Compare><Compare expression="hd6_335"><PartImage x="335" y="140" width="94" height="169"><Image resource="digit_t_6" /></PartImage></Compare><Compare expression="hd7_335"><PartImage x="335" y="140" width="94" height="169"><Image resource="digit_t_7" /></PartImage></Compare><Compare expression="hd8_335"><PartImage x="335" y="140" width="94" height="169"><Image resource="digit_t_8" /></PartImage></Compare><Compare expression="hd9_335"><PartImage x="335" y="140" width="94" height="169"><Image resource="digit_t_9" /></PartImage></Compare></Condition></Compare><Compare expression="cfq24"><Condition><Expressions><Expression name="hd0_21">floor([HOUR_0_23]/10) == 0</Expression><Expression name="hd1_21">floor([HOUR_0_23]/10) == 1</Expression><Expression name="hd2_21">floor([HOUR_0_23]/10) == 2</Expression><Expression name="hd3_21">floor([HOUR_0_23]/10) == 3</Expression><Expression name="hd4_21">floor([HOUR_0_23]/10) == 4</Expression><Expression name="hd5_21">floor([HOUR_0_23]/10) == 5</Expression><Expression name="hd6_21">floor([HOUR_0_23]/10) == 6</Expression><Expression name="hd7_21">floor([HOUR_0_23]/10) == 7</Expression><Expression name="hd8_21">floor([HOUR_0_23]/10) == 8</Expression><Expression name="hd9_21">floor([HOUR_0_23]/10) == 9</Expression></Expressions><Compare expression="hd0_21"><PartImage x="21" y="140" width="94" height="169"><Image resource="digit_t_0" /></PartImage></Compare><Compare expression="hd1_21"><PartImage x="21" y="140" width="94" height="169"><Image resource="digit_t_1" /></PartImage></Compare><Compare expression="hd2_21"><PartImage x="21" y="140" width="94" height="169"><Image resource="digit_t_2" /></PartImage></Compare><Compare expression="hd3_21"><PartImage x="21" y="140" width="94" height="169"><Image resource="digit_t_3" /></PartImage></Compare><Compare expression="hd4_21"><PartImage x="21" y="140" width="94" height="169"><Image resource="digit_t_4" /></PartImage></Compare><Compare expression="hd5_21"><PartImage x="21" y="140" width="94" height="169"><Image resource="digit_t_5" /></PartImage></Compare><Compare expression="hd6_21"><PartImage x="21" y="140" width="94" height="169"><Image resource="digit_t_6" /></PartImage></Compare><Compare expression="hd7_21"><PartImage x="21" y="140" width="94" height="169"><Image resource="digit_t_7" /></PartImage></Compare><Compare expression="hd8_21"><PartImage x="21" y="140" width="94" height="169"><Image resource="digit_t_8" /></PartImage></Compare><Compare expression="hd9_21"><PartImage x="21" y="140" width="94" height="169"><Image resource="digit_t_9" /></PartImage></Compare></Condition><Condition><Expressions><Expression name="hd0_115">[HOUR_0_23]%10 == 0</Expression><Expression name="hd1_115">[HOUR_0_23]%10 == 1</Expression><Expression name="hd2_115">[HOUR_0_23]%10 == 2</Expression><Expression name="hd3_115">[HOUR_0_23]%10 == 3</Expression><Expression name="hd4_115">[HOUR_0_23]%10 == 4</Expression><Expression name="hd5_115">[HOUR_0_23]%10 == 5</Expression><Expression name="hd6_115">[HOUR_0_23]%10 == 6</Expression><Expression name="hd7_115">[HOUR_0_23]%10 == 7</Expression><Expression name="hd8_115">[HOUR_0_23]%10 == 8</Expression><Expression name="hd9_115">[HOUR_0_23]%10 == 9</Expression></Expressions><Compare expression="hd0_115"><PartImage x="115" y="140" width="94" height="169"><Image resource="digit_t_0" /></PartImage></Compare><Compare expression="hd1_115"><PartImage x="115" y="140" width="94" height="169"><Image resource="digit_t_1" /></PartImage></Compare><Compare expression="hd2_115"><PartImage x="115" y="140" width="94" height="169"><Image resource="digit_t_2" /></PartImage></Compare><Compare expression="hd3_115"><PartImage x="115" y="140" width="94" height="169"><Image resource="digit_t_3" /></PartImage></Compare><Compare expression="hd4_115"><PartImage x="115" y="140" width="94" height="169"><Image resource="digit_t_4" /></PartImage></Compare><Compare expression="hd5_115"><PartImage x="115" y="140" width="94" height="169"><Image resource="digit_t_5" /></PartImage></Compare><Compare expression="hd6_115"><PartImage x="115" y="140" width="94" height="169"><Image resource="digit_t_6" /></PartImage></Compare><Compare expression="hd7_115"><PartImage x="115" y="140" width="94" height="169"><Image resource="digit_t_7" /></PartImage></Compare><Compare expression="hd8_115"><PartImage x="115" y="140" width="94" height="169"><Image resource="digit_t_8" /></PartImage></Compare><Compare expression="hd9_115"><PartImage x="115" y="140" width="94" height="169"><Image resource="digit_t_9" /></PartImage></Compare></Condition><PartDraw x="209" y="185" width="32" height="80"><Ellipse x="8" y="0" width="16" height="16"><Fill color="#FFF6C177" /></Ellipse><Ellipse x="8" y="64" width="16" height="16"><Fill color="#FF7ED3E8" /></Ellipse></PartDraw><Condition><Expressions><Expression name="hd0_241">floor([MINUTE]/10) == 0</Expression><Expression name="hd1_241">floor([MINUTE]/10) == 1</Expression><Expression name="hd2_241">floor([MINUTE]/10) == 2</Expression><Expression name="hd3_241">floor([MINUTE]/10) == 3</Expression><Expression name="hd4_241">floor([MINUTE]/10) == 4</Expression><Expression name="hd5_241">floor([MINUTE]/10) == 5</Expression><Expression name="hd6_241">floor([MINUTE]/10) == 6</Expression><Expression name="hd7_241">floor([MINUTE]/10) == 7</Expression><Expression name="hd8_241">floor([MINUTE]/10) == 8</Expression><Expression name="hd9_241">floor([MINUTE]/10) == 9</Expression></Expressions><Compare expression="hd0_241"><PartImage x="241" y="140" width="94" height="169"><Image resource="digit_t_0" /></PartImage></Compare><Compare expression="hd1_241"><PartImage x="241" y="140" width="94" height="169"><Image resource="digit_t_1" /></PartImage></Compare><Compare expression="hd2_241"><PartImage x="241" y="140" width="94" height="169"><Image resource="digit_t_2" /></PartImage></Compare><Compare expression="hd3_241"><PartImage x="241" y="140" width="94" height="169"><Image resource="digit_t_3" /></PartImage></Compare><Compare expression="hd4_241"><PartImage x="241" y="140" width="94" height="169"><Image resource="digit_t_4" /></PartImage></Compare><Compare expression="hd5_241"><PartImage x="241" y="140" width="94" height="169"><Image resource="digit_t_5" /></PartImage></Compare><Compare expression="hd6_241"><PartImage x="241" y="140" width="94" height="169"><Image resource="digit_t_6" /></PartImage></Compare><Compare expression="hd7_241"><PartImage x="241" y="140" width="94" height="169"><Image resource="digit_t_7" /></PartImage></Compare><Compare expression="hd8_241"><PartImage x="241" y="140" width="94" height="169"><Image resource="digit_t_8" /></PartImage></Compare><Compare expression="hd9_241"><PartImage x="241" y="140" width="94" height="169"><Image resource="digit_t_9" /></PartImage></Compare></Condition><Condition><Expressions><Expression name="hd0_335">[MINUTE]%10 == 0</Expression><Expression name="hd1_335">[MINUTE]%10 == 1</Expression><Expression name="hd2_335">[MINUTE]%10 == 2</Expression><Expression name="hd3_335">[MINUTE]%10 == 3</Expression><Expression name="hd4_335">[MINUTE]%10 == 4</Expression><Expression name="hd5_335">[MINUTE]%10 == 5</Expression><Expression name="hd6_335">[MINUTE]%10 == 6</Expression><Expression name="hd7_335">[MINUTE]%10 == 7</Expression><Expression name="hd8_335">[MINUTE]%10 == 8</Expression><Expression name="hd9_335">[MINUTE]%10 == 9</Expression></Expressions><Compare expression="hd0_335"><PartImage x="335" y="140" width="94" height="169"><Image resource="digit_t_0" /></PartImage></Compare><Compare expression="hd1_335"><PartImage x="335" y="140" width="94" height="169"><Image resource="digit_t_1" /></PartImage></Compare><Compare expression="hd2_335"><PartImage x="335" y="140" width="94" height="169"><Image resource="digit_t_2" /></PartImage></Compare><Compare expression="hd3_335"><PartImage x="335" y="140" width="94" height="169"><Image resource="digit_t_3" /></PartImage></Compare><Compare expression="hd4_335"><PartImage x="335" y="140" width="94" height="169"><Image resource="digit_t_4" /></PartImage></Compare><Compare expression="hd5_335"><PartImage x="335" y="140" width="94" height="169"><Image resource="digit_t_5" /></PartImage></Compare><Compare expression="hd6_335"><PartImage x="335" y="140" width="94" height="169"><Image resource="digit_t_6" /></PartImage></Compare><Compare expression="hd7_335"><PartImage x="335" y="140" width="94" height="169"><Image resource="digit_t_7" /></PartImage></Compare><Compare expression="hd8_335"><PartImage x="335" y="140" width="94" height="169"><Image resource="digit_t_8" /></PartImage></Compare><Compare expression="hd9_335"><PartImage x="335" y="140" width="94" height="169"><Image resource="digit_t_9" /></PartImage></Compare></Condition></Compare></Condition><PartText x="150" y="83" width="150" height="36"><Variant mode="AMBIENT" target="alpha" value="220" /><Text align="CENTER"><Font family="facefont" size="34" weight="BOLD" color="#FFF2994A"><Template>%s %s<Parameter expression="[MONTH_S]" /><Parameter expression="[DAY_Z]" /></Template></Font></Text></PartText></Group></ListOption></ListConfiguration>
-  
-  
-  
-  
-  
-  <ComplicationSlot slotId="0" x="169" y="311" width="113" height="113" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS"><DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" /><BoundingOval x="0" y="0" width="113" height="113" /><Complication type="SHORT_TEXT"><Condition><Expressions><Expression name="clay0_SHOR">[CONFIGURATION.layout.0] == 'horizontal'</Expression></Expressions><Compare expression="clay0_SHOR"><PartDraw x="0" y="0" width="113" height="113"><Ellipse x="0" y="0" width="113" height="113"><Fill color="#FF000000" /></Ellipse><Ellipse x="0" y="0" width="113" height="113"><Fill color="#FF2B2733" /></Ellipse></PartDraw><Condition><Expressions><Expression name="cf0_st_0">[COMPLICATION.MONOCHROMATIC_IMAGE] != null &amp;&amp; [COMPLICATION.TITLE] != null</Expression><Expression name="cf0_st_1">[COMPLICATION.TITLE] != null</Expression><Expression name="cf0_st_2">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions><Compare expression="cf0_st_0"><PartImage x="43" y="14" width="27" height="27" tintColor="#FFF28B82"><Variant mode="AMBIENT" target="alpha" value="170" /><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" /></PartImage><PartText x="7" y="37" width="99" height="33"><Variant mode="AMBIENT" target="alpha" value="220" /><Text align="CENTER"><Font family="compfont" size="36" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TITLE]" /></Template></Font></Text></PartText><PartText x="9" y="72" width="95" height="24"><Variant mode="AMBIENT" target="alpha" value="220" /><Text align="CENTER"><Font family="compfont" size="22" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></Text></PartText></Compare><Compare expression="cf0_st_1"><PartText x="11" y="23" width="90" height="34"><Variant mode="AMBIENT" target="alpha" value="220" /><Text align="CENTER"><Font family="compfont" size="36" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TITLE]" /></Template></Font></Text></PartText><PartText x="11" y="56" width="90" height="34"><Variant mode="AMBIENT" target="alpha" value="220" /><Text align="CENTER"><Font family="compfont" size="36" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></Text></PartText></Compare><Compare expression="cf0_st_2"><PartImage x="43" y="20" width="27" height="27" tintColor="#FFF28B82"><Variant mode="AMBIENT" target="alpha" value="170" /><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" /></PartImage><PartText x="9" y="50" width="95" height="41"><Variant mode="AMBIENT" target="alpha" value="220" /><Text align="CENTER"><Font family="compfont" size="34" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></Text></PartText></Compare><Default><PartText x="9" y="34" width="95" height="45"><Variant mode="AMBIENT" target="alpha" value="220" /><Text align="CENTER"><Font family="compfont" size="34" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></Text></PartText></Default></Condition></Compare></Condition></Complication><Complication type="LONG_TEXT"><Condition><Expressions><Expression name="clay0_LONG">[CONFIGURATION.layout.0] == 'horizontal'</Expression></Expressions><Compare expression="clay0_LONG"><PartDraw x="0" y="0" width="113" height="113"><Ellipse x="0" y="0" width="113" height="113"><Fill color="#FF000000" /></Ellipse></PartDraw><PartDraw x="0" y="0" width="113" height="113"><Arc centerX="56.5" centerY="56.5" width="103.0" height="103.0" startAngle="180" endAngle="540"><Stroke color="#33F28B82" thickness="10" cap="ROUND" /></Arc></PartDraw><PartText x="14" y="25" width="86" height="27"><Variant mode="AMBIENT" target="alpha" value="220" /><Text align="CENTER"><Font family="compfont" size="23" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TITLE]" /></Template></Font></Text></PartText><PartText x="14" y="52" width="86" height="38"><Variant mode="AMBIENT" target="alpha" value="220" /><Text align="CENTER"><Font family="compfont" size="27" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></Text></PartText></Compare></Condition></Complication><Complication type="MONOCHROMATIC_IMAGE"><Condition><Expressions><Expression name="clay0_MONO">[CONFIGURATION.layout.0] == 'horizontal'</Expression></Expressions><Compare expression="clay0_MONO"><PartDraw x="0" y="0" width="113" height="113"><Ellipse x="0" y="0" width="113" height="113"><Fill color="#FF000000" /></Ellipse><Ellipse x="0" y="0" width="113" height="113"><Fill color="#FF2B2733" /></Ellipse></PartDraw><PartImage x="30" y="30" width="52" height="52" tintColor="#FFF28B82"><Variant mode="AMBIENT" target="alpha" value="170" /><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" /></PartImage></Compare></Condition></Complication><Complication type="SMALL_IMAGE"><Condition><Expressions><Expression name="clay0_SMAL">[CONFIGURATION.layout.0] == 'horizontal'</Expression></Expressions><Compare expression="clay0_SMAL"><PartDraw x="0" y="0" width="113" height="113"><Ellipse x="0" y="0" width="113" height="113"><Fill color="#FF000000" /></Ellipse><Ellipse x="0" y="0" width="113" height="113"><Fill color="#FF2B2733" /></Ellipse></PartDraw><PartImage x="30" y="30" width="52" height="52" tintColor="#FFF28B82"><Variant mode="AMBIENT" target="alpha" value="170" /><Image resource="[COMPLICATION.SMALL_IMAGE]" /></PartImage></Compare></Condition></Complication><Complication type="PHOTO_IMAGE"><Condition><Expressions><Expression name="clay0_PHOT">[CONFIGURATION.layout.0] == 'horizontal'</Expression></Expressions><Compare expression="clay0_PHOT"><PartImage x="16" y="16" width="80" height="80"><Variant mode="AMBIENT" target="alpha" value="170" /><Image resource="[COMPLICATION.PHOTO_IMAGE]" /></PartImage></Compare></Condition></Complication><Complication type="RANGED_VALUE"><Condition><Expressions><Expression name="clay0_RANG">[CONFIGURATION.layout.0] == 'horizontal'</Expression></Expressions><Compare expression="clay0_RANG"><PartDraw x="0" y="0" width="113" height="113"><Ellipse x="0" y="0" width="113" height="113"><Fill color="#FF000000" /></Ellipse></PartDraw><Condition><Expressions><Expression name="cf0_rv_0">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression><Expression name="cf0_rv_1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression><Expression name="cf0_rv_2">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions><Compare expression="cf0_rv_0"><PartDraw x="0" y="0" width="113" height="113"><Arc centerX="56.5" centerY="56.5" width="103.0" height="103.0" startAngle="210" endAngle="510"><Stroke color="#FFF28B82" thickness="10" cap="ROUND" /></Arc></PartDraw><Group name="cf0_ri" x="0" y="0" width="113" height="113" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="210 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 300" /><PartDraw x="44" y="-8" width="26" height="26"><Ellipse x="0" y="0" width="26" height="26"><Fill color="#FF000000" /></Ellipse><Ellipse x="5" y="5" width="16" height="16"><Fill color="#FFFFFFFF" /></Ellipse></PartDraw></Group><PartText x="11" y="34" width="90" height="43"><Variant mode="AMBIENT" target="alpha" value="220" /><Text align="CENTER"><Font family="compfont" size="36" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></Text></PartText><PartImage x="41" y="81" width="31" height="31" tintColor="#FFF28B82"><Variant mode="AMBIENT" target="alpha" value="170" /><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" /></PartImage></Compare><Compare expression="cf0_rv_1"><PartDraw x="0" y="0" width="113" height="113"><Arc centerX="56.5" centerY="56.5" width="103.0" height="103.0" startAngle="180" endAngle="540"><Stroke color="#FFF28B82" thickness="10" cap="ROUND" /></Arc></PartDraw><Group name="cf0_rn" x="0" y="0" width="113" height="113" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="180 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 360" /><PartDraw x="44" y="-8" width="26" height="26"><Ellipse x="0" y="0" width="26" height="26"><Fill color="#FF000000" /></Ellipse><Ellipse x="5" y="5" width="16" height="16"><Fill color="#FFFFFFFF" /></Ellipse></PartDraw></Group><PartText x="11" y="34" width="90" height="43"><Variant mode="AMBIENT" target="alpha" value="220" /><Text align="CENTER"><Font family="compfont" size="36" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></Text></PartText></Compare><Compare expression="cf0_rv_2"><PartDraw x="0" y="0" width="113" height="113"><Arc centerX="56.5" centerY="56.5" width="103.0" height="103.0" startAngle="210" endAngle="510"><Stroke color="#33F28B82" thickness="10" cap="ROUND" /></Arc></PartDraw><PartDraw x="0" y="0" width="113" height="113"><Arc centerX="56.5" centerY="56.5" width="103.0" height="103.0" startAngle="210" endAngle="510"><Transform target="endAngle" value="210 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 300" /><Stroke color="#FFF28B82" thickness="10" cap="ROUND" /></Arc></PartDraw><PartText x="11" y="34" width="90" height="43"><Variant mode="AMBIENT" target="alpha" value="220" /><Text align="CENTER"><Font family="compfont" size="36" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></Text></PartText><PartImage x="41" y="81" width="31" height="31" tintColor="#FFF28B82"><Variant mode="AMBIENT" target="alpha" value="170" /><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" /></PartImage></Compare><Default><PartDraw x="0" y="0" width="113" height="113"><Arc centerX="56.5" centerY="56.5" width="103.0" height="103.0" startAngle="180" endAngle="540"><Stroke color="#33F28B82" thickness="10" cap="ROUND" /></Arc></PartDraw><PartDraw x="0" y="0" width="113" height="113"><Arc centerX="56.5" centerY="56.5" width="103.0" height="103.0" startAngle="180" endAngle="540"><Transform target="endAngle" value="180 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 360" /><Stroke color="#FFF28B82" thickness="10" cap="ROUND" /></Arc></PartDraw><PartText x="11" y="34" width="90" height="43"><Variant mode="AMBIENT" target="alpha" value="220" /><Text align="CENTER"><Font family="compfont" size="36" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></Text></PartText></Default></Condition></Compare></Condition></Complication><Complication type="GOAL_PROGRESS"><Condition><Expressions><Expression name="clay0_GOAL">[CONFIGURATION.layout.0] == 'horizontal'</Expression></Expressions><Compare expression="clay0_GOAL"><PartDraw x="0" y="0" width="113" height="113"><Ellipse x="0" y="0" width="113" height="113"><Fill color="#FF000000" /></Ellipse></PartDraw><Condition><Expressions><Expression name="cf0_gp_0">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions><Compare expression="cf0_gp_0"><PartDraw x="0" y="0" width="113" height="113"><Arc centerX="56.5" centerY="56.5" width="103.0" height="103.0" startAngle="210" endAngle="510"><Stroke color="#33F28B82" thickness="10" cap="ROUND" /></Arc></PartDraw><PartDraw x="0" y="0" width="113" height="113"><Arc centerX="56.5" centerY="56.5" width="103.0" height="103.0" startAngle="210" endAngle="510"><Transform target="endAngle" value="210 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1) * 300" /><Stroke color="#FFF28B82" thickness="10" cap="ROUND" /></Arc></PartDraw><PartText x="11" y="36" width="90" height="38"><Variant mode="AMBIENT" target="alpha" value="220" /><Text align="CENTER"><Font family="compfont" size="27" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></Text></PartText><PartImage x="41" y="81" width="31" height="31" tintColor="#FFF28B82"><Variant mode="AMBIENT" target="alpha" value="170" /><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" /></PartImage></Compare><Default><PartDraw x="0" y="0" width="113" height="113"><Arc centerX="56.5" centerY="56.5" width="103.0" height="103.0" startAngle="180" endAngle="540"><Stroke color="#33F28B82" thickness="10" cap="ROUND" /></Arc></PartDraw><PartDraw x="0" y="0" width="113" height="113"><Arc centerX="56.5" centerY="56.5" width="103.0" height="103.0" startAngle="180" endAngle="540"><Transform target="endAngle" value="180 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1) * 360" /><Stroke color="#FFF28B82" thickness="10" cap="ROUND" /></Arc></PartDraw><PartText x="11" y="36" width="90" height="38"><Variant mode="AMBIENT" target="alpha" value="220" /><Text align="CENTER"><Font family="compfont" size="27" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></Text></PartText></Default></Condition></Compare></Condition></Complication><Complication type="WEIGHTED_ELEMENTS"><Condition><Expressions><Expression name="clay0_WEIG">[CONFIGURATION.layout.0] == 'horizontal'</Expression></Expressions><Compare expression="clay0_WEIG"><PartDraw x="0" y="0" width="113" height="113"><Ellipse x="0" y="0" width="113" height="113"><Fill color="#FF000000" /></Ellipse></PartDraw><PartDraw x="0" y="0" width="113" height="113"><Arc centerX="56.5" centerY="56.5" width="103.0" height="103.0" startAngle="210" endAngle="510"><Stroke color="#33F28B82" thickness="10" cap="ROUND" /></Arc></PartDraw><PartText x="11" y="34" width="90" height="43"><Variant mode="AMBIENT" target="alpha" value="220" /><Text align="CENTER"><Font family="compfont" size="36" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></Text></PartText><PartImage x="41" y="81" width="31" height="31" tintColor="#FFF28B82"><Variant mode="AMBIENT" target="alpha" value="170" /><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" /></PartImage></Compare></Condition></Complication></ComplicationSlot>
+    <ListConfiguration id="layout">
+      <ListOption id="stacked">
+        <Group name="colorformStacked" x="0" y="0" width="450" height="450">
+          <Condition>
+            <Expressions>
+              <Expression name="cq12">[IS_24_HOUR_MODE] == 0</Expression>
+              <Expression name="cq24">[IS_24_HOUR_MODE] == 1</Expression>
+            </Expressions>
+            <Compare expression="cq12">
+              <Condition>
+                <Expressions>
+                  <Expression name="d0_36_103">floor([HOUR_1_12]/10) == 0</Expression>
+                  <Expression name="d1_36_103">floor([HOUR_1_12]/10) == 1</Expression>
+                  <Expression name="d2_36_103">floor([HOUR_1_12]/10) == 2</Expression>
+                  <Expression name="d3_36_103">floor([HOUR_1_12]/10) == 3</Expression>
+                  <Expression name="d4_36_103">floor([HOUR_1_12]/10) == 4</Expression>
+                  <Expression name="d5_36_103">floor([HOUR_1_12]/10) == 5</Expression>
+                  <Expression name="d6_36_103">floor([HOUR_1_12]/10) == 6</Expression>
+                  <Expression name="d7_36_103">floor([HOUR_1_12]/10) == 7</Expression>
+                  <Expression name="d8_36_103">floor([HOUR_1_12]/10) == 8</Expression>
+                  <Expression name="d9_36_103">floor([HOUR_1_12]/10) == 9</Expression>
+                </Expressions>
+                <Compare expression="d0_36_103">
+                  <PartImage x="36" y="103" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_0" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d1_36_103">
+                  <PartImage x="36" y="103" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_1" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d2_36_103">
+                  <PartImage x="36" y="103" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_2" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d3_36_103">
+                  <PartImage x="36" y="103" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_3" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d4_36_103">
+                  <PartImage x="36" y="103" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_4" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d5_36_103">
+                  <PartImage x="36" y="103" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_5" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d6_36_103">
+                  <PartImage x="36" y="103" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_6" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d7_36_103">
+                  <PartImage x="36" y="103" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_7" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d8_36_103">
+                  <PartImage x="36" y="103" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_8" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d9_36_103">
+                  <PartImage x="36" y="103" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_9" />
+                  </PartImage>
+                </Compare>
+              </Condition>
+              <Condition>
+                <Expressions>
+                  <Expression name="d0_171_27">[HOUR_1_12]%10 == 0</Expression>
+                  <Expression name="d1_171_27">[HOUR_1_12]%10 == 1</Expression>
+                  <Expression name="d2_171_27">[HOUR_1_12]%10 == 2</Expression>
+                  <Expression name="d3_171_27">[HOUR_1_12]%10 == 3</Expression>
+                  <Expression name="d4_171_27">[HOUR_1_12]%10 == 4</Expression>
+                  <Expression name="d5_171_27">[HOUR_1_12]%10 == 5</Expression>
+                  <Expression name="d6_171_27">[HOUR_1_12]%10 == 6</Expression>
+                  <Expression name="d7_171_27">[HOUR_1_12]%10 == 7</Expression>
+                  <Expression name="d8_171_27">[HOUR_1_12]%10 == 8</Expression>
+                  <Expression name="d9_171_27">[HOUR_1_12]%10 == 9</Expression>
+                </Expressions>
+                <Compare expression="d0_171_27">
+                  <PartImage x="171" y="27" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_0" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d1_171_27">
+                  <PartImage x="171" y="27" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_1" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d2_171_27">
+                  <PartImage x="171" y="27" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_2" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d3_171_27">
+                  <PartImage x="171" y="27" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_3" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d4_171_27">
+                  <PartImage x="171" y="27" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_4" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d5_171_27">
+                  <PartImage x="171" y="27" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_5" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d6_171_27">
+                  <PartImage x="171" y="27" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_6" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d7_171_27">
+                  <PartImage x="171" y="27" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_7" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d8_171_27">
+                  <PartImage x="171" y="27" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_8" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d9_171_27">
+                  <PartImage x="171" y="27" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_9" />
+                  </PartImage>
+                </Compare>
+              </Condition>
+              <Condition>
+                <Expressions>
+                  <Expression name="d0_146_248">floor([MINUTE]/10) == 0</Expression>
+                  <Expression name="d1_146_248">floor([MINUTE]/10) == 1</Expression>
+                  <Expression name="d2_146_248">floor([MINUTE]/10) == 2</Expression>
+                  <Expression name="d3_146_248">floor([MINUTE]/10) == 3</Expression>
+                  <Expression name="d4_146_248">floor([MINUTE]/10) == 4</Expression>
+                  <Expression name="d5_146_248">floor([MINUTE]/10) == 5</Expression>
+                  <Expression name="d6_146_248">floor([MINUTE]/10) == 6</Expression>
+                  <Expression name="d7_146_248">floor([MINUTE]/10) == 7</Expression>
+                  <Expression name="d8_146_248">floor([MINUTE]/10) == 8</Expression>
+                  <Expression name="d9_146_248">floor([MINUTE]/10) == 9</Expression>
+                </Expressions>
+                <Compare expression="d0_146_248">
+                  <PartImage x="146" y="248" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_b_0" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d1_146_248">
+                  <PartImage x="146" y="248" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_b_1" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d2_146_248">
+                  <PartImage x="146" y="248" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_b_2" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d3_146_248">
+                  <PartImage x="146" y="248" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_b_3" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d4_146_248">
+                  <PartImage x="146" y="248" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_b_4" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d5_146_248">
+                  <PartImage x="146" y="248" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_b_5" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d6_146_248">
+                  <PartImage x="146" y="248" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_b_6" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d7_146_248">
+                  <PartImage x="146" y="248" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_b_7" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d8_146_248">
+                  <PartImage x="146" y="248" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_b_8" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d9_146_248">
+                  <PartImage x="146" y="248" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_b_9" />
+                  </PartImage>
+                </Compare>
+              </Condition>
+              <Condition>
+                <Expressions>
+                  <Expression name="d0_293_175">[MINUTE]%10 == 0</Expression>
+                  <Expression name="d1_293_175">[MINUTE]%10 == 1</Expression>
+                  <Expression name="d2_293_175">[MINUTE]%10 == 2</Expression>
+                  <Expression name="d3_293_175">[MINUTE]%10 == 3</Expression>
+                  <Expression name="d4_293_175">[MINUTE]%10 == 4</Expression>
+                  <Expression name="d5_293_175">[MINUTE]%10 == 5</Expression>
+                  <Expression name="d6_293_175">[MINUTE]%10 == 6</Expression>
+                  <Expression name="d7_293_175">[MINUTE]%10 == 7</Expression>
+                  <Expression name="d8_293_175">[MINUTE]%10 == 8</Expression>
+                  <Expression name="d9_293_175">[MINUTE]%10 == 9</Expression>
+                </Expressions>
+                <Compare expression="d0_293_175">
+                  <PartImage x="293" y="175" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_b_0" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d1_293_175">
+                  <PartImage x="293" y="175" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_b_1" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d2_293_175">
+                  <PartImage x="293" y="175" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_b_2" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d3_293_175">
+                  <PartImage x="293" y="175" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_b_3" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d4_293_175">
+                  <PartImage x="293" y="175" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_b_4" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d5_293_175">
+                  <PartImage x="293" y="175" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_b_5" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d6_293_175">
+                  <PartImage x="293" y="175" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_b_6" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d7_293_175">
+                  <PartImage x="293" y="175" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_b_7" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d8_293_175">
+                  <PartImage x="293" y="175" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_b_8" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d9_293_175">
+                  <PartImage x="293" y="175" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_b_9" />
+                  </PartImage>
+                </Compare>
+              </Condition>
+            </Compare>
+            <Compare expression="cq24">
+              <Condition>
+                <Expressions>
+                  <Expression name="d0_36_103">floor([HOUR_0_23]/10) == 0</Expression>
+                  <Expression name="d1_36_103">floor([HOUR_0_23]/10) == 1</Expression>
+                  <Expression name="d2_36_103">floor([HOUR_0_23]/10) == 2</Expression>
+                  <Expression name="d3_36_103">floor([HOUR_0_23]/10) == 3</Expression>
+                  <Expression name="d4_36_103">floor([HOUR_0_23]/10) == 4</Expression>
+                  <Expression name="d5_36_103">floor([HOUR_0_23]/10) == 5</Expression>
+                  <Expression name="d6_36_103">floor([HOUR_0_23]/10) == 6</Expression>
+                  <Expression name="d7_36_103">floor([HOUR_0_23]/10) == 7</Expression>
+                  <Expression name="d8_36_103">floor([HOUR_0_23]/10) == 8</Expression>
+                  <Expression name="d9_36_103">floor([HOUR_0_23]/10) == 9</Expression>
+                </Expressions>
+                <Compare expression="d0_36_103">
+                  <PartImage x="36" y="103" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_0" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d1_36_103">
+                  <PartImage x="36" y="103" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_1" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d2_36_103">
+                  <PartImage x="36" y="103" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_2" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d3_36_103">
+                  <PartImage x="36" y="103" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_3" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d4_36_103">
+                  <PartImage x="36" y="103" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_4" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d5_36_103">
+                  <PartImage x="36" y="103" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_5" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d6_36_103">
+                  <PartImage x="36" y="103" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_6" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d7_36_103">
+                  <PartImage x="36" y="103" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_7" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d8_36_103">
+                  <PartImage x="36" y="103" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_8" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d9_36_103">
+                  <PartImage x="36" y="103" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_9" />
+                  </PartImage>
+                </Compare>
+              </Condition>
+              <Condition>
+                <Expressions>
+                  <Expression name="d0_171_27">[HOUR_0_23]%10 == 0</Expression>
+                  <Expression name="d1_171_27">[HOUR_0_23]%10 == 1</Expression>
+                  <Expression name="d2_171_27">[HOUR_0_23]%10 == 2</Expression>
+                  <Expression name="d3_171_27">[HOUR_0_23]%10 == 3</Expression>
+                  <Expression name="d4_171_27">[HOUR_0_23]%10 == 4</Expression>
+                  <Expression name="d5_171_27">[HOUR_0_23]%10 == 5</Expression>
+                  <Expression name="d6_171_27">[HOUR_0_23]%10 == 6</Expression>
+                  <Expression name="d7_171_27">[HOUR_0_23]%10 == 7</Expression>
+                  <Expression name="d8_171_27">[HOUR_0_23]%10 == 8</Expression>
+                  <Expression name="d9_171_27">[HOUR_0_23]%10 == 9</Expression>
+                </Expressions>
+                <Compare expression="d0_171_27">
+                  <PartImage x="171" y="27" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_0" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d1_171_27">
+                  <PartImage x="171" y="27" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_1" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d2_171_27">
+                  <PartImage x="171" y="27" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_2" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d3_171_27">
+                  <PartImage x="171" y="27" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_3" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d4_171_27">
+                  <PartImage x="171" y="27" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_4" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d5_171_27">
+                  <PartImage x="171" y="27" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_5" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d6_171_27">
+                  <PartImage x="171" y="27" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_6" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d7_171_27">
+                  <PartImage x="171" y="27" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_7" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d8_171_27">
+                  <PartImage x="171" y="27" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_8" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d9_171_27">
+                  <PartImage x="171" y="27" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_9" />
+                  </PartImage>
+                </Compare>
+              </Condition>
+              <Condition>
+                <Expressions>
+                  <Expression name="d0_146_248">floor([MINUTE]/10) == 0</Expression>
+                  <Expression name="d1_146_248">floor([MINUTE]/10) == 1</Expression>
+                  <Expression name="d2_146_248">floor([MINUTE]/10) == 2</Expression>
+                  <Expression name="d3_146_248">floor([MINUTE]/10) == 3</Expression>
+                  <Expression name="d4_146_248">floor([MINUTE]/10) == 4</Expression>
+                  <Expression name="d5_146_248">floor([MINUTE]/10) == 5</Expression>
+                  <Expression name="d6_146_248">floor([MINUTE]/10) == 6</Expression>
+                  <Expression name="d7_146_248">floor([MINUTE]/10) == 7</Expression>
+                  <Expression name="d8_146_248">floor([MINUTE]/10) == 8</Expression>
+                  <Expression name="d9_146_248">floor([MINUTE]/10) == 9</Expression>
+                </Expressions>
+                <Compare expression="d0_146_248">
+                  <PartImage x="146" y="248" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_b_0" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d1_146_248">
+                  <PartImage x="146" y="248" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_b_1" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d2_146_248">
+                  <PartImage x="146" y="248" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_b_2" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d3_146_248">
+                  <PartImage x="146" y="248" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_b_3" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d4_146_248">
+                  <PartImage x="146" y="248" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_b_4" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d5_146_248">
+                  <PartImage x="146" y="248" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_b_5" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d6_146_248">
+                  <PartImage x="146" y="248" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_b_6" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d7_146_248">
+                  <PartImage x="146" y="248" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_b_7" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d8_146_248">
+                  <PartImage x="146" y="248" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_b_8" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d9_146_248">
+                  <PartImage x="146" y="248" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_b_9" />
+                  </PartImage>
+                </Compare>
+              </Condition>
+              <Condition>
+                <Expressions>
+                  <Expression name="d0_293_175">[MINUTE]%10 == 0</Expression>
+                  <Expression name="d1_293_175">[MINUTE]%10 == 1</Expression>
+                  <Expression name="d2_293_175">[MINUTE]%10 == 2</Expression>
+                  <Expression name="d3_293_175">[MINUTE]%10 == 3</Expression>
+                  <Expression name="d4_293_175">[MINUTE]%10 == 4</Expression>
+                  <Expression name="d5_293_175">[MINUTE]%10 == 5</Expression>
+                  <Expression name="d6_293_175">[MINUTE]%10 == 6</Expression>
+                  <Expression name="d7_293_175">[MINUTE]%10 == 7</Expression>
+                  <Expression name="d8_293_175">[MINUTE]%10 == 8</Expression>
+                  <Expression name="d9_293_175">[MINUTE]%10 == 9</Expression>
+                </Expressions>
+                <Compare expression="d0_293_175">
+                  <PartImage x="293" y="175" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_b_0" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d1_293_175">
+                  <PartImage x="293" y="175" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_b_1" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d2_293_175">
+                  <PartImage x="293" y="175" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_b_2" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d3_293_175">
+                  <PartImage x="293" y="175" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_b_3" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d4_293_175">
+                  <PartImage x="293" y="175" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_b_4" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d5_293_175">
+                  <PartImage x="293" y="175" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_b_5" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d6_293_175">
+                  <PartImage x="293" y="175" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_b_6" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d7_293_175">
+                  <PartImage x="293" y="175" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_b_7" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d8_293_175">
+                  <PartImage x="293" y="175" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_b_8" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="d9_293_175">
+                  <PartImage x="293" y="175" width="149" height="188">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_b_9" />
+                  </PartImage>
+                </Compare>
+              </Condition>
+            </Compare>
+          </Condition>
+          <Condition>
+            <Expressions>
+              <Expression name="cfd1">[DAY_OF_WEEK] == 1</Expression>
+              <Expression name="cfd2">[DAY_OF_WEEK] == 2</Expression>
+              <Expression name="cfd3">[DAY_OF_WEEK] == 3</Expression>
+              <Expression name="cfd4">[DAY_OF_WEEK] == 4</Expression>
+              <Expression name="cfd5">[DAY_OF_WEEK] == 5</Expression>
+              <Expression name="cfd6">[DAY_OF_WEEK] == 6</Expression>
+              <Expression name="cfd7">[DAY_OF_WEEK] == 7</Expression>
+            </Expressions>
+            <Compare expression="cfd1">
+              <PartText x="53" y="66" width="38" height="38" angle="-32">
+                <Variant mode="AMBIENT" target="alpha" value="153" />
+                <Text align="CENTER">
+                  <Font family="facefont" size="27" weight="BOLD" color="#FFF47415">S</Font>
+                </Text>
+              </PartText>
+              <PartText x="69" y="54" width="38" height="38" angle="-32">
+                <Variant mode="AMBIENT" target="alpha" value="153" />
+                <Text align="CENTER">
+                  <Font family="facefont" size="27" weight="BOLD" color="#FFE4CB16">U</Font>
+                </Text>
+              </PartText>
+              <PartText x="85" y="38" width="38" height="38" angle="-32">
+                <Variant mode="AMBIENT" target="alpha" value="153" />
+                <Text align="CENTER">
+                  <Font family="facefont" size="27" weight="BOLD" color="#FFABDF1C">N</Font>
+                </Text>
+              </PartText>
+            </Compare>
+            <Compare expression="cfd2">
+              <PartText x="53" y="66" width="38" height="38" angle="-32">
+                <Variant mode="AMBIENT" target="alpha" value="153" />
+                <Text align="CENTER">
+                  <Font family="facefont" size="27" weight="BOLD" color="#FFF47415">M</Font>
+                </Text>
+              </PartText>
+              <PartText x="69" y="54" width="38" height="38" angle="-32">
+                <Variant mode="AMBIENT" target="alpha" value="153" />
+                <Text align="CENTER">
+                  <Font family="facefont" size="27" weight="BOLD" color="#FFE4CB16">O</Font>
+                </Text>
+              </PartText>
+              <PartText x="85" y="38" width="38" height="38" angle="-32">
+                <Variant mode="AMBIENT" target="alpha" value="153" />
+                <Text align="CENTER">
+                  <Font family="facefont" size="27" weight="BOLD" color="#FFABDF1C">N</Font>
+                </Text>
+              </PartText>
+            </Compare>
+            <Compare expression="cfd3">
+              <PartText x="53" y="66" width="38" height="38" angle="-32">
+                <Variant mode="AMBIENT" target="alpha" value="153" />
+                <Text align="CENTER">
+                  <Font family="facefont" size="27" weight="BOLD" color="#FFF47415">T</Font>
+                </Text>
+              </PartText>
+              <PartText x="69" y="54" width="38" height="38" angle="-32">
+                <Variant mode="AMBIENT" target="alpha" value="153" />
+                <Text align="CENTER">
+                  <Font family="facefont" size="27" weight="BOLD" color="#FFE4CB16">U</Font>
+                </Text>
+              </PartText>
+              <PartText x="85" y="38" width="38" height="38" angle="-32">
+                <Variant mode="AMBIENT" target="alpha" value="153" />
+                <Text align="CENTER">
+                  <Font family="facefont" size="27" weight="BOLD" color="#FFABDF1C">E</Font>
+                </Text>
+              </PartText>
+            </Compare>
+            <Compare expression="cfd4">
+              <PartText x="53" y="66" width="38" height="38" angle="-32">
+                <Variant mode="AMBIENT" target="alpha" value="153" />
+                <Text align="CENTER">
+                  <Font family="facefont" size="27" weight="BOLD" color="#FFF47415">W</Font>
+                </Text>
+              </PartText>
+              <PartText x="69" y="54" width="38" height="38" angle="-32">
+                <Variant mode="AMBIENT" target="alpha" value="153" />
+                <Text align="CENTER">
+                  <Font family="facefont" size="27" weight="BOLD" color="#FFE4CB16">E</Font>
+                </Text>
+              </PartText>
+              <PartText x="85" y="38" width="38" height="38" angle="-32">
+                <Variant mode="AMBIENT" target="alpha" value="153" />
+                <Text align="CENTER">
+                  <Font family="facefont" size="27" weight="BOLD" color="#FFABDF1C">D</Font>
+                </Text>
+              </PartText>
+            </Compare>
+            <Compare expression="cfd5">
+              <PartText x="53" y="66" width="38" height="38" angle="-32">
+                <Variant mode="AMBIENT" target="alpha" value="153" />
+                <Text align="CENTER">
+                  <Font family="facefont" size="27" weight="BOLD" color="#FFF47415">T</Font>
+                </Text>
+              </PartText>
+              <PartText x="69" y="54" width="38" height="38" angle="-32">
+                <Variant mode="AMBIENT" target="alpha" value="153" />
+                <Text align="CENTER">
+                  <Font family="facefont" size="27" weight="BOLD" color="#FFE4CB16">H</Font>
+                </Text>
+              </PartText>
+              <PartText x="85" y="38" width="38" height="38" angle="-32">
+                <Variant mode="AMBIENT" target="alpha" value="153" />
+                <Text align="CENTER">
+                  <Font family="facefont" size="27" weight="BOLD" color="#FFABDF1C">U</Font>
+                </Text>
+              </PartText>
+            </Compare>
+            <Compare expression="cfd6">
+              <PartText x="53" y="66" width="38" height="38" angle="-32">
+                <Variant mode="AMBIENT" target="alpha" value="153" />
+                <Text align="CENTER">
+                  <Font family="facefont" size="27" weight="BOLD" color="#FFF47415">F</Font>
+                </Text>
+              </PartText>
+              <PartText x="69" y="54" width="38" height="38" angle="-32">
+                <Variant mode="AMBIENT" target="alpha" value="153" />
+                <Text align="CENTER">
+                  <Font family="facefont" size="27" weight="BOLD" color="#FFE4CB16">R</Font>
+                </Text>
+              </PartText>
+              <PartText x="85" y="38" width="38" height="38" angle="-32">
+                <Variant mode="AMBIENT" target="alpha" value="153" />
+                <Text align="CENTER">
+                  <Font family="facefont" size="27" weight="BOLD" color="#FFABDF1C">I</Font>
+                </Text>
+              </PartText>
+            </Compare>
+            <Compare expression="cfd7">
+              <PartText x="53" y="66" width="38" height="38" angle="-32">
+                <Variant mode="AMBIENT" target="alpha" value="153" />
+                <Text align="CENTER">
+                  <Font family="facefont" size="27" weight="BOLD" color="#FFF47415">S</Font>
+                </Text>
+              </PartText>
+              <PartText x="69" y="54" width="38" height="38" angle="-32">
+                <Variant mode="AMBIENT" target="alpha" value="153" />
+                <Text align="CENTER">
+                  <Font family="facefont" size="27" weight="BOLD" color="#FFE4CB16">A</Font>
+                </Text>
+              </PartText>
+              <PartText x="85" y="38" width="38" height="38" angle="-32">
+                <Variant mode="AMBIENT" target="alpha" value="153" />
+                <Text align="CENTER">
+                  <Font family="facefont" size="27" weight="BOLD" color="#FFABDF1C">T</Font>
+                </Text>
+              </PartText>
+            </Compare>
+          </Condition>
+          <PartDraw x="120" y="14" width="56" height="40" angle="-28">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <RoundRectangle x="0" y="0" width="56" height="40" cornerRadiusX="18" cornerRadiusY="18">
+              <Fill color="#FF25253D" />
+            </RoundRectangle>
+          </PartDraw>
+          <PartText x="120" y="16" width="56" height="36" angle="-28">
+            <Variant mode="AMBIENT" target="alpha" value="153" />
+            <Text align="CENTER">
+              <Font family="facefont" size="24" weight="BOLD" color="#FFAE92EC">
+                <Template>%s<Parameter expression="[DAY_Z]" />
+                </Template>
+              </Font>
+            </Text>
+          </PartText>
+          <PartImage x="173" y="50" width="30" height="30">
+            <Variant mode="AMBIENT" target="alpha" value="102" />
+            <Image resource="sparkle" />
+          </PartImage>
+          <PartImage x="148" y="230" width="28" height="28">
+            <Variant mode="AMBIENT" target="alpha" value="102" />
+            <Image resource="sparkle" />
+          </PartImage>
+          <PartImage x="384" y="278" width="32" height="32">
+            <Variant mode="AMBIENT" target="alpha" value="102" />
+            <Image resource="sparkle" />
+          </PartImage>
+          <PartImage x="340" y="240" width="24" height="24">
+            <Variant mode="AMBIENT" target="alpha" value="102" />
+            <Image resource="sparkle" />
+          </PartImage>
+          <PartImage x="0" y="0" width="450" height="450">
+            <Variant mode="AMBIENT" target="alpha" value="102" />
+            <Image resource="cf_drops" />
+          </PartImage>
+        </Group>
+      </ListOption>
+      <ListOption id="horizontal">
+        <Group name="colorformHorizontal" x="0" y="0" width="450" height="450">
+          <Condition>
+            <Expressions>
+              <Expression name="cfq12">[IS_24_HOUR_MODE] == 0</Expression>
+              <Expression name="cfq24">[IS_24_HOUR_MODE] == 1</Expression>
+            </Expressions>
+            <Compare expression="cfq12">
+              <Condition>
+                <Expressions>
+                  <Expression name="hd0_21">floor([HOUR_1_12]/10) == 0</Expression>
+                  <Expression name="hd1_21">floor([HOUR_1_12]/10) == 1</Expression>
+                  <Expression name="hd2_21">floor([HOUR_1_12]/10) == 2</Expression>
+                  <Expression name="hd3_21">floor([HOUR_1_12]/10) == 3</Expression>
+                  <Expression name="hd4_21">floor([HOUR_1_12]/10) == 4</Expression>
+                  <Expression name="hd5_21">floor([HOUR_1_12]/10) == 5</Expression>
+                  <Expression name="hd6_21">floor([HOUR_1_12]/10) == 6</Expression>
+                  <Expression name="hd7_21">floor([HOUR_1_12]/10) == 7</Expression>
+                  <Expression name="hd8_21">floor([HOUR_1_12]/10) == 8</Expression>
+                  <Expression name="hd9_21">floor([HOUR_1_12]/10) == 9</Expression>
+                </Expressions>
+                <Compare expression="hd0_21">
+                  <PartImage x="21" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_0" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd1_21">
+                  <PartImage x="21" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_1" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd2_21">
+                  <PartImage x="21" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_2" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd3_21">
+                  <PartImage x="21" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_3" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd4_21">
+                  <PartImage x="21" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_4" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd5_21">
+                  <PartImage x="21" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_5" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd6_21">
+                  <PartImage x="21" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_6" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd7_21">
+                  <PartImage x="21" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_7" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd8_21">
+                  <PartImage x="21" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_8" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd9_21">
+                  <PartImage x="21" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_9" />
+                  </PartImage>
+                </Compare>
+              </Condition>
+              <Condition>
+                <Expressions>
+                  <Expression name="hd0_115">[HOUR_1_12]%10 == 0</Expression>
+                  <Expression name="hd1_115">[HOUR_1_12]%10 == 1</Expression>
+                  <Expression name="hd2_115">[HOUR_1_12]%10 == 2</Expression>
+                  <Expression name="hd3_115">[HOUR_1_12]%10 == 3</Expression>
+                  <Expression name="hd4_115">[HOUR_1_12]%10 == 4</Expression>
+                  <Expression name="hd5_115">[HOUR_1_12]%10 == 5</Expression>
+                  <Expression name="hd6_115">[HOUR_1_12]%10 == 6</Expression>
+                  <Expression name="hd7_115">[HOUR_1_12]%10 == 7</Expression>
+                  <Expression name="hd8_115">[HOUR_1_12]%10 == 8</Expression>
+                  <Expression name="hd9_115">[HOUR_1_12]%10 == 9</Expression>
+                </Expressions>
+                <Compare expression="hd0_115">
+                  <PartImage x="115" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_0" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd1_115">
+                  <PartImage x="115" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_1" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd2_115">
+                  <PartImage x="115" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_2" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd3_115">
+                  <PartImage x="115" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_3" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd4_115">
+                  <PartImage x="115" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_4" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd5_115">
+                  <PartImage x="115" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_5" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd6_115">
+                  <PartImage x="115" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_6" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd7_115">
+                  <PartImage x="115" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_7" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd8_115">
+                  <PartImage x="115" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_8" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd9_115">
+                  <PartImage x="115" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_9" />
+                  </PartImage>
+                </Compare>
+              </Condition>
+              <PartDraw x="209" y="185" width="32" height="80">
+                <Variant mode="AMBIENT" target="alpha" value="102" />
+                <Ellipse x="8" y="0" width="16" height="16">
+                  <Fill color="#FFF6C177" />
+                </Ellipse>
+                <Ellipse x="8" y="64" width="16" height="16">
+                  <Fill color="#FF7ED3E8" />
+                </Ellipse>
+              </PartDraw>
+              <Condition>
+                <Expressions>
+                  <Expression name="hd0_241">floor([MINUTE]/10) == 0</Expression>
+                  <Expression name="hd1_241">floor([MINUTE]/10) == 1</Expression>
+                  <Expression name="hd2_241">floor([MINUTE]/10) == 2</Expression>
+                  <Expression name="hd3_241">floor([MINUTE]/10) == 3</Expression>
+                  <Expression name="hd4_241">floor([MINUTE]/10) == 4</Expression>
+                  <Expression name="hd5_241">floor([MINUTE]/10) == 5</Expression>
+                  <Expression name="hd6_241">floor([MINUTE]/10) == 6</Expression>
+                  <Expression name="hd7_241">floor([MINUTE]/10) == 7</Expression>
+                  <Expression name="hd8_241">floor([MINUTE]/10) == 8</Expression>
+                  <Expression name="hd9_241">floor([MINUTE]/10) == 9</Expression>
+                </Expressions>
+                <Compare expression="hd0_241">
+                  <PartImage x="241" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_0" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd1_241">
+                  <PartImage x="241" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_1" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd2_241">
+                  <PartImage x="241" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_2" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd3_241">
+                  <PartImage x="241" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_3" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd4_241">
+                  <PartImage x="241" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_4" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd5_241">
+                  <PartImage x="241" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_5" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd6_241">
+                  <PartImage x="241" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_6" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd7_241">
+                  <PartImage x="241" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_7" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd8_241">
+                  <PartImage x="241" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_8" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd9_241">
+                  <PartImage x="241" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_9" />
+                  </PartImage>
+                </Compare>
+              </Condition>
+              <Condition>
+                <Expressions>
+                  <Expression name="hd0_335">[MINUTE]%10 == 0</Expression>
+                  <Expression name="hd1_335">[MINUTE]%10 == 1</Expression>
+                  <Expression name="hd2_335">[MINUTE]%10 == 2</Expression>
+                  <Expression name="hd3_335">[MINUTE]%10 == 3</Expression>
+                  <Expression name="hd4_335">[MINUTE]%10 == 4</Expression>
+                  <Expression name="hd5_335">[MINUTE]%10 == 5</Expression>
+                  <Expression name="hd6_335">[MINUTE]%10 == 6</Expression>
+                  <Expression name="hd7_335">[MINUTE]%10 == 7</Expression>
+                  <Expression name="hd8_335">[MINUTE]%10 == 8</Expression>
+                  <Expression name="hd9_335">[MINUTE]%10 == 9</Expression>
+                </Expressions>
+                <Compare expression="hd0_335">
+                  <PartImage x="335" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_0" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd1_335">
+                  <PartImage x="335" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_1" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd2_335">
+                  <PartImage x="335" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_2" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd3_335">
+                  <PartImage x="335" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_3" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd4_335">
+                  <PartImage x="335" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_4" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd5_335">
+                  <PartImage x="335" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_5" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd6_335">
+                  <PartImage x="335" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_6" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd7_335">
+                  <PartImage x="335" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_7" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd8_335">
+                  <PartImage x="335" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_8" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd9_335">
+                  <PartImage x="335" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_9" />
+                  </PartImage>
+                </Compare>
+              </Condition>
+            </Compare>
+            <Compare expression="cfq24">
+              <Condition>
+                <Expressions>
+                  <Expression name="hd0_21">floor([HOUR_0_23]/10) == 0</Expression>
+                  <Expression name="hd1_21">floor([HOUR_0_23]/10) == 1</Expression>
+                  <Expression name="hd2_21">floor([HOUR_0_23]/10) == 2</Expression>
+                  <Expression name="hd3_21">floor([HOUR_0_23]/10) == 3</Expression>
+                  <Expression name="hd4_21">floor([HOUR_0_23]/10) == 4</Expression>
+                  <Expression name="hd5_21">floor([HOUR_0_23]/10) == 5</Expression>
+                  <Expression name="hd6_21">floor([HOUR_0_23]/10) == 6</Expression>
+                  <Expression name="hd7_21">floor([HOUR_0_23]/10) == 7</Expression>
+                  <Expression name="hd8_21">floor([HOUR_0_23]/10) == 8</Expression>
+                  <Expression name="hd9_21">floor([HOUR_0_23]/10) == 9</Expression>
+                </Expressions>
+                <Compare expression="hd0_21">
+                  <PartImage x="21" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_0" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd1_21">
+                  <PartImage x="21" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_1" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd2_21">
+                  <PartImage x="21" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_2" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd3_21">
+                  <PartImage x="21" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_3" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd4_21">
+                  <PartImage x="21" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_4" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd5_21">
+                  <PartImage x="21" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_5" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd6_21">
+                  <PartImage x="21" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_6" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd7_21">
+                  <PartImage x="21" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_7" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd8_21">
+                  <PartImage x="21" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_8" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd9_21">
+                  <PartImage x="21" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_9" />
+                  </PartImage>
+                </Compare>
+              </Condition>
+              <Condition>
+                <Expressions>
+                  <Expression name="hd0_115">[HOUR_0_23]%10 == 0</Expression>
+                  <Expression name="hd1_115">[HOUR_0_23]%10 == 1</Expression>
+                  <Expression name="hd2_115">[HOUR_0_23]%10 == 2</Expression>
+                  <Expression name="hd3_115">[HOUR_0_23]%10 == 3</Expression>
+                  <Expression name="hd4_115">[HOUR_0_23]%10 == 4</Expression>
+                  <Expression name="hd5_115">[HOUR_0_23]%10 == 5</Expression>
+                  <Expression name="hd6_115">[HOUR_0_23]%10 == 6</Expression>
+                  <Expression name="hd7_115">[HOUR_0_23]%10 == 7</Expression>
+                  <Expression name="hd8_115">[HOUR_0_23]%10 == 8</Expression>
+                  <Expression name="hd9_115">[HOUR_0_23]%10 == 9</Expression>
+                </Expressions>
+                <Compare expression="hd0_115">
+                  <PartImage x="115" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_0" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd1_115">
+                  <PartImage x="115" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_1" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd2_115">
+                  <PartImage x="115" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_2" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd3_115">
+                  <PartImage x="115" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_3" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd4_115">
+                  <PartImage x="115" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_4" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd5_115">
+                  <PartImage x="115" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_5" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd6_115">
+                  <PartImage x="115" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_6" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd7_115">
+                  <PartImage x="115" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_7" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd8_115">
+                  <PartImage x="115" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_8" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd9_115">
+                  <PartImage x="115" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_9" />
+                  </PartImage>
+                </Compare>
+              </Condition>
+              <PartDraw x="209" y="185" width="32" height="80">
+                <Variant mode="AMBIENT" target="alpha" value="102" />
+                <Ellipse x="8" y="0" width="16" height="16">
+                  <Fill color="#FFF6C177" />
+                </Ellipse>
+                <Ellipse x="8" y="64" width="16" height="16">
+                  <Fill color="#FF7ED3E8" />
+                </Ellipse>
+              </PartDraw>
+              <Condition>
+                <Expressions>
+                  <Expression name="hd0_241">floor([MINUTE]/10) == 0</Expression>
+                  <Expression name="hd1_241">floor([MINUTE]/10) == 1</Expression>
+                  <Expression name="hd2_241">floor([MINUTE]/10) == 2</Expression>
+                  <Expression name="hd3_241">floor([MINUTE]/10) == 3</Expression>
+                  <Expression name="hd4_241">floor([MINUTE]/10) == 4</Expression>
+                  <Expression name="hd5_241">floor([MINUTE]/10) == 5</Expression>
+                  <Expression name="hd6_241">floor([MINUTE]/10) == 6</Expression>
+                  <Expression name="hd7_241">floor([MINUTE]/10) == 7</Expression>
+                  <Expression name="hd8_241">floor([MINUTE]/10) == 8</Expression>
+                  <Expression name="hd9_241">floor([MINUTE]/10) == 9</Expression>
+                </Expressions>
+                <Compare expression="hd0_241">
+                  <PartImage x="241" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_0" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd1_241">
+                  <PartImage x="241" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_1" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd2_241">
+                  <PartImage x="241" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_2" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd3_241">
+                  <PartImage x="241" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_3" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd4_241">
+                  <PartImage x="241" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_4" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd5_241">
+                  <PartImage x="241" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_5" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd6_241">
+                  <PartImage x="241" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_6" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd7_241">
+                  <PartImage x="241" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_7" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd8_241">
+                  <PartImage x="241" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_8" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd9_241">
+                  <PartImage x="241" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_9" />
+                  </PartImage>
+                </Compare>
+              </Condition>
+              <Condition>
+                <Expressions>
+                  <Expression name="hd0_335">[MINUTE]%10 == 0</Expression>
+                  <Expression name="hd1_335">[MINUTE]%10 == 1</Expression>
+                  <Expression name="hd2_335">[MINUTE]%10 == 2</Expression>
+                  <Expression name="hd3_335">[MINUTE]%10 == 3</Expression>
+                  <Expression name="hd4_335">[MINUTE]%10 == 4</Expression>
+                  <Expression name="hd5_335">[MINUTE]%10 == 5</Expression>
+                  <Expression name="hd6_335">[MINUTE]%10 == 6</Expression>
+                  <Expression name="hd7_335">[MINUTE]%10 == 7</Expression>
+                  <Expression name="hd8_335">[MINUTE]%10 == 8</Expression>
+                  <Expression name="hd9_335">[MINUTE]%10 == 9</Expression>
+                </Expressions>
+                <Compare expression="hd0_335">
+                  <PartImage x="335" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_0" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd1_335">
+                  <PartImage x="335" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_1" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd2_335">
+                  <PartImage x="335" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_2" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd3_335">
+                  <PartImage x="335" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_3" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd4_335">
+                  <PartImage x="335" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_4" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd5_335">
+                  <PartImage x="335" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_5" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd6_335">
+                  <PartImage x="335" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_6" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd7_335">
+                  <PartImage x="335" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_7" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd8_335">
+                  <PartImage x="335" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_8" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="hd9_335">
+                  <PartImage x="335" y="140" width="94" height="169">
+                    <Variant mode="AMBIENT" target="alpha" value="102" />
+                    <Image resource="digit_t_9" />
+                  </PartImage>
+                </Compare>
+              </Condition>
+            </Compare>
+          </Condition>
+          <PartText x="150" y="83" width="150" height="36">
+            <Variant mode="AMBIENT" target="alpha" value="153" />
+            <Text align="CENTER">
+              <Font family="facefont" size="34" weight="BOLD" color="#FFF2994A">
+                <Template>%s %s<Parameter expression="[MONTH_S]" />
+                  <Parameter expression="[DAY_Z]" />
+                </Template>
+              </Font>
+            </Text>
+          </PartText>
+        </Group>
+      </ListOption>
+    </ListConfiguration>
+    <ComplicationSlot slotId="0" x="169" y="311" width="113" height="113" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+      <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
+      <BoundingOval x="0" y="0" width="113" height="113" />
+      <Complication type="SHORT_TEXT">
+        <Condition>
+          <Expressions>
+            <Expression name="clay0_SHOR">[CONFIGURATION.layout.0] == 'horizontal'</Expression>
+          </Expressions>
+          <Compare expression="clay0_SHOR">
+            <PartDraw x="0" y="0" width="113" height="113">
+              <Ellipse x="0" y="0" width="113" height="113">
+                <Fill color="#FF000000" />
+              </Ellipse>
+              <Ellipse x="0" y="0" width="113" height="113">
+                <Fill color="#FF2B2733" />
+              </Ellipse>
+            </PartDraw>
+            <Condition>
+              <Expressions>
+                <Expression name="cf0_st_0">[COMPLICATION.MONOCHROMATIC_IMAGE] != null &amp;&amp; [COMPLICATION.TITLE] != null</Expression>
+                <Expression name="cf0_st_1">[COMPLICATION.TITLE] != null</Expression>
+                <Expression name="cf0_st_2">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+              </Expressions>
+              <Compare expression="cf0_st_0">
+                <PartImage x="43" y="14" width="27" height="27" tintColor="#FFF28B82">
+                  <Variant mode="AMBIENT" target="alpha" value="170" />
+                  <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                </PartImage>
+                <PartText x="7" y="37" width="99" height="33">
+                  <Variant mode="AMBIENT" target="alpha" value="220" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="36" weight="BOLD" color="#FFFFFFFF">
+                      <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+                <PartText x="9" y="72" width="95" height="24">
+                  <Variant mode="AMBIENT" target="alpha" value="220" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="22" weight="BOLD" color="#FFFFFFFF">
+                      <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+              </Compare>
+              <Compare expression="cf0_st_1">
+                <PartText x="11" y="23" width="90" height="34">
+                  <Variant mode="AMBIENT" target="alpha" value="220" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="36" weight="BOLD" color="#FFFFFFFF">
+                      <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+                <PartText x="11" y="56" width="90" height="34">
+                  <Variant mode="AMBIENT" target="alpha" value="220" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="36" weight="BOLD" color="#FFFFFFFF">
+                      <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+              </Compare>
+              <Compare expression="cf0_st_2">
+                <PartImage x="43" y="20" width="27" height="27" tintColor="#FFF28B82">
+                  <Variant mode="AMBIENT" target="alpha" value="170" />
+                  <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                </PartImage>
+                <PartText x="9" y="50" width="95" height="41">
+                  <Variant mode="AMBIENT" target="alpha" value="220" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="34" weight="BOLD" color="#FFFFFFFF">
+                      <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+              </Compare>
+              <Default>
+                <PartText x="9" y="34" width="95" height="45">
+                  <Variant mode="AMBIENT" target="alpha" value="220" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="34" weight="BOLD" color="#FFFFFFFF">
+                      <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+              </Default>
+            </Condition>
+          </Compare>
+        </Condition>
+      </Complication>
+      <Complication type="LONG_TEXT">
+        <Condition>
+          <Expressions>
+            <Expression name="clay0_LONG">[CONFIGURATION.layout.0] == 'horizontal'</Expression>
+          </Expressions>
+          <Compare expression="clay0_LONG">
+            <PartDraw x="0" y="0" width="113" height="113">
+              <Ellipse x="0" y="0" width="113" height="113">
+                <Fill color="#FF000000" />
+              </Ellipse>
+            </PartDraw>
+            <PartDraw x="0" y="0" width="113" height="113">
+              <Arc centerX="56.5" centerY="56.5" width="103.0" height="103.0" startAngle="180" endAngle="540">
+                <Stroke color="#33F28B82" thickness="10" cap="ROUND" />
+              </Arc>
+            </PartDraw>
+            <PartText x="14" y="25" width="86" height="27">
+              <Variant mode="AMBIENT" target="alpha" value="220" />
+              <Text align="CENTER">
+                <Font family="compfont" size="23" weight="BOLD" color="#FFFFFFFF">
+                  <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+                  </Template>
+                </Font>
+              </Text>
+            </PartText>
+            <PartText x="14" y="52" width="86" height="38">
+              <Variant mode="AMBIENT" target="alpha" value="220" />
+              <Text align="CENTER">
+                <Font family="compfont" size="27" weight="BOLD" color="#FFFFFFFF">
+                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                  </Template>
+                </Font>
+              </Text>
+            </PartText>
+          </Compare>
+        </Condition>
+      </Complication>
+      <Complication type="MONOCHROMATIC_IMAGE">
+        <Condition>
+          <Expressions>
+            <Expression name="clay0_MONO">[CONFIGURATION.layout.0] == 'horizontal'</Expression>
+          </Expressions>
+          <Compare expression="clay0_MONO">
+            <PartDraw x="0" y="0" width="113" height="113">
+              <Ellipse x="0" y="0" width="113" height="113">
+                <Fill color="#FF000000" />
+              </Ellipse>
+              <Ellipse x="0" y="0" width="113" height="113">
+                <Fill color="#FF2B2733" />
+              </Ellipse>
+            </PartDraw>
+            <PartImage x="30" y="30" width="52" height="52" tintColor="#FFF28B82">
+              <Variant mode="AMBIENT" target="alpha" value="170" />
+              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+            </PartImage>
+          </Compare>
+        </Condition>
+      </Complication>
+      <Complication type="SMALL_IMAGE">
+        <Condition>
+          <Expressions>
+            <Expression name="clay0_SMAL">[CONFIGURATION.layout.0] == 'horizontal'</Expression>
+          </Expressions>
+          <Compare expression="clay0_SMAL">
+            <PartDraw x="0" y="0" width="113" height="113">
+              <Ellipse x="0" y="0" width="113" height="113">
+                <Fill color="#FF000000" />
+              </Ellipse>
+              <Ellipse x="0" y="0" width="113" height="113">
+                <Fill color="#FF2B2733" />
+              </Ellipse>
+            </PartDraw>
+            <PartImage x="30" y="30" width="52" height="52" tintColor="#FFF28B82">
+              <Variant mode="AMBIENT" target="alpha" value="170" />
+              <Image resource="[COMPLICATION.SMALL_IMAGE]" />
+            </PartImage>
+          </Compare>
+        </Condition>
+      </Complication>
+      <Complication type="PHOTO_IMAGE">
+        <Condition>
+          <Expressions>
+            <Expression name="clay0_PHOT">[CONFIGURATION.layout.0] == 'horizontal'</Expression>
+          </Expressions>
+          <Compare expression="clay0_PHOT">
+            <PartImage x="16" y="16" width="80" height="80">
+              <Variant mode="AMBIENT" target="alpha" value="170" />
+              <Image resource="[COMPLICATION.PHOTO_IMAGE]" />
+            </PartImage>
+          </Compare>
+        </Condition>
+      </Complication>
+      <Complication type="RANGED_VALUE">
+        <Condition>
+          <Expressions>
+            <Expression name="clay0_RANG">[CONFIGURATION.layout.0] == 'horizontal'</Expression>
+          </Expressions>
+          <Compare expression="clay0_RANG">
+            <PartDraw x="0" y="0" width="113" height="113">
+              <Ellipse x="0" y="0" width="113" height="113">
+                <Fill color="#FF000000" />
+              </Ellipse>
+            </PartDraw>
+            <Condition>
+              <Expressions>
+                <Expression name="cf0_rv_0">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+                <Expression name="cf0_rv_1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>
+                <Expression name="cf0_rv_2">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+              </Expressions>
+              <Compare expression="cf0_rv_0">
+                <PartDraw x="0" y="0" width="113" height="113">
+                  <Arc centerX="56.5" centerY="56.5" width="103.0" height="103.0" startAngle="210" endAngle="510">
+                    <Stroke color="#FFF28B82" thickness="10" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+                <Group name="cf0_ri" x="0" y="0" width="113" height="113" pivotX="0.5" pivotY="0.5">
+                  <Transform target="angle" value="210 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 300" />
+                  <PartDraw x="44" y="-8" width="26" height="26">
+                    <Ellipse x="0" y="0" width="26" height="26">
+                      <Fill color="#FF000000" />
+                    </Ellipse>
+                    <Ellipse x="5" y="5" width="16" height="16">
+                      <Fill color="#FFFFFFFF" />
+                    </Ellipse>
+                  </PartDraw>
+                </Group>
+                <PartText x="11" y="34" width="90" height="43">
+                  <Variant mode="AMBIENT" target="alpha" value="220" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="36" weight="BOLD" color="#FFFFFFFF">
+                      <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+                <PartImage x="41" y="81" width="31" height="31" tintColor="#FFF28B82">
+                  <Variant mode="AMBIENT" target="alpha" value="170" />
+                  <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                </PartImage>
+              </Compare>
+              <Compare expression="cf0_rv_1">
+                <PartDraw x="0" y="0" width="113" height="113">
+                  <Arc centerX="56.5" centerY="56.5" width="103.0" height="103.0" startAngle="180" endAngle="540">
+                    <Stroke color="#FFF28B82" thickness="10" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+                <Group name="cf0_rn" x="0" y="0" width="113" height="113" pivotX="0.5" pivotY="0.5">
+                  <Transform target="angle" value="180 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 360" />
+                  <PartDraw x="44" y="-8" width="26" height="26">
+                    <Ellipse x="0" y="0" width="26" height="26">
+                      <Fill color="#FF000000" />
+                    </Ellipse>
+                    <Ellipse x="5" y="5" width="16" height="16">
+                      <Fill color="#FFFFFFFF" />
+                    </Ellipse>
+                  </PartDraw>
+                </Group>
+                <PartText x="11" y="34" width="90" height="43">
+                  <Variant mode="AMBIENT" target="alpha" value="220" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="36" weight="BOLD" color="#FFFFFFFF">
+                      <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+              </Compare>
+              <Compare expression="cf0_rv_2">
+                <PartDraw x="0" y="0" width="113" height="113">
+                  <Arc centerX="56.5" centerY="56.5" width="103.0" height="103.0" startAngle="210" endAngle="510">
+                    <Stroke color="#33F28B82" thickness="10" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+                <PartDraw x="0" y="0" width="113" height="113">
+                  <Arc centerX="56.5" centerY="56.5" width="103.0" height="103.0" startAngle="210" endAngle="510">
+                    <Transform target="endAngle" value="210 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 300" />
+                    <Stroke color="#FFF28B82" thickness="10" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+                <PartText x="11" y="34" width="90" height="43">
+                  <Variant mode="AMBIENT" target="alpha" value="220" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="36" weight="BOLD" color="#FFFFFFFF">
+                      <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+                <PartImage x="41" y="81" width="31" height="31" tintColor="#FFF28B82">
+                  <Variant mode="AMBIENT" target="alpha" value="170" />
+                  <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                </PartImage>
+              </Compare>
+              <Default>
+                <PartDraw x="0" y="0" width="113" height="113">
+                  <Arc centerX="56.5" centerY="56.5" width="103.0" height="103.0" startAngle="180" endAngle="540">
+                    <Stroke color="#33F28B82" thickness="10" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+                <PartDraw x="0" y="0" width="113" height="113">
+                  <Arc centerX="56.5" centerY="56.5" width="103.0" height="103.0" startAngle="180" endAngle="540">
+                    <Transform target="endAngle" value="180 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 360" />
+                    <Stroke color="#FFF28B82" thickness="10" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+                <PartText x="11" y="34" width="90" height="43">
+                  <Variant mode="AMBIENT" target="alpha" value="220" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="36" weight="BOLD" color="#FFFFFFFF">
+                      <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+              </Default>
+            </Condition>
+          </Compare>
+        </Condition>
+      </Complication>
+      <Complication type="GOAL_PROGRESS">
+        <Condition>
+          <Expressions>
+            <Expression name="clay0_GOAL">[CONFIGURATION.layout.0] == 'horizontal'</Expression>
+          </Expressions>
+          <Compare expression="clay0_GOAL">
+            <PartDraw x="0" y="0" width="113" height="113">
+              <Ellipse x="0" y="0" width="113" height="113">
+                <Fill color="#FF000000" />
+              </Ellipse>
+            </PartDraw>
+            <Condition>
+              <Expressions>
+                <Expression name="cf0_gp_0">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+              </Expressions>
+              <Compare expression="cf0_gp_0">
+                <PartDraw x="0" y="0" width="113" height="113">
+                  <Arc centerX="56.5" centerY="56.5" width="103.0" height="103.0" startAngle="210" endAngle="510">
+                    <Stroke color="#33F28B82" thickness="10" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+                <PartDraw x="0" y="0" width="113" height="113">
+                  <Arc centerX="56.5" centerY="56.5" width="103.0" height="103.0" startAngle="210" endAngle="510">
+                    <Transform target="endAngle" value="210 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1) * 300" />
+                    <Stroke color="#FFF28B82" thickness="10" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+                <PartText x="11" y="36" width="90" height="38">
+                  <Variant mode="AMBIENT" target="alpha" value="220" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="27" weight="BOLD" color="#FFFFFFFF">
+                      <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+                <PartImage x="41" y="81" width="31" height="31" tintColor="#FFF28B82">
+                  <Variant mode="AMBIENT" target="alpha" value="170" />
+                  <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                </PartImage>
+              </Compare>
+              <Default>
+                <PartDraw x="0" y="0" width="113" height="113">
+                  <Arc centerX="56.5" centerY="56.5" width="103.0" height="103.0" startAngle="180" endAngle="540">
+                    <Stroke color="#33F28B82" thickness="10" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+                <PartDraw x="0" y="0" width="113" height="113">
+                  <Arc centerX="56.5" centerY="56.5" width="103.0" height="103.0" startAngle="180" endAngle="540">
+                    <Transform target="endAngle" value="180 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1) * 360" />
+                    <Stroke color="#FFF28B82" thickness="10" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+                <PartText x="11" y="36" width="90" height="38">
+                  <Variant mode="AMBIENT" target="alpha" value="220" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="27" weight="BOLD" color="#FFFFFFFF">
+                      <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+              </Default>
+            </Condition>
+          </Compare>
+        </Condition>
+      </Complication>
+      <Complication type="WEIGHTED_ELEMENTS">
+        <Condition>
+          <Expressions>
+            <Expression name="clay0_WEIG">[CONFIGURATION.layout.0] == 'horizontal'</Expression>
+          </Expressions>
+          <Compare expression="clay0_WEIG">
+            <PartDraw x="0" y="0" width="113" height="113">
+              <Ellipse x="0" y="0" width="113" height="113">
+                <Fill color="#FF000000" />
+              </Ellipse>
+            </PartDraw>
+            <PartDraw x="0" y="0" width="113" height="113">
+              <Arc centerX="56.5" centerY="56.5" width="103.0" height="103.0" startAngle="210" endAngle="510">
+                <Stroke color="#33F28B82" thickness="10" cap="ROUND" />
+              </Arc>
+            </PartDraw>
+            <PartText x="11" y="34" width="90" height="43">
+              <Variant mode="AMBIENT" target="alpha" value="220" />
+              <Text align="CENTER">
+                <Font family="compfont" size="36" weight="BOLD" color="#FFFFFFFF">
+                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                  </Template>
+                </Font>
+              </Text>
+            </PartText>
+            <PartImage x="41" y="81" width="31" height="31" tintColor="#FFF28B82">
+              <Variant mode="AMBIENT" target="alpha" value="170" />
+              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+            </PartImage>
+          </Compare>
+        </Condition>
+      </Complication>
+    </ComplicationSlot>
   </Scene>
 </WatchFace>

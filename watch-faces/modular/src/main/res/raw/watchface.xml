@@ -77,8 +77,12 @@
     </PartImage>
     <DigitalClock x="0" y="0" width="450" height="450">
       <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="1" y="100" width="450" height="143">
-        <Variant mode="AMBIENT" target="alpha" value="190" />
+        <Variant mode="AMBIENT" target="alpha" value="0" />
         <Font family="facefont" size="131" weight="MEDIUM" color="[CONFIGURATION.themeColor.0]" />
+      </TimeText>
+      <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="1" y="100" width="450" height="143" alpha="0">
+        <Variant mode="AMBIENT" target="alpha" value="220" />
+        <Font family="aodfont" size="131" weight="LIGHT" color="[CONFIGURATION.themeColor.0]" />
       </TimeText>
     </DigitalClock>
     <Group name="g_n14_modular_1" x="231" y="52" width="48" height="38" alpha="77">
@@ -86,6 +90,14 @@
         <Variant mode="AMBIENT" target="alpha" value="0" />
         <RoundRectangle x="0" y="0" width="48" height="38" cornerRadiusX="8" cornerRadiusY="8">
           <Fill color="[CONFIGURATION.themeColor.1]" />
+        </RoundRectangle>
+      </PartDraw>
+    </Group>
+    <Group name="modularDateAod" x="231" y="52" width="48" height="38" alpha="0">
+      <Variant mode="AMBIENT" target="alpha" value="220" />
+      <PartDraw x="0" y="0" width="48" height="38">
+        <RoundRectangle x="1.5" y="1.5" width="45" height="35" cornerRadiusX="8" cornerRadiusY="8">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3" />
         </RoundRectangle>
       </PartDraw>
     </Group>

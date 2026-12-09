@@ -80,6 +80,7 @@
       <Image resource="bg" />
     </PartImage>
     <Group name="g_n14_reveal_1" x="124" y="130" width="203" height="190" alpha="50">
+      <Variant mode="AMBIENT" target="alpha" value="0" />
       <PartDraw x="0" y="0" width="203" height="190">
         <RoundRectangle x="0" y="0" width="203" height="190" cornerRadiusX="47" cornerRadiusY="47">
           <Fill color="[CONFIGURATION.themeColor.2]" />
@@ -91,6 +92,14 @@
         <Variant mode="AMBIENT" target="alpha" value="0" />
         <RoundRectangle x="0" y="0" width="41" height="30" cornerRadiusX="8" cornerRadiusY="8">
           <Fill color="[CONFIGURATION.themeColor.1]" />
+        </RoundRectangle>
+      </PartDraw>
+    </Group>
+    <Group name="revealDateAod" x="232" y="145" width="41" height="30" alpha="0">
+      <Variant mode="AMBIENT" target="alpha" value="220" />
+      <PartDraw x="0" y="0" width="41" height="30">
+        <RoundRectangle x="1.5" y="1.5" width="38" height="27" cornerRadiusX="8" cornerRadiusY="8">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3" />
         </RoundRectangle>
       </PartDraw>
     </Group>
@@ -119,14 +128,22 @@
       <Compare expression="isStacked">
         <DigitalClock x="0" y="0" width="450" height="450">
           <TimeText format="hh" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="144" y="184" width="84" height="62">
-            <Variant mode="AMBIENT" target="alpha" value="190" />
+            <Variant mode="AMBIENT" target="alpha" value="0" />
             <Font family="facefont" size="48" weight="BOLD" color="[CONFIGURATION.themeColor.0]" />
+          </TimeText>
+          <TimeText format="hh" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="144" y="184" width="84" height="62" alpha="0">
+            <Variant mode="AMBIENT" target="alpha" value="220" />
+            <Font family="aodfont" size="48" weight="LIGHT" color="[CONFIGURATION.themeColor.0]" />
           </TimeText>
         </DigitalClock>
         <DigitalClock x="0" y="0" width="450" height="450">
           <TimeText format="mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="144" y="240" width="84" height="62">
-            <Variant mode="AMBIENT" target="alpha" value="190" />
+            <Variant mode="AMBIENT" target="alpha" value="0" />
             <Font family="facefont" size="48" weight="BOLD" color="[CONFIGURATION.themeColor.0]" />
+          </TimeText>
+          <TimeText format="mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="144" y="240" width="84" height="62" alpha="0">
+            <Variant mode="AMBIENT" target="alpha" value="220" />
+            <Font family="aodfont" size="48" weight="LIGHT" color="[CONFIGURATION.themeColor.0]" />
           </TimeText>
         </DigitalClock>
         <Group name="g_n14_reveal_3" x="240" y="189" width="64" height="105" alpha="77">
@@ -150,8 +167,12 @@
       <Default>
         <DigitalClock x="0" y="0" width="450" height="450">
           <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="25" y="177" width="400" height="86">
-            <Variant mode="AMBIENT" target="alpha" value="190" />
+            <Variant mode="AMBIENT" target="alpha" value="0" />
             <Font family="facefont" size="75" weight="MEDIUM" color="[CONFIGURATION.themeColor.0]" />
+          </TimeText>
+          <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="25" y="177" width="400" height="86" alpha="0">
+            <Variant mode="AMBIENT" target="alpha" value="220" />
+            <Font family="aodfont" size="75" weight="LIGHT" color="[CONFIGURATION.themeColor.0]" />
           </TimeText>
         </DigitalClock>
         <Group name="g_n14_reveal_4" x="191" y="271" width="64" height="34" alpha="77">

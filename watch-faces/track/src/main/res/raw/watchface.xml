@@ -413,16 +413,33 @@
           </Expressions>
           <Compare expression="lay_trackArc">
             <Group name="g_n14_track_10" x="0" y="0" width="450" height="450" alpha="51">
+              <Variant mode="AMBIENT" target="alpha" value="0" />
               <PartDraw x="0" y="0" width="450" height="450">
                 <Arc centerX="225.0" centerY="225.0" width="425.5" height="425.5" startAngle="13.26" endAngle="346.74">
                   <Stroke color="[CONFIGURATION.themeColor.0]" thickness="23.5" cap="ROUND" />
                 </Arc>
               </PartDraw>
             </Group>
+            <Group name="g_n14_track_10_aod" x="0" y="0" width="450" height="450" alpha="0">
+              <Variant mode="AMBIENT" target="alpha" value="51" />
+              <PartDraw x="0" y="0" width="450" height="450">
+                <Arc centerX="225.0" centerY="225.0" width="425.5" height="425.5" startAngle="13.26" endAngle="346.74">
+                  <Stroke color="[CONFIGURATION.themeColor.0]" thickness="11.75" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+            </Group>
             <PartDraw x="0" y="0" width="450" height="450">
+              <Variant mode="AMBIENT" target="alpha" value="0" />
               <Arc centerX="225.0" centerY="225.0" width="425.5" height="425.5" startAngle="13.26" endAngle="346.74">
                 <Transform target="endAngle" value="13.263 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 333.474" />
                 <Stroke color="[CONFIGURATION.themeColor.0]" thickness="23.5" cap="ROUND" />
+              </Arc>
+            </PartDraw>
+            <PartDraw x="0" y="0" width="450" height="450" alpha="0">
+              <Variant mode="AMBIENT" target="alpha" value="255" />
+              <Arc centerX="225.0" centerY="225.0" width="425.5" height="425.5" startAngle="13.26" endAngle="346.74">
+                <Transform target="endAngle" value="13.263 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 333.474" />
+                <Stroke color="[CONFIGURATION.themeColor.0]" thickness="11.75" cap="ROUND" />
               </Arc>
             </PartDraw>
             <Group name="ind_trackArc_RA" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
@@ -443,16 +460,33 @@
           </Expressions>
           <Compare expression="lay_trackArc">
             <Group name="g_n14_track_11" x="0" y="0" width="450" height="450" alpha="51">
+              <Variant mode="AMBIENT" target="alpha" value="0" />
               <PartDraw x="0" y="0" width="450" height="450">
                 <Arc centerX="225.0" centerY="225.0" width="425.5" height="425.5" startAngle="13.26" endAngle="346.74">
                   <Stroke color="[CONFIGURATION.themeColor.0]" thickness="23.5" cap="ROUND" />
                 </Arc>
               </PartDraw>
             </Group>
+            <Group name="g_n14_track_11_aod" x="0" y="0" width="450" height="450" alpha="0">
+              <Variant mode="AMBIENT" target="alpha" value="51" />
+              <PartDraw x="0" y="0" width="450" height="450">
+                <Arc centerX="225.0" centerY="225.0" width="425.5" height="425.5" startAngle="13.26" endAngle="346.74">
+                  <Stroke color="[CONFIGURATION.themeColor.0]" thickness="11.75" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+            </Group>
             <PartDraw x="0" y="0" width="450" height="450">
+              <Variant mode="AMBIENT" target="alpha" value="0" />
               <Arc centerX="225.0" centerY="225.0" width="425.5" height="425.5" startAngle="13.26" endAngle="346.74">
                 <Transform target="endAngle" value="13.263 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 333.474" />
                 <Stroke color="[CONFIGURATION.themeColor.0]" thickness="23.5" cap="ROUND" />
+              </Arc>
+            </PartDraw>
+            <PartDraw x="0" y="0" width="450" height="450" alpha="0">
+              <Variant mode="AMBIENT" target="alpha" value="255" />
+              <Arc centerX="225.0" centerY="225.0" width="425.5" height="425.5" startAngle="13.26" endAngle="346.74">
+                <Transform target="endAngle" value="13.263 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 333.474" />
+                <Stroke color="[CONFIGURATION.themeColor.0]" thickness="11.75" cap="ROUND" />
               </Arc>
             </PartDraw>
             <Group name="ind_trackArc_GO" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
@@ -477,16 +511,33 @@
           </Expressions>
           <Compare expression="lay_trackLeft">
             <Group name="g_n14_track_12" x="0" y="0" width="450" height="450" alpha="51">
+              <Variant mode="AMBIENT" target="alpha" value="0" />
               <PartDraw x="0" y="0" width="450" height="450">
                 <Arc centerX="225.0" centerY="225.0" width="422.0" height="422.0" startAngle="193.26" endAngle="346.74">
                   <Stroke color="[CONFIGURATION.themeColor.0]" thickness="26.0" cap="ROUND" />
                 </Arc>
               </PartDraw>
             </Group>
+            <Group name="g_n14_track_12_aod" x="0" y="0" width="450" height="450" alpha="0">
+              <Variant mode="AMBIENT" target="alpha" value="51" />
+              <PartDraw x="0" y="0" width="450" height="450">
+                <Arc centerX="225.0" centerY="225.0" width="422.0" height="422.0" startAngle="193.26" endAngle="346.74">
+                  <Stroke color="[CONFIGURATION.themeColor.0]" thickness="13.00" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+            </Group>
             <PartDraw x="0" y="0" width="450" height="450">
+              <Variant mode="AMBIENT" target="alpha" value="0" />
               <Arc centerX="225.0" centerY="225.0" width="422.0" height="422.0" startAngle="193.26" endAngle="346.74">
                 <Transform target="endAngle" value="193.263 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 153.474" />
                 <Stroke color="[CONFIGURATION.themeColor.3]" thickness="26.0" cap="ROUND" />
+              </Arc>
+            </PartDraw>
+            <PartDraw x="0" y="0" width="450" height="450" alpha="0">
+              <Variant mode="AMBIENT" target="alpha" value="255" />
+              <Arc centerX="225.0" centerY="225.0" width="422.0" height="422.0" startAngle="193.26" endAngle="346.74">
+                <Transform target="endAngle" value="193.263 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 153.474" />
+                <Stroke color="[CONFIGURATION.themeColor.3]" thickness="13.00" cap="ROUND" />
               </Arc>
             </PartDraw>
             <Group name="ind_trackLeft_RA" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
@@ -507,16 +558,33 @@
           </Expressions>
           <Compare expression="lay_trackLeft">
             <Group name="g_n14_track_13" x="0" y="0" width="450" height="450" alpha="51">
+              <Variant mode="AMBIENT" target="alpha" value="0" />
               <PartDraw x="0" y="0" width="450" height="450">
                 <Arc centerX="225.0" centerY="225.0" width="422.0" height="422.0" startAngle="193.26" endAngle="346.74">
                   <Stroke color="[CONFIGURATION.themeColor.0]" thickness="26.0" cap="ROUND" />
                 </Arc>
               </PartDraw>
             </Group>
+            <Group name="g_n14_track_13_aod" x="0" y="0" width="450" height="450" alpha="0">
+              <Variant mode="AMBIENT" target="alpha" value="51" />
+              <PartDraw x="0" y="0" width="450" height="450">
+                <Arc centerX="225.0" centerY="225.0" width="422.0" height="422.0" startAngle="193.26" endAngle="346.74">
+                  <Stroke color="[CONFIGURATION.themeColor.0]" thickness="13.00" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+            </Group>
             <PartDraw x="0" y="0" width="450" height="450">
+              <Variant mode="AMBIENT" target="alpha" value="0" />
               <Arc centerX="225.0" centerY="225.0" width="422.0" height="422.0" startAngle="193.26" endAngle="346.74">
                 <Transform target="endAngle" value="193.263 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 153.474" />
                 <Stroke color="[CONFIGURATION.themeColor.3]" thickness="26.0" cap="ROUND" />
+              </Arc>
+            </PartDraw>
+            <PartDraw x="0" y="0" width="450" height="450" alpha="0">
+              <Variant mode="AMBIENT" target="alpha" value="255" />
+              <Arc centerX="225.0" centerY="225.0" width="422.0" height="422.0" startAngle="193.26" endAngle="346.74">
+                <Transform target="endAngle" value="193.263 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 153.474" />
+                <Stroke color="[CONFIGURATION.themeColor.3]" thickness="13.00" cap="ROUND" />
               </Arc>
             </PartDraw>
             <Group name="ind_trackLeft_GO" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
@@ -541,16 +609,33 @@
           </Expressions>
           <Compare expression="lay_trackRight">
             <Group name="g_n14_track_14" x="0" y="0" width="450" height="450" alpha="51">
+              <Variant mode="AMBIENT" target="alpha" value="0" />
               <PartDraw x="0" y="0" width="450" height="450">
                 <Arc centerX="225.0" centerY="225.0" width="422.0" height="422.0" startAngle="13.26" endAngle="166.74">
                   <Stroke color="[CONFIGURATION.themeColor.0]" thickness="26.0" cap="ROUND" />
                 </Arc>
               </PartDraw>
             </Group>
+            <Group name="g_n14_track_14_aod" x="0" y="0" width="450" height="450" alpha="0">
+              <Variant mode="AMBIENT" target="alpha" value="51" />
+              <PartDraw x="0" y="0" width="450" height="450">
+                <Arc centerX="225.0" centerY="225.0" width="422.0" height="422.0" startAngle="13.26" endAngle="166.74">
+                  <Stroke color="[CONFIGURATION.themeColor.0]" thickness="13.00" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+            </Group>
             <PartDraw x="0" y="0" width="450" height="450">
+              <Variant mode="AMBIENT" target="alpha" value="0" />
               <Arc centerX="225.0" centerY="225.0" width="422.0" height="422.0" startAngle="13.26" endAngle="166.74">
                 <Transform target="endAngle" value="13.263 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 153.474" />
                 <Stroke color="[CONFIGURATION.themeColor.2]" thickness="26.0" cap="ROUND" />
+              </Arc>
+            </PartDraw>
+            <PartDraw x="0" y="0" width="450" height="450" alpha="0">
+              <Variant mode="AMBIENT" target="alpha" value="255" />
+              <Arc centerX="225.0" centerY="225.0" width="422.0" height="422.0" startAngle="13.26" endAngle="166.74">
+                <Transform target="endAngle" value="13.263 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 153.474" />
+                <Stroke color="[CONFIGURATION.themeColor.2]" thickness="13.00" cap="ROUND" />
               </Arc>
             </PartDraw>
             <Group name="ind_trackRight_RA" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
@@ -571,16 +656,33 @@
           </Expressions>
           <Compare expression="lay_trackRight">
             <Group name="g_n14_track_15" x="0" y="0" width="450" height="450" alpha="51">
+              <Variant mode="AMBIENT" target="alpha" value="0" />
               <PartDraw x="0" y="0" width="450" height="450">
                 <Arc centerX="225.0" centerY="225.0" width="422.0" height="422.0" startAngle="13.26" endAngle="166.74">
                   <Stroke color="[CONFIGURATION.themeColor.0]" thickness="26.0" cap="ROUND" />
                 </Arc>
               </PartDraw>
             </Group>
+            <Group name="g_n14_track_15_aod" x="0" y="0" width="450" height="450" alpha="0">
+              <Variant mode="AMBIENT" target="alpha" value="51" />
+              <PartDraw x="0" y="0" width="450" height="450">
+                <Arc centerX="225.0" centerY="225.0" width="422.0" height="422.0" startAngle="13.26" endAngle="166.74">
+                  <Stroke color="[CONFIGURATION.themeColor.0]" thickness="13.00" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+            </Group>
             <PartDraw x="0" y="0" width="450" height="450">
+              <Variant mode="AMBIENT" target="alpha" value="0" />
               <Arc centerX="225.0" centerY="225.0" width="422.0" height="422.0" startAngle="13.26" endAngle="166.74">
                 <Transform target="endAngle" value="13.263 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 153.474" />
                 <Stroke color="[CONFIGURATION.themeColor.2]" thickness="26.0" cap="ROUND" />
+              </Arc>
+            </PartDraw>
+            <PartDraw x="0" y="0" width="450" height="450" alpha="0">
+              <Variant mode="AMBIENT" target="alpha" value="255" />
+              <Arc centerX="225.0" centerY="225.0" width="422.0" height="422.0" startAngle="13.26" endAngle="166.74">
+                <Transform target="endAngle" value="13.263 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 153.474" />
+                <Stroke color="[CONFIGURATION.themeColor.2]" thickness="13.00" cap="ROUND" />
               </Arc>
             </PartDraw>
             <Group name="ind_trackRight_GO" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
@@ -600,14 +702,22 @@
         <Group name="trackStacked" x="0" y="0" width="450" height="450">
           <DigitalClock x="0" y="0" width="450" height="450">
             <TimeText format="hh" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="173" y="178" width="128" height="97">
-              <Variant mode="AMBIENT" target="alpha" value="190" />
+              <Variant mode="AMBIENT" target="alpha" value="0" />
               <Font family="facefont" size="106" weight="BOLD" color="[CONFIGURATION.themeColor.2]" />
+            </TimeText>
+            <TimeText format="hh" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="173" y="178" width="128" height="97" alpha="0">
+              <Variant mode="AMBIENT" target="alpha" value="220" />
+              <Font family="aodfont" size="106" weight="LIGHT" color="[CONFIGURATION.themeColor.2]" />
             </TimeText>
           </DigitalClock>
           <DigitalClock x="0" y="0" width="450" height="450">
             <TimeText format="mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="156" y="277" width="132" height="97">
-              <Variant mode="AMBIENT" target="alpha" value="190" />
+              <Variant mode="AMBIENT" target="alpha" value="0" />
               <Font family="facefont" size="106" weight="BOLD" color="[CONFIGURATION.themeColor.3]" />
+            </TimeText>
+            <TimeText format="mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="156" y="277" width="132" height="97" alpha="0">
+              <Variant mode="AMBIENT" target="alpha" value="220" />
+              <Font family="aodfont" size="106" weight="LIGHT" color="[CONFIGURATION.themeColor.3]" />
             </TimeText>
           </DigitalClock>
         </Group>
@@ -616,20 +726,34 @@
         <Group name="trackLinear" x="0" y="0" width="450" height="450">
           <DigitalClock x="0" y="0" width="450" height="450">
             <TimeText format="hh" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="77" y="181" width="122" height="89">
-              <Variant mode="AMBIENT" target="alpha" value="190" />
+              <Variant mode="AMBIENT" target="alpha" value="0" />
               <Font family="facefont" size="99" weight="BOLD" color="[CONFIGURATION.themeColor.2]" />
+            </TimeText>
+            <TimeText format="hh" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="77" y="181" width="122" height="89" alpha="0">
+              <Variant mode="AMBIENT" target="alpha" value="220" />
+              <Font family="aodfont" size="99" weight="LIGHT" color="[CONFIGURATION.themeColor.2]" />
             </TimeText>
           </DigitalClock>
           <DigitalClock x="0" y="0" width="450" height="450">
             <TimeText format="mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="251" y="181" width="122" height="89">
-              <Variant mode="AMBIENT" target="alpha" value="190" />
+              <Variant mode="AMBIENT" target="alpha" value="0" />
               <Font family="facefont" size="99" weight="BOLD" color="[CONFIGURATION.themeColor.3]" />
+            </TimeText>
+            <TimeText format="mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="251" y="181" width="122" height="89" alpha="0">
+              <Variant mode="AMBIENT" target="alpha" value="220" />
+              <Font family="aodfont" size="99" weight="LIGHT" color="[CONFIGURATION.themeColor.3]" />
             </TimeText>
           </DigitalClock>
           <PartText x="210" y="181" width="30" height="89">
-            <Variant mode="AMBIENT" target="alpha" value="220" />
+            <Variant mode="AMBIENT" target="alpha" value="0" />
             <Text align="CENTER">
               <Font family="facefont" size="99" weight="BOLD" color="[CONFIGURATION.themeColor.3]">:</Font>
+            </Text>
+          </PartText>
+          <PartText x="210" y="181" width="30" height="89" alpha="0">
+            <Variant mode="AMBIENT" target="alpha" value="220" />
+            <Text align="CENTER">
+              <Font family="aodfont" size="99" weight="LIGHT" color="[CONFIGURATION.themeColor.3]">:</Font>
             </Text>
           </PartText>
         </Group>

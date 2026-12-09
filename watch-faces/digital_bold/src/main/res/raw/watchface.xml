@@ -1,23 +1,186 @@
-<?xml version="1.0"?>
-<!-- Original WFF redraw mirroring stock BoldDigitalWatchFaceService (izd/izq); own fonts/artwork. -->
+<?xml version='1.0' encoding='utf-8'?>
 <WatchFace width="450" height="450">
-  <Metadata key="CLOCK_TYPE" value="DIGITAL"/>
-  <Metadata key="PREVIEW_TIME" value="10:09:36"/>
-  <UserConfigurations><ColorConfiguration id="themeColor" displayName="Color" defaultValue="bubblegum"><ColorOption id="bubblegum" displayName="Pomelo" colors="#FFFFCBC9 #FFF99586 #FFFDB78F #FFFFCAED" /><ColorOption id="a28" displayName="A28" colors="#FFFFEECE #FFFFB94F #FFFDB78F #FFFFD786" /><ColorOption id="a10" displayName="A10" colors="#FFF1FFB7 #FFB0B692 #FFD0D9AA #FFD8EC81" /><ColorOption id="a16" displayName="A16" colors="#FFB5D093 #FFD3FF9B #FFADF7B9 #FF699D87" /><ColorOption id="a33" displayName="A33" colors="#FF99F3FF #FFA2C2F7 #FFAEB4FF #FF9DFFE8" /><ColorOption id="a22" displayName="A22" colors="#FFC2F8FF #FFFFD3AB #FFFFE7AB #FFFFB999" /></ColorConfiguration></UserConfigurations>
-  
+  <Metadata key="CLOCK_TYPE" value="DIGITAL" />
+  <Metadata key="PREVIEW_TIME" value="10:09:36" />
+  <UserConfigurations>
+    <ColorConfiguration id="themeColor" displayName="Color" defaultValue="bubblegum">
+      <ColorOption id="bubblegum" displayName="Pomelo" colors="#FFFFCBC9 #FFF99586 #FFFDB78F #FFFFCAED" />
+      <ColorOption id="a28" displayName="A28" colors="#FFFFEECE #FFFFB94F #FFFDB78F #FFFFD786" />
+      <ColorOption id="a10" displayName="A10" colors="#FFF1FFB7 #FFB0B692 #FFD0D9AA #FFD8EC81" />
+      <ColorOption id="a16" displayName="A16" colors="#FFB5D093 #FFD3FF9B #FFADF7B9 #FF699D87" />
+      <ColorOption id="a33" displayName="A33" colors="#FF99F3FF #FFA2C2F7 #FFAEB4FF #FF9DFFE8" />
+      <ColorOption id="a22" displayName="A22" colors="#FFC2F8FF #FFFFD3AB #FFFFE7AB #FFFFB999" />
+    </ColorConfiguration>
+  </UserConfigurations>
   <Scene backgroundColor="#FF000000">
-    <Condition><Expressions><Expression name="q12">[IS_24_HOUR_MODE] == 0</Expression><Expression name="q24">[IS_24_HOUR_MODE] == 1</Expression></Expressions>
+    <Condition>
+      <Expressions>
+        <Expression name="q12">[IS_24_HOUR_MODE] == 0</Expression>
+        <Expression name="q24">[IS_24_HOUR_MODE] == 1</Expression>
+      </Expressions>
       <Compare expression="q12">
-        <PartText x="76" y="53" width="180" height="210"><Variant mode="AMBIENT" target="alpha" value="220"/><Text align="CENTER"><Font family="facefont" size="204" weight="BLACK" color="[CONFIGURATION.themeColor.0]"><Template><![CDATA[%d]]><Parameter expression="floor([HOUR_1_12]/10)"/></Template></Font></Text></PartText>
-        <PartText x="190" y="52" width="180" height="210"><Variant mode="AMBIENT" target="alpha" value="220"/><Text align="CENTER"><Font family="facefont" size="204" weight="BLACK" color="[CONFIGURATION.themeColor.1]"><Template><![CDATA[%d]]><Parameter expression="[HOUR_1_12]%10"/></Template></Font></Text></PartText>
-        <PartText x="72" y="190" width="180" height="210"><Variant mode="AMBIENT" target="alpha" value="220"/><Text align="CENTER"><Font family="facefont" size="204" weight="BLACK" color="[CONFIGURATION.themeColor.2]"><Template><![CDATA[%d]]><Parameter expression="floor([MINUTE]/10)"/></Template></Font></Text></PartText>
-        <PartText x="194" y="194" width="180" height="210"><Variant mode="AMBIENT" target="alpha" value="220"/><Text align="CENTER"><Font family="facefont" size="204" weight="BLACK" color="[CONFIGURATION.themeColor.3]"><Template><![CDATA[%d]]><Parameter expression="[MINUTE]%10"/></Template></Font></Text></PartText>
+        <PartText x="76" y="53" width="180" height="210">
+          <Variant mode="AMBIENT" target="alpha" value="0" />
+          <Text align="CENTER">
+            <Font family="facefont" size="204" weight="BLACK" color="[CONFIGURATION.themeColor.0]">
+              <Template>%d<Parameter expression="floor([HOUR_1_12]/10)" />
+              </Template>
+            </Font>
+          </Text>
+        </PartText>
+        <PartText x="76" y="53" width="180" height="210" alpha="0">
+          <Variant mode="AMBIENT" target="alpha" value="255" />
+          <Text align="CENTER">
+            <Font family="facefont" size="204" weight="BLACK" color="#FF000000">
+              <Outline color="[CONFIGURATION.themeColor.0]" width="5">
+                <Template>%d<Parameter expression="floor([HOUR_1_12]/10)" />
+                </Template>
+              </Outline>
+            </Font>
+          </Text>
+        </PartText>
+        <PartText x="190" y="52" width="180" height="210">
+          <Variant mode="AMBIENT" target="alpha" value="0" />
+          <Text align="CENTER">
+            <Font family="facefont" size="204" weight="BLACK" color="[CONFIGURATION.themeColor.1]">
+              <Template>%d<Parameter expression="[HOUR_1_12]%10" />
+              </Template>
+            </Font>
+          </Text>
+        </PartText>
+        <PartText x="190" y="52" width="180" height="210" alpha="0">
+          <Variant mode="AMBIENT" target="alpha" value="255" />
+          <Text align="CENTER">
+            <Font family="facefont" size="204" weight="BLACK" color="#FF000000">
+              <Outline color="[CONFIGURATION.themeColor.1]" width="5">
+                <Template>%d<Parameter expression="[HOUR_1_12]%10" />
+                </Template>
+              </Outline>
+            </Font>
+          </Text>
+        </PartText>
+        <PartText x="72" y="190" width="180" height="210">
+          <Variant mode="AMBIENT" target="alpha" value="0" />
+          <Text align="CENTER">
+            <Font family="facefont" size="204" weight="BLACK" color="[CONFIGURATION.themeColor.2]">
+              <Template>%d<Parameter expression="floor([MINUTE]/10)" />
+              </Template>
+            </Font>
+          </Text>
+        </PartText>
+        <PartText x="72" y="190" width="180" height="210" alpha="0">
+          <Variant mode="AMBIENT" target="alpha" value="255" />
+          <Text align="CENTER">
+            <Font family="facefont" size="204" weight="BLACK" color="#FF000000">
+              <Outline color="[CONFIGURATION.themeColor.2]" width="5">
+                <Template>%d<Parameter expression="floor([MINUTE]/10)" />
+                </Template>
+              </Outline>
+            </Font>
+          </Text>
+        </PartText>
+        <PartText x="194" y="194" width="180" height="210">
+          <Variant mode="AMBIENT" target="alpha" value="0" />
+          <Text align="CENTER">
+            <Font family="facefont" size="204" weight="BLACK" color="[CONFIGURATION.themeColor.3]">
+              <Template>%d<Parameter expression="[MINUTE]%10" />
+              </Template>
+            </Font>
+          </Text>
+        </PartText>
+        <PartText x="194" y="194" width="180" height="210" alpha="0">
+          <Variant mode="AMBIENT" target="alpha" value="255" />
+          <Text align="CENTER">
+            <Font family="facefont" size="204" weight="BLACK" color="#FF000000">
+              <Outline color="[CONFIGURATION.themeColor.3]" width="5">
+                <Template>%d<Parameter expression="[MINUTE]%10" />
+                </Template>
+              </Outline>
+            </Font>
+          </Text>
+        </PartText>
       </Compare>
       <Compare expression="q24">
-        <PartText x="76" y="53" width="180" height="210"><Variant mode="AMBIENT" target="alpha" value="220"/><Text align="CENTER"><Font family="facefont" size="204" weight="BLACK" color="[CONFIGURATION.themeColor.0]"><Template><![CDATA[%d]]><Parameter expression="floor([HOUR_0_23]/10)"/></Template></Font></Text></PartText>
-        <PartText x="190" y="52" width="180" height="210"><Variant mode="AMBIENT" target="alpha" value="220"/><Text align="CENTER"><Font family="facefont" size="204" weight="BLACK" color="[CONFIGURATION.themeColor.1]"><Template><![CDATA[%d]]><Parameter expression="[HOUR_0_23]%10"/></Template></Font></Text></PartText>
-        <PartText x="72" y="190" width="180" height="210"><Variant mode="AMBIENT" target="alpha" value="220"/><Text align="CENTER"><Font family="facefont" size="204" weight="BLACK" color="[CONFIGURATION.themeColor.2]"><Template><![CDATA[%d]]><Parameter expression="floor([MINUTE]/10)"/></Template></Font></Text></PartText>
-        <PartText x="194" y="194" width="180" height="210"><Variant mode="AMBIENT" target="alpha" value="220"/><Text align="CENTER"><Font family="facefont" size="204" weight="BLACK" color="[CONFIGURATION.themeColor.3]"><Template><![CDATA[%d]]><Parameter expression="[MINUTE]%10"/></Template></Font></Text></PartText>
+        <PartText x="76" y="53" width="180" height="210">
+          <Variant mode="AMBIENT" target="alpha" value="0" />
+          <Text align="CENTER">
+            <Font family="facefont" size="204" weight="BLACK" color="[CONFIGURATION.themeColor.0]">
+              <Template>%d<Parameter expression="floor([HOUR_0_23]/10)" />
+              </Template>
+            </Font>
+          </Text>
+        </PartText>
+        <PartText x="76" y="53" width="180" height="210" alpha="0">
+          <Variant mode="AMBIENT" target="alpha" value="255" />
+          <Text align="CENTER">
+            <Font family="facefont" size="204" weight="BLACK" color="#FF000000">
+              <Outline color="[CONFIGURATION.themeColor.0]" width="5">
+                <Template>%d<Parameter expression="floor([HOUR_0_23]/10)" />
+                </Template>
+              </Outline>
+            </Font>
+          </Text>
+        </PartText>
+        <PartText x="190" y="52" width="180" height="210">
+          <Variant mode="AMBIENT" target="alpha" value="0" />
+          <Text align="CENTER">
+            <Font family="facefont" size="204" weight="BLACK" color="[CONFIGURATION.themeColor.1]">
+              <Template>%d<Parameter expression="[HOUR_0_23]%10" />
+              </Template>
+            </Font>
+          </Text>
+        </PartText>
+        <PartText x="190" y="52" width="180" height="210" alpha="0">
+          <Variant mode="AMBIENT" target="alpha" value="255" />
+          <Text align="CENTER">
+            <Font family="facefont" size="204" weight="BLACK" color="#FF000000">
+              <Outline color="[CONFIGURATION.themeColor.1]" width="5">
+                <Template>%d<Parameter expression="[HOUR_0_23]%10" />
+                </Template>
+              </Outline>
+            </Font>
+          </Text>
+        </PartText>
+        <PartText x="72" y="190" width="180" height="210">
+          <Variant mode="AMBIENT" target="alpha" value="0" />
+          <Text align="CENTER">
+            <Font family="facefont" size="204" weight="BLACK" color="[CONFIGURATION.themeColor.2]">
+              <Template>%d<Parameter expression="floor([MINUTE]/10)" />
+              </Template>
+            </Font>
+          </Text>
+        </PartText>
+        <PartText x="72" y="190" width="180" height="210" alpha="0">
+          <Variant mode="AMBIENT" target="alpha" value="255" />
+          <Text align="CENTER">
+            <Font family="facefont" size="204" weight="BLACK" color="#FF000000">
+              <Outline color="[CONFIGURATION.themeColor.2]" width="5">
+                <Template>%d<Parameter expression="floor([MINUTE]/10)" />
+                </Template>
+              </Outline>
+            </Font>
+          </Text>
+        </PartText>
+        <PartText x="194" y="194" width="180" height="210">
+          <Variant mode="AMBIENT" target="alpha" value="0" />
+          <Text align="CENTER">
+            <Font family="facefont" size="204" weight="BLACK" color="[CONFIGURATION.themeColor.3]">
+              <Template>%d<Parameter expression="[MINUTE]%10" />
+              </Template>
+            </Font>
+          </Text>
+        </PartText>
+        <PartText x="194" y="194" width="180" height="210" alpha="0">
+          <Variant mode="AMBIENT" target="alpha" value="255" />
+          <Text align="CENTER">
+            <Font family="facefont" size="204" weight="BLACK" color="#FF000000">
+              <Outline color="[CONFIGURATION.themeColor.3]" width="5">
+                <Template>%d<Parameter expression="[MINUTE]%10" />
+                </Template>
+              </Outline>
+            </Font>
+          </Text>
+        </PartText>
       </Compare>
     </Condition>
   </Scene>
