@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -18,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
@@ -63,6 +65,9 @@ fun WearContactDetailScreen(
     onDeleted: () -> Unit = {},
 ) {
     var confirmingDelete by remember { mutableStateOf(false) }
+    LaunchedEffect(capabilities.phoneReachable) {
+        if (!capabilities.phoneReachable) confirmingDelete = false
+    }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val actions = WearActionPolicy.actionsFor(
@@ -113,6 +118,7 @@ fun WearContactDetailScreen(
                 )
             }
             items(actions) { option ->
+                val secondary = actionSecondaryLabel(option)
                 Chip(
                     onClick = {
                         runAction(context, option, contact) { request ->
@@ -121,50 +127,69 @@ fun WearContactDetailScreen(
                             }
                         }
                     },
-                    label = { Text(actionLabel(option), maxLines = 1) },
+                    label = {
+                        Text(
+                            actionPrimaryLabel(option),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                    secondaryLabel = secondary?.let { sub ->
+                        { Text(sub, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    },
                     icon = { actionIcon(option) },
                     colors = ChipDefaults.primaryChipColors(),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                 )
             }
-            wearOpenOnPhoneItem(
-                onClick = {
-                    scope.launch {
-                        WearLinkBridge.get(context)
-                            .sendMessage("/contacts/open-on-phone", ByteArray(0))
+            if (capabilities.phoneReachable) {
+                wearOpenOnPhoneItem(
+                    onClick = {
+                        scope.launch {
+                            WearLinkBridge.get(context)
+                                .sendMessage(
+                                    "/contacts/open-on-phone",
+                                    contact.id.toString().encodeToByteArray(),
+                                )
+                        }
+                    },
+                    icon = { IconMobileArrowRight(tint = LocalContentColor.current) },
+                )
+                if (confirmingDelete) {
+                    item {
+                        Chip(
+                            onClick = { confirmingDelete = false },
+                            label = { Text("Cancel", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            colors = ChipDefaults.secondaryChipColors(),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                        )
                     }
-                },
-                icon = { IconMobileArrowRight(tint = LocalContentColor.current) },
-            )
-            if (confirmingDelete) {
-                item {
-                    Chip(
+                    wearDeleteItem(
+                        label = "Confirm delete",
                         onClick = {
-                            scope.launch {
-                                WearWatchStatePublisher.requestDelete(context, contact.id)
-                            }
+                            WearLinkBridge.dispatchDelete(context, contact.id)
                             onDeleted()
                         },
-                        label = { Text("Confirm delete", maxLines = 1) },
                         icon = { IconDelete(tint = LocalContentColor.current) },
-                        colors = ChipDefaults.primaryChipColors(),
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                     )
-                }
-                item {
-                    Chip(
-                        onClick = { confirmingDelete = false },
-                        label = { Text("Cancel", maxLines = 1) },
-                        colors = ChipDefaults.secondaryChipColors(),
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                } else {
+                    wearDeleteItem(
+                        label = "Delete contact",
+                        onClick = { confirmingDelete = true },
+                        icon = { IconDelete(tint = LocalContentColor.current) },
                     )
                 }
             } else {
-                wearDeleteItem(
-                    label = "Delete contact",
-                    onClick = { confirmingDelete = true },
-                    icon = { IconDelete(tint = LocalContentColor.current) },
-                )
+                item {
+                    Text(
+                        text = "Phone offline — connect to open or delete.",
+                        style = MaterialTheme.typography.caption2,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                    )
+                }
             }
         }
     }
@@ -190,21 +215,34 @@ private fun platformLabel(platform: String): String? = when (platform) {
     else -> null
 }
 
-private fun actionLabel(option: WearActionOption): String {
+/** Concise primary chip label so round screens never clip the action verb. */
+internal fun actionPrimaryLabel(option: WearActionOption): String = when (option.action) {
+    WearAction.CALL_ON_WATCH, WearAction.CALL_VIA_PHONE -> "Call"
+    WearAction.MESSAGE_ON_WATCH, WearAction.MESSAGE_VIA_PHONE -> "Message"
+    WearAction.VIDEO_ON_WATCH, WearAction.VIDEO_VIA_PHONE -> "Video call"
+    WearAction.EMAIL_ON_WATCH, WearAction.EMAIL_VIA_PHONE -> "Email"
+}
+
+/**
+ * Secondary chip label naming the messenger platform first (so Signal,
+ * WhatsApp, Telegram and Meet stay distinguishable on narrow round screens)
+ * and whether the action hands off to the phone.
+ */
+internal fun actionSecondaryLabel(option: WearActionOption): String? {
     val platform = platformLabel(option.platform)
-    val base = when (option.action) {
-        WearAction.CALL_ON_WATCH -> "Call"
-        WearAction.CALL_VIA_PHONE -> "Call via phone"
-        WearAction.MESSAGE_ON_WATCH -> "Message"
-        WearAction.MESSAGE_VIA_PHONE -> "Message via phone"
-        WearAction.VIDEO_ON_WATCH -> "Video call"
-        WearAction.VIDEO_VIA_PHONE -> "Video via phone"
-        WearAction.EMAIL_ON_WATCH -> "Email"
-        WearAction.EMAIL_VIA_PHONE -> "Email via phone"
+    val viaPhone = when (option.action) {
+        WearAction.CALL_VIA_PHONE,
+        WearAction.MESSAGE_VIA_PHONE,
+        WearAction.VIDEO_VIA_PHONE,
+        WearAction.EMAIL_VIA_PHONE -> true
+        else -> false
     }
-    // System actions read plainly; a messenger platform is named so the
-    // watch user knows which app will open on the phone (or here).
-    return if (platform == null) base else "$base · $platform"
+    return when {
+        platform != null && viaPhone -> "$platform · phone"
+        platform != null -> platform
+        viaPhone -> "On phone"
+        else -> null
+    }
 }
 
 private fun runAction(
@@ -214,6 +252,7 @@ private fun runAction(
     onHandoff: (WearHandoffRequest) -> Unit,
 ) {
     val phone = contact.phones.firstOrNull().orEmpty()
+    val nowMillis = System.currentTimeMillis()
     when (option.action) {
         WearAction.CALL_ON_WATCH -> {
             val granted = ContextCompat.checkSelfPermission(
@@ -221,20 +260,20 @@ private fun runAction(
             ) == PackageManager.PERMISSION_GRANTED
             val intent = Intent(
                 if (granted) Intent.ACTION_CALL else Intent.ACTION_DIAL,
-                Uri.parse("tel:${Uri.encode(phone)}"),
+                Uri.fromParts("tel", phone, null),
             )
             runCatching { context.startActivity(intent) }
         }
         WearAction.MESSAGE_ON_WATCH -> runCatching {
             context.startActivity(
-                Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:${Uri.encode(phone)}")),
+                Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", phone, null)),
             )
         }
         WearAction.VIDEO_ON_WATCH -> runCatching {
             // Policy emits this only for Meet with a probed handler.
             context.startActivity(
                 Intent("com.google.android.apps.tachyon.action.CALL").apply {
-                    data = Uri.parse("tel:${Uri.encode(phone)}")
+                    data = Uri.fromParts("tel", phone, null)
                     setPackage(PackageUtils.GOOGLE_MEET_PACKAGE)
                 },
             )
@@ -243,23 +282,23 @@ private fun runAction(
             context.startActivity(
                 Intent(
                     Intent.ACTION_SENDTO,
-                    Uri.parse("mailto:${contact.emails.firstOrNull().orEmpty()}"),
+                    Uri.fromParts("mailto", contact.emails.firstOrNull().orEmpty(), null),
                 ),
             )
         }
         WearAction.CALL_VIA_PHONE -> onHandoff(
             WearHandoffRequest(
-                WearHandoffRequest.KIND_CALL, phone, option.platform, contact.id,
+                WearHandoffRequest.KIND_CALL, phone, option.platform, contact.id, nowMillis,
             ),
         )
         WearAction.MESSAGE_VIA_PHONE -> onHandoff(
             WearHandoffRequest(
-                WearHandoffRequest.KIND_MESSAGE, phone, option.platform, contact.id,
+                WearHandoffRequest.KIND_MESSAGE, phone, option.platform, contact.id, nowMillis,
             ),
         )
         WearAction.VIDEO_VIA_PHONE -> onHandoff(
             WearHandoffRequest(
-                WearHandoffRequest.KIND_VIDEO, phone, option.platform, contact.id,
+                WearHandoffRequest.KIND_VIDEO, phone, option.platform, contact.id, nowMillis,
             ),
         )
         WearAction.EMAIL_VIA_PHONE -> onHandoff(
@@ -268,6 +307,7 @@ private fun runAction(
                 contact.emails.firstOrNull().orEmpty(),
                 option.platform,
                 contact.id,
+                nowMillis,
             ),
         )
     }

@@ -52,18 +52,19 @@ object WearLinkBridge {
         val listener = object : WearLinkListener {
             override fun onData(path: String, body: ByteArray) {
                 val watchStore = store(context)
-                runCatching {
+                val completed = runCatching {
                     when {
                         path == WearContactsProtocol.MANIFEST_PATH ->
                             watchStore.onManifest(decodeManifest(body))
                         WearContactsProtocol.chunkIndexFromPath(path) != null ->
                             watchStore.onChunk(decodeChunk(body))
-                        else -> return
+                        else -> null
                     }
-                }.onFailure { Log.status(TAG, "snapshot item ignored: ${it.message}") }
-                val snapshot = watchStore.snapshot.value
-                if (snapshot.manifest != null) {
-                    scope.launch { WearWatchStatePublisher.publish(context, snapshot) }
+                }.onFailure {
+                    Log.status(TAG, "snapshot item ignored: ${it.message}")
+                }.getOrNull()
+                if (completed != null) {
+                    scope.launch { WearWatchStatePublisher.publish(context, completed) }
                 }
             }
         }
@@ -91,6 +92,20 @@ object WearLinkBridge {
             }
         }
         return client
+    }
+
+    /**
+     * Dispatches a contact-delete request on the process-wide bridge scope so
+     * navigating away from the detail screen never cancels the send, and
+     * optimistically removes the contact from the local watch store once sent.
+     */
+    fun dispatchDelete(context: Context, contactId: Long) {
+        val appContext = context.applicationContext
+        scope.launch {
+            if (WearWatchStatePublisher.requestDelete(appContext, contactId)) {
+                store(appContext).removeContact(contactId)
+            }
+        }
     }
 
     /** Live-session check for capability probing (conduit link state, no node query). */

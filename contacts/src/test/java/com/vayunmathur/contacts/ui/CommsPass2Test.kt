@@ -139,8 +139,21 @@ class CommsPass2Test {
         intent = assertNotNull(nextStarted())
         assertEquals("com.google.android.apps.tachyon.action.CALL", intent.action)
         assertEquals(PackageUtils.GOOGLE_MEET_PACKAGE, intent.`package`)
-        assertEquals("tel:+14155550102", intent.data.toString())
+        assertEquals("tel", intent.data?.scheme)
+        assertEquals("+14155550102", intent.data?.schemeSpecificPart)
         assertNull(nextStarted())
+
+        // '#' in Meet phone numbers must be percent-encoded so it is not parsed as a URI fragment.
+        launchGoogleMeet(ctx, "*67#123")
+        intent = assertNotNull(nextStarted())
+        assertEquals("tel", intent.data?.scheme)
+        assertEquals("*67#123", intent.data?.schemeSpecificPart)
+        assertNull(intent.data?.fragment)
+        assertTrue(intent.data.toString().contains("%23"), intent.data.toString())
+
+        // Video platform calls without a handler or data row must NOT fall back to voice ACTION_DIAL.
+        placePlatformCall(ctx, "+14155550102", PackageUtils.SIGNAL_PACKAGE, isVideo = true, fallbackDataRowId = null)
+        assertNull(nextStarted(), "video call must not fall back to ACTION_DIAL")
     }
 
     @Test

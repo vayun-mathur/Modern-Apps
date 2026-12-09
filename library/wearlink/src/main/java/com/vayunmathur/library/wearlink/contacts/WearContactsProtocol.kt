@@ -180,24 +180,52 @@ data class WearHandoffRequest(
     val platform: String? = null,
     /** Snapshot contact id, so the phone can re-join its provider rows. */
     val contactId: Long = 0L,
+    /** Watch wall-clock millis when the action was tapped; 0 = legacy (no TTL check). */
+    val requestedAtMillis: Long = 0L,
 ) {
+    /**
+     * True when this handoff is fresh enough to execute at [nowMillis].
+     * Legacy requests with `requestedAtMillis == 0L` remain accepted; stamped
+     * requests must fall within [MIN_AGE_MS]..[MAX_AGE_MS] so a stale conduit
+     * replay after reconnect cannot place an unintended call or message.
+     */
+    fun isFreshAt(nowMillis: Long): Boolean {
+        if (requestedAtMillis == 0L) return true
+        if (requestedAtMillis < 0L) return false
+        val age = nowMillis - requestedAtMillis
+        return age in MIN_AGE_MS..MAX_AGE_MS
+    }
+
     companion object {
         const val KIND_CALL = "call"
         const val KIND_MESSAGE = "message"
         const val KIND_VIDEO = "video"
         const val KIND_EMAIL = "email"
+
+        /** Small future-skew tolerance between watch and phone clocks. */
+        const val MIN_AGE_MS: Long = -30_000L
+
+        /** Maximum handoff age before a queued/replayed request is ignored. */
+        const val MAX_AGE_MS: Long = 60_000L
     }
 }
 
 /** Pure snapshot builder: cap, truncate, sort, chunk. No Android types. */
 object WearSnapshotBuilder {
 
+    /** Result of [selectWithTotal]: capped [selected] rows plus post-dedupe [totalContacts]. */
+    data class SelectionResult(
+        val selected: List<WearContact>,
+        val totalContacts: Int,
+    )
+
     /**
-     * Build the capped contact list: favourites first, then A-Z by name
-     * (case-insensitive), ties by id. Blank-valued phones/emails are dropped,
-     * duplicates collapsed, every list and field capped per the protocol.
+     * Build the capped contact list along with the post-dedupe total contact
+     * count: favourites first, then A-Z by name (case-insensitive), ties by
+     * id. Blank-valued phones/emails are dropped, duplicates collapsed, every
+     * list and field capped per the protocol.
      */
-    fun select(contacts: List<WearContact>): List<WearContact> {
+    fun selectWithTotal(contacts: List<WearContact>): SelectionResult {
         val normalised = contacts
             .map { normalise(it) }
             .filter { it.name.isNotBlank() || it.phones.isNotEmpty() || it.emails.isNotEmpty() }
@@ -223,25 +251,60 @@ object WearSnapshotBuilder {
         // Total photo budget, spent in display order (favourites first):
         // a contact past the budget keeps its row, without its photo.
         var photoBytesLeft = WearContactsProtocol.MAX_SNAPSHOT_PHOTO_BYTES
-        return selected.map { contact ->
+        val budgeted = selected.map { contact ->
             val photo = contact.photoBase64 ?: return@map contact
             val size = decodedPhotoBytes(photo)
-            if (size > photoBytesLeft) contact.copy(photoBase64 = null)
+            if (size !in 1..photoBytesLeft) contact.copy(photoBase64 = null)
             else {
                 photoBytesLeft -= size
                 contact
             }
         }
+        return SelectionResult(selected = budgeted, totalContacts = deduped.size)
     }
 
-    /** Decoded size a Base64 string encodes, without decoding it. */
+    /**
+     * Build the capped contact list: favourites first, then A-Z by name
+     * (case-insensitive), ties by id. Blank-valued phones/emails are dropped,
+     * duplicates collapsed, every list and field capped per the protocol.
+     */
+    fun select(contacts: List<WearContact>): List<WearContact> =
+        selectWithTotal(contacts).selected
+
+    /** Decoded size a Base64 string encodes, without decoding it (never negative). */
     internal fun decodedPhotoBytes(base64: String): Int {
+        if (base64.length < 4) return 0
         val padding = when {
             base64.endsWith("==") -> 2
             base64.endsWith("=") -> 1
             else -> 0
         }
-        return (base64.length * 3) / 4 - padding
+        return ((base64.length * 3) / 4 - padding).coerceAtLeast(0)
+    }
+
+    /** True when [base64] is well-formed standard Base64 within the per-photo byte cap. */
+    internal fun isValidPhotoBase64(base64: String): Boolean {
+        if (base64.length < 4 || base64.length > WearContactsProtocol.MAX_PHOTO_BASE64_CHARS) {
+            return false
+        }
+        val padIndex = base64.indexOf('=')
+        val dataEnd = if (padIndex == -1) base64.length else padIndex
+        if (dataEnd == 0) return false
+        if (padIndex != -1) {
+            val padLen = base64.length - padIndex
+            if (padLen > 2 || base64.length % 4 != 0) return false
+            for (i in padIndex until base64.length) {
+                if (base64[i] != '=') return false
+            }
+        } else if (base64.length % 4 == 1) {
+            return false
+        }
+        for (i in 0 until dataEnd) {
+            val c = base64[i]
+            val ok = (c in 'A'..'Z') || (c in 'a'..'z') || (c in '0'..'9') || c == '+' || c == '/'
+            if (!ok) return false
+        }
+        return decodedPhotoBytes(base64) in 1..WearContactsProtocol.MAX_PHOTO_BYTES
     }
 
     /** Identity of one person across contact sources: name + reachable handle. */
@@ -291,15 +354,17 @@ object WearSnapshotBuilder {
         var currentBytes = emptyChunkBytes(generation, 0)
         for (contact in selected) {
             val contactBytes = encodedSize(contact)
+            val addedBytes = if (current.isEmpty()) contactBytes else contactBytes + 1
             if (current.isNotEmpty() &&
-                currentBytes + contactBytes + 1 > WearContactsProtocol.MAX_CHUNK_BYTES
+                currentBytes + addedBytes > WearContactsProtocol.MAX_CHUNK_BYTES
             ) {
                 chunks += WearContactsChunk(generation, chunks.size, current)
                 current = mutableListOf()
                 currentBytes = emptyChunkBytes(generation, chunks.size)
             }
+            val effectiveAdded = if (current.isEmpty()) contactBytes else contactBytes + 1
             current += contact
-            currentBytes += contactBytes + 1 // comma between array elements
+            currentBytes += effectiveAdded
         }
         if (current.isNotEmpty()) {
             chunks += WearContactsChunk(generation, chunks.size, current)
@@ -311,10 +376,17 @@ object WearSnapshotBuilder {
     private fun encodedSize(contact: WearContact): Int =
         WearContactsProtocol.json.encodeToString(contact).encodeToByteArray().size
 
+    /**
+     * Exact JSON wrapper byte length of a non-empty chunk before contact elements.
+     * `encodeDefaults` is false, so an empty chunk omits `,"contacts":[]` (14 bytes);
+     * add those 14 bytes explicitly so chunk packing never overshoots [WearContactsProtocol.MAX_CHUNK_BYTES].
+     */
     private fun emptyChunkBytes(generation: Long, index: Int): Int =
         WearContactsProtocol.json
             .encodeToString(WearContactsChunk(generation, index, emptyList()))
-            .encodeToByteArray().size
+            .encodeToByteArray().size + NON_EMPTY_CONTACTS_FIELD_BYTES
+
+    private const val NON_EMPTY_CONTACTS_FIELD_BYTES = 14
 
     private fun normalise(contact: WearContact): WearContact = WearContact(
         id = contact.id,
@@ -330,11 +402,7 @@ object WearSnapshotBuilder {
             .distinct()
             .take(WearContactsProtocol.MAX_EMAILS_PER_CONTACT),
         isFavorite = contact.isFavorite,
-        photoBase64 = contact.photoBase64?.takeIf { photo ->
-            photo.isNotBlank() &&
-                photo.length <= WearContactsProtocol.MAX_PHOTO_BASE64_CHARS &&
-                decodedPhotoBytes(photo) <= WearContactsProtocol.MAX_PHOTO_BYTES
-        },
+        photoBase64 = contact.photoBase64?.takeIf { isValidPhotoBase64(it) },
         platforms = WearContactPlatforms(
             call = normalisePlatforms(contact.platforms.call),
             message = normalisePlatforms(contact.platforms.message),

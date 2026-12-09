@@ -17,53 +17,98 @@ object WearContactPhoto {
     fun encode(originalBase64: String?): String? {
         if (originalBase64.isNullOrBlank()) return null
         val originalBytes = runCatching { Base64.decode(originalBase64) }.getOrNull() ?: return null
-        val bitmap = runCatching {
-            BitmapFactory.decodeByteArray(originalBytes, 0, originalBytes.size)
-        }.getOrNull() ?: return null
-        return encodeBitmap(bitmap)
+        return encodeBytes(originalBytes)
+    }
+
+    internal fun encodeBytes(originalBytes: ByteArray): String? {
+        if (originalBytes.isEmpty()) return null
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        try {
+            BitmapFactory.decodeByteArray(originalBytes, 0, originalBytes.size, bounds)
+        } catch (_: OutOfMemoryError) {
+            return null
+        } catch (_: Throwable) {
+            return null
+        }
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        val decodeOptions = BitmapFactory.Options().apply {
+            inSampleSize = computeInSampleSize(
+                bounds.outWidth,
+                bounds.outHeight,
+                WearContactsProtocol.MAX_PHOTO_DIMENSION_PX,
+            )
+        }
+        val source = try {
+            BitmapFactory.decodeByteArray(originalBytes, 0, originalBytes.size, decodeOptions)
+        } catch (_: OutOfMemoryError) {
+            return null
+        } catch (_: Throwable) {
+            return null
+        } ?: return null
+        return try {
+            encodeBitmap(source)
+        } catch (_: OutOfMemoryError) {
+            null
+        } finally {
+            if (!source.isRecycled) source.recycle()
+        }
+    }
+
+    internal fun computeInSampleSize(width: Int, height: Int, targetPx: Int): Int {
+        if (width <= 0 || height <= 0 || targetPx <= 0) return 1
+        var sampleSize = 1
+        val longest = maxOf(width, height)
+        while (longest / (sampleSize * 2) >= targetPx) {
+            sampleSize *= 2
+        }
+        return sampleSize
     }
 
     private fun encodeBitmap(source: Bitmap): String? {
         var bitmap = source
-        var scaled = false
-        val longest = maxOf(bitmap.width, bitmap.height)
-        if (longest > WearContactsProtocol.MAX_PHOTO_DIMENSION_PX) {
-            val ratio = WearContactsProtocol.MAX_PHOTO_DIMENSION_PX.toFloat() / longest
-            bitmap = Bitmap.createScaledBitmap(
-                bitmap,
-                (bitmap.width * ratio).toInt().coerceAtLeast(1),
-                (bitmap.height * ratio).toInt().coerceAtLeast(1),
-                true,
-            )
-            scaled = true
-        }
-        var quality = 85
-        while (true) {
-            val out = ByteArrayOutputStream()
-            bitmap.compress(Bitmap.CompressFormat.JPEG, quality, out)
-            val bytes = out.toByteArray()
-            if (bytes.size <= WearContactsProtocol.MAX_PHOTO_BYTES) {
-                if (scaled && bitmap !== source) bitmap.recycle()
-                return Base64.encode(bytes)
+        try {
+            val longest = maxOf(bitmap.width, bitmap.height)
+            if (longest > WearContactsProtocol.MAX_PHOTO_DIMENSION_PX) {
+                val ratio = WearContactsProtocol.MAX_PHOTO_DIMENSION_PX.toFloat() / longest
+                bitmap = Bitmap.createScaledBitmap(
+                    bitmap,
+                    (bitmap.width * ratio).toInt().coerceAtLeast(1),
+                    (bitmap.height * ratio).toInt().coerceAtLeast(1),
+                    true,
+                )
             }
-            if (quality > 35) {
-                quality -= 15
-                continue
+            var quality = 85
+            while (true) {
+                val out = ByteArrayOutputStream()
+                bitmap.compress(Bitmap.CompressFormat.JPEG, quality, out)
+                val bytes = out.toByteArray()
+                if (bytes.size <= WearContactsProtocol.MAX_PHOTO_BYTES) {
+                    return Base64.encode(bytes)
+                }
+                if (quality > 35) {
+                    quality -= 15
+                    continue
+                }
+                // Still too large: shrink geometrically and retry at top quality.
+                if (bitmap.width <= 16 || bitmap.height <= 16) {
+                    return null
+                }
+                val smaller = Bitmap.createScaledBitmap(
+                    bitmap,
+                    (bitmap.width * 0.75f).toInt().coerceAtLeast(1),
+                    (bitmap.height * 0.75f).toInt().coerceAtLeast(1),
+                    true,
+                )
+                if (smaller !== bitmap && bitmap !== source && !bitmap.isRecycled) {
+                    bitmap.recycle()
+                }
+                bitmap = smaller
+                quality = 85
             }
-            // Still too large: shrink geometrically and retry at top quality.
-            if (bitmap.width <= 16 || bitmap.height <= 16) {
-                if (bitmap !== source) bitmap.recycle()
-                return null
+        } finally {
+            if (bitmap !== source && !bitmap.isRecycled) {
+                bitmap.recycle()
             }
-            val smaller = Bitmap.createScaledBitmap(
-                bitmap,
-                (bitmap.width * 0.75f).toInt().coerceAtLeast(1),
-                (bitmap.height * 0.75f).toInt().coerceAtLeast(1),
-                true,
-            )
-            if (bitmap !== source) bitmap.recycle()
-            bitmap = smaller
-            quality = 85
         }
     }
 }

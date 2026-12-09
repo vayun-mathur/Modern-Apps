@@ -11,12 +11,14 @@ import com.vayunmathur.contacts.platform.WearDeviceCapabilities
 import com.vayunmathur.contacts.platform.WearDeviceCapabilitiesProbe
 import com.vayunmathur.contacts.sync.WearLinkBridge
 import com.vayunmathur.contacts.sync.WearWatchStatePublisher
+import com.vayunmathur.library.wearlink.WearLinkState
 import com.vayunmathur.library.wearlink.WearShellActivity
 import kotlinx.coroutines.launch
 
 /**
- * Wear Contacts entry: renders the locally synced copy (offline-capable) and,
- * on an empty first launch, asks the phone to republish its snapshot.
+ * Wear Contacts entry: renders the locally synced copy (offline-capable) and
+ * tracks conduit connection state reactively so capabilities stay live and an
+ * empty watch requests a snapshot as soon as the conduit reaches Connected.
  * Entered only via the phone activity's watch routing (no launcher filter
  * of its own); on a phone it is never started.
  */
@@ -26,12 +28,18 @@ class WearMainActivity : WearShellActivity<WearRoute, WearContactsStore>(WearRou
 
     override fun createStore(): WearContactsStore {
         val created = WearLinkBridge.store(applicationContext)
-        WearLinkBridge.get(applicationContext)
+        val node = WearLinkBridge.get(applicationContext)
         capabilities = WearDeviceCapabilitiesProbe.probeHandlers(this)
+            .copy(phoneReachable = node.isConnected)
         lifecycleScope.launch {
-            capabilities = WearDeviceCapabilitiesProbe.probe(this@WearMainActivity)
-            if (created.snapshot.value.contacts.isEmpty()) {
-                WearWatchStatePublisher.requestSnapshot(applicationContext)
+            var wasConnected = false
+            node.state.collect { linkState ->
+                val connected = linkState is WearLinkState.Connected
+                capabilities = capabilities.copy(phoneReachable = connected)
+                if (connected && !wasConnected && created.snapshot.value.contacts.isEmpty()) {
+                    WearWatchStatePublisher.requestSnapshot(applicationContext)
+                }
+                wasConnected = connected
             }
         }
         return created
@@ -45,10 +53,8 @@ class WearMainActivity : WearShellActivity<WearRoute, WearContactsStore>(WearRou
 
     override fun onResume() {
         super.onResume()
-        runCatching { store.reload() }
+        val connected = WearLinkBridge.isConnected(applicationContext)
         capabilities = WearDeviceCapabilitiesProbe.probeHandlers(this)
-        lifecycleScope.launch {
-            capabilities = WearDeviceCapabilitiesProbe.probe(this@WearMainActivity)
-        }
+            .copy(phoneReachable = connected)
     }
 }

@@ -7,6 +7,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -45,6 +46,7 @@ fun WearContactListScreen(
                     onValueChange = onQueryChange,
                     singleLine = true,
                     textStyle = TextStyle(color = Color.White, fontSize = 14.sp),
+                    cursorBrush = SolidColor(MaterialTheme.colors.primary),
                     decorationBox = { inner ->
                         if (query.isEmpty()) {
                             Text("Search contacts", color = Color.Gray, fontSize = 14.sp)

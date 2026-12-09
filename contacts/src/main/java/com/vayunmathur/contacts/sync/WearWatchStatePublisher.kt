@@ -29,31 +29,35 @@ object WearWatchStatePublisher {
     }
 
     /** Ask the phone to republish the snapshot (e.g. first launch with an empty book). */
-    suspend fun requestSnapshot(context: Context) {
+    suspend fun requestSnapshot(context: Context): Boolean =
         sendToPhone(context, WearContactsProtocol.REQUEST_SNAPSHOT_PATH, byteArrayOf())
-    }
 
     /** Ask the phone to delete this contact (the phone owns the provider book). */
-    suspend fun requestDelete(context: Context, contactId: Long) {
+    suspend fun requestDelete(context: Context, contactId: Long): Boolean =
         sendToPhone(
             context,
             WearContactsProtocol.DELETE_PATH,
             WearContactsProtocol.json.encodeToString(WearDeleteContactRequest(contactId))
                 .encodeToByteArray(),
         )
-    }
 
     /** Ask the phone to start a call/message this watch cannot start itself. */
-    suspend fun requestHandoff(context: Context, request: WearHandoffRequest) {
-        sendToPhone(
+    suspend fun requestHandoff(context: Context, request: WearHandoffRequest): Boolean {
+        val stamped = if (request.requestedAtMillis == 0L) {
+            request.copy(requestedAtMillis = System.currentTimeMillis())
+        } else {
+            request
+        }
+        return sendToPhone(
             context,
             WearContactsProtocol.HANDOFF_PATH,
-            WearContactsProtocol.json.encodeToString(request).encodeToByteArray(),
+            WearContactsProtocol.json.encodeToString(stamped).encodeToByteArray(),
         )
     }
 
-    private suspend fun sendToPhone(context: Context, path: String, payload: ByteArray) {
+    private suspend fun sendToPhone(context: Context, path: String, payload: ByteArray): Boolean {
         val sent = WearLinkBridge.get(context).sendMessage(path, payload)
         if (!sent) Log.status(TAG, "message $path not delivered (conduit link not connected)")
+        return sent
     }
 }

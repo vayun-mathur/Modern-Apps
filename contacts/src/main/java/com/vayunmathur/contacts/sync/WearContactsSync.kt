@@ -6,12 +6,16 @@ import android.net.Uri
 import com.vayunmathur.contacts.data.CommAction
 import com.vayunmathur.contacts.data.CommPrefResolver
 import com.vayunmathur.contacts.data.Contact
+import com.vayunmathur.contacts.data.SimContactsDataSource
 import com.vayunmathur.contacts.data.WearContactPhoto
 import com.vayunmathur.contacts.platform.ContactPlatforms
 import com.vayunmathur.contacts.platform.PackageUtils
 import com.vayunmathur.contacts.ui.launchGoogleMeet
 import com.vayunmathur.contacts.ui.launchPlatformAction
+import com.vayunmathur.contacts.ui.placeCall
 import com.vayunmathur.contacts.ui.placePlatformCall
+import com.vayunmathur.contacts.ui.smsIntentFor
+import com.vayunmathur.contacts.ui.startActivityBalAllowed
 import com.vayunmathur.library.wearlink.contacts.WearContactPlatforms
 import com.vayunmathur.library.wearlink.contacts.WearContactsManifest
 import com.vayunmathur.library.wearlink.contacts.WearContactsProtocol
@@ -28,13 +32,18 @@ import com.vayunmathur.library.wearlink.WearLinkState
 import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
 import com.vayunmathur.library.wearlink.conduit.OpenOnPhoneLauncher
 import com.vayunmathur.library.wearlink.conduit.WearLinkClientNode
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 
 /** Maps the provider model onto the watch row, with explicit platforms/photo. */
@@ -91,6 +100,23 @@ fun loadWearContacts(context: Context): List<WearContact> {
 }
 
 /**
+ * Deletes a contact by snapshot id: negative synthetic ids resolve to the
+ * matching SIM ADN row; positive ids delete from the contacts provider.
+ */
+internal fun deleteContactById(context: Context, contactId: Long): Boolean {
+    if (contactId == 0L) return false
+    if (contactId < 0L) {
+        val simContact = SimContactsDataSource.listSimContacts(context)
+            .firstOrNull { SimContactsDataSource.syntheticIdFor(it) == contactId }
+            ?: return false
+        return SimContactsDataSource.deleteSimContact(context, simContact)
+    }
+    val contact = Contact.getContact(context, contactId) ?: return false
+    Contact.delete(context, contact)
+    return true
+}
+
+/**
  * Phone side of the contacts wear sync over the Watch conduit client
  * (:library:wearlink `WearLinkClientNode`: a Messenger binding to the
  * Watch app's conduit service, not an RFCOMM link this app owns):
@@ -99,19 +125,30 @@ fun loadWearContacts(context: Context): List<WearContact> {
  * in the payload protocol), watch state is a data item, and
  * request/handoff are messages handled here while this process lives.
  *
- * "No Watch app / no watch / watch without Contacts" is a normal state
- * ([WearPresence.NO_WATCH]), never a crash: with the Watch app absent the
- * node reports `NotInstalled`/`Unavailable` and the sync stays idle.
- * There is no Play-services listener service: watch-originated requests
- * arriving while the phone app is dead wait until it next runs, and the
- * snapshot republishes on reconnect and on every book change.
+ * Process-wide singleton via [get] so `MainActivity` and
+ * [ConduitSyncTriggerReceiver] share one conduit binding and worker thread.
  */
 class WearContactsSync(
     private val context: Context,
-    private val scope: CoroutineScope,
+    internal val scope: CoroutineScope,
 ) {
     companion object {
         private const val TAG = "WearContactsSync"
+        internal const val DEFAULT_BOUND_PUBLISH_TIMEOUT_MS = 7_000L
+
+        @Volatile
+        private var instance: WearContactsSync? = null
+
+        /** Returns the process-wide [WearContactsSync] singleton backed by applicationContext. */
+        fun get(context: Context): WearContactsSync {
+            val appContext = context.applicationContext
+            return instance ?: synchronized(this) {
+                instance ?: WearContactsSync(
+                    appContext,
+                    CoroutineScope(SupervisorJob() + Dispatchers.IO),
+                ).also { instance = it }
+            }
+        }
     }
 
     private val _presence = MutableStateFlow(WearPresence.NO_WATCH)
@@ -126,6 +163,12 @@ class WearContactsSync(
     @Volatile
     private var watchConnected = false
 
+    private val startLock = Any()
+    private val generationLock = Any()
+    private val publishMutex = Mutex()
+    private val publishSeq = AtomicLong(0L)
+    private var lastGeneration = 0L
+
     private val listener = object : WearLinkListener {
         override fun onData(path: String, body: ByteArray) {
             if (path != WearContactsProtocol.WATCH_STATE_PATH) return
@@ -137,7 +180,11 @@ class WearContactsSync(
 
         override fun onMessage(path: String, body: ByteArray) {
             if (path.endsWith("/open-on-phone")) {
-                OpenOnPhoneLauncher.launch(context, com.vayunmathur.contacts.MainActivity::class.java, body.decodeToString())
+                OpenOnPhoneLauncher.launch(
+                    context,
+                    com.vayunmathur.contacts.MainActivity::class.java,
+                    body.decodeToString(),
+                )
                 return
             }
             when (path) {
@@ -159,8 +206,10 @@ class WearContactsSync(
     private var started = false
 
     fun start() {
-        if (started) return
-        started = true
+        synchronized(startLock) {
+            if (started) return
+            started = true
+        }
         scope.launch {
             node.state.collect { linkState ->
                 val wasConnected = watchConnected
@@ -172,28 +221,49 @@ class WearContactsSync(
         node.start()
     }
 
-    /** Publish the current address book as a capped, chunked snapshot. */
+    /** Strictly monotonic generation id (survives same-millisecond bursts and clock jumps). */
+    internal fun nextGeneration(nowMillis: Long = System.currentTimeMillis()): Long =
+        synchronized(generationLock) {
+            val next = maxOf(lastGeneration + 1L, nowMillis)
+            lastGeneration = next
+            next
+        }
+
+    /** Publish the current address book as a capped, chunked snapshot off the main thread. */
     fun publish(contacts: List<Contact>) {
-        val meet = PackageUtils.isGoogleMeetInstalled(context)
-        publishWearContacts(
-            com.vayunmathur.contacts.data.filterOutMessengerContacts(contacts)
-                .map { it.toWearContact(context, meet) },
-        )
+        val snapshot = contacts.toList()
+        val seq = publishSeq.incrementAndGet()
+        scope.launch(Dispatchers.IO) {
+            publishMutex.withLock {
+                if (publishSeq.get() != seq) return@withLock
+                val meet = PackageUtils.isGoogleMeetInstalled(context)
+                val rows = com.vayunmathur.contacts.data.filterOutMessengerContacts(snapshot)
+                    .map { it.toWearContact(context, meet) }
+                publishWearContactsLocked(rows)
+            }
+        }
     }
 
-    /** Publish already-mapped watch rows (the watch-request republish path). */
+    /** Publish already-mapped watch rows (serialized and conflated on Dispatchers.IO). */
     fun publishWearContacts(rows: List<WearContact>) {
-        scope.launch(Dispatchers.IO) { publishWearContactsNow(rows) }
+        val snapshot = rows.toList()
+        val seq = publishSeq.incrementAndGet()
+        scope.launch(Dispatchers.IO) {
+            publishMutex.withLock {
+                if (publishSeq.get() != seq) return@withLock
+                publishWearContactsLocked(snapshot)
+            }
+        }
     }
 
-    /** [publishWearContacts] without the fire-and-forget hop: sends inline. */
-    private suspend fun publishWearContactsNow(rows: List<WearContact>) {
-        val selected = WearSnapshotBuilder.select(rows)
-        val generation = System.currentTimeMillis()
+    private suspend fun publishWearContactsLocked(rows: List<WearContact>): Boolean {
+        val selection = WearSnapshotBuilder.selectWithTotal(rows)
+        val selected = selection.selected
+        val generation = nextGeneration()
         val chunks = WearSnapshotBuilder.chunk(generation, selected)
         val manifest = WearSnapshotBuilder.manifest(
             generation = generation,
-            totalContacts = rows.size,
+            totalContacts = selection.totalContacts,
             selected = selected,
             chunkCount = chunks.size,
             sentAtMillis = generation,
@@ -218,44 +288,50 @@ class WearContactsSync(
         if (!allSent || !manifestSent) {
             Log.status(TAG, "snapshot publish not fully delivered (conduit link not connected)")
         }
+        return allSent && manifestSent
     }
 
     /**
      * Push the current snapshot now, on request from outside this
-     * process's own triggers: the Watch app's scheduled sync-trigger
-     * intent (see [ConduitSyncTriggerReceiver]) and the watch's own
-     * snapshot request both land here, on the same publish path as the
-     * Connected/book-change triggers. Safe when idle: an undelivered
-     * publish is retried by the Connected trigger once the conduit
-     * link is up.
+     * process's own triggers. Safe when idle: an undelivered publish
+     * is retried by the Connected trigger once the conduit link is up.
      */
     fun triggerPush() = republish()
 
-    private fun republish() {
-        scope.launch(Dispatchers.IO) {
-            runCatching { publishWearContactsNow(loadWearContacts(context)) }
-                .onFailure { Log.status(TAG, "republish failed: ${it.message}") }
+    /**
+     * Ensures the conduit binding is up (within [timeoutMs]), then loads and
+     * publishes the current snapshot before returning. Used by
+     * [ConduitSyncTriggerReceiver] inside `goAsync()` so `pending.finish()`
+     * never races ahead of bind + publish.
+     */
+    suspend fun awaitBoundAndPublish(timeoutMs: Long = DEFAULT_BOUND_PUBLISH_TIMEOUT_MS): Boolean {
+        start()
+        if (!node.awaitBound(timeoutMs)) {
+            Log.status(TAG, "conduit did not bind within ${timeoutMs}ms; skipping sync push")
+            return false
+        }
+        publishSeq.incrementAndGet()
+        return withContext(Dispatchers.IO) {
+            publishMutex.withLock {
+                runCatching { publishWearContactsLocked(loadWearContacts(context)) }
+                    .onFailure { Log.status(TAG, "broadcast publish failed: ${it.message}") }
+                    .getOrDefault(false)
+            }
         }
     }
 
-    /**
-     * Wait until the conduit bind has registered and reported a first
-     * link status, or [timeoutMillis] elapses. A cold process created by
-     * the sync-trigger broadcast must not publish into a not-yet-bound
-     * node (every send would return false and be lost) nor finish its
-     * async window before the publish lands; returns false on timeout.
-     */
-    suspend fun awaitConduitReady(timeoutMillis: Long = 10_000): Boolean =
-        kotlinx.coroutines.withTimeoutOrNull(timeoutMillis) {
-            node.state.first { it != WearLinkState.Stopped }
-        } != null
-
-    /** Load the current book and publish it inline, awaiting every send. */
-    suspend fun pushSnapshotNow() {
-        publishWearContactsNow(loadWearContacts(context))
+    private fun republish() {
+        val seq = publishSeq.incrementAndGet()
+        scope.launch(Dispatchers.IO) {
+            publishMutex.withLock {
+                if (publishSeq.get() != seq) return@withLock
+                runCatching { publishWearContactsLocked(loadWearContacts(context)) }
+                    .onFailure { Log.status(TAG, "republish failed: ${it.message}") }
+            }
+        }
     }
 
-    /** Watch asked to delete a contact: delete it from the phone's provider book, then republish. */
+    /** Watch asked to delete a contact: delete it from provider or SIM, then republish. */
     private fun handleDelete(data: ByteArray) {
         val request = runCatching {
             WearContactsProtocol.json.decodeFromString<WearDeleteContactRequest>(data.decodeToString())
@@ -263,8 +339,7 @@ class WearContactsSync(
         if (request.contactId == 0L) return
         scope.launch(Dispatchers.IO) {
             runCatching {
-                val contact = Contact.getContact(context, request.contactId)
-                if (contact != null) Contact.delete(context, contact)
+                deleteContactById(context, request.contactId)
             }.onFailure { Log.status(TAG, "watch delete failed: ${it.message}") }
             republish()
         }
@@ -274,22 +349,35 @@ class WearContactsSync(
         val request = runCatching {
             WearContactsProtocol.json.decodeFromString<WearHandoffRequest>(data.decodeToString())
         }.getOrNull() ?: return
+        handleHandoffRequest(request)
+    }
+
+    /** Executes [request] when fresh (within TTL); returns false when ignored as stale. */
+    internal fun handleHandoffRequest(
+        request: WearHandoffRequest,
+        nowMillis: Long = System.currentTimeMillis(),
+    ): Boolean {
+        if (!request.isFreshAt(nowMillis)) {
+            Log.status(TAG, "ignoring stale handoff (${request.kind}) requestedAt=${request.requestedAtMillis}")
+            return false
+        }
         runCatching { launchHandoff(request) }
             .onFailure { Log.status(TAG, "handoff failed: ${it.message}") }
+        return true
     }
 
     /**
      * Starts the handed-off action on the phone, with the same semantics
      * as the phone detail header: a messenger platform re-joins the
      * contact's provider rows here (authoritative, not snapshot-trusting),
-     * Meet video goes to Meet, and system call/message/email open the
-     * system dialer/SMS/mail intents.
+     * Meet video goes to Meet, SIM calls use [placeCall], and background
+     * activity starts route through [startActivityBalAllowed].
      */
-    private fun launchHandoff(request: WearHandoffRequest) {
+    internal fun launchHandoff(request: WearHandoffRequest) {
         val platform = request.platform
             ?.takeIf { it in WearContactsProtocol.PLATFORM_KEYS }
             ?: WearContactsProtocol.PLATFORM_SIM
-        val providerPlatforms = if (request.contactId != 0L) {
+        val providerPlatforms = if (request.contactId > 0L) {
             runCatching {
                 PackageUtils.getContactPlatforms(context, request.contactId)
             }.getOrDefault(ContactPlatforms())
@@ -310,27 +398,9 @@ class WearContactsSync(
                     context, request.value, PackageUtils.TELEGRAM_PACKAGE,
                     fallbackDataRowId = providerPlatforms.telegramCallId,
                 )
-                else -> context.startActivity(
-                    Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", request.value, null))
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                )
+                else -> placeCall(context, request.value)
             }
-            WearHandoffRequest.KIND_MESSAGE -> {
-                val rowId = when (platform) {
-                    WearContactsProtocol.PLATFORM_SIGNAL -> providerPlatforms.signalMessageId
-                    WearContactsProtocol.PLATFORM_WHATSAPP -> providerPlatforms.whatsAppMessageId
-                    WearContactsProtocol.PLATFORM_TELEGRAM -> providerPlatforms.telegramMessageId
-                    else -> null
-                }
-                if (rowId != null) {
-                    launchPlatformAction(context, rowId)
-                } else {
-                    context.startActivity(
-                        Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", request.value, null))
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                    )
-                }
-            }
+            WearHandoffRequest.KIND_MESSAGE -> launchMessageHandoff(platform, request.value, providerPlatforms)
             WearHandoffRequest.KIND_VIDEO -> when (platform) {
                 WearContactsProtocol.PLATFORM_MEET -> launchGoogleMeet(context, request.value)
                 WearContactsProtocol.PLATFORM_SIGNAL -> placePlatformCall(
@@ -347,12 +417,50 @@ class WearContactsSync(
                 )
                 else -> return
             }
-            WearHandoffRequest.KIND_EMAIL -> context.startActivity(
-                Intent(Intent.ACTION_SENDTO, Uri.fromParts("mailto", request.value, null))
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            WearHandoffRequest.KIND_EMAIL -> startActivityBalAllowed(
+                context,
+                Intent(Intent.ACTION_SENDTO, Uri.fromParts("mailto", request.value, null)),
             )
             else -> return
         }
+    }
+
+    private fun launchMessageHandoff(
+        platform: String,
+        number: String,
+        providerPlatforms: ContactPlatforms,
+    ) {
+        val (rowId, packageName) = when (platform) {
+            WearContactsProtocol.PLATFORM_SIGNAL ->
+                providerPlatforms.signalMessageId to PackageUtils.SIGNAL_PACKAGE
+            WearContactsProtocol.PLATFORM_WHATSAPP ->
+                providerPlatforms.whatsAppMessageId to PackageUtils.WHATSAPP_PACKAGE
+            WearContactsProtocol.PLATFORM_TELEGRAM ->
+                providerPlatforms.telegramMessageId to PackageUtils.TELEGRAM_PACKAGE
+            else -> null to null
+        }
+        if (packageName != null) {
+            if (rowId != null) {
+                launchPlatformAction(context, rowId)
+                return
+            }
+            // Messenger fallback: use the platform's own intent and NEVER
+            // downgrade Signal/WhatsApp/Telegram to unencrypted system SMS.
+            val needsDigits = packageName != PackageUtils.SIGNAL_PACKAGE
+            if (needsDigits && number.none { it.isDigit() }) {
+                Log.status(TAG, "message handoff for $platform skipped: no dialable digits")
+                return
+            }
+            val started = startActivityBalAllowed(context, smsIntentFor(number, packageName))
+            if (!started) {
+                Log.status(TAG, "message handoff for $platform unavailable")
+            }
+            return
+        }
+        startActivityBalAllowed(
+            context,
+            Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", number, null)),
+        )
     }
 
     private fun refreshPresence() {

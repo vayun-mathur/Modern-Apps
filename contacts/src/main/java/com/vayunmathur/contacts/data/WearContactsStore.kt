@@ -1,6 +1,7 @@
 package com.vayunmathur.contacts.data
 
 import android.content.Context
+import com.vayunmathur.library.wearlink.AtomicJsonFile
 import com.vayunmathur.library.wearlink.contacts.WearContact
 import com.vayunmathur.library.wearlink.contacts.WearContactsChunk
 import com.vayunmathur.library.wearlink.contacts.WearContactsManifest
@@ -22,12 +23,19 @@ data class WearSnapshot(
  * the manifest's chunk count is present and every chunk carries that generation.
  * Pure (no Android) so reassembly is unit-testable.
  */
-class WearSnapshotReassembler {
+class WearSnapshotReassembler(
+    private val initialGeneration: Long = Long.MIN_VALUE,
+) {
     private var manifest: WearContactsManifest? = null
     private val chunks = mutableMapOf<Int, WearContactsChunk>()
 
-    /** Offer the manifest; returns the completed snapshot, or null while incomplete. */
+    private fun minAcceptedGeneration(): Long =
+        maxOf(manifest?.generation ?: Long.MIN_VALUE, initialGeneration)
+
+    /** Offer the manifest; returns the completed snapshot, or null while incomplete/rejected. */
     fun onManifest(newManifest: WearContactsManifest): WearSnapshot? {
+        if (newManifest.chunkCount <= 0) return null
+        if (newManifest.generation < minAcceptedGeneration()) return null
         manifest = newManifest
         // Chunks may arrive before their manifest (any-order delivery): keep the
         // ones for this generation, drop every other generation's leftovers.
@@ -35,10 +43,11 @@ class WearSnapshotReassembler {
         return completeOrNull()
     }
 
-    /** Offer one chunk; stale generations are ignored. */
+    /** Offer one chunk; stale generations and negative indices are ignored. */
     fun onChunk(chunk: WearContactsChunk): WearSnapshot? {
+        if (chunk.index < 0) return null
+        if (chunk.generation < minAcceptedGeneration()) return null
         val current = manifest
-        if (current != null && chunk.generation < current.generation) return null
         if (current != null && chunk.generation == current.generation) {
             chunks[chunk.index] = chunk
             return completeOrNull()
@@ -55,7 +64,7 @@ class WearSnapshotReassembler {
 
     private fun completeOrNull(): WearSnapshot? {
         val current = manifest ?: return null
-        if (chunks.size < current.chunkCount) return null
+        if (current.chunkCount <= 0 || chunks.size < current.chunkCount) return null
         val ordered = (0 until current.chunkCount).map { chunks[it] ?: return null }
         if (ordered.any { it.generation != current.generation }) return null
         return WearSnapshot(ordered.flatMap { it.contacts }, current)
@@ -63,52 +72,94 @@ class WearSnapshotReassembler {
 }
 
 /**
- * The watch's offline copy, persisted as one JSON file in internal storage.
+ * The watch's offline copy, persisted atomically via [AtomicJsonFile] in internal storage.
  * Reads/writes never throw to the UI: a corrupt file reads as an empty book,
- * and the next complete snapshot replaces it atomically (tmp + rename).
+ * and every update replaces contacts + manifest atomically under [lock].
  */
-class WearContactsStore(context: Context) {
+class WearContactsStore internal constructor(dir: File) {
 
-    private val file = File(context.filesDir, FILE_NAME)
-    private val reassembler = WearSnapshotReassembler()
+    constructor(context: Context) : this(context.filesDir)
 
-    private val _snapshot = MutableStateFlow(load())
+    private val lock = Any()
+    private val file = File(dir, FILE_NAME)
+    private val manifestFile = File(dir, MANIFEST_NAME)
+    private val initialSnapshot = loadLocked()
+    private val reassembler = WearSnapshotReassembler(
+        initialGeneration = initialSnapshot.manifest?.generation ?: Long.MIN_VALUE,
+    )
+
+    private val _snapshot = MutableStateFlow(initialSnapshot)
 
     /** Current local snapshot; empty until the first complete sync arrives. */
     val snapshot: StateFlow<WearSnapshot> = _snapshot.asStateFlow()
 
-    /** Feed a manifest DataItem payload; persists when the snapshot completes. */
-    fun onManifest(manifest: WearContactsManifest) {
-        reassembler.onManifest(manifest)?.let { persist(it) }
-    }
+    /**
+     * Feed a manifest DataItem payload; persists and returns the completed
+     * [WearSnapshot] only when all chunks for that generation are present.
+     */
+    fun onManifest(manifest: WearContactsManifest): WearSnapshot? =
+        synchronized(lock) {
+            reassembler.onManifest(manifest)?.also { persistLocked(it) }
+        }
 
-    /** Feed a chunk DataItem payload; persists when the snapshot completes. */
-    fun onChunk(chunk: WearContactsChunk) {
-        reassembler.onChunk(chunk)?.let { persist(it) }
-    }
+    /**
+     * Feed a chunk DataItem payload; persists and returns the completed
+     * [WearSnapshot] only when this chunk completes the current manifest.
+     */
+    fun onChunk(chunk: WearContactsChunk): WearSnapshot? =
+        synchronized(lock) {
+            reassembler.onChunk(chunk)?.also { persistLocked(it) }
+        }
 
-    /** Re-read from disk (e.g. after the listener service wrote a new snapshot). */
+    /**
+     * Optimistically removes [contactId] from the local watch copy after a
+     * delete request is dispatched to the phone; returns true if removed.
+     */
+    fun removeContact(contactId: Long): Boolean =
+        synchronized(lock) {
+            val current = _snapshot.value
+            val remaining = current.contacts.filterNot { it.id == contactId }
+            if (remaining.size == current.contacts.size) return false
+            val updatedManifest = current.manifest?.let { m ->
+                val newTotal = (m.totalContacts - 1).coerceAtLeast(remaining.size)
+                m.copy(
+                    totalContacts = newTotal,
+                    includedContacts = remaining.size,
+                    truncated = remaining.size < newTotal,
+                )
+            }
+            persistLocked(WearSnapshot(remaining, updatedManifest))
+            true
+        }
+
+    /** Re-read from disk (synchronized with writes). */
     fun reload() {
-        _snapshot.value = load()
+        synchronized(lock) {
+            _snapshot.value = loadLocked()
+        }
     }
 
-    private fun persist(snapshot: WearSnapshot) {
+    private fun persistLocked(snapshot: WearSnapshot) {
         runCatching {
-            val tmp = File(file.parentFile, "$FILE_NAME.tmp")
-            tmp.writeText(WearContactsProtocol.json.encodeToString(snapshot.contacts))
-            tmp.renameTo(file)
-            File(file.parentFile, MANIFEST_NAME)
-                .writeText(WearContactsProtocol.json.encodeToString(snapshot.manifest))
+            val contactsOk = AtomicJsonFile.writeTextAtomic(
+                file,
+                WearContactsProtocol.json.encodeToString(snapshot.contacts),
+            )
+            if (contactsOk && snapshot.manifest != null) {
+                AtomicJsonFile.writeTextAtomic(
+                    manifestFile,
+                    WearContactsProtocol.json.encodeToString(snapshot.manifest),
+                )
+            }
         }
         _snapshot.value = snapshot
     }
 
-    private fun load(): WearSnapshot = runCatching {
+    private fun loadLocked(): WearSnapshot = runCatching {
         if (!file.exists()) return WearSnapshot()
         val contacts = WearContactsProtocol.json.decodeFromString<List<WearContact>>(
             file.readText(),
         )
-        val manifestFile = File(file.parentFile, MANIFEST_NAME)
         val manifest = if (manifestFile.exists()) {
             WearContactsProtocol.json.decodeFromString<WearContactsManifest>(
                 manifestFile.readText(),
@@ -120,7 +171,7 @@ class WearContactsStore(context: Context) {
     }.getOrDefault(WearSnapshot())
 
     companion object {
-        private const val FILE_NAME = "contacts_snapshot.json"
-        private const val MANIFEST_NAME = "contacts_manifest.json"
+        internal const val FILE_NAME = "contacts_snapshot.json"
+        internal const val MANIFEST_NAME = "contacts_manifest.json"
     }
 }

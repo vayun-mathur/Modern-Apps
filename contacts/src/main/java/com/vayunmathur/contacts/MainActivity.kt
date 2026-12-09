@@ -72,6 +72,7 @@ import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.NavKey
 import com.vayunmathur.library.util.onFileDrop
 import com.vayunmathur.library.util.rememberNavBackStack
+import com.vayunmathur.library.wearlink.conduit.OpenOnPhoneContract
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
 
@@ -98,7 +99,7 @@ class MainActivity : MaActivity() {
     }
 
     private val importUris = mutableStateOf<List<String>>(emptyList())
-    private val externalRoute = mutableStateOf<Route?>(null)
+    internal val externalRoute = mutableStateOf<Route?>(null)
 
     /** Legacy quick-contact action string and groups deep-link path segment. */
     companion object {
@@ -136,20 +137,16 @@ class MainActivity : MaActivity() {
                 )
             ) {
                 val viewModel: ContactViewModel = viewModel()
-                // Wear companion: publish the (capped, chunked) snapshot whenever the
-                // book changes; a no-watch phone simply records NO_WATCH.
+                // Wear companion: share the process-wide sync singleton and publish
+                // whenever the loaded book changes (including empty after last delete).
                 val wearSync = remember {
-                    com.vayunmathur.contacts.sync.WearContactsSync(
-                        applicationContext,
-                        kotlinx.coroutines.CoroutineScope(
-                            kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO,
-                        ),
-                    )
+                    com.vayunmathur.contacts.sync.WearContactsSync.get(applicationContext)
                 }
                 LaunchedEffect(wearSync) { wearSync.start() }
+                val hasLoadedContacts by viewModel.hasLoadedContacts.collectAsStateWithLifecycle()
                 val allContacts by viewModel.allContactsForExport.collectAsStateWithLifecycle()
-                LaunchedEffect(wearSync, allContacts) {
-                    if (allContacts.isNotEmpty()) wearSync.publish(allContacts)
+                LaunchedEffect(wearSync, hasLoadedContacts, allContacts) {
+                    if (hasLoadedContacts) wearSync.publish(allContacts)
                 }
                 MainContent(viewModel, intent, onFinishPick = { finishPick(it) })
             }
@@ -250,6 +247,14 @@ class MainActivity : MaActivity() {
             if (uris.isNotEmpty()) {
                 importUris.value = uris.map { it.toString() }
             }
+        }
+
+        val entityContactId = intent.getStringExtra(OpenOnPhoneContract.EXTRA_ENTITY_ID)
+            ?.trim()
+            ?.toLongOrNull()
+        if (entityContactId != null && entityContactId != 0L) {
+            externalRoute.value = Route.ContactDetail(entityContactId)
+            return
         }
 
         val action = intent.action

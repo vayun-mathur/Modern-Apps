@@ -45,6 +45,18 @@
         <package android:name="com.whatsapp" />
         <package android:name="org.telegram.messenger" />
         <package android:name="com.google.android.apps.tachyon" />
+        <intent>
+            <action android:name="android.intent.action.DIAL" />
+            <data android:scheme="tel" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SENDTO" />
+            <data android:scheme="smsto" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SENDTO" />
+            <data android:scheme="mailto" />
+        </intent>
     </queries>
 
     <permission
@@ -60,10 +72,10 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.General">
 
-        <!-- Watch experience renders/searches its locally synced copy without the phone. -->
+        <!-- Watch experience syncs its local copy from the paired phone app. -->
         <meta-data
             android:name="com.google.android.wearable.standalone"
-            android:value="true" />
+            android:value="false" />
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.provider"
@@ -247,7 +259,9 @@
         <activity
             android:name=".ui.WearMainActivity"
             android:exported="false"
-            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+            android:launchMode="singleTask"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Material.NoActionBar" />
 
         <service android:name=".platform.AuthenticatorService" android:exported="false">
             <intent-filter>

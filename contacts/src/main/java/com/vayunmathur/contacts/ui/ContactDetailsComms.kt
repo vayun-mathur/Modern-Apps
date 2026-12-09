@@ -1,10 +1,15 @@
 package com.vayunmathur.contacts.ui
 
 import android.Manifest
+import android.app.Activity
+import android.app.ActivityOptions
+import android.app.PendingIntent
 import android.content.ContentUris
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.ContactsContract
 import android.telecom.PhoneAccount
@@ -23,6 +28,7 @@ import com.vayunmathur.library.ui.DropdownMenu
 import com.vayunmathur.library.ui.DropdownMenuItem
 import com.vayunmathur.library.ui.ExternalIntents
 import com.vayunmathur.library.ui.Text
+import java.util.concurrent.atomic.AtomicInteger
 
 /** Kind of communication the details-page dropdown starts: a call or an SMS. */
 enum class CommunicationType { CALL, SMS }
@@ -106,7 +112,47 @@ internal fun handleCommunication(
     }
 }
 
-private fun smsIntentFor(number: String, packageName: String?): Intent =
+private val backgroundLaunchRequestCode = AtomicInteger(1_000)
+
+/**
+ * Starts [intent] from either an [Activity] or a background/application [Context].
+ * On Android 14+ a plain `startActivity` from a background watch handoff is
+ * blocked by BAL, so non-Activity callers route through a BAL-allowed
+ * self-[PendingIntent] matching `OpenOnPhoneLauncher.launch`, falling back to
+ * direct `startActivity` if the PendingIntent send fails.
+ */
+internal fun startActivityBalAllowed(context: Context, intent: Intent): Boolean {
+    if (context is Activity) {
+        return runCatching { context.startActivity(intent) }.isSuccess
+    }
+    val launchIntent = Intent(intent).apply {
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        val sent = runCatching {
+            val options = ActivityOptions
+                .makeBasic()
+                .setPendingIntentCreatorBackgroundActivityStartMode(
+                    ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED,
+                )
+                .setPendingIntentBackgroundActivityStartMode(
+                    ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED,
+                )
+            val pending = PendingIntent.getActivity(
+                context,
+                backgroundLaunchRequestCode.incrementAndGet(),
+                launchIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                options.toBundle(),
+            )
+            pending.send(options.toBundle())
+        }.isSuccess
+        if (sent) return true
+    }
+    return runCatching { context.startActivity(launchIntent) }.isSuccess
+}
+
+internal fun smsIntentFor(number: String, packageName: String?): Intent =
     when (packageName) {
         PackageUtils.SIGNAL_PACKAGE ->
             Intent(Intent.ACTION_SENDTO, "smsto:$number".toUri())
@@ -132,6 +178,15 @@ private fun fallbackToSystemSms(
     }
 }
 
+private fun launchDialerFallback(context: Context, uri: Uri) {
+    val intent = Intent(Intent.ACTION_DIAL, uri)
+    if (context is Activity) {
+        ExternalIntents.launch(context, intent)
+    } else {
+        startActivityBalAllowed(context, intent)
+    }
+}
+
 internal fun placeCall(context: android.content.Context, number: String) {
     val uri = Uri.fromParts("tel", number, null)
     if (ContextCompat.checkSelfPermission(context, Manifest.permission.CALL_PHONE)
@@ -144,11 +199,27 @@ internal fun placeCall(context: android.content.Context, number: String) {
                 extras.putParcelable(TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE, it)
             }
             telecomManager.placeCall(uri, extras)
+            return
         } catch (_: Exception) {
-            ExternalIntents.launch(context, Intent(Intent.ACTION_DIAL, uri))
+            // Fall through to dialer intent below.
         }
+    }
+    launchDialerFallback(context, uri)
+}
+
+private fun fallbackPlatformCall(
+    context: Context,
+    number: String,
+    packageName: String,
+    isVideo: Boolean,
+    fallbackDataRowId: Long?,
+) {
+    if (fallbackDataRowId != null) {
+        launchPlatformAction(context, fallbackDataRowId)
+    } else if (!isVideo) {
+        launchDialerFallback(context, Uri.fromParts("tel", number, null))
     } else {
-        ExternalIntents.launch(context, Intent(Intent.ACTION_DIAL, uri))
+        Log.status("ContactDetailsComms", "No video call handler available for $packageName")
     }
 }
 
@@ -162,8 +233,7 @@ internal fun placePlatformCall(
     if (ContextCompat.checkSelfPermission(context, Manifest.permission.CALL_PHONE)
         != PackageManager.PERMISSION_GRANTED
     ) {
-        if (fallbackDataRowId != null) launchPlatformAction(context, fallbackDataRowId)
-        else ExternalIntents.launch(context, Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null)))
+        fallbackPlatformCall(context, number, packageName, isVideo, fallbackDataRowId)
         return
     }
     try {
@@ -182,14 +252,11 @@ internal fun placePlatformCall(
                 )
             }
             telecomManager.placeCall(uri, extras)
-        } else if (fallbackDataRowId != null) {
-            launchPlatformAction(context, fallbackDataRowId)
         } else {
-            ExternalIntents.launch(context, Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null)))
+            fallbackPlatformCall(context, number, packageName, isVideo, fallbackDataRowId)
         }
     } catch (_: Exception) {
-        if (fallbackDataRowId != null) launchPlatformAction(context, fallbackDataRowId)
-        else ExternalIntents.launch(context, Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null)))
+        fallbackPlatformCall(context, number, packageName, isVideo, fallbackDataRowId)
     }
 }
 
@@ -200,10 +267,7 @@ internal fun launchPlatformAction(context: android.content.Context, dataRowId: L
     try {
         val uri = ContentUris.withAppendedId(ContactsContract.Data.CONTENT_URI, dataRowId)
         val intent = Intent(Intent.ACTION_VIEW, uri)
-        // A watch handoff arrives on the application context (sync), which
-        // cannot start an activity without a new task.
-        if (context !is android.app.Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        context.startActivity(intent)
+        startActivityBalAllowed(context, intent)
     } catch (e: android.content.ActivityNotFoundException) {
         Log.status("ContactDetailsComms", "Platform action handler missing", e)
     } catch (e: SecurityException) {
@@ -219,11 +283,10 @@ internal fun launchGoogleMeet(context: android.content.Context, number: String) 
     @Suppress("TooGenericExceptionCaught")
     try {
         val intent = Intent("com.google.android.apps.tachyon.action.CALL").apply {
-            data = "tel:$number".toUri()
+            data = Uri.fromParts("tel", number, null)
             setPackage(PackageUtils.GOOGLE_MEET_PACKAGE)
-            if (context !is android.app.Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        context.startActivity(intent)
+        startActivityBalAllowed(context, intent)
     } catch (e: android.content.ActivityNotFoundException) {
         Log.status("ContactDetailsComms", "Meet handler missing", e)
     } catch (e: SecurityException) {
