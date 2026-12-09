@@ -38,6 +38,23 @@ for slug in modules:
     preview = info.find("Preview")
     if preview is None or preview.get("value") != "@drawable/preview":
         problems.append(f"{slug}: watch_face_info.xml Preview must be @drawable/preview")
+    uc = root.find("UserConfigurations")
+    valid_configs = 0
+    if uc is not None:
+        for cfg in uc:
+            if cfg.tag in ("ColorConfiguration", "ListConfiguration"):
+                if len(cfg) <= 1:
+                    problems.append(f"{slug}: {cfg.tag} '{cfg.get('id')}' has <=1 option (dropped by dwf-runtime)")
+                else:
+                    valid_configs += 1
+            elif cfg.tag in ("BooleanConfiguration", "PhotosConfiguration"):
+                valid_configs += 1
+    cust_slots = [s for s in root.findall(".//Scene//ComplicationSlot") if s.get("isCustomizable", "TRUE").upper() != "FALSE"]
+    ed_el = info.find("Editable")
+    is_editable = ed_el is not None and ed_el.get("value", "false").lower() == "true"
+    has_editor_pages = valid_configs > 0 or len(cust_slots) > 0
+    if is_editable != has_editor_pages:
+        problems.append(f"{slug}: watch_face_info.xml Editable={is_editable} mismatches editor pages (configs={valid_configs}, slots={len(cust_slots)})")
     drawables = os.path.join(mod, "src/main/res/drawable")
     # Bitmap, not vector: the face-selection UI casts the preview
     # Icon to BitmapDrawable and crashes on vector drawables.

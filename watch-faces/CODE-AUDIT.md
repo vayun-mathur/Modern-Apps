@@ -25,7 +25,7 @@
 ### Key Parity Outcomes
 
 - **Element parity**: All 34 faces reproduce their stock default layout via WFF elements (`PartDraw`, `PartText`, `PartImage`, `AnalogClock`, `DigitalClock`, `BitmapFont`, `ComplicationSlot`). Only `arts_culture` (painting), `vista` (3 scene artworks + 3 AOD line-art bitmaps), `ink` (`ink_anim_0..9.png`), `colorform` (goo digit tiles), and `create` (`fur0..3` `BitmapFont` tiles) use non-solid raster artwork. All 531 findings from the initial pre-N13 audit have been resolved (every expressible defect fixed across N13–N28) or formally verified as a WFF v4 spec limitation.
-- **Configuration parity**: **34 / 34** faces match stock `UserStyleSchema` option-for-option across every WFF v4–expressible setting: 100% of stock `ColorConfiguration` palettes & defaults (31 colored faces + 1 scene selector `vista` + 2 unconfigured `arts_culture`/`colorform`), 100% of stock `TICK_STYLE`/`BEZEL_STYLE`/`TYPEFACE`/same-slot `ListConfiguration`s, and 100% of stock visual `BooleanConfiguration`s (`showSeconds`, `solidHourHand`, `showDate`, `showSecondBezel`, `showTimestamp`). The only unimplemented stock settings are slot-count/repositioning layouts (**L1**), compass dial (**L2**), and tap-to-hide dynamic mode (**L3**).
+- **Configuration parity**: **34 / 34** faces match stock `UserStyleSchema` option-for-option across every WFF v4–expressible setting: 100% of stock multi-option `ColorConfiguration` palettes & defaults (28 multi-color faces; 3 fixed single-color mode faces `bedtime`/`downtime`/`school` inline their hex since `dwf-runtime` drops `<=1`-option configs; 1 scene selector `vista`; 2 unconfigured `arts_culture`/`colorform` with `Editable=false`), 100% of stock `TICK_STYLE`/`BEZEL_STYLE`/`TYPEFACE`/same-slot `ListConfiguration`s, and 100% of stock visual `BooleanConfiguration`s (`showSeconds`, `solidHourHand`, `showDate`, `showSecondBezel`, `showTimestamp`). The only unimplemented stock settings are slot-count/repositioning layouts (**L1**), compass dial (**L2**), and tap-to-hide dynamic mode (**L3**).
 - **EMPTY default provider policy**: Per owner rule, every `ComplicationSlot` defaults to `defaultSystemProvider="EMPTY"` so unassigned slots render nothing in shipped `preview.png` and on-device until a user assigns a provider. Measurement-only `--sample-complications` populates slots solely to score geometry/color/clipping against stock captures.
 - **Remaining differences**: **Zero** expressible WFF v4 bugs remain. Every remaining pixel or behavioral delta falls cleanly into **(a)** renderer/font-AA measurement floor, **(b)** stock-capture artefact, or **(c)** verified WFF v4 XSD spec limitation (catalogued `L1`–`L12` below).
 
@@ -63,7 +63,7 @@ Generated from `python3 watch-faces/xml_preview.py --sample-complications --scor
 | `analog_arcs` | Jan | 8 | `12.47%` / **`3.27%`** | `24.03%` | `12.45%` / **`1.05%`** | `2.2%` / `6.9%` | `6.5%` / `15.9%` | 35c / 1l / 1b | (a), (c) |
 | `analog_bold` | Jan | 0 | `0.00%` / **`0.00%`** | `0.00%` | `4.96%` / **`1.96%`** | `3.9%` / `3.9%` | `7.8%` / `7.8%` | 35c / 3l / 0b | (a), (c) |
 | `arts_culture` | Koru | 0 | `0.00%` / **`0.00%`** | `0.00%` | `3.60%` / **`0.93%`** | `8.9%` / `8.9%` | `12.2%` / `12.2%` | 0c / 0l / 0b | (a), (c) |
-| `bedtime` | Koru | 1 | `10.75%` / **`1.79%`** | `17.45%` | `2.52%` / **`0.60%`** | `3.6%` / `3.8%` | `13.0%` / `13.9%` | 1c / 0l / 0b | (a), (c) |
+| `bedtime` | Koru | 1 | `10.75%` / **`1.79%`** | `17.45%` | `2.52%` / **`0.60%`** | `3.6%` / `3.8%` | `13.0%` / `13.9%` | 0c / 0l / 0b | (a), (c) |
 | `bold_utility` | Koru | 4 | `9.99%` / **`1.76%`** | `43.24%` | `6.02%` / **`3.19%`** | `4.5%` / `8.2%` | `6.9%` / `14.7%` | 65c / 1l / 0b | (a), (c) |
 | `chronograph` | Koru | 1 | `13.70%` / **`4.92%`** | `22.96%` | `8.80%` / **`1.22%`** | `11.1%` / `11.3%` | `32.7%` / `33.0%` | 68c / 1l / 0b | (a), (c) |
 | `colorform` | Jan | 0 | `0.00%` / **`0.00%`** | `0.00%` | `6.83%` / **`1.29%`** | `10.7%` / `10.7%` | `39.9%` / `39.9%` | 0c / 0l / 0b | (a) |
@@ -72,7 +72,7 @@ Generated from `python3 watch-faces/xml_preview.py --sample-complications --scor
 | `create` | Koru | 4 | `0.00%` / **`0.00%`** | `0.00%` | `13.88%` / **`6.55%`** | `6.2%` / `6.2%` | `8.9%` / `8.9%` | 66c / 1l / 0b | (b), (c) |
 | `curry` | Koru | 5 | `12.92%` / **`2.02%`** | `43.28%` | `6.32%` / **`0.83%`** | `3.8%` / `7.2%` | `7.2%` / `13.9%` | 41c / 0l / 0b | (a), (c) |
 | `digital_bold` | Jan | 0 | `0.00%` / **`0.00%`** | `0.00%` | `5.71%` / **`4.35%`** | `4.8%` / `4.8%` | `6.9%` / `6.9%` | 6c / 0l / 0b | (a), (c) |
-| `downtime` | Koru | 2 | `13.66%` / **`3.50%`** | `16.85%` | `6.10%` / **`4.58%`** | `4.2%` / `4.8%` | `8.6%` / `10.0%` | 1c / 0l / 0b | (a), (c) |
+| `downtime` | Koru | 2 | `13.66%` / **`3.50%`** | `16.85%` | `6.10%` / **`4.58%`** | `4.2%` / `4.8%` | `8.6%` / `10.0%` | 0c / 0l / 0b | (a), (c) |
 | `expedition` | Koru | 7 | `11.52%` / **`1.77%`** | `25.63%` | `10.57%` / **`1.16%`** | `4.7%` / `7.3%` | `24.9%` / `31.2%` | 64c / 0l / 0b | (a), (c) |
 | `field` | Jan | 0 | `0.00%` / **`0.00%`** | `0.00%` | `5.07%` / **`2.20%`** | `3.3%` / `3.3%` | `6.1%` / `6.1%` | 54c / 0l / 0b | (a), (c) |
 | `ink` | Jan | 4 | `0.77%` / **`0.38%`** | `0.77%` | `5.54%` / **`2.94%`** | `1.3%` / `1.3%` | `2.7%` / `2.7%` | 35c / 1l / 2b | (a), (b), (c) |
@@ -84,7 +84,7 @@ Generated from `python3 watch-faces/xml_preview.py --sample-complications --scor
 | `prime` | Jan | 1 | `0.00%` / **`0.00%`** | `0.00%` | `2.87%` / **`1.67%`** | `5.5%` / `5.5%` | `6.3%` / `6.3%` | 35c / 0l / 0b | (a), (c) |
 | `reveal` | Koru | 6 | `7.71%` / **`1.77%`** | `45.48%` | `2.28%` / **`0.51%`** | `1.7%` / `7.3%` | `2.5%` / `17.9%` | 65c / 1l / 2b | (a), (c) |
 | `rotation` | Jan | 4 | `3.59%` / **`0.62%`** | `3.59%` | `3.42%` / **`0.84%`** | `2.8%` / `2.8%` | `6.7%` / `6.7%` | 41c / 1l / 0b | (a), (c) |
-| `school` | Koru | 2 | `12.50%` / **`2.19%`** | `15.45%` | `5.33%` / **`3.46%`** | `8.9%` / `9.6%` | `15.5%` / `16.9%` | 1c / 0l / 0b | (a), (c) |
+| `school` | Koru | 2 | `12.50%` / **`2.19%`** | `15.45%` | `5.33%` / **`3.46%`** | `8.9%` / `9.6%` | `15.5%` / `16.9%` | 0c / 0l / 0b | (a), (c) |
 | `shapes` | Jan | 1 | `4.19%` / **`0.16%`** | `6.09%` | `2.38%` / **`0.49%`** | `1.5%` / `1.9%` | `4.9%` / `10.0%` | 7c / 1l / 0b | (a), (c) |
 | `time_in_time` | Jan | 3 | `15.05%` / **`5.01%`** | `33.15%` | `0.84%` / **`0.14%`** | `0.7%` / `4.8%` | `3.9%` / `13.0%` | 35c / 1l / 1b | (a), (c) |
 | `track` | Jan | 4 | `2.10%` / **`0.58%`** | `77.46%` | `1.94%` / **`0.45%`** | `2.0%` / `7.0%` | `3.1%` / `16.6%` | 54c / 1l / 0b | (a), (c) |
@@ -216,7 +216,7 @@ Generated from `python3 watch-faces/xml_preview.py --sample-complications --scor
 - **Element Inventory Parity vs Stock**: Matches default `Standard` portrait layout: framed painting bitmap (`bg.png`), upper-right curved `DigitalClock` (`10 09`), left `MAY 24`, right `THU`, bottom `&` glyph, and centered vertical AOD clock (`artsAmbient`). **Remaining missing/extra**: `Arcs` layout (4 corner slots), daily artwork network feed, dynamic palette extraction, landscape orientation, and tap More Info overlay omitted (L1/L3/L6); `watch_face_info.xml` still sets `Editable="true"` despite 0 configs/slots; 3 unused hand PNGs.
 - **Configuration Parity**:
   - *Stock*: Colors: none (dynamic palette extracted from painting); Lists: `COMPLICATIONS_LAYOUT_STYLES` 2 (`Standard` [def, 0 slots], `Arcs` [4 corner slots]); Booleans: none.
-  - *WFF* (`CLOCK_TYPE=DIGITAL`, `Editable=true`): Colors: none; Lists: none; Booleans: none.
+  - *WFF* (`CLOCK_TYPE=DIGITAL`, `Editable=false`): Colors: none; Lists: none; Booleans: none.
   - *Verdict*: Colors 0/0 exact; `Arcs` slot-enabling layout omitted due to **L1**.
 - **Ambient Parity**: Matches stock: painting (`bg.png`) and interactive `artsInteractive` hide (`alpha=0`), centered stacked vertical `artsAmbient` clock (`aodfont.ttf`) appears (`alpha=255`). OPR `8.9%` < 15%.
 - **Remaining Differences**:
@@ -236,7 +236,7 @@ Generated from `python3 watch-faces/xml_preview.py --sample-complications --scor
 - **Element Inventory Parity vs Stock**: 100% element parity: Vermillion `#FA3D5F` `10:09` digital clock (`facefont.ttf` 120px, 12h/24h conditions), top curved `BEDTIME` (`arcfont.ttf`), bottom `BoundingArc` slot `bedtimeArc`. **Remaining missing/extra**: `bedtimeArc` is user-customizable `EMPTY` instead of fixed `NextAlarmProviderService` (L5 + owner policy); 15 unused PNGs (`bg`, hands, `bf_*`).
 - **Configuration Parity**:
   - *Stock*: Colors: 1 (`Vermillion` [def]); Lists: `COMPLICATIONS_LAYOUT_STYLES` 1 (`Default`); Booleans: none.
-  - *WFF* (`CLOCK_TYPE=DIGITAL`, `Editable=true`): Colors: `themeColor`: 1 opts (1ch, def `Vermillion`); Lists: none; Booleans: none.
+  - *WFF* (`CLOCK_TYPE=DIGITAL`, `Editable=true`): Colors: none (fixed `#FFFA3D5F` Vermillion inlined; `dwf-runtime` drops `<=1`-option configs); Lists: none; Booleans: none.
   - *Verdict*: Full parity (1/1 color `Vermillion` def, single default layout).
 - **Ambient Parity**: Matches stock dimming for OLED protection: digits dim (`alpha=140`), top `BEDTIME` arc & bottom slot dim (`alpha=125`). OPR `3.6%` (EMPTY) / `3.8%` (sample) < 15%.
 - **Remaining Differences**:
@@ -405,7 +405,7 @@ Generated from `python3 watch-faces/xml_preview.py --sample-complications --scor
 - **Element Inventory Parity vs Stock**: Matches stock layout: top curved `DOWNTIME` (`arcfont.ttf`), upper-center linear `downtime` `BoundingBox` slot, large `10:09` digital clock (12h zero-padded `%02d`), and bottom curved `downtimeArc` `BoundingArc` slot. **Remaining missing/extra**: bottom `downtimeArc` slot is an extra WFF `ComplicationSlot` (`EMPTY` default) replacing stock's runtime `#username-text-arc` (`MAGGIE`, L6); default provider `EMPTY` per owner policy (stock: Steps); 15 unused PNGs (`bg`, hands, `bf_*`).
 - **Configuration Parity**:
   - *Stock*: Colors: 1 (`Algae` [def], fixed in N28); Lists: `COMPLICATIONS_LAYOUT_STYLES` 1 (`Default`); Booleans: none.
-  - *WFF* (`CLOCK_TYPE=DIGITAL`, `Editable=true`): Colors: `themeColor`: 1 opts (1ch, def `Algae`); Lists: none; Booleans: none.
+  - *WFF* (`CLOCK_TYPE=DIGITAL`, `Editable=true`): Colors: none (fixed `#FFC0CB7E` Algae inlined; `dwf-runtime` drops `<=1`-option configs); Lists: none; Booleans: none.
   - *Verdict*: Full parity (1/1 color `Algae` def, single default layout).
 - **Ambient Parity**: Consistent OLED dimming: digits (`190`), `DOWNTIME` (`220`), `downtime` slot (`128`/`128`), `downtimeArc` (`180`). OPR `4.2%` (EMPTY) / `4.8%` (sample) < 15%.
 - **Remaining Differences**:
@@ -627,7 +627,7 @@ Generated from `python3 watch-faces/xml_preview.py --sample-complications --scor
 - **Element Inventory Parity vs Stock**: Matches stock layout: top curved `SCHOOL` (`arcfont.ttf`), upper-center linear `school` `BoundingBox` slot, large `10:09` digital clock (12h zero-padded `%02d`, Melon `#FFD786`), and bottom curved `nameArc` `BoundingArc` slot. **Remaining missing/extra**: bottom `nameArc` slot is an extra WFF `ComplicationSlot` (`EMPTY` default) replacing stock's runtime `#username-text-arc` (`MAGGIE`, L6); default provider `EMPTY` per owner policy (stock: Steps); 15 unused PNGs (`bg`, hands, `bf_*`).
 - **Configuration Parity**:
   - *Stock*: Colors: 1 (`Melon` [def], fixed in N28); Lists: `COMPLICATIONS_LAYOUT_STYLES` 1 (`Default`); Booleans: none.
-  - *WFF* (`CLOCK_TYPE=DIGITAL`, `Editable=true`): Colors: `themeColor`: 1 opts (1ch, def `Melon`); Lists: none; Booleans: none.
+  - *WFF* (`CLOCK_TYPE=DIGITAL`, `Editable=true`): Colors: none (fixed `#FFFFD786` Melon inlined; `dwf-runtime` drops `<=1`-option configs); Lists: none; Booleans: none.
   - *Verdict*: Full parity (1/1 color `Melon` def, single default layout).
 - **Ambient Parity**: Consistent OLED dimming: digits (`190`), `SCHOOL` (`220`), `school` slot (`170`/`220`), `nameArc` (`180`). OPR `8.9%` (EMPTY) / `9.6%` (sample) < 15%.
 - **Remaining Differences**:
