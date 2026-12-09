@@ -433,7 +433,8 @@ function episodeEligible(it) {
     var mediaType = strField(it.mediaType).toLowerCase();
     if (mediaType && mediaType.indexOf("full episode") < 0 &&
         (mediaType.indexOf("clip") >= 0 || mediaType.indexOf("trailer") >= 0 ||
-         mediaType.indexOf("preview") >= 0 || mediaType.indexOf("teaser") >= 0)) return false;
+         mediaType.indexOf("preview") >= 0 || mediaType.indexOf("teaser") >= 0 ||
+         mediaType.indexOf("bonus") >= 0 || mediaType.indexOf("extra") >= 0)) return false;
     return true;
 }
 
@@ -497,6 +498,16 @@ function episodeContentId(c, showId, season, episode) {
     var MAX_SECTIONS = 20;
     var pagesScanned = 0;
     var ineligibleMatch = null;
+    function ineligibleError() {
+        return new Error("Paramount+ episode S" + season + "E" + episode + " for show " +
+            showId + " matched only a non-full-episode item '" +
+            strField(ineligibleMatch.title) + "' (contentId=" +
+            strField(ineligibleMatch.contentId) + ", fullEpisode=" +
+            ineligibleMatch.fullEpisode + ", status=" +
+            strField(ineligibleMatch.status) + ", mediaType=" +
+            strField(ineligibleMatch.mediaType) +
+            "); no playable full episode with those numbers exists in the scanned sections");
+    }
     var sectionsToScan = Math.min(sectionIds.length, MAX_SECTIONS);
     for (var s = 0; s < sectionsToScan; s++) {
         var begin = 0;
@@ -504,6 +515,9 @@ function episodeContentId(c, showId, season, episode) {
         var pagesInSection = 0;
         while (total < 0 || begin < total) {
             if (pagesScanned >= MAX_SECTION_PAGES || pagesInSection >= MAX_PAGES_PER_SECTION) {
+                // A pending only-ineligible match is the actionable
+                // diagnosis; the budget must not mask it.
+                if (ineligibleMatch) throw ineligibleError();
                 throw new Error("Paramount+ episode scan exceeded its paging budget for show " +
                     showId + " S" + season + "E" + episode + " (pages: " + pagesScanned +
                     ", sections scanned: " + s + " of " + sectionIds.length +
@@ -547,20 +561,12 @@ function episodeContentId(c, showId, season, episode) {
         }
     }
     if (sectionIds.length > sectionsToScan) {
+        if (ineligibleMatch) throw ineligibleError();
         throw new Error("Paramount+ episode scan exceeded its section budget for show " +
             showId + " S" + season + "E" + episode + " (sections: " + sectionIds.length +
             ", scanned: " + sectionsToScan + ", pages: " + pagesScanned + ")");
     }
-    if (ineligibleMatch) {
-        throw new Error("Paramount+ episode S" + season + "E" + episode + " for show " +
-            showId + " matched only a non-full-episode item '" +
-            strField(ineligibleMatch.title) + "' (contentId=" +
-            strField(ineligibleMatch.contentId) + ", fullEpisode=" +
-            ineligibleMatch.fullEpisode + ", status=" +
-            strField(ineligibleMatch.status) + ", mediaType=" +
-            strField(ineligibleMatch.mediaType) +
-            "); no playable full episode with those numbers exists in the scanned sections");
-    }
+    if (ineligibleMatch) throw ineligibleError();
     return null;
 }
 

@@ -1353,6 +1353,64 @@ class ParamountPlusPluginTest {
     }
 
     @Test
+    fun bonus_media_type_without_full_episode_or_status_is_ineligible() { runBlocking {
+        val net = replacing(
+            "videos/section/",
+            FetchResult(
+                status = 200,
+                bytes = """{"sectionItems":{"itemCount":1,"itemList":[
+                  {"contentId":"ep-bonus","seasonNum":"2","episodeNum":"3","title":"The Turn (bonus)","mediaType":"Bonus"}
+                ]}}""".toByteArray(),
+            ),
+        )
+        val failure = assertFailsWith<IllegalStateException> {
+            providerOn(net, """{"cookie":"sess=1"}""")
+                .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        }
+        assertTrue(failure.message!!.contains("non-full-episode"), failure.message)
+        assertTrue(failure.message!!.contains("ep-bonus"), failure.message)
+        assertTrue(failure.message!!.contains("mediaType=Bonus"), failure.message)
+    }
+    }
+
+    @Test
+    fun paging_budget_does_not_mask_a_pending_only_ineligible_match() { runBlocking {
+        var sectionCalls = 0
+        val base = bridge()
+        val net = object : NetworkBridge {
+            override suspend fun fetch(
+                url: String,
+                method: String,
+                headers: Map<String, String>,
+                body: ByteArray?,
+            ): FetchResult {
+                if ("videos/section/" in url) {
+                    sectionCalls++
+                    val first = if (sectionCalls == 1) {
+                        """{"contentId":"ep-clip","seasonNum":"2","episodeNum":"3","title":"The Turn (clip)","fullEpisode":false},"""
+                    } else ""
+                    val fillers = (1..50).joinToString(",") {
+                        """{"contentId":"ep-x$it","seasonNum":"1","episodeNum":"$it","title":"Other $it"}"""
+                    }
+                    return FetchResult(
+                        status = 200,
+                        bytes = """{"sectionItems":{"itemCount":100000,"itemList":[$first$fillers]}}""".toByteArray(),
+                    )
+                }
+                return base.fetch(url, method, headers, body)
+            }
+        }
+        val failure = assertFailsWith<IllegalStateException> {
+            providerOn(net, """{"cookie":"sess=1"}""")
+                .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        }
+        assertTrue(failure.message!!.contains("non-full-episode"), failure.message)
+        assertTrue(failure.message!!.contains("ep-clip"), failure.message)
+        assertTrue(!failure.message!!.contains("paging budget"), failure.message)
+    }
+    }
+
+    @Test
     fun unmatched_episode_reports_the_title_and_episode() { runBlocking {
         val failure = assertFailsWith<IllegalStateException> {
             provider("""{"cookie":"sess=1"}""")
