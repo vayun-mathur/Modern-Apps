@@ -92,6 +92,9 @@ rustNativeTests {
 dependencies {
     // ViewModel/Compose already via common-conventions-app; explicit lifecycle for clarity.
     implementation(libs.androidx.lifecycle.viewmodel.ktx)
+    // Android XR: same APK runs flat on phones and as a spatial panel
+    // on headsets; SpatialAppHost decides at runtime.
+    implementation(project(":library:xr"))
     // @SystemApi NetworkAgent/NetworkProvider for the Mosey `mosey0` AirDrop link; compile-only,
     // must NOT be packaged. See :library:aosp-stubs.
     compileOnly(project(":library:aosp-stubs"))

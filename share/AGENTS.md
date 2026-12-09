@@ -6,7 +6,7 @@ _Install: ./install share (dev by default)._
 - Gradle: :share / dir: share/
 - Package roots present: ui, domain, platform, network
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt + SharePopupActivity.kt (share-sheet entry)
-- Deps: (none declared — raw TCP/BLE transports, Rust protocol core)
+- Deps: :library:xr (raw TCP/BLE transports and the Rust protocol core are otherwise self-contained)
 - Metadata: metadata_data/share.md (present)
 - Rust: yes / screenshotTest: yes
 
@@ -18,6 +18,10 @@ _Install: ./install share (dev by default)._
 - Received files stay app-private in `ReceivedFileStore` until the user saves/shares them
 **Architecture / data-flow:** Send: share intent → popup → `ShareViewModel` → discovery managers → `ShareTransferService` → `TcpTransport`. Receive: tile/boot → `ShareReceiveController` → `PostGate` → notifier → `ShareSaveActivity`. `domain/protocol/ShareSession` models the handshake; `protocol/ShareNative` is the Rust JNI bridge.
 **Entry points + reading order:** `SharePopupActivity.kt` (send) / `platform/receive/ShareReceiveController.kt` (receive) → `Route` → `Navigation.kt` → `platform/ShareViewModel.kt` → `domain/protocol/ShareSession.kt`.
+
+## Android XR (same APK on headsets)
+The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps the launcher root (`AppPermissionsGate` + `Navigation`) in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the share UI renders in a spatial panel; everywhere else it renders directly, unchanged. The exported share targets (`SharePopupActivity`, `ShareSaveActivity`) are not wrapped and render exactly as before.
+
 **Gotchas:**
 - `protocol/` is NOT a closed package root — don't add more files there
 - Protocol interop with stock Android is version-sensitive — changes need cross-device testing, not just unit tests

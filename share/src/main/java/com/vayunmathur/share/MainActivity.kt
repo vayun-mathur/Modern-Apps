@@ -8,6 +8,7 @@ import com.vayunmathur.library.ui.AppPermissionsGate
 import com.vayunmathur.library.ui.AppPermissionsSpec
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.ui.PermissionRequirement
+import com.vayunmathur.library.xr.ui.SpatialAppHost
 import com.vayunmathur.share.platform.SharePermissions
 import com.vayunmathur.share.platform.ShareShortcuts
 import com.vayunmathur.share.platform.ShareViewModel
@@ -29,13 +30,18 @@ class MainActivity : MaActivity() {
 
     @Composable
     override fun Content() {
-        AppPermissionsGate(
-            spec = AppPermissionsSpec(
-                title = stringResource(R.string.share_permission_rationale),
-                requirements = listOf(
-                    PermissionRequirement.Runtime(SharePermissions.allSharePermissions())
+        // XR: spatial panel on headsets, direct render everywhere else.
+        // Only this launcher root is wrapped; the exported share targets
+        // (SharePopupActivity, ShareSaveActivity) render unwrapped.
+        SpatialAppHost {
+            AppPermissionsGate(
+                spec = AppPermissionsSpec(
+                    title = stringResource(R.string.share_permission_rationale),
+                    requirements = listOf(
+                        PermissionRequirement.Runtime(SharePermissions.allSharePermissions())
+                    )
                 )
-            )
-        ) { Navigation(shareViewModel) }
+            ) { Navigation(shareViewModel) }
+        }
     }
 }
