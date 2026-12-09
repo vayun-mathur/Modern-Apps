@@ -18,9 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -33,13 +31,11 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.vayunmathur.library.image.compose.AsyncImage
 import com.vayunmathur.library.tv.TvButton
-import com.vayunmathur.library.tv.TvChip
 import com.vayunmathur.library.tv.TvDimens
 import com.vayunmathur.library.tv.TvEmptyState
 import com.vayunmathur.library.tv.TvGrid
 import com.vayunmathur.library.tv.TvInitialFocus
 import com.vayunmathur.library.tv.TvLoading
-import com.vayunmathur.library.tv.TvTextField
 import com.vayunmathur.library.tv.tvContentStart
 import com.vayunmathur.library.tv.tvFullWidth
 import com.vayunmathur.library.tv.tvGridHeader
@@ -284,25 +280,11 @@ private fun BodyPane(
         }
         if (detail.mediaType == MediaType.TV && detail.seasons.isNotEmpty()) {
             tvFullWidth(key = "seasons") {
-                // LazyRow, not a plain Row: with many seasons the later
-                // chips must stay reachable by DPAD, scrolling into view.
-                // All seasons incl. 0 (Specials) are listed.
-                androidx.compose.foundation.lazy.LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    items(
-                        detail.seasons,
-                        key = { "season-${it.seasonNumber}" },
-                    ) { season ->
-                        TvChip(
-                            label = season.name.ifBlank {
-                                stringResource(R.string.season_name, season.seasonNumber)
-                            },
-                            selected = season.seasonNumber == state.selectedSeason,
-                            onClick = { vm.selectSeason(tmdbId, season.seasonNumber) },
-                        )
-                    }
-                }
+                TvSeasonRow(
+                    seasons = detail.seasons,
+                    selectedSeason = state.selectedSeason,
+                    onSelectSeason = { season -> vm.selectSeason(tmdbId, season) },
+                )
             }
             if (state.episodes.isNotEmpty()) {
                 tvGridHeader(key = "hdr-episodes", title = episodesTitle)
@@ -334,38 +316,13 @@ private fun BodyPane(
             }
         }
         // Notes parity with the phone detail's host-supplied notes slot:
-        // the TV page is its own host, so it reads/writes notes through
-        // the same DetailViewModel ops, as a full-width grid section.
+        // the TV page is its own host, supplying notes + the add op.
         tvFullWidth(key = "notes") {
             val notes by vm.notesFor(tmdbId, type).collectAsState(initial = emptyList())
-            var noteDraft by remember(tmdbId) { mutableStateOf("") }
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = stringResource(R.string.title_notes),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                notes.forEach { note ->
-                    Text(
-                        text = note.body,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                TvTextField(
-                    value = noteDraft,
-                    onValueChange = { noteDraft = it },
-                    placeholder = stringResource(R.string.add_a_note),
-                )
-                TvButton(
-                    text = stringResource(R.string.save_note),
-                    onClick = {
-                        vm.addNote(type, tmdbId, noteDraft, 0)
-                        noteDraft = ""
-                    },
-                    enabled = noteDraft.isNotBlank(),
-                )
-            }
+            TvDetailNotes(
+                notes = notes,
+                onAddNote = { body -> vm.addNote(type, tmdbId, body, 0) },
+            )
         }
         tvFullWidth(key = "end-anchor") {}
     }

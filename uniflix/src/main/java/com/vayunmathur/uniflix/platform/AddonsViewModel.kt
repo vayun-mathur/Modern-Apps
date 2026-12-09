@@ -351,9 +351,8 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
     /** dbId of the addon whose `login()` is currently running, or null. */
     var signingInDbId by mutableStateOf<Long?>(null)
         private set
-    /** dbId of the addon whose health test is currently running, or null. */
-    var testingDbId by mutableStateOf<Long?>(null)
-        private set
+    /** dbId of the addon whose health test is running, or null. */
+    var testingDbId by mutableStateOf<Long?>(null) private set
     /** Pending Arkose challenge awaiting a solved token, or null. In-memory only. */
     var arkoseChallenge by mutableStateOf<ArkoseChallengeRequest?>(null)
         private set
@@ -560,9 +559,7 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
             testJsPlugin(row)
             return
         }
-        viewModelScope.launch {
-            testingDbId = row.entity.dbId
-            runCatching {
+        viewModelScope.launch { testingDbId = row.entity.dbId; runCatching {
                 AddonStreamProvider.fetchManifest(row.entity.manifestUrl)
                 repository.setAddonError(row.entity.dbId, null)
                 AppMessages.show(string(R.string.addon_reachable, row.entity.name))
@@ -571,8 +568,7 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
                 repository.setAddonError(row.entity.dbId, message)
                 if (it !is ManifestError) Log.error(TAG, "Test addon failed: ${it.message}", it)
                 AppMessages.show(message)
-            }
-            testingDbId = null
+            }; testingDbId = null
         }
     }
 
@@ -582,9 +578,7 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
      * persistently on the row badge (`lastError`, redacted like sign-in).
      */
     private fun testJsPlugin(row: AddonRow) {
-        viewModelScope.launch {
-            testingDbId = row.entity.dbId
-            runCatching {
+        viewModelScope.launch { testingDbId = row.entity.dbId; runCatching {
                 val manifest = JsPluginManifest.parse(row.entity.jsSource)
                 val provider = JsStreamProvider(
                     manifest = manifest,
@@ -614,8 +608,7 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
                 // can quote a server reply echoing a stored session secret.
                 Log.error(TAG, "Test plugin failed: $message")
                 AppMessages.show(message)
-            }
-            testingDbId = null
+            }; testingDbId = null
         }
     }
 

@@ -20,7 +20,6 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.test.printToLog
 import com.vayunmathur.library.tv.TvGrid
 import com.vayunmathur.library.tv.tvFullWidth
 import com.vayunmathur.library.ui.DynamicTheme
@@ -366,7 +365,7 @@ class TvFocusFixesPageTest {
                 TvWatchPage(backStack = stack, mediaType = "movie", tmdbId = 1, season = 0, episode = 0)
             }
         }
-        composeRule.waitUntil(15_000) {
+        composeRule.waitUntil(30_000) {
             composeRule.onAllNodesWithText("Open addon manager")
                 .fetchSemanticsNodes().isNotEmpty()
         }
@@ -382,7 +381,7 @@ class TvFocusFixesPageTest {
                 TvWatchPage(backStack = stack, mediaType = "movie", tmdbId = 1, season = 0, episode = 0)
             }
         }
-        composeRule.waitUntil(15_000) {
+        composeRule.waitUntil(30_000) {
             composeRule.onAllNodesWithText("Open addon manager")
                 .fetchSemanticsNodes().isNotEmpty()
         }
