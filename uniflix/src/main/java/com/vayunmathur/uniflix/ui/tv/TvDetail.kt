@@ -39,6 +39,7 @@ import com.vayunmathur.library.tv.TvEmptyState
 import com.vayunmathur.library.tv.TvGrid
 import com.vayunmathur.library.tv.TvInitialFocus
 import com.vayunmathur.library.tv.TvLoading
+import com.vayunmathur.library.tv.TvTextField
 import com.vayunmathur.library.tv.tvContentStart
 import com.vayunmathur.library.tv.tvFullWidth
 import com.vayunmathur.library.tv.tvGridHeader
@@ -329,6 +330,40 @@ private fun BodyPane(
                     },
                     modifier = Modifier.tvGridFocus(mediaKey(item), gridRestorer),
                     onFocus = { gridRestorer.record(mediaKey(item)) },
+                )
+            }
+        }
+        // Notes parity with the phone detail's host-supplied notes slot:
+        // the TV page is its own host, so it reads/writes notes through
+        // the same DetailViewModel ops, as a full-width grid section.
+        tvFullWidth(key = "notes") {
+            val notes by vm.notesFor(tmdbId, type).collectAsState(initial = emptyList())
+            var noteDraft by remember(tmdbId) { mutableStateOf("") }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = stringResource(R.string.title_notes),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                notes.forEach { note ->
+                    Text(
+                        text = note.body,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                TvTextField(
+                    value = noteDraft,
+                    onValueChange = { noteDraft = it },
+                    placeholder = stringResource(R.string.add_a_note),
+                )
+                TvButton(
+                    text = stringResource(R.string.save_note),
+                    onClick = {
+                        vm.addNote(type, tmdbId, noteDraft, 0)
+                        noteDraft = ""
+                    },
+                    enabled = noteDraft.isNotBlank(),
                 )
             }
         }

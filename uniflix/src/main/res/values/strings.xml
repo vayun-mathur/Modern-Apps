@@ -13,6 +13,9 @@
     <string name="watchlist">Watchlist</string>
     <string name="episodes">Episodes</string>
     <string name="more_like_this">More like this</string>
+    <string name="title_notes">Notes</string>
+    <string name="add_a_note">Add a note</string>
+    <string name="save_note">Save note</string>
     <string name="type_movie">Movie</string>
     <string name="type_series">Series</string>
     <string name="rating_value">★ %1$.1f</string>
