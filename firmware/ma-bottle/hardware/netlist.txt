@@ -1,0 +1,54 @@
+# MA Smart Water Bottle (IP67 Smart Lid) — Verified Pin-to-Pin Netlist
+# MCU/BLE : u-blox ANNA-B402-00B (Nordic nRF52833, FCC ID XPYANNAB4; alt: Insight SiP ISP1807-LR nRF52840)
+# Sensors : ST VL53L4CD (940nm ToF, B.Cu centered), ST LIS2DH12TR (accel), 10k NTC (gated), optional AC TDS
+# Power   : 2-pin magnetic pogo 5V -> TI BQ25100 (125mA) -> 250mAh LiPo -> TI TPS63900 (75nA Iq, 3.0V rail)
+# PCB     : 42.0 mm diameter x 1.0 mm 4-layer circular FR4 (F.Cu / In1.Cu GND / In2.Cu +3V0 / B.Cu ToF)
+
+# Net Name          : Connected Pins
+VBUS_EXT            : J1.1(Pogo 5V+), D1.1(PESD5V0S1BL TVS), D2.A(PMEG2010AEH Schottky)
+VBUS_5V             : D2.K, U5.1(BQ25100 IN), C4.1(10uF), R9.1(100k VBUS_DET top)
+VBUS_DET            : R9.2(100k), R10.1(100k), U1.P0.12(VBUS_DET)
+CHG_STAT_n          : U5.4(BQ25100 /CHG), U1.P0.11(CHG_STAT_n, internal pull-up)
+CHG_ISET            : U5.5(BQ25100 ISET), R11.1(1.1k -> 125mA fast charge)
+CHG_PRETERM         : U5.6(BQ25100 PRETERM), R12.1(2.0k -> 10% termination)
+CHG_TS              : U5.2(BQ25100 TS), R5.1(10k fixed bias to GND)
+
+VBAT_CELL           : BT1.POS(250mAh LiPo +), U5.3(BQ25100 OUT), C2.1(10uF), U4.VIN(TPS63900), R7.1(100k VBAT sense top)
+BUCK_LX1            : U4.LX1, L1.1(2.2uH DFE201610E-2R2M)
+BUCK_LX2            : U4.LX2, L1.2(2.2uH)
+TPS_CFG1            : U4.RSEL1, R13.1(24.9k -> 3.0V VOUT)
+TPS_CFG2            : U4.RSEL2, R14.1(100k -> 3.0V VOUT / ILIM)
+
++3V0_RAIL           : U4.VOUT, C3.1(10uF), C1.1(100uF reservoir), U1.VDD(ANNA-B402 VDD/VDD_IO), C6.1(100nF), C7.1(100nF), U2.1(VL53L4CD AVDDVCSEL), U2.11(VL53L4CD AVDD), C5.1(4.7uF), C8.1(100nF), U3.9(LIS2DH12 VDD), U3.10(LIS2DH12 VDD_IO), C9.1(100nF), R1.1(4.7k I2C_SDA), R2.1(4.7k I2C_SCL), R4.1(10k TOF_GPIO1 pull-up), R6.1(10k 0.1% NTC top), LED1.A(RGB common anode), J2.4(SWD +3V0)
+
+I2C_SDA             : U1.P0.26(SDA), U2.9(VL53L4CD SDA, addr 0x29), U3.4(LIS2DH12 SDA, addr 0x18), R1.2(4.7k)
+I2C_SCL             : U1.P0.27(SCL), U2.10(VL53L4CD SCL), U3.1(LIS2DH12 SCL), R2.2(4.7k)
+TOF_XSHUT           : U1.P0.06, U2.5(VL53L4CD XSHUT), R3.1(10k pull-down -> 5uA standby across reset)
+TOF_GPIO1           : U1.P0.07, U2.7(VL53L4CD GPIO1, open-drain IRQ), R4.2(10k pull-up)
+ACCEL_INT1          : U1.P0.08, U3.11(LIS2DH12 INT1, motion wake)
+
+NTC_SENSE_EN        : U1.P0.04, Q1.G(BSS138W)
+NTC_ADC             : R6.2(10k 0.1%), TH1.1(10k NTC probe), U1.P0.02(AIN0)
+NTC_RET             : TH1.2(10k NTC probe), Q1.D (Q1.S=GND -> 0 nA standby)
+
+VBAT_SENSE_EN       : U1.P0.05, Q2.G(BSS138W)
+VBAT_ADC            : R7.2(100k), R8.1(100k), U1.P0.03(AIN1)
+VBAT_RET            : R8.2(100k), Q2.D (Q2.S=GND -> 0 nA standby)
+
+TDS_DRV_A           : U1.P0.29, C12.1(100nF AC-blocking cap)
+TDS_AC_NODE         : C12.2(100nF), R15.1(1.0k 0.1% ref resistor)
+TDS_ADC             : R15.2(1.0k 0.1%), J3.1(316L SS probe A), U1.P0.28(AIN4)
+TDS_DRV_B           : U1.P0.30, J3.2(316L SS probe B)
+
+LED_R_n             : U1.P0.13, R16.1(1.0k)
+LED_R_K             : R16.2(1.0k), LED1.R(Red cathode)
+LED_G_n             : U1.P0.14, R17.1(1.5k)
+LED_G_K             : R17.2(1.5k), LED1.G(Green cathode)
+LED_B_n             : U1.P0.15, R18.1(1.5k)
+LED_B_K             : R18.2(1.5k), LED1.B(Blue cathode)
+
+SWD_DIO             : U1.SWDIO, J2.1(SWDIO)
+SWD_CLK             : U1.SWDCLK, J2.2(SWDCLK)
+N_RESET             : U1.P0.18(nRESET), J2.3(nRST)
+
+GND                 : J1.2(Pogo GND), D1.2, BT1.NEG(LiPo -), U5.VSS, U4.GND/EP, U1.GND/EP, U2.2/3/4/6/12(AVSS/GND), U3.5/6/7/8/12(GND/SA0=0->0x18), Q1.S, Q2.S, R3.2, R5.2, R10.2, R11.2, R12.2, R13.2, R14.2, C1..C11.2, J2.5(GND)

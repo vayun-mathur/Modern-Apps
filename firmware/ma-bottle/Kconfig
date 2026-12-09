@@ -1,0 +1,85 @@
+# Copyright (c) 2026 Vayun Mathur
+# SPDX-License-Identifier: Apache-2.0
+
+menu "MA Smart Water Bottle"
+
+config MA_BOTTLE_DEFAULT_CAPACITY_ML
+	int "Default calibrated bottle capacity (mL)"
+	default 750
+	range 100 4000
+	help
+	  Default bottle capacity stored in NVS before the user calibrates a
+	  specific stainless-steel bottle (750 mL = ~25 oz wide-mouth flask).
+
+config MA_BOTTLE_DEFAULT_EMPTY_MM
+	int "Default ToF distance when empty (mm)"
+	default 205
+	range 40 600
+	help
+	  Distance from the lid's VL53L4CD optical window to the empty bottle floor.
+
+config MA_BOTTLE_DEFAULT_FULL_MM
+	int "Default ToF distance when full (mm)"
+	default 35
+	range 10 300
+	help
+	  Distance from the lid's VL53L4CD optical window to the full water meniscus.
+
+config MA_BOTTLE_DEFAULT_INNER_DIAM_MM
+	int "Default bottle inner diameter (mm)"
+	default 70
+	range 30 150
+	help
+	  Nominal inner cylindrical diameter of the bottle used to sanity-check
+	  volume conversion (~3.85 mL/mm for 70 mm ID).
+
+config MA_BOTTLE_STILL_DEBOUNCE_MS
+	int "Upright and still debounce before ToF burst (ms)"
+	default 2000
+	range 500 10000
+	help
+	  Minimum continuous duration the bottle must remain upright and stationary
+	  after a motion wake before firing the 15 ms VL53L4CD ToF measurement.
+	  Prevents measuring mid-sip tilt or water slosh.
+
+config MA_BOTTLE_MIN_SIP_ML
+	int "Minimum volume drop to log as a sip (mL)"
+	default 15
+	range 5 100
+	help
+	  Volume decrease below the previous settled baseline required to record
+	  an offline sip event. Filters +/-1 mm (~4 mL) optical noise.
+
+config MA_BOTTLE_MIN_REFILL_ML
+	int "Minimum volume increase to detect a refill (mL)"
+	default 30
+	range 10 200
+	help
+	  Volume increase above the previous settled baseline that resets the
+	  baseline and logs a refill event.
+
+config MA_BOTTLE_TOF_BUDGET_MS
+	int "VL53L4CD single ranging timing budget (ms)"
+	default 15
+	range 10 200
+	help
+	  Active laser ranging duration per sample. 15 ms gives ~1 mm repeatability
+	  at < 0.14 uAh per sip.
+
+config MA_BOTTLE_ENABLE_TDS
+	bool "Enable optional 2-pin AC-excited stainless TDS probe"
+	default y
+	help
+	  Drives a zero-DC 1 kHz bipolar square wave across P0.29/P0.30 and reads
+	  AIN4. Open-circuit (DNP) probes automatically clear the TDS_VALID bit.
+
+config MA_BOTTLE_REMINDER_DEFAULT_MIN
+	int "Default RGB hydration reminder interval (minutes, 0 disables)"
+	default 60
+	range 0 720
+	help
+	  Interval without a detected sip before pulsing the subtle RGB LED cyan.
+
+endmenu
+
+source "Kconfig.zephyr"

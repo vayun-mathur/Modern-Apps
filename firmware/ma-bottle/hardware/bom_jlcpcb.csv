@@ -1,0 +1,32 @@
+Comment,Designator,Footprint,Manufacturer,MPN,LCSC,Qty,UnitUSD,Notes
+FCC BLE 5.1 Module (nRF52833 512kB/128kB + Built-in Ant),U1,u-blox_ANNA-B402_6.5x6.5mm,u-blox,ANNA-B402-00B,,1,6.50,Order DigiKey/Mouser (FCC ID XPYANNAB4; alt: Insight SiP ISP1807-LR nRF52840)
+940nm Time-of-Flight Laser Ranging Sensor (+-1mm),U2,ST_LGA-12_4.4x2.4mm,STMicroelectronics,VL53L4CDV0DH/1,C5116220,1,2.40,Mount centered on B.Cu looking through clear optical PC window
+3-Axis Ultra-Low-Power Accelerometer (2uA @ 10Hz),U3,LGA-12_2x2mm,STMicroelectronics,LIS2DH12TR,C110926,1,0.85,Motion wake + upright/still >=2s sip gate
+75nA Iq Buck-Boost Regulator (1.8-5.5V -> 3.0V 400mA),U4,WSON-10_2.5x2.5mm,TI,TPS63900DSKR,C2891668,1,1.45,Ultra-low Iq 3.0V system rail
+Miniature LiPo Linear Charger (DSBGA-6 <75nA BAT leak),U5,DSBGA-6_1.6x0.9mm,TI,BQ25100YFPR,C527549,1,0.95,Set I_CHG=125mA (0.5C for 250mAh LiPo) via R_ISET=1.1k
+2.2uH Shielded Power Inductor >=1A (1.0mm height),L1,L_2016,Murata,DFE201610E-2R2M,C409338,1,0.35,TPS63900 buck-boost inductor
+5V Bidirectional ESD TVS Diode (VBUS protection),D1,SOD-882,Nexperia,PESD5V0S1BL,C106834,1,0.06,Protects exposed magnetic pogo charge pad
+20V 1A Low-Vf Schottky Diode (Reverse polarity guard),D2,SOD-123FL,Nexperia,PMEG2010AEH,C85097,1,0.08,Prevents battery/charger damage if magnetic cable reversed
+N-Ch Low-Vgs MOSFET (NTC & VBAT Sense Gates),Q1 Q2,SOT-323,ON Semi,BSS138W,C2150,2,0.05,0 nA standby divider leakage on NTC and VBAT ADC dividers
+Common-Anode Subtle RGB SMD LED (1.6x1.6mm),LED1,LED_RGB_1616,Everlight,19-337/R6GHBHC-A01/2T,C130719,1,0.12,Hydration reminder & charge status via top light-pipe
+100uF 6.3V X5R 1206 MLCC (ToF/BLE Pulse Reservoir),C1,C_1206,Samsung,CL31A107MQHNNNE,C15008,1,0.15,Absorbs 25mA VL53L4CD laser bursts without rail droop
+10uF 6.3V X5R 0402 MLCC,C2 C3 C4,C_0402,Samsung,CL05A106MP5NUNC,C15525,3,0.03,TPS63900 VIN/VOUT and BQ25100 IN/OUT decoupling
+4.7uF 6.3V X5R 0402 MLCC,C5,C_0402,Samsung,CL05A475MP5NRNC,C23733,1,0.02,VL53L4CD AVDDVCSEL local bulk decoupling
+100nF 16V X7R 0402 MLCC,C6 C7 C8 C9 C10 C11 C12,C_0402,Samsung,CL05B104KO5NNNC,C1525,7,0.01,VDD decoupling (U1/U2/U3/U5) + C12 AC-coupling cap for optional TDS probe
+4.7k 1% 0402 Resistor,R1 R2,R_0402,Yageo,RC0402FR-074K7L,C25900,2,0.01,I2C0 SDA/SCL pull-ups to +3V0_RAIL
+10k 1% 0402 Resistor,R3 R4 R5,R_0402,Yageo,RC0402FR-0710KL,C25744,3,0.01,R3 TOF_XSHUT pull-down; R4 TOF_GPIO1 pull-up; R5 BQ25100 TS fixed bias
+10k 0.1% 0402 Precision Resistor,R6,R_0402,Susumu,RG1005P-103-B-T5,C129377,1,0.06,NTC thermistor reference divider top resistor
+100k 1% 0402 Resistor,R7 R8 R9 R10,R_0402,Yageo,RC0402FR-07100KL,C25741,4,0.01,R7/R8 gated VBAT divider; R9/R10 VBUS_DET divider
+1.1k 1% 0402 Resistor,R11,R_0402,Yageo,RC0402FR-071K1L,C25861,1,0.01,BQ25100 ISET (125mA fast charge for 250mAh LiPo)
+2.0k 1% 0402 Resistor,R12,R_0402,Yageo,RC0402FR-072KL,C22975,1,0.01,BQ25100 PRETERM (10% termination / 20% precharge)
+TPS63900 RSEL1/RSEL2 Config Resistors (3.0V VOUT),R13 R14,R_0402,Yageo,RC0402FR-0724K9L / 100KL,,2,0.01,Select 3.0V regulated rail per TPS63900 Table 8-1
+1.0k 0.1% 0402 Precision Resistor (Optional TDS),R15,R_0402,Susumu,RG1005P-102-B-T5,C129368,1,0.06,AC TDS series reference resistor (DNP if TDS unpopulated)
+1.0k 1% 0402 Resistor,R16,R_0402,Yageo,RC0402FR-071KL,C11702,1,0.01,RGB LED Red current limit (~1.2mA)
+1.5k 1% 0402 Resistor,R17 R18,R_0402,Yageo,RC0402FR-071K5L,C25867,2,0.01,RGB LED Green/Blue current limit (~0.5-0.8mA subtle glow)
+Waterproof 10k NTC Thermistor Probe (B=3435K 1%),TH1,TH_2Pin_WirePads,Semitec,103AT-11 / MF52-103F3435,C51597,1,0.90,Potted in food-grade silicone inside lid underside thermal slug
+3.7V 250mAh LiPo Pouch Cell w/ Seiko PCM (502025),BT1,WirePads_2Pin_2mm,Generic,LP502025-250mAh,,1,2.20,20x25x5mm; solder to BAT+/BAT- pads on south half of PCB
+2-Pin Magnetic Pogo Charge Contacts (2.54mm pitch),J1,Pogo_2Pin_2.54mm,Mill-Max / HytePro,Magnetic-2P-4mm,,1,0.85,Waterproof IP67 gold-plated brass contacts + N52 magnet pair in lid top
+Optional 2-Pin 316L Stainless TDS Electrodes (DNP),J3,WirePads_2Pin_2.54mm,Generic,316L-SS-Pin-1.5mm,,1,0.30,Optional: food-grade 316L stainless pins potted into lid underside
+SWD Pogo Debug/Flash Pads (5-pad 1.27mm edge),J2,Pogo_5x1.27mm,PCB Pads,NO-PART,,0,0.00,$0 BOM: SWDIO SWDCLK nRST +3V0 GND
+Optical Grade Polycarbonate ToF Window (12mm x 1.0mm),W1,Mechanical,Covestro,Makrolon-Clear-1mm,,1,0.25,Laser-cut 12mm Ø clear PC disc (>90% @ 940nm) bonded with food-grade silicone
+Food-Grade Silicone O-Ring (ID 50mm x CS 3.0mm),OR1,Mechanical,Generic,VMQ-50x3-FDA,,1,0.20,Seals smart lid against 53mm wide-mouth stainless bottle rim

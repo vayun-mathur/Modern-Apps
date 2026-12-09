@@ -103,9 +103,15 @@ class BleManager {
     private var registrationClearSent = false
 
     // Command queue: one outstanding write at a time, drained on onCharacteristicWrite.
-    private class Command(val hex: String, val delayMs: Long)
+    private class Command(
+        val hex: String,
+        val delayMs: Long,
+        val serviceUuid: UUID = WRITE_SERVICE_UUID,
+        val charUuid: UUID = WRITE_CHAR_UUID,
+    )
     private val commandQueue = ArrayDeque<Command>()
     private var writing = false
+    internal var isMaBottle = false
 
     // Live sensor state, merged across partial RT updates and emitted as a BottleStatus.
     private var curTemp: Int? = null
@@ -136,11 +142,15 @@ class BleManager {
                 result.device.name
             } catch (_: SecurityException) {
                 return
-            } ?: return
-            if (!name.startsWith("WaterH", ignoreCase = true)) return
+            }
+            val serviceUuids = result.scanRecord?.serviceUuids?.map { it.uuid }
+            val isWaterH = name?.startsWith("WaterH", ignoreCase = true) == true
+            val isMa = MaBottleProtocol.matchesAdvertisement(name, serviceUuids)
+            if (!isWaterH && !isMa) return
             val addr = result.device.address
+            val displayName = name ?: "MA-Bottle"
             if (DeviceController.discoveredDevices.none { it.address == addr }) {
-                DeviceController.discoveredDevices.add(BleDevice(name, addr))
+                DeviceController.discoveredDevices.add(BleDevice(displayName, addr))
             }
         }
 
@@ -232,6 +242,7 @@ class BleManager {
     private fun resetState() {
         commandQueue.clear()
         writing = false
+        isMaBottle = false
         curTemp = null
         curTds = null
         curBattery = null
@@ -242,9 +253,14 @@ class BleManager {
         collected.clear()
     }
 
-    internal fun enqueueCommand(hex: String, delayMs: Long = COMMAND_DELAY_MS) {
+    internal fun enqueueCommand(
+        hex: String,
+        delayMs: Long = COMMAND_DELAY_MS,
+        serviceUuid: UUID = WRITE_SERVICE_UUID,
+        charUuid: UUID = WRITE_CHAR_UUID,
+    ) {
         DeviceController.runOnMain {
-            commandQueue.addLast(Command(hex, delayMs))
+            commandQueue.addLast(Command(hex, delayMs, serviceUuid, charUuid))
             if (!writing) writeNext()
         }
     }
@@ -256,25 +272,25 @@ class BleManager {
             return
         }
         writing = true
-        handler.postDelayed({ performWrite(cmd.hex) }, cmd.delayMs)
+        handler.postDelayed({ performWrite(cmd) }, cmd.delayMs)
     }
 
     @Suppress("DEPRECATION")
-    private fun performWrite(hex: String) {
+    private fun performWrite(cmd: Command) {
         val g = gatt ?: run { writing = false; return }
-        val service = g.getService(WRITE_SERVICE_UUID)
+        val service = g.getService(cmd.serviceUuid)
         if (service == null) {
-            Log.status(TAG, "writeNext: WRITE service $WRITE_SERVICE_UUID not found; dropping $hex")
+            Log.status(TAG, "writeNext: WRITE service ${cmd.serviceUuid} not found; dropping ${cmd.hex}")
             writing = false
             return
         }
-        val char = service.getCharacteristic(WRITE_CHAR_UUID)
+        val char = service.getCharacteristic(cmd.charUuid)
         if (char == null) {
-            Log.status(TAG, "writeNext: WRITE char $WRITE_CHAR_UUID not found; dropping $hex")
+            Log.status(TAG, "writeNext: WRITE char ${cmd.charUuid} not found; dropping ${cmd.hex}")
             writing = false
             return
         }
-        val bytes = hexToByteArray(hex)
+        val bytes = hexToByteArray(cmd.hex)
         // FFE9 on this bottle is write-without-response (properties=0x4). Match the write type to
         // the characteristic's actual properties: on Android 13+ a write-with-response issued to a
         // no-response-only characteristic is silently dropped at the ATT layer (it never leaves the
@@ -284,7 +300,7 @@ class BleManager {
         } else {
             BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
         }
-        Log.dev(TAG, "-> write $hex (props=0x${char.properties.toString(BOTTLE_HEX_RADIX)} type=$writeType)")
+        Log.dev(TAG, "-> write ${cmd.hex} (props=0x${char.properties.toString(BOTTLE_HEX_RADIX)} type=$writeType)")
         val result = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             g.writeCharacteristic(char, bytes, writeType)
         } else {
@@ -293,7 +309,7 @@ class BleManager {
             if (g.writeCharacteristic(char)) WRITE_OK else WRITE_REJECTED
         }
         if (result != 0) {
-            Log.status(TAG, "write of $hex rejected by the stack (code $result)")
+            Log.status(TAG, "write of ${cmd.hex} rejected by the stack (code $result)")
             writing = false
             writeNext()
         }
@@ -337,6 +353,11 @@ class BleManager {
         override fun onServicesDiscovered(g: BluetoothGatt, status: Int) {
             Log.dev(TAG, "onServicesDiscovered status=$status")
             if (status != BluetoothGatt.GATT_SUCCESS) return
+            g.getService(MaBottleProtocol.SERVICE_UUID)?.let { maService ->
+                setupMaBottleGatt(g, maService)
+                return
+            }
+            isMaBottle = false
             val service = g.getService(NOTIFY_SERVICE_UUID)
             if (service == null) {
                 Log.status(TAG, "NOTIFY service $NOTIFY_SERVICE_UUID not found; services=${g.services.map { it.uuid }}")
@@ -347,22 +368,17 @@ class BleManager {
                 Log.status(TAG, "NOTIFY char $NOTIFY_CHAR_UUID not found")
                 return
             }
-            g.setCharacteristicNotification(char, true)
-            char.getDescriptor(CCCD_UUID)?.let {
-                // The (descriptor, value) overload is API 33+; below that the
-                // value has to be staged on the descriptor first.
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    g.writeDescriptor(it, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE)
-                } else {
-                    @Suppress("DEPRECATION")
-                    it.setValue(BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE)
-                    @Suppress("DEPRECATION")
-                    g.writeDescriptor(it)
-                }
-            } ?: Log.status(TAG, "CCCD $CCCD_UUID not found on notify char")
+            if (!enableGattNotification(g, char)) {
+                Log.status(TAG, "CCCD $CCCD_UUID not found on notify char")
+            }
         }
 
         override fun onDescriptorWrite(g: BluetoothGatt, descriptor: BluetoothGattDescriptor, status: Int) {
+            if (isMaBottle) {
+                Log.dev(TAG, "MA-Bottle onDescriptorWrite status=$status char=${descriptor.characteristic?.uuid}")
+                onMaBottleDescriptorWrite(g, descriptor)
+                return
+            }
             if (pendingRegistration) {
                 // First-time setup: exit factory mode + start registration (blue LED, button press).
                 Log.dev(TAG, "onDescriptorWrite status=$status; starting registration")
@@ -388,6 +404,11 @@ class BleManager {
             char: BluetoothGattCharacteristic,
             value: ByteArray
         ) {
+            if (char.uuid == MaBottleProtocol.TELEMETRY_CHAR_UUID || char.uuid == MaBottleProtocol.SIP_LOG_CHAR_UUID) {
+                Log.dev(TAG, "<- ma-bottle notify ${char.uuid} ${value.toHex()}")
+                DeviceController.runOnMain { handleMaBottleNotification(char.uuid, value) }
+                return
+            }
             if (char.uuid != NOTIFY_CHAR_UUID || value.size < 2) return
             Log.dev(TAG, "<- notify ${value.toHex()}")
             DeviceController.runOnMain { dispatch(value) }
