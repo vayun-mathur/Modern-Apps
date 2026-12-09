@@ -6,7 +6,7 @@ _Install: ./install email (dev by default)._
 - Gradle: :email / dir: email/
 - Package roots present: ui, data, platform, network, intents, widget
 - Entry files: MainActivity.kt (sole launcher; routes watches to WearMainActivity), Route.kt, Navigation.kt, ui/WearMainActivity.kt
-- Deps: :library:room, :library:widgets, :library:network, :library:wearlink, :library:log, Wear Compose (material + foundation)
+- Deps: :library:room, :library:widgets, :library:network, :library:wearlink, :library:log, :library:xr, Wear Compose (material + foundation)
 - Metadata: metadata_data/email.md (present)
 - Rust: no / screenshotTest: yes
 
@@ -138,6 +138,9 @@ _Install: ./install email (dev by default)._
 
 ## One APK, two form factors (phone + watch)
 Single merged APK (same applicationId/signing on phone and watch; no watch uses-feature, touchscreen not-required, standalone=false). `platform/FormFactor` reads `PackageManager.FEATURE_WATCH`: `MainActivity` forwards watches to `ui/WearMainActivity` before any phone state loads; the watch activity has no launcher entry.
+
+## Android XR (same APK on headsets)
+The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `MainContent` in `:library:xr`'s `SpatialAppHost` inside the existing `OfflineAware` wrapper: on headsets with spatial UI the email UI renders in a spatial panel; everywhere else it renders directly, unchanged. The watch routing in `MainActivity.onCreate` runs before any of this, so the watch experience is untouched.
 
 ## Wear sync (Watch conduit client)
 Protocol in `:library:wearlink` at `com.vayunmathur.library.wearlink.email.WearEmailProtocol` (golden/cap tests in `src/test/.../sync/WearEmailProtocolTest`). Phone publishes a bounded recent unified-inbox snapshot (`/email/snapshot`: 30 messages, sender/subject capped, plain-text body ≤4,000 chars, ≤90,000 JSON bytes) via `sync/WearEmailSync`; watch persists it in `data/WearEmailStore` and renders offline. Watch mark read/unread ops (`/email/op`) apply on the phone (Room + IMAP \\Seen, mirroring `EmailViewModel.markAsRead`) and stay pending until a snapshot reflects them. No archive op: the phone has no IMAP archive/move primitive (only seen, expunge-delete, snooze), so the watch offers no fake archive. Triggers: conduit Connected, watch request (`/email/request-sync`), and `sync/ConduitSyncTriggerReceiver` (CONDUIT signature permission). Transport is `WearLinkClientNode` (appId `email`); only the Watch conduit app holds Bluetooth permission.
