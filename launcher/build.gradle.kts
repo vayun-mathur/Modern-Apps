@@ -40,6 +40,9 @@ dependencies {
     // AmbientModeSupport: ambient dim/burn-in callbacks for the watch drawer.
     implementation(libs.androidx.wear)
     implementation(project(":library:log"))
+    // Android XR: same APK runs flat on phone/watch/TV and as a spatial
+    // panel on headsets; SpatialAppHost decides at runtime.
+    implementation(project(":library:xr"))
     implementation(libs.androidx.datastore.preferences)
     // Declared rather than relied on transitively: a launcher is mostly motion, so `Animatable`,
     // `animateBounds` and the animation specs are load-bearing here rather than incidental.

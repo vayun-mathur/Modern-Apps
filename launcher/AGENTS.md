@@ -6,7 +6,7 @@ _Install: ./install launcher (dev by default). For a TV over Wi-Fi: `sh launcher
 - Gradle: :launcher / dir: launcher/
 - Package roots present: ui, data, domain, platform, sync + tv/{ui,data,domain,platform}
 - Entry files: MainActivity.kt (sole launcher entry; routes watches to WearMainActivity, then UiMode-routed), Route.kt + Navigation.kt (phone), tv/TvRoute.kt + tv/TvNavigation.kt (TV), ui/WearMainActivity.kt (watch)
-- Deps: :library:room + :library:wearlink + :library:log + Wear Compose (material + foundation) + androidx.tv.material (via common-conventions-tv)
+- Deps: :library:room + :library:wearlink + :library:log + :library:xr + Wear Compose (material + foundation) + androidx.tv.material (via common-conventions-tv)
 - Metadata: metadata_data/launcher.md (present, mentions TV mode)
 - Rust: no / screenshotTest: yes
 
@@ -38,6 +38,9 @@ the conduit sync-trigger receiver
 receiver (`sync/OpenOnPhoneReceiver`) launches the main activity; the watch
 bridge (`sync/WearLinkBridge`) starts only from `ui/WearMainActivity`, so
 neither runs on the wrong form factor.
+
+## Android XR (same APK on headsets)
+The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps only the phone branch's `Navigation` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the launcher UI renders in a spatial panel; everywhere else it renders directly, unchanged. The watch routing in `MainActivity.onCreate` and the TV (`tvMode`) branch run before and beside this and are untouched. On XR there is no third-party HOME election (same boundary as watch) — the XR version is the phone launcher UI as a spatial panel, not a headset home screen.
 
 ## Watch experience (in this module)
 - `ui/WearMainActivity` (`exported=false`, no launcher/HOME filter
