@@ -277,6 +277,41 @@ class AstronomyViewModelTest {
             assertEquals(stars, repo.stars.size)
         }
 
+    @Test fun `lifecycle resume retries sensor registration that failed at start`() {
+        val vm = AstronomyViewModel(app)
+        // No sensors in the Robolectric environment at init: the first
+        // start() must not latch as running.
+        assertEquals(false, vm.orientationMgr.isRunning.value)
+        val sensorManager =
+            app.getSystemService(android.content.Context.SENSOR_SERVICE) as android.hardware.SensorManager
+        val rv =
+            org.robolectric.shadows.SensorBuilder
+                .newBuilder()
+                .setType(android.hardware.Sensor.TYPE_ROTATION_VECTOR)
+                .setName("test-rv")
+                .build()
+        org.robolectric.Shadows
+            .shadowOf(sensorManager)
+            .addSensor(rv)
+        vm.onLifecycleResume()
+        assertEquals(true, vm.orientationMgr.isRunning.value)
+        val event =
+            org.robolectric.shadows.SensorEventBuilder
+                .newBuilder(rv, floatArrayOf(0f, 0f, 0f, 1f))
+                .build()
+        vm.orientationMgr.onSensorChanged(event)
+        await("orientation after resume retry") { vm.deviceOrientation.value != null }
+    }
+
+    @Test fun `manual view taken with no sensor sample reengages on first sample`() {
+        val vm = AstronomyViewModel(app)
+        // Sensors delivered nothing, so the pan captures a null anchor.
+        vm.setView(centerAzRad = 1.0, centerAltRad = 0.5, fovDeg = 70f)
+        assertTrue(vm.viewCenter.value is CenterOption.Manual)
+        vm.onOrientationSample(orientation())
+        assertTrue(vm.viewCenter.value is CenterOption.DevicePointing)
+    }
+
     @Test fun `view center and rotation resolution`() {
         assertEquals(
             0.0 to 45.0 * Math.PI / 180.0,

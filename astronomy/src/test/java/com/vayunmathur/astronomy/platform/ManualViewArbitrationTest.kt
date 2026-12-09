@@ -88,8 +88,16 @@ class ManualViewArbitrationTest {
     }
 
     @Test
-    fun `no anchor or no current orientation never reengages`() {
-        assertFalse(shouldReengageTracking(null, orientation()))
+    fun `no current orientation never reengages`() {
         assertFalse(shouldReengageTracking(orientation(), null))
+        assertFalse(shouldReengageTracking(null, null))
+    }
+
+    @Test
+    fun `missing anchor reengages on the first arriving sample`() {
+        // Manual control taken while sensors delivered nothing: no anchor
+        // exists to measure 45 degrees from, so the first recovered sample
+        // hands the view back to tracking rather than locking Manual forever.
+        assertTrue(shouldReengageTracking(null, orientation()))
     }
 }

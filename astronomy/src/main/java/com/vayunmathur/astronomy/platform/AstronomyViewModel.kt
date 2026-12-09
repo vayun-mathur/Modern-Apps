@@ -184,7 +184,7 @@ class AstronomyViewModel(
     private var starIndex: Map<Int, com.vayunmathur.astronomy.data.model.Star> = emptyMap()
     private val ds = DataStoreUtils.getInstance(context)
     private val prefs = AstronomyPrefs(ds, viewModelScope)
-    private val orientationMgr = OrientationManager(context)
+    internal val orientationMgr = OrientationManager(context)
 
     private val _simTime = MutableStateFlow(Clock.System.now())
     val simTime: StateFlow<Instant> = _simTime
@@ -434,6 +434,17 @@ class AstronomyViewModel(
     override fun setNightMode(v: Boolean) {
         _nightMode.value = v
         prefs.saveBool("astro_night_mode", v)
+    }
+
+    /**
+     * Re-attempts sensor registration on lifecycle resume / window-focus
+     * regain. Registration can fail transiently at first start (sensor not
+     * yet available to the app); without a retry on a later lifecycle event
+     * the view would never follow the device again. A no-op while sensors
+     * are already running or device pointing is off.
+     */
+    fun onLifecycleResume() {
+        if (_devicePointingEnabled.value) orientationMgr.refresh()
     }
 
     fun setDevicePointing(v: Boolean) {

@@ -13,16 +13,20 @@ import kotlin.math.sin
 const val REENGAGE_ROTATION_DEG = 45.0
 
 /**
- * True when the phone has rotated at least [REENGAGE_ROTATION_DEG] from
- * [anchor] (the orientation when manual control took over) to [current], so
- * sensor tracking should drive the view again. A missing sample on either
- * side never re-engages.
+ * True when sensor tracking should drive the view again: the phone has
+ * rotated at least [REENGAGE_ROTATION_DEG] from [anchor] (the orientation
+ * when manual control took over) to [current]. When manual control was
+ * taken with no sensor sample available ([anchor] is null) there is no
+ * reference to measure a rotation from, so the first sample that does
+ * arrive re-engages tracking instead of leaving the manual view locked
+ * forever. A missing [current] sample never re-engages.
  */
 fun shouldReengageTracking(
     anchor: DeviceOrientation?,
     current: DeviceOrientation?,
 ): Boolean {
-    if (anchor == null || current == null) return false
+    if (current == null) return false
+    if (anchor == null) return true
     // The epsilon only absorbs floating-point noise in the acos at the
     // boundary; a rotation of exactly 45 degrees re-engages.
     return orientationRotationDeg(anchor, current) >= REENGAGE_ROTATION_DEG - ROTATION_EPSILON_DEG

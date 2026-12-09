@@ -3,11 +3,16 @@ package com.vayunmathur.astronomy.ui
 import android.hardware.SensorManager
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.vayunmathur.astronomy.Route
 import com.vayunmathur.astronomy.platform.AstronomyViewModel
 import com.vayunmathur.astronomy.platform.CenterOption
@@ -57,6 +62,30 @@ fun SkyMapPage(
     val viewCenter by viewModel.viewCenter.collectAsState()
     val simTime by viewModel.simTime.collectAsState()
     val isLive by viewModel.isLive.collectAsState()
+
+    // Retry sensor registration on resume and on window-focus regain
+    // (same DisposableEffect/LifecycleEventObserver idiom as
+    // AppPermissionsGate): a transient registration failure at first start
+    // must not stick for the life of the screen. Focus regain covers the
+    // case where returning to the app produces no ON_RESUME.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, viewModel) {
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) viewModel.onLifecycleResume()
+            }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    val view = LocalView.current
+    DisposableEffect(view, viewModel) {
+        val listener =
+            android.view.ViewTreeObserver.OnWindowFocusChangeListener { hasFocus ->
+                if (hasFocus) viewModel.onLifecycleResume()
+            }
+        view.viewTreeObserver.addOnWindowFocusChangeListener(listener)
+        onDispose { view.viewTreeObserver.removeOnWindowFocusChangeListener(listener) }
+    }
 
     val (centerAz, centerAlt) =
         remember(viewCenter, deviceOrient) {
