@@ -168,7 +168,7 @@
                     </BitmapFont>
                   </Text>
                 </PartText>
-                <PartText x="220" y="231" width="118" height="148">
+                <PartText x="219" y="230" width="118" height="148">
                   <Text align="CENTER">
                     <BitmapFont family="fur3" size="148" color="#FFFFFFFF">
                       <Template>%d<Parameter expression="[MINUTE]%10" />
@@ -202,7 +202,7 @@
                     </BitmapFont>
                   </Text>
                 </PartText>
-                <PartText x="220" y="231" width="118" height="148">
+                <PartText x="219" y="230" width="118" height="148">
                   <Text align="CENTER">
                     <BitmapFont family="fur3" size="148" color="#FFFFFFFF">
                       <Template>%d<Parameter expression="[MINUTE]%10" />

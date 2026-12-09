@@ -52,195 +52,196 @@
     </PartImage>
     <ListConfiguration id="tickStyle">
       <ListOption id="ring">
-        <Group x="0" y="0" width="450" height="450" alpha="185" name="g_analog_arcs_0">
+        <Group x="0" y="0" width="450" height="450" alpha="180" name="g_analog_arcs_0">
           <Variant mode="AMBIENT" target="alpha" value="120" />
           <PartDraw x="0" y="0" width="450" height="450">
-            <Ellipse x="42.8" y="42.8" width="364.4" height="364.4">
+            <Ellipse x="41.5" y="41.5" width="367.0" height="367.0">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="2.2" />
             </Ellipse>
-            <Ellipse x="60.5" y="60.5" width="329.0" height="329.0">
+            <Ellipse x="59.5" y="59.5" width="331.0" height="331.0">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="2.2" />
             </Ellipse>
-            <Line startX="225.0" startY="71.5" endX="225.0" endY="42.2">
+            <Line startX="225.0" startY="71.5" endX="225.0" endY="41.5">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="3.0" cap="ROUND" />
             </Line>
-            <Line startX="242.2" startY="61.4" endX="244.0" endY="43.8">
+            <Line startX="242.3" startY="60.4" endX="244.2" endY="42.5">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="1.8" />
             </Line>
-            <Line startX="259.2" startY="64.1" endX="262.9" endY="46.8">
+            <Line startX="259.4" startY="63.1" endX="263.2" endY="45.5">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="1.8" />
             </Line>
-            <Line startX="275.8" startY="68.6" endX="281.3" endY="51.7">
+            <Line startX="276.1" startY="67.6" endX="281.7" endY="50.5">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="1.8" />
             </Line>
-            <Line startX="291.9" startY="74.7" endX="299.1" endY="58.6">
+            <Line startX="292.3" startY="73.8" endX="299.6" endY="57.4">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="1.8" />
             </Line>
-            <Line startX="301.8" startY="92.1" endX="316.4" endY="66.7">
+            <Line startX="301.8" startY="92.1" endX="316.8" endY="66.1">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="3.0" cap="ROUND" />
             </Line>
-            <Line startX="321.7" startY="91.9" endX="332.1" endY="77.6">
+            <Line startX="322.3" startY="91.1" endX="332.9" endY="76.5">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="1.8" />
             </Line>
-            <Line startX="335.1" startY="102.8" endX="346.9" endY="89.6">
+            <Line startX="335.7" startY="102.0" endX="347.8" endY="88.6">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="1.8" />
             </Line>
-            <Line startX="347.2" startY="114.9" endX="360.4" endY="103.1">
+            <Line startX="348.0" startY="114.3" endX="361.4" endY="102.2">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="1.8" />
             </Line>
-            <Line startX="358.1" startY="128.3" endX="372.4" endY="117.9">
+            <Line startX="358.9" startY="127.7" endX="373.5" endY="117.1">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="1.8" />
             </Line>
-            <Line startX="357.9" startY="148.2" endX="383.3" endY="133.6">
+            <Line startX="357.9" startY="148.2" endX="383.9" endY="133.2">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="3.0" cap="ROUND" />
             </Line>
-            <Line startX="375.3" startY="158.1" endX="391.4" endY="150.9">
+            <Line startX="376.2" startY="157.7" endX="392.6" endY="150.4">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="1.8" />
             </Line>
-            <Line startX="381.4" startY="174.2" endX="398.3" endY="168.7">
+            <Line startX="382.4" startY="173.9" endX="399.5" endY="168.3">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="1.8" />
             </Line>
-            <Line startX="385.9" startY="190.8" endX="403.2" endY="187.1">
+            <Line startX="386.9" startY="190.6" endX="404.5" endY="186.8">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="1.8" />
             </Line>
-            <Line startX="388.6" startY="207.8" endX="406.2" endY="206.0">
+            <Line startX="389.6" startY="207.7" endX="407.5" endY="205.8">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="1.8" />
             </Line>
-            <Line startX="378.5" startY="225.0" endX="407.8" endY="225.0">
+            <Line startX="378.5" startY="225.0" endX="408.5" endY="225.0">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="3.0" cap="ROUND" />
             </Line>
-            <Line startX="388.6" startY="242.2" endX="406.2" endY="244.0">
+            <Line startX="389.6" startY="242.3" endX="407.5" endY="244.2">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="1.8" />
             </Line>
-            <Line startX="385.9" startY="259.2" endX="403.2" endY="262.9">
+            <Line startX="386.9" startY="259.4" endX="404.5" endY="263.2">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="1.8" />
             </Line>
-            <Line startX="381.4" startY="275.8" endX="398.3" endY="281.3">
+            <Line startX="382.4" startY="276.1" endX="399.5" endY="281.7">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="1.8" />
             </Line>
-            <Line startX="375.3" startY="291.9" endX="391.4" endY="299.1">
+            <Line startX="376.2" startY="292.3" endX="392.6" endY="299.6">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="1.8" />
             </Line>
-            <Line startX="357.9" startY="301.8" endX="383.3" endY="316.4">
+            <Line startX="357.9" startY="301.8" endX="383.9" endY="316.8">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="3.0" cap="ROUND" />
             </Line>
-            <Line startX="358.1" startY="321.7" endX="372.4" endY="332.1">
+            <Line startX="358.9" startY="322.3" endX="373.5" endY="332.9">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="1.8" />
             </Line>
-            <Line startX="347.2" startY="335.1" endX="360.4" endY="346.9">
+            <Line startX="348.0" startY="335.7" endX="361.4" endY="347.8">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="1.8" />
             </Line>
-            <Line startX="335.1" startY="347.2" endX="346.9" endY="360.4">
+            <Line startX="335.7" startY="348.0" endX="347.8" endY="361.4">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="1.8" />
             </Line>
-            <Line startX="321.7" startY="358.1" endX="332.1" endY="372.4">
+            <Line startX="322.3" startY="358.9" endX="332.9" endY="373.5">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="1.8" />
             </Line>
-            <Line startX="301.8" startY="357.9" endX="316.4" endY="383.3">
+            <Line startX="301.8" startY="357.9" endX="316.8" endY="383.9">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="3.0" cap="ROUND" />
             </Line>
-            <Line startX="291.9" startY="375.3" endX="299.1" endY="391.4">
+            <Line startX="292.3" startY="376.2" endX="299.6" endY="392.6">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="1.8" />
             </Line>
-            <Line startX="275.8" startY="381.4" endX="281.3" endY="398.3">
+            <Line startX="276.1" startY="382.4" endX="281.7" endY="399.5">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="1.8" />
             </Line>
-            <Line startX="259.2" startY="385.9" endX="262.9" endY="403.2">
+            <Line startX="259.4" startY="386.9" endX="263.2" endY="404.5">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="1.8" />
             </Line>
-            <Line startX="242.2" startY="388.6" endX="244.0" endY="406.2">
+            <Line startX="242.3" startY="389.6" endX="244.2" endY="407.5">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="1.8" />
             </Line>
-            <Line startX="225.0" startY="378.5" endX="225.0" endY="407.8">
+            <Line startX="225.0" startY="378.5" endX="225.0" endY="408.5">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="3.0" cap="ROUND" />
             </Line>
-            <Line startX="207.8" startY="388.6" endX="206.0" endY="406.2">
+            <Line startX="207.7" startY="389.6" endX="205.8" endY="407.5">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="1.8" />
             </Line>
-            <Line startX="190.8" startY="385.9" endX="187.1" endY="403.2">
+            <Line startX="190.6" startY="386.9" endX="186.8" endY="404.5">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="1.8" />
             </Line>
-            <Line startX="174.2" startY="381.4" endX="168.7" endY="398.3">
+            <Line startX="173.9" startY="382.4" endX="168.3" endY="399.5">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="1.8" />
             </Line>
-            <Line startX="158.1" startY="375.3" endX="150.9" endY="391.4">
+            <Line startX="157.7" startY="376.2" endX="150.4" endY="392.6">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="1.8" />
             </Line>
-            <Line startX="148.3" startY="357.9" endX="133.6" endY="383.3">
+            <Line startX="148.3" startY="357.9" endX="133.3" endY="383.9">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="3.0" cap="ROUND" />
             </Line>
-            <Line startX="128.3" startY="358.1" endX="117.9" endY="372.4">
+            <Line startX="127.7" startY="358.9" endX="117.1" endY="373.5">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="1.8" />
             </Line>
-            <Line startX="114.9" startY="347.2" endX="103.1" endY="360.4">
+            <Line startX="114.3" startY="348.0" endX="102.2" endY="361.4">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="1.8" />
             </Line>
-            <Line startX="102.8" startY="335.1" endX="89.6" endY="346.9">
+            <Line startX="102.0" startY="335.7" endX="88.6" endY="347.8">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="1.8" />
             </Line>
-            <Line startX="91.9" startY="321.7" endX="77.6" endY="332.1">
+            <Line startX="91.1" startY="322.3" endX="76.5" endY="332.9">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="1.8" />
             </Line>
-            <Line startX="92.1" startY="301.8" endX="66.7" endY="316.4">
+            <Line startX="92.1" startY="301.8" endX="66.1" endY="316.8">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="3.0" cap="ROUND" />
             </Line>
-            <Line startX="74.7" startY="291.9" endX="58.6" endY="299.1">
+            <Line startX="73.8" startY="292.3" endX="57.4" endY="299.6">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="1.8" />
             </Line>
-            <Line startX="68.6" startY="275.8" endX="51.7" endY="281.3">
+            <Line startX="67.6" startY="276.1" endX="50.5" endY="281.7">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="1.8" />
             </Line>
-            <Line startX="64.1" startY="259.2" endX="46.8" endY="262.9">
+            <Line startX="63.1" startY="259.4" endX="45.5" endY="263.2">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="1.8" />
             </Line>
-            <Line startX="61.4" startY="242.2" endX="43.8" endY="244.0">
+            <Line startX="60.4" startY="242.3" endX="42.5" endY="244.2">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="1.8" />
             </Line>
-            <Line startX="71.5" startY="225.0" endX="42.2" endY="225.0">
+            <Line startX="71.5" startY="225.0" endX="41.5" endY="225.0">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="3.0" cap="ROUND" />
             </Line>
-            <Line startX="61.4" startY="207.8" endX="43.8" endY="206.0">
+            <Line startX="60.4" startY="207.7" endX="42.5" endY="205.8">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="1.8" />
             </Line>
-            <Line startX="64.1" startY="190.8" endX="46.8" endY="187.1">
+            <Line startX="63.1" startY="190.6" endX="45.5" endY="186.8">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="1.8" />
             </Line>
-            <Line startX="68.6" startY="174.2" endX="51.7" endY="168.7">
+            <Line startX="67.6" startY="173.9" endX="50.5" endY="168.3">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="1.8" />
             </Line>
-            <Line startX="74.7" startY="158.1" endX="58.6" endY="150.9">
+            <Line startX="73.8" startY="157.7" endX="57.4" endY="150.4">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="1.8" />
             </Line>
-            <Line startX="92.1" startY="148.2" endX="66.7" endY="133.6">
+            <Line startX="92.1" startY="148.2" endX="66.1" endY="133.2">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="3.0" cap="ROUND" />
             </Line>
-            <Line startX="91.9" startY="128.3" endX="77.6" endY="117.9">
+            <Line startX="91.1" startY="127.7" endX="76.5" endY="117.1">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="1.8" />
             </Line>
-            <Line startX="102.8" startY="114.9" endX="89.6" endY="103.1">
+            <Line startX="102.0" startY="114.3" endX="88.6" endY="102.2">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="1.8" />
             </Line>
-            <Line startX="114.9" startY="102.8" endX="103.1" endY="89.6">
+            <Line startX="114.3" startY="102.0" endX="102.2" endY="88.6">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="1.8" />
             </Line>
-            <Line startX="128.3" startY="91.9" endX="117.9" endY="77.6">
+            <Line startX="127.7" startY="91.1" endX="117.1" endY="76.5">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="1.8" />
             </Line>
-            <Line startX="148.2" startY="92.1" endX="133.6" endY="66.7">
+            <Line startX="148.2" startY="92.1" endX="133.2" endY="66.1">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="3.0" cap="ROUND" />
             </Line>
-            <Line startX="158.1" startY="74.7" endX="150.9" endY="58.6">
+            <Line startX="157.7" startY="73.8" endX="150.4" endY="57.4">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="1.8" />
             </Line>
-            <Line startX="174.2" startY="68.6" endX="168.7" endY="51.7">
+            <Line startX="173.9" startY="67.6" endX="168.3" endY="50.5">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="1.8" />
             </Line>
-            <Line startX="190.8" startY="64.1" endX="187.1" endY="46.8">
+            <Line startX="190.6" startY="63.1" endX="186.8" endY="45.5">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="1.8" />
             </Line>
-            <Line startX="207.8" startY="61.4" endX="206.0" endY="43.8">
+            <Line startX="207.7" startY="60.4" endX="205.8" endY="42.5">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="1.8" />
             </Line>
+
           </PartDraw>
         </Group>
       </ListOption>
@@ -2609,13 +2610,13 @@
             <Expression name="aa_arc_se_ri">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="aa_arc_se_r1i">
-            <PartImage x="409" y="268" width="28" height="28" angle="-73.0" tintColor="[CONFIGURATION.themeColor.0]">
+            <PartImage x="408" y="273" width="28" height="28" angle="-73.0" tintColor="[CONFIGURATION.themeColor.0]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
             <PartText x="0" y="0" width="450" height="450">
               <Variant mode="AMBIENT" target="alpha" value="220" />
-              <TextCircular centerX="225" centerY="225" width="412.0" height="412.0" startAngle="123.5" endAngle="111.5" direction="COUNTER_CLOCKWISE" align="CENTER">
+              <TextCircular centerX="225" centerY="225" width="412.0" height="412.0" startAngle="124.5" endAngle="112.5" direction="COUNTER_CLOCKWISE" align="CENTER">
                 <Font family="facefont" size="27" weight="BOLD" color="#FFFFFFFF">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
@@ -2629,7 +2630,7 @@
               <Compare expression="aa_arc_se_di_rc">
                 <PartDraw x="0" y="0" width="450" height="450">
                   <Variant mode="AMBIENT" target="alpha" value="180" />
-                  <Arc centerX="225" centerY="225" width="412.0" height="412.0" startAngle="126.0" endAngle="165.0">
+                  <Arc centerX="225" centerY="225" width="412.0" height="412.0" startAngle="127.5" endAngle="165.0">
                     <WeightedStroke colors="[COMPLICATION.RANGED_VALUE_COLORS]" interpolate="[COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE]" thickness="13.5" cap="ROUND" />
                   </Arc>
                 </PartDraw>
@@ -2637,14 +2638,14 @@
               <Default>
                 <PartDraw x="0" y="0" width="450" height="450">
                   <Variant mode="AMBIENT" target="alpha" value="180" />
-                  <Arc centerX="225" centerY="225" width="412.0" height="412.0" startAngle="126.0" endAngle="165.0">
+                  <Arc centerX="225" centerY="225" width="412.0" height="412.0" startAngle="127.5" endAngle="165.0">
                     <Stroke color="[CONFIGURATION.themeColor.0]" thickness="13.5" cap="ROUND" />
                   </Arc>
                 </PartDraw>
               </Default>
             </Condition>
             <Group name="aa_arc_se_di" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
-              <Transform target="angle" value="126.0 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 39.0" />
+              <Transform target="angle" value="127.5 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 37.5" />
               <PartDraw x="215" y="9" width="20" height="20">
                 <Ellipse x="0" y="0" width="20" height="20">
                   <Fill color="#FF000000" />
@@ -2658,7 +2659,7 @@
           <Compare expression="aa_arc_se_r1">
             <PartText x="0" y="0" width="450" height="450">
               <Variant mode="AMBIENT" target="alpha" value="220" />
-              <TextCircular centerX="225" centerY="225" width="412.0" height="412.0" startAngle="123.5" endAngle="111.5" direction="COUNTER_CLOCKWISE" align="CENTER">
+              <TextCircular centerX="225" centerY="225" width="412.0" height="412.0" startAngle="124.5" endAngle="112.5" direction="COUNTER_CLOCKWISE" align="CENTER">
                 <Font family="facefont" size="27" weight="BOLD" color="#FFFFFFFF">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
@@ -2672,7 +2673,7 @@
               <Compare expression="aa_arc_se_d_rc">
                 <PartDraw x="0" y="0" width="450" height="450">
                   <Variant mode="AMBIENT" target="alpha" value="180" />
-                  <Arc centerX="225" centerY="225" width="412.0" height="412.0" startAngle="126.0" endAngle="165.0">
+                  <Arc centerX="225" centerY="225" width="412.0" height="412.0" startAngle="127.5" endAngle="165.0">
                     <WeightedStroke colors="[COMPLICATION.RANGED_VALUE_COLORS]" interpolate="[COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE]" thickness="13.5" cap="ROUND" />
                   </Arc>
                 </PartDraw>
@@ -2680,14 +2681,14 @@
               <Default>
                 <PartDraw x="0" y="0" width="450" height="450">
                   <Variant mode="AMBIENT" target="alpha" value="180" />
-                  <Arc centerX="225" centerY="225" width="412.0" height="412.0" startAngle="126.0" endAngle="165.0">
+                  <Arc centerX="225" centerY="225" width="412.0" height="412.0" startAngle="127.5" endAngle="165.0">
                     <Stroke color="[CONFIGURATION.themeColor.0]" thickness="13.5" cap="ROUND" />
                   </Arc>
                 </PartDraw>
               </Default>
             </Condition>
             <Group name="aa_arc_se_d" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
-              <Transform target="angle" value="126.0 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 39.0" />
+              <Transform target="angle" value="127.5 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 37.5" />
               <PartDraw x="215" y="9" width="20" height="20">
                 <Ellipse x="0" y="0" width="20" height="20">
                   <Fill color="#FF000000" />
@@ -2699,13 +2700,13 @@
             </Group>
           </Compare>
           <Compare expression="aa_arc_se_ri">
-            <PartImage x="409" y="268" width="28" height="28" angle="-73.0" tintColor="[CONFIGURATION.themeColor.0]">
+            <PartImage x="408" y="273" width="28" height="28" angle="-73.0" tintColor="[CONFIGURATION.themeColor.0]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
             <PartText x="0" y="0" width="450" height="450">
               <Variant mode="AMBIENT" target="alpha" value="220" />
-              <TextCircular centerX="225" centerY="225" width="412.0" height="412.0" startAngle="123.5" endAngle="111.5" direction="COUNTER_CLOCKWISE" align="CENTER">
+              <TextCircular centerX="225" centerY="225" width="412.0" height="412.0" startAngle="124.5" endAngle="112.5" direction="COUNTER_CLOCKWISE" align="CENTER">
                 <Font family="facefont" size="27" weight="BOLD" color="#FFFFFFFF">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
@@ -2714,15 +2715,15 @@
             </PartText>
             <Group x="0" y="0" width="450" height="450" alpha="34" name="g_analog_arcs_49">
               <PartDraw x="0" y="0" width="450" height="450">
-                <Arc centerX="225" centerY="225" width="412.0" height="412.0" startAngle="126.0" endAngle="165.0">
+                <Arc centerX="225" centerY="225" width="412.0" height="412.0" startAngle="127.5" endAngle="165.0">
                   <Stroke color="[CONFIGURATION.themeColor.0]" thickness="13.5" cap="ROUND" />
                 </Arc>
               </PartDraw>
             </Group>
             <PartDraw x="0" y="0" width="450" height="450">
               <Variant mode="AMBIENT" target="alpha" value="180" />
-              <Arc centerX="225" centerY="225" width="412.0" height="412.0" startAngle="126.0" endAngle="165.0">
-                <Transform target="endAngle" value="126.0 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 39.0" />
+              <Arc centerX="225" centerY="225" width="412.0" height="412.0" startAngle="127.5" endAngle="165.0">
+                <Transform target="endAngle" value="127.5 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 37.5" />
                 <Stroke color="[CONFIGURATION.themeColor.0]" thickness="13.5" cap="ROUND" />
               </Arc>
             </PartDraw>
@@ -2730,7 +2731,7 @@
           <Default>
             <PartText x="0" y="0" width="450" height="450">
               <Variant mode="AMBIENT" target="alpha" value="220" />
-              <TextCircular centerX="225" centerY="225" width="412.0" height="412.0" startAngle="123.5" endAngle="111.5" direction="COUNTER_CLOCKWISE" align="CENTER">
+              <TextCircular centerX="225" centerY="225" width="412.0" height="412.0" startAngle="124.5" endAngle="112.5" direction="COUNTER_CLOCKWISE" align="CENTER">
                 <Font family="facefont" size="27" weight="BOLD" color="#FFFFFFFF">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
@@ -2739,15 +2740,15 @@
             </PartText>
             <Group x="0" y="0" width="450" height="450" alpha="34" name="g_analog_arcs_50">
               <PartDraw x="0" y="0" width="450" height="450">
-                <Arc centerX="225" centerY="225" width="412.0" height="412.0" startAngle="126.0" endAngle="165.0">
+                <Arc centerX="225" centerY="225" width="412.0" height="412.0" startAngle="127.5" endAngle="165.0">
                   <Stroke color="[CONFIGURATION.themeColor.0]" thickness="13.5" cap="ROUND" />
                 </Arc>
               </PartDraw>
             </Group>
             <PartDraw x="0" y="0" width="450" height="450">
               <Variant mode="AMBIENT" target="alpha" value="180" />
-              <Arc centerX="225" centerY="225" width="412.0" height="412.0" startAngle="126.0" endAngle="165.0">
-                <Transform target="endAngle" value="126.0 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 39.0" />
+              <Arc centerX="225" centerY="225" width="412.0" height="412.0" startAngle="127.5" endAngle="165.0">
+                <Transform target="endAngle" value="127.5 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 37.5" />
                 <Stroke color="[CONFIGURATION.themeColor.0]" thickness="13.5" cap="ROUND" />
               </Arc>
             </PartDraw>
@@ -2760,13 +2761,13 @@
             <Expression name="aa_arc_se_gpi">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="aa_arc_se_gpi">
-            <PartImage x="409" y="268" width="28" height="28" angle="-73.0" tintColor="[CONFIGURATION.themeColor.0]">
+            <PartImage x="408" y="273" width="28" height="28" angle="-73.0" tintColor="[CONFIGURATION.themeColor.0]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
             <PartText x="0" y="0" width="450" height="450">
               <Variant mode="AMBIENT" target="alpha" value="220" />
-              <TextCircular centerX="225" centerY="225" width="412.0" height="412.0" startAngle="123.5" endAngle="111.5" direction="COUNTER_CLOCKWISE" align="CENTER">
+              <TextCircular centerX="225" centerY="225" width="412.0" height="412.0" startAngle="124.5" endAngle="112.5" direction="COUNTER_CLOCKWISE" align="CENTER">
                 <Font family="facefont" size="27" weight="BOLD" color="#FFFFFFFF">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
@@ -2775,15 +2776,15 @@
             </PartText>
             <Group x="0" y="0" width="450" height="450" alpha="34" name="g_analog_arcs_51">
               <PartDraw x="0" y="0" width="450" height="450">
-                <Arc centerX="225" centerY="225" width="412.0" height="412.0" startAngle="126.0" endAngle="165.0">
+                <Arc centerX="225" centerY="225" width="412.0" height="412.0" startAngle="127.5" endAngle="165.0">
                   <Stroke color="[CONFIGURATION.themeColor.0]" thickness="13.5" cap="ROUND" />
                 </Arc>
               </PartDraw>
             </Group>
             <PartDraw x="0" y="0" width="450" height="450">
               <Variant mode="AMBIENT" target="alpha" value="180" />
-              <Arc centerX="225" centerY="225" width="412.0" height="412.0" startAngle="126.0" endAngle="165.0">
-                <Transform target="endAngle" value="126.0 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1) * 39.0" />
+              <Arc centerX="225" centerY="225" width="412.0" height="412.0" startAngle="127.5" endAngle="165.0">
+                <Transform target="endAngle" value="127.5 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1) * 37.5" />
                 <Stroke color="[CONFIGURATION.themeColor.0]" thickness="13.5" cap="ROUND" />
               </Arc>
             </PartDraw>
@@ -2791,7 +2792,7 @@
           <Default>
             <PartText x="0" y="0" width="450" height="450">
               <Variant mode="AMBIENT" target="alpha" value="220" />
-              <TextCircular centerX="225" centerY="225" width="412.0" height="412.0" startAngle="123.5" endAngle="111.5" direction="COUNTER_CLOCKWISE" align="CENTER">
+              <TextCircular centerX="225" centerY="225" width="412.0" height="412.0" startAngle="124.5" endAngle="112.5" direction="COUNTER_CLOCKWISE" align="CENTER">
                 <Font family="facefont" size="27" weight="BOLD" color="#FFFFFFFF">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
@@ -2800,15 +2801,15 @@
             </PartText>
             <Group x="0" y="0" width="450" height="450" alpha="34" name="g_analog_arcs_52">
               <PartDraw x="0" y="0" width="450" height="450">
-                <Arc centerX="225" centerY="225" width="412.0" height="412.0" startAngle="126.0" endAngle="165.0">
+                <Arc centerX="225" centerY="225" width="412.0" height="412.0" startAngle="127.5" endAngle="165.0">
                   <Stroke color="[CONFIGURATION.themeColor.0]" thickness="13.5" cap="ROUND" />
                 </Arc>
               </PartDraw>
             </Group>
             <PartDraw x="0" y="0" width="450" height="450">
               <Variant mode="AMBIENT" target="alpha" value="180" />
-              <Arc centerX="225" centerY="225" width="412.0" height="412.0" startAngle="126.0" endAngle="165.0">
-                <Transform target="endAngle" value="126.0 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1) * 39.0" />
+              <Arc centerX="225" centerY="225" width="412.0" height="412.0" startAngle="127.5" endAngle="165.0">
+                <Transform target="endAngle" value="127.5 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1) * 37.5" />
                 <Stroke color="[CONFIGURATION.themeColor.0]" thickness="13.5" cap="ROUND" />
               </Arc>
             </PartDraw>
@@ -2818,7 +2819,7 @@
       <Complication type="WEIGHTED_ELEMENTS">
         <PartText x="0" y="0" width="450" height="450">
           <Variant mode="AMBIENT" target="alpha" value="220" />
-          <TextCircular centerX="225" centerY="225" width="412.0" height="412.0" startAngle="123.5" endAngle="111.5" direction="COUNTER_CLOCKWISE" align="CENTER">
+          <TextCircular centerX="225" centerY="225" width="412.0" height="412.0" startAngle="124.5" endAngle="112.5" direction="COUNTER_CLOCKWISE" align="CENTER">
             <Font family="facefont" size="27" weight="BOLD" color="#FFFFFFFF">
               <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
               </Template>
@@ -2827,14 +2828,14 @@
         </PartText>
         <Group x="0" y="0" width="450" height="450" alpha="34" name="g_analog_arcs_53">
           <PartDraw x="0" y="0" width="450" height="450">
-            <Arc centerX="225" centerY="225" width="412.0" height="412.0" startAngle="126.0" endAngle="165.0">
+            <Arc centerX="225" centerY="225" width="412.0" height="412.0" startAngle="127.5" endAngle="165.0">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="13.5" cap="ROUND" />
             </Arc>
           </PartDraw>
         </Group>
         <PartDraw x="0" y="0" width="450" height="450">
           <Variant mode="AMBIENT" target="alpha" value="180" />
-          <Arc centerX="225" centerY="225" width="412.0" height="412.0" startAngle="126.0" endAngle="165.0">
+          <Arc centerX="225" centerY="225" width="412.0" height="412.0" startAngle="127.5" endAngle="165.0">
             <WeightedStroke colors="[COMPLICATION.WEIGHTED_ELEMENTS_COLORS]" weights="[COMPLICATION.WEIGHTED_ELEMENTS_WEIGHTS]" thickness="13.5" cap="ROUND" discreteGap="4" />
           </Arc>
         </PartDraw>

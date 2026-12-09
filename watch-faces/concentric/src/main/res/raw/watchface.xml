@@ -1466,7 +1466,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="29.35" endAngle="60.25">
                             <Transform target="endAngle" value="29.35 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 30.91" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -1513,7 +1513,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="33.65" endAngle="60.25">
                             <Transform target="endAngle" value="33.65 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 26.61" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -1560,7 +1560,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="36.35" endAngle="60.25">
                             <Transform target="endAngle" value="36.35 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 23.91" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -1607,7 +1607,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="39.85" endAngle="60.25">
                             <Transform target="endAngle" value="39.85 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 20.41" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -1654,7 +1654,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="42.35" endAngle="60.25">
                             <Transform target="endAngle" value="42.35 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 17.91" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -1720,7 +1720,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="29.35" endAngle="57.25">
                             <Transform target="endAngle" value="29.35 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 27.91" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -1767,7 +1767,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="33.65" endAngle="57.25">
                             <Transform target="endAngle" value="33.65 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 23.61" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -1814,7 +1814,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="36.35" endAngle="57.25">
                             <Transform target="endAngle" value="36.35 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 20.91" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -1861,7 +1861,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="39.85" endAngle="57.25">
                             <Transform target="endAngle" value="39.85 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 17.41" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -1908,7 +1908,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="42.35" endAngle="57.25">
                             <Transform target="endAngle" value="42.35 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 14.91" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -1974,7 +1974,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="29.35" endAngle="54.25">
                             <Transform target="endAngle" value="29.35 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 24.91" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -2021,7 +2021,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="33.65" endAngle="54.25">
                             <Transform target="endAngle" value="33.65 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 20.61" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -2068,7 +2068,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="36.35" endAngle="54.25">
                             <Transform target="endAngle" value="36.35 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 17.91" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -2115,7 +2115,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="39.85" endAngle="54.25">
                             <Transform target="endAngle" value="39.85 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 14.41" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -2162,7 +2162,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="42.35" endAngle="54.25">
                             <Transform target="endAngle" value="42.35 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 11.91" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -2228,7 +2228,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="29.35" endAngle="49.25">
                             <Transform target="endAngle" value="29.35 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 19.91" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -2275,7 +2275,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="33.65" endAngle="49.25">
                             <Transform target="endAngle" value="33.65 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 15.61" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -2322,7 +2322,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="36.35" endAngle="49.25">
                             <Transform target="endAngle" value="36.35 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 12.91" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -2369,7 +2369,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="39.85" endAngle="49.25">
                             <Transform target="endAngle" value="39.85 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 9.41" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -2416,7 +2416,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="42.35" endAngle="49.25">
                             <Transform target="endAngle" value="42.35 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 6.91" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -2475,7 +2475,7 @@
                         <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                       </Arc>
                     </PartDraw>
-                    <PartDraw x="0" y="0" width="450" height="450">
+                    <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                       <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="29.35" endAngle="70.00">
                         <Transform target="endAngle" value="29.35 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 40.65" />
                         <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -2522,7 +2522,7 @@
                         <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                       </Arc>
                     </PartDraw>
-                    <PartDraw x="0" y="0" width="450" height="450">
+                    <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                       <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="33.65" endAngle="70.00">
                         <Transform target="endAngle" value="33.65 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 36.35" />
                         <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -2569,7 +2569,7 @@
                         <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                       </Arc>
                     </PartDraw>
-                    <PartDraw x="0" y="0" width="450" height="450">
+                    <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                       <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="36.35" endAngle="70.00">
                         <Transform target="endAngle" value="36.35 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 33.65" />
                         <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -2616,7 +2616,7 @@
                         <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                       </Arc>
                     </PartDraw>
-                    <PartDraw x="0" y="0" width="450" height="450">
+                    <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                       <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="39.85" endAngle="70.00">
                         <Transform target="endAngle" value="39.85 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 30.15" />
                         <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -2663,7 +2663,7 @@
                         <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                       </Arc>
                     </PartDraw>
-                    <PartDraw x="0" y="0" width="450" height="450">
+                    <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                       <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="42.35" endAngle="70.00">
                         <Transform target="endAngle" value="42.35 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 27.65" />
                         <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -4146,7 +4146,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="126.95" endAngle="156.85">
                             <Transform target="endAngle" value="126.95 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 29.91" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -4193,7 +4193,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="131.25" endAngle="156.85">
                             <Transform target="endAngle" value="131.25 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 25.61" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -4240,7 +4240,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="133.95" endAngle="156.85">
                             <Transform target="endAngle" value="133.95 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 22.91" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -4287,7 +4287,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="137.45" endAngle="156.85">
                             <Transform target="endAngle" value="137.45 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 19.41" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -4334,7 +4334,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="139.95" endAngle="156.85">
                             <Transform target="endAngle" value="139.95 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 16.91" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -4400,7 +4400,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="126.95" endAngle="153.85">
                             <Transform target="endAngle" value="126.95 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 26.91" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -4447,7 +4447,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="131.25" endAngle="153.85">
                             <Transform target="endAngle" value="131.25 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 22.61" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -4494,7 +4494,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="133.95" endAngle="153.85">
                             <Transform target="endAngle" value="133.95 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 19.91" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -4541,7 +4541,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="137.45" endAngle="153.85">
                             <Transform target="endAngle" value="137.45 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 16.41" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -4588,7 +4588,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="139.95" endAngle="153.85">
                             <Transform target="endAngle" value="139.95 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 13.91" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -4654,7 +4654,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="126.95" endAngle="150.85">
                             <Transform target="endAngle" value="126.95 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 23.91" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -4701,7 +4701,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="131.25" endAngle="150.85">
                             <Transform target="endAngle" value="131.25 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 19.61" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -4748,7 +4748,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="133.95" endAngle="150.85">
                             <Transform target="endAngle" value="133.95 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 16.91" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -4795,7 +4795,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="137.45" endAngle="150.85">
                             <Transform target="endAngle" value="137.45 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 13.41" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -4842,7 +4842,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="139.95" endAngle="150.85">
                             <Transform target="endAngle" value="139.95 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 10.91" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -4908,7 +4908,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="126.95" endAngle="145.85">
                             <Transform target="endAngle" value="126.95 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 18.91" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -4955,7 +4955,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="131.25" endAngle="145.85">
                             <Transform target="endAngle" value="131.25 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 14.61" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -5002,7 +5002,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="133.95" endAngle="145.85">
                             <Transform target="endAngle" value="133.95 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 11.91" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -5049,7 +5049,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="137.45" endAngle="145.85">
                             <Transform target="endAngle" value="137.45 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 8.41" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -5096,7 +5096,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="139.95" endAngle="145.85">
                             <Transform target="endAngle" value="139.95 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 5.91" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -5155,7 +5155,7 @@
                         <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                       </Arc>
                     </PartDraw>
-                    <PartDraw x="0" y="0" width="450" height="450">
+                    <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                       <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="126.95" endAngle="168.00">
                         <Transform target="endAngle" value="126.95 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 41.05" />
                         <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -5202,7 +5202,7 @@
                         <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                       </Arc>
                     </PartDraw>
-                    <PartDraw x="0" y="0" width="450" height="450">
+                    <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                       <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="131.25" endAngle="168.00">
                         <Transform target="endAngle" value="131.25 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 36.75" />
                         <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -5249,7 +5249,7 @@
                         <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                       </Arc>
                     </PartDraw>
-                    <PartDraw x="0" y="0" width="450" height="450">
+                    <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                       <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="133.95" endAngle="168.00">
                         <Transform target="endAngle" value="133.95 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 34.05" />
                         <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -5296,7 +5296,7 @@
                         <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                       </Arc>
                     </PartDraw>
-                    <PartDraw x="0" y="0" width="450" height="450">
+                    <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                       <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="137.45" endAngle="168.00">
                         <Transform target="endAngle" value="137.45 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 30.55" />
                         <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -5343,7 +5343,7 @@
                         <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                       </Arc>
                     </PartDraw>
-                    <PartDraw x="0" y="0" width="450" height="450">
+                    <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                       <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="139.95" endAngle="168.00">
                         <Transform target="endAngle" value="139.95 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 28.05" />
                         <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -6826,7 +6826,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="208.95" endAngle="246.85">
                             <Transform target="endAngle" value="208.95 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 37.91" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -6873,7 +6873,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="213.25" endAngle="246.85">
                             <Transform target="endAngle" value="213.25 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 33.61" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -6920,7 +6920,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="215.95" endAngle="246.85">
                             <Transform target="endAngle" value="215.95 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 30.91" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -6967,7 +6967,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="219.45" endAngle="246.85">
                             <Transform target="endAngle" value="219.45 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 27.41" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -7014,7 +7014,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="221.95" endAngle="246.85">
                             <Transform target="endAngle" value="221.95 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 24.91" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -7080,7 +7080,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="208.95" endAngle="243.85">
                             <Transform target="endAngle" value="208.95 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 34.91" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -7127,7 +7127,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="213.25" endAngle="243.85">
                             <Transform target="endAngle" value="213.25 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 30.61" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -7174,7 +7174,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="215.95" endAngle="243.85">
                             <Transform target="endAngle" value="215.95 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 27.91" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -7221,7 +7221,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="219.45" endAngle="243.85">
                             <Transform target="endAngle" value="219.45 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 24.41" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -7268,7 +7268,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="221.95" endAngle="243.85">
                             <Transform target="endAngle" value="221.95 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 21.91" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -7334,7 +7334,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="208.95" endAngle="240.85">
                             <Transform target="endAngle" value="208.95 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 31.91" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -7381,7 +7381,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="213.25" endAngle="240.85">
                             <Transform target="endAngle" value="213.25 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 27.61" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -7428,7 +7428,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="215.95" endAngle="240.85">
                             <Transform target="endAngle" value="215.95 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 24.91" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -7475,7 +7475,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="219.45" endAngle="240.85">
                             <Transform target="endAngle" value="219.45 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 21.41" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -7522,7 +7522,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="221.95" endAngle="240.85">
                             <Transform target="endAngle" value="221.95 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 18.91" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -7588,7 +7588,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="208.95" endAngle="235.85">
                             <Transform target="endAngle" value="208.95 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 26.91" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -7635,7 +7635,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="213.25" endAngle="235.85">
                             <Transform target="endAngle" value="213.25 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 22.61" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -7682,7 +7682,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="215.95" endAngle="235.85">
                             <Transform target="endAngle" value="215.95 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 19.91" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -7729,7 +7729,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="219.45" endAngle="235.85">
                             <Transform target="endAngle" value="219.45 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 16.41" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -7776,7 +7776,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="221.95" endAngle="235.85">
                             <Transform target="endAngle" value="221.95 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 13.91" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -7835,7 +7835,7 @@
                         <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                       </Arc>
                     </PartDraw>
-                    <PartDraw x="0" y="0" width="450" height="450">
+                    <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                       <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="208.95" endAngle="258.00">
                         <Transform target="endAngle" value="208.95 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 49.05" />
                         <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -7882,7 +7882,7 @@
                         <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                       </Arc>
                     </PartDraw>
-                    <PartDraw x="0" y="0" width="450" height="450">
+                    <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                       <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="213.25" endAngle="258.00">
                         <Transform target="endAngle" value="213.25 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 44.75" />
                         <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -7929,7 +7929,7 @@
                         <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                       </Arc>
                     </PartDraw>
-                    <PartDraw x="0" y="0" width="450" height="450">
+                    <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                       <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="215.95" endAngle="258.00">
                         <Transform target="endAngle" value="215.95 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 42.05" />
                         <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -7976,7 +7976,7 @@
                         <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                       </Arc>
                     </PartDraw>
-                    <PartDraw x="0" y="0" width="450" height="450">
+                    <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                       <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="219.45" endAngle="258.00">
                         <Transform target="endAngle" value="219.45 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 38.55" />
                         <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -8023,7 +8023,7 @@
                         <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                       </Arc>
                     </PartDraw>
-                    <PartDraw x="0" y="0" width="450" height="450">
+                    <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                       <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="221.95" endAngle="258.00">
                         <Transform target="endAngle" value="221.95 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 36.05" />
                         <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -9506,7 +9506,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="299.35" endAngle="338.25">
                             <Transform target="endAngle" value="299.35 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 38.91" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -9553,7 +9553,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="303.65" endAngle="338.25">
                             <Transform target="endAngle" value="303.65 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 34.61" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -9600,7 +9600,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="306.35" endAngle="338.25">
                             <Transform target="endAngle" value="306.35 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 31.91" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -9647,7 +9647,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="309.85" endAngle="338.25">
                             <Transform target="endAngle" value="309.85 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 28.41" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -9694,7 +9694,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="312.35" endAngle="338.25">
                             <Transform target="endAngle" value="312.35 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 25.91" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -9760,7 +9760,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="299.35" endAngle="335.25">
                             <Transform target="endAngle" value="299.35 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 35.91" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -9807,7 +9807,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="303.65" endAngle="335.25">
                             <Transform target="endAngle" value="303.65 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 31.61" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -9854,7 +9854,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="306.35" endAngle="335.25">
                             <Transform target="endAngle" value="306.35 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 28.91" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -9901,7 +9901,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="309.85" endAngle="335.25">
                             <Transform target="endAngle" value="309.85 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 25.41" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -9948,7 +9948,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="312.35" endAngle="335.25">
                             <Transform target="endAngle" value="312.35 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 22.91" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -10014,7 +10014,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="299.35" endAngle="332.25">
                             <Transform target="endAngle" value="299.35 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 32.91" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -10061,7 +10061,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="303.65" endAngle="332.25">
                             <Transform target="endAngle" value="303.65 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 28.61" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -10108,7 +10108,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="306.35" endAngle="332.25">
                             <Transform target="endAngle" value="306.35 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 25.91" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -10155,7 +10155,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="309.85" endAngle="332.25">
                             <Transform target="endAngle" value="309.85 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 22.41" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -10202,7 +10202,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="312.35" endAngle="332.25">
                             <Transform target="endAngle" value="312.35 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 19.91" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -10268,7 +10268,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="299.35" endAngle="327.25">
                             <Transform target="endAngle" value="299.35 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 27.91" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -10315,7 +10315,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="303.65" endAngle="327.25">
                             <Transform target="endAngle" value="303.65 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 23.61" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -10362,7 +10362,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="306.35" endAngle="327.25">
                             <Transform target="endAngle" value="306.35 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 20.91" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -10409,7 +10409,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="309.85" endAngle="327.25">
                             <Transform target="endAngle" value="309.85 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 17.41" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -10456,7 +10456,7 @@
                             <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                           </Arc>
                         </PartDraw>
-                        <PartDraw x="0" y="0" width="450" height="450">
+                        <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                           <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="312.35" endAngle="327.25">
                             <Transform target="endAngle" value="312.35 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 14.91" />
                             <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -10515,7 +10515,7 @@
                         <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                       </Arc>
                     </PartDraw>
-                    <PartDraw x="0" y="0" width="450" height="450">
+                    <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                       <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="299.35" endAngle="348.00">
                         <Transform target="endAngle" value="299.35 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 48.65" />
                         <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -10562,7 +10562,7 @@
                         <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                       </Arc>
                     </PartDraw>
-                    <PartDraw x="0" y="0" width="450" height="450">
+                    <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                       <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="303.65" endAngle="348.00">
                         <Transform target="endAngle" value="303.65 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 44.35" />
                         <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -10609,7 +10609,7 @@
                         <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                       </Arc>
                     </PartDraw>
-                    <PartDraw x="0" y="0" width="450" height="450">
+                    <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                       <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="306.35" endAngle="348.00">
                         <Transform target="endAngle" value="306.35 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 41.65" />
                         <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -10656,7 +10656,7 @@
                         <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                       </Arc>
                     </PartDraw>
-                    <PartDraw x="0" y="0" width="450" height="450">
+                    <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                       <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="309.85" endAngle="348.00">
                         <Transform target="endAngle" value="309.85 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 38.15" />
                         <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -10703,7 +10703,7 @@
                         <Stroke color="#FF000000" thickness="6.50" cap="ROUND" />
                       </Arc>
                     </PartDraw>
-                    <PartDraw x="0" y="0" width="450" height="450">
+                    <PartDraw x="0" y="0" width="450" height="450" alpha="196">
                       <Arc centerX="225.0" centerY="225.0" width="355.0" height="355.0" startAngle="312.35" endAngle="348.00">
                         <Transform target="endAngle" value="312.35 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 35.65" />
                         <Stroke color="[CONFIGURATION.themeColor.3]" thickness="4.00" cap="ROUND" />
@@ -10794,7 +10794,7 @@
         </PartDraw>
       </Complication>
     </ComplicationSlot>
-    <Group name="g_n14_concentric_1" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5" alpha="145">
+    <Group name="g_n14_concentric_1" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5" alpha="128">
       <Transform target="angle" value="[MINUTE] * 6 + [SECOND] / 10" />
         <PartDraw x="0" y="0" width="450" height="450">
           <Variant mode="AMBIENT" target="alpha" value="140" />
@@ -10986,88 +10986,88 @@
         <Variant mode="AMBIENT" target="alpha" value="150" />
         <Transform target="angle" value="0 - ([MINUTE] * 6 + [SECOND] / 10)" />
         <Text align="CENTER">
-          <Font family="facefont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">00</Font>
+          <Font family="ringfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">00</Font>
         </Text>
       </PartText>
       <PartText x="306" y="156" width="36" height="24" pivotX="0.5" pivotY="0.5">
         <Variant mode="AMBIENT" target="alpha" value="150" />
         <Transform target="angle" value="0 - ([MINUTE] * 6 + [SECOND] / 10)" />
         <Text align="CENTER">
-          <Font family="facefont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">05</Font>
+          <Font family="ringfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">05</Font>
         </Text>
       </PartText>
       <PartText x="264" y="114" width="36" height="24" pivotX="0.5" pivotY="0.5">
         <Variant mode="AMBIENT" target="alpha" value="150" />
         <Transform target="angle" value="0 - ([MINUTE] * 6 + [SECOND] / 10)" />
         <Text align="CENTER">
-          <Font family="facefont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">10</Font>
+          <Font family="ringfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">10</Font>
         </Text>
       </PartText>
       <PartText x="207" y="98" width="36" height="24" pivotX="0.5" pivotY="0.5">
         <Variant mode="AMBIENT" target="alpha" value="150" />
         <Transform target="angle" value="0 - ([MINUTE] * 6 + [SECOND] / 10)" />
         <Text align="CENTER">
-          <Font family="facefont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">15</Font>
+          <Font family="ringfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">15</Font>
         </Text>
       </PartText>
       <PartText x="150" y="114" width="36" height="24" pivotX="0.5" pivotY="0.5">
         <Variant mode="AMBIENT" target="alpha" value="150" />
         <Transform target="angle" value="0 - ([MINUTE] * 6 + [SECOND] / 10)" />
         <Text align="CENTER">
-          <Font family="facefont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">20</Font>
+          <Font family="ringfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">20</Font>
         </Text>
       </PartText>
       <PartText x="108" y="156" width="36" height="24" pivotX="0.5" pivotY="0.5">
         <Variant mode="AMBIENT" target="alpha" value="150" />
         <Transform target="angle" value="0 - ([MINUTE] * 6 + [SECOND] / 10)" />
         <Text align="CENTER">
-          <Font family="facefont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">25</Font>
+          <Font family="ringfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">25</Font>
         </Text>
       </PartText>
       <PartText x="92" y="213" width="36" height="24" pivotX="0.5" pivotY="0.5">
         <Variant mode="AMBIENT" target="alpha" value="150" />
         <Transform target="angle" value="0 - ([MINUTE] * 6 + [SECOND] / 10)" />
         <Text align="CENTER">
-          <Font family="facefont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">30</Font>
+          <Font family="ringfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">30</Font>
         </Text>
       </PartText>
       <PartText x="108" y="270" width="36" height="24" pivotX="0.5" pivotY="0.5">
         <Variant mode="AMBIENT" target="alpha" value="150" />
         <Transform target="angle" value="0 - ([MINUTE] * 6 + [SECOND] / 10)" />
         <Text align="CENTER">
-          <Font family="facefont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">35</Font>
+          <Font family="ringfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">35</Font>
         </Text>
       </PartText>
       <PartText x="150" y="312" width="36" height="24" pivotX="0.5" pivotY="0.5">
         <Variant mode="AMBIENT" target="alpha" value="150" />
         <Transform target="angle" value="0 - ([MINUTE] * 6 + [SECOND] / 10)" />
         <Text align="CENTER">
-          <Font family="facefont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">40</Font>
+          <Font family="ringfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">40</Font>
         </Text>
       </PartText>
       <PartText x="207" y="328" width="36" height="24" pivotX="0.5" pivotY="0.5">
         <Variant mode="AMBIENT" target="alpha" value="150" />
         <Transform target="angle" value="0 - ([MINUTE] * 6 + [SECOND] / 10)" />
         <Text align="CENTER">
-          <Font family="facefont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">45</Font>
+          <Font family="ringfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">45</Font>
         </Text>
       </PartText>
       <PartText x="264" y="312" width="36" height="24" pivotX="0.5" pivotY="0.5">
         <Variant mode="AMBIENT" target="alpha" value="150" />
         <Transform target="angle" value="0 - ([MINUTE] * 6 + [SECOND] / 10)" />
         <Text align="CENTER">
-          <Font family="facefont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">50</Font>
+          <Font family="ringfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">50</Font>
         </Text>
       </PartText>
       <PartText x="306" y="270" width="36" height="24" pivotX="0.5" pivotY="0.5">
         <Variant mode="AMBIENT" target="alpha" value="150" />
         <Transform target="angle" value="0 - ([MINUTE] * 6 + [SECOND] / 10)" />
         <Text align="CENTER">
-          <Font family="facefont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">55</Font>
+          <Font family="ringfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">55</Font>
         </Text>
       </PartText>
     </Group>
-    <Group name="g_n14_concentric_2" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5" alpha="145">
+    <Group name="g_n14_concentric_2" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5" alpha="128">
       <Transform target="angle" value="([SECOND] + [MILLISECOND] / 1000) * 6" />
         <PartDraw x="0" y="0" width="450" height="450">
           <Variant mode="AMBIENT" target="alpha" value="140" />
@@ -11223,84 +11223,84 @@
         <Variant mode="AMBIENT" target="alpha" value="0" />
         <Transform target="angle" value="0 - (([SECOND] + [MILLISECOND] / 1000) * 6)" />
         <Text align="CENTER">
-          <Font family="facefont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">00</Font>
+          <Font family="ringfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">00</Font>
         </Text>
       </PartText>
       <PartText x="391" y="107" width="36" height="24" pivotX="0.5" pivotY="0.5">
         <Variant mode="AMBIENT" target="alpha" value="0" />
         <Transform target="angle" value="0 - (([SECOND] + [MILLISECOND] / 1000) * 6)" />
         <Text align="CENTER">
-          <Font family="facefont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">05</Font>
+          <Font family="ringfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">05</Font>
         </Text>
       </PartText>
       <PartText x="313" y="29" width="36" height="24" pivotX="0.5" pivotY="0.5">
         <Variant mode="AMBIENT" target="alpha" value="0" />
         <Transform target="angle" value="0 - (([SECOND] + [MILLISECOND] / 1000) * 6)" />
         <Text align="CENTER">
-          <Font family="facefont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">10</Font>
+          <Font family="ringfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">10</Font>
         </Text>
       </PartText>
       <PartText x="207" y="1" width="36" height="24" pivotX="0.5" pivotY="0.5">
         <Variant mode="AMBIENT" target="alpha" value="0" />
         <Transform target="angle" value="0 - (([SECOND] + [MILLISECOND] / 1000) * 6)" />
         <Text align="CENTER">
-          <Font family="facefont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">15</Font>
+          <Font family="ringfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">15</Font>
         </Text>
       </PartText>
       <PartText x="101" y="29" width="36" height="24" pivotX="0.5" pivotY="0.5">
         <Variant mode="AMBIENT" target="alpha" value="0" />
         <Transform target="angle" value="0 - (([SECOND] + [MILLISECOND] / 1000) * 6)" />
         <Text align="CENTER">
-          <Font family="facefont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">20</Font>
+          <Font family="ringfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">20</Font>
         </Text>
       </PartText>
       <PartText x="23" y="107" width="36" height="24" pivotX="0.5" pivotY="0.5">
         <Variant mode="AMBIENT" target="alpha" value="0" />
         <Transform target="angle" value="0 - (([SECOND] + [MILLISECOND] / 1000) * 6)" />
         <Text align="CENTER">
-          <Font family="facefont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">25</Font>
+          <Font family="ringfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">25</Font>
         </Text>
       </PartText>
       <PartText x="-5" y="213" width="36" height="24" pivotX="0.5" pivotY="0.5">
         <Variant mode="AMBIENT" target="alpha" value="0" />
         <Transform target="angle" value="0 - (([SECOND] + [MILLISECOND] / 1000) * 6)" />
         <Text align="CENTER">
-          <Font family="facefont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">30</Font>
+          <Font family="ringfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">30</Font>
         </Text>
       </PartText>
       <PartText x="23" y="319" width="36" height="24" pivotX="0.5" pivotY="0.5">
         <Variant mode="AMBIENT" target="alpha" value="0" />
         <Transform target="angle" value="0 - (([SECOND] + [MILLISECOND] / 1000) * 6)" />
         <Text align="CENTER">
-          <Font family="facefont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">35</Font>
+          <Font family="ringfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">35</Font>
         </Text>
       </PartText>
       <PartText x="101" y="397" width="36" height="24" pivotX="0.5" pivotY="0.5">
         <Variant mode="AMBIENT" target="alpha" value="0" />
         <Transform target="angle" value="0 - (([SECOND] + [MILLISECOND] / 1000) * 6)" />
         <Text align="CENTER">
-          <Font family="facefont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">40</Font>
+          <Font family="ringfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">40</Font>
         </Text>
       </PartText>
       <PartText x="207" y="425" width="36" height="24" pivotX="0.5" pivotY="0.5">
         <Variant mode="AMBIENT" target="alpha" value="0" />
         <Transform target="angle" value="0 - (([SECOND] + [MILLISECOND] / 1000) * 6)" />
         <Text align="CENTER">
-          <Font family="facefont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">45</Font>
+          <Font family="ringfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">45</Font>
         </Text>
       </PartText>
       <PartText x="313" y="397" width="36" height="24" pivotX="0.5" pivotY="0.5">
         <Variant mode="AMBIENT" target="alpha" value="0" />
         <Transform target="angle" value="0 - (([SECOND] + [MILLISECOND] / 1000) * 6)" />
         <Text align="CENTER">
-          <Font family="facefont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">50</Font>
+          <Font family="ringfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">50</Font>
         </Text>
       </PartText>
       <PartText x="391" y="319" width="36" height="24" pivotX="0.5" pivotY="0.5">
         <Variant mode="AMBIENT" target="alpha" value="0" />
         <Transform target="angle" value="0 - (([SECOND] + [MILLISECOND] / 1000) * 6)" />
         <Text align="CENTER">
-          <Font family="facefont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">55</Font>
+          <Font family="ringfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">55</Font>
         </Text>
       </PartText>
     </Group>
@@ -11316,12 +11316,12 @@
       </RoundRectangle>
     </PartDraw>
     <DigitalClock x="0" y="0" width="450" height="450">
-      <TimeText format="mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="288" y="194" width="71" height="60">
+      <TimeText format="mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="288" y="195" width="71" height="60">
         <Variant mode="AMBIENT" target="alpha" value="190" />
-        <Font family="facefont" size="36" weight="BOLD" color="[CONFIGURATION.themeColor.0]" />
+        <Font family="minfont" size="36" weight="BOLD" color="[CONFIGURATION.themeColor.0]" />
       </TimeText>
     </DigitalClock>
-    <Group name="g_n14_concentric_3" x="285" y="185" width="165" height="80" alpha="145">
+    <Group name="g_n14_concentric_3" x="285" y="185" width="165" height="80" alpha="128">
       <Variant mode="AMBIENT" target="alpha" value="0" />
       <PartDraw x="0" y="0" width="165" height="80">
         <RoundRectangle x="0" y="0" width="210" height="79" cornerRadiusX="40" cornerRadiusY="40">
