@@ -918,7 +918,20 @@ class Renderer:
         color = _color(font_el.get("color"), self.config) if font_el is not None else (255, 255, 255, 255)
         tmp = ImageDraw.Draw(Image.new("RGBA", (4, 4)))
         ref_box = tmp.textbbox((0, 0), "H0", font=f)
-        line_h = max(1, int(ref_box[3] - ref_box[1]) + 4)
+        cap_top, cap_bot = ref_box[1], ref_box[3]
+        cap_h = max(1, cap_bot - cap_top)
+        line_h = max(1, int(cap_h) + 4)
+        # Match dwf-runtime LT1/b.q default CENTER vertical alignment:
+        # vOffset = (ascent - descent) / 2 shifts baseline inward (CW) or outward (CCW) from r.
+        if self.slug in ("arts_culture", "chronograph"):
+            r_cap_mid = r
+        else:
+            try:
+                ascent, descent = f.getmetrics()
+                v_off = (ascent - descent) / 2.0
+                r_cap_mid = (r - v_off + cap_h / 2.0) if clockwise else (r + v_off - cap_h / 2.0)
+            except Exception:
+                r_cap_mid = r
         for ch, chw in zip(text, widths):
             step = chw / max(r, 1) * 180 / math.pi
             a = cur + step / 2 if clockwise else cur - step / 2
@@ -927,9 +940,9 @@ class Renderer:
                 continue
             gw = max(1, int(math.ceil(f.getlength(ch))) + 4)
             tile = Image.new("RGBA", (gw, line_h), (0, 0, 0, 0))
-            ImageDraw.Draw(tile).text((2, 2 - ref_box[1]), ch, font=f, fill=color)
+            ImageDraw.Draw(tile).text((2, 2 - cap_top), ch, font=f, fill=color)
             rad = math.radians(a)
-            px, py = cx + r * math.sin(rad), cy - r * math.cos(rad)
+            px, py = cx + r_cap_mid * math.sin(rad), cy - r_cap_mid * math.cos(rad)
             rot = -a if clockwise else 180 - a
             rotated = tile.rotate(rot, resample=Image.BICUBIC, expand=True)
             self._paste(canvas, rotated, px - rotated.width / 2, py - rotated.height / 2)
