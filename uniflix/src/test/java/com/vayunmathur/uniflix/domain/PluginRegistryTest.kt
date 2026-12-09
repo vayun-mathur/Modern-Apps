@@ -33,8 +33,8 @@ private fun provider(
     override suspend fun servers(): List<String> = servers
 }
 
-private fun installed(dbId: Long, priority: Int, addonId: String = "addon-$dbId") =
-    InstalledAddon(dbId = dbId, addonId = addonId, baseUrl = "https://a$dbId.example", name = "A$dbId", priority = priority)
+private fun installed(dbId: Long, priority: Int, addonId: String = "addon-$dbId", enabled: Boolean = true) =
+    InstalledAddon(dbId = dbId, addonId = addonId, enabled = enabled, baseUrl = "https://a$dbId.example", name = "A$dbId", priority = priority)
 
 /** Resolution order, fallback, disabled-skip, and error aggregation. */
 class PluginRegistryTest {
@@ -189,6 +189,35 @@ class PluginRegistryTest {
         val elapsedMs = (System.nanoTime() - started) / 1_000_000
         assertEquals(listOf("Nebula"), names)
         assertTrue(elapsedMs < 5_000, "servers took ${elapsedMs}ms")
+    }
+    }
+
+    @Test
+    fun disabled_addons_are_filtered_even_when_caller_passes_them() { runBlocking {
+        val disabled = provider("Disabled", VideoSource("https://off.example/x.m3u8", "Disabled"))
+        val good = provider("Good", VideoSource("https://good.example/g.m3u8", "Good"))
+        val registry = PluginRegistry.ordered(
+            entities = listOf(
+                installed(1, priority = 0, enabled = false),
+                installed(2, priority = 1),
+            ),
+            defaultDbId = 1L,
+            build = { entity -> if (entity.dbId == 1L) disabled else good },
+        )
+        val result = registry.resolve(550, MediaType.MOVIE)
+        assertIs<ResolutionResult.Success>(result)
+        assertEquals("https://good.example/g.m3u8", result.source.streamUrl)
+    }
+    }
+
+    @Test
+    fun all_disabled_reports_no_plugins() { runBlocking {
+        val registry = PluginRegistry.ordered(
+            entities = listOf(installed(1, priority = 0, enabled = false)),
+            defaultDbId = 1L,
+            build = { provider("Off") },
+        )
+        assertIs<ResolutionResult.NoPluginsEnabled>(registry.resolve(550, MediaType.MOVIE))
     }
     }
 

@@ -49,6 +49,7 @@ fun interface RegistryFactory {
                     InstalledAddon(
                         dbId = it.dbId,
                         addonId = it.addonId,
+                        enabled = it.enabled,
                         baseUrl = it.baseUrl,
                         name = it.name,
                         version = it.version,
@@ -73,6 +74,7 @@ fun interface RegistryFactory {
                     InstalledAddon(
                         dbId = it.dbId,
                         addonId = it.addonId,
+                        enabled = it.enabled,
                         baseUrl = it.baseUrl,
                         name = it.name,
                         version = it.version,

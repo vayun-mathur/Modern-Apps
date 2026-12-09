@@ -148,7 +148,11 @@ class PluginRegistry(
             defaultDbId: Long?,
             build: (InstalledAddon) -> StreamProvider?,
         ): PluginRegistry {
-            val sorted = entities.sortedWith(
+            // Defensive: a disabled addon never resolves, even when the
+            // caller passed the full installed list (or the stored default
+            // still points at a just-disabled addon).
+            val enabled = entities.filter { it.enabled }
+            val sorted = enabled.sortedWith(
                 compareBy<InstalledAddon> { if (it.dbId == defaultDbId) 0 else 1 }
                     .thenBy { it.priority }
                     .thenBy { it.dbId },
@@ -165,6 +169,8 @@ class PluginRegistry(
 data class InstalledAddon(
     val dbId: Long,
     val addonId: String,
+    /** Disabled addons are filtered out by [PluginRegistry.ordered]. */
+    val enabled: Boolean = true,
     val baseUrl: String,
     val name: String,
     val version: String = "",
