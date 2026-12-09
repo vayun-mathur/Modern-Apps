@@ -75,6 +75,7 @@ fun WatchScreen(
     episode: Int,
     onBack: () -> Unit,
     onRetry: () -> Unit,
+    onProviderFallback: () -> Unit = {},
     onOpenAddons: () -> Unit,
     onSelectServer: (String) -> Unit,
     onSavePosition: (positionMs: Long, durationMs: Long) -> Unit,
@@ -105,6 +106,17 @@ fun WatchScreen(
         selectedEmbeddedTextTrack = selectedEmbedded,
     )
     val player = playerState.player
+
+    // One automatic next-provider attempt on a licence/HTTP-class failure,
+    // before the error panel is left as the only option. The ViewModel
+    // bounds this to a single attempt per source.
+    LaunchedEffect(playerState.lastFailure) {
+        val failure = playerState.lastFailure ?: return@LaunchedEffect
+        if (failure.providerFallbackEligible) {
+            carriedPosition = playerState.positionMs
+            onProviderFallback()
+        }
+    }
 
     val configuration = LocalConfiguration.current
     val isPhone = configuration.smallestScreenWidthDp < 600
@@ -217,8 +229,10 @@ fun WatchScreen(
             WatchErrorPanel(
                 message = error,
                 onRetry = {
+                    // Fresh re-resolve through the registry (new session /
+                    // licence), never a replay of the dead source.
                     carriedPosition = playerState.positionMs
-                    retryTicket++
+                    onRetry()
                 },
                 modifier = Modifier.align(Alignment.Center),
             )

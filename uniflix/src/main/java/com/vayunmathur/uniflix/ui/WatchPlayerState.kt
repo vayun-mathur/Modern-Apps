@@ -55,6 +55,7 @@ internal class WatchPlayerState(
     heightsState: MutableState<List<Int>>,
     errorState: MutableState<String?>,
     textTracksState: MutableState<List<EmbeddedTextTrack>> = mutableStateOf(emptyList()),
+    failureState: MutableState<PlaybackFailure?> = mutableStateOf(null),
 ) {
     var positionMs: Long by positionState
     var bufferedMs: Long by bufferedState
@@ -67,6 +68,9 @@ internal class WatchPlayerState(
 
     /** Embedded manifest text tracks; empty when sidecars are present (they win). */
     val embeddedTextTracks: List<EmbeddedTextTrack> by textTracksState
+
+    /** The last failure, classified; drives the one automatic provider fallback. */
+    val lastFailure: PlaybackFailure? by failureState
     var playerError: String? by errorState
 
     fun togglePlay() {
@@ -168,6 +172,7 @@ internal fun rememberWatchPlayerState(
     val heightsState = remember(source, ticket) { mutableStateOf(emptyList<Int>()) }
     val textTracksState = remember(source, ticket) { mutableStateOf(emptyList<EmbeddedTextTrack>()) }
     val errorState = remember(source, ticket) { mutableStateOf<String?>(null) }
+    val failureState = remember(source, ticket) { mutableStateOf<PlaybackFailure?>(null) }
 
     DisposableEffect(player) {
         if (player == null) return@DisposableEffect onDispose {}
@@ -186,9 +191,10 @@ internal fun rememberWatchPlayerState(
 
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
                 Log.error(TAG, "Playback error: ${error.message}", error)
-                val text = playbackErrorText(error)
-                AppMessages.show(text)
-                errorState.value = text
+                val failure = playbackFailure(error)
+                AppMessages.show(failure.text)
+                failureState.value = failure
+                errorState.value = failure.text
             }
 
             override fun onTracksChanged(tracks: Tracks) {
@@ -271,5 +277,6 @@ internal fun rememberWatchPlayerState(
         heightsState = heightsState,
         errorState = errorState,
         textTracksState = textTracksState,
+        failureState = failureState,
     )
 }

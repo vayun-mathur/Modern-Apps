@@ -222,6 +222,28 @@ class PluginRegistryTest {
     }
 
     @Test
+    fun excluded_addon_is_skipped_for_fallback() { runBlocking {
+        val first = provider("First", VideoSource("https://a.example/1.m3u8", "First"))
+        val second = provider("Second", VideoSource("https://b.example/2.m3u8", "Second"))
+        val registry = PluginRegistry(listOf("addon-1" to first, "addon-2" to second))
+        val result = registry.resolve(550, MediaType.MOVIE, excludeAddonIds = setOf("addon-1"))
+        assertIs<ResolutionResult.Success>(result)
+        assertEquals("addon-2", result.addonId)
+        assertEquals("https://b.example/2.m3u8", result.source.streamUrl)
+    }
+    }
+
+    @Test
+    fun excluding_every_addon_reports_all_failed() { runBlocking {
+        val registry = PluginRegistry(
+            listOf("addon-1" to provider("First", VideoSource("https://a.example/1.m3u8", "First"))),
+        )
+        val result = registry.resolve(550, MediaType.MOVIE, excludeAddonIds = setOf("addon-1"))
+        assertIs<ResolutionResult.AllFailed>(result)
+    }
+    }
+
+    @Test
     fun priority_orders_non_default_addons() { runBlocking {
         val seen = mutableListOf<String>()
         fun tracking(name: String) = provider(name)

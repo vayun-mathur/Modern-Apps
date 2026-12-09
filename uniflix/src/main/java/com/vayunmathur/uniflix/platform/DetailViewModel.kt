@@ -154,6 +154,10 @@ data class DetailUiState(
     val selectedSeason: Int = 1,
     val watchlisted: Boolean = false,
     val source: VideoSource? = null,
+    /** Addon that produced [source]; null before the first successful resolve. */
+    val sourceAddonId: String? = null,
+    /** Whether the one automatic next-provider fallback was already spent. */
+    val providerFallbackAttempted: Boolean = false,
     val resolving: Boolean = false,
     val providerMissing: Boolean = false,
     /** Healthy servers for the in-player server picker. */
@@ -333,23 +337,84 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Resolve via installed addons: default first, then priority fallbacks. */
     fun resolve(mediaType: MediaType, tmdbId: Int, season: Int = 0, episode: Int = 0) {
+        state = state.copy(providerFallbackAttempted = false)
+        resolveInternal(mediaType, tmdbId, season, episode, excludeAddonIds = emptySet(), isFallback = false)
+    }
+
+    /**
+     * Retry after a playback failure: re-resolve fresh through the registry
+     * (a new provider session/licence is minted) instead of replaying the
+     * dead [DetailUiState.source]. The old source is dropped first so the
+     * player cannot rebuild around it while the resolve runs.
+     */
+    fun retryResolve(mediaType: MediaType, tmdbId: Int, season: Int = 0, episode: Int = 0) {
+        state = state.copy(
+            source = null,
+            sourceAddonId = null,
+            providerFallbackAttempted = false,
+        )
+        resolveInternal(mediaType, tmdbId, season, episode, excludeAddonIds = emptySet(), isFallback = false)
+    }
+
+    /**
+     * The one automatic provider fallback after a licence/HTTP-class player
+     * failure: resolve once more excluding the addon that produced the
+     * failing source. Bounded by [DetailUiState.providerFallbackAttempted] —
+     * a second failure surfaces the error panel instead of looping. The
+     * current source is kept while the attempt runs and only replaced on
+     * success, so a failed fallback leaves the original error panel intact.
+     */
+    fun tryProviderFallback(mediaType: MediaType, tmdbId: Int, season: Int = 0, episode: Int = 0) {
+        if (state.providerFallbackAttempted) return
+        val failingAddonId = state.sourceAddonId ?: return
+        state = state.copy(providerFallbackAttempted = true)
+        resolveInternal(
+            mediaType, tmdbId, season, episode,
+            excludeAddonIds = setOf(failingAddonId),
+            isFallback = true,
+        )
+    }
+
+    private fun resolveInternal(
+        mediaType: MediaType,
+        tmdbId: Int,
+        season: Int,
+        episode: Int,
+        excludeAddonIds: Set<String>,
+        isFallback: Boolean,
+    ) {
         viewModelScope.launch {
             state = state.copy(resolving = true, resolveError = null, providerMissing = false)
             val registry = currentRegistry()
-            when (val result = registry.resolve(tmdbId, mediaType, season, episode, state.selectedServer)) {
+            when (
+                val result = registry.resolve(
+                    tmdbId, mediaType, season, episode, state.selectedServer,
+                    excludeAddonIds = excludeAddonIds,
+                )
+            ) {
                 is ResolutionResult.Success -> {
-                    state = state.copy(resolving = false, source = result.source)
+                    state = state.copy(
+                        resolving = false,
+                        source = result.source,
+                        sourceAddonId = result.addonId,
+                    )
                 }
                 ResolutionResult.NoPluginsEnabled -> {
-                    state = state.copy(resolving = false, providerMissing = true)
+                    state = state.copy(resolving = false, providerMissing = !isFallback)
                 }
                 is ResolutionResult.AllFailed -> {
                     val failure = result.failuresByAddon.values.firstOrNull()
                     val message = failure?.toStateError()
                         ?: result.errorsByAddon.values.firstOrNull() ?: "Unknown error"
-                    state = state.copy(resolving = false, resolveError = message)
+                    // A failed fallback keeps the failing source and its
+                    // error panel; only a primary resolve surfaces this.
+                    state = if (isFallback) {
+                        state.copy(resolving = false)
+                    } else {
+                        state.copy(resolving = false, resolveError = message)
+                    }
                     Log.error(TAG, "Stream failed to resolve: ${failure?.message}")
-                    AppMessages.show("Stream failed to resolve: $message")
+                    if (!isFallback) AppMessages.show("Stream failed to resolve: $message")
                 }
             }
         }

@@ -31,7 +31,8 @@ internal fun WatchRoute(backStack: NavBackStack<Route>, route: Route.Watch) {
         season = route.season,
         episode = route.episode,
         onBack = { backStack.pop() },
-        onRetry = { vm.resolve(type, route.tmdbId, route.season, route.episode) },
+        onRetry = { vm.retryResolve(type, route.tmdbId, route.season, route.episode) },
+        onProviderFallback = { vm.tryProviderFallback(type, route.tmdbId, route.season, route.episode) },
         onOpenAddons = { backStack.add(Route.Addons) },
         onSelectServer = { server ->
             vm.selectServer(type, route.tmdbId, route.season, route.episode, server)

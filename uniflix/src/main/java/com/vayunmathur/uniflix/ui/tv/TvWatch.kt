@@ -112,6 +112,16 @@ fun TvWatchPage(
     )
     val player = playerState.player
 
+    // One automatic next-provider attempt on a licence/HTTP-class failure;
+    // the ViewModel bounds this to a single attempt per source.
+    LaunchedEffect(playerState.lastFailure) {
+        val failure = playerState.lastFailure ?: return@LaunchedEffect
+        if (failure.providerFallbackEligible) {
+            carriedPosition = playerState.positionMs
+            vm.tryProviderFallback(type, tmdbId, season, episode)
+        }
+    }
+
     LaunchedEffect(overlayVisible, playerState.isPlaying) {
         if (overlayVisible && playerState.isPlaying && picker == null) {
             delay(OVERLAY_AUTO_HIDE_MS)
@@ -252,8 +262,10 @@ fun TvWatchPage(
             TvPlaybackErrorPanel(
                 error = error,
                 onRetry = {
+                    // Fresh re-resolve through the registry (new session /
+                    // licence), never a replay of the dead source.
                     carriedPosition = playerState.positionMs
-                    retryTicket++
+                    vm.retryResolve(type, tmdbId, season, episode)
                 },
             )
         }

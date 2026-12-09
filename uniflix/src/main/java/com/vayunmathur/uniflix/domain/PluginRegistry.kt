@@ -45,12 +45,16 @@ class PluginRegistry(
         season: Int = 0,
         episode: Int = 0,
         server: String? = null,
+        excludeAddonIds: Set<String> = emptySet(),
     ): ResolutionResult {
         if (providers.isEmpty()) return ResolutionResult.NoPluginsEnabled
         val errors = linkedMapOf<String, String>()
         val failures = linkedMapOf<String, Throwable>()
         val deadline = System.nanoTime() + resolveBudgetMs * NANOS_PER_MS
         for ((addonId, provider) in providers) {
+            // A provider whose source just failed playback is skipped, not
+            // retried: re-resolving it would mint the same dead session.
+            if (addonId in excludeAddonIds) continue
             val remainingMs = (deadline - System.nanoTime()) / NANOS_PER_MS
             if (remainingMs <= 0) {
                 val timeout = IllegalStateException(
