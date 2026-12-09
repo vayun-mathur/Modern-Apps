@@ -63,7 +63,7 @@ Watch/Detail link to the addon manager.
 - com/vayunmathur/uniflix/platform/DetailViewModel.kt — registry injection + RegistryFactory
 - com/vayunmathur/uniflix/platform/AddonsViewModel.kt — manager state, sign-in/sign-out, `AddonConfigSaver`
 - com/vayunmathur/uniflix/platform/AddonSessionState.kt — signed-in/session-key helpers (`isAddonSignedIn`, sign-in/sign-out key sets, diagnostics block)
-- com/vayunmathur/uniflix/platform/HomeViewModel.kt, BrowseViewModel.kt, SearchViewModel.kt, ListsViewModel.kt — catalog tab state
+- com/vayunmathur/uniflix/platform/HomeViewModel.kt, BrowseViewModel.kt, SearchViewModel.kt, ListsViewModel.kt — catalog tab state; user lists are filed from phone and TV detail via `DetailViewModel.addToList`/`createListAndAdd` (idempotent per list/title/type, list deletion removes its items, phone ListsScreen renames lists; TV My List stays browse-and-open)
 - com/vayunmathur/uniflix/platform/AppBackupAgent.kt — platform backup via SqlCipherDbCodec + uniflix_addons DataStore
 ### ui/ — catalog + manager
 - com/vayunmathur/uniflix/ui/AddonsScreen.kt — manager list host (pushes `Route.AddAddonDialog`)
