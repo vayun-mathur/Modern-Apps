@@ -4,8 +4,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.home.R
 import com.vayunmathur.home.domain.CommissioningState
+import com.vayunmathur.home.domain.attributeForCluster
 import com.vayunmathur.home.domain.formatHumidityPercent
 import com.vayunmathur.home.domain.formatTemperatureC
+import com.vayunmathur.home.domain.parseOnOff
 import com.vayunmathur.home.protocol.ClusterId
 import com.vayunmathur.home.protocol.DeviceDto
 import com.vayunmathur.home.protocol.DoorLockAttribute
@@ -53,40 +55,19 @@ internal fun deviceSummaryText(
     snapshot: HubSnapshotDto,
     device: DeviceDto,
 ): String {
-    val attrs = snapshot.attributes.filter { it.nodeId == device.nodeId }
-    val onOff =
-        attrs.firstOrNull { it.clusterId == ClusterId.ON_OFF && it.attributeId == OnOffAttribute.ON_OFF }?.value
-    val level =
-        attrs
-            .firstOrNull {
-                it.clusterId == ClusterId.LEVEL_CONTROL && it.attributeId == LevelAttribute.CURRENT_LEVEL
-            }?.value
-    val lock =
-        attrs
-            .firstOrNull {
-                it.clusterId == ClusterId.DOOR_LOCK && it.attributeId == DoorLockAttribute.LOCK_STATE
-            }?.value
+    val attrs = snapshot.attributes
+    val onOff = attributeForCluster(attrs, device, ClusterId.ON_OFF, OnOffAttribute.ON_OFF)
+    val level = attributeForCluster(attrs, device, ClusterId.LEVEL_CONTROL, LevelAttribute.CURRENT_LEVEL)
+    val lock = attributeForCluster(attrs, device, ClusterId.DOOR_LOCK, DoorLockAttribute.LOCK_STATE)
     val temp =
-        attrs
-            .firstOrNull {
-                it.clusterId == ClusterId.TEMPERATURE_MEASUREMENT &&
-                    it.attributeId == TemperatureAttribute.MEASURED_VALUE
-            }?.value
+        attributeForCluster(attrs, device, ClusterId.TEMPERATURE_MEASUREMENT, TemperatureAttribute.MEASURED_VALUE)
             ?.let(::formatTemperatureC)
     val humidity =
-        attrs
-            .firstOrNull {
-                it.clusterId == ClusterId.RELATIVE_HUMIDITY &&
-                    it.attributeId == HumidityAttribute.MEASURED_VALUE
-            }?.value
+        attributeForCluster(attrs, device, ClusterId.RELATIVE_HUMIDITY, HumidityAttribute.MEASURED_VALUE)
             ?.let(::formatHumidityPercent)
-    val occupancy =
-        attrs
-            .firstOrNull {
-                it.clusterId == ClusterId.OCCUPANCY_SENSING && it.attributeId == OccupancyAttribute.OCCUPANCY
-            }?.value
+    val occupancy = attributeForCluster(attrs, device, ClusterId.OCCUPANCY_SENSING, OccupancyAttribute.OCCUPANCY)
     return listOfNotNull(
-        onOff?.let { if (it == "true" || it == "1") "On" else "Off" },
+        onOff?.let(::parseOnOff)?.let { if (it) "On" else "Off" },
         level?.let { "Level $it" },
         lock?.let { if (it == "1" || it.equals("locked", ignoreCase = true)) "Locked" else "Unlocked" },
         temp,

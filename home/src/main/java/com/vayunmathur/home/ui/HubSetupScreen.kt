@@ -204,11 +204,12 @@ fun HubSetupScreen(
                     }
                     Button(
                         onClick = {
-                            val err = MatterCommissioning.validateWifiCredentials(ssid, psk)
+                            val trimmedSsid = ssid.trim()
+                            val err = MatterCommissioning.validateWifiCredentials(trimmedSsid, psk)
                             if (err != null) {
                                 validationError = err
                             } else {
-                                onProvision(selected.address, ssid.trim(), psk, hubName.trim())
+                                onProvision(selected.address, trimmedSsid, psk, hubName.trim())
                             }
                         },
                         enabled = !inProgress,

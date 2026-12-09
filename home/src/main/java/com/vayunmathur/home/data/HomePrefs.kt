@@ -37,10 +37,11 @@ class HomePrefs(
     /** The last hub this client connected to, or null before the first join. */
     val lastHub: Flow<RememberedHub?> =
         safeData().map { prefs ->
-            val id = prefs[KEY_LAST_HUB_ID] ?: return@map null
-            val host = prefs[KEY_LAST_HUB_HOST] ?: return@map null
-            val port = prefs[KEY_LAST_HUB_PORT]?.toIntOrNull() ?: return@map null
-            RememberedHub(id, prefs[KEY_LAST_HUB_NAME] ?: id, host, port)
+            val id = prefs[KEY_LAST_HUB_ID]?.takeIf { it.isNotBlank() } ?: return@map null
+            val host = prefs[KEY_LAST_HUB_HOST]?.takeIf { it.isNotBlank() } ?: return@map null
+            val port =
+                prefs[KEY_LAST_HUB_PORT]?.toIntOrNull()?.takeIf { it in MIN_PORT..MAX_PORT } ?: return@map null
+            RememberedHub(id, prefs[KEY_LAST_HUB_NAME]?.takeIf { it.isNotBlank() } ?: id, host, port)
         }
 
     suspend fun rememberHub(hub: RememberedHub) {
@@ -66,6 +67,8 @@ class HomePrefs(
 
     /** Constants for preference keys. */
     companion object {
+        private const val MIN_PORT = 1
+        private const val MAX_PORT = 65_535
         private val KEY_LAST_HUB_ID = stringPreferencesKey("last_hub_id")
         private val KEY_LAST_HUB_NAME = stringPreferencesKey("last_hub_name")
         private val KEY_LAST_HUB_HOST = stringPreferencesKey("last_hub_host")

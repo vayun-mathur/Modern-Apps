@@ -2,12 +2,14 @@ package com.vayunmathur.home.network
 
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothGatt
 import android.bluetooth.BluetoothGattCallback
 import android.bluetooth.BluetoothGattCharacteristic
 import android.bluetooth.BluetoothGattDescriptor
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothProfile
+import android.bluetooth.BluetoothStatusCodes
 import android.bluetooth.le.ScanCallback
 import android.bluetooth.le.ScanFilter
 import android.bluetooth.le.ScanResult
@@ -28,6 +30,7 @@ import java.util.UUID
 
 private const val TAG = "HubBleProvisioner"
 private const val PREFERRED_MTU = 517
+private const val ADDRESS_SUFFIX_LENGTH = 5
 
 /** One unprovisioned hardware Matter hub advertising over BLE GATT. */
 data class BleHubCandidate(
@@ -35,6 +38,307 @@ data class BleHubCandidate(
     val name: String,
     val rssi: Int,
 )
+
+/** Minimal GATT link abstraction so provisioning state transitions are unit-testable on the JVM. */
+internal interface BleGattLink {
+    fun requestMtu(mtu: Int): Boolean
+
+    fun discoverServices(): Boolean
+
+    fun hasProvisionCharacteristic(
+        serviceUuid: UUID,
+        provisionCharUuid: UUID,
+    ): Boolean
+
+    /**
+     * Enables status notifications if the status characteristic + CCCD exist:
+     * returns `true` when the CCCD write was queued, `false` when it failed to start,
+     * or `null` when no status characteristic/CCCD is present.
+     */
+    fun enableStatusNotifications(
+        serviceUuid: UUID,
+        statusCharUuid: UUID,
+        cccdUuid: UUID,
+    ): Boolean?
+
+    fun writeProvisionPayload(
+        serviceUuid: UUID,
+        provisionCharUuid: UUID,
+        payload: ByteArray,
+    ): Boolean
+
+    fun disconnect()
+
+    fun close()
+}
+
+/**
+ * Thread-safe BLE GATT provisioning state machine shared by [HubBleProvisioner]
+ * and its unit tests. Tracks a monotonic generation per attempt so stale Binder
+ * callbacks from a closed or superseded GATT link can never close a newer link
+ * or clobber terminal [HubProvisionStatus] states.
+ */
+internal class BleProvisionController(
+    private val serviceUuid: UUID = UUID.fromString(HubBleContract.SERVICE_UUID),
+    private val provisionCharUuid: UUID = UUID.fromString(HubBleContract.CHAR_PROVISION_UUID),
+    private val statusCharUuid: UUID = UUID.fromString(HubBleContract.CHAR_STATUS_UUID),
+    private val cccdUuid: UUID = UUID.fromString(HubBleContract.CCCD_UUID),
+) {
+    private val gattLock = Any()
+    private var activeGeneration: Long = 0L
+    private var activeLink: BleGattLink? = null
+    private var pendingPayload: ByteArray = ByteArray(0)
+
+    private val _provisionStatus = MutableStateFlow<HubProvisionStatus?>(null)
+    val provisionStatus: StateFlow<HubProvisionStatus?> = _provisionStatus.asStateFlow()
+
+    fun startProvision(
+        payload: ByteArray,
+        connect: (generation: Long) -> BleGattLink?,
+    ) {
+        val generation: Long
+        val previous: BleGattLink?
+        synchronized(gattLock) {
+            generation = ++activeGeneration
+            previous = activeLink
+            activeLink = null
+            pendingPayload = payload
+        }
+        closeLinkQuietly(previous)
+        _provisionStatus.value =
+            HubProvisionStatus(
+                state = HubBleContract.STATE_CONNECTING,
+                detail = "Connecting to hub over Bluetooth…",
+            )
+        val opened =
+            try {
+                connect(generation)
+            } catch (e: SecurityException) {
+                Log.status(TAG, "connectGatt refused", e)
+                failIfCurrent(generation, null, "Bluetooth permission is required to set up the hub.")
+                return
+            }
+        if (opened == null) {
+            failIfCurrent(generation, null, "Could not start Bluetooth connection to hub.")
+            return
+        }
+        val keep =
+            synchronized(gattLock) {
+                if (generation == activeGeneration) {
+                    activeLink = opened
+                    true
+                } else {
+                    false
+                }
+            }
+        if (!keep) closeLinkQuietly(opened)
+    }
+
+    fun onConnectionStateChange(
+        generation: Long,
+        link: BleGattLink,
+        status: Int,
+        newState: Int,
+    ) {
+        if (!isCurrent(generation)) {
+            runCatching { link.close() }
+            return
+        }
+        if (status != BluetoothGatt.GATT_SUCCESS || newState == BluetoothProfile.STATE_DISCONNECTED) {
+            val latest = _provisionStatus.value?.state
+            if (latest != HubBleContract.STATE_CONNECTED && latest != HubBleContract.STATE_FAILED) {
+                _provisionStatus.value =
+                    HubProvisionStatus(
+                        state = HubBleContract.STATE_FAILED,
+                        detail = "Bluetooth link to hub closed (status $status).",
+                    )
+            }
+            closeForGeneration(generation, link)
+            return
+        }
+        if (newState == BluetoothProfile.STATE_CONNECTED) {
+            try {
+                if (!link.requestMtu(PREFERRED_MTU) && !link.discoverServices()) {
+                    failIfCurrent(generation, link, "Could not discover hub services.")
+                }
+            } catch (e: SecurityException) {
+                Log.status(TAG, "Bluetooth permission lost during connect", e)
+                failIfCurrent(generation, link, "Bluetooth permission is required to set up the hub.")
+            }
+        }
+    }
+
+    fun onMtuChanged(
+        generation: Long,
+        link: BleGattLink,
+    ) {
+        if (!isCurrent(generation)) return
+        try {
+            if (!link.discoverServices()) {
+                failIfCurrent(generation, link, "Could not discover hub services.")
+            }
+        } catch (e: SecurityException) {
+            Log.status(TAG, "Bluetooth permission lost during service discovery", e)
+            failIfCurrent(generation, link, "Bluetooth permission is required to set up the hub.")
+        }
+    }
+
+    fun onServicesDiscovered(
+        generation: Long,
+        link: BleGattLink,
+        status: Int,
+    ) {
+        if (!isCurrent(generation)) return
+        if (status != BluetoothGatt.GATT_SUCCESS) {
+            failIfCurrent(generation, link, "Service discovery failed (status $status).")
+            return
+        }
+        if (!link.hasProvisionCharacteristic(serviceUuid, provisionCharUuid)) {
+            failIfCurrent(generation, link, "Hub provisioning characteristic missing.")
+            return
+        }
+        try {
+            when (link.enableStatusNotifications(serviceUuid, statusCharUuid, cccdUuid)) {
+                true -> return
+                false -> {
+                    failIfCurrent(generation, link, "Could not subscribe to hub status.")
+                    return
+                }
+                null -> sendCredentials(generation, link)
+            }
+        } catch (e: SecurityException) {
+            Log.status(TAG, "Bluetooth permission lost enabling notifications", e)
+            failIfCurrent(generation, link, "Bluetooth permission is required to set up the hub.")
+        }
+    }
+
+    fun onDescriptorWrite(
+        generation: Long,
+        link: BleGattLink,
+        status: Int,
+    ) {
+        if (!isCurrent(generation)) return
+        if (status != BluetoothGatt.GATT_SUCCESS) {
+            failIfCurrent(generation, link, "Could not subscribe to hub status (status $status).")
+            return
+        }
+        sendCredentials(generation, link)
+    }
+
+    fun onCharacteristicWrite(
+        generation: Long,
+        link: BleGattLink,
+        status: Int,
+    ) {
+        if (!isCurrent(generation)) return
+        if (status != BluetoothGatt.GATT_SUCCESS) {
+            failIfCurrent(generation, link, "Hub rejected Wi-Fi credentials (status $status).")
+        } else if (_provisionStatus.value?.state == HubBleContract.STATE_CONNECTING) {
+            _provisionStatus.value =
+                HubProvisionStatus(
+                    state = HubBleContract.STATE_CONNECTING,
+                    detail = "Hub is joining Wi-Fi…",
+                )
+        }
+    }
+
+    fun onStatusBytes(
+        generation: Long,
+        link: BleGattLink,
+        uuid: UUID,
+        bytes: ByteArray,
+    ) {
+        if (!isCurrent(generation) || uuid != statusCharUuid) return
+        val decoded = HubBleCodec.decodeStatus(bytes) ?: return
+        _provisionStatus.value = decoded
+        if (decoded.state == HubBleContract.STATE_CONNECTED || decoded.state == HubBleContract.STATE_FAILED) {
+            closeForGeneration(generation, link)
+        }
+    }
+
+    fun reportFailure(detail: String) {
+        closeActive()
+        _provisionStatus.value = HubProvisionStatus(state = HubBleContract.STATE_FAILED, detail = detail)
+    }
+
+    fun clearStatus() {
+        _provisionStatus.value = null
+    }
+
+    fun closeActive() {
+        val link =
+            synchronized(gattLock) {
+                activeGeneration++
+                val current = activeLink
+                activeLink = null
+                current
+            }
+        closeLinkQuietly(link)
+    }
+
+    private fun sendCredentials(
+        generation: Long,
+        link: BleGattLink,
+    ) {
+        val payload =
+            synchronized(gattLock) {
+                if (generation != activeGeneration) return
+                pendingPayload
+            }
+        _provisionStatus.value =
+            HubProvisionStatus(
+                state = HubBleContract.STATE_CONNECTING,
+                detail = "Sending Wi-Fi credentials to hub…",
+            )
+        val started =
+            try {
+                link.writeProvisionPayload(serviceUuid, provisionCharUuid, payload)
+            } catch (e: SecurityException) {
+                Log.status(TAG, "Bluetooth permission lost writing credentials", e)
+                failIfCurrent(generation, link, "Bluetooth permission is required to set up the hub.")
+                return
+            }
+        if (!started) {
+            failIfCurrent(generation, link, "Could not send Wi-Fi credentials to hub.")
+        }
+    }
+
+    private fun isCurrent(generation: Long): Boolean = synchronized(gattLock) { generation == activeGeneration }
+
+    private fun failIfCurrent(
+        generation: Long,
+        link: BleGattLink?,
+        detail: String,
+    ) {
+        if (!isCurrent(generation)) return
+        _provisionStatus.value = HubProvisionStatus(state = HubBleContract.STATE_FAILED, detail = detail)
+        closeForGeneration(generation, link)
+    }
+
+    private fun closeForGeneration(
+        generation: Long,
+        link: BleGattLink?,
+    ) {
+        val toClose =
+            synchronized(gattLock) {
+                if (generation != activeGeneration) return@synchronized link
+                activeGeneration++
+                val current = activeLink
+                activeLink = null
+                current ?: link
+            }
+        closeLinkQuietly(toClose)
+        if (link != null && link !== toClose) {
+            closeLinkQuietly(link)
+        }
+    }
+
+    private fun closeLinkQuietly(link: BleGattLink?) {
+        if (link == null) return
+        runCatching { link.disconnect() }
+        runCatching { link.close() }
+    }
+}
 
 /**
  * Internal BLE GATT client owned by [Networking] for first-boot Wi-Fi
@@ -56,9 +360,7 @@ internal class HubBleProvisioner(
     private val adapter: BluetoothAdapter? get() = bluetoothManager?.adapter
 
     private val serviceUuid = UUID.fromString(HubBleContract.SERVICE_UUID)
-    private val provisionCharUuid = UUID.fromString(HubBleContract.CHAR_PROVISION_UUID)
-    private val statusCharUuid = UUID.fromString(HubBleContract.CHAR_STATUS_UUID)
-    private val cccdUuid = UUID.fromString(HubBleContract.CCCD_UUID)
+    private val controller = BleProvisionController(serviceUuid = serviceUuid)
 
     private val _candidates = MutableStateFlow<List<BleHubCandidate>>(emptyList())
     val candidates: StateFlow<List<BleHubCandidate>> = _candidates.asStateFlow()
@@ -66,63 +368,50 @@ internal class HubBleProvisioner(
     private val _scanning = MutableStateFlow(false)
     val scanning: StateFlow<Boolean> = _scanning.asStateFlow()
 
-    private val _provisionStatus = MutableStateFlow<HubProvisionStatus?>(null)
-    val provisionStatus: StateFlow<HubProvisionStatus?> = _provisionStatus.asStateFlow()
+    val provisionStatus: StateFlow<HubProvisionStatus?> get() = controller.provisionStatus
 
+    private val scanLock = Any()
     private var scanCallback: ScanCallback? = null
-    private var activeGatt: BluetoothGatt? = null
 
     fun isBluetoothReady(): Boolean = adapter?.isEnabled == true
 
     fun startScan() {
+        stopScan()
         val scanner =
             adapter?.takeIf { it.isEnabled }?.bluetoothLeScanner ?: run {
                 _scanning.value = false
                 Log.status(TAG, "Bluetooth LE scanner unavailable")
                 return
             }
-        if (scanCallback != null) return
         _candidates.value = emptyList()
         val filter = ScanFilter.Builder().setServiceUuid(ParcelUuid(serviceUuid)).build()
         val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
-        val callback =
-            object : ScanCallback() {
-                override fun onScanResult(
-                    callbackType: Int,
-                    result: ScanResult,
-                ) {
-                    val device = result.device ?: return
-                    val name =
-                        result.scanRecord?.deviceName
-                            ?: runCatching { device.name }.getOrNull()
-                            ?: HubBleContract.ADVERTISED_NAME_PREFIX + device.address.takeLast(5)
-                    val entry = BleHubCandidate(device.address, name, result.rssi)
-                    _candidates.update { list ->
-                        (list.filter { it.address != entry.address } + entry).sortedByDescending { it.rssi }
-                    }
-                }
-
-                override fun onScanFailed(errorCode: Int) {
-                    _scanning.value = false
-                    scanCallback = null
-                    Log.status(TAG, "BLE scan failed: $errorCode")
-                }
+        val callback = createScanCallback()
+        synchronized(scanLock) {
+            scanCallback = callback
+            try {
+                scanner.startScan(listOf(filter), settings, callback)
+                _scanning.value = true
+            } catch (e: SecurityException) {
+                scanCallback = null
+                _scanning.value = false
+                Log.status(TAG, "Bluetooth scan permission missing", e)
+            } catch (e: IllegalStateException) {
+                scanCallback = null
+                _scanning.value = false
+                Log.status(TAG, "Bluetooth LE scanner not ready", e)
             }
-        scanCallback = callback
-        try {
-            scanner.startScan(listOf(filter), settings, callback)
-            _scanning.value = true
-        } catch (e: SecurityException) {
-            scanCallback = null
-            _scanning.value = false
-            Log.status(TAG, "Bluetooth scan permission missing", e)
         }
     }
 
     fun stopScan() {
-        val callback = scanCallback ?: return
-        scanCallback = null
-        _scanning.value = false
+        val callback =
+            synchronized(scanLock) {
+                val current = scanCallback
+                scanCallback = null
+                _scanning.value = false
+                current
+            } ?: return
         runCatching { adapter?.bluetoothLeScanner?.stopScan(callback) }
     }
 
@@ -132,218 +421,192 @@ internal class HubBleProvisioner(
         request: HubWifiProvision,
     ) {
         stopScan()
-        closeGatt()
         val device =
             try {
                 adapter?.getRemoteDevice(address)
             } catch (_: IllegalArgumentException) {
                 null
             } ?: run {
-                _provisionStatus.value =
-                    HubProvisionStatus(
-                        state = HubBleContract.STATE_FAILED,
-                        detail = "Hub Bluetooth device not found.",
-                    )
+                controller.reportFailure("Hub Bluetooth device not found.")
                 return
             }
-        _provisionStatus.value =
-            HubProvisionStatus(
-                state = HubBleContract.STATE_CONNECTING,
-                detail = "Connecting to hub over Bluetooth…",
-            )
         val payload = HubBleCodec.encodeProvision(request)
-        val callback =
-            object : BluetoothGattCallback() {
-                override fun onConnectionStateChange(
-                    gatt: BluetoothGatt,
-                    status: Int,
-                    newState: Int,
-                ) {
-                    if (status != BluetoothGatt.GATT_SUCCESS || newState == BluetoothProfile.STATE_DISCONNECTED) {
-                        val latest = _provisionStatus.value?.state
-                        if (latest != HubBleContract.STATE_CONNECTED) {
-                            _provisionStatus.value =
-                                HubProvisionStatus(
-                                    state = HubBleContract.STATE_FAILED,
-                                    detail = "Bluetooth link to hub closed (status $status).",
-                                )
-                        }
-                        closeGatt()
-                        return
-                    }
-                    if (newState == BluetoothProfile.STATE_CONNECTED) {
-                        if (!gatt.requestMtu(PREFERRED_MTU)) {
-                            gatt.discoverServices()
-                        }
-                    }
-                }
-
-                override fun onMtuChanged(
-                    gatt: BluetoothGatt,
-                    mtu: Int,
-                    status: Int,
-                ) {
-                    gatt.discoverServices()
-                }
-
-                override fun onServicesDiscovered(
-                    gatt: BluetoothGatt,
-                    status: Int,
-                ) {
-                    if (status != BluetoothGatt.GATT_SUCCESS) {
-                        failGatt("Service discovery failed (status $status).")
-                        return
-                    }
-                    val service =
-                        gatt.getService(serviceUuid) ?: run {
-                            failGatt("Hub provisioning service not found.")
-                            return
-                        }
-                    val statusChar = service.getCharacteristic(statusCharUuid)
-                    val provisionChar = service.getCharacteristic(provisionCharUuid)
-                    if (provisionChar == null) {
-                        failGatt("Hub provisioning characteristic missing.")
-                        return
-                    }
-                    if (statusChar != null) {
-                        gatt.setCharacteristicNotification(statusChar, true)
-                        val cccd = statusChar.getDescriptor(cccdUuid)
-                        if (cccd != null) {
-                            writeDescriptorCompat(gatt, cccd, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE)
-                            return
-                        }
-                    }
-                    writeCharacteristicCompat(gatt, provisionChar, payload)
-                }
-
-                override fun onDescriptorWrite(
-                    gatt: BluetoothGatt,
-                    descriptor: BluetoothGattDescriptor,
-                    status: Int,
-                ) {
-                    val provisionChar = gatt.getService(serviceUuid)?.getCharacteristic(provisionCharUuid)
-                    if (provisionChar == null) {
-                        failGatt("Hub provisioning characteristic missing.")
-                        return
-                    }
-                    _provisionStatus.value =
-                        HubProvisionStatus(
-                            state = HubBleContract.STATE_CONNECTING,
-                            detail = "Sending Wi-Fi credentials to hub…",
-                        )
-                    writeCharacteristicCompat(gatt, provisionChar, payload)
-                }
-
-                override fun onCharacteristicWrite(
-                    gatt: BluetoothGatt,
-                    characteristic: BluetoothGattCharacteristic,
-                    status: Int,
-                ) {
-                    if (status != BluetoothGatt.GATT_SUCCESS) {
-                        failGatt("Hub rejected Wi-Fi credentials (status $status).")
-                    } else {
-                        _provisionStatus.value =
-                            HubProvisionStatus(
-                                state = HubBleContract.STATE_CONNECTING,
-                                detail = "Hub is joining Wi-Fi…",
-                            )
-                    }
-                }
-
-                override fun onCharacteristicChanged(
-                    gatt: BluetoothGatt,
-                    characteristic: BluetoothGattCharacteristic,
-                    value: ByteArray,
-                ) {
-                    onStatusBytes(characteristic.uuid, value)
-                }
-
-                @Deprecated("Deprecated in API 33")
-                override fun onCharacteristicChanged(
-                    gatt: BluetoothGatt,
-                    characteristic: BluetoothGattCharacteristic,
-                ) {
-                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-                        @Suppress("DEPRECATION")
-                        val bytes = characteristic.value ?: return
-                        onStatusBytes(characteristic.uuid, bytes)
-                    }
-                }
-            }
-        try {
-            activeGatt = device.connectGatt(appContext, false, callback, android.bluetooth.BluetoothDevice.TRANSPORT_LE)
-        } catch (e: SecurityException) {
-            _provisionStatus.value =
-                HubProvisionStatus(
-                    state = HubBleContract.STATE_FAILED,
-                    detail = "Bluetooth permission is required to set up the hub.",
-                )
-            Log.status(TAG, "connectGatt refused", e)
+        controller.startProvision(payload) { generation ->
+            val callback = createGattCallback(generation)
+            device
+                .connectGatt(appContext, false, callback, BluetoothDevice.TRANSPORT_LE)
+                ?.let(::AndroidBleGattLink)
         }
     }
 
-    private fun onStatusBytes(
-        uuid: UUID,
-        bytes: ByteArray,
-    ) {
-        if (uuid != statusCharUuid) return
-        val decoded = HubBleCodec.decodeStatus(bytes) ?: return
-        _provisionStatus.value = decoded
-        if (decoded.state == HubBleContract.STATE_CONNECTED || decoded.state == HubBleContract.STATE_FAILED) {
-            closeGatt()
-        }
-    }
-
-    private fun failGatt(detail: String) {
-        _provisionStatus.value = HubProvisionStatus(state = HubBleContract.STATE_FAILED, detail = detail)
-        closeGatt()
-    }
-
-    fun clearStatus() {
-        _provisionStatus.value = null
-    }
-
-    fun closeGatt() {
-        val gatt = activeGatt ?: return
-        activeGatt = null
-        runCatching { gatt.disconnect() }
-        runCatching { gatt.close() }
-    }
+    fun clearStatus() = controller.clearStatus()
 
     fun close() {
         stopScan()
-        closeGatt()
+        controller.closeActive()
     }
 
-    private fun writeDescriptorCompat(
-        gatt: BluetoothGatt,
-        descriptor: BluetoothGattDescriptor,
-        value: ByteArray,
-    ) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            gatt.writeDescriptor(descriptor, value)
-        } else {
-            @Suppress("DEPRECATION")
-            descriptor.value = value
-            @Suppress("DEPRECATION")
-            gatt.writeDescriptor(descriptor)
-        }
-    }
+    private fun createScanCallback(): ScanCallback =
+        object : ScanCallback() {
+            override fun onScanResult(
+                callbackType: Int,
+                result: ScanResult,
+            ) {
+                val device = result.device ?: return
+                val name =
+                    result.scanRecord?.deviceName
+                        ?: runCatching { device.name }.getOrNull()
+                        ?: HubBleContract.ADVERTISED_NAME_PREFIX + device.address.takeLast(ADDRESS_SUFFIX_LENGTH)
+                val entry = BleHubCandidate(device.address, name, result.rssi)
+                _candidates.update { list ->
+                    (list.filter { it.address != entry.address } + entry).sortedByDescending { it.rssi }
+                }
+            }
 
-    private fun writeCharacteristicCompat(
-        gatt: BluetoothGatt,
-        characteristic: BluetoothGattCharacteristic,
-        value: ByteArray,
-    ) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            gatt.writeCharacteristic(characteristic, value, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT)
-        } else {
-            @Suppress("DEPRECATION")
-            characteristic.value = value
-            @Suppress("DEPRECATION")
-            characteristic.writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
-            @Suppress("DEPRECATION")
-            gatt.writeCharacteristic(characteristic)
+            override fun onScanFailed(errorCode: Int) {
+                synchronized(scanLock) {
+                    if (scanCallback === this) {
+                        scanCallback = null
+                        _scanning.value = false
+                    }
+                }
+                Log.status(TAG, "BLE scan failed: $errorCode")
+            }
         }
+
+    private fun createGattCallback(generation: Long): BluetoothGattCallback =
+        object : BluetoothGattCallback() {
+            override fun onConnectionStateChange(
+                gatt: BluetoothGatt,
+                status: Int,
+                newState: Int,
+            ) {
+                controller.onConnectionStateChange(generation, AndroidBleGattLink(gatt), status, newState)
+            }
+
+            override fun onMtuChanged(
+                gatt: BluetoothGatt,
+                mtu: Int,
+                status: Int,
+            ) {
+                controller.onMtuChanged(generation, AndroidBleGattLink(gatt))
+            }
+
+            override fun onServicesDiscovered(
+                gatt: BluetoothGatt,
+                status: Int,
+            ) {
+                controller.onServicesDiscovered(generation, AndroidBleGattLink(gatt), status)
+            }
+
+            override fun onDescriptorWrite(
+                gatt: BluetoothGatt,
+                descriptor: BluetoothGattDescriptor,
+                status: Int,
+            ) {
+                controller.onDescriptorWrite(generation, AndroidBleGattLink(gatt), status)
+            }
+
+            override fun onCharacteristicWrite(
+                gatt: BluetoothGatt,
+                characteristic: BluetoothGattCharacteristic,
+                status: Int,
+            ) {
+                controller.onCharacteristicWrite(generation, AndroidBleGattLink(gatt), status)
+            }
+
+            override fun onCharacteristicChanged(
+                gatt: BluetoothGatt,
+                characteristic: BluetoothGattCharacteristic,
+                value: ByteArray,
+            ) {
+                controller.onStatusBytes(generation, AndroidBleGattLink(gatt), characteristic.uuid, value)
+            }
+
+            @Deprecated("Deprecated in API 33")
+            override fun onCharacteristicChanged(
+                gatt: BluetoothGatt,
+                characteristic: BluetoothGattCharacteristic,
+            ) {
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                    @Suppress("DEPRECATION")
+                    val bytes = characteristic.value ?: return
+                    controller.onStatusBytes(generation, AndroidBleGattLink(gatt), characteristic.uuid, bytes)
+                }
+            }
+        }
+
+    @SuppressLint("MissingPermission")
+    private class AndroidBleGattLink(
+        private val gatt: BluetoothGatt,
+    ) : BleGattLink {
+        override fun requestMtu(mtu: Int): Boolean = gatt.requestMtu(mtu)
+
+        override fun discoverServices(): Boolean = gatt.discoverServices()
+
+        override fun hasProvisionCharacteristic(
+            serviceUuid: UUID,
+            provisionCharUuid: UUID,
+        ): Boolean = gatt.getService(serviceUuid)?.getCharacteristic(provisionCharUuid) != null
+
+        override fun enableStatusNotifications(
+            serviceUuid: UUID,
+            statusCharUuid: UUID,
+            cccdUuid: UUID,
+        ): Boolean? {
+            val statusChar = gatt.getService(serviceUuid)?.getCharacteristic(statusCharUuid) ?: return null
+            val cccd = statusChar.getDescriptor(cccdUuid) ?: return null
+            if (!gatt.setCharacteristicNotification(statusChar, true)) return false
+            return writeDescriptorCompat(cccd, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE)
+        }
+
+        override fun writeProvisionPayload(
+            serviceUuid: UUID,
+            provisionCharUuid: UUID,
+            payload: ByteArray,
+        ): Boolean {
+            val provisionChar = gatt.getService(serviceUuid)?.getCharacteristic(provisionCharUuid) ?: return false
+            return writeCharacteristicCompat(provisionChar, payload)
+        }
+
+        override fun disconnect() {
+            gatt.disconnect()
+        }
+
+        override fun close() {
+            gatt.close()
+        }
+
+        private fun writeDescriptorCompat(
+            descriptor: BluetoothGattDescriptor,
+            value: ByteArray,
+        ): Boolean =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                gatt.writeDescriptor(descriptor, value) == BluetoothStatusCodes.SUCCESS
+            } else {
+                @Suppress("DEPRECATION")
+                descriptor.value = value
+                @Suppress("DEPRECATION")
+                gatt.writeDescriptor(descriptor)
+            }
+
+        private fun writeCharacteristicCompat(
+            characteristic: BluetoothGattCharacteristic,
+            value: ByteArray,
+        ): Boolean =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                gatt.writeCharacteristic(
+                    characteristic,
+                    value,
+                    BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT,
+                ) == BluetoothStatusCodes.SUCCESS
+            } else {
+                @Suppress("DEPRECATION")
+                characteristic.value = value
+                @Suppress("DEPRECATION")
+                characteristic.writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
+                @Suppress("DEPRECATION")
+                gatt.writeCharacteristic(characteristic)
+            }
     }
 }

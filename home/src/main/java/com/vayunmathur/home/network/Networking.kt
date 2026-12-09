@@ -36,8 +36,10 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.DataInputStream
 import java.io.DataOutputStream
+import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.Socket
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
@@ -93,8 +95,13 @@ class Networking(
     private val _hubs = MutableStateFlow<List<DiscoveredHub>>(emptyList())
     val hubs: StateFlow<List<DiscoveredHub>> = _hubs.asStateFlow()
 
+    private val nsdLock = Any()
     private var discoveryListener: NsdManager.DiscoveryListener? = null
+    private var discoveryGeneration: Long = 0L
     private val resolveGate = ResolveGate(RESOLVE_TIMEOUT_MS)
+    private val resolveQueue = ArrayDeque<NsdServiceInfo>()
+    private var resolveInFlight: Boolean = false
+    private var resolveWatchdog: Job? = null
 
     fun startDiscovery() {
         val manager =
@@ -102,112 +109,225 @@ class Networking(
                 Log.status(TAG, "NsdManager unavailable; cannot discover hubs")
                 return
             }
-        if (discoveryListener != null) return
-        watchNetwork()
-        val listener =
-            object : NsdManager.DiscoveryListener {
-                override fun onDiscoveryStarted(serviceType: String) {
-                    _localNetworkBlocked.value = false
-                }
-
-                override fun onServiceFound(serviceInfo: NsdServiceInfo) {
-                    resolve(manager, serviceInfo)
-                }
-
-                override fun onServiceLost(serviceInfo: NsdServiceInfo) {
-                    resolveGate.release(serviceInfo.serviceName)
-                    _hubs.update { hubs -> hubs.filter { it.instanceName != serviceInfo.serviceName } }
-                }
-
-                override fun onDiscoveryStopped(serviceType: String) = Unit
-
-                override fun onStartDiscoveryFailed(
-                    serviceType: String,
-                    errorCode: Int,
-                ) {
-                    if (discoveryListener === this) discoveryListener = null
-                    Log.status(TAG, "hub discovery start failed: $errorCode")
-                }
-
-                override fun onStopDiscoveryFailed(
-                    serviceType: String,
-                    errorCode: Int,
-                ) = Unit
+        var started = false
+        synchronized(nsdLock) {
+            if (discoveryListener != null) return
+            val generation = ++discoveryGeneration
+            val listener = createDiscoveryListener(manager, generation)
+            discoveryListener = listener
+            try {
+                manager.discoverServices(HomeContract.SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, listener)
+                started = true
+            } catch (e: SecurityException) {
+                _localNetworkBlocked.value = true
+                discoveryListener = null
+                Log.status(TAG, "local network access refused for discovery", e)
+            } catch (e: IllegalArgumentException) {
+                discoveryListener = null
+                Log.status(TAG, "discoverServices threw", e)
             }
-        discoveryListener = listener
-        try {
-            manager.discoverServices(HomeContract.SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, listener)
-        } catch (e: SecurityException) {
-            _localNetworkBlocked.value = true
-            discoveryListener = null
-            Log.status(TAG, "local network access refused for discovery", e)
-        } catch (e: IllegalArgumentException) {
-            discoveryListener = null
-            Log.status(TAG, "discoverServices threw", e)
         }
+        if (started) watchNetwork()
     }
 
     fun stopDiscovery() {
-        resolveGate.clear()
-        val listener = discoveryListener ?: return
-        discoveryListener = null
+        val listener =
+            synchronized(nsdLock) {
+                discoveryGeneration++
+                resolveGate.clear()
+                resolveQueue.clear()
+                resolveInFlight = false
+                resolveWatchdog?.cancel()
+                resolveWatchdog = null
+                val current = discoveryListener
+                discoveryListener = null
+                current
+            } ?: return
         runCatching { nsdManager?.stopServiceDiscovery(listener) }
     }
 
-    private fun resolve(
+    /** Stops NSD discovery, drops stale hub entries, and starts a fresh browse. */
+    fun restartDiscovery() {
+        stopDiscovery()
+        _hubs.value = emptyList()
+        startDiscovery()
+    }
+
+    private fun createDiscoveryListener(
+        manager: NsdManager,
+        generation: Long,
+    ): NsdManager.DiscoveryListener =
+        object : NsdManager.DiscoveryListener {
+            override fun onDiscoveryStarted(serviceType: String) {
+                if (isCurrentGeneration(generation)) _localNetworkBlocked.value = false
+            }
+
+            override fun onServiceFound(serviceInfo: NsdServiceInfo) {
+                enqueueResolve(manager, serviceInfo, generation)
+            }
+
+            override fun onServiceLost(serviceInfo: NsdServiceInfo) {
+                val instance = serviceInfo.serviceName ?: return
+                synchronized(nsdLock) {
+                    if (generation != discoveryGeneration) return
+                    resolveGate.release(instance)
+                    resolveQueue.removeAll { it.serviceName == instance }
+                }
+                _hubs.update { hubs -> hubs.filter { it.instanceName != instance } }
+            }
+
+            override fun onDiscoveryStopped(serviceType: String) = Unit
+
+            override fun onStartDiscoveryFailed(
+                serviceType: String,
+                errorCode: Int,
+            ) {
+                synchronized(nsdLock) {
+                    if (discoveryListener === this) discoveryListener = null
+                }
+                Log.status(TAG, "hub discovery start failed: $errorCode")
+            }
+
+            override fun onStopDiscoveryFailed(
+                serviceType: String,
+                errorCode: Int,
+            ) = Unit
+        }
+
+    private fun isCurrentGeneration(generation: Long): Boolean =
+        synchronized(nsdLock) { generation == discoveryGeneration }
+
+    private fun enqueueResolve(
         manager: NsdManager,
         found: NsdServiceInfo,
+        generation: Long,
     ) {
         val instance = found.serviceName ?: return
-        if (!resolveGate.claim(instance, SystemClock.elapsedRealtime())) return
+        val shouldDrain =
+            synchronized(nsdLock) {
+                if (generation != discoveryGeneration) return@synchronized false
+                if (!resolveGate.claim(instance, SystemClock.elapsedRealtime())) return@synchronized false
+                resolveQueue.addLast(found)
+                !resolveInFlight
+            }
+        if (shouldDrain) drainResolveQueue(manager, generation)
+    }
+
+    private fun drainResolveQueue(
+        manager: NsdManager,
+        generation: Long,
+    ) {
+        val next =
+            synchronized(nsdLock) {
+                if (generation != discoveryGeneration || resolveInFlight) return
+                val queued = resolveQueue.removeFirstOrNull() ?: return
+                resolveInFlight = true
+                queued
+            }
+        val instance =
+            next.serviceName ?: run {
+                finishResolve(manager, null, generation)
+                return
+            }
+        armResolveWatchdog(manager, instance, generation)
         try {
             @Suppress("DEPRECATION")
-            manager.resolveService(
-                found,
-                object : NsdManager.ResolveListener {
-                    override fun onServiceResolved(resolved: NsdServiceInfo) {
-                        resolveGate.release(resolved.serviceName)
-                        val host = resolved.host?.hostAddress ?: return
-                        val port = resolved.port.takeIf { it > 0 } ?: return
-                        val attrs = resolved.attributes
-                        val hubId = attrs[HomeContract.TXT_HUB_ID]?.decodeToString() ?: resolved.serviceName
-                        val name = attrs[HomeContract.TXT_NAME]?.decodeToString() ?: resolved.serviceName
-                        val hubType =
-                            attrs[HomeContract.TXT_HUB_TYPE]?.decodeToString()
-                                ?: HomeContract.HUB_TYPE_HARDWARE
-                        val version =
-                            attrs[HomeContract.TXT_VERSION]?.decodeToString()?.toIntOrNull()
-                                ?: HomeContract.PROTOCOL_VERSION
-                        val hub =
-                            DiscoveredHub(
-                                hubId = hubId,
-                                name = name,
-                                host = host,
-                                port = port,
-                                instanceName = resolved.serviceName ?: instance,
-                                hubType = hubType,
-                                protocolVersion = version,
-                            )
-                        _hubs.update { hubs -> (hubs.filter { it.hubId != hubId } + hub).sortedBy { it.name } }
-                    }
-
-                    override fun onResolveFailed(
-                        serviceInfo: NsdServiceInfo,
-                        errorCode: Int,
-                    ) {
-                        resolveGate.release(serviceInfo.serviceName)
-                        Log.status(TAG, "hub resolve failed for ${serviceInfo.serviceName}: $errorCode")
-                    }
-                },
-            )
+            manager.resolveService(next, createResolveListener(manager, instance, generation))
         } catch (e: SecurityException) {
-            resolveGate.release(instance)
             _localNetworkBlocked.value = true
             Log.status(TAG, "local network access refused for resolve", e)
+            finishResolve(manager, instance, generation)
         } catch (e: IllegalArgumentException) {
-            resolveGate.release(instance)
             Log.status(TAG, "resolveService threw for $instance", e)
+            finishResolve(manager, instance, generation)
         }
+    }
+
+    private fun armResolveWatchdog(
+        manager: NsdManager,
+        instance: String,
+        generation: Long,
+    ) {
+        val watchdog =
+            scope.launch {
+                delay(RESOLVE_TIMEOUT_MS)
+                finishResolve(manager, instance, generation)
+            }
+        synchronized(nsdLock) {
+            resolveWatchdog?.cancel()
+            if (generation == discoveryGeneration && resolveInFlight) {
+                resolveWatchdog = watchdog
+            } else {
+                watchdog.cancel()
+            }
+        }
+    }
+
+    private fun createResolveListener(
+        manager: NsdManager,
+        instance: String,
+        generation: Long,
+    ): NsdManager.ResolveListener =
+        object : NsdManager.ResolveListener {
+            override fun onServiceResolved(resolved: NsdServiceInfo) {
+                finishResolve(manager, resolved.serviceName ?: instance, generation)
+                if (!isCurrentGeneration(generation)) return
+                val hub = parseResolvedHub(resolved, instance) ?: return
+                _hubs.update { hubs -> (hubs.filter { it.hubId != hub.hubId } + hub).sortedBy { it.name } }
+            }
+
+            override fun onResolveFailed(
+                serviceInfo: NsdServiceInfo,
+                errorCode: Int,
+            ) {
+                finishResolve(manager, serviceInfo.serviceName ?: instance, generation)
+                Log.status(TAG, "hub resolve failed for ${serviceInfo.serviceName}: $errorCode")
+            }
+        }
+
+    private fun finishResolve(
+        manager: NsdManager,
+        instance: String?,
+        generation: Long,
+    ) {
+        val shouldDrain =
+            synchronized(nsdLock) {
+                resolveGate.release(instance)
+                if (generation != discoveryGeneration) return@synchronized false
+                resolveWatchdog?.cancel()
+                resolveWatchdog = null
+                resolveInFlight = false
+                resolveQueue.isNotEmpty()
+            }
+        if (shouldDrain) drainResolveQueue(manager, generation)
+    }
+
+    private fun parseResolvedHub(
+        resolved: NsdServiceInfo,
+        fallbackInstance: String,
+    ): DiscoveredHub? {
+        @Suppress("DEPRECATION")
+        val host = resolved.host?.hostAddress ?: return null
+        val port = resolved.port.takeIf { it in MIN_PORT..MAX_PORT } ?: return null
+        val attrs = resolved.attributes
+        val resolvedName = resolved.serviceName ?: fallbackInstance
+        val hubId = attrs[HomeContract.TXT_HUB_ID]?.decodeToString()?.takeIf { it.isNotBlank() } ?: resolvedName
+        val name = attrs[HomeContract.TXT_NAME]?.decodeToString()?.takeIf { it.isNotBlank() } ?: resolvedName
+        val hubType =
+            attrs[HomeContract.TXT_HUB_TYPE]?.decodeToString()?.takeIf { it.isNotBlank() }
+                ?: HomeContract.HUB_TYPE_HARDWARE
+        val version =
+            attrs[HomeContract.TXT_VERSION]?.decodeToString()?.toIntOrNull()
+                ?: HomeContract.PROTOCOL_VERSION
+        return DiscoveredHub(
+            hubId = hubId,
+            name = name,
+            host = host,
+            port = port,
+            instanceName = resolvedName,
+            hubType = hubType,
+            protocolVersion = version,
+        )
     }
 
     // --- BLE Wi-Fi provisioning (first-boot setup of a Wi-Fi-only hub) ---
@@ -232,37 +352,66 @@ class Networking(
     // --- Network-change restart ---
 
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
+    private var activeNetwork: Network? = null
 
     private fun watchNetwork() {
-        if (networkCallback != null) return
         val connectivity =
             appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
         val callback =
-            object : ConnectivityManager.NetworkCallback() {
-                override fun onAvailable(network: Network) = restartOnNewNetwork()
+            synchronized(nsdLock) {
+                if (networkCallback != null) return
+                val created =
+                    object : ConnectivityManager.NetworkCallback() {
+                        override fun onAvailable(network: Network) = onNetworkAvailable(network)
 
-                override fun onLost(network: Network) = restartOnNewNetwork()
+                        override fun onLost(network: Network) = onNetworkLost(network)
+                    }
+                networkCallback = created
+                created
             }
-        networkCallback = callback
         runCatching { connectivity.registerDefaultNetworkCallback(callback) }
             .onFailure {
-                networkCallback = null
+                synchronized(nsdLock) {
+                    if (networkCallback === callback) networkCallback = null
+                }
                 Log.status(TAG, "could not watch for network changes", it)
             }
     }
 
-    private fun restartOnNewNetwork() {
-        if (discoveryListener != null) {
+    private fun onNetworkAvailable(network: Network) {
+        val shouldRestart =
+            synchronized(nsdLock) {
+                val previous = activeNetwork
+                activeNetwork = network
+                previous != null && previous != network && discoveryListener != null
+            }
+        if (shouldRestart) {
             Log.status(TAG, "network changed; restarting hub discovery")
-            stopDiscovery()
-            _hubs.value = emptyList()
-            startDiscovery()
+            restartDiscovery()
+        }
+    }
+
+    private fun onNetworkLost(network: Network) {
+        val shouldRestart =
+            synchronized(nsdLock) {
+                if (activeNetwork != network) return@synchronized false
+                activeNetwork = null
+                discoveryListener != null
+            }
+        if (shouldRestart) {
+            Log.status(TAG, "active network lost; restarting hub discovery")
+            restartDiscovery()
         }
     }
 
     private fun unwatchNetwork() {
-        val callback = networkCallback ?: return
-        networkCallback = null
+        val callback =
+            synchronized(nsdLock) {
+                activeNetwork = null
+                val current = networkCallback
+                networkCallback = null
+                current
+            } ?: return
         val connectivity =
             appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
         runCatching { connectivity.unregisterNetworkCallback(callback) }
@@ -291,9 +440,14 @@ class Networking(
                         _localNetworkBlocked.value = true
                         runCatching { socket.close() }
                         if (cont.isActive) cont.resumeWithException(e)
-                    } catch (e: java.io.IOException) {
+                    } catch (e: IOException) {
                         runCatching { socket.close() }
                         if (cont.isActive) cont.resumeWithException(e)
+                    } catch (e: IllegalArgumentException) {
+                        runCatching { socket.close() }
+                        if (cont.isActive) {
+                            cont.resumeWithException(IOException("Invalid hub address ${hub.host}:${hub.port}", e))
+                        }
                     }
                 }
             cont.invokeOnCancellation {
@@ -307,6 +461,11 @@ class Networking(
         bleProvisioner.close()
         unwatchNetwork()
         scope.cancel()
+    }
+
+    private companion object {
+        const val MIN_PORT = 1
+        const val MAX_PORT = 65_535
     }
 }
 
@@ -322,6 +481,7 @@ class HubConnection internal constructor(
     private val input = DataInputStream(socket.getInputStream().buffered())
     private val output = DataOutputStream(socket.getOutputStream().buffered())
     private val sendMutex = Mutex()
+    private val closedNotified = AtomicBoolean(false)
 
     private val _incoming = MutableSharedFlow<HomeMessage>(extraBufferCapacity = 64)
     val incoming: SharedFlow<HomeMessage> = _incoming.asSharedFlow()
@@ -343,9 +503,9 @@ class HubConnection internal constructor(
             }
         readerJob =
             scope.launch {
-                socket.tcpNoDelay = true
-                socket.soTimeout = HomeContract.READ_TIMEOUT_MS
                 try {
+                    socket.tcpNoDelay = true
+                    socket.soTimeout = HomeContract.READ_TIMEOUT_MS
                     var open = true
                     while (open && isActive && !socket.isClosed) {
                         val body = HomeFraming.read({ input.readInt() }, { input.readFully(it) })
@@ -357,24 +517,36 @@ class HubConnection internal constructor(
                             if (message is HomeMessage.Bye) open = false
                         }
                     }
-                } catch (e: java.io.IOException) {
+                } catch (e: IOException) {
                     Log.status(TAG, "hub connection closed: ${e.message}")
+                } catch (e: IllegalArgumentException) {
+                    Log.status(TAG, "invalid frame from hub: ${e.message}")
                 } finally {
                     close()
-                    onClosed()
+                    if (closedNotified.compareAndSet(false, true)) {
+                        onClosed()
+                    }
                 }
             }
     }
 
     /** Writes one framed message on [ioDispatcher]; frames never interleave. */
-    suspend fun send(message: HomeMessage) {
-        if (socket.isClosed) return
-        withContext(ioDispatcher) {
+    suspend fun send(message: HomeMessage): Boolean {
+        if (socket.isClosed) return false
+        return withContext(ioDispatcher) {
             sendMutex.withLock {
-                if (socket.isClosed) return@withLock
-                runCatching {
+                if (socket.isClosed) return@withLock false
+                try {
                     output.write(HomeFraming.encode(HomeCodec.encode(message)))
                     output.flush()
+                    true
+                } catch (e: IOException) {
+                    Log.status(TAG, "hub send failed: ${e.message}")
+                    close()
+                    false
+                } catch (e: IllegalArgumentException) {
+                    Log.status(TAG, "refusing to send invalid frame: ${e.message}")
+                    false
                 }
             }
         }

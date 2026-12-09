@@ -1,5 +1,13 @@
 package com.vayunmathur.home.domain
 
+import com.vayunmathur.home.protocol.AttributeDto
+import com.vayunmathur.home.protocol.ClusterId
+import com.vayunmathur.home.protocol.ColorAttribute
+import com.vayunmathur.home.protocol.DeviceDto
+import com.vayunmathur.home.protocol.DoorLockAttribute
+import com.vayunmathur.home.protocol.EndpointDto
+import com.vayunmathur.home.protocol.LevelAttribute
+import com.vayunmathur.home.protocol.OnOffAttribute
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -68,10 +76,56 @@ class MatterCommissioningTest {
         assertEquals("-0.5°C", formatTemperatureC("-50"))
         assertEquals("22.3°C", formatTemperatureC("22.34"))
         assertNull(formatTemperatureC("bad"))
+        assertNull(formatTemperatureC("NaN"))
+        assertNull(formatTemperatureC("Infinity"))
+        assertNull(formatTemperatureC("-Infinity"))
 
         assertEquals("48%", formatHumidityPercent("4820"))
         assertEquals("55%", formatHumidityPercent("55"))
         assertNull(formatHumidityPercent("bad"))
+    }
+
+    @Test
+    fun endpointAndAttributeResolvePerClusterAcrossMultiEndpointDevice() {
+        val device =
+            DeviceDto(
+                nodeId = 42L,
+                name = "Combo Light & Lock",
+                endpoints =
+                    listOf(
+                        EndpointDto(0, emptyList()),
+                        EndpointDto(1, listOf(ClusterId.ON_OFF)),
+                        EndpointDto(2, listOf(ClusterId.LEVEL_CONTROL, ClusterId.COLOR_CONTROL)),
+                        EndpointDto(3, listOf(ClusterId.DOOR_LOCK)),
+                    ),
+            )
+        assertEquals(1, endpointForCluster(device.endpoints, ClusterId.ON_OFF))
+        assertEquals(2, endpointForCluster(device.endpoints, ClusterId.LEVEL_CONTROL))
+        assertEquals(2, endpointForCluster(device.endpoints, ClusterId.COLOR_CONTROL))
+        assertEquals(3, endpointForCluster(device.endpoints, ClusterId.DOOR_LOCK))
+        // Fallback skips Root Node endpoint 0 when a cluster is unlisted.
+        assertEquals(1, endpointForCluster(device.endpoints, ClusterId.THERMOSTAT))
+
+        val attributes =
+            listOf(
+                AttributeDto(42L, 0, ClusterId.ON_OFF, OnOffAttribute.ON_OFF, "false"),
+                AttributeDto(42L, 1, ClusterId.ON_OFF, OnOffAttribute.ON_OFF, "1"),
+                AttributeDto(42L, 1, ClusterId.LEVEL_CONTROL, LevelAttribute.CURRENT_LEVEL, "10"),
+                AttributeDto(42L, 2, ClusterId.LEVEL_CONTROL, LevelAttribute.CURRENT_LEVEL, "200"),
+                AttributeDto(42L, 2, ClusterId.COLOR_CONTROL, ColorAttribute.COLOR_TEMPERATURE_MIREDS, "300"),
+                AttributeDto(42L, 3, ClusterId.DOOR_LOCK, DoorLockAttribute.LOCK_STATE, "1"),
+            )
+        assertEquals("1", attributeForCluster(attributes, device, ClusterId.ON_OFF, OnOffAttribute.ON_OFF))
+        assertEquals(true, parseOnOff("1"))
+        assertEquals(
+            "200",
+            attributeForCluster(attributes, device, ClusterId.LEVEL_CONTROL, LevelAttribute.CURRENT_LEVEL),
+        )
+        assertEquals(
+            "300",
+            attributeForCluster(attributes, device, ClusterId.COLOR_CONTROL, ColorAttribute.COLOR_TEMPERATURE_MIREDS),
+        )
+        assertEquals("1", attributeForCluster(attributes, device, ClusterId.DOOR_LOCK, DoorLockAttribute.LOCK_STATE))
     }
 
     @Test

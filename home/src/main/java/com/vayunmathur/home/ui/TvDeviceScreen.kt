@@ -13,8 +13,12 @@ import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.vayunmathur.home.R
+import com.vayunmathur.home.domain.attributeForCluster
+import com.vayunmathur.home.domain.endpointForCluster
 import com.vayunmathur.home.domain.formatHumidityPercent
 import com.vayunmathur.home.domain.formatTemperatureC
+import com.vayunmathur.home.domain.parseLevel
+import com.vayunmathur.home.domain.parseOnOff
 import com.vayunmathur.home.protocol.ClusterId
 import com.vayunmathur.home.protocol.DoorLockAttribute
 import com.vayunmathur.home.protocol.DoorLockCommand
@@ -41,43 +45,35 @@ fun TvDeviceScreen(
     onCommand: (Long, Int, Int, Int, Map<String, String>) -> Unit,
 ) {
     val focusRequester = remember { FocusRequester() }
-    TvInitialFocus(focusRequester)
     val device = snapshot?.devices?.firstOrNull { it.nodeId == nodeId }
-    val endpointId = device?.endpoints?.firstOrNull()?.endpointId ?: 1
-    val attrs = snapshot?.attributes?.filter { it.nodeId == nodeId }.orEmpty()
+    val clusters = device?.endpoints?.flatMap { it.clusterIds }.orEmpty()
+    val hasOnOff = ClusterId.ON_OFF in clusters
+    val hasLevel = ClusterId.LEVEL_CONTROL in clusters
+    val hasLock = ClusterId.DOOR_LOCK in clusters
+    TvInitialFocus(focusRequester, key = Triple(device?.nodeId, hasOnOff, hasLevel || hasLock))
+    val attrs = snapshot?.attributes.orEmpty()
     val onOff =
-        attrs.firstOrNull { it.clusterId == ClusterId.ON_OFF && it.attributeId == OnOffAttribute.ON_OFF }?.value ==
-            "true"
+        device
+            ?.let { attributeForCluster(attrs, it, ClusterId.ON_OFF, OnOffAttribute.ON_OFF) }
+            ?.let(::parseOnOff) == true
     val level =
-        attrs
-            .firstOrNull {
-                it.clusterId == ClusterId.LEVEL_CONTROL && it.attributeId == LevelAttribute.CURRENT_LEVEL
-            }?.value
-            ?.toIntOrNull() ?: 0
-    val lockValue =
-        attrs
-            .firstOrNull { it.clusterId == ClusterId.DOOR_LOCK && it.attributeId == DoorLockAttribute.LOCK_STATE }
-            ?.value
+        device
+            ?.let { attributeForCluster(attrs, it, ClusterId.LEVEL_CONTROL, LevelAttribute.CURRENT_LEVEL) }
+            ?.let(::parseLevel) ?: 0
+    val lockValue = device?.let { attributeForCluster(attrs, it, ClusterId.DOOR_LOCK, DoorLockAttribute.LOCK_STATE) }
     val locked = lockValue == "1" || lockValue.equals("locked", ignoreCase = true)
     val tempDisplay =
-        attrs
-            .firstOrNull {
-                it.clusterId == ClusterId.TEMPERATURE_MEASUREMENT &&
-                    it.attributeId == TemperatureAttribute.MEASURED_VALUE
-            }?.value
-            ?.let(::formatTemperatureC)
+        device
+            ?.let {
+                attributeForCluster(attrs, it, ClusterId.TEMPERATURE_MEASUREMENT, TemperatureAttribute.MEASURED_VALUE)
+            }?.let(::formatTemperatureC)
     val humidityDisplay =
-        attrs
-            .firstOrNull {
-                it.clusterId == ClusterId.RELATIVE_HUMIDITY &&
-                    it.attributeId == HumidityAttribute.MEASURED_VALUE
-            }?.value
-            ?.let(::formatHumidityPercent)
+        device
+            ?.let {
+                attributeForCluster(attrs, it, ClusterId.RELATIVE_HUMIDITY, HumidityAttribute.MEASURED_VALUE)
+            }?.let(::formatHumidityPercent)
     val occupancyValue =
-        attrs
-            .firstOrNull {
-                it.clusterId == ClusterId.OCCUPANCY_SENSING && it.attributeId == OccupancyAttribute.OCCUPANCY
-            }?.value
+        device?.let { attributeForCluster(attrs, it, ClusterId.OCCUPANCY_SENSING, OccupancyAttribute.OCCUPANCY) }
 
     Column(
         modifier = Modifier.padding(horizontal = 48.dp, vertical = 28.dp),
@@ -90,15 +86,15 @@ fun TvDeviceScreen(
         if (device == null) {
             Text(stringResource(R.string.device_missing))
         } else {
-            val clusters = device.endpoints.flatMap { it.clusterIds }
-            if (ClusterId.ON_OFF in clusters) {
+            if (hasOnOff) {
+                val onOffEndpoint = endpointForCluster(device.endpoints, ClusterId.ON_OFF)
                 TvSwitchRow(
                     headline = stringResource(R.string.device_power),
                     checked = onOff,
                     onCheckedChange = { on ->
                         onCommand(
                             nodeId,
-                            endpointId,
+                            onOffEndpoint,
                             ClusterId.ON_OFF,
                             if (on) OnOffCommand.ON else OnOffCommand.OFF,
                             emptyMap(),
@@ -107,19 +103,21 @@ fun TvDeviceScreen(
                     modifier = Modifier.focusRequester(focusRequester),
                 )
             }
-            if (ClusterId.LEVEL_CONTROL in clusters) {
+            if (hasLevel) {
+                val levelEndpoint = endpointForCluster(device.endpoints, ClusterId.LEVEL_CONTROL)
                 Text("Level: $level", style = MaterialTheme.typography.titleMedium)
                 TvButton(
                     text = stringResource(R.string.tv_level_down),
                     onClick = {
                         onCommand(
                             nodeId,
-                            endpointId,
+                            levelEndpoint,
                             ClusterId.LEVEL_CONTROL,
                             LevelCommand.MOVE_TO_LEVEL,
                             mapOf(LevelCommand.ARG_LEVEL to (level - 32).coerceAtLeast(0).toString()),
                         )
                     },
+                    modifier = if (!hasOnOff) Modifier.focusRequester(focusRequester) else Modifier,
                 )
                 TvButton(
                     text = stringResource(R.string.tv_level_up),
@@ -127,7 +125,7 @@ fun TvDeviceScreen(
                     onClick = {
                         onCommand(
                             nodeId,
-                            endpointId,
+                            levelEndpoint,
                             ClusterId.LEVEL_CONTROL,
                             LevelCommand.MOVE_TO_LEVEL,
                             mapOf(LevelCommand.ARG_LEVEL to (level + 32).coerceAtMost(254).toString()),
@@ -135,19 +133,21 @@ fun TvDeviceScreen(
                     },
                 )
             }
-            if (ClusterId.DOOR_LOCK in clusters) {
+            if (hasLock) {
+                val lockEndpoint = endpointForCluster(device.endpoints, ClusterId.DOOR_LOCK)
                 TvButton(
                     text = stringResource(if (locked) R.string.tv_unlock else R.string.tv_lock),
                     icon = { IconLock() },
                     onClick = {
                         onCommand(
                             nodeId,
-                            endpointId,
+                            lockEndpoint,
                             ClusterId.DOOR_LOCK,
                             if (locked) DoorLockCommand.UNLOCK else DoorLockCommand.LOCK,
                             emptyMap(),
                         )
                     },
+                    modifier = if (!hasOnOff && !hasLevel) Modifier.focusRequester(focusRequester) else Modifier,
                 )
             }
             if (tempDisplay != null) {
@@ -164,6 +164,11 @@ fun TvDeviceScreen(
                 )
             }
         }
-        TvButton(text = stringResource(R.string.tv_back), onClick = onNavigateBack)
+        val focusBack = device == null || (!hasOnOff && !hasLevel && !hasLock)
+        TvButton(
+            text = stringResource(R.string.tv_back),
+            onClick = onNavigateBack,
+            modifier = if (focusBack) Modifier.focusRequester(focusRequester) else Modifier,
+        )
     }
 }

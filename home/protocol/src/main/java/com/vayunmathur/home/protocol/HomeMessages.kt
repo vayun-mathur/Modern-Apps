@@ -304,6 +304,7 @@ object HomeFraming {
     private const val HEADER_LAST_INDEX: Int = 3
 
     fun encode(body: ByteArray): ByteArray {
+        require(body.size in 1..MAX_FRAME_BYTES) { "refusing to encode a ${body.size} byte home frame" }
         val out = ByteArray(HEADER_BYTES + body.size)
         out[0] = (body.size ushr SHIFT_BYTE_3).toByte()
         out[1] = (body.size ushr SHIFT_BYTE_2).toByte()

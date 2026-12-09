@@ -20,8 +20,12 @@ import com.vayunmathur.home.R
 import com.vayunmathur.home.domain.ColorTempScale
 import com.vayunmathur.home.domain.CommissioningState
 import com.vayunmathur.home.domain.LevelScale
+import com.vayunmathur.home.domain.attributeForCluster
+import com.vayunmathur.home.domain.endpointForCluster
 import com.vayunmathur.home.domain.formatHumidityPercent
 import com.vayunmathur.home.domain.formatTemperatureC
+import com.vayunmathur.home.domain.parseLevel
+import com.vayunmathur.home.domain.parseOnOff
 import com.vayunmathur.home.platform.SharingCode
 import com.vayunmathur.home.protocol.ClusterId
 import com.vayunmathur.home.protocol.ColorAttribute
@@ -66,56 +70,41 @@ fun DeviceScreen(
     onRemove: (Long) -> Unit,
 ) {
     val device = snapshot?.devices?.firstOrNull { it.nodeId == nodeId }
-    val endpointId = device?.endpoints?.firstOrNull()?.endpointId ?: 1
-    val attrs = snapshot?.attributes?.filter { it.nodeId == nodeId }.orEmpty()
-    val onOffValue =
-        attrs.firstOrNull { it.clusterId == ClusterId.ON_OFF && it.attributeId == OnOffAttribute.ON_OFF }?.value
+    val attrs = snapshot?.attributes.orEmpty()
+    val onOffValue = device?.let { attributeForCluster(attrs, it, ClusterId.ON_OFF, OnOffAttribute.ON_OFF) }
     val levelValue =
-        attrs
-            .firstOrNull {
-                it.clusterId == ClusterId.LEVEL_CONTROL && it.attributeId == LevelAttribute.CURRENT_LEVEL
-            }?.value
-            ?.toIntOrNull() ?: 0
+        device
+            ?.let { attributeForCluster(attrs, it, ClusterId.LEVEL_CONTROL, LevelAttribute.CURRENT_LEVEL) }
+            ?.let(::parseLevel) ?: 0
     val colorMiredsValue =
-        attrs
-            .firstOrNull {
-                it.clusterId == ClusterId.COLOR_CONTROL &&
-                    it.attributeId == ColorAttribute.COLOR_TEMPERATURE_MIREDS
-            }?.value
-            ?.toIntOrNull() ?: 320
-    val lockValue =
-        attrs
-            .firstOrNull { it.clusterId == ClusterId.DOOR_LOCK && it.attributeId == DoorLockAttribute.LOCK_STATE }
-            ?.value
+        device
+            ?.let {
+                attributeForCluster(attrs, it, ClusterId.COLOR_CONTROL, ColorAttribute.COLOR_TEMPERATURE_MIREDS)
+            }?.toIntOrNull()
+            ?.coerceIn(ColorTempScale.MIN_MIREDS, ColorTempScale.MAX_MIREDS) ?: 320
+    val lockValue = device?.let { attributeForCluster(attrs, it, ClusterId.DOOR_LOCK, DoorLockAttribute.LOCK_STATE) }
     val tempDisplay =
-        attrs
-            .firstOrNull {
-                it.clusterId == ClusterId.TEMPERATURE_MEASUREMENT &&
-                    it.attributeId == TemperatureAttribute.MEASURED_VALUE
-            }?.value
-            ?.let(::formatTemperatureC)
+        device
+            ?.let {
+                attributeForCluster(attrs, it, ClusterId.TEMPERATURE_MEASUREMENT, TemperatureAttribute.MEASURED_VALUE)
+            }?.let(::formatTemperatureC)
     val humidityDisplay =
-        attrs
-            .firstOrNull {
-                it.clusterId == ClusterId.RELATIVE_HUMIDITY &&
-                    it.attributeId == HumidityAttribute.MEASURED_VALUE
-            }?.value
-            ?.let(::formatHumidityPercent)
+        device
+            ?.let {
+                attributeForCluster(attrs, it, ClusterId.RELATIVE_HUMIDITY, HumidityAttribute.MEASURED_VALUE)
+            }?.let(::formatHumidityPercent)
     val occupancyValue =
-        attrs
-            .firstOrNull {
-                it.clusterId == ClusterId.OCCUPANCY_SENSING && it.attributeId == OccupancyAttribute.OCCUPANCY
-            }?.value
+        device?.let { attributeForCluster(attrs, it, ClusterId.OCCUPANCY_SENSING, OccupancyAttribute.OCCUPANCY) }
 
-    var sliderLevel by remember { mutableFloatStateOf(levelValue.toFloat()) }
-    var sliderDragging by remember { mutableStateOf(false) }
-    LaunchedEffect(levelValue) {
+    var sliderLevel by remember(nodeId) { mutableFloatStateOf(levelValue.toFloat()) }
+    var sliderDragging by remember(nodeId) { mutableStateOf(false) }
+    LaunchedEffect(nodeId, levelValue) {
         if (!sliderDragging) sliderLevel = levelValue.toFloat()
     }
 
-    var colorMireds by remember { mutableFloatStateOf(colorMiredsValue.toFloat()) }
-    var colorDragging by remember { mutableStateOf(false) }
-    LaunchedEffect(colorMiredsValue) {
+    var colorMireds by remember(nodeId) { mutableFloatStateOf(colorMiredsValue.toFloat()) }
+    var colorDragging by remember(nodeId) { mutableStateOf(false) }
+    LaunchedEffect(nodeId, colorMiredsValue) {
         if (!colorDragging) colorMireds = colorMiredsValue.toFloat()
     }
 
@@ -166,7 +155,8 @@ fun DeviceScreen(
                 }
 
                 if (ClusterId.ON_OFF in clusters) {
-                    val isOn = onOffValue == "true" || onOffValue == "1"
+                    val isOn = onOffValue?.let(::parseOnOff) == true
+                    val onOffEndpoint = endpointForCluster(device.endpoints, ClusterId.ON_OFF)
                     ListItem(
                         headlineContent = { Text(stringResource(R.string.device_power)) },
                         supportingContent = { Text(if (isOn) "On" else "Off") },
@@ -176,7 +166,7 @@ fun DeviceScreen(
                                 onCheckedChange = { on ->
                                     onCommand(
                                         nodeId,
-                                        endpointId,
+                                        onOffEndpoint,
                                         ClusterId.ON_OFF,
                                         if (on) OnOffCommand.ON else OnOffCommand.OFF,
                                         emptyMap(),
@@ -187,6 +177,7 @@ fun DeviceScreen(
                     )
                 }
                 if (ClusterId.LEVEL_CONTROL in clusters) {
+                    val levelEndpoint = endpointForCluster(device.endpoints, ClusterId.LEVEL_CONTROL)
                     Text(stringResource(R.string.device_level), style = MaterialTheme.typography.titleSmall)
                     Slider(
                         value = sliderLevel,
@@ -199,7 +190,7 @@ fun DeviceScreen(
                             sliderDragging = false
                             onCommand(
                                 nodeId,
-                                endpointId,
+                                levelEndpoint,
                                 ClusterId.LEVEL_CONTROL,
                                 LevelCommand.MOVE_TO_LEVEL,
                                 mapOf(LevelCommand.ARG_LEVEL to LevelScale.fromSlider(sliderLevel).toString()),
@@ -210,6 +201,7 @@ fun DeviceScreen(
                     Text(stringResource(R.string.device_level_value, LevelScale.fromSlider(sliderLevel)))
                 }
                 if (ClusterId.COLOR_CONTROL in clusters) {
+                    val colorEndpoint = endpointForCluster(device.endpoints, ClusterId.COLOR_CONTROL)
                     Text(stringResource(R.string.device_color_temp), style = MaterialTheme.typography.titleSmall)
                     Slider(
                         value = colorMireds,
@@ -222,7 +214,7 @@ fun DeviceScreen(
                             colorDragging = false
                             onCommand(
                                 nodeId,
-                                endpointId,
+                                colorEndpoint,
                                 ClusterId.COLOR_CONTROL,
                                 ColorCommand.MOVE_TO_COLOR_TEMP,
                                 mapOf(
@@ -242,6 +234,7 @@ fun DeviceScreen(
                 }
                 if (ClusterId.DOOR_LOCK in clusters) {
                     val locked = lockValue == "1" || lockValue.equals("locked", ignoreCase = true)
+                    val lockEndpoint = endpointForCluster(device.endpoints, ClusterId.DOOR_LOCK)
                     ListItem(
                         headlineContent = { Text(stringResource(R.string.device_lock)) },
                         supportingContent = {
@@ -255,7 +248,7 @@ fun DeviceScreen(
                                 onCheckedChange = { shouldLock ->
                                     onCommand(
                                         nodeId,
-                                        endpointId,
+                                        lockEndpoint,
                                         ClusterId.DOOR_LOCK,
                                         if (shouldLock) DoorLockCommand.LOCK else DoorLockCommand.UNLOCK,
                                         emptyMap(),

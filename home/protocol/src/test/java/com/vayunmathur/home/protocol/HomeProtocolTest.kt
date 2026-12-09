@@ -2,6 +2,7 @@ package com.vayunmathur.home.protocol
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -152,6 +153,17 @@ class HomeProtocolTest {
         assertEquals("_ma-home._tcp", HomeContract.SERVICE_TYPE)
         assertEquals("ht", HomeContract.TXT_HUB_TYPE)
         assertEquals("hw", HomeContract.HUB_TYPE_HARDWARE)
+    }
+
+    @Test
+    fun framingRejectsEmptyAndOversizedFrames() {
+        assertFailsWith<IllegalArgumentException> { HomeFraming.encode(ByteArray(0)) }
+        assertFailsWith<IllegalArgumentException> { HomeFraming.encode(ByteArray(HomeFraming.MAX_FRAME_BYTES + 1)) }
+        assertFailsWith<IllegalArgumentException> { HomeFraming.read(readInt = { 0 }, readFully = {}) }
+        assertFailsWith<IllegalArgumentException> { HomeFraming.read(readInt = { -4 }, readFully = {}) }
+        assertFailsWith<IllegalArgumentException> {
+            HomeFraming.read(readInt = { HomeFraming.MAX_FRAME_BYTES + 1 }, readFully = {})
+        }
     }
 
     @Test

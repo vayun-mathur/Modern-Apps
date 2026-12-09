@@ -1,5 +1,8 @@
 package com.vayunmathur.home.domain
 
+import com.vayunmathur.home.protocol.AttributeDto
+import com.vayunmathur.home.protocol.DeviceDto
+import com.vayunmathur.home.protocol.EndpointDto
 import kotlin.math.roundToInt
 
 /** Where a Matter node sits in its commissioning lifecycle on the hub. */
@@ -73,6 +76,44 @@ fun parseOnOff(value: String): Boolean? =
 /** Parses a typed attribute value as a Matter level (0..254); null when invalid. */
 fun parseLevel(value: String): Int? = value.toIntOrNull()?.coerceIn(0, LevelScale.MATTER_MAX)
 
+/**
+ * Resolves which Matter endpoint on [endpoints] hosts [clusterId], falling back
+ * to the first non-root endpoint (or endpoint 1) when none explicitly declares it.
+ */
+fun endpointForCluster(
+    endpoints: List<EndpointDto>,
+    clusterId: Int,
+): Int =
+    endpoints.firstOrNull { clusterId in it.clusterIds }?.endpointId
+        ?: endpoints.firstOrNull { it.endpointId != ROOT_ENDPOINT_ID }?.endpointId
+        ?: DEFAULT_ENDPOINT_ID
+
+/**
+ * Returns the attribute value for [clusterId]/[attributeId] on [device],
+ * preferring the endpoint that hosts [clusterId] when multiple endpoints exist.
+ */
+fun attributeForCluster(
+    attributes: List<AttributeDto>,
+    device: DeviceDto,
+    clusterId: Int,
+    attributeId: Int,
+): String? {
+    val preferredEndpoint = endpointForCluster(device.endpoints, clusterId)
+    return attributes
+        .firstOrNull {
+            it.nodeId == device.nodeId &&
+                it.endpointId == preferredEndpoint &&
+                it.clusterId == clusterId &&
+                it.attributeId == attributeId
+        }?.value
+        ?: attributes
+            .firstOrNull {
+                it.nodeId == device.nodeId &&
+                    it.clusterId == clusterId &&
+                    it.attributeId == attributeId
+            }?.value
+}
+
 /** Formats a Matter TemperatureMeasurement value (centi-degrees C or decimal) for display. */
 fun formatTemperatureC(raw: String): String? {
     val asInt = raw.toIntOrNull()
@@ -82,7 +123,7 @@ fun formatTemperatureC(raw: String): String? {
         val sign = if (asInt < 0 && whole == 0) "-" else ""
         return "$sign$whole.$tenths°C"
     }
-    val asDouble = raw.toDoubleOrNull() ?: return null
+    val asDouble = raw.toDoubleOrNull()?.takeIf { it.isFinite() } ?: return null
     val scaled = (asDouble * TENTHS_DIVISOR).roundToInt()
     val whole = scaled / TENTHS_DIVISOR
     val tenths = kotlin.math.abs(scaled % TENTHS_DIVISOR)
@@ -97,6 +138,8 @@ fun formatHumidityPercent(raw: String): String? {
     return "${percent.coerceIn(0, MAX_PERCENT)}%"
 }
 
+private const val ROOT_ENDPOINT_ID: Int = 0
+private const val DEFAULT_ENDPOINT_ID: Int = 1
 private const val CENTI_SCALE: Int = 100
 private const val HALF_CENTI: Int = 50
 private const val TENTHS_DIVISOR: Int = 10

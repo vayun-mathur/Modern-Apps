@@ -55,7 +55,7 @@ fun PhoneNavigation(viewModel: HomeViewModel) {
                             hubId = hubId,
                             name = hubName.ifBlank { "Matter Hub" },
                             host = ip,
-                            port = port.takeIf { it > 0 } ?: HomeContract.DEFAULT_PORT,
+                            port = port.takeIf { it in 1..65_535 } ?: HomeContract.DEFAULT_PORT,
                         )
                     viewModel.connect(hub)
                     backStack.pop()
