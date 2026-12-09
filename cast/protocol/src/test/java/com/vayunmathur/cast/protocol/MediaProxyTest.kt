@@ -195,6 +195,26 @@ class MediaProxyTest {
         assertNull(MediaProxyExchange.parsePath("/tok"))
     }
 
+    @Test
+    fun `url brackets IPv6 literals and strips local scope ids`() {
+        assertEquals(
+            "https://192.168.1.5:8443/tok/res",
+            MediaProxy.url("192.168.1.5", 8443, "tok", "res"),
+        )
+        val ipv6 = MediaProxy.url("fd00::1", 8443, "tok", "res")
+        assertEquals("https://[fd00::1]:8443/tok/res", ipv6)
+        assertEquals(8443, java.net.URL(ipv6).port)
+
+        val scoped = MediaProxy.url("fe80::1%wlan0", 8443, "tok", "res")
+        assertEquals("https://[fe80::1]:8443/tok/res", scoped)
+        assertEquals(8443, java.net.URL(scoped).port)
+
+        assertEquals(
+            "https://[2001:db8::1]:8443/tok/res",
+            MediaProxy.url("[2001:db8::1]", 8443, "tok", "res"),
+        )
+    }
+
     // ------------------------------------------------------------------
     // Partly available resources
     // ------------------------------------------------------------------

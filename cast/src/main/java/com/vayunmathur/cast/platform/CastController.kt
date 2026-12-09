@@ -250,6 +250,22 @@ object CastController {
         CastService.stopMirroring(context)
         if (reason == MirrorStopReason.CodecConfig && codec != null) {
             endCodecConfigFailure(context, codec)
+        } else if (reason == MirrorStopReason.ReceiverGone ||
+            reason == MirrorStopReason.NoVideoOutput ||
+            reason == MirrorStopReason.CodecConfig
+        ) {
+            // Launched rather than run inline: these fire from the engine's own video or RTCP
+            // coroutine, and stopEngine() joins those coroutines. Stopping here releases the
+            // remaining loops, encoders, VirtualDisplay, UDP socket, and keep-alive ping.
+            val failedEngine = engine
+            scope.launch {
+                if (failedEngine != null && engine === failedEngine) {
+                    stopEngine()
+                }
+                sessionStateMutable.update {
+                    if (it.phase == ClientPhase.Streaming) it.copy(phase = ClientPhase.Paired) else it
+                }
+            }
         }
     }
 

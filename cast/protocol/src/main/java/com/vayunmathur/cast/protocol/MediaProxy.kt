@@ -29,8 +29,11 @@ object MediaProxy {
      * request properties, but a manifest's `<BaseURL>` and a subtitle URL are just strings, and
      * a token in the path travels with them for free.
      */
-    fun url(host: String, port: Int, token: String, resourceId: String): String =
-        "https://$host:$port/$token/$resourceId"
+    fun url(host: String, port: Int, token: String, resourceId: String): String {
+        val bare = host.removePrefix("[").removeSuffix("]").substringBefore('%')
+        val authorityHost = if (bare.contains(':')) "[$bare]" else bare
+        return "https://$authorityHost:$port/$token/$resourceId"
+    }
 
     /** Longest request line or header line accepted, to bound what an unauthenticated peer can make us buffer. */
     const val MAX_LINE_BYTES = 8 * 1024

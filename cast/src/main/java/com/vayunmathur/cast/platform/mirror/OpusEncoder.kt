@@ -46,9 +46,10 @@ class OpusEncoder {
                 setInteger(MediaFormat.KEY_BIT_RATE, BIT_RATE)
             }
             val created = MediaCodec.createByCodecName(name)
+            // Published before configure/start so failStart() -> release() never leaks the codec.
+            codec = created
             created.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
             created.start()
-            codec = created
             true
         } catch (e: IllegalStateException) {
             failStart(e)

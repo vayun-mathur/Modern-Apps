@@ -353,4 +353,48 @@ class CastControllerTest {
         CastController.sendCodecConfig(orphan, byteArrayOf(1, 2))
         delay(100)
     }
+
+    @Test
+    fun `onEngineStopped tears down the running engine on ReceiverGone and NoVideoOutput`() = runBlocking {
+        com.vayunmathur.cast.platform.mirror.FakeEncoders.install()
+        try {
+            val audioStream = com.vayunmathur.cast.protocol.NegotiatedStream(
+                kind = com.vayunmathur.cast.protocol.StreamKind.Audio,
+                senderSsrc = 1L,
+                receiverSsrc = 2L,
+                payloadType = 127,
+                timebase = 48_000,
+                keys = com.vayunmathur.cast.protocol.StreamKeys(ByteArray(16) { 1 }, ByteArray(16) { 2 }),
+            )
+            for (reason in listOf(
+                com.vayunmathur.cast.platform.mirror.MirrorStopReason.NoVideoOutput,
+                com.vayunmathur.cast.platform.mirror.MirrorStopReason.ReceiverGone,
+            )) {
+                val running = com.vayunmathur.cast.platform.mirror.MirrorEngine(
+                    context = context,
+                    source = com.vayunmathur.cast.platform.mirror.MirrorSource.Content("Music", wantAudio = true),
+                    receiverHost = "127.0.0.1",
+                    negotiation = com.vayunmathur.cast.protocol.Negotiation(45_124, listOf(audioStream)),
+                    geometry = com.vayunmathur.cast.platform.mirror.CaptureGeometry(640, 480, 160, 1_000_000, 30f),
+                    videoCodec = VideoCodec.Hevc,
+                    frameRate = 30f,
+                    onDegraded = {},
+                    onStopped = {},
+                )
+                assertTrue(running.start(), "engine failed to start for $reason")
+                CastController.engine = running
+                CastController.pingJob = kotlinx.coroutines.Job()
+                CastController.sessionStateMutable.value = ClientState(phase = ClientPhase.Streaming)
+
+                CastController.onEngineStopped(context, reason)
+                await { CastController.engine == null }
+                assertNull(CastController.pingJob, "pingJob must stop with the failed engine ($reason)")
+                assertEquals(MirrorPhase.Failed, CastController.mirrorPhase.value, "$reason")
+                assertTrue(!CastController.mirrorFailure.value.isNullOrBlank(), "$reason")
+                assertEquals(ClientPhase.Paired, CastController.sessionState.value.phase, "$reason")
+            }
+        } finally {
+            com.vayunmathur.cast.platform.mirror.FakeEncoders.reset()
+        }
+    }
 }

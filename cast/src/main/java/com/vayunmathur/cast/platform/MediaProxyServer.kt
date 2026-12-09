@@ -82,6 +82,9 @@ class MediaProxyServer(
      * `stop()` deadlocked against the connection it was trying to end. Owning the underlying TCP
      * socket means the teardown can close *that*, which needs no lock and unblocks the writer at once.
      */
+    @Volatile
+    private var stopped = false
+
     private var server: ServerSocket? = null
 
     private var tls: SSLSocketFactory? = null
@@ -128,7 +131,9 @@ class MediaProxyServer(
         return try {
             val credentials = EphemeralTls.server(addresses)
             tls = credentials.sslContext.socketFactory
-            val socket = ServerSocket(0, MAX_CONNECTIONS, InetAddress.getByName("0.0.0.0"))
+            // Wildcard bind (no explicit IPv4 0.0.0.0) so dual-stack Linux/Android accepts both
+            // IPv4 and IPv6 clients when the control channel negotiated an IPv6 local address.
+            val socket = ServerSocket(0, MAX_CONNECTIONS)
             server = socket
             val boundAddresses = addresses.joinToString { it.hostAddress ?: "?" }
             Log.status(TAG, "media proxy listening on ${socket.localPort} for $boundAddresses")
@@ -152,6 +157,7 @@ class MediaProxyServer(
     }
 
     fun stop() {
+        stopped = true
         // Closing the server socket is what unblocks the accept loop; cancelling first would
         // leave it parked in a blocking accept until a connection happened to arrive.
         runCatching { server?.close() }
@@ -181,6 +187,10 @@ class MediaProxyServer(
      * read the count before either raised it would both have been let in.
      */
     private fun admitAndServe(client: Socket) {
+        if (stopped) {
+            runCatching { client.close() }
+            return
+        }
         if (connections.incrementAndGet() > MAX_CONNECTIONS) {
             refuseClient(client)
             return
@@ -188,6 +198,12 @@ class MediaProxyServer(
         // Registered here rather than inside `serve`, so a socket accepted moments before a
         // [stop] is still closed by it even if its coroutine never runs.
         live += client
+        if (stopped) {
+            live -= client
+            runCatching { client.close() }
+            connections.decrementAndGet()
+            return
+        }
         scope.launch { serve(client) }
     }
 

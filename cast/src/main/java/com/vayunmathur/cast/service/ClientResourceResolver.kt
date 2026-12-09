@@ -59,19 +59,30 @@ class ClientResourceResolver(
     private val send: (Message) -> Boolean,
 ) : MediaResourceResolver {
 
+    private val lock = Any()
+    @Volatile
+    private var closed = false
     private val nextRequestId = AtomicInteger(1)
-    private val waiting = ConcurrentHashMap<Int, ArrayBlockingQueue<Answer>>()
+    private val waiting = HashMap<Int, PendingRequest>()
     private val cache = ConcurrentHashMap<String, DescriptorResource>()
+
+    private class PendingRequest(
+        val resourceId: String,
+        val mailbox: ArrayBlockingQueue<Answer>,
+    )
 
     /** Wrapped rather than nullable so that "the app said no" is distinguishable from a timeout. */
     private class Answer(val resource: DescriptorResource?)
 
     override fun resolve(resourceId: String): MediaResource? {
-        cache[resourceId]?.let { return it }
-
-        val requestId = nextRequestId.getAndIncrement()
+        val requestId: Int
         val mailbox = ArrayBlockingQueue<Answer>(1)
-        waiting[requestId] = mailbox
+        synchronized(lock) {
+            if (closed) return null
+            cache[resourceId]?.let { return it }
+            requestId = nextRequestId.getAndIncrement()
+            waiting[requestId] = PendingRequest(resourceId, mailbox)
+        }
         try {
             val request = Message.obtain(null, CastContract.MSG_RESOURCE_REQUEST).apply {
                 data = Bundle().apply {
@@ -88,23 +99,13 @@ class ClientResourceResolver(
                 Log.status(TAG, "the app did not answer for '$resourceId' within ${REQUEST_TIMEOUT_MS}ms")
                 return null
             }
-            val resource = answer.resource ?: return null
-
-            // Two ranges of the same resource can be asked for at once - the TV fetches audio and
-            // video independently - so the loser of that race closes its descriptor and uses the
-            // winner's, rather than leaving two open on the same file.
-            val existing = cache.putIfAbsent(resourceId, resource)
-            return if (existing != null) {
-                resource.close()
-                existing
-            } else {
-                resource
-            }
+            if (closed) return null
+            return answer.resource
         } catch (_: InterruptedException) {
             Thread.currentThread().interrupt()
             return null
         } finally {
-            waiting.remove(requestId)
+            synchronized(lock) { waiting.remove(requestId) }
         }
     }
 
@@ -114,27 +115,40 @@ class ClientResourceResolver(
         @Suppress("DEPRECATION")
         val descriptor = data.getParcelable(CastContract.KEY_RESOURCE_FD) as? ParcelFileDescriptor
 
-        val mailbox = waiting[requestId]
-        if (mailbox == null) {
-            // Already timed out or the session ended. The descriptor was duplicated into this
-            // process by the Binder transaction, so dropping it silently would leak a file
-            // descriptor per late answer.
-            runCatching { descriptor?.close() }
-            return
+        // Cached atomically under [lock] before waking the waiting HTTP thread so a fast
+        // `onComplete` arriving next on the same looper always finds the resource in [cache],
+        // and a concurrent [close] never leaves an orphaned descriptor behind.
+        synchronized(lock) {
+            val pending = waiting.remove(requestId)
+            if (pending == null || closed) {
+                // Already timed out or the session ended. The descriptor was duplicated into this
+                // process by the Binder transaction, so dropping it silently would leak a file
+                // descriptor per late answer.
+                runCatching { descriptor?.close() }
+                return
+            }
+            val resolved = descriptor?.let {
+                val created = DescriptorResource(
+                    descriptor = it,
+                    // A negative length is the app saying it is still writing this and does not know
+                    // the final size, which is passed through rather than corrected: the proxy serves
+                    // it without a `Content-Length` and reads it as it grows.
+                    length = data.getLong(CastContract.KEY_RESOURCE_LENGTH),
+                    contentType = data.getString(CastContract.KEY_RESOURCE_TYPE)
+                        ?: "application/octet-stream",
+                )
+                // Two ranges of the same resource can be asked for at once - the TV fetches audio
+                // and video independently - so the loser closes its descriptor and uses the winner's.
+                val existing = cache.putIfAbsent(pending.resourceId, created)
+                if (existing != null) {
+                    created.close()
+                    existing
+                } else {
+                    created
+                }
+            }
+            pending.mailbox.offer(Answer(resolved))
         }
-
-        val resource = descriptor?.let {
-            DescriptorResource(
-                descriptor = it,
-                // A negative length is the app saying it is still writing this and does not know
-                // the final size, which is passed through rather than corrected: the proxy serves
-                // it without a `Content-Length` and reads it as it grows.
-                length = data.getLong(CastContract.KEY_RESOURCE_LENGTH),
-                contentType = data.getString(CastContract.KEY_RESOURCE_TYPE)
-                    ?: "application/octet-stream",
-            )
-        }
-        if (!mailbox.offer(Answer(resource))) resource?.close()
     }
 
     /**
@@ -148,7 +162,7 @@ class ClientResourceResolver(
      */
     fun onComplete(data: Bundle?) {
         val resourceId = data?.getString(CastContract.KEY_RESOURCE_ID) ?: return
-        val resource = cache[resourceId]
+        val resource = synchronized(lock) { cache[resourceId] }
         if (resource == null) {
             Log.status(TAG, "'$resourceId' was completed but was never handed over")
             return
@@ -165,9 +179,15 @@ class ClientResourceResolver(
 
     /** Closes every descriptor the app handed over. Called when the session ends. */
     fun close() {
-        cache.values.forEach { it.close() }
-        cache.clear()
-        waiting.clear()
+        synchronized(lock) {
+            closed = true
+            // Wake every thread parked in resolve() immediately instead of letting it stall
+            // for REQUEST_TIMEOUT_MS after teardown.
+            waiting.values.forEach { it.mailbox.offer(Answer(null)) }
+            waiting.clear()
+            cache.values.forEach { it.close() }
+            cache.clear()
+        }
     }
 
     /**

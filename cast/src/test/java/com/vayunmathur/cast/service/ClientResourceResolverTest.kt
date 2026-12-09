@@ -160,4 +160,52 @@ class ClientResourceResolverTest {
         assertEquals(-1, resource.open(4).read())
         resolver.close()
     }
+
+    @Test
+    fun `onComplete arriving immediately after onResponse is not lost`() {
+        lateinit var resolver: ClientResourceResolver
+        val data = byteArrayOf(10, 20, 30, 40)
+        resolver = ClientResourceResolver { msg ->
+            val id = msg.data.getInt(CastContract.KEY_REQUEST_ID)
+            val resourceId = msg.data.getString(CastContract.KEY_RESOURCE_ID)!!
+            // Deliver response and immediate completion before resolve() resumes from mailbox.poll.
+            resolver.onResponse(Bundle().apply {
+                putInt(CastContract.KEY_REQUEST_ID, id)
+                putParcelable(CastContract.KEY_RESOURCE_FD, tempPfd(data))
+                putLong(CastContract.KEY_RESOURCE_LENGTH, -1L)
+                putString(CastContract.KEY_RESOURCE_TYPE, "audio/ogg")
+            })
+            resolver.onComplete(Bundle().apply {
+                putString(CastContract.KEY_RESOURCE_ID, resourceId)
+                putLong(CastContract.KEY_RESOURCE_LENGTH, data.size.toLong())
+            })
+            true
+        }
+        val resource = assertNotNull(resolver.resolve("fast-track"))
+        assertEquals(data.size.toLong(), resource.length)
+        assertContentEquals(data, resource.open(0).readBytes())
+        resolver.close()
+    }
+
+    @Test
+    fun `close unblocks a waiting resolve promptly and rejects subsequent resolves`() {
+        val resolver = ClientResourceResolver { true }
+        var resolved: com.vayunmathur.cast.protocol.MediaResource? = null
+        val started = java.util.concurrent.CountDownLatch(1)
+        val worker = Thread {
+            started.countDown()
+            resolved = resolver.resolve("pending-track")
+        }
+        worker.start()
+        started.await(2, java.util.concurrent.TimeUnit.SECONDS)
+        Thread.sleep(100)
+        val beforeClose = System.nanoTime()
+        resolver.close()
+        worker.join(2_000)
+        val elapsedMs = (System.nanoTime() - beforeClose) / 1_000_000L
+        assertTrue(!worker.isAlive, "resolve remained blocked after close()")
+        assertTrue(elapsedMs < 2_000L, "close took ${elapsedMs}ms to unblock resolve")
+        assertNull(resolved)
+        assertNull(resolver.resolve("after-close"))
+    }
 }

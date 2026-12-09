@@ -3,6 +3,7 @@ package com.vayunmathur.cast.protocol
 // FIXTURE RELATIVE-TIME EXCEPTION: timestamps are seeded relative to the wall clock the code under test reads internally, so the fresh/expired/relative-time branch under test keeps its meaning; a fixed past instant would silently change that branch.
 
 import java.net.InetAddress
+import java.util.Locale
 import javax.net.ssl.SSLException
 import javax.net.ssl.SSLSocket
 import kotlin.test.Test
@@ -39,6 +40,20 @@ class EphemeralTlsTest {
         assertTrue(certificate.serialNumber.signum() > 0, "a negative serial number is malformed")
         assertEquals(certificate.subjectX500Principal, certificate.issuerX500Principal)
         assertTrue(certificate.subjectX500Principal.name.contains("Modern Apps cast"))
+    }
+
+    @Test
+    fun `mints a valid certificate under a non-Latin-digit default locale`() {
+        val previous = Locale.getDefault()
+        try {
+            // Arabic-Indic digits (ar-EG) corrupt UTCTime if String.format omits Locale.US.
+            Locale.setDefault(Locale.forLanguageTag("ar-EG"))
+            val certificate = EphemeralTls.server(listOf(loopback)).certificate
+            certificate.verify(certificate.publicKey)
+            certificate.checkValidity()
+        } finally {
+            Locale.setDefault(previous)
+        }
     }
 
     @Test

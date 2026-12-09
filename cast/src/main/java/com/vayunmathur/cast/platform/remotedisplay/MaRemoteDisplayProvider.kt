@@ -66,7 +66,11 @@ class MaRemoteDisplayProvider(context: Context) : RemoteDisplayProvider(context)
     private var discoveryJob: Job? = null
 
     /** The route the user selected, so a phase change knows which row to move. */
-    private var connectingId: String? = null
+    internal var connectingId: String? = null
+        private set
+
+    /** True once the current [connectingId] attempt has entered [ClientPhase.Connecting]. */
+    private var sawConnecting: Boolean = false
 
     /** The route a pair prompt is currently up for, so it is launched once rather than per emission. */
     private var pairPromptId: String? = null
@@ -78,7 +82,8 @@ class MaRemoteDisplayProvider(context: Context) : RemoteDisplayProvider(context)
      * first display to build a second - so this is what makes it once-per-route rather than
      * once-per-emission.
      */
-    private var desktopStartedId: String? = null
+    internal var desktopStartedId: String? = null
+        private set
 
     /** Gives up on [pairPromptId] if the digits never arrive. */
     private var pairTimeoutJob: Job? = null
@@ -118,6 +123,8 @@ class MaRemoteDisplayProvider(context: Context) : RemoteDisplayProvider(context)
             return
         }
         connectingId = id
+        sawConnecting = false
+        desktopStartedId = null
         display.status = RemoteDisplay.STATUS_CONNECTING
         updateDisplay(display)
         // Pairing may stop here and wait for six digits off the TV. A route row has no text field, so
@@ -134,6 +141,7 @@ class MaRemoteDisplayProvider(context: Context) : RemoteDisplayProvider(context)
 
     override fun onDisconnect(display: RemoteDisplay) {
         connectingId = null
+        sawConnecting = false
         desktopStartedId = null
         clearPairPrompt()
         CastController.disconnect(appContext)
@@ -160,15 +168,21 @@ class MaRemoteDisplayProvider(context: Context) : RemoteDisplayProvider(context)
         val id = connectingId ?: return
         when (state.phase) {
             ClientPhase.AwaitingCode -> promptForCode(id)
+            ClientPhase.Connecting -> {
+                sawConnecting = true
+                clearPairPrompt()
+            }
             // Answered. The row's status follows mirroring from here, via [onMirrorPhase].
-            ClientPhase.Connecting, ClientPhase.Paired, ClientPhase.Streaming -> {
+            ClientPhase.Paired, ClientPhase.Streaming -> {
+                sawConnecting = true
                 clearPairPrompt()
                 startDesktopIfNeeded(id, state.phase)
             }
-            // Dismissed, refused, or the TV went away mid-pairing. `mirrorPhase` never moved off
-            // Idle for any of these, so [onMirrorPhase] will not emit and nothing else would take
-            // this row off CONNECTING.
-            ClientPhase.Idle, ClientPhase.Failed -> if (pairPromptId != null) giveUpRoute(id)
+            // Dismissed, refused, or the TV went away before or during pairing. `mirrorPhase` never
+            // moved off Idle for any of these, so [onMirrorPhase] will not emit and nothing else
+            // would take this row off CONNECTING.
+            ClientPhase.Failed -> giveUpRoute(id)
+            ClientPhase.Idle -> if (pairPromptId != null || sawConnecting) giveUpRoute(id)
         }
     }
 
@@ -189,10 +203,15 @@ class MaRemoteDisplayProvider(context: Context) : RemoteDisplayProvider(context)
         if (desktopStartedId == id) return
         desktopStartedId = id
         CastController.startDesktopMode(appContext) { displayId ->
-            val route = displays.firstOrNull { it.id == id } ?: return@startDesktopMode
-            route.presentationDisplayId = displayId
-            updateDisplay(route)
-            Log.status(TAG, "published system display $displayId for route $id")
+            // Hop to the main thread: `startDesktopMode` invokes this on Dispatchers.IO, and
+            // `RemoteDisplayProvider`'s display list and publish path are main-thread-only.
+            scope.launch {
+                if (connectingId != id) return@launch
+                val route = displays.firstOrNull { it.id == id } ?: return@launch
+                route.presentationDisplayId = displayId
+                updateDisplay(route)
+                Log.status(TAG, "published system display $displayId for route $id")
+            }
         }
     }
 
@@ -222,8 +241,11 @@ class MaRemoteDisplayProvider(context: Context) : RemoteDisplayProvider(context)
     private fun giveUpRoute(id: String) {
         clearPairPrompt()
         connectingId = null
+        sawConnecting = false
+        desktopStartedId = null
         val display = routes[id] ?: return
         display.status = RemoteDisplay.STATUS_NOT_AVAILABLE
+        display.presentationDisplayId = -1
         updateDisplay(display)
     }
 
@@ -243,8 +265,17 @@ class MaRemoteDisplayProvider(context: Context) : RemoteDisplayProvider(context)
             // sentence in front of the user in the app; either way this route is selectable again.
             MirrorPhase.Idle, MirrorPhase.Failed -> RemoteDisplay.STATUS_AVAILABLE
         }
-        if (status == RemoteDisplay.STATUS_AVAILABLE) connectingId = null
-        if (display.status == status) return
+        val clearedPresentation = if (status == RemoteDisplay.STATUS_AVAILABLE) {
+            connectingId = null
+            sawConnecting = false
+            desktopStartedId = null
+            val hadDisplay = display.presentationDisplayId != -1
+            display.presentationDisplayId = -1
+            hadDisplay
+        } else {
+            false
+        }
+        if (display.status == status && !clearedPresentation) return
         display.status = status
         updateDisplay(display)
     }

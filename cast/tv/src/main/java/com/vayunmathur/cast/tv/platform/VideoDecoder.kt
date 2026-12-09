@@ -10,6 +10,7 @@ import com.vayunmathur.cast.protocol.CodecLimits
 import com.vayunmathur.cast.protocol.CodecNegotiation
 import com.vayunmathur.cast.protocol.DecoderLimits
 import com.vayunmathur.cast.protocol.VideoCodec
+import java.io.IOException
 import java.nio.ByteBuffer
 
 private const val TAG = "VideoDecoder"
@@ -71,9 +72,10 @@ class VideoDecoder(private val surface: Surface, private val codec: VideoCodec) 
                 }
             }
             val created = MediaCodec.createByCodecName(name)
+            // Published before configure/start so release() in the catch path never leaks the codec.
+            mediaCodec = created
             created.configure(format, surface, null, 0)
             created.start()
-            mediaCodec = created
             Log.status(
                 TAG,
                 "decoding ${codec.label} ${width}x$height with $name" +
@@ -84,19 +86,21 @@ class VideoDecoder(private val surface: Surface, private val codec: VideoCodec) 
                     },
             )
             true
+        } catch (e: IOException) {
+            failStart(e)
         } catch (e: IllegalArgumentException) {
-            Log.status(TAG, "could not start the ${codec.label} decoder", e)
-            release()
-            false
+            failStart(e)
         } catch (e: IllegalStateException) {
-            Log.status(TAG, "could not start the ${codec.label} decoder", e)
-            release()
-            false
+            failStart(e)
         } catch (e: UnsupportedOperationException) {
-            Log.status(TAG, "could not start the ${codec.label} decoder", e)
-            release()
-            false
+            failStart(e)
         }
+    }
+
+    private fun failStart(e: Exception): Boolean {
+        Log.status(TAG, "could not start the ${codec.label} decoder", e)
+        release()
+        return false
     }
 
     /**

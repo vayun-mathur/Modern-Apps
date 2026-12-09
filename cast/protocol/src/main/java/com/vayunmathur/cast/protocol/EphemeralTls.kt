@@ -16,6 +16,7 @@ import java.security.spec.ECGenParameterSpec
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.temporal.ChronoUnit
+import java.util.Locale
 import javax.net.ssl.KeyManagerFactory
 import javax.net.ssl.SSLContext
 import javax.net.ssl.X509TrustManager
@@ -269,7 +270,11 @@ object EphemeralTls {
         /** UTCTime, which X.509 requires for anything before 2050. */
         fun utcTime(instant: Instant): ByteArray {
             val time = instant.atOffset(ZoneOffset.UTC)
-            val text = "%02d%02d%02d%02d%02d%02dZ".format(
+            // Locale.US is mandatory: non-Latin-digit default locales (e.g. Arabic) emit
+            // non-ASCII digits that US_ASCII encoding turns into '?', breaking X.509 parsing.
+            val text = String.format(
+                Locale.US,
+                "%02d%02d%02d%02d%02d%02dZ",
                 time.year % 100,
                 time.monthValue,
                 time.dayOfMonth,

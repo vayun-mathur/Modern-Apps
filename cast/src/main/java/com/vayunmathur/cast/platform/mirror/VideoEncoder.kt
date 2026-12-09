@@ -147,10 +147,11 @@ class VideoEncoder(
                     )
                 }
             val created = MediaCodec.createByCodecName(name)
+            // Published before configure/start so failStart() -> release() never leaks the codec.
+            mediaCodec = created
             created.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
             inputSurface = created.createInputSurface()
             created.start()
-            mediaCodec = created
             Log.status(TAG, "encoding ${codec.label} at ${width}x$height @ ${frameRate}fps on $name")
             true
         } catch (e: IllegalStateException) {

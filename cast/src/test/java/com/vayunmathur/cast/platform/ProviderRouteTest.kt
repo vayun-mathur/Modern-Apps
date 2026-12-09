@@ -211,4 +211,106 @@ class ProviderRouteTest {
             tv.close()
         }
     }
+
+    @Test
+    fun `route is given up when connect fails before pairing`() = runBlocking {
+        // Version mismatch fails before AwaitingCode (pairPromptId stays null): the route must
+        // not remain wedged in STATUS_CONNECTING.
+        val tv = FakeTv(version = 999)
+        var browseJob: Job? = null
+        try {
+            val provider = MaRemoteDisplayProvider(context)
+            provider.onDiscoveryModeChanged(RemoteDisplayProvider.DISCOVERY_MODE_ACTIVE)
+            val manager = CastController.discovery(context)
+            browseJob = driveDiscovery(manager, tv)
+            repeat(60) {
+                pump()
+                if (manager.devices.value.any { it.id == "route-1" }) return@repeat
+            }
+            val display = TestDisplay("route-1", "Fake TV")
+            provider.onConnect(display)
+            assertEquals(RemoteDisplay.STATUS_CONNECTING, display.statusValue)
+
+            val deadline = System.currentTimeMillis() + 8_000
+            while (CastController.sessionState.value.phase != ClientPhase.Failed &&
+                System.currentTimeMillis() < deadline
+            ) {
+                pump()
+                delay(20)
+            }
+            assertEquals(ClientPhase.Failed, CastController.sessionState.value.phase)
+            repeat(15) { pump() }
+            // The provider gave up the route rather than leaving it wedged in STATUS_CONNECTING.
+            assertEquals(null, provider.connectingId)
+            assertEquals(null, provider.desktopStartedId)
+            provider.shutdown()
+            Unit
+        } finally {
+            browseJob?.cancel()
+            tv.close()
+        }
+    }
+
+    @Test
+    fun `external mirror stop resets route so reconnecting starts desktop mode again`() = runBlocking {
+        val tv = FakeTv()
+        var browseJob: Job? = null
+        try {
+            val provider = MaRemoteDisplayProvider(context)
+            provider.onDiscoveryModeChanged(RemoteDisplayProvider.DISCOVERY_MODE_ACTIVE)
+            val manager = CastController.discovery(context)
+            browseJob = driveDiscovery(manager, tv)
+            repeat(60) {
+                pump()
+                if (manager.devices.value.any { it.id == "route-1" }) return@repeat
+            }
+            val display = TestDisplay("route-1", "Fake TV")
+            provider.onConnect(display)
+            val awaitDeadline = System.currentTimeMillis() + 8_000
+            while (CastController.sessionState.value.phase != ClientPhase.AwaitingCode &&
+                System.currentTimeMillis() < awaitDeadline
+            ) {
+                pump()
+                delay(20)
+            }
+            pump()
+            CastController.submitPairCode(context, FakeTv.CODE)
+            val pairDeadline = System.currentTimeMillis() + 8_000
+            while (CastController.sessionState.value.phase != ClientPhase.Paired &&
+                CastController.sessionState.value.phase != ClientPhase.Streaming &&
+                System.currentTimeMillis() < pairDeadline
+            ) {
+                pump()
+                delay(20)
+            }
+            repeat(15) { pump() }
+            assertEquals("route-1", provider.desktopStartedId)
+
+            // Simulate the session ending outside Settings (e.g. notification stop or TV disconnect).
+            CastController.mirrorPhaseMutable.value = MirrorPhase.Mirroring
+            repeat(5) { pump() }
+            CastController.mirrorPhaseMutable.value = MirrorPhase.Idle
+            repeat(10) { pump() }
+            assertEquals(null, provider.connectingId)
+            assertEquals(null, provider.desktopStartedId)
+
+            // Reconnecting to the same TV must start desktop mode again instead of hitting a stale
+            // desktopStartedId guard.
+            CastController.teardown()
+            repeat(5) { pump() }
+            provider.onConnect(display)
+            assertEquals("route-1", provider.connectingId)
+            assertEquals(null, provider.desktopStartedId)
+            // Simulating paired state on the reconnect must arm desktop mode again.
+            CastController.sessionStateMutable.value =
+                com.vayunmathur.cast.domain.ClientState(phase = ClientPhase.Paired)
+            repeat(10) { pump() }
+            assertEquals("route-1", provider.desktopStartedId)
+            provider.shutdown()
+            Unit
+        } finally {
+            browseJob?.cancel()
+            tv.close()
+        }
+    }
 }

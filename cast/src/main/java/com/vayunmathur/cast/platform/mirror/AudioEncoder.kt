@@ -87,8 +87,9 @@ class AudioEncoder(private val projection: MediaProjection?) : AudioStream {
                 release()
                 return false
             }
-            created.startRecording()
+            // Published before startRecording() so failStart() -> release() never leaks the record.
             record = created
+            created.startRecording()
             true
         } catch (e: IllegalStateException) {
             failStart(e)

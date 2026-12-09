@@ -261,4 +261,31 @@ class MediaProxyServeTest {
             server.stop()
         }
     }
+
+    @Test
+    fun `serves a resource over IPv6 loopback`() {
+        val data = "hello ipv6 proxy".toByteArray()
+        val token = MediaProxyServer.randomToken()
+        val ipv6Loopback = InetAddress.getByName("::1")
+        val server = MediaProxyServer(token) { BytesResource(data) }
+        val endpoint = assertNotNull(server.start(listOf(ipv6Loopback)))
+        try {
+            val socket = EphemeralTls.client(endpoint.certificateFingerprint)
+                .socketFactory.createSocket(ipv6Loopback, endpoint.port) as SSLSocket
+            val response = socket.use {
+                it.soTimeout = 5_000
+                it.startHandshake()
+                it.outputStream.write(
+                    "GET /$token/song HTTP/1.1\r\nHost: [::1]\r\n\r\n"
+                        .toByteArray(Charsets.ISO_8859_1),
+                )
+                it.outputStream.flush()
+                readResponse(it).toString(Charsets.ISO_8859_1)
+            }
+            assertTrue(response.startsWith("HTTP/1.1 200"), response.lineSequence().firstOrNull())
+            assertTrue(response.endsWith("hello ipv6 proxy"), response.takeLast(40))
+        } finally {
+            server.stop()
+        }
+    }
 }
