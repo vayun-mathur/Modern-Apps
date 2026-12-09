@@ -53,6 +53,8 @@ Watch/Detail link to the addon manager.
 ### data/ — HTTP provider, JS engine, Room, prefs
 - com/vayunmathur/uniflix/data/AddonStreamProvider.kt — URL addon as StreamProvider
 - com/vayunmathur/uniflix/data/JsPluginEngine.kt — QuickJS + Chicory host, sync-only contract
+- com/vayunmathur/uniflix/data/JsPluginFetch.kt — plugin fetch bridge (`NetworkBridge`/`NetworkClientBridge`, no auto-redirects) plus the `__ufetch` URL guard and header merge
+- com/vayunmathur/uniflix/data/WidevineBridge.kt — Widevine CDM bridge (key requests + CryptoSession ops, per-call and global session caps)
 - com/vayunmathur/uniflix/data/JsStreamProvider.kt — JS plugin as StreamProvider
 - com/vayunmathur/uniflix/data/AddonEntity.kt — installed-addon entity + DAO
 - com/vayunmathur/uniflix/data/UniflixDatabase.kt — Room v4 + Migration(1,2) + Migration(2,3) + Migration(3,4) (dedupe + unique addonId index)
@@ -64,6 +66,7 @@ Watch/Detail link to the addon manager.
 - com/vayunmathur/uniflix/platform/DetailViewModel.kt — registry injection + RegistryFactory
 - com/vayunmathur/uniflix/platform/AddonsViewModel.kt — manager state, sign-in/sign-out, `AddonConfigSaver`
 - com/vayunmathur/uniflix/platform/AddonSessionState.kt — signed-in/session-key helpers (`isAddonSignedIn`, sign-in/sign-out key sets, diagnostics block)
+- com/vayunmathur/uniflix/platform/AddonArkoseChallenge.kt — Arkose marker parsing (`parseArkoseChallenge`, transient-key stripping)
 - com/vayunmathur/uniflix/platform/HomeViewModel.kt, BrowseViewModel.kt, SearchViewModel.kt, ListsViewModel.kt — catalog tab state; user lists are filed from phone and TV detail via `DetailViewModel.addToList`/`createListAndAdd` (idempotent per list/title/type, list deletion removes its items, phone ListsScreen renames lists; TV My List stays browse-and-open)
 - com/vayunmathur/uniflix/platform/AppBackupAgent.kt — platform backup via SqlCipherDbCodec + uniflix_addons DataStore
 ### ui/ — catalog + manager
