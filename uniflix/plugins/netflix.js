@@ -763,6 +763,30 @@ function hasLicenceBytes(entry) {
     return false;
 }
 
+// Playback error object (o/C25453krU.java reads result[].error):
+// { code, bladeRunnerCode, detail, displayCode, errorDisplayMessage,
+// errorNccpCode }. A FAIL/fail code is replaced by bladeRunnerCode.
+// Surface the display message (or detail) plus the coded fields
+// instead of dumping the raw playback reply.
+function playbackErrorText(entry) {
+    var e = entry && entry.error;
+    if (!e || typeof e !== "object") return "";
+    var code = e.code ? String(e.code) : "";
+    if ((code === "FAIL" || code === "fail") && e.bladeRunnerCode) {
+        code = String(e.bladeRunnerCode);
+    }
+    var display = e.errorDisplayMessage ? String(e.errorDisplayMessage) : "";
+    var detail = e.detail ? String(e.detail) : "";
+    var primary = display || detail || code;
+    if (!primary) return "";
+    var parts = ["Netflix playback error: " + primary];
+    if (detail && detail !== primary) parts.push(detail);
+    if (code && code !== primary) parts.push("code " + code);
+    if (e.displayCode) parts.push("displayCode " + String(e.displayCode));
+    if (e.errorNccpCode) parts.push("errorNccpCode " + String(e.errorNccpCode));
+    return parts.join("; ");
+}
+
 function extractStreamUrl(entry) {
     if (!entry || typeof entry !== "object") return "";
     if (entry.streamUrl) return entry.streamUrl;
@@ -831,6 +855,8 @@ function resolve(args) {
     } else if (result && typeof result === "object") {
         entry = result;
     }
+    var playbackError = playbackErrorText(entry);
+    if (playbackError) throw new Error(playbackError);
     if (hasLicenceBytes(entry)) {
         throw new Error("Netflix returned licence bytes (licenseResponseBase64) bound to the CDM session that issued the challenge; UniFlix's player uses its own session, so no playable stream URL is available for this title");
     }
@@ -923,4 +949,8 @@ function probe(config) {
 }
 
 function servers() { return JSON.stringify(["Netflix"]); }
-function alternates(args) { try { return JSON.stringify([JSON.parse(resolve(args))]); } catch (e) { return "[]"; } }
+// alternates surfaces resolve() failures instead of silently
+// swallowing them into "[]"; the host maps a thrown alternates call
+// to an empty list, so callers still get no alternates on failure,
+// but the failure itself is no longer hidden at this contract level.
+function alternates(args) { return JSON.stringify([JSON.parse(resolve(args))]); }

@@ -213,6 +213,8 @@ the detail screen. The exact texts below name the step that fails.
   its own session, so no playable stream URL is available for this
   title" — the known Netflix playback limit above, not a sign-in
   problem.
+- "Netflix playback error: …" — the playback reply's structured
+  error (display message/detail with its code fields).
 - "Netflix returned no stream URL for '<title>': …" — the playback
   reply carries no stream address.
 - "Netflix master token expired at … and no email/password is
@@ -360,7 +362,9 @@ implements this contract for every maintained plugin:
   `login(config)`, `resolve(args)`, `servers()`, optional `probe(config)` and
   `alternates(args)`. `alternates(args)` re-runs `resolve(args)` and
   wraps the single result in a one-element array, returning `"[]"`
-  on failure. `servers()` returns a one-element array with the
+  on failure (Netflix instead surfaces the `resolve()` failure; the
+  host maps a thrown alternates call to an empty list either way).
+  `servers()` returns a one-element array with the
   plugin's display name.
 - `probe(config)` is optional: it returns `{ok, stage, detail}`
   (optional string-valued `session`, persisted like `resolve`'s) and

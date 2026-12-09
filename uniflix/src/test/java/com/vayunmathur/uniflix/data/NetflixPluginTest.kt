@@ -1098,6 +1098,32 @@ class NetflixPluginTest {
     }
 
     @Test
+    fun playback_result_error_surfaces_display_message_and_code_fields() { runBlocking {
+        val payload = """{"result":[{"movieId":801001,"error":{"code":"FAIL",""" +
+            """"bladeRunnerCode":"BR_42","detail":"device limit reached",""" +
+            """"displayCode":"D-7","errorDisplayMessage":"Too many devices in use",""" +
+            """"errorNccpCode":"NCCP-9"}}]}"""
+        val crypto = fakeCrypto()
+        val provider = JsStreamProvider(
+            manifest = manifest(), displayName = "Netflix", configJson = loginConfig,
+            network = mslBridge(crypto, payload),
+            titleFor = { _, _ -> "Space Show" to 2024 },
+            widevineKeyRequest = { widevineFixture }, widevineCrypto = crypto,
+        )
+        val failure = assertFailsWith<IllegalStateException> {
+            provider.resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        }
+        assertTrue(failure.message!!.contains("Too many devices in use"), failure.message)
+        assertTrue(failure.message!!.contains("device limit reached"), failure.message)
+        // FAIL code is replaced by bladeRunnerCode (o/C25453krU.java).
+        assertTrue(failure.message!!.contains("BR_42"), failure.message)
+        assertTrue(failure.message!!.contains("D-7"), failure.message)
+        assertTrue(failure.message!!.contains("NCCP-9"), failure.message)
+        assertTrue(!failure.message!!.contains("Netflix returned no stream URL"), failure.message)
+    }
+    }
+
+    @Test
     fun streaming_manifest_licence_shapes_fail_with_licence_only_reason() { runBlocking {
         val payloads = listOf(
             """{"result":[{"movieId":801001,"licenses":{"primary":["AQIDBA=="]}}]}""",
