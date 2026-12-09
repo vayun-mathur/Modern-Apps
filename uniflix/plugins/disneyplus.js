@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.disneyplus name="Disney+" version=0.3.9
+// @uniflix-plugin id=com.vayunmathur.uniflix.disneyplus name="Disney+" version=0.3.10
 //
 // Disney+ for UniFlix. Sign in with only your Disney+ email + password in
 // the addon settings. Flow (reverse-engineered from com.disney.disneyplus
@@ -604,7 +604,11 @@ function findTitle(doc, c, title, kind) {
             var shref = fillTemplate(sep.href, { partner: "Disney", apiVersion: "v2", region: c.region || "US",
                 kidsModeEnabled: "false", impliedMaturityRating: "185", appLanguage: "en-US", query: title });
             var sres = fetchJson(shref, edgeHeaders(c, sep));
-            walkFind(sres, want, 0, found, kind); if (!found.value && found.fallback) found.value = found.fallback;
+            walkFind(sres, want, 0, found, kind);
+            // No fallback promotion at this stage: walkFind's fallback
+            // is an exact-title hit of the WRONG kind, and promoting it
+            // would bypass the stand-in guard below and play a series
+            // for a movie request (or vice versa).
             if (!found.value) {
                 var hits = (((sres.data || {}).disneysearch || {}).hits) || [];
                 // Anonymous hits carry no title text (texts is empty and
@@ -616,12 +620,16 @@ function findTitle(doc, c, title, kind) {
                 // carry titles and none matched, taking the first would
                 // silently play the wrong title for a signed-in viewer,
                 // so leave the search unmatched instead.
+                // Evaluate EVERY hit for title text before allowing
+                // a stand-in: breaking on the first kind-matching hit
+                // would let an untitled kind-match stand in even when
+                // later hits carry titles (the signed-in shape).
                 var chosen = null, firstHit = null, anyText = false;
                 for (var hi = 0; hi < hits.length; hi++) {
                     var hh = hits[hi].hit || hits[hi];
                     if (textOf(hh)) anyText = true;
                     if (!firstHit) firstHit = hh;
-                    if (kindMatches(hh.type || "", kind)) { chosen = hh; break; }
+                    if (!chosen && kindMatches(hh.type || "", kind)) chosen = hh;
                 }
                 chosen = anyText ? null : (chosen || firstHit);
                 if (chosen) {

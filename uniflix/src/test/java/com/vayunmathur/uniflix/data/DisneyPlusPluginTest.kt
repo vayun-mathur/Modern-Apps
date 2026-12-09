@@ -19,7 +19,7 @@ class DisneyPlusPluginTest {
         return file.readText()
     }
 
-    private class StubBridge(var exploreMiss: Boolean = false, var mixedSiteHits: Boolean = false, var hugeExplore: Boolean = false, var loginPayload: String? = null, var refreshRotated: Boolean = false, var tokenRegion: Boolean = false, var seriesIsMovie: Boolean = false, var switchProfileFails: Boolean = false, var mediaProfileMissing: Boolean = false, var refreshRegion: String? = null, var noProfiles: Boolean = false, var createDoesNotActivate: Boolean = false, var noStreamingToken: Boolean = false, var mediaPayload: String? = null, var exploreFailStatus: Int = 0, var exploreFailBody: String = "", var pagedEpisodes: Boolean = false, var unnumberedEpisodes: Boolean = false) : NetworkBridge {
+    private class StubBridge(var exploreMiss: Boolean = false, var mixedSiteHits: Boolean = false, var hugeExplore: Boolean = false, var loginPayload: String? = null, var refreshRotated: Boolean = false, var tokenRegion: Boolean = false, var seriesIsMovie: Boolean = false, var switchProfileFails: Boolean = false, var mediaProfileMissing: Boolean = false, var refreshRegion: String? = null, var noProfiles: Boolean = false, var createDoesNotActivate: Boolean = false, var noStreamingToken: Boolean = false, var mediaPayload: String? = null, var exploreFailStatus: Int = 0, var exploreFailBody: String = "", var pagedEpisodes: Boolean = false, var unnumberedEpisodes: Boolean = false, var siteHitsUntitledFirst: Boolean = false, var siteHitsWrongKindOnly: Boolean = false) : NetworkBridge {
         val urls = mutableListOf<String>()
         val bodies = mutableListOf<String>()
         val headersSeen = mutableListOf<Map<String, String>>()
@@ -80,6 +80,10 @@ class DisneyPlusPluginTest {
                     """{"data":{"login":{"tokens":{"idToken":"id-tok"},"oneIDToken":{"access_token":"one-tok","refresh_token":"one-refresh","ttl":3600}}}}"""
                 "explore.example" in url && exploreMiss ->
                     """{"containers":[{"items":[]}]}"""
+                "sitesearch" in url && siteHitsUntitledFirst ->
+                    """{"data":{"disneysearch":{"hits":[{"hit":{"type":"DmcVideo","contentId":"cid-untitled","encodedSeriesId":"enc-untitled"}},{"hit":{"type":"DmcSeries","contentId":"cid-titled","encodedSeriesId":"enc-titled","texts":[{"default":"Other Title"}]}}]}}}"""
+                "sitesearch" in url && siteHitsWrongKindOnly ->
+                    """{"data":{"disneysearch":{"hits":[{"hit":{"type":"DmcSeries","contentId":"cid-series","encodedSeriesId":"enc-series","texts":[{"default":"Space Movie"}]}}]}}}"""
                 "sitesearch" in url && mixedSiteHits ->
                     """{"data":{"disneysearch":{"hits":[{"hit":{"type":"DmcSeries","contentId":"cid-series","encodedSeriesId":"enc-series","texts":[{"default":"Space Movie"}]}},{"hit":{"type":"DmcVideo","contentId":"cid-movie","encodedSeriesId":"enc-movie","texts":[{"default":"Space Movie"}]}}]}}}"""
                 "sitesearch" in url ->
@@ -402,6 +406,36 @@ class DisneyPlusPluginTest {
         assertTrue("region=CA" in flat, flat)
         val nested = bridge.urls.first { "explore.example" in it && "variables=" in it }
         assertTrue("%22region%22%3A%22CA%22" in nested, nested)
+    }
+    }
+
+    @Test
+    fun untitled_kind_match_before_titled_hits_is_not_a_stand_in() { runBlocking {
+        // All hits are evaluated for title text: an untitled
+        // kind-matching hit must not stand in when a later hit
+        // carries a (non-matching) title.
+        val bridge = StubBridge(exploreMiss = true, siteHitsUntitledFirst = true)
+        val failure = assertFailsWith<IllegalStateException> {
+            provider(bridge, """{"accessToken":"dss-tok","expiresAt":9999999999999}""")
+                .resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        }
+        assertTrue(failure.message!!.contains("has no match"), failure.message)
+        assertTrue(bridge.bodies.none { "cid-untitled" in it }, bridge.bodies.toString())
+    }
+    }
+
+    @Test
+    fun wrong_kind_exact_title_hit_is_not_promoted_at_site_stage() { runBlocking {
+        // walkFind's fallback is an exact-title hit of the wrong
+        // kind (a series for a movie request): the site stage must
+        // not promote it over the stand-in guard.
+        val bridge = StubBridge(exploreMiss = true, siteHitsWrongKindOnly = true)
+        val failure = assertFailsWith<IllegalStateException> {
+            provider(bridge, """{"accessToken":"dss-tok","expiresAt":9999999999999}""")
+                .resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        }
+        assertTrue(failure.message!!.contains("has no match"), failure.message)
+        assertTrue(bridge.bodies.none { "cid-series" in it }, bridge.bodies.toString())
     }
     }
 
