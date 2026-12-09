@@ -1,26 +1,26 @@
 # Watch Faces — Final Stock WCF vs WFF v4 Code Audit
 
-- **Audit date**: 2026-12-08 (final post-N28 audit)
+- **Audit date**: 2026-12-09 (final post-N39 verification)
 - **Scope**: All **34** faces in `watch-faces/` (15 Koru faces from `/tmp/wff2/assets/` + decompiled Java services; 19 Jan faces from `/tmp/deobf/out/sources/` + `/tmp/deobf-b-resources.txt` + `/tmp/deobf-apk/res/`) compared element-by-element against `watch-faces/<slug>/src/main/res/raw/watchface.xml`.
 - **Validation status**:
   - `watch-faces/validate_wff.py`: **34 / 34 PASS** (structural contract, `hasCode="false"`, format version `4`, no `<service>`, bitmap `preview.png`, hand resources).
   - `watch-faces/audit_bg_slots.py`: **92 / 92 slot zones PASS** (no baked disc outlines or wiped arc bands in any slot zone).
   - `watch-faces/xml_preview.py`: **0 unsupported XML tags** (`unsupported=[]`) across all 34 faces in interactive, sample-complication, and ambient modes.
-  - **Clipping-aware `BoundingShape` audit**: **32 / 34 faces** have `0` clipped sample-complication pixels (`sum|dRGB| > 30`); `active` (10 px on slot 4 outer oval edge) and `track` (28 px, `max sum|dRGB|=70` on `trackArc` outer arc rim) are strictly 1px anti-aliasing feathering on the exact clip boundary — **0 clipped text, icon, or progress pixels across all 34 faces**.
-  - **Wear OS Ambient OPR (< 15% budget)**: **34 / 34 PASS** in both EMPTY mode (max **`10.9%`**, median **`3.7%`**) and sample-complication mode (max **`11.3%`**, median **`5.0%`**).
-  - **Official WFF v4 XSD + Watch Face Push validator**: **34 / 34 PASS** (verified in APK refresh commit `159c363a5` after N28 schema completeness).
-  - **Generator parity**: `generate_wff.py` reproduces all 34 XMLs and previews byte-identically (verified in N26).
+  - **Clipping-aware `BoundingShape` audit**: **34 / 34 faces** have **`0`** clipped sample-complication pixels (`sum|dRGB| > 30`) in both interactive and ambient sample modes — **0 clipped pixels across all 34 faces**.
+  - **Wear OS Ambient OPR (< 15% budget)**: **34 / 34 PASS** in both EMPTY mode (max **`11.1%`**, median **`3.6%`**) and sample-complication mode (max **`11.3%`**, median **`5.2%`**).
+  - **Official WFF v4 XSD + Watch Face Push validator**: **34 / 34 PASS** (all 10 checks pass on all 34 stripped APKs in `/tmp`, verified in N39).
+  - **Generator parity**: `generate_wff.py` reproduces all 34 XMLs and previews byte-identically (verified in N39).
 
 ## Executive Summary
 
 | Metric | Scope | Median | Mean | Min | Max |
 |---|---|---:|---:|---:|---:|
-| `sample_slot` exact pixdiff | 22 faces with populated stock slots | `9.99%` | `9.13%` | `0.77%` | `15.10%` |
-| `sample_slot` **2px-tolerant** pixdiff | 22 faces with populated stock slots | **`1.77%`** | **`2.07%`** | `0.16%` | `5.01%` |
-| `non_slot` exact pixdiff | All 34 faces | `5.50%` | `5.81%` | `0.84%` | `18.22%` |
-| `non_slot` **2px-tolerant** pixdiff | All 34 faces | **`1.71%`** | **`2.36%`** | `0.14%` | `10.85%` |
-| Ambient OPR (`--ambient`, EMPTY) | All 34 faces (< 15% limit) | `3.7%` | `4.2%` | `0.4%` | **`10.9%`** |
-| Ambient OPR (`--ambient --sample`) | All 34 faces (< 15% limit) | `5.0%` | `5.8%` | `0.4%` | **`11.3%`** |
+| `sample_slot` exact pixdiff | 23 faces with populated stock slots | `9.77%` | `8.93%` | `0.77%` | `15.05%` |
+| `sample_slot` **2px-tolerant** pixdiff | 23 faces with populated stock slots | **`1.76%`** | **`1.89%`** | `0.16%` | `5.01%` |
+| `non_slot` exact pixdiff | All 34 faces | `5.44%` | `5.37%` | `0.84%` | `13.88%` |
+| `non_slot` **2px-tolerant** pixdiff | All 34 faces | **`1.19%`** | **`1.97%`** | `0.14%` | `6.55%` |
+| Ambient OPR (`--ambient`, EMPTY) | All 34 faces (< 15% limit) | `3.6%` | `4.2%` | `0.4%` | **`11.1%`** |
+| Ambient OPR (`--ambient --sample`) | All 34 faces (< 15% limit) | `5.2%` | `5.7%` | `0.4%` | **`11.3%`** |
 
 ### Key Parity Outcomes
 
@@ -57,37 +57,37 @@ Generated from `python3 watch-faces/xml_preview.py --sample-complications --scor
 | Face | Engine | Slots (WFF) | `sample_slot` exact / 2px | `EMPTY_slot` | `non_slot` exact / 2px | Amb OPR (E / S) | Amb Lit (E / S) | Configs (C / L / B) | Remaining Diff Class |
 |---|---|---:|---:|---:|---:|---:|---:|---|---|
 | `abstract` | Jan | 1 | `0.00%` / **`0.00%`** | `0.00%` | `1.48%` / **`0.86%`** | `0.4%` / `0.4%` | `1.1%` / `1.1%` | 51c / 1l / 1b | (a), (b) |
-| `active` | Koru | 8 | `8.52%` / **`1.09%`** | `44.96%` | `5.79%` / **`4.52%`** | `2.6%` / `10.2%` | `4.3%` / `27.1%` | 65c / 0l / 0b | (a), (c) |
-| `adventure` | Jan | 6 | `10.00%` / **`2.22%`** | `13.55%` | `8.28%` / **`1.68%`** | `3.7%` / `5.3%` | `10.3%` / `14.1%` | 42c / 0l / 0b | (a), (c) |
+| `active` | Koru | 8 | `8.45%` / **`1.08%`** | `44.52%` | `5.85%` / **`4.57%`** | `2.6%` / `10.2%` | `4.3%` / `27.1%` | 65c / 0l / 0b | (a), (c) |
+| `adventure` | Jan | 6 | `9.77%` / **`1.70%`** | `13.55%` | `7.17%` / **`1.14%`** | `3.9%` / `5.5%` | `10.5%` / `14.6%` | 42c / 0l / 0b | (a), (c) |
 | `analog` | Jan | 1 | `11.21%` / **`2.16%`** | `28.88%` | `0.94%` / **`0.19%`** | `0.7%` / `2.3%` | `2.0%` / `4.3%` | 51c / 1l / 1b | (a) |
-| `analog_arcs` | Jan | 8 | `13.37%` / **`3.88%`** | `24.04%` | `12.78%` / **`1.46%`** | `2.4%` / `7.2%` | `6.9%` / `16.6%` | 35c / 1l / 1b | (a), (c) |
+| `analog_arcs` | Jan | 8 | `12.47%` / **`3.27%`** | `24.03%` | `12.45%` / **`1.05%`** | `2.2%` / `6.9%` | `6.5%` / `15.9%` | 35c / 1l / 1b | (a), (c) |
 | `analog_bold` | Jan | 0 | `0.00%` / **`0.00%`** | `0.00%` | `4.96%` / **`1.96%`** | `3.9%` / `3.9%` | `7.8%` / `7.8%` | 35c / 3l / 0b | (a), (c) |
 | `arts_culture` | Koru | 0 | `0.00%` / **`0.00%`** | `0.00%` | `3.60%` / **`0.93%`** | `8.9%` / `8.9%` | `12.2%` / `12.2%` | 0c / 0l / 0b | (a), (c) |
 | `bedtime` | Koru | 1 | `10.75%` / **`1.79%`** | `17.45%` | `2.52%` / **`0.60%`** | `3.6%` / `3.8%` | `13.0%` / `13.9%` | 1c / 0l / 0b | (a), (c) |
 | `bold_utility` | Koru | 4 | `9.99%` / **`1.76%`** | `43.24%` | `6.02%` / **`3.19%`** | `4.5%` / `8.2%` | `6.9%` / `14.7%` | 65c / 1l / 0b | (a), (c) |
-| `chronograph` | Koru | 1 | `13.70%` / **`4.92%`** | `22.96%` | `9.47%` / **`1.57%`** | `10.9%` / `11.1%` | `32.5%` / `32.9%` | 68c / 1l / 0b | (a), (c) |
-| `colorform` | Jan | 0 | `0.00%` / **`0.00%`** | `0.00%` | `6.95%` / **`1.41%`** | `10.7%` / `10.7%` | `39.9%` / `39.9%` | 0c / 0l / 0b | (a) |
-| `concentric` | Koru | 4 | `8.25%` / **`1.46%`** | `15.71%` | `9.60%` / **`3.31%`** | `1.9%` / `3.0%` | `4.1%` / `6.6%` | 64c / 0l / 0b | (a), (c) |
-| `corsa` | Koru | 2 | `12.08%` / **`1.70%`** | `19.40%` | `7.23%` / **`1.11%`** | `3.6%` / `4.1%` | `13.0%` / `14.1%` | 64c / 0l / 3b | (a), (c) |
-| `create` | Koru | 4 | `0.00%` / **`0.00%`** | `0.00%` | `18.22%` / **`10.85%`** | `8.2%` / `8.2%` | `11.6%` / `11.6%` | 66c / 1l / 0b | (b), (c) |
-| `curry` | Koru | 5 | `15.10%` / **`3.48%`** | `43.47%` | `7.40%` / **`1.84%`** | `3.8%` / `7.2%` | `7.1%` / `13.9%` | 41c / 0l / 0b | (a), (c) |
+| `chronograph` | Koru | 1 | `13.70%` / **`4.92%`** | `22.96%` | `8.80%` / **`1.22%`** | `11.1%` / `11.3%` | `32.7%` / `33.0%` | 68c / 1l / 0b | (a), (c) |
+| `colorform` | Jan | 0 | `0.00%` / **`0.00%`** | `0.00%` | `6.83%` / **`1.29%`** | `10.7%` / `10.7%` | `39.9%` / `39.9%` | 0c / 0l / 0b | (a) |
+| `concentric` | Koru | 4 | `7.88%` / **`1.01%`** | `15.71%` | `8.12%` / **`1.08%`** | `2.2%` / `3.2%` | `6.4%` / `8.9%` | 64c / 0l / 0b | (a), (c) |
+| `corsa` | Koru | 2 | `12.08%` / **`1.70%`** | `19.40%` | `7.04%` / **`0.87%`** | `3.6%` / `4.1%` | `13.0%` / `14.1%` | 64c / 0l / 3b | (a), (c) |
+| `create` | Koru | 4 | `0.00%` / **`0.00%`** | `0.00%` | `13.88%` / **`6.55%`** | `6.2%` / `6.2%` | `8.9%` / `8.9%` | 66c / 1l / 0b | (b), (c) |
+| `curry` | Koru | 5 | `12.92%` / **`2.02%`** | `43.28%` | `6.32%` / **`0.83%`** | `3.8%` / `7.2%` | `7.2%` / `13.9%` | 41c / 0l / 0b | (a), (c) |
 | `digital_bold` | Jan | 0 | `0.00%` / **`0.00%`** | `0.00%` | `5.71%` / **`4.35%`** | `4.8%` / `4.8%` | `6.9%` / `6.9%` | 6c / 0l / 0b | (a), (c) |
 | `downtime` | Koru | 2 | `13.66%` / **`3.50%`** | `16.85%` | `6.10%` / **`4.58%`** | `4.2%` / `4.8%` | `8.6%` / `10.0%` | 1c / 0l / 0b | (a), (c) |
-| `expedition` | Koru | 7 | `12.21%` / **`2.74%`** | `25.64%` | `11.97%` / **`1.74%`** | `5.1%` / `7.6%` | `25.7%` / `32.0%` | 64c / 0l / 0b | (a), (c) |
+| `expedition` | Koru | 7 | `11.52%` / **`1.77%`** | `25.63%` | `10.57%` / **`1.16%`** | `4.7%` / `7.3%` | `24.9%` / `31.2%` | 64c / 0l / 0b | (a), (c) |
 | `field` | Jan | 0 | `0.00%` / **`0.00%`** | `0.00%` | `5.07%` / **`2.20%`** | `3.3%` / `3.3%` | `6.1%` / `6.1%` | 54c / 0l / 0b | (a), (c) |
-| `ink` | Jan | 4 | `0.77%` / **`0.38%`** | `0.77%` | `5.67%` / **`2.98%`** | `1.3%` / `1.3%` | `2.6%` / `2.6%` | 35c / 1l / 2b | (a), (b), (c) |
-| `large_scale` | Jan | 1 | `7.06%` / **`1.40%`** | `33.58%` | `6.77%` / **`5.57%`** | `3.4%` / `7.6%` | `5.7%` / `11.6%` | 51c / 0l / 0b | (a), (c) |
-| `modular` | Koru | 7 | `8.91%` / **`2.53%`** | `51.84%` | `4.56%` / **`1.87%`** | `4.0%` / `9.4%` | `5.5%` / `23.8%` | 65c / 0l / 0b | (a), (c) |
+| `ink` | Jan | 4 | `0.77%` / **`0.38%`** | `0.77%` | `5.54%` / **`2.94%`** | `1.3%` / `1.3%` | `2.7%` / `2.7%` | 35c / 1l / 2b | (a), (b), (c) |
+| `large_scale` | Jan | 1 | `6.89%` / **`1.34%`** | `33.58%` | `6.69%` / **`5.48%`** | `3.4%` / `7.6%` | `5.7%` / `11.7%` | 51c / 0l / 0b | (a), (c) |
+| `modular` | Koru | 7 | `8.91%` / **`2.53%`** | `51.84%` | `2.99%` / **`0.67%`** | `4.7%` / `10.1%` | `6.4%` / `24.6%` | 65c / 0l / 0b | (a), (c) |
 | `pacific` | Jan | 2 | `3.65%` / **`0.67%`** | `3.65%` | `4.02%` / **`1.55%`** | `3.7%` / `3.7%` | `11.6%` / `11.6%` | 35c / 1l / 1b | (a), (c) |
-| `pilot` | Jan | 0 | `0.00%` / **`0.00%`** | `0.00%` | `7.05%` / **`2.83%`** | `3.7%` / `3.7%` | `9.2%` / `9.2%` | 35c / 2l / 1b | (a), (c) |
+| `pilot` | Jan | 0 | `0.00%` / **`0.00%`** | `0.00%` | `6.86%` / **`2.76%`** | `3.6%` / `3.6%` | `9.0%` / `9.0%` | 35c / 2l / 1b | (a), (c) |
 | `pilot_bold` | Jan | 0 | `0.00%` / **`0.00%`** | `0.00%` | `8.03%` / **`4.71%`** | `3.7%` / `3.7%` | `8.4%` / `8.4%` | 35c / 2l / 1b | (a), (c) |
 | `prime` | Jan | 1 | `0.00%` / **`0.00%`** | `0.00%` | `2.87%` / **`1.67%`** | `5.5%` / `5.5%` | `6.3%` / `6.3%` | 35c / 0l / 0b | (a), (c) |
-| `reveal` | Koru | 6 | `7.71%` / **`1.77%`** | `45.48%` | `2.68%` / **`0.93%`** | `1.4%` / `7.1%` | `2.1%` / `17.5%` | 65c / 1l / 2b | (a), (c) |
+| `reveal` | Koru | 6 | `7.71%` / **`1.77%`** | `45.48%` | `2.28%` / **`0.51%`** | `1.7%` / `7.3%` | `2.5%` / `17.9%` | 65c / 1l / 2b | (a), (c) |
 | `rotation` | Jan | 4 | `3.59%` / **`0.62%`** | `3.59%` | `3.42%` / **`0.84%`** | `2.8%` / `2.8%` | `6.7%` / `6.7%` | 41c / 1l / 0b | (a), (c) |
 | `school` | Koru | 2 | `12.50%` / **`2.19%`** | `15.45%` | `5.33%` / **`3.46%`** | `8.9%` / `9.6%` | `15.5%` / `16.9%` | 1c / 0l / 0b | (a), (c) |
 | `shapes` | Jan | 1 | `4.19%` / **`0.16%`** | `6.09%` | `2.38%` / **`0.49%`** | `1.5%` / `1.9%` | `4.9%` / `10.0%` | 7c / 1l / 0b | (a), (c) |
 | `time_in_time` | Jan | 3 | `15.05%` / **`5.01%`** | `33.15%` | `0.84%` / **`0.14%`** | `0.7%` / `4.8%` | `3.9%` / `13.0%` | 35c / 1l / 1b | (a), (c) |
-| `track` | Jan | 4 | `2.11%` / **`0.57%`** | `77.46%` | `3.73%` / **`2.37%`** | `1.7%` / `6.8%` | `2.7%` / `16.2%` | 54c / 1l / 0b | (a), (c) |
+| `track` | Jan | 4 | `2.10%` / **`0.58%`** | `77.46%` | `1.94%` / **`0.45%`** | `2.0%` / `7.0%` | `3.1%` / `16.6%` | 54c / 1l / 0b | (a), (c) |
 | `vista` | Jan | 0 | `0.00%` / **`0.00%`** | `0.00%` | `2.60%` / **`1.68%`** | `2.1%` / `2.1%` | `5.9%` / `5.9%` | 0c / 1l / 0b | (a), (b), (c) |
 | `weave` | Koru | 3 | `5.71%` / **`1.54%`** | `25.72%` | `3.35%` / **`0.92%`** | `10.7%` / `11.3%` | `43.6%` / `52.0%` | 28c / 1l / 0b | (a), (c) |
 
