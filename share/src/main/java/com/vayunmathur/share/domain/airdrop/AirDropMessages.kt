@@ -112,8 +112,12 @@ object AirDropMessages {
             put("Files", files.map { it.toPlist() })
         }
 
-        /** Sum of announced sizes, treating Apple's "unknown" (negative) as zero. */
-        val totalBytes: Long get() = files.sumOf { it.fileSize.coerceAtLeast(0) }
+        /** Sum of announced sizes, treating Apple's "unknown" (negative) as zero and saturating on overflow. */
+        val totalBytes: Long
+            get() = files.fold(0L) { acc, file ->
+                val size = file.fileSize.coerceAtLeast(0L)
+                if (acc > Long.MAX_VALUE - size) Long.MAX_VALUE else acc + size
+            }
 
         /** Shared constants and helpers for AskRequest. */
         companion object {

@@ -6,6 +6,7 @@ import java.security.KeyPairGenerator
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -76,5 +77,19 @@ class AirDropHttpTest {
         cert.checkValidity()
         assertEquals(3, cert.version)
         assertEquals("CN=Pixel", cert.subjectX500Principal.name)
+    }
+
+    @Test
+    fun `rejects negative chunk size and negative content length`() {
+        val negChunk = "POST /Upload HTTP/1.1\r\nTransfer-Encoding: chunked\r\n\r\n-10\r\nhello\r\n0\r\n\r\n"
+        val req = AirDropHttp.readRequest(ByteArrayInputStream(negChunk.toByteArray()))!!
+        assertThrows(AirDropHttp.ProtocolException::class.java) {
+            req.readBody()
+        }
+
+        val negLen = "POST /Ask HTTP/1.1\r\nContent-Length: -5\r\n\r\nhello"
+        assertThrows(AirDropHttp.ProtocolException::class.java) {
+            AirDropHttp.readRequest(ByteArrayInputStream(negLen.toByteArray()))
+        }
     }
 }

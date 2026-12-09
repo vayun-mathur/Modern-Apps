@@ -194,4 +194,89 @@ mod tests2 {
         assert_eq!(a.feed_inbound(&ack), 0);
         assert_eq!(a.state, State::Handshaking);
     }
+
+    #[test]
+    fn unaccepted_file_payload_is_ignored_and_cannot_complete_session() {
+        let (mut sender, mut receiver) = connected_pair();
+        // Sending a FILE payload before any INTRODUCTION or acceptance must be ignored.
+        assert_eq!(sender.open_file("uninvited.txt", 4), 0);
+        assert_eq!(sender.write_chunk(b"nope"), 0);
+        sender.close_file();
+        settle(&mut sender, &mut receiver);
+        assert_eq!(receiver.state, State::Handshaking);
+        assert!(drain_all_received(&mut receiver).is_empty());
+
+        // Even after INTRODUCTION puts the receiver in AwaitingAccept, FILE chunks
+        // arriving before local acceptance must not be staged or complete the session.
+        let (mut sender, mut receiver) = connected_pair();
+        sender.set_pending_files_for_send(vec![FileMeta {
+            name: "secret.txt".to_string(),
+            size_bytes: 4,
+            mime_type: "text/plain".to_string(),
+            payload_id: 0,
+        }]);
+        assert_eq!(sender.queue_introduction(), 0);
+        settle(&mut sender, &mut receiver);
+        assert_eq!(receiver.state, State::AwaitingAccept);
+
+        assert_eq!(sender.open_file("secret.txt", 4), 0);
+        assert_eq!(sender.write_chunk(b"evil"), 0);
+        sender.close_file();
+        settle(&mut sender, &mut receiver);
+        assert_eq!(receiver.state, State::AwaitingAccept);
+        assert!(drain_all_received(&mut receiver).is_empty());
+    }
+
+    #[test]
+    fn multi_file_receive_stays_transferring_until_every_announced_file_finishes() {
+        let (mut sender, mut receiver) = connected_pair();
+        let first_bytes = b"first file payload".to_vec();
+        let second_bytes = b"second file payload!".to_vec();
+        sender.set_pending_files_for_send(vec![
+            FileMeta {
+                name: "first.txt".to_string(),
+                size_bytes: first_bytes.len() as u64,
+                mime_type: "text/plain".to_string(),
+                payload_id: 0,
+            },
+            FileMeta {
+                name: "second.txt".to_string(),
+                size_bytes: second_bytes.len() as u64,
+                mime_type: "text/plain".to_string(),
+                payload_id: 0,
+            },
+        ]);
+        assert_eq!(sender.queue_introduction(), 0);
+        settle(&mut sender, &mut receiver);
+        assert_eq!(receiver.accept(true, ""), 0);
+        settle(&mut sender, &mut receiver);
+
+        assert_eq!(sender.open_file("first.txt", first_bytes.len() as i64), 0);
+        assert_eq!(sender.write_chunk(&first_bytes), 0);
+        sender.close_file();
+        settle(&mut sender, &mut receiver);
+
+        let first_records = drain_all_received(&mut receiver);
+        assert_eq!(first_records.len(), 1);
+        assert_eq!(first_records[0].name, "first.txt");
+        assert_eq!(first_records[0].body, first_bytes);
+        assert!(first_records[0].last);
+        assert_eq!(
+            receiver.state,
+            State::Transferring,
+            "completing file 1 of 2 must not terminate the session before file 2 arrives",
+        );
+
+        assert_eq!(sender.open_file("second.txt", second_bytes.len() as i64), 0);
+        assert_eq!(sender.write_chunk(&second_bytes), 0);
+        sender.close_file();
+        settle(&mut sender, &mut receiver);
+
+        let second_records = drain_all_received(&mut receiver);
+        assert_eq!(second_records.len(), 1);
+        assert_eq!(second_records[0].name, "second.txt");
+        assert_eq!(second_records[0].body, second_bytes);
+        assert!(second_records[0].last);
+        assert_eq!(receiver.state, State::Completed);
+    }
 }

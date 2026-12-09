@@ -14,6 +14,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -21,6 +22,13 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class TcpTransportTest {
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()
+
+    @Before
+    fun clearFileProviderCache() {
+        val field = androidx.core.content.FileProvider::class.java.getDeclaredField("sCache")
+        field.isAccessible = true
+        (field.get(null) as MutableMap<*, *>).clear()
+    }
 
     @Test
     fun `loopback file transfer completes end to end`() = runBlocking {
@@ -96,5 +104,45 @@ class TcpTransportTest {
             assertTrue(t.connections.value.isEmpty())
             assertTrue(t.incomingConnections.value.isEmpty())
         } finally { t.release() }
+    }
+
+    @Test
+    fun `loopback multi-file transfer delivers every announced file`() = runBlocking {
+        val dir = File(ctx.cacheDir, "tcp-multi-file-test").apply { mkdirs() }
+        val src1 = File(dir, "part1.txt").apply { writeText("first payload") }
+        val src2 = File(dir, "part2.txt").apply { writeText("second payload") }
+        val serverStore = ReceivedFileStore(ctx)
+        val clientStore = ReceivedFileStore(ctx)
+        val server = TcpTransport("MultiServer", serverStore)
+        val client = TcpTransport("MultiClient", clientStore)
+        try {
+            val port = server.listen()
+            val conn = client.connect("127.0.0.1", port)
+            val incoming = withTimeoutOrNull(15_000) {
+                server.incomingConnections.first { it.isNotEmpty() }.first()
+            }
+            assertNotNull("server should see incoming connection", incoming)
+            val sendJob = async { client.sendFiles(conn, listOf(src1, src2)) }
+            withTimeoutOrNull(15_000) {
+                incoming!!.state.first { it == ShareState.AwaitingAccept }
+            }
+            assertEquals(ShareState.AwaitingAccept, incoming!!.state.value)
+            assertTrue(server.acceptIncoming(incoming.sessionHandle, true) >= 0)
+            withTimeoutOrNull(20_000) { sendJob.await() }
+            val got = withTimeoutOrNull(15_000) {
+                incoming.receivedFiles.first { it.size == 2 }
+            }
+            assertNotNull("receiver must receive both announced files", got)
+            assertEquals(listOf("part1.txt", "part2.txt"), got!!.map { it.name })
+            val finalState = withTimeoutOrNull(5_000) {
+                incoming.state.first { it == ShareState.Completed }
+            }
+            assertEquals(ShareState.Completed, finalState)
+        } finally {
+            client.release()
+            server.release()
+            src1.delete()
+            src2.delete()
+        }
     }
 }

@@ -9,13 +9,16 @@ import com.vayunmathur.share.domain.airdrop.Uti
 import com.vayunmathur.share.domain.protocol.PendingFile
 import com.vayunmathur.share.domain.protocol.ShareState
 import com.vayunmathur.share.network.airdrop.AirDropHttp
+import com.vayunmathur.share.network.transport.isTerminal
 import com.vayunmathur.share.platform.IncomingTransfer
 import com.vayunmathur.share.platform.ReceivedFile
 import com.vayunmathur.share.platform.ReceivedFileStore
 import java.io.BufferedInputStream
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
 import java.net.InetAddress
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import java.util.zip.GZIPInputStream
 import java.util.zip.ZipInputStream
@@ -23,6 +26,10 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.withTimeoutOrNull
 
 private const val TAG = "AirDropReceiver"
@@ -51,6 +58,7 @@ class AirDropIncoming internal constructor(
     val remote: InetAddress,
 ) : IncomingTransfer {
     internal val decision = CompletableDeferred<Boolean>()
+    internal val uploadClaimed = AtomicBoolean(false)
 
     override val state = MutableStateFlow(ShareState.AwaitingAccept)
     override val pendingFiles: StateFlow<List<PendingFile>> = MutableStateFlow(
@@ -119,6 +127,17 @@ class AirDropReceiver(
     val hasActiveTransfers: Boolean
         get() = synchronized(lock) { sessions.values.any { it.state.value == ShareState.Transferring } }
 
+    /** Suspend until no incoming AirDrop session is still active. */
+    @Suppress("OPT_IN_USAGE")
+    suspend fun awaitIdle() {
+        incoming
+            .flatMapLatest { active ->
+                if (active.isEmpty()) flowOf(true)
+                else combine(active.map { it.state }) { states -> states.all { it.isTerminal } }
+            }
+            .first { it }
+    }
+
     suspend fun handle(request: AirDropHttp.Request, remote: InetAddress): AirDropHttp.Response =
         when (request.path) {
             "/Discover" -> discover()
@@ -184,7 +203,8 @@ class AirDropReceiver(
         val session = synchronized(lock) {
             sessions.values.firstOrNull {
                 it.state.value == ShareState.Transferring &&
-                    (if (transferId != null) it.ask.transferId == transferId else it.remote == remote)
+                    (if (transferId != null) it.ask.transferId == transferId else it.remote == remote) &&
+                    it.uploadClaimed.compareAndSet(false, true)
             }
         } ?: run {
             Log.status(TAG, "Upload from ${remote.hostAddress} matches no accepted Ask")
@@ -192,7 +212,15 @@ class AirDropReceiver(
         }
         onTransfer(remote, true)
         return try {
-            val written = extract(request.headers["content-type"], request.body) { session.bytesReceived.value += it }
+            val written = extract(
+                contentType = request.headers["content-type"],
+                body = request.body,
+                isCancelled = { session.state.value == ShareState.Failed },
+            ) { session.bytesReceived.value += it }
+            if (session.state.value == ShareState.Failed) {
+                written.forEach { it.delete() }
+                return AirDropHttp.Response(STATUS_INTERNAL_SERVER_ERROR)
+            }
             session.receivedFiles.value = written.map {
                 ReceivedFile(it.name, it.length(), ReceivedFileStore.mimeTypeOf(it), store.contentUri(it))
             }
@@ -209,25 +237,43 @@ class AirDropReceiver(
     }
 
     /** Unpacks the body by its declared type, sniffing gzip, which Apple wraps cpio in. */
-    private fun extract(contentType: String?, body: InputStream, onBytes: (Long) -> Unit): List<File> {
+    private fun extract(
+        contentType: String?,
+        body: InputStream,
+        isCancelled: () -> Boolean,
+        onBytes: (Long) -> Unit,
+    ): List<File> {
         val type = contentType?.substringBefore(';')?.trim()?.lowercase()
         val buffered = BufferedInputStream(body)
         return when (type) {
-            AirDropMessages.CONTENT_TYPE_DVZIP -> extractCpio(DvZip.Reader(buffered), onBytes)
-            AirDropMessages.CONTENT_TYPE_ZIP -> extractZip(ZipInputStream(buffered), onBytes)
-            else -> extractCpio(if (isGzip(buffered)) GZIPInputStream(buffered) else buffered, onBytes)
+            AirDropMessages.CONTENT_TYPE_DVZIP -> DvZip.Reader(buffered).use {
+                extractCpio(it, isCancelled, onBytes)
+            }
+            AirDropMessages.CONTENT_TYPE_ZIP -> ZipInputStream(buffered).use {
+                extractZip(it, isCancelled, onBytes)
+            }
+            else -> if (isGzip(buffered)) {
+                GZIPInputStream(buffered).use { extractCpio(it, isCancelled, onBytes) }
+            } else {
+                extractCpio(buffered, isCancelled, onBytes)
+            }
         }
     }
 
-    private fun extractCpio(input: InputStream, onBytes: (Long) -> Unit): List<File> {
+    private fun extractCpio(
+        input: InputStream,
+        isCancelled: () -> Boolean,
+        onBytes: (Long) -> Unit,
+    ): List<File> {
         val reader = Cpio.Reader(input)
         val written = mutableListOf<File>()
         try {
             while (true) {
+                if (isCancelled()) throw IOException("cancelled")
                 val (entry, content) = reader.next() ?: break
                 if (entry.isFile) {
                     AirDropMessages.safeRelativePath(entry.name)?.let { name ->
-                        written += writeEntry(name, content, onBytes)
+                        written += writeEntry(name, content, isCancelled, onBytes)
                     }
                 }
             }
@@ -241,14 +287,19 @@ class AirDropReceiver(
         return written
     }
 
-    private fun extractZip(zip: ZipInputStream, onBytes: (Long) -> Unit): List<File> {
+    private fun extractZip(
+        zip: ZipInputStream,
+        isCancelled: () -> Boolean,
+        onBytes: (Long) -> Unit,
+    ): List<File> {
         val written = mutableListOf<File>()
         try {
             while (true) {
+                if (isCancelled()) throw IOException("cancelled")
                 val entry = zip.nextEntry ?: break
                 if (!entry.isDirectory) {
                     AirDropMessages.safeRelativePath(entry.name)?.let { name ->
-                        written += writeEntry(name, zip, onBytes)
+                        written += writeEntry(name, zip, isCancelled, onBytes)
                     }
                 }
             }
@@ -260,19 +311,29 @@ class AirDropReceiver(
         return written
     }
 
-    private fun writeEntry(relativePath: String, content: InputStream, onBytes: (Long) -> Unit): File {
+    // Broad catch is deliberate: any failure or cancellation while writing an entry
+    // must delete the partial staged file before rethrowing.
+    @Suppress("TooGenericExceptionCaught")
+    private fun writeEntry(
+        relativePath: String,
+        content: InputStream,
+        isCancelled: () -> Boolean,
+        onBytes: (Long) -> Unit,
+    ): File {
         val file = store.newFile(relativePath)
         try {
             file.outputStream().use { out ->
                 val buf = ByteArray(COPY_BUFFER)
                 while (true) {
+                    if (isCancelled()) throw IOException("cancelled")
                     val n = content.read(buf)
                     if (n < 0) break
+                    if (isCancelled()) throw IOException("cancelled")
                     out.write(buf, 0, n)
                     onBytes(n.toLong())
                 }
             }
-        } catch (e: java.io.IOException) {
+        } catch (e: Exception) {
             file.delete()
             throw e
         }

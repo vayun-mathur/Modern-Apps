@@ -130,7 +130,11 @@ object AirDropHttp {
 
     private fun bodyStream(input: InputStream, headers: Headers, requestBody: Boolean): InputStream = when {
         headers.isChunked -> ChunkedInputStream(input)
-        headers.contentLength != null -> BoundedInputStream(input, headers.contentLength!!)
+        headers.contentLength != null -> {
+            val length = headers.contentLength!!
+            if (length < 0) throw ProtocolException("negative content-length: $length")
+            BoundedInputStream(input, length)
+        }
         // A request with neither has no body; a response with neither runs to close.
         requestBody -> BoundedInputStream(input, 0)
         else -> NonClosingInputStream(input)
@@ -225,11 +229,13 @@ object AirDropHttp {
             return if (read(one, 0, 1) < 0) -1 else one[0].toInt() and BYTE_MASK
         }
 
-        /** The next chunk's size; throws on a truncated or unparseable size line. */
+        /** The next chunk's size; throws on a truncated, negative, or unparseable size line. */
         private fun readChunkSize(): Long {
             val sizeLine = readLine(`in`) ?: throw EOFException("chunked body truncated")
-            return sizeLine.substringBefore(';').trim().toLongOrNull(CHUNK_SIZE_RADIX)
+            val size = sizeLine.substringBefore(';').trim().toLongOrNull(CHUNK_SIZE_RADIX)
                 ?: throw ProtocolException("bad chunk size '$sizeLine'")
+            if (size < 0) throw ProtocolException("negative chunk size '$sizeLine'")
+            return size
         }
 
         override fun read(b: ByteArray, off: Int, len: Int): Int {

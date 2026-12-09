@@ -68,8 +68,24 @@ impl Session {
             return self.handle_sharing_frame(&body);
         }
 
+        if self.state != State::Transferring || self.accepted != Some(true) {
+            self.note(format!(
+                "ignoring FILE payload {payload_id} before acceptance (state {:?})",
+                self.state
+            ));
+            return 0;
+        }
+        let resolved_name = if name.is_empty() {
+            self.pending_files
+                .iter()
+                .find(|f| f.payload_id == payload_id)
+                .map(|f| f.name.clone())
+                .unwrap_or_default()
+        } else {
+            name
+        };
         let entry = self.recvs.entry(payload_id).or_insert_with(|| ActiveRecv {
-            name,
+            name: resolved_name,
             expected_size: total_size,
             next_offset: 0,
             completed: false,
@@ -91,7 +107,18 @@ impl Session {
         // `drain_received`, so a multi-gigabyte payload costs one chunk of memory.
         self.received_queue.push_back(record);
         if last {
-            let all_done = !self.recvs.is_empty() && self.recvs.values().all(|r| r.completed);
+            let all_done = if !self.pending_files.is_empty() {
+                if self.pending_files.iter().all(|f| f.payload_id != 0) {
+                    self.pending_files
+                        .iter()
+                        .all(|f| self.recvs.get(&f.payload_id).is_some_and(|r| r.completed))
+                } else {
+                    self.recvs.len() >= self.pending_files.len()
+                        && self.recvs.values().all(|r| r.completed)
+                }
+            } else {
+                !self.recvs.is_empty() && self.recvs.values().all(|r| r.completed)
+            };
             if all_done {
                 self.state = State::Completed;
             }

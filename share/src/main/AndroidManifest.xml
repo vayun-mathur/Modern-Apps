@@ -48,6 +48,11 @@
     <!-- AirDrop: link selection reads the active Wi-Fi network and its channel. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <!--
+      Normal permission satisfying FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE on Android 14+
+      without requiring a runtime Bluetooth grant (see ShareTransferService).
+    -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
 
     <!--
       AirDrop over Google's Mosey (AWDL) HAL. Publishing `mosey0` needs CREATE_APP_SPECIFIC_NETWORK

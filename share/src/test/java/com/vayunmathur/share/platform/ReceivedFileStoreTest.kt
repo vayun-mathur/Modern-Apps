@@ -108,4 +108,26 @@ class ReceivedFileStoreTest {
         val uri = store.contentUri(f)
         assertEquals("${ctx.packageName}.fileprovider", uri.authority)
     }
+
+    @Test
+    fun `sanitizes dot segments and control characters inside received dir`() {
+        val store = ReceivedFileStore(ctx)
+        val receivedDir = File(ctx.filesDir, "received").canonicalFile
+
+        val dotDotNew = store.newFile("..")
+        assertEquals(receivedDir, dotDotNew.canonicalFile.parentFile)
+        assertTrue(dotDotNew.name.startsWith("received_file"))
+
+        val nestedDotDot = store.newFile("nested/..")
+        assertEquals(receivedDir, nestedDotDot.canonicalFile.parentFile)
+        assertTrue(nestedDotDot.name.startsWith("received_file"))
+
+        val nulAppend = store.append(42L, chunk(1L, "evil\u0000.txt", "ok", true))!!
+        assertEquals(receivedDir, nulAppend.canonicalFile.parentFile)
+        assertEquals("evil.txt", nulAppend.name)
+
+        val dotDotAppend = store.append(42L, chunk(2L, "..", "ok", true))!!
+        assertEquals(receivedDir, dotDotAppend.canonicalFile.parentFile)
+        assertTrue(dotDotAppend.name.startsWith("received_file"))
+    }
 }

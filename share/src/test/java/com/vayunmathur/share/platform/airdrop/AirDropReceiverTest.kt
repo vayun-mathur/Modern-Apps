@@ -22,6 +22,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -30,6 +31,13 @@ import org.robolectric.RobolectricTestRunner
 class AirDropReceiverTest {
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()
     private val remote: InetAddress = InetAddress.getByName("127.0.0.1")
+
+    @Before
+    fun clearFileProviderCache() {
+        val field = androidx.core.content.FileProvider::class.java.getDeclaredField("sCache")
+        field.isAccessible = true
+        (field.get(null) as MutableMap<*, *>).clear()
+    }
 
     private fun receiver(free: Long = 1_000_000_000L) =
         AirDropReceiver(ReceivedFileStore(ctx), { "TestMac" }, { free }, { _, _ -> })
@@ -136,5 +144,121 @@ class AirDropReceiverTest {
     fun `upload without matching ask is 400`() = runBlocking {
         val r = receiver()
         assertEquals(400, r.handle(request("/Upload", byteArrayOf(1), mapOf("Content-Type" to "application/x-dvzip")), remote).status)
+    }
+
+    @Test
+    fun `ask totalBytes saturates on overflow instead of bypassing free-space check`() = runBlocking {
+        val ask = AirDropMessages.AskRequest(
+            senderComputerName = "OverflowPeer",
+            senderModelName = "Phone",
+            senderId = "ovf1",
+            files = listOf(
+                AirDropMessages.AskFile.forFile("a.bin", Long.MAX_VALUE / 2 + 1000L),
+                AirDropMessages.AskFile.forFile("b.bin", Long.MAX_VALUE / 2 + 1000L),
+            ),
+        )
+        assertEquals(Long.MAX_VALUE, ask.totalBytes)
+        val r = receiver(free = 1_000_000_000L)
+        assertEquals(401, r.handle(request("/Ask", BinaryPlist.encode(ask.toPlist())), remote).status)
+    }
+
+    @Test
+    fun `cancelled upload aborts extraction deletes staged files and stays Failed`() = runBlocking {
+        val r = receiver()
+        val stagedName = "cancelled-upload-entry.txt"
+        val stagedFile = java.io.File(ctx.filesDir, "received/$stagedName").apply { delete() }
+        val ask = AirDropMessages.AskRequest(
+            senderComputerName = "CancelPeer",
+            senderModelName = "Phone",
+            senderId = "cncl",
+            files = listOf(AirDropMessages.AskFile.forFile(stagedName, 5L)),
+            transferId = "tid-cancel",
+        )
+        val askJob = async { r.handle(request("/Ask", BinaryPlist.encode(ask.toPlist())), remote) }
+        val handle = r.incoming.awaitValue { it.isNotEmpty() }.first().sessionHandle
+        val incoming = r.sessionFor(handle)!!
+        assertEquals(0, r.accept(handle, true))
+        assertEquals(200, askJob.await().status)
+
+        val archiveOut = ByteArrayOutputStream()
+        Cpio.Writer(archiveOut).use {
+            it.file("./$stagedName", 5, ByteArrayInputStream("hello".toByteArray()))
+        }
+        val archiveBytes = archiveOut.toByteArray()
+        // Cancel mid-read as the archive body streams in.
+        val cancellingStream = object : java.io.InputStream() {
+            private var pos = 0
+            override fun read(): Int {
+                if (pos >= archiveBytes.size) return -1
+                if (pos > 0) r.cancel(handle)
+                return archiveBytes[pos++].toInt() and 0xFF
+            }
+
+            override fun read(b: ByteArray, off: Int, len: Int): Int {
+                if (pos >= archiveBytes.size) return -1
+                val n = minOf(len, archiveBytes.size - pos)
+                System.arraycopy(archiveBytes, pos, b, off, n)
+                pos += n
+                r.cancel(handle)
+                return n
+            }
+        }
+        val uploadReq = AirDropHttp.Request(
+            "POST",
+            "/Upload",
+            AirDropHttp.Headers(mapOf("content-type" to AirDropMessages.CONTENT_TYPE_CPIO, "transferid" to "tid-cancel")),
+            cancellingStream,
+        )
+        val uploadResp = r.handle(uploadReq, remote)
+        assertEquals(500, uploadResp.status)
+        assertEquals(ShareState.Failed, incoming.state.value)
+        assertTrue(incoming.receivedFiles.value.isEmpty())
+        assertFalse("cancelled upload must not leave staged file behind", stagedFile.exists())
+    }
+
+    @Test
+    fun `second upload for same accepted session is rejected with 400 and awaitIdle waits`() = runBlocking {
+        val r = receiver()
+        val ask = AirDropMessages.AskRequest(
+            senderComputerName = "DupPeer",
+            senderModelName = "Phone",
+            senderId = "dup1",
+            files = listOf(AirDropMessages.AskFile.forFile("dup.txt", 3L)),
+            transferId = "tid-dup",
+        )
+        val askJob = async { r.handle(request("/Ask", BinaryPlist.encode(ask.toPlist())), remote) }
+        val handle = r.incoming.awaitValue { it.isNotEmpty() }.first().sessionHandle
+        assertEquals(0, r.accept(handle, true))
+        assertEquals(200, askJob.await().status)
+
+        val idleJob = async { r.awaitIdle() }
+        delay(20)
+        assertFalse("awaitIdle must wait while AirDrop session is Transferring", idleJob.isCompleted)
+
+        val archiveOut = ByteArrayOutputStream()
+        Cpio.Writer(archiveOut).use {
+            it.file("./dup.txt", 3, ByteArrayInputStream("abc".toByteArray()))
+        }
+        val archiveBytes = archiveOut.toByteArray()
+        val firstResp = r.handle(
+            request(
+                "/Upload",
+                archiveBytes,
+                mapOf("Content-Type" to AirDropMessages.CONTENT_TYPE_CPIO, "TransferID" to "tid-dup"),
+            ),
+            remote,
+        )
+        assertEquals(200, firstResp.status)
+        idleJob.await()
+
+        val dupResp = r.handle(
+            request(
+                "/Upload",
+                archiveBytes,
+                mapOf("Content-Type" to AirDropMessages.CONTENT_TYPE_CPIO, "TransferID" to "tid-dup"),
+            ),
+            remote,
+        )
+        assertEquals(400, dupResp.status)
     }
 }

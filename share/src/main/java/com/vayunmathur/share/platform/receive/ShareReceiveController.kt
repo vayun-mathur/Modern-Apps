@@ -281,8 +281,11 @@ object ShareReceiveController {
                 p.ble.startAdvertising(p.endpointId, endpointInfo)
                 Log.status(TAG, "receiving as \"$localName\" on port $port")
             } catch (e: Exception) {
-                // Bind/TLS/advertise failures must not crash the receive service or
-                // wedge `advertising` on: a later start() retries from scratch.
+                // Bind/TLS/advertise failures must not crash the receive service,
+                // leak partially started listeners, or wedge `advertising` on.
+                p.nsd.unadvertise()
+                p.ble.stopAdvertising()
+                p.transport.stopListening()
                 advertising = false
                 Log.error(TAG, "failed to start receiving", e)
                 return
@@ -318,7 +321,9 @@ object ShareReceiveController {
 
     /** Suspend until no session is still moving bytes. */
     suspend fun awaitIdle(context: Context) {
-        ensure(context).transport.awaitIdle()
+        val p = ensure(context)
+        p.transport.awaitIdle()
+        p.airDrop.receiver.awaitIdle()
     }
 
     /**

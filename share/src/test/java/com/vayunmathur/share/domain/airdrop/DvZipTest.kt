@@ -56,4 +56,14 @@ class DvZipTest {
             DvZip.Reader(ByteArrayInputStream(truncated)).readBytes()
         }
     }
+
+    @Test
+    fun `preset dictionary zlib chunk throws instead of spinning forever`() {
+        // 6-byte zlib header with FDICT bit set (0x78 0xBB) + 4-byte dict Adler-32.
+        // Without a needsDictionary check, Inflater.inflate returns 0 forever.
+        val dictChunk = byteArrayOf(0x00, 0x00, 0x00, 0x06, 0x78, 0xBB.toByte(), 0x00, 0x00, 0x00, 0x01)
+        assertThrows(java.io.IOException::class.java) {
+            DvZip.Reader(ByteArrayInputStream(dictChunk)).readBytes()
+        }
+    }
 }

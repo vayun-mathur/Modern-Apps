@@ -140,7 +140,17 @@ object DvZip {
             try {
                 while (!inflater.finished()) {
                     val n = inflater.inflate(buf)
-                    if (n == 0 && inflater.needsInput()) throw IOException("dvzip chunk ends mid-stream")
+                    if (n == 0) {
+                        if (inflater.needsDictionary()) {
+                            throw IOException("dvzip chunk requires preset dictionary")
+                        }
+                        if (inflater.needsInput()) {
+                            throw IOException("dvzip chunk ends mid-stream")
+                        }
+                        if (!inflater.finished()) {
+                            throw IOException("dvzip chunk made no progress")
+                        }
+                    }
                     out.write(buf, 0, n)
                     if (out.size() > MAX_CHUNK) throw IOException("dvzip chunk inflates too large")
                 }

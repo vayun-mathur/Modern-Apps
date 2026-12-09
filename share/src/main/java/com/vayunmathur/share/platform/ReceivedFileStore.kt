@@ -54,8 +54,9 @@ class ReceivedFileStore(private val context: Context) {
 
     private fun openFor(key: Pair<Long, Long>, name: String): Open? {
         dir.mkdirs()
-        val safeName = name.replace('/', '_').replace('\\', '_').ifBlank { "received_file" }
+        val safeName = sanitizeName(name, stripDirectories = false)
         val file = uniqueFile(dir, safeName)
+        if (!isContainedIn(file, dir)) return null
         return try {
             Open(file, FileOutputStream(file)).also { open[key] = it }
         } catch (_: Exception) {
@@ -69,8 +70,12 @@ class ReceivedFileStore(private val context: Context) {
      */
     fun newFile(name: String): File {
         dir.mkdirs()
-        val safeName = name.substringAfterLast('/').substringAfterLast('\\').ifBlank { "received_file" }
-        return synchronized(lock) { uniqueFile(dir, safeName).also { it.createNewFile() } }
+        val safeName = sanitizeName(name, stripDirectories = true)
+        return synchronized(lock) {
+            val file = uniqueFile(dir, safeName)
+            check(isContainedIn(file, dir)) { "staged path escaped receiving directory" }
+            file.also { it.createNewFile() }
+        }
     }
 
     /**
@@ -178,5 +183,22 @@ class ReceivedFileStore(private val context: Context) {
             }
             return file
         }
+
+        private fun sanitizeName(raw: String, stripDirectories: Boolean): String {
+            val base = if (stripDirectories) {
+                raw.substringAfterLast('/').substringAfterLast('\\')
+            } else {
+                raw.replace('/', '_').replace('\\', '_')
+            }
+            val cleaned = buildString(base.length) {
+                for (c in base) {
+                    if (c != '\u0000' && c >= ' ' && c != '\u007f') append(c)
+                }
+            }.trim()
+            return if (cleaned.isBlank() || cleaned == "." || cleaned == "..") "received_file" else cleaned
+        }
+
+        private fun isContainedIn(file: File, root: File): Boolean =
+            runCatching { file.canonicalFile.parentFile == root.canonicalFile }.getOrDefault(false)
     }
 }

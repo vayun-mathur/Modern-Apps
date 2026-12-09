@@ -432,6 +432,8 @@ fn a_paired_key_encryption_we_cannot_answer_fails_the_send() {
 #[test]
 fn a_continuation_chunk_joins_the_payload_it_follows() {
     let mut session = test_session(Role::Responder, "Bob", Vec::new());
+    session.state = State::Transferring;
+    session.accepted = Some(true);
     session.recvs.insert(
         4242,
         ActiveRecv {

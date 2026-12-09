@@ -41,19 +41,28 @@ class AirDropHttpClient(
             return "$host:$port"
         }
 
+    @Suppress("TooGenericExceptionCaught")
     private fun connection(): Pair<BufferedInputStream, BufferedOutputStream> {
         val existing = socket
         if (existing != null && !existing.isClosed) return input!! to output!!
         val raw: Socket = socketFactory.createSocket()
-        raw.connect(InetSocketAddress(address, port), CONNECT_TIMEOUT_MS)
-        val ssl = tls.createSocket(raw, address.hostAddress, port, true) as SSLSocket
-        ssl.enabledProtocols = AirDropTls.PROTOCOLS.filter { it in ssl.supportedProtocols }.toTypedArray()
-        ssl.soTimeout = readTimeoutMs
-        ssl.startHandshake()
-        socket = ssl
-        input = BufferedInputStream(ssl.inputStream)
-        output = BufferedOutputStream(ssl.outputStream)
-        return input!! to output!!
+        var ssl: SSLSocket? = null
+        try {
+            raw.connect(InetSocketAddress(address, port), CONNECT_TIMEOUT_MS)
+            val wrapped = tls.createSocket(raw, address.hostAddress, port, true) as SSLSocket
+            ssl = wrapped
+            wrapped.enabledProtocols = AirDropTls.PROTOCOLS.filter { it in wrapped.supportedProtocols }.toTypedArray()
+            wrapped.soTimeout = readTimeoutMs
+            wrapped.startHandshake()
+            socket = wrapped
+            input = BufferedInputStream(wrapped.inputStream)
+            output = BufferedOutputStream(wrapped.outputStream)
+            return input!! to output!!
+        } catch (e: Exception) {
+            runCatching { ssl?.close() }
+            runCatching { raw.close() }
+            throw e
+        }
     }
 
     fun postPlist(path: String, body: ByteArray, keepAlive: Boolean = true): AirDropHttp.Response {

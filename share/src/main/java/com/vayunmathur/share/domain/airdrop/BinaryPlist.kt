@@ -167,6 +167,7 @@ object BinaryPlist {
         private var numObjects = 0L
         private var offsetTableOffset = 0L
         private var depth = 0
+        private var decodedObjects = 0
 
         fun decodeRoot(): Any? {
             if (bytes.size < MAGIC.length + TRAILER_SIZE ||
@@ -187,10 +188,11 @@ object BinaryPlist {
         }
 
         private fun isTrailerValid(top: Long, trailerStart: Int): Boolean {
-            val sizesValid = offsetSize in 1..8 && refSize in 1..8
-            val topValid = top < numObjects
-            val tableFits = offsetTableOffset + numObjects * offsetSize <= trailerStart
-            return sizesValid && topValid && tableFits
+            if (offsetSize !in 1..8 || refSize !in 1..8) return false
+            if (numObjects <= 0 || top !in 0 until numObjects) return false
+            if (offsetTableOffset < MAGIC.length || offsetTableOffset > trailerStart) return false
+            val available = trailerStart - offsetTableOffset
+            return numObjects <= available / offsetSize
         }
 
         private fun offsetOf(ref: Long): Int {
@@ -201,6 +203,7 @@ object BinaryPlist {
         }
 
         private fun readObject(ref: Long): Any? {
+            if (++decodedObjects > MAX_OBJECTS) throw FormatException("too many objects")
             if (++depth > MAX_DEPTH) throw FormatException("nesting too deep")
             try {
                 val pos = offsetOf(ref)
@@ -224,7 +227,11 @@ object BinaryPlist {
                         val (len, start) = countAt(pos, info)
                         String(bytes, start, checkedEnd(start, len.toLong() * 2) - start, Charsets.UTF_16BE)
                     }
-                    0x8 -> readSized(pos + 1, info + 1)
+                    0x8 -> {
+                        val size = info + 1
+                        checkObjectBounds(pos + 1, size)
+                        readSized(pos + 1, size)
+                    }
                     0xA -> readArray(pos, info)
                     0xD -> readDict(pos, info)
                     else -> throw FormatException("unsupported marker $marker")
@@ -265,35 +272,50 @@ object BinaryPlist {
 
         private fun countAt(pos: Int, info: Int): Pair<Int, Int> {
             if (info != 0x0F) return info to pos + 1
+            checkObjectBounds(pos + 1, 1)
             val intMarker = bytes[pos + 1].toInt() and 0xFF
             if (intMarker shr 4 != 0x1) throw FormatException("bad length marker")
-            val size = 1 shl (intMarker and 0x0F)
+            val shift = intMarker and 0x0F
+            if (shift > 4) throw FormatException("bad int size")
+            val size = 1 shl shift
             val count = readInt(pos + 2, size)
             if (count !in 0..Int.MAX_VALUE.toLong()) throw FormatException("bad length $count")
             return count.toInt() to pos + 2 + size
         }
 
+        private fun checkObjectBounds(pos: Int, size: Int) {
+            if (pos < MAGIC.length || size < 0 || pos.toLong() + size > offsetTableOffset) {
+                throw FormatException("object overruns")
+            }
+        }
+
         private fun checkedEnd(start: Int, len: Long): Int {
+            if (start < MAGIC.length || len < 0) throw FormatException("object overruns")
             val end = start.toLong() + len
-            if (len < 0 || end > offsetTableOffset) throw FormatException("object overruns")
+            if (end > offsetTableOffset) throw FormatException("object overruns")
             return end.toInt()
         }
 
-        private fun readInt(pos: Int, size: Int): Long = when (size) {
-            1, 2, 4 -> readSized(pos, size)
-            8 -> readSized(pos, 8)
-            16 -> readSized(pos + 8, 8)
-            else -> throw FormatException("bad int size $size")
+        private fun readInt(pos: Int, size: Int): Long {
+            if (size !in listOf(1, 2, 4, 8, 16)) throw FormatException("bad int size $size")
+            checkObjectBounds(pos, size)
+            return when (size) {
+                1, 2, 4, 8 -> readSized(pos, size)
+                else -> readSized(pos + 8, 8)
+            }
         }
 
-        private fun readReal(pos: Int, size: Int): Double = when (size) {
-            4 -> ByteBuffer.wrap(bytes, pos, 4).float.toDouble()
-            8 -> ByteBuffer.wrap(bytes, pos, 8).double
-            else -> throw FormatException("bad real size $size")
+        private fun readReal(pos: Int, size: Int): Double {
+            if (size != 4 && size != 8) throw FormatException("bad real size $size")
+            checkObjectBounds(pos, size)
+            return when (size) {
+                4 -> ByteBuffer.wrap(bytes, pos, 4).float.toDouble()
+                else -> ByteBuffer.wrap(bytes, pos, 8).double
+            }
         }
 
         private fun readSized(pos: Int, size: Int): Long {
-            if (pos < 0 || pos + size > bytes.size) throw FormatException("read past end")
+            if (pos < 0 || size < 0 || pos > bytes.size - size) throw FormatException("read past end")
             var v = 0L
             for (i in 0 until size) v = (v shl 8) or (bytes[pos + i].toLong() and 0xFF)
             return v
@@ -301,4 +323,5 @@ object BinaryPlist {
     }
 
     private const val MAX_DEPTH = 64
+    private const val MAX_OBJECTS = 65_536
 }

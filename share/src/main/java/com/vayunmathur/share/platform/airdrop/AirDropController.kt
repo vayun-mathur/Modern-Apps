@@ -14,6 +14,7 @@ import com.vayunmathur.share.platform.discovery.DiscoverySource
 import com.vayunmathur.share.platform.discovery.NearbyDevice
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -23,6 +24,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 private const val TAG = "AirDrop"
 
@@ -65,6 +67,7 @@ class AirDropController(
     private val server = AirDropHttpServer(receiver::handle)
 
     private val linkLock = Mutex()
+    private val receiveLock = Mutex()
     private var selection: AirDropLinkSelector.Selection? = null
     private var users = 0
     private var receiving = false
@@ -100,24 +103,30 @@ class AirDropController(
     // release the acquired link before the failure is rethrown to the caller.
     @Suppress("TooGenericExceptionCaught")
     suspend fun startReceiving() {
-        if (receiving) return
-        val link = acquire()
-        try {
-            val port = server.start()
-            discovery.advertise(AirDropMessages.randomShortId(), port, link.network)
-            receiving = true
-        } catch (e: Exception) {
-            release()
-            throw e
+        receiveLock.withLock {
+            if (receiving) return
+            val link = acquire()
+            try {
+                val port = server.start()
+                discovery.advertise(AirDropMessages.randomShortId(), port, link.network)
+                receiving = true
+            } catch (e: Exception) {
+                discovery.unadvertise()
+                server.stop()
+                withContext(NonCancellable) { release() }
+                throw e
+            }
         }
     }
 
     suspend fun stopReceiving() {
-        if (!receiving) return
-        receiving = false
-        discovery.unadvertise()
-        server.stop()
-        release()
+        receiveLock.withLock {
+            if (!receiving) return
+            receiving = false
+            discovery.unadvertise()
+            server.stop()
+            withContext(NonCancellable) { release() }
+        }
     }
 
     /** Lists AirDrop receivers with their names while collected. */
@@ -142,7 +151,7 @@ class AirDropController(
             )
         } finally {
             ble.stop()
-            release()
+            withContext(NonCancellable) { release() }
         }
     }
 
@@ -152,7 +161,7 @@ class AirDropController(
         return try {
             sender.send(peer, link, files, onProgress)
         } finally {
-            release()
+            withContext(NonCancellable) { release() }
         }
     }
 
