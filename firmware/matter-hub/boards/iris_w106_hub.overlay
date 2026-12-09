@@ -2,12 +2,19 @@
  * Devicetree overlay for the custom Wi-Fi-only IRIS-W106-10B (NXP RW612)
  * Matter hub carrier board.
  *
+ * Build with the Zephyr IRIS-W10 16 MB flash board revision matching the
+ * flash IC populated on your IRIS-W106-10B lot:
+ *   west build -b ubx_evk_iris_w1@fidelix_16mb/rw612 firmware/matter-hub -- \
+ *     -DDTC_OVERLAY_FILE=boards/iris_w106_hub.overlay
+ *   (or ubx_evk_iris_w1@macronix_16mb/rw612 for Macronix MX25L12845G modules)
+ *
  * Pin assignments match the verified u-blox IRIS-W10 series datasheet
- * (UBX-23002331 R07):
+ * (UBX-23002331-R07) and System Integration Manual (UBX-23003263-R07):
  *   - RGB status LED: GPIO42 (M8, Blue), GPIO43 (N8, Green), GPIO44 (M7, Red)
- *   - User button:    GPIO51 (N4, active-low tactile switch to GND)
+ *   - User button:    GPIO51 (N4, active-low tactile switch to GND + ESD D2)
  *   - Console UART:   FC3 TxD=GPIO26 (A10), RxD=GPIO24 (B9)
- *   - QSPI PSRAM:     FlexSPI B (A2/A3/A4/A5/B3/B4) — optional APS6404L-3SQR
+ *   - Boot straps:    A7 (CONFIG11) 4.7 kOhm PD -> SWD enabled; N12 (CONFIG0) -> TP_ISP_BOOT
+ *   - QSPI PSRAM:     FlexSPI B (A2/A3/A4/A5/B3/B4) — optional APS6404L-3SQR-SN (<=84 MHz linear burst)
  */
 
 / {
@@ -41,4 +48,8 @@
 			label = "Identify / Factory Reset";
 		};
 	};
+};
+
+&hsgpio1 {
+	status = "okay";
 };

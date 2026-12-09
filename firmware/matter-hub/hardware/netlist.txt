@@ -1,30 +1,45 @@
-# MA Wi-Fi Matter Hub (IRIS-W106-10B) — Verified Pin-to-Pin Netlist (UBX-23002331-R07)
+# MA Wi-Fi Matter Hub (u-blox IRIS-W106-10B) — Verified Pin-to-Pin Netlist
+# Datasheets: u-blox IRIS-W106-10B (UBX-23002331-R07 / UBX-23003263-R07),
+#             Diodes AP63203WU-7 (DS41326 Rev. 3-2: 1=FB, 2=EN, 3=VIN, 4=GND, 5=SW, 6=BST),
+#             ST USBLC6-2SC6 (1-6=IO1, 2=GND, 3-4=IO2, 5=VBUS),
+#             NATIONSTAR FM-B2020RGBA-HG (Common Anode RGB),
+#             AP Memory APS6404L-3SQR-SN (<=84 MHz linear burst, tCEM <= 8 us)
 # Net Name         : Connected Pins
-VBUS_5V            : J1.VBUS, U3.VBUS, U2.VIN, C3.1, U1.E3(USB-VBUS), C5.1
-USB_CC1            : J1.CC1, R1.1 (R1.2=GND, 5.1k 1%)
-USB_CC2            : J1.CC2, R2.1 (R2.2=GND, 5.1k 1%)
-USB_DP             : J1.DP1, J1.DP2, U3.IO1, U1.F1(USB-Dp)
-USB_DM             : J1.DN1, J1.DN2, U3.IO2, U1.E1(USB-Dm)
-BUCK_SW            : U2.SW, L1.1
-BUCK_FB            : U2.FB, R8.2, R9.1 (R8.1=+3V3_SYS 100k, R9.2=GND 22.1k -> 3.30V)
-+3V3_SYS           : L1.2, C1.1, C2.1, C4.1, C7.1, U1.H1, U1.H2, U1.H3, R3.1, R4.1, R5.1, R6.1, R7.1, U4.8(VDD), C9.1, J2.1(VDD)
-IRIS_VIO           : U1.L6(+VIO), U1.L8(+3V3), C10.1
-IRIS_1V8           : U1.L7(+1V8), C6.1
+VBUS_5V            : J1.A4(VBUS), J1.B4(VBUS), J1.A9(VBUS), J1.B9(VBUS), U3.5(VBUS), C15.1(100nF), U2.3(VIN), U2.2(EN), C3.1(10uF), U1.E3(USB-VBUS), C5.1(1uF)
+USB_CC1            : J1.A5(CC1), R1.1 (R1.2=GND, 5.1k 1%)
+USB_CC2            : J1.B5(CC2), R2.1 (R2.2=GND, 5.1k 1%)
+USB_DP_CON         : J1.A6(DP1), J1.B6(DP2), U3.1(IO1_IN)
+USB_DP             : U3.6(IO1_OUT), U1.F1(USB-Dp)
+USB_DM_CON         : J1.A7(DN1), J1.B7(DN2), U3.3(IO2_IN)
+USB_DM             : U3.4(IO2_OUT), U1.E1(USB-Dm)
+BUCK_SW            : U2.5(SW), L1.1, C14.1(100nF)
+BUCK_BST           : U2.6(BST), C14.2(100nF)
++3V3_SYS           : L1.2, U2.1(FB), C1.1(22uF), C2.1(22uF), C4.1(10uF), C7.1(100nF), U1.H1(+Vin), U1.H2(+Vin), U1.H3(+Vin), R3.1(10k), R4.1(10k), D1.CA(Common_Anode), U4.8(VDD), C13.1(1uF), C9.1(100nF), J2.1(VDD)
+IRIS_VIO           : U1.L6(+VIO), U1.L8(+3V3), C10.1(100nF)
+IRIS_1V8           : U1.L7(+1V8), C6.1(1uF)
 N_RESET            : U1.L5(PDn), R3.2(10k), C8.1(100nF), J2.3(nRST)
 SWD_CLK            : U1.A6(SWCLK/GPIO13), J2.4(SWCLK)
 SWD_DIO            : U1.B5(SWDIO/GPIO14), J2.2(SWDIO)
+CFG_SWD_EN         : U1.A7(CONFIG11/RF_CNTL2), R10.1(4.7k -> GND; enables SWD A6/B5 on every reset)
+CFG_ISP_BOOT       : U1.N12(CONFIG0/EXT_REQ), TP_ISP_BOOT, R11.1(4.7k DNP -> GND; pull low at reset for USB/UART blhost ISP)
 UART_TX            : U1.A10(FC3-TxD/GPIO26), TP_TX
 UART_RX            : U1.B9(FC3-RxD/GPIO24), TP_RX
-LED_B              : U1.M8(GPIO42), R5.2 (R5.1->D1.B via common anode on +3V3_SYS)
-LED_G              : U1.N8(GPIO43), R6.2
-LED_R              : U1.M7(GPIO44), R7.2
-BTN_USER           : U1.N4(GPIO51), SW1.1 (SW1.2=GND)
+LED_B_K            : D1.B_K, R5.1(150R)
+LED_B              : R5.2(150R), U1.M8(GPIO42)
+LED_G_K            : D1.G_K, R6.1(150R)
+LED_G              : R6.2(150R), U1.N8(GPIO43)
+LED_R_K            : D1.R_K, R7.1(470R)
+LED_R              : R7.2(470R), U1.M7(GPIO44)
+BTN_USER           : U1.N4(GPIO51), SW1.1, SW1.2, D2.1(SLPESD3V3L1BA)
 QSPI_CLK           : U1.A2(GPIO35), U4.6(SCLK)
 QSPI_CE            : U1.A5(GPIO36), U4.1(CE#), R4.2(10k)
-QSPI_D0            : U1.B4(GPIO38), U4.5(SI)
-QSPI_D1            : U1.A4(GPIO39), U4.2(SO)
+QSPI_D0            : U1.B4(GPIO38), U4.5(SI/SIO0)
+QSPI_D1            : U1.A4(GPIO39), U4.2(SO/SIO1)
 QSPI_D2            : U1.B3(GPIO40), U4.3(SIO2)
 QSPI_D3            : U1.A3(GPIO41), U4.7(SIO3)
-XTAL_32K_I         : U1.J1(32k-i), Y1.1, C11.1
-XTAL_32K_O         : U1.J2(32k-o), Y1.2, C12.1
-GND                : J1.GND/SHIELD, U1.GND_ARRAY, U2.GND, U3.GND, U4.4, SW1.2, R1.2, R2.2, R9.2, C1..C12.2, J2.5
+XTAL_32K_I         : U1.J1(32k-i), Y1.1, C11.1(18pF)
+XTAL_32K_O         : U1.J2(32k-o), Y1.2, C12.1(18pF)
+GND                : J1.A1, J1.B1, J1.A12, J1.B12, J1.S1(SHIELD), J1.S2(SHIELD), J1.S3(SHIELD), J1.S4(SHIELD), U2.4(GND), U3.2(GND), U4.4(VSS), D2.2, SW1.3, SW1.4, R1.2, R2.2, R10.2, R11.2, C1.2, C2.2, C3.2, C4.2, C5.2, C6.2, C7.2, C8.2, C9.2, C10.2, C11.2, C12.2, C13.2, C15.2, J2.5(GND), TP_GND, U1.A15, U1.A19, U1.A20, U1.B15, U1.B16, U1.B20, U1.C3, U1.C15, U1.D14, U1.D15, U1.D16, U1.E14, U1.E15, U1.E16, U1.F5, U1.F6, U1.F7, U1.F8, U1.F9, U1.F10, U1.F11, U1.F14, U1.F15, U1.F16, U1.G1, U1.G2, U1.G3, U1.G14, U1.G15, U1.G16, U1.H5, U1.H6, U1.H7, U1.H8, U1.H9, U1.H10, U1.H11, U1.H14, U1.H15, U1.H16, U1.J14, U1.J15, U1.J16, U1.K14, U1.K15, U1.K16, U1.L3, U1.L15, U1.M15, U1.M16, U1.M20, U1.N15, U1.N19, U1.N20
+# Explicit No-Connects (leave floating / strictly NC):
+# NC (Floating boot straps) : U1.M12(CONFIG1/EXT_GNT), U1.N14(CONFIG2/EXT_PRI), U1.M14(CONFIG3/EXT_FRQ)
+# NC (Reserved, strictly NC): U1.B6(CONFIG5/RF_CNTL0), U1.A8(CONFIG7/RF_CNTL3), U1.B7(CONFIG8/RF_CNTL1), U1.F2(USB-ID), J1.A8(SBU1), J1.B8(SBU2)

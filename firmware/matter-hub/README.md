@@ -50,9 +50,10 @@ west build -b frdm_rw612 firmware/matter-hub -- \
   -DDTC_OVERLAY_FILE=boards/frdm_rw612.overlay
 west flash
 
-# Custom IRIS-W106-10B carrier board:
-west build -b frdm_rw612 firmware/matter-hub -- \
+# Custom IRIS-W106-10B carrier board (select flash variant matching your module lot):
+west build -b ubx_evk_iris_w1@fidelix_16mb/rw612 firmware/matter-hub -- \
   -DDTC_OVERLAY_FILE=boards/iris_w106_hub.overlay
+# (or -b ubx_evk_iris_w1@macronix_16mb/rw612 for Macronix MX25L12845G modules)
 ```
 
 To enable full Matter Controller pairing/control, check out NXP's `connectedhomeip`
