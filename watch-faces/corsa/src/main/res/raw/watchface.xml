@@ -4,70 +4,14 @@
   <Metadata key="PREVIEW_TIME" value="10:09:36" />
   <UserConfigurations>
     <ColorConfiguration id="themeColor" displayName="Color" defaultValue="moonstone">
-      <ColorOption id="fog" displayName="Fog" colors="#FFE7F9FB #FFC9D7DE #FF829EA6 #FF98E6E3 #FF393D3F" />
-      <ColorOption id="canyon" displayName="Canyon" colors="#FFFFE8E1 #FFFFB5A3 #FFC37F71 #FFFF493F #FF49342E" />
-      <ColorOption id="olive" displayName="Olive" colors="#FFEAF5D9 #FFB1C1A9 #FF868F8A #FFA0D47D #FF323730" />
-      <ColorOption id="obsidian" displayName="Obsidian" colors="#FFDAE2FE #FFB2C8FB #FF7780B1 #FF9DB2FF #FF333948" />
-      <ColorOption id="flare" displayName="Flare" colors="#FFFFDAF7 #FFFFA6C1 #FFC95D7C #FFFF297C #FF492F37" />
-      <ColorOption id="pistachio" displayName="Pistachio" colors="#FFFDFBC1 #FFDFEE8E #FF7B9357 #FFCDEE17 #FF404428" />
-      <ColorOption id="linen" displayName="Linen" colors="#FFF6EFDF #FFCAC6B7 #FF7A756C #FFEEC8A0 #FF3A3834" />
-      <ColorOption id="grapefruit" displayName="Grapefruit" colors="#FFEED1CB #FFFF7888 #FF703839 #FFFF6B42 #FF492227" />
-      <ColorOption id="pigeon" displayName="Pigeon" colors="#FFD0D5D5 #FFA7B7C7 #FF626C74 #FFE79182 #FF303439" />
-      <ColorOption id="dusk" displayName="Dusk" colors="#FFE0E1F9 #FFB7BEF4 #FF3C4371 #FFFD9D80 #FF343646" />
-      <ColorOption id="moonstone" displayName="Moonstone" colors="#FFD9DFF7 #FFB8C4FF #FF565E77 #FFB1A3EF #FF343849" />
-      <ColorOption id="ivy" displayName="Ivy" colors="#FFE3EAE4 #FFC6D5CF #FF627770 #FFD5EEAE #FF383D3B" />
-      <ColorOption id="porcelain" displayName="Porcelain" colors="#FFE8E2D9 #FFC2BEB9 #FF73665E #FFEFD0BA #FF373635" />
-      <ColorOption id="iris" displayName="Iris" colors="#FFB8C5FF #FF7286E4 #FF6067A7 #FFE3FBA1 #FF202641" />
-      <ColorOption id="lemongrass" displayName="Lemongrass" colors="#FFF9FFE9 #FFE7EF9B #FF7D8F6B #FFA6A5FF #FF42442C" />
-      <ColorOption id="jade" displayName="Jade" colors="#FFEFF3E1 #FFCADBA2 #FF818B6D #FFFDECA0 #FF3A3E2E" />
-      <ColorOption id="indigo" displayName="Indigo" colors="#FFF0EFFE #FF9AB2F9 #FF5B67A2 #FFFFAEFA #FF2C3347" />
-      <ColorOption id="peony" displayName="Peony" colors="#FFFFF9FA #FFFF7E9C #FFA8677C #FFC0A5FF #FF49242C" />
-      <ColorOption id="terra" displayName="Terra" colors="#FFFFF6E2 #FFEAD2C1 #FFA18E81 #FFE1BDA4 #FF433C37" />
-      <ColorOption id="pebble" displayName="Pebble" colors="#FFDCD7CA #FFB2AB97 #FF9A9A8B #FFC6BAB2 #FF33312B" />
-      <ColorOption id="moss" displayName="Moss" colors="#FFD3D7D3 #FF889288 #FF91AE83 #FFADC3AD #FF272A27" />
-      <ColorOption id="meadow" displayName="Meadow" colors="#FFB5E4C2 #FF93CC85 #FFFCFFB6 #FFE3FF8E #FF2A3A26" />
-      <ColorOption id="glacier" displayName="Glacier" colors="#FF7CB3E5 #FF4B5EA3 #FFA3BDFF #FF2295FF #FF151B2E" />
-      <ColorOption id="atlantic" displayName="Atlantic" colors="#FFC6DFFB #FFA3CCFB #FF708FDF #FF7584B9 #FF2E3A48" />
-      <ColorOption id="azalea" displayName="Azalea" colors="#FFFFBDF8 #FFD99CD5 #FFD1ABE3 #FFFF79FA #FF3E2C3D" />
-      <ColorOption id="hibiscus" displayName="Hibiscus" colors="#FFEF80F5 #FFFF3232 #FFE57F7D #FFD11F49 #FF490E0E" />
-      <ColorOption id="sunflower" displayName="Sunflower" colors="#FFDCD7CA #FF7A7A7A #FFA18E81 #FFFCFF7A #FF232323" />
-      <ColorOption id="redeye" displayName="Redeye" colors="#FFDCD7CA #FF7A7A7A #FFD0D0D0 #FFFF3E32 #FF232323" />
-      <ColorOption id="bloom" displayName="Bloom" colors="#FFCFE7D9 #FFACC4B5 #FF7BA38B #FFF472FF #FF313834" />
-      <ColorOption id="autumn" displayName="Autumn" colors="#FFDFE0CE #FFFCFFB6 #FFB99982 #FFFF7253 #FF484934" />
-      <ColorOption id="sonic" displayName="Sonic" colors="#FFE4EDF8 #FFCADAEB #FF6F8194 #FFEDFC92 #FF3A3E43" />
-      <ColorOption id="cottoncandy" displayName="Cottoncandy" colors="#FFBED3EC #FFA3CCFB #FF7CC8F3 #FFFF61D3 #FF2E3A48" />
-      <ColorOption id="rosebush" displayName="Rosebush" colors="#FFFFBACF #FFDA7DB5 #FFFC64AD #FF9DF89B #FF3E2434" />
-      <ColorOption id="icecream" displayName="Icecream" colors="#FFFFBDF8 #FFDA7DD1 #FFFF79FA #FF4DC9FF #FF3E243C" />
-      <ColorOption id="cedar" displayName="Cedar" colors="#FFCDFFF3 #FF84A479 #FFEBD7C9 #FFFFB891 #FF262F22" />
-      <ColorOption id="jester" displayName="Jester" colors="#FFC4C6C1 #FF7092EA #FFFFE454 #FFCE7FB3 #FF202A43" />
-      <ColorOption id="beachball" displayName="Beachball" colors="#FFD1FF87 #FF52FF95 #FF3BAFF0 #FFFF5EEF #FF17492A" />
-      <ColorOption id="ooze" displayName="Ooze" colors="#FFC5FF97 #FF72F95C #FF84D5C1 #FFFF774D #FF20471A" />
-      <ColorOption id="system" displayName="System" colors="#FFC8E2FF #FFFF5942 #FF6AC6FA #FFC5FE4B #FF491913" />
-      <ColorOption id="nocturnal" displayName="Nocturnal" colors="#FF72B8F8 #FF6DFFA8 #FF83AFC7 #FFC273FF #FF1F4930" />
-      <ColorOption id="petal" displayName="Petal" colors="#FFFFA6DB #FFB98DFF #FF99F3FF #FFAFFA8B #FF352849" />
-      <ColorOption id="carnival" displayName="Carnival" colors="#FFD6FA8B #FF2BB2FF #FFF94BEC #FFF94968 #FF0C3349" />
-      <ColorOption id="paradise" displayName="Paradise" colors="#FFFFB053 #FF0CC5FF #FF8FFFF8 #FFF767FA #FF033849" />
-      <ColorOption id="nightcrawler" displayName="Nightcrawler" colors="#FFFFA8FC #FFFF8A00 #FF199AE2 #FF5FFF26 #FF492700" />
-      <ColorOption id="cosmic" displayName="Cosmic" colors="#FF00FF6A #FF007EF2 #FFFF41F7 #FFE4FF41 #FF002445" />
-      <ColorOption id="unicorn" displayName="Unicorn" colors="#FFFFF6E2 #FFD5BEAD #FF3BAFF0 #FFFF5EEF #FF3D3631" />
-      <ColorOption id="campari" displayName="Campari" colors="#FFFF96A9 #FFFF3C6B #FFFF8469 #FFFF5E3B #FF49111E" />
-      <ColorOption id="terminus" displayName="Terminus" colors="#FFD9D9D9 #FF95B5A9 #FFADD63C #FFBBFC02 #FF2A3430" />
-      <ColorOption id="freeze" displayName="Freeze" colors="#FF9DADC0 #FFD8E2E2 #FF889AA7 #FFFFFFFF #FF3E4040" />
-      <ColorOption id="aquifer" displayName="Aquifer" colors="#FFAFD4FF #FFD8E2E2 #FF32A9FF #FFFFFFFF #FF3E4040" />
-      <ColorOption id="sterling" displayName="Sterling" colors="#FFF4F6FF #FFA2A8C0 #FF616479 #FFB1BEF9 #FF2E3037" />
-      <ColorOption id="parakeet" displayName="Parakeet" colors="#FF8C9DB0 #FF6F8194 #FFCADAEB #FF0BC35F #FF20252A" />
-      <ColorOption id="chlorophyll" displayName="Chlorophyll" colors="#FF51FF77 #FF8DEF75 #FFA4EDB4 #FF00C22B #FF284421" />
-      <ColorOption id="celadon" displayName="Celadon" colors="#FFC5E0B1 #FFC2FD93 #FFA2C984 #FFD9F9C0 #FF37482A" />
-      <ColorOption id="vermillion" displayName="Vermillion" colors="#FFE22B41 #FFCE3C5F #FFDE3D5A #FFFA3D5F #FF3B111B" />
-      <ColorOption id="sunbeam" displayName="Sunbeam" colors="#FFD2E4FF #FF9FAFC7 #FF616479 #FFFFDDC9 #FF2D3239" />
-      <ColorOption id="montauk" displayName="Montauk" colors="#FFC6DFFB #FF95B5A9 #FF708FDF #FF7584B9 #FF2A3430" />
-      <ColorOption id="algae" displayName="Algae" colors="#FFF9FFEA #FFC5F9C7 #FF699156 #FFF1FF9E #FF384739" />
-      <ColorOption id="kiwi" displayName="Kiwi" colors="#FFD4EBBD #FFBBE096 #FF90A07F #FFFFABC9 #FF35402B" />
-      <ColorOption id="icy" displayName="Icy" colors="#FFBDBDC5 #FFFF3767 #FFDEFFCE #FF7FF0FF #FF49101D" />
-      <ColorOption id="beetle" displayName="Beetle" colors="#FFB0B7FF #FFC378D5 #FF80BCDE #FFB7FF9E #FF38223D" />
-      <ColorOption id="tourmaline" displayName="Tourmaline" colors="#FFB0B7FF #FFFF197A #FF80DECD #FFFFAED0 #FF490723" />
-      <ColorOption id="peacock" displayName="Peacock" colors="#FFA3DEFF #FF7CB3E5 #FF2D81FF #FFB6FF3E #FF233341" />
-      <ColorOption id="mariner" displayName="Mariner" colors="#FF96CDFF #FF778FB3 #FF006BE9 #FF23CAFF #FF222933" />
+      <ColorOption id="moonstone" displayName="Moonstone" colors="#FFD9DFF7 #FFB8C4FF #FF565E77 #FFB1A3EF" />
+      <ColorOption id="moss" displayName="Moss" colors="#FFD3D7D3 #FF889288 #FF91AE83 #FFADC3AD" />
+      <ColorOption id="porcelain" displayName="Porcelain" colors="#FFE8E2D9 #FFC2BEB9 #FF73665E #FFEFD0BA" />
+      <ColorOption id="semantic" displayName="Semantic" colors="#FFEBF1FF #FFC2C6D2 #FF919EB5 #FFA8C7FA" />
+      <ColorOption id="peony" displayName="Peony" colors="#FFFDF0F5 #FFE8C8D4 #FFA8647C #FFC0A5FF" />
+      <ColorOption id="glacier" displayName="Glacier" colors="#FFEBF1FF #FF8899B5 #FF5B8DEF #FFA8C7FA" />
+      <ColorOption id="ooze" displayName="Ooze" colors="#FFEBF7D8 #FF889974 #FF8ED647 #FFC4F288" />
+      <ColorOption id="amber" displayName="Amber" colors="#FFFFF3D6 #FFB59E6E #FFE0A030 #FFFFD54F" />
     </ColorConfiguration>
   </UserConfigurations>
   <Scene backgroundColor="#FF000000">
@@ -77,418 +21,418 @@
     <PartDraw x="0" y="0" width="450" height="450">
       <Variant mode="AMBIENT" target="alpha" value="150" />
       <Line startX="244.9" startY="35.4" endX="245.4" endY="31.3">
-        <Stroke color="[CONFIGURATION.themeColor.4]" thickness="5.6" cap="ROUND" />
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
       </Line>
       <Ellipse x="242.1" y="32.6" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Ellipse x="242.6" y="28.5" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Line startX="264.6" startY="38.6" endX="265.5" endY="34.5">
-        <Stroke color="[CONFIGURATION.themeColor.4]" thickness="5.6" cap="ROUND" />
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
       </Line>
       <Ellipse x="261.8" y="35.8" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Ellipse x="262.7" y="31.7" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Line startX="283.9" startY="43.7" endX="285.2" endY="39.7">
-        <Stroke color="[CONFIGURATION.themeColor.4]" thickness="5.6" cap="ROUND" />
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
       </Line>
       <Ellipse x="281.1" y="40.9" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Ellipse x="282.4" y="36.9" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Line startX="302.5" startY="50.9" endX="304.2" endY="47.0">
-        <Stroke color="[CONFIGURATION.themeColor.4]" thickness="5.6" cap="ROUND" />
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
       </Line>
       <Ellipse x="299.7" y="48.1" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Ellipse x="301.4" y="44.2" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Line startX="337.0" startY="70.8" endX="339.5" endY="67.4">
-        <Stroke color="[CONFIGURATION.themeColor.4]" thickness="5.6" cap="ROUND" />
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
       </Line>
       <Ellipse x="334.2" y="68.0" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Ellipse x="336.7" y="64.6" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Line startX="352.5" startY="83.4" endX="355.3" endY="80.2">
-        <Stroke color="[CONFIGURATION.themeColor.4]" thickness="5.6" cap="ROUND" />
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
       </Line>
       <Ellipse x="349.7" y="80.6" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Ellipse x="352.5" y="77.4" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Line startX="366.6" startY="97.5" endX="369.8" endY="94.7">
-        <Stroke color="[CONFIGURATION.themeColor.4]" thickness="5.6" cap="ROUND" />
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
       </Line>
       <Ellipse x="363.8" y="94.7" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Ellipse x="367.0" y="91.9" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Line startX="379.2" startY="113.0" endX="382.6" endY="110.5">
-        <Stroke color="[CONFIGURATION.themeColor.4]" thickness="5.6" cap="ROUND" />
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
       </Line>
       <Ellipse x="376.4" y="110.2" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Ellipse x="379.8" y="107.7" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Line startX="399.1" startY="147.5" endX="403.0" endY="145.8">
-        <Stroke color="[CONFIGURATION.themeColor.4]" thickness="5.6" cap="ROUND" />
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
       </Line>
       <Ellipse x="396.3" y="144.7" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Ellipse x="400.2" y="143.0" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Line startX="406.3" startY="166.1" endX="410.3" endY="164.8">
-        <Stroke color="[CONFIGURATION.themeColor.4]" thickness="5.6" cap="ROUND" />
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
       </Line>
       <Ellipse x="403.5" y="163.3" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Ellipse x="407.5" y="162.0" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Line startX="411.4" startY="185.4" endX="415.5" endY="184.5">
-        <Stroke color="[CONFIGURATION.themeColor.4]" thickness="5.6" cap="ROUND" />
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
       </Line>
       <Ellipse x="408.6" y="182.6" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Ellipse x="412.7" y="181.7" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Line startX="411.4" startY="264.6" endX="415.5" endY="265.5">
-        <Stroke color="[CONFIGURATION.themeColor.4]" thickness="5.6" cap="ROUND" />
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
       </Line>
       <Ellipse x="408.6" y="261.8" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Ellipse x="412.7" y="262.7" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Line startX="406.3" startY="283.9" endX="410.3" endY="285.2">
-        <Stroke color="[CONFIGURATION.themeColor.4]" thickness="5.6" cap="ROUND" />
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
       </Line>
       <Ellipse x="403.5" y="281.1" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Ellipse x="407.5" y="282.4" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Line startX="399.1" startY="302.5" endX="403.0" endY="304.2">
-        <Stroke color="[CONFIGURATION.themeColor.4]" thickness="5.6" cap="ROUND" />
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
       </Line>
       <Ellipse x="396.3" y="299.7" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Ellipse x="400.2" y="301.4" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Line startX="379.2" startY="337.0" endX="382.6" endY="339.5">
-        <Stroke color="[CONFIGURATION.themeColor.4]" thickness="5.6" cap="ROUND" />
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
       </Line>
       <Ellipse x="376.4" y="334.2" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Ellipse x="379.8" y="336.7" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Line startX="366.6" startY="352.5" endX="369.8" endY="355.3">
-        <Stroke color="[CONFIGURATION.themeColor.4]" thickness="5.6" cap="ROUND" />
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
       </Line>
       <Ellipse x="363.8" y="349.7" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Ellipse x="367.0" y="352.5" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Line startX="352.5" startY="366.6" endX="355.3" endY="369.8">
-        <Stroke color="[CONFIGURATION.themeColor.4]" thickness="5.6" cap="ROUND" />
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
       </Line>
       <Ellipse x="349.7" y="363.8" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Ellipse x="352.5" y="367.0" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Line startX="337.0" startY="379.2" endX="339.5" endY="382.6">
-        <Stroke color="[CONFIGURATION.themeColor.4]" thickness="5.6" cap="ROUND" />
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
       </Line>
       <Ellipse x="334.2" y="376.4" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Ellipse x="336.7" y="379.8" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Line startX="302.5" startY="399.1" endX="304.2" endY="403.0">
-        <Stroke color="[CONFIGURATION.themeColor.4]" thickness="5.6" cap="ROUND" />
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
       </Line>
       <Ellipse x="299.7" y="396.3" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Ellipse x="301.4" y="400.2" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Line startX="283.9" startY="406.3" endX="285.2" endY="410.3">
-        <Stroke color="[CONFIGURATION.themeColor.4]" thickness="5.6" cap="ROUND" />
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
       </Line>
       <Ellipse x="281.1" y="403.5" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Ellipse x="282.4" y="407.5" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Line startX="264.6" startY="411.4" endX="265.5" endY="415.5">
-        <Stroke color="[CONFIGURATION.themeColor.4]" thickness="5.6" cap="ROUND" />
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
       </Line>
       <Ellipse x="261.8" y="408.6" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Ellipse x="262.7" y="412.7" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Line startX="244.9" startY="414.6" endX="245.4" endY="418.7">
-        <Stroke color="[CONFIGURATION.themeColor.4]" thickness="5.6" cap="ROUND" />
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
       </Line>
       <Ellipse x="242.1" y="411.8" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Ellipse x="242.6" y="415.9" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Line startX="205.1" startY="414.6" endX="204.6" endY="418.7">
-        <Stroke color="[CONFIGURATION.themeColor.4]" thickness="5.6" cap="ROUND" />
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
       </Line>
       <Ellipse x="202.3" y="411.8" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Ellipse x="201.8" y="415.9" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Line startX="185.4" startY="411.4" endX="184.5" endY="415.5">
-        <Stroke color="[CONFIGURATION.themeColor.4]" thickness="5.6" cap="ROUND" />
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
       </Line>
       <Ellipse x="182.6" y="408.6" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Ellipse x="181.7" y="412.7" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Line startX="166.1" startY="406.3" endX="164.8" endY="410.3">
-        <Stroke color="[CONFIGURATION.themeColor.4]" thickness="5.6" cap="ROUND" />
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
       </Line>
       <Ellipse x="163.3" y="403.5" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Ellipse x="162.0" y="407.5" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Line startX="147.5" startY="399.1" endX="145.8" endY="403.0">
-        <Stroke color="[CONFIGURATION.themeColor.4]" thickness="5.6" cap="ROUND" />
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
       </Line>
       <Ellipse x="144.7" y="396.3" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Ellipse x="143.0" y="400.2" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Line startX="113.0" startY="379.2" endX="110.5" endY="382.6">
-        <Stroke color="[CONFIGURATION.themeColor.4]" thickness="5.6" cap="ROUND" />
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
       </Line>
       <Ellipse x="110.2" y="376.4" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Ellipse x="107.7" y="379.8" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Line startX="97.5" startY="366.6" endX="94.7" endY="369.8">
-        <Stroke color="[CONFIGURATION.themeColor.4]" thickness="5.6" cap="ROUND" />
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
       </Line>
       <Ellipse x="94.7" y="363.8" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Ellipse x="91.9" y="367.0" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Line startX="83.4" startY="352.5" endX="80.2" endY="355.3">
-        <Stroke color="[CONFIGURATION.themeColor.4]" thickness="5.6" cap="ROUND" />
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
       </Line>
       <Ellipse x="80.6" y="349.7" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Ellipse x="77.4" y="352.5" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Line startX="70.8" startY="337.0" endX="67.4" endY="339.5">
-        <Stroke color="[CONFIGURATION.themeColor.4]" thickness="5.6" cap="ROUND" />
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
       </Line>
       <Ellipse x="68.0" y="334.2" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Ellipse x="64.6" y="336.7" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Line startX="50.9" startY="302.5" endX="47.0" endY="304.2">
-        <Stroke color="[CONFIGURATION.themeColor.4]" thickness="5.6" cap="ROUND" />
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
       </Line>
       <Ellipse x="48.1" y="299.7" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Ellipse x="44.2" y="301.4" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Line startX="43.7" startY="283.9" endX="39.7" endY="285.2">
-        <Stroke color="[CONFIGURATION.themeColor.4]" thickness="5.6" cap="ROUND" />
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
       </Line>
       <Ellipse x="40.9" y="281.1" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Ellipse x="36.9" y="282.4" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Line startX="38.6" startY="264.6" endX="34.5" endY="265.5">
-        <Stroke color="[CONFIGURATION.themeColor.4]" thickness="5.6" cap="ROUND" />
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
       </Line>
       <Ellipse x="35.8" y="261.8" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Ellipse x="31.7" y="262.7" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Line startX="35.4" startY="244.9" endX="31.3" endY="245.4">
-        <Stroke color="[CONFIGURATION.themeColor.4]" thickness="5.6" cap="ROUND" />
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
       </Line>
       <Ellipse x="32.6" y="242.1" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Ellipse x="28.5" y="242.6" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Line startX="35.4" startY="205.1" endX="31.3" endY="204.6">
-        <Stroke color="[CONFIGURATION.themeColor.4]" thickness="5.6" cap="ROUND" />
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
       </Line>
       <Ellipse x="32.6" y="202.3" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Ellipse x="28.5" y="201.8" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Line startX="38.6" startY="185.4" endX="34.5" endY="184.5">
-        <Stroke color="[CONFIGURATION.themeColor.4]" thickness="5.6" cap="ROUND" />
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
       </Line>
       <Ellipse x="35.8" y="182.6" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Ellipse x="31.7" y="181.7" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Line startX="43.7" startY="166.1" endX="39.7" endY="164.8">
-        <Stroke color="[CONFIGURATION.themeColor.4]" thickness="5.6" cap="ROUND" />
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
       </Line>
       <Ellipse x="40.9" y="163.3" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Ellipse x="36.9" y="162.0" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Line startX="50.9" startY="147.5" endX="47.0" endY="145.8">
-        <Stroke color="[CONFIGURATION.themeColor.4]" thickness="5.6" cap="ROUND" />
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
       </Line>
       <Ellipse x="48.1" y="144.7" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Ellipse x="44.2" y="143.0" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Line startX="70.8" startY="113.0" endX="67.4" endY="110.5">
-        <Stroke color="[CONFIGURATION.themeColor.4]" thickness="5.6" cap="ROUND" />
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
       </Line>
       <Ellipse x="68.0" y="110.2" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Ellipse x="64.6" y="107.7" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Line startX="83.4" startY="97.5" endX="80.2" endY="94.7">
-        <Stroke color="[CONFIGURATION.themeColor.4]" thickness="5.6" cap="ROUND" />
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
       </Line>
       <Ellipse x="80.6" y="94.7" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Ellipse x="77.4" y="91.9" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Line startX="97.5" startY="83.4" endX="94.7" endY="80.2">
-        <Stroke color="[CONFIGURATION.themeColor.4]" thickness="5.6" cap="ROUND" />
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
       </Line>
       <Ellipse x="94.7" y="80.6" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Ellipse x="91.9" y="77.4" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Line startX="113.0" startY="70.8" endX="110.5" endY="67.4">
-        <Stroke color="[CONFIGURATION.themeColor.4]" thickness="5.6" cap="ROUND" />
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
       </Line>
       <Ellipse x="110.2" y="68.0" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Ellipse x="107.7" y="64.6" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Line startX="147.5" startY="50.9" endX="145.8" endY="47.0">
-        <Stroke color="[CONFIGURATION.themeColor.4]" thickness="5.6" cap="ROUND" />
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
       </Line>
       <Ellipse x="144.7" y="48.1" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Ellipse x="143.0" y="44.2" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Line startX="166.1" startY="43.7" endX="164.8" endY="39.7">
-        <Stroke color="[CONFIGURATION.themeColor.4]" thickness="5.6" cap="ROUND" />
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
       </Line>
       <Ellipse x="163.3" y="40.9" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Ellipse x="162.0" y="36.9" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Line startX="185.4" startY="38.6" endX="184.5" endY="34.5">
-        <Stroke color="[CONFIGURATION.themeColor.4]" thickness="5.6" cap="ROUND" />
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
       </Line>
       <Ellipse x="182.6" y="35.8" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Ellipse x="181.7" y="31.7" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Line startX="205.1" startY="35.4" endX="204.6" endY="31.3">
-        <Stroke color="[CONFIGURATION.themeColor.4]" thickness="5.6" cap="ROUND" />
+        <Stroke color="#FF343848" thickness="5.6" cap="ROUND" />
       </Line>
       <Ellipse x="202.3" y="32.6" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
       <Ellipse x="201.8" y="28.5" width="5.6" height="5.6">
-        <Fill color="[CONFIGURATION.themeColor.4]" />
+        <Fill color="#FF343848" />
       </Ellipse>
     </PartDraw>
     <PartText x="0" y="0" width="450" height="450">
@@ -557,285 +501,287 @@
         <Font family="facefont" size="26" weight="BOLD" color="[CONFIGURATION.themeColor.0]">55</Font>
       </TextCircular>
     </PartText>
-    <PartImage x="211" y="22" width="28" height="22" tintColor="[CONFIGURATION.themeColor.0]">
-      <Variant mode="AMBIENT" target="alpha" value="180" />
+    <PartImage x="211" y="22" width="28" height="22">
+      <Variant mode="AMBIENT" target="alpha" value="0" />
       <Image resource="triangle" />
+    </PartImage>
+    <PartImage x="211" y="22" width="28" height="22" alpha="0">
+      <Variant mode="AMBIENT" target="alpha" value="180" />
+      <Image resource="triangle_aod" />
     </PartImage>
     <Group x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5" name="corsaGrp1">
       <Variant mode="AMBIENT" target="alpha" value="0" />
       <Transform target="angle" value="[SECOND] * 6" />
-      <Group name="g_n15_corsa_2" x="0" y="0" width="450" height="450" alpha="220">
-        <PartDraw x="0" y="0" width="450" height="450">
-          <Ellipse x="435.5" y="200.1" width="5.0" height="5.0">
-            <Fill color="[CONFIGURATION.themeColor.2]" />
-          </Ellipse>
-          <Ellipse x="426.2" y="156.3" width="5.0" height="5.0">
-            <Fill color="[CONFIGURATION.themeColor.2]" />
-          </Ellipse>
-          <Ellipse x="408.0" y="115.4" width="5.0" height="5.0">
-            <Fill color="[CONFIGURATION.themeColor.2]" />
-          </Ellipse>
-          <Ellipse x="381.7" y="79.2" width="5.0" height="5.0">
-            <Fill color="[CONFIGURATION.themeColor.2]" />
-          </Ellipse>
-          <Ellipse x="348.4" y="49.2" width="5.0" height="5.0">
-            <Fill color="[CONFIGURATION.themeColor.2]" />
-          </Ellipse>
-          <Ellipse x="309.6" y="26.8" width="5.0" height="5.0">
-            <Fill color="[CONFIGURATION.themeColor.2]" />
-          </Ellipse>
-          <Ellipse x="267.0" y="13.0" width="5.0" height="5.0">
-            <Fill color="[CONFIGURATION.themeColor.2]" />
-          </Ellipse>
-          <Ellipse x="222.5" y="8.3" width="5.0" height="5.0">
-            <Fill color="[CONFIGURATION.themeColor.2]" />
-          </Ellipse>
-          <Ellipse x="178.0" y="13.0" width="5.0" height="5.0">
-            <Fill color="[CONFIGURATION.themeColor.2]" />
-          </Ellipse>
-          <Ellipse x="135.4" y="26.8" width="5.0" height="5.0">
-            <Fill color="[CONFIGURATION.themeColor.2]" />
-          </Ellipse>
-          <Ellipse x="96.6" y="49.2" width="5.0" height="5.0">
-            <Fill color="[CONFIGURATION.themeColor.2]" />
-          </Ellipse>
-          <Ellipse x="63.3" y="79.2" width="5.0" height="5.0">
-            <Fill color="[CONFIGURATION.themeColor.2]" />
-          </Ellipse>
-          <Ellipse x="37.0" y="115.4" width="5.0" height="5.0">
-            <Fill color="[CONFIGURATION.themeColor.2]" />
-          </Ellipse>
-          <Ellipse x="18.8" y="156.3" width="5.0" height="5.0">
-            <Fill color="[CONFIGURATION.themeColor.2]" />
-          </Ellipse>
-          <Ellipse x="9.5" y="200.1" width="5.0" height="5.0">
-            <Fill color="[CONFIGURATION.themeColor.2]" />
-          </Ellipse>
-          <Ellipse x="9.5" y="244.9" width="5.0" height="5.0">
-            <Fill color="[CONFIGURATION.themeColor.2]" />
-          </Ellipse>
-          <Ellipse x="18.8" y="288.7" width="5.0" height="5.0">
-            <Fill color="[CONFIGURATION.themeColor.2]" />
-          </Ellipse>
-          <Ellipse x="37.0" y="329.6" width="5.0" height="5.0">
-            <Fill color="[CONFIGURATION.themeColor.2]" />
-          </Ellipse>
-          <Ellipse x="63.3" y="365.8" width="5.0" height="5.0">
-            <Fill color="[CONFIGURATION.themeColor.2]" />
-          </Ellipse>
-          <Ellipse x="96.6" y="395.8" width="5.0" height="5.0">
-            <Fill color="[CONFIGURATION.themeColor.2]" />
-          </Ellipse>
-          <Ellipse x="135.4" y="418.2" width="5.0" height="5.0">
-            <Fill color="[CONFIGURATION.themeColor.2]" />
-          </Ellipse>
-          <Ellipse x="178.0" y="432.0" width="5.0" height="5.0">
-            <Fill color="[CONFIGURATION.themeColor.2]" />
-          </Ellipse>
-          <Ellipse x="222.5" y="436.7" width="5.0" height="5.0">
-            <Fill color="[CONFIGURATION.themeColor.2]" />
-          </Ellipse>
-          <Ellipse x="267.0" y="432.0" width="5.0" height="5.0">
-            <Fill color="[CONFIGURATION.themeColor.2]" />
-          </Ellipse>
-          <Ellipse x="309.6" y="418.2" width="5.0" height="5.0">
-            <Fill color="[CONFIGURATION.themeColor.2]" />
-          </Ellipse>
-          <Ellipse x="348.4" y="395.8" width="5.0" height="5.0">
-            <Fill color="[CONFIGURATION.themeColor.2]" />
-          </Ellipse>
-          <Ellipse x="381.7" y="365.8" width="5.0" height="5.0">
-            <Fill color="[CONFIGURATION.themeColor.2]" />
-          </Ellipse>
-          <Ellipse x="408.0" y="329.6" width="5.0" height="5.0">
-            <Fill color="[CONFIGURATION.themeColor.2]" />
-          </Ellipse>
-          <Ellipse x="426.2" y="288.7" width="5.0" height="5.0">
-            <Fill color="[CONFIGURATION.themeColor.2]" />
-          </Ellipse>
-          <Ellipse x="435.5" y="244.9" width="5.0" height="5.0">
-            <Fill color="[CONFIGURATION.themeColor.2]" />
-          </Ellipse>
-        </PartDraw>
-      </Group>
+      <PartDraw x="0" y="0" width="450" height="450">
+        <Ellipse x="435.5" y="200.1" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="426.2" y="156.3" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="408.0" y="115.4" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="381.7" y="79.2" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="348.4" y="49.2" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="309.6" y="26.8" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="267.0" y="13.0" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="222.5" y="8.3" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="178.0" y="13.0" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="135.4" y="26.8" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="96.6" y="49.2" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="63.3" y="79.2" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="37.0" y="115.4" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="18.8" y="156.3" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="9.5" y="200.1" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="9.5" y="244.9" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="18.8" y="288.7" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="37.0" y="329.6" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="63.3" y="365.8" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="96.6" y="395.8" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="135.4" y="418.2" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="178.0" y="432.0" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="222.5" y="436.7" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="267.0" y="432.0" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="309.6" y="418.2" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="348.4" y="395.8" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="381.7" y="365.8" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="408.0" y="329.6" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="426.2" y="288.7" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+        <Ellipse x="435.5" y="244.9" width="5.0" height="5.0">
+          <Fill color="#FF46415F" />
+        </Ellipse>
+      </PartDraw>
       <PartText x="424" y="213" width="30" height="24" pivotX="0.5" pivotY="0.5">
         <Transform target="angle" value="-[SECOND] * 6" />
         <Text align="CENTER">
-          <Font family="facefont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">00</Font>
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">00</Font>
         </Text>
       </PartText>
       <PartText x="419" y="169" width="30" height="24" pivotX="0.5" pivotY="0.5">
         <Transform target="angle" value="-[SECOND] * 6" />
         <Text align="CENTER">
-          <Font family="facefont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">02</Font>
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">02</Font>
         </Text>
       </PartText>
       <PartText x="405" y="126" width="30" height="24" pivotX="0.5" pivotY="0.5">
         <Transform target="angle" value="-[SECOND] * 6" />
         <Text align="CENTER">
-          <Font family="facefont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">04</Font>
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">04</Font>
         </Text>
       </PartText>
       <PartText x="383" y="87" width="30" height="24" pivotX="0.5" pivotY="0.5">
         <Transform target="angle" value="-[SECOND] * 6" />
         <Text align="CENTER">
-          <Font family="facefont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">06</Font>
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">06</Font>
         </Text>
       </PartText>
       <PartText x="353" y="54" width="30" height="24" pivotX="0.5" pivotY="0.5">
         <Transform target="angle" value="-[SECOND] * 6" />
         <Text align="CENTER">
-          <Font family="facefont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">08</Font>
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">08</Font>
         </Text>
       </PartText>
       <PartText x="317" y="28" width="30" height="24" pivotX="0.5" pivotY="0.5">
         <Transform target="angle" value="-[SECOND] * 6" />
         <Text align="CENTER">
-          <Font family="facefont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">10</Font>
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">10</Font>
         </Text>
       </PartText>
       <PartText x="276" y="10" width="30" height="24" pivotX="0.5" pivotY="0.5">
         <Transform target="angle" value="-[SECOND] * 6" />
         <Text align="CENTER">
-          <Font family="facefont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">12</Font>
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">12</Font>
         </Text>
       </PartText>
       <PartText x="232" y="0" width="30" height="24" pivotX="0.5" pivotY="0.5">
         <Transform target="angle" value="-[SECOND] * 6" />
         <Text align="CENTER">
-          <Font family="facefont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">14</Font>
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">14</Font>
         </Text>
       </PartText>
       <PartText x="188" y="0" width="30" height="24" pivotX="0.5" pivotY="0.5">
         <Transform target="angle" value="-[SECOND] * 6" />
         <Text align="CENTER">
-          <Font family="facefont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">16</Font>
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">16</Font>
         </Text>
       </PartText>
       <PartText x="144" y="10" width="30" height="24" pivotX="0.5" pivotY="0.5">
         <Transform target="angle" value="-[SECOND] * 6" />
         <Text align="CENTER">
-          <Font family="facefont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">18</Font>
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">18</Font>
         </Text>
       </PartText>
       <PartText x="103" y="28" width="30" height="24" pivotX="0.5" pivotY="0.5">
         <Transform target="angle" value="-[SECOND] * 6" />
         <Text align="CENTER">
-          <Font family="facefont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">20</Font>
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">20</Font>
         </Text>
       </PartText>
       <PartText x="67" y="54" width="30" height="24" pivotX="0.5" pivotY="0.5">
         <Transform target="angle" value="-[SECOND] * 6" />
         <Text align="CENTER">
-          <Font family="facefont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">22</Font>
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">22</Font>
         </Text>
       </PartText>
       <PartText x="37" y="87" width="30" height="24" pivotX="0.5" pivotY="0.5">
         <Transform target="angle" value="-[SECOND] * 6" />
         <Text align="CENTER">
-          <Font family="facefont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">24</Font>
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">24</Font>
         </Text>
       </PartText>
       <PartText x="15" y="126" width="30" height="24" pivotX="0.5" pivotY="0.5">
         <Transform target="angle" value="-[SECOND] * 6" />
         <Text align="CENTER">
-          <Font family="facefont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">26</Font>
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">26</Font>
         </Text>
       </PartText>
       <PartText x="1" y="169" width="30" height="24" pivotX="0.5" pivotY="0.5">
         <Transform target="angle" value="-[SECOND] * 6" />
         <Text align="CENTER">
-          <Font family="facefont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">28</Font>
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">28</Font>
         </Text>
       </PartText>
       <PartText x="-4" y="213" width="30" height="24" pivotX="0.5" pivotY="0.5">
         <Transform target="angle" value="-[SECOND] * 6" />
         <Text align="CENTER">
-          <Font family="facefont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">30</Font>
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">30</Font>
         </Text>
       </PartText>
       <PartText x="1" y="257" width="30" height="24" pivotX="0.5" pivotY="0.5">
         <Transform target="angle" value="-[SECOND] * 6" />
         <Text align="CENTER">
-          <Font family="facefont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">32</Font>
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">32</Font>
         </Text>
       </PartText>
       <PartText x="15" y="300" width="30" height="24" pivotX="0.5" pivotY="0.5">
         <Transform target="angle" value="-[SECOND] * 6" />
         <Text align="CENTER">
-          <Font family="facefont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">34</Font>
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">34</Font>
         </Text>
       </PartText>
       <PartText x="37" y="339" width="30" height="24" pivotX="0.5" pivotY="0.5">
         <Transform target="angle" value="-[SECOND] * 6" />
         <Text align="CENTER">
-          <Font family="facefont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">36</Font>
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">36</Font>
         </Text>
       </PartText>
       <PartText x="67" y="372" width="30" height="24" pivotX="0.5" pivotY="0.5">
         <Transform target="angle" value="-[SECOND] * 6" />
         <Text align="CENTER">
-          <Font family="facefont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">38</Font>
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">38</Font>
         </Text>
       </PartText>
       <PartText x="103" y="398" width="30" height="24" pivotX="0.5" pivotY="0.5">
         <Transform target="angle" value="-[SECOND] * 6" />
         <Text align="CENTER">
-          <Font family="facefont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">40</Font>
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">40</Font>
         </Text>
       </PartText>
       <PartText x="144" y="416" width="30" height="24" pivotX="0.5" pivotY="0.5">
         <Transform target="angle" value="-[SECOND] * 6" />
         <Text align="CENTER">
-          <Font family="facefont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">42</Font>
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">42</Font>
         </Text>
       </PartText>
       <PartText x="188" y="426" width="30" height="24" pivotX="0.5" pivotY="0.5">
         <Transform target="angle" value="-[SECOND] * 6" />
         <Text align="CENTER">
-          <Font family="facefont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">44</Font>
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">44</Font>
         </Text>
       </PartText>
       <PartText x="232" y="426" width="30" height="24" pivotX="0.5" pivotY="0.5">
         <Transform target="angle" value="-[SECOND] * 6" />
         <Text align="CENTER">
-          <Font family="facefont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">46</Font>
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">46</Font>
         </Text>
       </PartText>
       <PartText x="276" y="416" width="30" height="24" pivotX="0.5" pivotY="0.5">
         <Transform target="angle" value="-[SECOND] * 6" />
         <Text align="CENTER">
-          <Font family="facefont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">48</Font>
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">48</Font>
         </Text>
       </PartText>
       <PartText x="317" y="398" width="30" height="24" pivotX="0.5" pivotY="0.5">
         <Transform target="angle" value="-[SECOND] * 6" />
         <Text align="CENTER">
-          <Font family="facefont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">50</Font>
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">50</Font>
         </Text>
       </PartText>
       <PartText x="353" y="372" width="30" height="24" pivotX="0.5" pivotY="0.5">
         <Transform target="angle" value="-[SECOND] * 6" />
         <Text align="CENTER">
-          <Font family="facefont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">52</Font>
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">52</Font>
         </Text>
       </PartText>
       <PartText x="383" y="339" width="30" height="24" pivotX="0.5" pivotY="0.5">
         <Transform target="angle" value="-[SECOND] * 6" />
         <Text align="CENTER">
-          <Font family="facefont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">54</Font>
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">54</Font>
         </Text>
       </PartText>
       <PartText x="405" y="300" width="30" height="24" pivotX="0.5" pivotY="0.5">
         <Transform target="angle" value="-[SECOND] * 6" />
         <Text align="CENTER">
-          <Font family="facefont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">56</Font>
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">56</Font>
         </Text>
       </PartText>
       <PartText x="419" y="257" width="30" height="24" pivotX="0.5" pivotY="0.5">
         <Transform target="angle" value="-[SECOND] * 6" />
         <Text align="CENTER">
-          <Font family="facefont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">58</Font>
+          <Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">58</Font>
         </Text>
       </PartText>
     </Group>
@@ -939,21 +885,17 @@
       <PartImage x="398" y="105" width="52" height="253">
         <Image resource="sec_bezel" />
       </PartImage>
-      <Group name="g_n15_corsa_3" x="392" y="203" width="56" height="42" alpha="128">
-        <PartDraw x="0" y="0" width="56" height="42">
-          <RoundRectangle x="0" y="0" width="56" height="42" cornerRadiusX="21" cornerRadiusY="21">
-            <Fill color="[CONFIGURATION.themeColor.1]" />
-          </RoundRectangle>
-        </PartDraw>
-      </Group>
       <PartDraw x="392" y="203" width="56" height="42">
+        <RoundRectangle x="0" y="0" width="56" height="42" cornerRadiusX="21" cornerRadiusY="21">
+          <Fill color="#FF5E6580" />
+        </RoundRectangle>
         <RoundRectangle x="4" y="4" width="48" height="34" cornerRadiusX="17" cornerRadiusY="17">
           <Fill color="#FF000000" />
         </RoundRectangle>
       </PartDraw>
       <PartText x="392" y="201" width="56" height="42">
         <Text align="CENTER">
-          <Font family="facefont" size="26" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
+          <Font family="facefont" size="26" weight="BOLD" color="#FFBDCAFF">
             <Template>%s<Parameter expression="[SECOND_Z]" />
             </Template>
           </Font>
@@ -2032,34 +1974,25 @@
         </PartText>
       </Complication>
     </ComplicationSlot>
-    <Group name="g_n15_corsa_4" x="80" y="153" width="124" height="64" alpha="48">
-      <PartDraw x="0" y="0" width="124" height="64">
-        <Variant mode="AMBIENT" target="alpha" value="160" />
-        <RoundRectangle x="0" y="0" width="124" height="64" cornerRadiusX="32" cornerRadiusY="32">
-          <Fill color="[CONFIGURATION.themeColor.0]" />
-        </RoundRectangle>
-      </PartDraw>
-    </Group>
     <PartDraw x="80" y="153" width="124" height="64">
       <Variant mode="AMBIENT" target="alpha" value="160" />
+      <RoundRectangle x="0" y="0" width="124" height="64" cornerRadiusX="32" cornerRadiusY="32">
+        <Fill color="#FF212226" />
+      </RoundRectangle>
       <RoundRectangle x="5" y="5" width="114" height="54" cornerRadiusX="27" cornerRadiusY="27">
         <Fill color="#FF000000" />
       </RoundRectangle>
+      <RoundRectangle x="9" y="9" width="106" height="46" cornerRadiusX="23" cornerRadiusY="23">
+        <Fill color="#FF36383E" />
+      </RoundRectangle>
     </PartDraw>
-    <Group name="g_n15_corsa_5" x="80" y="153" width="124" height="64" alpha="78">
-      <PartDraw x="0" y="0" width="124" height="64">
-        <Variant mode="AMBIENT" target="alpha" value="160" />
-        <RoundRectangle x="9" y="9" width="106" height="46" cornerRadiusX="23" cornerRadiusY="23">
-          <Fill color="[CONFIGURATION.themeColor.0]" />
-        </RoundRectangle>
-      </PartDraw>
-    </Group>
     <Condition>
       <Expressions>
         <Expression name="corsa_12h">[IS_24_HOUR_MODE] == 0</Expression>
       </Expressions>
       <Compare expression="corsa_12h">
         <PartText x="80" y="151" width="124" height="64">
+          <Variant mode="AMBIENT" target="alpha" value="200" />
           <Text align="CENTER">
             <Font family="facefont" size="36" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
               <Template>%d:%s<Parameter expression="[HOUR_1_12]" />
@@ -2072,6 +2005,7 @@
       <Default>
         <DigitalClock x="0" y="0" width="450" height="450">
           <TimeText format="hh:mm" hourFormat="24" align="CENTER" x="80" y="151" width="124" height="64">
+            <Variant mode="AMBIENT" target="alpha" value="200" />
             <Font family="facefont" size="36" weight="BOLD" color="[CONFIGURATION.themeColor.0]" />
           </TimeText>
         </DigitalClock>
@@ -2080,179 +2014,81 @@
     <PartDraw x="0" y="0" width="450" height="450">
       <Variant mode="AMBIENT" target="alpha" value="160" />
       <Line startX="147.7" startY="243.6" endX="147.7" endY="231.1">
-        <Stroke color="[CONFIGURATION.themeColor.1]" thickness="5.5" cap="ROUND" />
+        <Stroke color="#FFBDCAFF" thickness="5.5" cap="ROUND" />
       </Line>
-    </PartDraw>
-    <Group name="g_n15_corsa_6" x="0" y="0" width="450" height="450" alpha="160">
-      <PartDraw x="0" y="0" width="450" height="450">
-        <Variant mode="AMBIENT" target="alpha" value="160" />
-        <Ellipse x="159.3" y="235.6" width="5.4" height="5.4">
-          <Fill color="[CONFIGURATION.themeColor.2]" />
-        </Ellipse>
-      </PartDraw>
-    </Group>
-    <PartDraw x="0" y="0" width="450" height="450">
-      <Variant mode="AMBIENT" target="alpha" value="160" />
+      <Ellipse x="159.3" y="235.6" width="5.4" height="5.4">
+        <Fill color="#FF393D4E" />
+      </Ellipse>
       <Line startX="171.7" startY="250.0" endX="177.9" endY="239.2">
-        <Stroke color="[CONFIGURATION.themeColor.1]" thickness="5.5" cap="ROUND" />
+        <Stroke color="#FFBDCAFF" thickness="5.5" cap="ROUND" />
       </Line>
-    </PartDraw>
-    <Group name="g_n15_corsa_7" x="0" y="0" width="450" height="450" alpha="160">
-      <PartDraw x="0" y="0" width="450" height="450">
-        <Variant mode="AMBIENT" target="alpha" value="160" />
-        <Ellipse x="184.0" y="249.9" width="5.4" height="5.4">
-          <Fill color="[CONFIGURATION.themeColor.2]" />
-        </Ellipse>
-      </PartDraw>
-    </Group>
-    <PartDraw x="0" y="0" width="450" height="450">
-      <Variant mode="AMBIENT" target="alpha" value="160" />
+      <Ellipse x="184.0" y="249.9" width="5.4" height="5.4">
+        <Fill color="#FF393D4E" />
+      </Ellipse>
       <Line startX="189.3" startY="267.6" endX="200.1" endY="261.4">
-        <Stroke color="[CONFIGURATION.themeColor.1]" thickness="5.5" cap="ROUND" />
+        <Stroke color="#FFBDCAFF" thickness="5.5" cap="ROUND" />
       </Line>
-    </PartDraw>
-    <Group name="g_n15_corsa_8" x="0" y="0" width="450" height="450" alpha="160">
-      <PartDraw x="0" y="0" width="450" height="450">
-        <Variant mode="AMBIENT" target="alpha" value="160" />
-        <Ellipse x="198.3" y="274.6" width="5.4" height="5.4">
-          <Fill color="[CONFIGURATION.themeColor.2]" />
-        </Ellipse>
-      </PartDraw>
-    </Group>
-    <PartDraw x="0" y="0" width="450" height="450">
-      <Variant mode="AMBIENT" target="alpha" value="160" />
+      <Ellipse x="198.3" y="274.6" width="5.4" height="5.4">
+        <Fill color="#FF393D4E" />
+      </Ellipse>
       <Line startX="195.7" startY="291.6" endX="208.2" endY="291.6">
-        <Stroke color="[CONFIGURATION.themeColor.1]" thickness="5.5" cap="ROUND" />
+        <Stroke color="#FFBDCAFF" thickness="5.5" cap="ROUND" />
       </Line>
-    </PartDraw>
-    <Group name="g_n15_corsa_9" x="0" y="0" width="450" height="450" alpha="160">
-      <PartDraw x="0" y="0" width="450" height="450">
-        <Variant mode="AMBIENT" target="alpha" value="160" />
-        <Ellipse x="198.3" y="303.2" width="5.4" height="5.4">
-          <Fill color="[CONFIGURATION.themeColor.2]" />
-        </Ellipse>
-      </PartDraw>
-    </Group>
-    <PartDraw x="0" y="0" width="450" height="450">
-      <Variant mode="AMBIENT" target="alpha" value="160" />
+      <Ellipse x="198.3" y="303.2" width="5.4" height="5.4">
+        <Fill color="#FF393D4E" />
+      </Ellipse>
       <Line startX="189.3" startY="315.6" endX="200.1" endY="321.9">
-        <Stroke color="[CONFIGURATION.themeColor.1]" thickness="5.5" cap="ROUND" />
+        <Stroke color="#FFBDCAFF" thickness="5.5" cap="ROUND" />
       </Line>
-    </PartDraw>
-    <Group name="g_n15_corsa_10" x="0" y="0" width="450" height="450" alpha="160">
-      <PartDraw x="0" y="0" width="450" height="450">
-        <Variant mode="AMBIENT" target="alpha" value="160" />
-        <Ellipse x="184.0" y="327.9" width="5.4" height="5.4">
-          <Fill color="[CONFIGURATION.themeColor.2]" />
-        </Ellipse>
-      </PartDraw>
-    </Group>
-    <PartDraw x="0" y="0" width="450" height="450">
-      <Variant mode="AMBIENT" target="alpha" value="160" />
+      <Ellipse x="184.0" y="327.9" width="5.4" height="5.4">
+        <Fill color="#FF393D4E" />
+      </Ellipse>
       <Line startX="171.7" startY="333.2" endX="177.9" endY="344.0">
-        <Stroke color="[CONFIGURATION.themeColor.1]" thickness="5.5" cap="ROUND" />
+        <Stroke color="#FFBDCAFF" thickness="5.5" cap="ROUND" />
       </Line>
-    </PartDraw>
-    <Group name="g_n15_corsa_11" x="0" y="0" width="450" height="450" alpha="160">
-      <PartDraw x="0" y="0" width="450" height="450">
-        <Variant mode="AMBIENT" target="alpha" value="160" />
-        <Ellipse x="159.3" y="342.2" width="5.4" height="5.4">
-          <Fill color="[CONFIGURATION.themeColor.2]" />
-        </Ellipse>
-      </PartDraw>
-    </Group>
-    <PartDraw x="0" y="0" width="450" height="450">
-      <Variant mode="AMBIENT" target="alpha" value="160" />
+      <Ellipse x="159.3" y="342.2" width="5.4" height="5.4">
+        <Fill color="#FF393D4E" />
+      </Ellipse>
       <Line startX="147.7" startY="339.6" endX="147.7" endY="352.1">
-        <Stroke color="[CONFIGURATION.themeColor.1]" thickness="5.5" cap="ROUND" />
+        <Stroke color="#FFBDCAFF" thickness="5.5" cap="ROUND" />
       </Line>
-    </PartDraw>
-    <Group name="g_n15_corsa_12" x="0" y="0" width="450" height="450" alpha="160">
-      <PartDraw x="0" y="0" width="450" height="450">
-        <Variant mode="AMBIENT" target="alpha" value="160" />
-        <Ellipse x="130.7" y="342.2" width="5.4" height="5.4">
-          <Fill color="[CONFIGURATION.themeColor.2]" />
-        </Ellipse>
-      </PartDraw>
-    </Group>
-    <PartDraw x="0" y="0" width="450" height="450">
-      <Variant mode="AMBIENT" target="alpha" value="160" />
+      <Ellipse x="130.7" y="342.2" width="5.4" height="5.4">
+        <Fill color="#FF393D4E" />
+      </Ellipse>
       <Line startX="123.7" startY="333.2" endX="117.4" endY="344.0">
-        <Stroke color="[CONFIGURATION.themeColor.1]" thickness="5.5" cap="ROUND" />
+        <Stroke color="#FFBDCAFF" thickness="5.5" cap="ROUND" />
       </Line>
-    </PartDraw>
-    <Group name="g_n15_corsa_13" x="0" y="0" width="450" height="450" alpha="160">
-      <PartDraw x="0" y="0" width="450" height="450">
-        <Variant mode="AMBIENT" target="alpha" value="160" />
-        <Ellipse x="106.0" y="327.9" width="5.4" height="5.4">
-          <Fill color="[CONFIGURATION.themeColor.2]" />
-        </Ellipse>
-      </PartDraw>
-    </Group>
-    <PartDraw x="0" y="0" width="450" height="450">
-      <Variant mode="AMBIENT" target="alpha" value="160" />
+      <Ellipse x="106.0" y="327.9" width="5.4" height="5.4">
+        <Fill color="#FF393D4E" />
+      </Ellipse>
       <Line startX="106.1" startY="315.6" endX="95.3" endY="321.9">
-        <Stroke color="[CONFIGURATION.themeColor.1]" thickness="5.5" cap="ROUND" />
+        <Stroke color="#FFBDCAFF" thickness="5.5" cap="ROUND" />
       </Line>
-    </PartDraw>
-    <Group name="g_n15_corsa_14" x="0" y="0" width="450" height="450" alpha="160">
-      <PartDraw x="0" y="0" width="450" height="450">
-        <Variant mode="AMBIENT" target="alpha" value="160" />
-        <Ellipse x="91.7" y="303.2" width="5.4" height="5.4">
-          <Fill color="[CONFIGURATION.themeColor.2]" />
-        </Ellipse>
-      </PartDraw>
-    </Group>
-    <PartDraw x="0" y="0" width="450" height="450">
-      <Variant mode="AMBIENT" target="alpha" value="160" />
+      <Ellipse x="91.7" y="303.2" width="5.4" height="5.4">
+        <Fill color="#FF393D4E" />
+      </Ellipse>
       <Line startX="99.7" startY="291.6" endX="87.2" endY="291.6">
-        <Stroke color="[CONFIGURATION.themeColor.1]" thickness="5.5" cap="ROUND" />
+        <Stroke color="#FFBDCAFF" thickness="5.5" cap="ROUND" />
       </Line>
-    </PartDraw>
-    <Group name="g_n15_corsa_15" x="0" y="0" width="450" height="450" alpha="160">
-      <PartDraw x="0" y="0" width="450" height="450">
-        <Variant mode="AMBIENT" target="alpha" value="160" />
-        <Ellipse x="91.7" y="274.6" width="5.4" height="5.4">
-          <Fill color="[CONFIGURATION.themeColor.2]" />
-        </Ellipse>
-      </PartDraw>
-    </Group>
-    <PartDraw x="0" y="0" width="450" height="450">
-      <Variant mode="AMBIENT" target="alpha" value="160" />
+      <Ellipse x="91.7" y="274.6" width="5.4" height="5.4">
+        <Fill color="#FF393D4E" />
+      </Ellipse>
       <Line startX="106.1" startY="267.6" endX="95.3" endY="261.4">
-        <Stroke color="[CONFIGURATION.themeColor.1]" thickness="5.5" cap="ROUND" />
+        <Stroke color="#FFBDCAFF" thickness="5.5" cap="ROUND" />
       </Line>
-    </PartDraw>
-    <Group name="g_n15_corsa_16" x="0" y="0" width="450" height="450" alpha="160">
-      <PartDraw x="0" y="0" width="450" height="450">
-        <Variant mode="AMBIENT" target="alpha" value="160" />
-        <Ellipse x="106.0" y="249.9" width="5.4" height="5.4">
-          <Fill color="[CONFIGURATION.themeColor.2]" />
-        </Ellipse>
-      </PartDraw>
-    </Group>
-    <PartDraw x="0" y="0" width="450" height="450">
-      <Variant mode="AMBIENT" target="alpha" value="160" />
+      <Ellipse x="106.0" y="249.9" width="5.4" height="5.4">
+        <Fill color="#FF393D4E" />
+      </Ellipse>
       <Line startX="123.7" startY="250.0" endX="117.4" endY="239.2">
-        <Stroke color="[CONFIGURATION.themeColor.1]" thickness="5.5" cap="ROUND" />
+        <Stroke color="#FFBDCAFF" thickness="5.5" cap="ROUND" />
       </Line>
+      <Ellipse x="130.7" y="235.6" width="5.4" height="5.4">
+        <Fill color="#FF393D4E" />
+      </Ellipse>
+      <Ellipse x="142.1" y="286.0" width="11.2" height="11.2">
+        <Fill color="#FF5C6280" />
+      </Ellipse>
     </PartDraw>
-    <Group name="g_n15_corsa_17" x="0" y="0" width="450" height="450" alpha="160">
-      <PartDraw x="0" y="0" width="450" height="450">
-        <Variant mode="AMBIENT" target="alpha" value="160" />
-        <Ellipse x="130.7" y="235.6" width="5.4" height="5.4">
-          <Fill color="[CONFIGURATION.themeColor.2]" />
-        </Ellipse>
-      </PartDraw>
-    </Group>
-    <Group name="g_n15_corsa_18" x="0" y="0" width="450" height="450" alpha="128">
-      <PartDraw x="0" y="0" width="450" height="450">
-        <Variant mode="AMBIENT" target="alpha" value="160" />
-        <Ellipse x="142.1" y="286.0" width="11.2" height="11.2">
-          <Fill color="[CONFIGURATION.themeColor.1]" />
-        </Ellipse>
-      </PartDraw>
-    </Group>
     <Group x="86" y="230" width="124" height="124" pivotX="0.5" pivotY="0.5" name="corsaGrp3">
       <Variant mode="AMBIENT" target="alpha" value="180" />
       <Transform target="angle" value="([HOUR_0_23] % 12) * 30" />
@@ -2261,7 +2097,7 @@
           <Fill color="#FF000000" />
         </Rectangle>
         <RoundRectangle x="54.5" y="1.2" width="15.0" height="37.5" cornerRadiusX="7.5" cornerRadiusY="7.5">
-          <Fill color="[CONFIGURATION.themeColor.3]" />
+          <Fill color="#FFB1A3EF" />
         </RoundRectangle>
         <RoundRectangle x="58.2" y="5.0" width="7.6" height="30.0" cornerRadiusX="3.8" cornerRadiusY="3.8">
           <Fill color="#FF000000" />
@@ -2270,7 +2106,7 @@
       <PartText x="41" y="71" width="48" height="40" pivotX="0.5" pivotY="0.5">
         <Transform target="angle" value="-([HOUR_0_23] % 12) * 30" />
         <Text align="CENTER">
-          <Font family="facefont" size="32" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
+          <Font family="facefont" size="32" weight="BOLD" color="#FFBDCAFF">
             <Template>%d<Parameter expression="[HOUR_1_12]" />
             </Template>
           </Font>
@@ -2286,28 +2122,18 @@
         </Font>
       </Text>
     </PartText>
-    <Group name="g_n15_corsa_19" x="218" y="319" width="70" height="56" alpha="34">
-      <PartDraw x="0" y="0" width="70" height="56">
-        <Variant mode="AMBIENT" target="alpha" value="160" />
-        <RoundRectangle x="0" y="0" width="70" height="56" cornerRadiusX="28" cornerRadiusY="28">
-          <Fill color="[CONFIGURATION.themeColor.3]" />
-        </RoundRectangle>
-      </PartDraw>
-    </Group>
     <PartDraw x="218" y="319" width="70" height="56">
       <Variant mode="AMBIENT" target="alpha" value="160" />
+      <RoundRectangle x="0" y="0" width="70" height="56" cornerRadiusX="28" cornerRadiusY="28">
+        <Fill color="#FF181622" />
+      </RoundRectangle>
       <RoundRectangle x="5" y="5" width="60" height="46" cornerRadiusX="23" cornerRadiusY="23">
         <Fill color="#FF000000" />
       </RoundRectangle>
+      <RoundRectangle x="9" y="9" width="52" height="38" cornerRadiusX="19" cornerRadiusY="19">
+        <Fill color="#FF353148" />
+      </RoundRectangle>
     </PartDraw>
-    <Group name="g_n15_corsa_20" x="218" y="319" width="70" height="56" alpha="90">
-      <PartDraw x="0" y="0" width="70" height="56">
-        <Variant mode="AMBIENT" target="alpha" value="160" />
-        <RoundRectangle x="9" y="9" width="52" height="38" cornerRadiusX="19" cornerRadiusY="19">
-          <Fill color="[CONFIGURATION.themeColor.3]" />
-        </RoundRectangle>
-      </PartDraw>
-    </Group>
     <PartText x="218" y="319" width="70" height="56">
       <Variant mode="AMBIENT" target="alpha" value="220" />
       <Text align="CENTER">
@@ -2318,17 +2144,14 @@
       </Text>
     </PartText>
     <AnalogClock x="0" y="0" width="450" height="450">
-      <MinuteHand resource="minute_hand" x="214" y="57" width="22" height="170" pivotX="0.5" pivotY="0.98824" tintColor="[CONFIGURATION.themeColor.1]" />
-      <MinuteHand resource="minute_hand_inner" x="214" y="57" width="22" height="170" pivotX="0.5" pivotY="0.98824" />
+      <MinuteHand resource="minute_hand" x="214" y="57" width="22" height="170" pivotX="0.5" pivotY="0.98824">
+        <Variant mode="AMBIENT" target="alpha" value="180" />
+      </MinuteHand>
     </AnalogClock>
-    <Group name="g_n15_corsa_21" x="213" y="213" width="24" height="24" alpha="128">
-      <PartDraw x="0" y="0" width="24" height="24">
-        <Ellipse x="0.7" y="0.7" width="22.6" height="22.6">
-          <Fill color="[CONFIGURATION.themeColor.1]" />
-        </Ellipse>
-      </PartDraw>
-    </Group>
     <PartDraw x="213" y="213" width="24" height="24">
+      <Ellipse x="0.7" y="0.7" width="22.6" height="22.6">
+        <Fill color="#FF5C6280" />
+      </Ellipse>
       <Ellipse x="5.9" y="5.9" width="12.2" height="12.2">
         <Fill color="#FF000000" />
       </Ellipse>

@@ -11320,10 +11320,19 @@
       </TimeText>
     </DigitalClock>
     <Group name="g_n14_concentric_3" x="285" y="185" width="165" height="80" alpha="128">
+      <Variant mode="AMBIENT" target="alpha" value="0" />
       <PartDraw x="0" y="0" width="165" height="80">
         <RoundRectangle x="0" y="0" width="210" height="80" cornerRadiusX="40" cornerRadiusY="40">
           <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4" />
         </RoundRectangle>
+      </PartDraw>
+    </Group>
+    <Group name="concentricAodCircle" x="287" y="188" width="74" height="74" alpha="0">
+      <Variant mode="AMBIENT" target="alpha" value="128" />
+      <PartDraw x="0" y="0" width="74" height="74">
+        <Ellipse x="2" y="2" width="70" height="70">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4" />
+        </Ellipse>
       </PartDraw>
     </Group>
   </Scene>
