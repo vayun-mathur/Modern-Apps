@@ -8,25 +8,26 @@
   - `watch-faces/xml_preview.py`: **0 unsupported XML tags** (`unsupported=[]`) across all 34 faces in interactive, sample-complication, and ambient modes.
   - **Clipping-aware `BoundingShape` audit**: **34 / 34 faces** have **`0`** clipped sample-complication pixels (`sum|dRGB| > 30`) in both interactive and ambient sample modes — **0 clipped pixels across all 34 faces**.
   - **Wear OS Ambient OPR (< 15% budget)**: **34 / 34 PASS** in both EMPTY mode (max **`11.1%`**, median **`3.6%`**) and sample-complication mode (max **`11.3%`**, median **`5.2%`**).
-  - **Official WFF v4 XSD + Watch Face Push validator**: **34 / 34 PASS** (all 10 checks pass on all 34 stripped APKs in `/tmp`, verified in N39).
-  - **Generator parity**: `generate_wff.py` reproduces all 34 XMLs and previews byte-identically (verified in N39).
+  - **Official WFF v4 XSD + Watch Face Push validator**: **34 / 34 PASS** (all 10 checks pass on all 34 stripped APKs in `/tmp`).
+  - **Generator parity**: `generate_wff.py` reproduces all 34 XMLs and sample-populated previews byte-identically (and matches `xml_preview.py` byte-for-byte).
 
 ## Executive Summary
 
 | Metric | Scope | Median | Mean | Min | Max |
 |---|---|---:|---:|---:|---:|
-| `sample_slot` exact pixdiff | 23 faces with populated stock slots | `9.77%` | `8.93%` | `0.77%` | `15.05%` |
-| `sample_slot` **2px-tolerant** pixdiff | 23 faces with populated stock slots | **`1.76%`** | **`1.89%`** | `0.16%` | `5.01%` |
-| `non_slot` exact pixdiff | All 34 faces | `5.44%` | `5.37%` | `0.84%` | `13.88%` |
+| `sample_slot` exact pixdiff | 23 faces with populated stock slots | `9.36%` | `8.85%` | `0.77%` | `15.05%` |
+| `sample_slot` **2px-tolerant** pixdiff | 23 faces with populated stock slots | **`1.70%`** | **`1.79%`** | `0.15%` | `5.01%` |
+| `non_slot` exact pixdiff | All 34 faces | `5.44%` | `5.38%` | `0.84%` | `13.88%` |
 | `non_slot` **2px-tolerant** pixdiff | All 34 faces | **`1.19%`** | **`1.97%`** | `0.14%` | `6.55%` |
-| Ambient OPR (`--ambient`, EMPTY) | All 34 faces (< 15% limit) | `3.6%` | `4.2%` | `0.4%` | **`11.1%`** |
+| Shipped `preview.png` total exact / 2px | All 34 faces | `5.46%` / **`1.36%`** | `5.75%` / **`1.94%`** | `1.39%` / `0.34%` | `12.45%` / `5.73%` |
+| Ambient OPR (`--ambient --empty`, EMPTY) | All 34 faces (< 15% limit) | `3.6%` | `4.2%` | `0.4%` | **`11.1%`** |
 | Ambient OPR (`--ambient --sample`) | All 34 faces (< 15% limit) | `5.2%` | `5.7%` | `0.4%` | **`11.3%`** |
 
 ### Key Parity Outcomes
 
 - **Element parity**: All 34 faces reproduce their stock default layout via WFF elements (`PartDraw`, `PartText`, `PartImage`, `AnalogClock`, `DigitalClock`, `BitmapFont`, `ComplicationSlot`). Only `arts_culture` (painting), `vista` (3 scene artworks + 3 AOD line-art bitmaps), `ink` (`ink_anim_0..9.png`), `colorform` (goo digit tiles), and `create` (`fur0..3` `BitmapFont` tiles) use non-solid raster artwork. All 531 findings from the initial pre-N13 audit have been resolved (every expressible defect fixed across N13–N28) or formally verified as a WFF v4 spec limitation.
 - **Configuration parity**: **34 / 34** faces match stock `UserStyleSchema` option-for-option across every WFF v4–expressible setting: 100% of stock `ColorConfiguration` palettes & defaults (31 colored faces + 1 scene selector `vista` + 2 unconfigured `arts_culture`/`colorform`), 100% of stock `TICK_STYLE`/`BEZEL_STYLE`/`TYPEFACE`/same-slot `ListConfiguration`s, and 100% of stock visual `BooleanConfiguration`s (`showSeconds`, `solidHourHand`, `showDate`, `showSecondBezel`, `showTimestamp`). The only unimplemented stock settings are slot-count/repositioning layouts (**L1**), compass dial (**L2**), and tap-to-hide dynamic mode (**L3**).
-- **EMPTY default provider policy**: Per owner rule, every `ComplicationSlot` defaults to `defaultSystemProvider="EMPTY"` so unassigned slots render nothing in shipped `preview.png` and on-device until a user assigns a provider. Measurement-only `--sample-complications` populates slots solely to score geometry/color/clipping against stock captures.
+- **EMPTY on-device default vs sample-populated `preview.png`**: Per owner rule, every `ComplicationSlot` in `watchface.xml` keeps `defaultSystemProvider="EMPTY"` so unassigned slots render nothing on-device until a user assigns a provider, and `bg.png` never bakes slot art. Shipped `preview.png` is generated exclusively by rendering each face's own `watchface.xml` at `10:09:36 THU 24 MAY` (default configuration) with `STOCK_SAMPLES` populated so the face-picker preview matches the populated face; EMPTY-slot renders remain explicitly reachable via `xml_preview.py --empty --out-dir <dir>` for audits.
 - **Remaining differences**: **Zero** expressible WFF v4 bugs remain. Every remaining pixel or behavioral delta falls cleanly into **(a)** renderer/font-AA measurement floor, **(b)** stock-capture artefact, or **(c)** verified WFF v4 XSD spec limitation (catalogued `L1`–`L12` below).
 
 ## Difference Classification Taxonomy & Verified WFF v4 XSD Citations
@@ -52,28 +53,28 @@
 
 ## Master Scoreboard & Parity Table (All 34 Faces)
 
-Generated from `python3 watch-faces/xml_preview.py --sample-complications --score` and `python3 watch-faces/xml_preview.py --ambient` (plus `--ambient --sample-complications`).
+Generated from `python3 watch-faces/xml_preview.py --score` (comparing shipped sample-populated `preview.png` vs `--empty`) and `python3 watch-faces/xml_preview.py --ambient --empty --out-dir <dir>` (plus `--ambient --sample --out-dir <dir>`).
 
 | Face | Engine | Slots (WFF) | `sample_slot` exact / 2px | `EMPTY_slot` | `non_slot` exact / 2px | Amb OPR (E / S) | Amb Lit (E / S) | Configs (C / L / B) | Remaining Diff Class |
 |---|---|---:|---:|---:|---:|---:|---:|---|---|
 | `abstract` | Jan | 1 | `0.00%` / **`0.00%`** | `0.00%` | `1.48%` / **`0.86%`** | `0.4%` / `0.4%` | `1.1%` / `1.1%` | 51c / 1l / 1b | (a), (b) |
-| `active` | Koru | 8 | `8.45%` / **`1.08%`** | `44.52%` | `5.85%` / **`4.57%`** | `2.6%` / `10.2%` | `4.3%` / `27.1%` | 65c / 0l / 0b | (a), (c) |
-| `adventure` | Jan | 6 | `9.77%` / **`1.70%`** | `13.55%` | `7.17%` / **`1.14%`** | `3.9%` / `5.5%` | `10.5%` / `14.6%` | 42c / 0l / 0b | (a), (c) |
+| `active` | Koru | 8 | `8.18%` / **`1.02%`** | `43.21%` | `6.07%` / **`4.73%`** | `2.6%` / `10.2%` | `4.3%` / `27.1%` | 65c / 0l / 0b | (a), (c) |
+| `adventure` | Jan | 6 | `9.78%` / **`1.65%`** | `13.55%` | `7.17%` / **`1.14%`** | `3.9%` / `5.5%` | `10.5%` / `14.6%` | 42c / 0l / 0b | (a), (c) |
 | `analog` | Jan | 1 | `11.21%` / **`2.16%`** | `28.88%` | `0.94%` / **`0.19%`** | `0.7%` / `2.3%` | `2.0%` / `4.3%` | 51c / 1l / 1b | (a) |
-| `analog_arcs` | Jan | 8 | `12.47%` / **`3.27%`** | `24.03%` | `12.45%` / **`1.05%`** | `2.2%` / `6.9%` | `6.5%` / `15.9%` | 35c / 1l / 1b | (a), (c) |
+| `analog_arcs` | Jan | 8 | `12.45%` / **`3.18%`** | `24.03%` | `12.45%` / **`1.05%`** | `2.2%` / `6.9%` | `6.5%` / `15.9%` | 35c / 1l / 1b | (a), (c) |
 | `analog_bold` | Jan | 0 | `0.00%` / **`0.00%`** | `0.00%` | `4.96%` / **`1.96%`** | `3.9%` / `3.9%` | `7.8%` / `7.8%` | 35c / 3l / 0b | (a), (c) |
 | `arts_culture` | Koru | 0 | `0.00%` / **`0.00%`** | `0.00%` | `3.60%` / **`0.93%`** | `8.9%` / `8.9%` | `12.2%` / `12.2%` | 0c / 0l / 0b | (a), (c) |
-| `bedtime` | Koru | 1 | `10.75%` / **`1.79%`** | `17.45%` | `2.52%` / **`0.60%`** | `3.6%` / `3.8%` | `13.0%` / `13.9%` | 1c / 0l / 0b | (a), (c) |
-| `bold_utility` | Koru | 4 | `9.99%` / **`1.76%`** | `43.24%` | `6.02%` / **`3.19%`** | `4.5%` / `8.2%` | `6.9%` / `14.7%` | 65c / 1l / 0b | (a), (c) |
+| `bedtime` | Koru | 1 | `9.36%` / **`0.15%`** | `17.45%` | `2.52%` / **`0.60%`** | `3.6%` / `3.8%` | `13.0%` / `13.9%` | 1c / 0l / 0b | (a), (c) |
+| `bold_utility` | Koru | 4 | `9.94%` / **`1.70%`** | `43.24%` | `6.02%` / **`3.19%`** | `4.5%` / `8.2%` | `6.9%` / `14.7%` | 65c / 1l / 0b | (a), (c) |
 | `chronograph` | Koru | 1 | `13.70%` / **`4.92%`** | `22.96%` | `8.80%` / **`1.22%`** | `11.1%` / `11.3%` | `32.7%` / `33.0%` | 68c / 1l / 0b | (a), (c) |
 | `colorform` | Jan | 0 | `0.00%` / **`0.00%`** | `0.00%` | `6.83%` / **`1.29%`** | `10.7%` / `10.7%` | `39.9%` / `39.9%` | 0c / 0l / 0b | (a) |
-| `concentric` | Koru | 4 | `7.88%` / **`1.01%`** | `15.71%` | `8.12%` / **`1.08%`** | `2.2%` / `3.2%` | `6.4%` / `8.9%` | 64c / 0l / 0b | (a), (c) |
+| `concentric` | Koru | 4 | `7.79%` / **`0.97%`** | `15.71%` | `8.12%` / **`1.08%`** | `2.2%` / `3.2%` | `6.4%` / `8.9%` | 64c / 0l / 0b | (a), (c) |
 | `corsa` | Koru | 2 | `12.08%` / **`1.70%`** | `19.40%` | `7.04%` / **`0.87%`** | `3.6%` / `4.1%` | `13.0%` / `14.1%` | 64c / 0l / 3b | (a), (c) |
 | `create` | Koru | 4 | `0.00%` / **`0.00%`** | `0.00%` | `13.88%` / **`6.55%`** | `6.2%` / `6.2%` | `8.9%` / `8.9%` | 66c / 1l / 0b | (b), (c) |
-| `curry` | Koru | 5 | `12.92%` / **`2.02%`** | `43.28%` | `6.32%` / **`0.83%`** | `3.8%` / `7.2%` | `7.2%` / `13.9%` | 41c / 0l / 0b | (a), (c) |
+| `curry` | Koru | 5 | `12.84%` / **`1.83%`** | `43.28%` | `6.32%` / **`0.83%`** | `3.8%` / `7.2%` | `7.2%` / `13.9%` | 41c / 0l / 0b | (a), (c) |
 | `digital_bold` | Jan | 0 | `0.00%` / **`0.00%`** | `0.00%` | `5.71%` / **`4.35%`** | `4.8%` / `4.8%` | `6.9%` / `6.9%` | 6c / 0l / 0b | (a), (c) |
 | `downtime` | Koru | 2 | `13.66%` / **`3.50%`** | `16.85%` | `6.10%` / **`4.58%`** | `4.2%` / `4.8%` | `8.6%` / `10.0%` | 1c / 0l / 0b | (a), (c) |
-| `expedition` | Koru | 7 | `11.52%` / **`1.77%`** | `25.63%` | `10.57%` / **`1.16%`** | `4.7%` / `7.3%` | `24.9%` / `31.2%` | 64c / 0l / 0b | (a), (c) |
+| `expedition` | Koru | 7 | `11.49%` / **`1.70%`** | `25.63%` | `10.57%` / **`1.16%`** | `4.7%` / `7.3%` | `24.9%` / `31.2%` | 64c / 0l / 0b | (a), (c) |
 | `field` | Jan | 0 | `0.00%` / **`0.00%`** | `0.00%` | `5.07%` / **`2.20%`** | `3.3%` / `3.3%` | `6.1%` / `6.1%` | 54c / 0l / 0b | (a), (c) |
 | `ink` | Jan | 4 | `0.77%` / **`0.38%`** | `0.77%` | `5.54%` / **`2.94%`** | `1.3%` / `1.3%` | `2.7%` / `2.7%` | 35c / 1l / 2b | (a), (b), (c) |
 | `large_scale` | Jan | 1 | `6.89%` / **`1.34%`** | `33.58%` | `6.69%` / **`5.48%`** | `3.4%` / `7.6%` | `5.7%` / `11.7%` | 51c / 0l / 0b | (a), (c) |
@@ -87,7 +88,7 @@ Generated from `python3 watch-faces/xml_preview.py --sample-complications --scor
 | `school` | Koru | 2 | `12.50%` / **`2.19%`** | `15.45%` | `5.33%` / **`3.46%`** | `8.9%` / `9.6%` | `15.5%` / `16.9%` | 1c / 0l / 0b | (a), (c) |
 | `shapes` | Jan | 1 | `4.19%` / **`0.16%`** | `6.09%` | `2.38%` / **`0.49%`** | `1.5%` / `1.9%` | `4.9%` / `10.0%` | 7c / 1l / 0b | (a), (c) |
 | `time_in_time` | Jan | 3 | `15.05%` / **`5.01%`** | `33.15%` | `0.84%` / **`0.14%`** | `0.7%` / `4.8%` | `3.9%` / `13.0%` | 35c / 1l / 1b | (a), (c) |
-| `track` | Jan | 4 | `2.10%` / **`0.58%`** | `77.46%` | `1.94%` / **`0.45%`** | `2.0%` / `7.0%` | `3.1%` / `16.6%` | 54c / 1l / 0b | (a), (c) |
+| `track` | Jan | 4 | `2.04%` / **`0.57%`** | `75.42%` | `1.96%` / **`0.45%`** | `2.0%` / `7.0%` | `3.1%` / `16.6%` | 54c / 1l / 0b | (a), (c) |
 | `vista` | Jan | 0 | `0.00%` / **`0.00%`** | `0.00%` | `2.60%` / **`1.68%`** | `2.1%` / `2.1%` | `5.9%` / `5.9%` | 0c / 1l / 0b | (a), (b), (c) |
 | `weave` | Koru | 3 | `5.71%` / **`1.54%`** | `25.72%` | `3.35%` / **`0.92%`** | `10.7%` / `11.3%` | `43.6%` / `52.0%` | 28c / 1l / 0b | (a), (c) |
 
@@ -798,7 +799,7 @@ Verified directly from `DWF:WearComplicationProvider` (`LV1/b`) and `Lk1/b.<clin
 
 1. **`DefaultProviderPolicy` vs Stock**:
    - **Stock**: Only 3 faces (`abstract`, `ink`, `prime`) default to `EMPTY`; the remaining 23 slotted faces default to Pixel/Fitbit/Weather/Assistant/DeskClock/SysUI `primaryDataSource`s with `systemDataSourceFallback = WATCH_BATTERY` on `100/154` stock slots (e.g., all 7 enabled slots on `modular`, all 6 on `reveal`, all 4 on `bold_utility`/`concentric`/`curry`/`create`, all 3 on `weave`/`track`).
-   - **Ours**: All **92/92** slots intentionally retain `defaultSystemProvider="EMPTY"` per the explicit owner policy (`a1258d35e`: *"no face pre-populates heart rate, steps, date, sunrise or battery, so each complication is a real user-chosen complication"*). Copying stock's `systemDataSourceFallback` without Fitbit/Weather installed would render 4–7 duplicate battery gauges per face out of the box; keeping `EMPTY` ensures unassigned slots render nothing on-device and keeps all shipped `preview.png` files EMPTY-honest. Every slot's `defaultSystemProviderType` is verified to lie inside its `supportedTypes`.
+   - **Ours**: All **92/92** slots intentionally retain `defaultSystemProvider="EMPTY"` per the explicit owner policy (`a1258d35e`: *"no face pre-populates heart rate, steps, date, sunrise or battery, so each complication is a real user-chosen complication"*). Copying stock's `systemDataSourceFallback` without Fitbit/Weather installed would render 4–7 duplicate battery gauges per face out of the box; keeping `EMPTY` ensures unassigned slots render nothing on-device until a user assigns a provider, while shipped `preview.png` files are rendered from each face's own `watchface.xml` with `STOCK_SAMPLES` populated so the face-picker preview matches the populated face (`--empty --out-dir <dir>` remains available for EMPTY audits). Every slot's `defaultSystemProviderType` is verified to lie inside its `supportedTypes`.
    - Stock `fixedComplicationDataSource="true"` slots (`bedtime` NextAlarm, `chronograph` `wx` Weather, `curry` `wx` Weather) remain customizable + `EMPTY` per **L5**.
 
 2. **`supportedTypes` vs Stock — Fixed across 20 Faces (59 Slots)**:
@@ -812,7 +813,7 @@ Verified directly from `DWF:WearComplicationProvider` (`LV1/b`) and `Lk1/b.<clin
      - **7 faces (24 arc slots)**: removed extra `LONG_TEXT` (`active`, `bold_utility`, `concentric`, `create`, `curry`, `modular`), removed extra `LONG_TEXT`/`MONOCHROMATIC_IMAGE`/`SMALL_IMAGE` on `bedtime` (`bedtimeArc`), and **added missing `WEIGHTED_ELEMENTS`** (`<WeightedStroke>` layout) to `bold_utility` (`arc0..3`) and `modular` (`arc0..3`).
      - **4 faces (4 linear slots)**: removed extra `LONG_TEXT`/`SMALL_IMAGE`/`PHOTO_IMAGE` and **added missing `WEIGHTED_ELEMENTS`** on `curry` (`wx`), `downtime` (`downtime`), `school` (`school`), and **added the missing `<Complication type="WEIGHTED_ELEMENTS">`** block on `prime` (`0`, which previously declared `WEIGHTED_ELEMENTS` in `supportedTypes` with no matching `<Complication>` layout).
    - **Result**: **90/90** stock-backed slots now match stock `supportedTypes` 100% exactly (the 2 synthetic mode-name arc slots `downtime.downtimeArc` and `school.nameArc` keep `SHORT_TEXT LONG_TEXT` for L6 user-entered name text), and **92/92** slots have exact 1-to-1 `<Complication>` coverage (`0` mismatches).
-   - **`xml_preview.py`**: removed dead `("field", "datewin")` sample entry (0-slot face) and populated the full runtime `COMPLICATION.*` key surface (`MONOCHROMATIC_IMAGE_AMBIENT`, `SMALL_IMAGE_AMBIENT`, `IMAGE_STYLE`, `WEIGHTED_ELEMENTS_*`, `*_COLOR_INTERPOLATE`) for measurement-only `--sample-complications` runs; shipped `preview.png` stays EMPTY-honest (`0` byte changes across all 34 previews).
+   - **`xml_preview.py`**: removed dead `("field", "datewin")` sample entry (0-slot face) and populated the full runtime `COMPLICATION.*` key surface (`MONOCHROMATIC_IMAGE_AMBIENT`, `SMALL_IMAGE_AMBIENT`, `IMAGE_STYLE`, `WEIGHTED_ELEMENTS_*`, `*_COLOR_INTERPOLATE`); shipped `preview.png` is generated by rendering each face's `watchface.xml` with `STOCK_SAMPLES` populated (with `--empty --out-dir <dir>` preserved for EMPTY-slot audits).
 
 3. **`[COMPLICATION.*]` Field Usage — Dead Branches & Ignored Provider Fields (Fixed in T4)**:
    - **Dead branch #1 (`RANGED_VALUE_TYPE == 1`, 16 faces / 158 expressions) — Fixed**: Updated all `[COMPLICATION.RANGED_VALUE_TYPE]` comparisons across all 16 affected faces plus bulb-type `RANGED_VALUE` slots (`abstract`, `rotation`, `track`, `weave` — `171` expressions total) to runtime-truth string comparison `[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"` (per `dwf-runtime.apk` `LV1/b.u`: `"RATING"` / `"PERCENTAGE"` / `"UNDEFINED"`). Verified both `"RATING"` (full arc + dot) and `"PERCENTAGE"` (track + progress bar, including HR `"PERCENTAGE"` samples) fire cleanly with 0 clipped px.
@@ -821,7 +822,7 @@ Verified directly from `DWF:WearComplicationProvider` (`LV1/b`) and `Lk1/b.<clin
    - **Color ramps (`RANGED_VALUE_COLORS` / `GOAL_PROGRESS_COLORS`) — Fixed**: Wired conditional `<WeightedStroke>` ramps (`*_COLORS != null` with `*_COLORS_INTERPOLATE`) across all progress-bearing bulb, arc, and tracker slots (`1,572` `RANGED_VALUE_COLORS` + `1,005` `GOAL_PROGRESS_COLORS` refs).
    - **`WEIGHTED_ELEMENTS` (`COLORS`/`WEIGHTS` + `BACKGROUND_COLOR`) — Fixed**: Wired `<WeightedStroke>` plus conditional `[COMPLICATION.WEIGHTED_ELEMENTS_BACKGROUND_COLOR]` background arc (`200` refs, matching stock Jan `ezj.java` and Koru `complication.css`) across all progress-bearing bulb and arc slots.
    - **`SHORT_TEXT` `TITLE` on arc and linear slots — Fixed**: Wired `[COMPLICATION.TITLE]` across all `44` arc and linear `SHORT_TEXT` slots (stock `ComplicationArc` renders `TITLE` + `TEXT` with or without icon; stock `ComplicationLinear` renders `TITLE` + `TEXT` when `MONOCHROMATIC_IMAGE == null`).
-   - **`xml_preview.py`**: Updated expression/color evaluation to strict runtime truth (`RANGED_VALUE_TYPE` strings only, `IMAGE_STYLE` without legacy `SMALL_IMAGE_TYPE`, `*_AMBIENT` null when omitted, `[COMPLICATION.*]` dynamic color resolution for `WEIGHTED_ELEMENTS_BACKGROUND_COLOR`, and space-separated string support in `WeightedStroke`). Shipped `preview.png` files remain 100% EMPTY-honest (`0` byte changes), all `26/26` touched faces pass official `validator-push-cli` `10/10` and Gradle `assembleDev` + `lint` + `lintVitalRelease`.
+   - **`xml_preview.py`**: Updated expression/color evaluation to strict runtime truth (`RANGED_VALUE_TYPE` strings only, `IMAGE_STYLE` without legacy `SMALL_IMAGE_TYPE`, `*_AMBIENT` null when omitted, `[COMPLICATION.*]` dynamic color resolution for `WEIGHTED_ELEMENTS_BACKGROUND_COLOR`, and space-separated string support in `WeightedStroke`). Shipped `preview.png` files are rendered from `watchface.xml` with `STOCK_SAMPLES` populated (all `34/34` faces pass official `validator-push-cli` `10/10` on stripped `/tmp` APKs and Gradle `assembleDev` + `lint` + `lintVitalRelease`).
 
 ---
 
