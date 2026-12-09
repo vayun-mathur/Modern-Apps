@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.paramountplus name="Paramount+" version=1.6.5
+// @uniflix-plugin id=com.vayunmathur.uniflix.paramountplus name="Paramount+" version=1.6.6
 //
 // Paramount+ for UniFlix. Uses your own Paramount+ session: no credentials
 // are stored in this file and nothing is scraped from the official app.
@@ -849,13 +849,57 @@ function resolve(args) {
     return JSON.stringify(result);
 }
 
-// Health probe (host Test button): stored cookie or credential sign-in,
-// then a content search only — never the Topaz/playback session. Anonymous
-// is healthy too: free/clear titles play without sign-in.
+// Cheap signed-in check for a stored cookie: GET
+// /apps-api/v3.0/{deviceType}/login/status.json (the official app's
+// login-status call, yin -> UserInfoDto with userId/ppid/email). Live
+// anonymous probe (2026-12-09, no cookie): 200
+// {success:false, isLoggedIn:false, errors:"User is not logged in
+// please log in."}; without `at` it is an empty 400. A signed-in reply
+// confirms the user (isLoggedIn:true and/or the UserInfo identity
+// fields), so a dead cookie is distinguishable from a live one without
+// any playback/Topaz call — search alone cannot, as it answers
+// anonymously too.
+function loginStatus(c) {
+    return fetchJson(PPLUS_BASE + "/apps-api/v3.0/" + c.deviceType +
+        "/login/status.json", pplusHeaders(c));
+}
+
+function statusIsAuthenticated(j) {
+    if (j.isLoggedIn === true) return true;
+    if (j.isLoggedIn === false) return false;
+    return j.success !== false &&
+        !!(strField(j.userId) || strField(j.ppid) || strField(j.email) ||
+           strField(j.paramountStreamingId) || strField(j.providerUserId) ||
+           isObj(j.activeProfile) ||
+           (isArr(j.accountProfiles) && j.accountProfiles.length > 0));
+}
+
+// Health probe (host Test button): verified stored cookie or credential
+// sign-in, then a content search only — never the Topaz/playback
+// session. Anonymous is healthy too: free/clear titles play without
+// sign-in. A stored cookie is only healthy when login/status confirms
+// it; an unverified cookie reads not-ok, not "stored session".
 function probe(config) {
     var c = cfg({ config: JSON.stringify(config || {}) });
     var hadCookie = !!c.cookie;
     ensureSession(c);
+    if (c.cookie) {
+        var verified = false;
+        var verifyError = "";
+        try {
+            verified = statusIsAuthenticated(loginStatus(c));
+        } catch (e) {
+            verifyError = String((e && e.message) || e || "");
+        }
+        if (!verified) {
+            return JSON.stringify({ ok: false, stage: "session",
+                detail: "stored Paramount+ session is not signed in" +
+                    (verifyError ? " (login status check failed: " +
+                        verifyError.slice(0, 160) + ")" :
+                        " (login status did not confirm a signed-in user)") +
+                    "; sign in again in the addon settings" });
+        }
+    }
     var res = searchParamount(c, "Star Trek");
     var terms = (res && res.terms) || [];
     var hit = null;

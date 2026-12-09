@@ -44,6 +44,21 @@ class ParamountPlusPluginTest {
                     ),
                 )
             }
+            if ("login/status.json" in url) {
+                // Anonymous/dead shape probed live: success:false,
+                // isLoggedIn:false; a live cookie confirms the user.
+                val cookie = headers["Cookie"].orEmpty()
+                val loggedIn = cookie.isNotBlank() && "dead" !in cookie && "stale" !in cookie
+                return FetchResult(
+                    status = 200,
+                    bytes = if (loggedIn) {
+                        """{"success":true,"isLoggedIn":true,"userId":7,"ppid":"pp-7"}""".toByteArray()
+                    } else {
+                        """{"success":false,"isLoggedIn":false,"errors":"User is not logged in please log in."}"""
+                            .toByteArray()
+                    },
+                )
+            }
             val payload = when {
                 "contentsearch/search.json" in url -> """
                     {"terms":[
@@ -1279,6 +1294,17 @@ class ParamountPlusPluginTest {
         val result = provider("{}").probe()
         assertTrue(result.ok, result.detail)
         assertEquals("search", result.stage)
+    }
+    }
+
+    @Test
+    fun probe_with_dead_stored_cookie_is_not_ok_and_names_re_sign_in() { runBlocking {
+        // Search answers anonymously, so a dead cookie must not read as
+        // a healthy "stored session": login/status says isLoggedIn:false.
+        val result = provider("""{"cookie":"sess=dead"}""").probe()
+        assertTrue(!result.ok, result.detail)
+        assertEquals("session", result.stage)
+        assertTrue(result.detail.contains("sign in again"), result.detail)
     }
     }
 

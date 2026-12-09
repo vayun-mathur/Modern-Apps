@@ -105,7 +105,7 @@ Setup takes three values beyond the shared sign-in fields:
    is the **Signed in** state above; it confirms the sign-in session,
    not playback.
 
-### Paramount+ — `paramountplus.js` (version 1.6.5)
+### Paramount+ — `paramountplus.js` (version 1.6.6)
 
 1. Import `paramountplus.js`, open its detail screen, type the
    Paramount+ email and password, and tap **Sign in**.
@@ -225,6 +225,9 @@ the detail screen. The exact texts below name the step that fails.
   later" — the provider locks further attempts for now.
 - "Paramount+ sign-in failed (…): no session cookie returned" — the
   provider answers without the session cookie playback needs.
+- "stored Paramount+ session is not signed in …; sign in again in
+  the addon settings" — the health check's login/status call did not
+  confirm the saved cookie. Sign in again on the detail screen.
 - A playback-session failure shows the reply status with its
   `success`, `invalidIp`, `isInVPN` and `rulesMatched` flags: the
   provider refuses the session for network or region reasons.
@@ -325,6 +328,7 @@ values describe that egress, not a viewer device.
 |---|---|
 | `POST /apps-api/v3.4/{deviceType}/irdeto-control/anonymous-session-token.json` with `at`, plugin-shaped body (including the `ip.json` lookup fields) | 200 `{documentId, playbackSessionId, success}` with `success=true` for the probed title — no `streamingUrl` or `ls_session` key in this reply, so this reply alone gives the plugin no stream address for that title. |
 | `POST …/irdeto-control/session-token.json` (the signed-in variant) with `at`, no cookie | 200 `{errors, isLoggedIn, success}` with `success=false`, `isLoggedIn=false` — the auth-shaped failure the plugin re-signs-in on. |
+| `GET /apps-api/v3.0/{deviceType}/login/status.json` with `at`, no cookie | 200 `{errors, isLoggedIn, success}` with `success=false`, `isLoggedIn=false` — the anonymous shape the health probe distinguishes a dead stored cookie from; without `at` an empty 400. |
 
 Disney+ profile switching stays account-gated: no anonymous probe
 covers it, because a profile switch needs an authenticated account
@@ -350,8 +354,8 @@ implements this contract for every maintained plugin:
   must be search-only — session validity plus resolving a known title's
   id, never a playback, manifest or licence fetch — so it finishes well
   inside the host's 30 s call cap. The maintained plugins probe as:
-  Paramount+ stored cookie / credential sign-in (or anonymous) then a
-  content search for "Star Trek"; Max session then a search for
+  Paramount+ verified stored cookie (login/status check) / credential
+  sign-in (or anonymous) then a content search for "Star Trek"; Max session then a search for
   "The Sopranos"; Disney+ session then a search for "Moana"; Netflix
   reports a corrupt saved master token or missing app keys without a
   network call, passes with no network call when a valid unexpired
