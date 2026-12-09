@@ -171,61 +171,13 @@ fun TvWatchPage(
 
     Box(
         Modifier.fillMaxSize().background(Color.Black)
-            .onPreviewKeyEvent { event ->
-                if (event.nativeKeyEvent.action != KeyEvent.ACTION_DOWN) return@onPreviewKeyEvent false
-                when (event.nativeKeyEvent.keyCode) {
-                    KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> {
-                        if (player == null) return@onPreviewKeyEvent false
-                        if (picker != null) return@onPreviewKeyEvent false
-                        if (!overlayVisible) overlayVisible = true else playerState.togglePlay()
-                        true
-                    }
-                    KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> {
-                        // Only when the overlay is hidden: CENTER reveals it. While the
-                        // overlay is up, CENTER must reach the focused overlay button —
-                        // consuming it here would make play/pause unreachable.
-                        if (player == null || picker != null || overlayVisible) {
-                            false
-                        } else {
-                            overlayVisible = true
-                            true
-                        }
-                    }
-                    KeyEvent.KEYCODE_DPAD_LEFT -> {
-                        if (picker == null && !overlayVisible && player != null) {
-                            overlayVisible = true
-                            playerState.skipBy(-SKIP_MS)
-                            true
-                        } else {
-                            false
-                        }
-                    }
-                    KeyEvent.KEYCODE_DPAD_RIGHT -> {
-                        if (picker == null && !overlayVisible && player != null) {
-                            overlayVisible = true
-                            playerState.skipBy(SKIP_MS)
-                            true
-                        } else {
-                            false
-                        }
-                    }
-                    KeyEvent.KEYCODE_MEDIA_PLAY -> {
-                        player?.play(); true
-                    }
-                    KeyEvent.KEYCODE_MEDIA_PAUSE -> {
-                        player?.pause(); true
-                    }
-                    KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> {
-                        if (player != null) playerState.skipBy(SKIP_MS)
-                        player != null
-                    }
-                    KeyEvent.KEYCODE_MEDIA_REWIND -> {
-                        if (player != null) playerState.skipBy(-SKIP_MS)
-                        player != null
-                    }
-                    else -> false
-                }
-            },
+            .tvWatchKeys(
+                player = player,
+                pickerOpen = picker != null,
+                overlayVisible = overlayVisible,
+                onShowOverlay = { overlayVisible = true },
+                playerState = playerState,
+            )
     ) {
         player?.let {
             PlayerSurface(
@@ -371,44 +323,6 @@ fun TvWatchPage(
                 onSelect = { selectedHeight = it; picker = null },
             )
             null -> Unit
-        }
-    }
-}
-
-/**
- * Playback-failure panel: provider-actionable error text under a short title,
- * with a Retry that resumes from the pre-failure position. Rendered instead of
- * the transport overlay. Scrollable: a 280-char error at large fonts would
- * otherwise push Retry off-screen.
- */
-@Composable
-internal fun TvPlaybackErrorPanel(error: String, onRetry: () -> Unit) {
-    val retryFocus = remember { FocusRequester() }
-    TvInitialFocus(retryFocus, key = error)
-    Box(
-        Modifier.fillMaxSize().semantics { liveRegion = LiveRegionMode.Polite }
-            .padding(horizontal = 48.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(
-            Modifier.widthIn(max = 640.dp).verticalScroll(rememberScrollState())
-                .padding(vertical = 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.playback_failed),
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center,
-            )
-            Text(
-                text = error, style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
-            )
-            TvButton(
-                text = stringResource(UiR.string.retry), onClick = onRetry, primary = true,
-                modifier = Modifier.focusRequester(retryFocus).padding(top = 12.dp),
-            )
         }
     }
 }
