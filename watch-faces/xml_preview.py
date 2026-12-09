@@ -121,9 +121,9 @@ STOCK_SAMPLES = {
     ("expedition", "arc8"): dict(type="SHORT_TEXT", text="10:10AM", icon="globe"),
     ("analog_arcs", "top"): dict(type="MONOCHROMATIC_IMAGE", icon="fitbit_heart"),
     ("analog_arcs", "right"): dict(type="SHORT_TEXT", title="THU", text="MAY 24", icon="calendar"),
-    ("analog_arcs", "left"): dict(type="RANGED_VALUE", text="68", value=34.2, min=0, max=100, ranged_type=1, icon="heart"),
+    ("analog_arcs", "left"): dict(type="RANGED_VALUE", text="68", value=68.0, min=40.0, max=118.0, ranged_type=1, icon="heart"),
     ("analog_arcs", "bottom"): dict(type="GOAL_PROGRESS", text="5,275", goal_value=5275, goal_target=10000, value=5275, min=0, max=10000, icon="shoe"),
-    ("analog_arcs", "arc_nw"): dict(type="SHORT_TEXT", text="6:32PM", icon="sun"),
+    ("analog_arcs", "arc_nw"): dict(type="SHORT_TEXT", text="6:32PM", icon="sunrise"),
     ("analog_arcs", "arc_ne"): dict(type="SHORT_TEXT", text="UV 3", icon="sun"),
     ("analog_arcs", "arc_sw"): dict(type="GOAL_PROGRESS", text="500", goal_value=500, goal_target=2000, value=500, min=0, max=2000, icon="flame"),
     ("analog_arcs", "arc_se"): dict(type="RANGED_VALUE", text="28°", value=64, min=0, max=100, ranged_type=1, icon="cloud",
@@ -1121,12 +1121,77 @@ class Renderer:
         comp_extra["COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE"] = sample.get("goal_interpolate", False)
         if sample.get("icon_color"):
             comp_extra["_ICON_COLOR"] = sample["icon_color"]
-        target = canvas if slot_alpha == 255 else Image.new("RGBA", canvas.size, (0, 0, 0, 0))
-        for child in comp:
-            self.render_node(child, target, sx, sy, comp_extra)
-        if target is not canvas:
-            target.putalpha(target.split()[3].point(lambda a: a * slot_alpha // 255))
-            canvas.paste(target, (0, 0), target)
+        clip_mask = self._slot_clip_mask(el, canvas.size, sx, sy)
+        if clip_mask is None and slot_alpha == 255:
+            for child in comp:
+                self.render_node(child, canvas, sx, sy, comp_extra)
+        else:
+            target = canvas.copy()
+            for child in comp:
+                self.render_node(child, target, sx, sy, comp_extra)
+            if clip_mask is None:
+                clip_mask = Image.new("L", canvas.size, slot_alpha)
+            elif slot_alpha != 255:
+                clip_mask = clip_mask.point(lambda a: a * slot_alpha // 255)
+            canvas.paste(target, (0, 0), clip_mask)
+
+    def _slot_clip_mask(self, el, size, sx, sy):
+        from PIL import Image, ImageDraw
+        oval = el.find("BoundingOval")
+        box = el.find("BoundingBox")
+        rbox = el.find("BoundingRoundBox")
+        arc = el.find("BoundingArc")
+        if oval is None and box is None and rbox is None and arc is None:
+            return None
+        ss = 2
+        mw, mh = size[0] * ss, size[1] * ss
+        mask = Image.new("L", (mw, mh), 0)
+        d = ImageDraw.Draw(mask)
+        if oval is not None:
+            x = (sx + float(oval.get("x", 0))) * ss
+            y = (sy + float(oval.get("y", 0))) * ss
+            w = float(oval.get("width", el.get("width", 0))) * ss
+            h = float(oval.get("height", el.get("height", 0))) * ss
+            d.ellipse([x, y, x + w, y + h], fill=255)
+        elif rbox is not None:
+            x = (sx + float(rbox.get("x", 0))) * ss
+            y = (sy + float(rbox.get("y", 0))) * ss
+            w = float(rbox.get("width", el.get("width", 0))) * ss
+            h = float(rbox.get("height", el.get("height", 0))) * ss
+            rad = float(rbox.get("cornerRadius", 0)) * ss
+            d.rounded_rectangle([x, y, x + w, y + h], radius=rad, fill=255)
+        elif box is not None:
+            x = (sx + float(box.get("x", 0))) * ss
+            y = (sy + float(box.get("y", 0))) * ss
+            w = float(box.get("width", el.get("width", 0))) * ss
+            h = float(box.get("height", el.get("height", 0))) * ss
+            d.rectangle([x, y, x + w, y + h], fill=255)
+        elif arc is not None:
+            # dwf-runtime Ll1/a.h: outerRect = width x height, innerRect = outerRect.inset(thickness, thickness)
+            cx = (sx + float(arc.get("centerX", 0))) * ss
+            cy = (sy + float(arc.get("centerY", 0))) * ss
+            rx = float(arc.get("width", 0)) * ss / 2.0
+            ry = float(arc.get("height", 0)) * ss / 2.0
+            th = float(arc.get("thickness", 16)) * ss
+            a0 = float(arc.get("startAngle", 0))
+            a1 = float(arc.get("endAngle", 360))
+            ccw = (arc.get("direction", "CLOCKWISE") == "COUNTER_CLOCKWISE")
+            if ccw:
+                ps, pe = a1 - 90.0, a0 - 90.0
+            else:
+                ps, pe = a0 - 90.0, a1 - 90.0
+            d.pieslice([cx - rx, cy - ry, cx + rx, cy + ry], ps, pe, fill=255)
+            irx, iry = max(0.0, rx - th), max(0.0, ry - th)
+            if irx > 0 and iry > 0:
+                d.ellipse([cx - irx, cy - iry, cx + irx, cy + iry], fill=0)
+            if str(arc.get("isRoundEdge", "false")).lower() == "true":
+                rm_x, rm_y = rx - th / 2.0, ry - th / 2.0
+                cr = th / 2.0
+                for ang in (a0, a1):
+                    rad = math.radians(ang)
+                    ex, ey = cx + rm_x * math.sin(rad), cy - rm_y * math.cos(rad)
+                    d.ellipse([ex - cr, ey - cr, ex + cr, ey + cr], fill=255)
+        return mask.resize(size, Image.LANCZOS)
 
     def tag_ListConfiguration(self, el, canvas, ox, oy, extra):
         # Scene-level layout switch: render only the selected/default option.

@@ -97,108 +97,108 @@
               </Ellipse>
             </PartDraw>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="5" endAngle="41" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="19" weight="BOLD" color="[CONFIGURATION.themeColor.2]">TACHYMETER</Font>
+              <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="5" endAngle="40" direction="CLOCKWISE" align="CENTER">
+                <Font family="compfont" size="19" weight="BOLD" color="[CONFIGURATION.themeColor.2]">TACHYMETER</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="31.0" endAngle="55.0" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">500</Font>
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">500</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="42.0" endAngle="66.0" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">400</Font>
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">400</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="60.0" endAngle="84.0" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">300</Font>
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">300</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="78.0" endAngle="102.0" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">240</Font>
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">240</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="423" height="423" startAngle="120.0" endAngle="96.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">200</Font>
+              <TextCircular centerX="225" centerY="225" width="422" height="422" startAngle="120.0" endAngle="96.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">200</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="423" height="423" startAngle="132.0" endAngle="108.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">180</Font>
+              <TextCircular centerX="225" centerY="225" width="422" height="422" startAngle="132.0" endAngle="108.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">180</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="423" height="423" startAngle="147.0" endAngle="123.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">160</Font>
+              <TextCircular centerX="225" centerY="225" width="422" height="422" startAngle="147.0" endAngle="123.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">160</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="423" height="423" startAngle="156.0" endAngle="132.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">150</Font>
+              <TextCircular centerX="225" centerY="225" width="422" height="422" startAngle="156.0" endAngle="132.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">150</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="423" height="423" startAngle="168.0" endAngle="144.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">140</Font>
+              <TextCircular centerX="225" centerY="225" width="422" height="422" startAngle="168.0" endAngle="144.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">140</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="423" height="423" startAngle="178.0" endAngle="154.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">130</Font>
+              <TextCircular centerX="225" centerY="225" width="422" height="422" startAngle="178.0" endAngle="154.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">130</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="423" height="423" startAngle="192.0" endAngle="168.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">120</Font>
+              <TextCircular centerX="225" centerY="225" width="422" height="422" startAngle="192.0" endAngle="168.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">120</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="423" height="423" startAngle="208.0" endAngle="184.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">110</Font>
+              <TextCircular centerX="225" centerY="225" width="422" height="422" startAngle="208.0" endAngle="184.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">110</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="423" height="423" startAngle="228.0" endAngle="204.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">100</Font>
+              <TextCircular centerX="225" centerY="225" width="422" height="422" startAngle="228.0" endAngle="204.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">100</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="423" height="423" startAngle="252.0" endAngle="228.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">90</Font>
+              <TextCircular centerX="225" centerY="225" width="422" height="422" startAngle="252.0" endAngle="228.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">90</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="423" height="423" startAngle="267.0" endAngle="243.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">85</Font>
+              <TextCircular centerX="225" centerY="225" width="422" height="422" startAngle="267.0" endAngle="243.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">85</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="258.0" endAngle="282.0" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">80</Font>
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">80</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="276.0" endAngle="300.0" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">75</Font>
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">75</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="297.0" endAngle="321.0" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">70</Font>
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">70</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="320.0" endAngle="344.0" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">65</Font>
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">65</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="348.0" endAngle="12.0" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">60</Font>
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">60</Font>
               </TextCircular>
             </PartText>
           </Group>
@@ -248,72 +248,72 @@
             </PartDraw>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="6" endAngle="52" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">PULSOMETER</Font>
+                <Font family="compfont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">PULSOMETER</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="48.0" endAngle="72.0" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">180</Font>
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">180</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="60.0" endAngle="84.0" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">150</Font>
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">150</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="78.0" endAngle="102.0" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">120</Font>
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">120</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="423" height="423" startAngle="120.0" endAngle="96.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">100</Font>
+              <TextCircular centerX="225" centerY="225" width="422" height="422" startAngle="120.0" endAngle="96.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">100</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="423" height="423" startAngle="132.0" endAngle="108.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">90</Font>
+              <TextCircular centerX="225" centerY="225" width="422" height="422" startAngle="132.0" endAngle="108.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">90</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="423" height="423" startAngle="147.0" endAngle="123.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">80</Font>
+              <TextCircular centerX="225" centerY="225" width="422" height="422" startAngle="147.0" endAngle="123.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">80</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="423" height="423" startAngle="166.0" endAngle="142.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">70</Font>
+              <TextCircular centerX="225" centerY="225" width="422" height="422" startAngle="166.0" endAngle="142.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">70</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="423" height="423" startAngle="192.0" endAngle="168.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">60</Font>
+              <TextCircular centerX="225" centerY="225" width="422" height="422" startAngle="192.0" endAngle="168.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">60</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="423" height="423" startAngle="228.0" endAngle="204.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">50</Font>
+              <TextCircular centerX="225" centerY="225" width="422" height="422" startAngle="228.0" endAngle="204.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">50</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="423" height="423" startAngle="252.0" endAngle="228.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">45</Font>
+              <TextCircular centerX="225" centerY="225" width="422" height="422" startAngle="252.0" endAngle="228.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">45</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="258.0" endAngle="282.0" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">40</Font>
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">40</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="296.0" endAngle="320.0" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">35</Font>
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">35</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="-12.0" endAngle="12.0" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">30</Font>
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">30</Font>
               </TextCircular>
             </PartText>
           </Group>
@@ -354,57 +354,57 @@
             </PartDraw>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="6" endAngle="52" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">TELEMETER KM</Font>
+                <Font family="compfont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">TELEMETER KM</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="24.0" endAngle="48.0" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">2</Font>
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">2</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="60.0" endAngle="84.0" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">4</Font>
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">4</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="423" height="423" startAngle="120.0" endAngle="96.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">6</Font>
+              <TextCircular centerX="225" centerY="225" width="422" height="422" startAngle="120.0" endAngle="96.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">6</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="423" height="423" startAngle="156.0" endAngle="132.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">8</Font>
+              <TextCircular centerX="225" centerY="225" width="422" height="422" startAngle="156.0" endAngle="132.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">8</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="423" height="423" startAngle="192.0" endAngle="168.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">10</Font>
+              <TextCircular centerX="225" centerY="225" width="422" height="422" startAngle="192.0" endAngle="168.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">10</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="423" height="423" startAngle="228.0" endAngle="204.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">12</Font>
+              <TextCircular centerX="225" centerY="225" width="422" height="422" startAngle="228.0" endAngle="204.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">12</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="423" height="423" startAngle="264.0" endAngle="240.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">14</Font>
+              <TextCircular centerX="225" centerY="225" width="422" height="422" startAngle="264.0" endAngle="240.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">14</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="276.0" endAngle="300.0" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">16</Font>
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">16</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="312.0" endAngle="336.0" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">18</Font>
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">18</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="-12.0" endAngle="12.0" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">20</Font>
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">20</Font>
               </TextCircular>
             </PartText>
           </Group>
@@ -436,42 +436,42 @@
             </PartDraw>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="6" endAngle="52" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">TELEMETER MI</Font>
+                <Font family="compfont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">TELEMETER MI</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="36.0" endAngle="60.0" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">2</Font>
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">2</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="84.0" endAngle="108.0" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">4</Font>
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">4</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="423" height="423" startAngle="156.0" endAngle="132.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">6</Font>
+              <TextCircular centerX="225" centerY="225" width="422" height="422" startAngle="156.0" endAngle="132.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">6</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="423" height="423" startAngle="204.0" endAngle="180.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">8</Font>
+              <TextCircular centerX="225" centerY="225" width="422" height="422" startAngle="204.0" endAngle="180.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">8</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="423" height="423" startAngle="252.0" endAngle="228.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">10</Font>
+              <TextCircular centerX="225" centerY="225" width="422" height="422" startAngle="252.0" endAngle="228.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">10</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="276.0" endAngle="300.0" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">12</Font>
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">12</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="-12.0" endAngle="12.0" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">15</Font>
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">15</Font>
               </TextCircular>
             </PartText>
           </Group>
@@ -1219,7 +1219,7 @@
           <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
         </Line>
       </PartDraw>
-      <PartText x="108" y="185" width="32" height="24">
+      <PartText x="107" y="185" width="32" height="24">
         <Text align="CENTER">
           <Font family="facefont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.4]">12</Font>
         </Text>
@@ -1234,7 +1234,7 @@
           <Font family="facefont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.4]">6</Font>
         </Text>
       </PartText>
-      <PartText x="83" y="213" width="32" height="24">
+      <PartText x="81" y="213" width="32" height="24">
         <Text align="CENTER">
           <Font family="facefont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.4]">9</Font>
         </Text>
@@ -1244,12 +1244,12 @@
           <Font family="facefont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.4]">30</Font>
         </Text>
       </PartText>
-      <PartText x="331" y="225" width="32" height="24">
+      <PartText x="330" y="226" width="32" height="24">
         <Text align="CENTER">
           <Font family="facefont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.4]">10</Font>
         </Text>
       </PartText>
-      <PartText x="289" y="225" width="32" height="24">
+      <PartText x="289" y="226" width="32" height="24">
         <Text align="CENTER">
           <Font family="facefont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.4]">20</Font>
         </Text>
@@ -1264,7 +1264,7 @@
           <Font family="facefont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.4]">15</Font>
         </Text>
       </PartText>
-      <PartText x="208" y="339" width="32" height="24">
+      <PartText x="207" y="341" width="32" height="24">
         <Text align="CENTER">
           <Font family="facefont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.4]">30</Font>
         </Text>
@@ -1423,108 +1423,108 @@
               </Ellipse>
             </PartDraw>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="5" endAngle="41" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="19" weight="BOLD" color="[CONFIGURATION.themeColor.1]">TACHYMETER</Font>
+              <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="5" endAngle="40" direction="CLOCKWISE" align="CENTER">
+                <Font family="compfont" size="19" weight="BOLD" color="[CONFIGURATION.themeColor.1]">TACHYMETER</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="31.0" endAngle="55.0" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.1]">500</Font>
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">500</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="42.0" endAngle="66.0" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.1]">400</Font>
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">400</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="60.0" endAngle="84.0" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.1]">300</Font>
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">300</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="78.0" endAngle="102.0" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.1]">240</Font>
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">240</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="423" height="423" startAngle="120.0" endAngle="96.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.1]">200</Font>
+              <TextCircular centerX="225" centerY="225" width="422" height="422" startAngle="120.0" endAngle="96.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">200</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="423" height="423" startAngle="132.0" endAngle="108.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.1]">180</Font>
+              <TextCircular centerX="225" centerY="225" width="422" height="422" startAngle="132.0" endAngle="108.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">180</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="423" height="423" startAngle="147.0" endAngle="123.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.1]">160</Font>
+              <TextCircular centerX="225" centerY="225" width="422" height="422" startAngle="147.0" endAngle="123.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">160</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="423" height="423" startAngle="156.0" endAngle="132.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.1]">150</Font>
+              <TextCircular centerX="225" centerY="225" width="422" height="422" startAngle="156.0" endAngle="132.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">150</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="423" height="423" startAngle="168.0" endAngle="144.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.1]">140</Font>
+              <TextCircular centerX="225" centerY="225" width="422" height="422" startAngle="168.0" endAngle="144.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">140</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="423" height="423" startAngle="178.0" endAngle="154.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.1]">130</Font>
+              <TextCircular centerX="225" centerY="225" width="422" height="422" startAngle="178.0" endAngle="154.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">130</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="423" height="423" startAngle="192.0" endAngle="168.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.1]">120</Font>
+              <TextCircular centerX="225" centerY="225" width="422" height="422" startAngle="192.0" endAngle="168.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">120</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="423" height="423" startAngle="208.0" endAngle="184.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.1]">110</Font>
+              <TextCircular centerX="225" centerY="225" width="422" height="422" startAngle="208.0" endAngle="184.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">110</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="423" height="423" startAngle="228.0" endAngle="204.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.1]">100</Font>
+              <TextCircular centerX="225" centerY="225" width="422" height="422" startAngle="228.0" endAngle="204.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">100</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="423" height="423" startAngle="252.0" endAngle="228.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.1]">90</Font>
+              <TextCircular centerX="225" centerY="225" width="422" height="422" startAngle="252.0" endAngle="228.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">90</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="423" height="423" startAngle="267.0" endAngle="243.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.1]">85</Font>
+              <TextCircular centerX="225" centerY="225" width="422" height="422" startAngle="267.0" endAngle="243.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">85</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="258.0" endAngle="282.0" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.1]">80</Font>
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">80</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="276.0" endAngle="300.0" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.1]">75</Font>
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">75</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="297.0" endAngle="321.0" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.1]">70</Font>
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">70</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="320.0" endAngle="344.0" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.1]">65</Font>
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">65</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="348.0" endAngle="12.0" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.1]">60</Font>
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">60</Font>
               </TextCircular>
             </PartText>
           </Group>
@@ -1574,72 +1574,72 @@
             </PartDraw>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="6" endAngle="52" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.1]">PULSOMETER</Font>
+                <Font family="compfont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.1]">PULSOMETER</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="48.0" endAngle="72.0" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.1]">180</Font>
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">180</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="60.0" endAngle="84.0" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.1]">150</Font>
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">150</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="78.0" endAngle="102.0" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.1]">120</Font>
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">120</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="423" height="423" startAngle="120.0" endAngle="96.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.1]">100</Font>
+              <TextCircular centerX="225" centerY="225" width="422" height="422" startAngle="120.0" endAngle="96.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">100</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="423" height="423" startAngle="132.0" endAngle="108.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.1]">90</Font>
+              <TextCircular centerX="225" centerY="225" width="422" height="422" startAngle="132.0" endAngle="108.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">90</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="423" height="423" startAngle="147.0" endAngle="123.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.1]">80</Font>
+              <TextCircular centerX="225" centerY="225" width="422" height="422" startAngle="147.0" endAngle="123.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">80</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="423" height="423" startAngle="166.0" endAngle="142.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.1]">70</Font>
+              <TextCircular centerX="225" centerY="225" width="422" height="422" startAngle="166.0" endAngle="142.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">70</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="423" height="423" startAngle="192.0" endAngle="168.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.1]">60</Font>
+              <TextCircular centerX="225" centerY="225" width="422" height="422" startAngle="192.0" endAngle="168.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">60</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="423" height="423" startAngle="228.0" endAngle="204.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.1]">50</Font>
+              <TextCircular centerX="225" centerY="225" width="422" height="422" startAngle="228.0" endAngle="204.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">50</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="423" height="423" startAngle="252.0" endAngle="228.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.1]">45</Font>
+              <TextCircular centerX="225" centerY="225" width="422" height="422" startAngle="252.0" endAngle="228.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">45</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="258.0" endAngle="282.0" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.1]">40</Font>
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">40</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="296.0" endAngle="320.0" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.1]">35</Font>
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">35</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="-12.0" endAngle="12.0" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.1]">30</Font>
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">30</Font>
               </TextCircular>
             </PartText>
           </Group>
@@ -1680,57 +1680,57 @@
             </PartDraw>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="6" endAngle="52" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.1]">TELEMETER KM</Font>
+                <Font family="compfont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.1]">TELEMETER KM</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="24.0" endAngle="48.0" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.1]">2</Font>
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">2</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="60.0" endAngle="84.0" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.1]">4</Font>
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">4</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="423" height="423" startAngle="120.0" endAngle="96.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.1]">6</Font>
+              <TextCircular centerX="225" centerY="225" width="422" height="422" startAngle="120.0" endAngle="96.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">6</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="423" height="423" startAngle="156.0" endAngle="132.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.1]">8</Font>
+              <TextCircular centerX="225" centerY="225" width="422" height="422" startAngle="156.0" endAngle="132.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">8</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="423" height="423" startAngle="192.0" endAngle="168.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.1]">10</Font>
+              <TextCircular centerX="225" centerY="225" width="422" height="422" startAngle="192.0" endAngle="168.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">10</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="423" height="423" startAngle="228.0" endAngle="204.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.1]">12</Font>
+              <TextCircular centerX="225" centerY="225" width="422" height="422" startAngle="228.0" endAngle="204.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">12</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="423" height="423" startAngle="264.0" endAngle="240.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.1]">14</Font>
+              <TextCircular centerX="225" centerY="225" width="422" height="422" startAngle="264.0" endAngle="240.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">14</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="276.0" endAngle="300.0" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.1]">16</Font>
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">16</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="312.0" endAngle="336.0" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.1]">18</Font>
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">18</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="-12.0" endAngle="12.0" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.1]">20</Font>
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">20</Font>
               </TextCircular>
             </PartText>
           </Group>
@@ -1762,42 +1762,42 @@
             </PartDraw>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="6" endAngle="52" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.1]">TELEMETER MI</Font>
+                <Font family="compfont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.1]">TELEMETER MI</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="36.0" endAngle="60.0" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.1]">2</Font>
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">2</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="84.0" endAngle="108.0" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.1]">4</Font>
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">4</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="423" height="423" startAngle="156.0" endAngle="132.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.1]">6</Font>
+              <TextCircular centerX="225" centerY="225" width="422" height="422" startAngle="156.0" endAngle="132.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">6</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="423" height="423" startAngle="204.0" endAngle="180.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.1]">8</Font>
+              <TextCircular centerX="225" centerY="225" width="422" height="422" startAngle="204.0" endAngle="180.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">8</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="423" height="423" startAngle="252.0" endAngle="228.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.1]">10</Font>
+              <TextCircular centerX="225" centerY="225" width="422" height="422" startAngle="252.0" endAngle="228.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">10</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="276.0" endAngle="300.0" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.1]">12</Font>
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">12</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
               <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="-12.0" endAngle="12.0" direction="CLOCKWISE" align="CENTER">
-                <Font family="bezelfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.1]">15</Font>
+                <Font family="bezelfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">15</Font>
               </TextCircular>
             </PartText>
           </Group>
@@ -2545,7 +2545,7 @@
           <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
         </Line>
       </PartDraw>
-      <PartText x="108" y="185" width="32" height="24">
+      <PartText x="107" y="185" width="32" height="24">
         <Text align="CENTER">
           <Font family="facefont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.1]">12</Font>
         </Text>
@@ -2560,7 +2560,7 @@
           <Font family="facefont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.1]">6</Font>
         </Text>
       </PartText>
-      <PartText x="83" y="213" width="32" height="24">
+      <PartText x="81" y="213" width="32" height="24">
         <Text align="CENTER">
           <Font family="facefont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.1]">9</Font>
         </Text>
@@ -2570,12 +2570,12 @@
           <Font family="facefont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.1]">30</Font>
         </Text>
       </PartText>
-      <PartText x="331" y="225" width="32" height="24">
+      <PartText x="330" y="226" width="32" height="24">
         <Text align="CENTER">
           <Font family="facefont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.1]">10</Font>
         </Text>
       </PartText>
-      <PartText x="289" y="225" width="32" height="24">
+      <PartText x="289" y="226" width="32" height="24">
         <Text align="CENTER">
           <Font family="facefont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.1]">20</Font>
         </Text>
@@ -2590,7 +2590,7 @@
           <Font family="facefont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.1]">15</Font>
         </Text>
       </PartText>
-      <PartText x="208" y="339" width="32" height="24">
+      <PartText x="207" y="341" width="32" height="24">
         <Text align="CENTER">
           <Font family="facefont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.1]">30</Font>
         </Text>
@@ -2696,7 +2696,7 @@
               <PartImage x="24" y="4" width="30" height="27" tintColor="[CONFIGURATION.themeColor.2]">
                 <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
               </PartImage>
-              <PartText x="52" y="4" width="58" height="27">
+              <PartText x="51" y="3" width="58" height="27">
                 <Text align="START">
                   <Font family="compfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                     <Upper>
@@ -2708,7 +2708,7 @@
               </PartText>
             </Compare>
             <Default>
-              <PartText x="0" y="4" width="111" height="27">
+              <PartText x="0" y="3" width="111" height="27">
                 <Text align="CENTER">
                   <Font family="compfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                     <Upper>
@@ -2731,7 +2731,7 @@
               <PartImage x="24" y="4" width="30" height="27" tintColor="[CONFIGURATION.themeColor.1]">
                 <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
               </PartImage>
-              <PartText x="52" y="4" width="58" height="27">
+              <PartText x="51" y="3" width="58" height="27">
                 <Text align="START">
                   <Font family="compfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
                     <Upper>
@@ -2743,7 +2743,7 @@
               </PartText>
             </Compare>
             <Default>
-              <PartText x="0" y="4" width="111" height="27">
+              <PartText x="0" y="3" width="111" height="27">
                 <Text align="CENTER">
                   <Font family="compfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
                     <Upper>
@@ -2768,7 +2768,7 @@
               <PartImage x="24" y="4" width="30" height="27" tintColor="[CONFIGURATION.themeColor.2]">
                 <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
               </PartImage>
-              <PartText x="52" y="4" width="58" height="27">
+              <PartText x="51" y="3" width="58" height="27">
                 <Text align="START">
                   <Font family="compfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                     <Upper>
@@ -2780,7 +2780,7 @@
               </PartText>
             </Compare>
             <Default>
-              <PartText x="0" y="4" width="111" height="27">
+              <PartText x="0" y="3" width="111" height="27">
                 <Text align="CENTER">
                   <Font family="compfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                     <Upper>
@@ -2803,7 +2803,7 @@
               <PartImage x="24" y="4" width="30" height="27" tintColor="[CONFIGURATION.themeColor.1]">
                 <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
               </PartImage>
-              <PartText x="52" y="4" width="58" height="27">
+              <PartText x="51" y="3" width="58" height="27">
                 <Text align="START">
                   <Font family="compfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
                     <Upper>
@@ -2815,7 +2815,7 @@
               </PartText>
             </Compare>
             <Default>
-              <PartText x="0" y="4" width="111" height="27">
+              <PartText x="0" y="3" width="111" height="27">
                 <Text align="CENTER">
                   <Font family="compfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
                     <Upper>
@@ -2840,7 +2840,7 @@
               <PartImage x="24" y="4" width="30" height="27" tintColor="[CONFIGURATION.themeColor.2]">
                 <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
               </PartImage>
-              <PartText x="52" y="4" width="58" height="27">
+              <PartText x="51" y="3" width="58" height="27">
                 <Text align="START">
                   <Font family="compfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                     <Upper>
@@ -2852,7 +2852,7 @@
               </PartText>
             </Compare>
             <Default>
-              <PartText x="0" y="4" width="111" height="27">
+              <PartText x="0" y="3" width="111" height="27">
                 <Text align="CENTER">
                   <Font family="compfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                     <Upper>
@@ -2875,7 +2875,7 @@
               <PartImage x="24" y="4" width="30" height="27" tintColor="[CONFIGURATION.themeColor.1]">
                 <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
               </PartImage>
-              <PartText x="52" y="4" width="58" height="27">
+              <PartText x="51" y="3" width="58" height="27">
                 <Text align="START">
                   <Font family="compfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
                     <Upper>
@@ -2887,7 +2887,7 @@
               </PartText>
             </Compare>
             <Default>
-              <PartText x="0" y="4" width="111" height="27">
+              <PartText x="0" y="3" width="111" height="27">
                 <Text align="CENTER">
                   <Font family="compfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
                     <Upper>
@@ -2912,7 +2912,7 @@
               <PartImage x="24" y="4" width="30" height="27" tintColor="[CONFIGURATION.themeColor.2]">
                 <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
               </PartImage>
-              <PartText x="52" y="4" width="58" height="27">
+              <PartText x="51" y="3" width="58" height="27">
                 <Text align="START">
                   <Font family="compfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                     <Upper>
@@ -2924,7 +2924,7 @@
               </PartText>
             </Compare>
             <Default>
-              <PartText x="0" y="4" width="111" height="27">
+              <PartText x="0" y="3" width="111" height="27">
                 <Text align="CENTER">
                   <Font family="compfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                     <Upper>
@@ -2947,7 +2947,7 @@
               <PartImage x="24" y="4" width="30" height="27" tintColor="[CONFIGURATION.themeColor.1]">
                 <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
               </PartImage>
-              <PartText x="52" y="4" width="58" height="27">
+              <PartText x="51" y="3" width="58" height="27">
                 <Text align="START">
                   <Font family="compfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
                     <Upper>
@@ -2959,7 +2959,7 @@
               </PartText>
             </Compare>
             <Default>
-              <PartText x="0" y="4" width="111" height="27">
+              <PartText x="0" y="3" width="111" height="27">
                 <Text align="CENTER">
                   <Font family="compfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
                     <Upper>
