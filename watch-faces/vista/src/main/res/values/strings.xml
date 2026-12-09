@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="watch_face_name">Watch Vista</string>
+    <string name="cfg_scene">Select Scene</string>
+    <string name="opt_scene_ocean">Ocean</string>
+    <string name="opt_scene_meadow">Meadow</string>
+    <string name="opt_scene_desert">Desert</string>
 </resources>

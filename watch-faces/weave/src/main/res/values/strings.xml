@@ -1,4 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="watch_face_name">Watch Weave</string>
+    <string name="cfg_theme_color">Color</string>
+    <string name="opt_theme_color_fog">Fog</string>
+    <string name="opt_theme_color_olive">Olive</string>
+    <string name="opt_theme_color_canyon">Canyon</string>
+    <string name="opt_theme_color_obsidian">Obsidian</string>
+    <string name="opt_theme_color_flare">Flare</string>
+    <string name="opt_theme_color_pistachio">Pistachio</string>
+    <string name="opt_theme_color_grapefruit">Grapefruit</string>
+    <string name="opt_theme_color_pigeon">Pigeon</string>
+    <string name="opt_theme_color_dusk">Dusk</string>
+    <string name="opt_theme_color_redeye">Redeye</string>
+    <string name="opt_theme_color_lemongrass">Lemongrass</string>
+    <string name="opt_theme_color_indigo">Indigo</string>
+    <string name="opt_theme_color_iris">Iris</string>
+    <string name="opt_theme_color_sunbeam">Sunbeam</string>
+    <string name="opt_theme_color_peacock">Peacock</string>
+    <string name="opt_theme_color_beetle">Beetle</string>
+    <string name="opt_theme_color_tourmaline">Tourmaline</string>
+    <string name="opt_theme_color_parakeet">Parakeet</string>
+    <string name="opt_theme_color_unicorn">Unicorn</string>
+    <string name="opt_theme_color_petal">Petal</string>
+    <string name="opt_theme_color_ooze">Ooze</string>
+    <string name="opt_theme_color_system">System</string>
+    <string name="opt_theme_color_cosmic">Cosmic</string>
+    <string name="opt_theme_color_bloom">Bloom</string>
+    <string name="opt_theme_color_autumn">Autumn</string>
+    <string name="opt_theme_color_cottoncandy">Cottoncandy</string>
+    <string name="opt_theme_color_rosebush">Rosebush</string>
+    <string name="opt_theme_color_freeze">Freeze</string>
+    <string name="cfg_layout">Layout</string>
+    <string name="opt_layout_digital">Digital Vertical</string>
+    <string name="opt_layout_horizontal">Digital Horizontal</string>
+    <string name="opt_layout_analog">Analog</string>
 </resources>

@@ -3,81 +3,81 @@
   <Metadata key="CLOCK_TYPE" value="ANALOG" />
   <Metadata key="PREVIEW_TIME" value="10:09:36" />
   <UserConfigurations>
-    <ColorConfiguration id="themeColor" displayName="Color" defaultValue="birch">
-      <ColorOption id="sunset" displayName="Sunset" colors="#FFFFE1CC #FFFBA28C #FF311210 #FFFF493F #FF7D4C4C" />
-      <ColorOption id="thermal" displayName="Thermal" colors="#FFFFCDC2 #FFFF8678 #FF311210 #FFFFDCD4 #FF581A2B" />
-      <ColorOption id="squall" displayName="Squall" colors="#FFEBFCFF #FFB8D7E6 #FF304445 #FF6B8685 #FF324247" />
-      <ColorOption id="aquamarine" displayName="Aquamarine" colors="#FFD3F9FF #FFAFE4FF #FF293032 #FF55716E #FF2F4A37" />
-      <ColorOption id="lichen" displayName="Lichen" colors="#FFEAF5D9 #FFCEDAB1 #FF32372F #FF596B58 #FF53634B" />
-      <ColorOption id="citron" displayName="Citron" colors="#FFEAFDBE #FFDCFA63 #FF24390E #FF576032 #FF2F384A" />
-      <ColorOption id="fuchsia" displayName="Fuchsia" colors="#FFFFAFE1 #FFFF297C #FF3F0010 #FFA5175C #FF4E1E3C" />
-      <ColorOption id="eclipse" displayName="Eclipse" colors="#FFC4D6FF #FFB4BDFC #FF373247 #FF6867AA #FF3F3650" />
-      <ColorOption id="agave" displayName="Agave" colors="#FFFAFFC3 #FFC7DB50 #FF102300 #FFFF4E2F #FFBCFF6F" />
-      <ColorOption id="ghost" displayName="Ghost" colors="#FFEEEEEE #FF959C9B #FF36393C #FFFF4E2F #FFD8E4E7" />
-      <ColorOption id="vellum" displayName="Vellum" colors="#FFAFA38C #FFE8E8E8 #FF333436 #FF4A4A4A #FF63542B" />
-      <ColorOption id="flint" displayName="Flint" colors="#FFD0D0D0 #FFBCB8AB #FF230900 #FFFF4E2F #FF5B534D" />
-      <ColorOption id="taro" displayName="Taro" colors="#FFC1CAF5 #FFA5A9FF #FF293032 #FFE7FF97 #FF4A2F38" />
-      <ColorOption id="cherry" displayName="Cherry" colors="#FFA5173F #FFFC84AE #FF460614 #FFD02F71 #FF5E081F" />
-      <ColorOption id="camo" displayName="Camo" colors="#FF828D85 #FFB4C2B8 #FF394132 #FFBAA487 #FFF0F0F0" />
-      <ColorOption id="birch" displayName="Birch" colors="#FFA4B4AE #FFD9E4D8 #FF394132 #FFD4FF13 #FF889988" />
-      <ColorOption id="driftwood" displayName="Driftwood" colors="#FF8F8C87 #FFD3D1CF #FF322E24 #FFFFE9D1 #FF564D44" />
-      <ColorOption id="sail" displayName="Sail" colors="#FFD0D0D0 #FFF6F6F6 #FF0033A1 #FF0084E9 #FFFA3740" />
-      <ColorOption id="terra" displayName="Terra" colors="#FF583933 #FF231714 #FFFFE8E1 #FFFF493F #FFFFB5A3" />
-      <ColorOption id="foam" displayName="Foam" colors="#FF3A474B #FF171C1E #FFE7F9FB #FF98E6E3 #FFC9D7DE" />
-      <ColorOption id="olive" displayName="Olive" colors="#FF3C403E #FF181A19 #FFEAF5D9 #FFA0D47D #FFB1C1A9" />
-      <ColorOption id="lotus" displayName="Lotus" colors="#FF5A2A38 #FF241116 #FFFFDAF7 #FFFF297C #FFFFA6C1" />
-      <ColorOption id="twilight" displayName="Twilight" colors="#FF363A50 #FF151720 #FFDAE2FE #FF8497FF #FFB2C8FB" />
-      <ColorOption id="vapor" displayName="Vapor" colors="#FF374227 #FF161A10 #FFFDFBC1 #FFCDEE17 #FFDFEE8E" />
-      <ColorOption id="titanium" displayName="Titanium" colors="#FF373737 #FF161616 #FFDCD7CA #FFFF4E2F #FF515151" />
-      <ColorOption id="fog" displayName="Fog" colors="#FF3A474B #FF171C1E #FFE7F9FB #FF98E6E3 #FFC9D7DE" />
-      <ColorOption id="canyon" displayName="Canyon" colors="#FF583933 #FF231714 #FFFFE8E1 #FFFF493F #FFFFB5A3" />
-      <ColorOption id="pistachio" displayName="Pistachio" colors="#FF3C403E #FF181A19 #FFEAF5D9 #FFA0D47D #FFB1C1A9" />
-      <ColorOption id="obsidian" displayName="Obsidian" colors="#FF363A50 #FF151720 #FFDAE2FE #FF9DB2FF #FFB2C8FB" />
-      <ColorOption id="flare" displayName="Flare" colors="#FF5A2A38 #FF241116 #FFFFDAF7 #FFFF297C #FFFFA6C1" />
-      <ColorOption id="redeye" displayName="Redeye" colors="#FF373737 #FF161616 #FFDCD7CA #FFFF4E2F #FF515151" />
-      <ColorOption id="grapefruit" displayName="Grapefruit" colors="#FF32191A #FF140A0A #FFEED1CB #FFFF6B42 #FFFF7888" />
-      <ColorOption id="pigeon" displayName="Pigeon" colors="#FF2C3134 #FF121315 #FFD0D5D5 #FFE79182 #FFA7B7C7" />
-      <ColorOption id="linen" displayName="Linen" colors="#FF373531 #FF161513 #FFF6EFDF #FFEEC8A0 #FFCAC6B7" />
-      <ColorOption id="peacock" displayName="Peacock" colors="#FF143A73 #FF08172E #FFA3DEFF #FFB6FF3E #FF7CB3E5" />
-      <ColorOption id="moonstone" displayName="Moonstone" colors="#FF272A36 #FF0F1115 #FFD9DFF7 #FFB1A3EF #FFB8C4FF" />
-      <ColorOption id="moss" displayName="Moss" colors="#FF414E3B #FF1A1F18 #FFD3D7D3 #FFADC3AD #FF889288" />
-      <ColorOption id="parakeet" displayName="Parakeet" colors="#FF5B626A #FF24272A #FF8C9DB0 #FF0BC35F #FF6F8194" />
-      <ColorOption id="lemongrass" displayName="Lemongrass" colors="#FF384030 #FF161A13 #FFF9FFE9 #FFA6A5FF #FFEBFFC3" />
-      <ColorOption id="jade" displayName="Jade" colors="#FF3A3F31 #FF171914 #FFEFF3E1 #FFFDECA0 #FFCADBA2" />
-      <ColorOption id="indigo" displayName="Indigo" colors="#FF292E49 #FF10131D #FFF0EFFE #FFFFAEFA #FF9AB2F9" />
-      <ColorOption id="peony" displayName="Peony" colors="#FF4C2E38 #FF1E1316 #FFFFF9FA #FFC0A5FF #FFFF7E9C" />
-      <ColorOption id="iris" displayName="Iris" colors="#FF302B56 #FF131122 #FFDFE0FF #FFE4F8AC #FFA6A5FF" />
-      <ColorOption id="sunbeam" displayName="Sunbeam" colors="#FF2C2D36 #FF111216 #FFD2E4FF #FFFFDDC9 #FF9FAFC7" />
-      <ColorOption id="montauk" displayName="Montauk" colors="#FF324064 #FF141A28 #FFC6DFFB #FF7584B9 #FF95B5A9" />
-      <ColorOption id="algae" displayName="Algae" colors="#FF2F4127 #FF131A0F #FFF9FFEA #FFF1FF9E #FFC5F9C7" />
-      <ColorOption id="kiwi" displayName="Kiwi" colors="#FF414839 #FF1A1D17 #FFD4EBBD #FFFFABC9 #FFBBE096" />
-      <ColorOption id="icy" displayName="Icy" colors="#FF64735D #FF282E25 #FFBDBDC5 #FF7FF0FF #FFFF3767" />
-      <ColorOption id="beetle" displayName="Beetle" colors="#FF3A5564 #FF172228 #FFB0B7FF #FFB7FF9E #FFC378D5" />
-      <ColorOption id="tourmaline" displayName="Tourmaline" colors="#FF3A645C #FF172825 #FFB0B7FF #FFFFAED0 #FFFF197A" />
-      <ColorOption id="mariner" displayName="Mariner" colors="#FF003069 #FF00132A #FF96CDFF #FF23CAFF #FF778FB3" />
-      <ColorOption id="unicorn" displayName="Unicorn" colors="#FF1B4F6C #FF0B202B #FFFFF6E2 #FFFF5EEF #FFD5BEAD" />
-      <ColorOption id="jester" displayName="Jester" colors="#FF736726 #FF2E290F #FFC4C6C1 #FFCE7FB3 #FF7092EA" />
-      <ColorOption id="petal" displayName="Petal" colors="#FF456D73 #FF1C2C2E #FFFFA6DB #FFAFFA8B #FFB98DFF" />
-      <ColorOption id="ooze" displayName="Ooze" colors="#FF3B6057 #FF182623 #FFC5FF97 #FFFF774D #FF72F95C" />
-      <ColorOption id="system" displayName="System" colors="#FF305970 #FF13242D #FFC8E2FF #FFC5FE4B #FFFF5942" />
-      <ColorOption id="atlantic" displayName="Atlantic" colors="#FF324064 #FF141A28 #FFC6DFFB #FF7584B9 #FFA3CCFB" />
-      <ColorOption id="azalea" displayName="Azalea" colors="#FF5E4D66 #FF261F29 #FFFFBDF8 #FFFF79FA #FFD99CD5" />
-      <ColorOption id="hibiscus" displayName="Hibiscus" colors="#FF673938 #FF291716 #FFEF80F5 #FFD11F49 #FFFF3232" />
-      <ColorOption id="sunflower" displayName="Sunflower" colors="#FF48403A #FF1D1A17 #FFDCD7CA #FFFCFF7A #FF7A7A7A" />
-      <ColorOption id="cosmic" displayName="Cosmic" colors="#FF731D6F #FF2E0C2C #FF00FF6A #FFE4FF41 #FF007EF2" />
-      <ColorOption id="bloom" displayName="Bloom" colors="#FF37493F #FF161D19 #FFCFE7D9 #FFF472FF #FFACC4B5" />
-      <ColorOption id="autumn" displayName="Autumn" colors="#FF53453A #FF211C17 #FFDFE0CE #FFFF7253 #FFFCFFB6" />
-      <ColorOption id="sonic" displayName="Sonic" colors="#FF323A43 #FF14171B #FFE4EDF8 #FFEDFC92 #FFCADAEB" />
-      <ColorOption id="cottoncandy" displayName="Cottoncandy" colors="#FF385A6D #FF16242C #FFBED3EC #FFFF61D3 #FFA3CCFB" />
-      <ColorOption id="rosebush" displayName="Rosebush" colors="#FF712D4E #FF2D121F #FFFFBACF #FF9DF89B #FFDA7DB5" />
-      <ColorOption id="freeze" displayName="Freeze" colors="#FF3D454B #FF181C1E #FF9DADC0 #FFFFFFFF #FFD8E2E2" />
-      <ColorOption id="vermillion" displayName="Vermillion" colors="#FF641B28 #FF280B10 #FFE22B41 #FFFA3D5F #FFCE3C5F" />
+    <ColorConfiguration id="themeColor" displayName="cfg_theme_color" defaultValue="birch">
+      <ColorOption id="sunset" displayName="opt_theme_color_sunset" colors="#FFFFE1CC #FFFBA28C #FF311210 #FFFF493F #FF7D4C4C" />
+      <ColorOption id="thermal" displayName="opt_theme_color_thermal" colors="#FFFFCDC2 #FFFF8678 #FF311210 #FFFFDCD4 #FF581A2B" />
+      <ColorOption id="squall" displayName="opt_theme_color_squall" colors="#FFEBFCFF #FFB8D7E6 #FF304445 #FF6B8685 #FF324247" />
+      <ColorOption id="aquamarine" displayName="opt_theme_color_aquamarine" colors="#FFD3F9FF #FFAFE4FF #FF293032 #FF55716E #FF2F4A37" />
+      <ColorOption id="lichen" displayName="opt_theme_color_lichen" colors="#FFEAF5D9 #FFCEDAB1 #FF32372F #FF596B58 #FF53634B" />
+      <ColorOption id="citron" displayName="opt_theme_color_citron" colors="#FFEAFDBE #FFDCFA63 #FF24390E #FF576032 #FF2F384A" />
+      <ColorOption id="fuchsia" displayName="opt_theme_color_fuchsia" colors="#FFFFAFE1 #FFFF297C #FF3F0010 #FFA5175C #FF4E1E3C" />
+      <ColorOption id="eclipse" displayName="opt_theme_color_eclipse" colors="#FFC4D6FF #FFB4BDFC #FF373247 #FF6867AA #FF3F3650" />
+      <ColorOption id="agave" displayName="opt_theme_color_agave" colors="#FFFAFFC3 #FFC7DB50 #FF102300 #FFFF4E2F #FFBCFF6F" />
+      <ColorOption id="ghost" displayName="opt_theme_color_ghost" colors="#FFEEEEEE #FF959C9B #FF36393C #FFFF4E2F #FFD8E4E7" />
+      <ColorOption id="vellum" displayName="opt_theme_color_vellum" colors="#FFAFA38C #FFE8E8E8 #FF333436 #FF4A4A4A #FF63542B" />
+      <ColorOption id="flint" displayName="opt_theme_color_flint" colors="#FFD0D0D0 #FFBCB8AB #FF230900 #FFFF4E2F #FF5B534D" />
+      <ColorOption id="taro" displayName="opt_theme_color_taro" colors="#FFC1CAF5 #FFA5A9FF #FF293032 #FFE7FF97 #FF4A2F38" />
+      <ColorOption id="cherry" displayName="opt_theme_color_cherry" colors="#FFA5173F #FFFC84AE #FF460614 #FFD02F71 #FF5E081F" />
+      <ColorOption id="camo" displayName="opt_theme_color_camo" colors="#FF828D85 #FFB4C2B8 #FF394132 #FFBAA487 #FFF0F0F0" />
+      <ColorOption id="birch" displayName="opt_theme_color_birch" colors="#FFA4B4AE #FFD9E4D8 #FF394132 #FFD4FF13 #FF889988" />
+      <ColorOption id="driftwood" displayName="opt_theme_color_driftwood" colors="#FF8F8C87 #FFD3D1CF #FF322E24 #FFFFE9D1 #FF564D44" />
+      <ColorOption id="sail" displayName="opt_theme_color_sail" colors="#FFD0D0D0 #FFF6F6F6 #FF0033A1 #FF0084E9 #FFFA3740" />
+      <ColorOption id="terra" displayName="opt_theme_color_terra" colors="#FF583933 #FF231714 #FFFFE8E1 #FFFF493F #FFFFB5A3" />
+      <ColorOption id="foam" displayName="opt_theme_color_foam" colors="#FF3A474B #FF171C1E #FFE7F9FB #FF98E6E3 #FFC9D7DE" />
+      <ColorOption id="olive" displayName="opt_theme_color_olive" colors="#FF3C403E #FF181A19 #FFEAF5D9 #FFA0D47D #FFB1C1A9" />
+      <ColorOption id="lotus" displayName="opt_theme_color_lotus" colors="#FF5A2A38 #FF241116 #FFFFDAF7 #FFFF297C #FFFFA6C1" />
+      <ColorOption id="twilight" displayName="opt_theme_color_twilight" colors="#FF363A50 #FF151720 #FFDAE2FE #FF8497FF #FFB2C8FB" />
+      <ColorOption id="vapor" displayName="opt_theme_color_vapor" colors="#FF374227 #FF161A10 #FFFDFBC1 #FFCDEE17 #FFDFEE8E" />
+      <ColorOption id="titanium" displayName="opt_theme_color_titanium" colors="#FF373737 #FF161616 #FFDCD7CA #FFFF4E2F #FF515151" />
+      <ColorOption id="fog" displayName="opt_theme_color_fog" colors="#FF3A474B #FF171C1E #FFE7F9FB #FF98E6E3 #FFC9D7DE" />
+      <ColorOption id="canyon" displayName="opt_theme_color_canyon" colors="#FF583933 #FF231714 #FFFFE8E1 #FFFF493F #FFFFB5A3" />
+      <ColorOption id="pistachio" displayName="opt_theme_color_pistachio" colors="#FF3C403E #FF181A19 #FFEAF5D9 #FFA0D47D #FFB1C1A9" />
+      <ColorOption id="obsidian" displayName="opt_theme_color_obsidian" colors="#FF363A50 #FF151720 #FFDAE2FE #FF9DB2FF #FFB2C8FB" />
+      <ColorOption id="flare" displayName="opt_theme_color_flare" colors="#FF5A2A38 #FF241116 #FFFFDAF7 #FFFF297C #FFFFA6C1" />
+      <ColorOption id="redeye" displayName="opt_theme_color_redeye" colors="#FF373737 #FF161616 #FFDCD7CA #FFFF4E2F #FF515151" />
+      <ColorOption id="grapefruit" displayName="opt_theme_color_grapefruit" colors="#FF32191A #FF140A0A #FFEED1CB #FFFF6B42 #FFFF7888" />
+      <ColorOption id="pigeon" displayName="opt_theme_color_pigeon" colors="#FF2C3134 #FF121315 #FFD0D5D5 #FFE79182 #FFA7B7C7" />
+      <ColorOption id="linen" displayName="opt_theme_color_linen" colors="#FF373531 #FF161513 #FFF6EFDF #FFEEC8A0 #FFCAC6B7" />
+      <ColorOption id="peacock" displayName="opt_theme_color_peacock" colors="#FF143A73 #FF08172E #FFA3DEFF #FFB6FF3E #FF7CB3E5" />
+      <ColorOption id="moonstone" displayName="opt_theme_color_moonstone" colors="#FF272A36 #FF0F1115 #FFD9DFF7 #FFB1A3EF #FFB8C4FF" />
+      <ColorOption id="moss" displayName="opt_theme_color_moss" colors="#FF414E3B #FF1A1F18 #FFD3D7D3 #FFADC3AD #FF889288" />
+      <ColorOption id="parakeet" displayName="opt_theme_color_parakeet" colors="#FF5B626A #FF24272A #FF8C9DB0 #FF0BC35F #FF6F8194" />
+      <ColorOption id="lemongrass" displayName="opt_theme_color_lemongrass" colors="#FF384030 #FF161A13 #FFF9FFE9 #FFA6A5FF #FFEBFFC3" />
+      <ColorOption id="jade" displayName="opt_theme_color_jade" colors="#FF3A3F31 #FF171914 #FFEFF3E1 #FFFDECA0 #FFCADBA2" />
+      <ColorOption id="indigo" displayName="opt_theme_color_indigo" colors="#FF292E49 #FF10131D #FFF0EFFE #FFFFAEFA #FF9AB2F9" />
+      <ColorOption id="peony" displayName="opt_theme_color_peony" colors="#FF4C2E38 #FF1E1316 #FFFFF9FA #FFC0A5FF #FFFF7E9C" />
+      <ColorOption id="iris" displayName="opt_theme_color_iris" colors="#FF302B56 #FF131122 #FFDFE0FF #FFE4F8AC #FFA6A5FF" />
+      <ColorOption id="sunbeam" displayName="opt_theme_color_sunbeam" colors="#FF2C2D36 #FF111216 #FFD2E4FF #FFFFDDC9 #FF9FAFC7" />
+      <ColorOption id="montauk" displayName="opt_theme_color_montauk" colors="#FF324064 #FF141A28 #FFC6DFFB #FF7584B9 #FF95B5A9" />
+      <ColorOption id="algae" displayName="opt_theme_color_algae" colors="#FF2F4127 #FF131A0F #FFF9FFEA #FFF1FF9E #FFC5F9C7" />
+      <ColorOption id="kiwi" displayName="opt_theme_color_kiwi" colors="#FF414839 #FF1A1D17 #FFD4EBBD #FFFFABC9 #FFBBE096" />
+      <ColorOption id="icy" displayName="opt_theme_color_icy" colors="#FF64735D #FF282E25 #FFBDBDC5 #FF7FF0FF #FFFF3767" />
+      <ColorOption id="beetle" displayName="opt_theme_color_beetle" colors="#FF3A5564 #FF172228 #FFB0B7FF #FFB7FF9E #FFC378D5" />
+      <ColorOption id="tourmaline" displayName="opt_theme_color_tourmaline" colors="#FF3A645C #FF172825 #FFB0B7FF #FFFFAED0 #FFFF197A" />
+      <ColorOption id="mariner" displayName="opt_theme_color_mariner" colors="#FF003069 #FF00132A #FF96CDFF #FF23CAFF #FF778FB3" />
+      <ColorOption id="unicorn" displayName="opt_theme_color_unicorn" colors="#FF1B4F6C #FF0B202B #FFFFF6E2 #FFFF5EEF #FFD5BEAD" />
+      <ColorOption id="jester" displayName="opt_theme_color_jester" colors="#FF736726 #FF2E290F #FFC4C6C1 #FFCE7FB3 #FF7092EA" />
+      <ColorOption id="petal" displayName="opt_theme_color_petal" colors="#FF456D73 #FF1C2C2E #FFFFA6DB #FFAFFA8B #FFB98DFF" />
+      <ColorOption id="ooze" displayName="opt_theme_color_ooze" colors="#FF3B6057 #FF182623 #FFC5FF97 #FFFF774D #FF72F95C" />
+      <ColorOption id="system" displayName="opt_theme_color_system" colors="#FF305970 #FF13242D #FFC8E2FF #FFC5FE4B #FFFF5942" />
+      <ColorOption id="atlantic" displayName="opt_theme_color_atlantic" colors="#FF324064 #FF141A28 #FFC6DFFB #FF7584B9 #FFA3CCFB" />
+      <ColorOption id="azalea" displayName="opt_theme_color_azalea" colors="#FF5E4D66 #FF261F29 #FFFFBDF8 #FFFF79FA #FFD99CD5" />
+      <ColorOption id="hibiscus" displayName="opt_theme_color_hibiscus" colors="#FF673938 #FF291716 #FFEF80F5 #FFD11F49 #FFFF3232" />
+      <ColorOption id="sunflower" displayName="opt_theme_color_sunflower" colors="#FF48403A #FF1D1A17 #FFDCD7CA #FFFCFF7A #FF7A7A7A" />
+      <ColorOption id="cosmic" displayName="opt_theme_color_cosmic" colors="#FF731D6F #FF2E0C2C #FF00FF6A #FFE4FF41 #FF007EF2" />
+      <ColorOption id="bloom" displayName="opt_theme_color_bloom" colors="#FF37493F #FF161D19 #FFCFE7D9 #FFF472FF #FFACC4B5" />
+      <ColorOption id="autumn" displayName="opt_theme_color_autumn" colors="#FF53453A #FF211C17 #FFDFE0CE #FFFF7253 #FFFCFFB6" />
+      <ColorOption id="sonic" displayName="opt_theme_color_sonic" colors="#FF323A43 #FF14171B #FFE4EDF8 #FFEDFC92 #FFCADAEB" />
+      <ColorOption id="cottoncandy" displayName="opt_theme_color_cottoncandy" colors="#FF385A6D #FF16242C #FFBED3EC #FFFF61D3 #FFA3CCFB" />
+      <ColorOption id="rosebush" displayName="opt_theme_color_rosebush" colors="#FF712D4E #FF2D121F #FFFFBACF #FF9DF89B #FFDA7DB5" />
+      <ColorOption id="freeze" displayName="opt_theme_color_freeze" colors="#FF3D454B #FF181C1E #FF9DADC0 #FFFFFFFF #FFD8E2E2" />
+      <ColorOption id="vermillion" displayName="opt_theme_color_vermillion" colors="#FF641B28 #FF280B10 #FFE22B41 #FFFA3D5F #FFCE3C5F" />
     </ColorConfiguration>
-    <ListConfiguration id="bezelStyle" displayName="Bezel" defaultValue="tachymeter">
-      <ListOption id="tachymeter" displayName="Tachymeter" />
-      <ListOption id="pulsometer" displayName="Pulsometer" />
-      <ListOption id="telemeter_km" displayName="Telemeter (km)" />
-      <ListOption id="telemeter_mi" displayName="Telemeter (mi)" />
+    <ListConfiguration id="bezelStyle" displayName="cfg_bezel_style" defaultValue="tachymeter">
+      <ListOption id="tachymeter" displayName="opt_bezel_style_tachymeter" />
+      <ListOption id="pulsometer" displayName="opt_bezel_style_pulsometer" />
+      <ListOption id="telemeter_km" displayName="opt_bezel_style_telemeter_km" />
+      <ListOption id="telemeter_mi" displayName="opt_bezel_style_telemeter_mi" />
     </ListConfiguration>
   </UserConfigurations>
   <Scene backgroundColor="#FF000000">

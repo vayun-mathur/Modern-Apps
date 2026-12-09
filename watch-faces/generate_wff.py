@@ -8365,6 +8365,88 @@ def _bf_font_xml(slug):
         chars += f'<Character name="{ch}" resource="{res}" width="{w}" height="{h}"/>'
     return f'<BitmapFonts><BitmapFont name="traced">{chars}</BitmapFont></BitmapFonts>'
 
+def _res_key(raw: str) -> str:
+    """Convert an XML config/option id into a valid Android R.string identifier fragment."""
+    s = re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", raw).lower()
+    s = re.sub(r"[^a-z0-9]+", "_", s).strip("_")
+    return s or "item"
+
+
+def _escape_android_string(text: str) -> str:
+    """Escape text for an Android res/values/strings.xml <string> body."""
+    text = text.replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", '"')
+    text = text.replace("\\", "\\\\")
+    text = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    text = text.replace("'", "\\'").replace('"', '\\"')
+    return text
+
+
+def _localize_user_configs(xml_text: str) -> tuple[str, list[tuple[str, str]]]:
+    """Replace literal displayName attributes in <UserConfigurations> with bare R.string keys.
+
+    dwf-runtime's LazyDisplayText (Lc1/a;.X) resolves UserConfigurations displayName
+    exclusively via Resources.getIdentifier(candidate, "string", watchFacePkg) with NO
+    literal-string fallback and NO "@string/" stripping; unresolved literals fall back
+    to "%1$s setting" / "%1$s option" (e.g. "19th option" for Active's index-18 Peony).
+    """
+    m = re.search(r"(<UserConfigurations\b[^>]*>)(.*?)(</UserConfigurations>)", xml_text, re.S)
+    if not m:
+        return xml_text, []
+    strings: list[tuple[str, str]] = []
+    used_keys: set[str] = {"watch_face_name"}
+    cur_cfg_key = "cfg"
+
+    def alloc_key(base: str) -> str:
+        k = base
+        if not k or not k[0].isalpha():
+            k = "s_" + k
+        n = 2
+        while k in used_keys:
+            k = f"{base}_{n}"
+            n += 1
+        used_keys.add(k)
+        return k
+
+    def repl_tag(tm: re.Match[str]) -> str:
+        nonlocal cur_cfg_key
+        tag = tm.group(1)
+        attrs = tm.group(2)
+        closing = tm.group(3)
+        if tag in ("ColorConfiguration", "ListConfiguration", "BooleanConfiguration"):
+            idm = re.search(r'\bid="([^"]*)"', attrs)
+            cur_cfg_key = _res_key(idm.group(1)) if idm else "cfg"
+            prefix = f"cfg_{cur_cfg_key}"
+        elif tag in ("ColorOption", "ListOption"):
+            idm = re.search(r'\bid="([^"]*)"', attrs)
+            opt_key = _res_key(idm.group(1)) if idm else "opt"
+            prefix = f"opt_{cur_cfg_key}_{opt_key}"
+        else:
+            return tm.group(0)
+        dnm = re.search(r'\bdisplayName="([^"]*)"', attrs)
+        if not dnm:
+            return tm.group(0)
+        key = alloc_key(prefix)
+        strings.append((key, dnm.group(1)))
+        new_attrs = attrs[:dnm.start()] + f'displayName="{key}"' + attrs[dnm.end():]
+        return f"<{tag}{new_attrs}{closing}"
+
+    new_inner = re.sub(r"<([A-Za-z]+)([^>]*?)(/?>)", repl_tag, m.group(2))
+    new_xml = xml_text[:m.start(2)] + new_inner + xml_text[m.end(2):]
+    return new_xml, strings
+
+
+def _render_strings_xml(label: str, extra_strings: list[tuple[str, str]]) -> str:
+    lines = [
+        '<?xml version="1.0" encoding="utf-8"?>',
+        "<resources>",
+        f'    <string name="watch_face_name">{_escape_android_string(label)}</string>',
+    ]
+    for key, val in extra_strings:
+        lines.append(f'    <string name="{key}">{_escape_android_string(val)}</string>')
+    lines.append("</resources>")
+    return "\n".join(lines) + "\n"
+
+
 def main():
     ensure_face_fonts()
     only = sys.argv[1:] or [f[0] for f in FACES]
@@ -8494,13 +8576,14 @@ if (missingReleaseSigningProperties.isNotEmpty()) {
         write(os.path.join(mod, "build.gradle.kts"), gradle)
         write(os.path.join(mod, "src/main/AndroidManifest.xml"),
               '<?xml version="1.0" encoding="utf-8"?>\n<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n    <uses-feature android:name="android.hardware.type.watch" android:required="true" />\n    <!-- WFF faces are resource-only: hasCode=false, no service class. -->\n    <application android:hasCode="false" android:label="@string/watch_face_name">\n        <meta-data android:name="com.google.android.wearable.standalone" android:value="true" />\n        <property android:name="com.google.wear.watchface.format.version" android:value="4" />\n    </application>\n</manifest>\n')
+        _wf_xml, _cfg_strings = _localize_user_configs(watchface(slug, is_digital, accent))
         write(os.path.join(mod, "src/main/res/values/strings.xml"),
-              f'<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <string name="watch_face_name">{label.replace("&", "&amp;")}</string>\n</resources>\n')
+              _render_strings_xml(label, _cfg_strings))
         _spec0 = SPEC[slug]
         _editable = "true" if (slug not in ("colorform", "arts_culture") and (_spec0.get("slots") or slug in ARC_SLOTS or _spec0.get("arc_slot") or _spec0.get("flavor_opts") or _spec0.get("flavor") or _spec0.get("layout") or slug in ("reveal", "bedtime", "downtime", "school", "pilot_bold", "analog_bold", "pilot", "field", "curry", "chronograph", "analog_arcs", "vista"))) else "false"
         write(os.path.join(mod, "src/main/res/xml/watch_face_info.xml"),
               f'<?xml version="1.0" encoding="utf-8"?>\n<WatchFaceInfo>\n    <Preview value="@drawable/preview" />\n    <Category value="CATEGORY_EMPTY" />\n    <Editable value="{_editable}" />\n</WatchFaceInfo>\n')
-        write(os.path.join(mod, "src/main/res/raw/watchface.xml"), watchface(slug, is_digital, accent))
+        write(os.path.join(mod, "src/main/res/raw/watchface.xml"), _wf_xml)
         write(os.path.join(mod, "src/main/res/drawable/bg.png"), bg_png(slug))
         if slug == "analog" and SPEC[slug].get("flavor_opts") and SPEC[slug].get("dial_accent"):
             _base, _dial = dial_layers(slug)

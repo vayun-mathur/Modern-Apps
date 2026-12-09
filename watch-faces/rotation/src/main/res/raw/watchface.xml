@@ -3,53 +3,53 @@
   <Metadata key="CLOCK_TYPE" value="ANALOG" />
   <Metadata key="PREVIEW_TIME" value="10:09:36" />
   <UserConfigurations>
-    <ColorConfiguration id="themeColor" displayName="Color" defaultValue="skyrise">
-      <ColorOption id="burnt_sage" displayName="Burnt Sage" colors="#FF6A7A74 #FFFF8888 #FFC8FFDE #FFE2FF74" />
-      <ColorOption id="skyrise" displayName="Skyrise" colors="#FFD4DDFF #FF90B6FF #FF323AFF #FFFD7272" />
-      <ColorOption id="umber" displayName="Umber" colors="#FF5A554A #FFFFF2D9 #FFD0BE9C #FFEEFF86" />
-      <ColorOption id="rain_forest" displayName="Rain Forest" colors="#FFC0E0E2 #FF67D6E5 #FF77FFB6 #FFFF6752" />
-      <ColorOption id="neon_sage" displayName="Neon Sage" colors="#FFFFF6A1 #FF52FFCB #FF8AE9EC #FFFF5AD1" />
-      <ColorOption id="ember" displayName="Ember" colors="#FFFFBAAF #FFEB6552 #FFFFFA86 #FFFF4651" />
-      <ColorOption id="graphite" displayName="Graphite" colors="#FF2C2C2C #FF949494 #FFB0B0B0 #FF616161" />
-      <ColorOption id="cloud" displayName="Cloud" colors="#FF444444 #FFE4E4E4 #FFC5C5C5 #FFB0B0B0" />
-      <ColorOption id="almond" displayName="Almond" colors="#FF4C4A46 #FFFCF7EB #FFFCF7EB #FFCAC5BC" />
-      <ColorOption id="watermelon" displayName="Watermelon" colors="#FF4C2524 #FFFF7B78 #FFFFA9A7 #FFE24A4A" />
-      <ColorOption id="coral" displayName="Coral" colors="#FF4B2D28 #FFF99586 #FFFFBAAF #FFEB6552" />
-      <ColorOption id="pomelo" displayName="Pomelo" colors="#FF4C3130 #FFFFA49F #FFFFCBC9 #FFD6524E" />
-      <ColorOption id="guava" displayName="Guava" colors="#FF4C3A39 #FFFFC1BD #FFFFDCDB #FFD06A66" />
-      <ColorOption id="peach" displayName="Peach" colors="#FF4C372B #FFFDB78F #FFFFDAC6 #FFD88455" />
-      <ColorOption id="champagne" displayName="Champagne" colors="#FF4C4037 #FFFFD4B6 #FFFFE2CC #FFE78D4E" />
-      <ColorOption id="chai" displayName="Chai" colors="#FF413324 #FFD8AB77 #FFDBBE9B #FFBD7015" />
-      <ColorOption id="sand" displayName="Sand" colors="#FF3B3623 #FFC4B575 #FFDFD3A0 #FF9D915E" />
-      <ColorOption id="honey" displayName="Honey" colors="#FF4A3B25 #FFF8C67C #FFFFE2A8 #FFBD7015" />
-      <ColorOption id="melon" displayName="Melon" colors="#FF4C4129 #FFFFD88A #FFFFE5B2 #FFE2963D" />
-      <ColorOption id="wheat" displayName="Wheat" colors="#FF4C4638 #FFFFE9B9 #FFFCF7EB #FFD1B475" />
-      <ColorOption id="dandelion" displayName="Dandelion" colors="#FF4C4B28 #FFFFFA86 #FFFFFCB7 #FFD8BB53" />
-      <ColorOption id="limoncello" displayName="Limoncello" colors="#FF4C4C37 #FFFCFFB6 #FFFEFFE2 #FFD7DB55" />
-      <ColorOption id="lemongrass" displayName="Lemongrass" colors="#FF464C3A #FFEBFFC3 #FFF9FFE2 #FFB3E154" />
-      <ColorOption id="lime" displayName="Lime" colors="#FF454C25 #FFE6FF7B #FFF1FFB4 #FFB8CC62" />
-      <ColorOption id="pear" displayName="Pear" colors="#FF3C4C27 #FFC7FF81 #FFE5FFC5 #FF96C75A" />
-      <ColorOption id="spearmint" displayName="Spearmint" colors="#FF344A38 #FFADF7B9 #FFCEFFD6 #FF44B456" />
-      <ColorOption id="fern" displayName="Fern" colors="#FF244131 #FF77D9A4 #FFACFFD2 #FF209857" />
-      <ColorOption id="forest" displayName="Forest" colors="#FF1F2925 #FF67887B #FFACCFC2 #FF37785F" />
-      <ColorOption id="mint" displayName="Mint" colors="#FF334C43 #FFABFFDF #FFCCFFED #FF50CD9D" />
-      <ColorOption id="jade" displayName="Jade" colors="#FF394742 #FFBEECDB #FFDBFAEE #FF859A8F" />
-      <ColorOption id="sage" displayName="Sage" colors="#FF3D4443 #FFCCE4DF #FFE5FFFA #FF9ECEC4" />
-      <ColorOption id="stream" displayName="Stream" colors="#FF354447 #FFB0E4EC #FFDDFAFF #FF00BCD6" />
-      <ColorOption id="aqua" displayName="Aqua" colors="#FF2E494C #FF99F3FF #FFC4F8FF #FF7ABFFF" />
-      <ColorOption id="sky" displayName="Sky" colors="#FF374148 #FFB6DAF1 #FFDFF2FF #FF8CC5EA" />
-      <ColorOption id="ocean" displayName="Ocean" colors="#FF313A4A #FFA2C2F7 #FFC0D8FF #FF2E5FB0" />
-      <ColorOption id="sapphire" displayName="Sapphire" colors="#FF273449 #FF81ACF4 #FFAFCDFF #FF0F53C6" />
-      <ColorOption id="amethyst" displayName="Amethyst" colors="#FF34364C #FFAEB4FF #FFCACEFF #FF7A52EA" />
-      <ColorOption id="lilac" displayName="Lilac" colors="#FF403A4C #FFD6C3FF #FFE2D4FF #FF947ACC" />
-      <ColorOption id="lavender" displayName="Lavender" colors="#FF44354C #FFE4B0FD #FFE5B9FF #FFB952EA" />
-      <ColorOption id="flamingo" displayName="Flamingo" colors="#FF4B384C #FFFABBFF #FFFCD1FF #FFDD56E9" />
-      <ColorOption id="bubble_gum" displayName="Bubble Gum" colors="#FF4C3D47 #FFFFCAED #FFFFDCF3 #FFEF8FBD" />
+    <ColorConfiguration id="themeColor" displayName="cfg_theme_color" defaultValue="skyrise">
+      <ColorOption id="burnt_sage" displayName="opt_theme_color_burnt_sage" colors="#FF6A7A74 #FFFF8888 #FFC8FFDE #FFE2FF74" />
+      <ColorOption id="skyrise" displayName="opt_theme_color_skyrise" colors="#FFD4DDFF #FF90B6FF #FF323AFF #FFFD7272" />
+      <ColorOption id="umber" displayName="opt_theme_color_umber" colors="#FF5A554A #FFFFF2D9 #FFD0BE9C #FFEEFF86" />
+      <ColorOption id="rain_forest" displayName="opt_theme_color_rain_forest" colors="#FFC0E0E2 #FF67D6E5 #FF77FFB6 #FFFF6752" />
+      <ColorOption id="neon_sage" displayName="opt_theme_color_neon_sage" colors="#FFFFF6A1 #FF52FFCB #FF8AE9EC #FFFF5AD1" />
+      <ColorOption id="ember" displayName="opt_theme_color_ember" colors="#FFFFBAAF #FFEB6552 #FFFFFA86 #FFFF4651" />
+      <ColorOption id="graphite" displayName="opt_theme_color_graphite" colors="#FF2C2C2C #FF949494 #FFB0B0B0 #FF616161" />
+      <ColorOption id="cloud" displayName="opt_theme_color_cloud" colors="#FF444444 #FFE4E4E4 #FFC5C5C5 #FFB0B0B0" />
+      <ColorOption id="almond" displayName="opt_theme_color_almond" colors="#FF4C4A46 #FFFCF7EB #FFFCF7EB #FFCAC5BC" />
+      <ColorOption id="watermelon" displayName="opt_theme_color_watermelon" colors="#FF4C2524 #FFFF7B78 #FFFFA9A7 #FFE24A4A" />
+      <ColorOption id="coral" displayName="opt_theme_color_coral" colors="#FF4B2D28 #FFF99586 #FFFFBAAF #FFEB6552" />
+      <ColorOption id="pomelo" displayName="opt_theme_color_pomelo" colors="#FF4C3130 #FFFFA49F #FFFFCBC9 #FFD6524E" />
+      <ColorOption id="guava" displayName="opt_theme_color_guava" colors="#FF4C3A39 #FFFFC1BD #FFFFDCDB #FFD06A66" />
+      <ColorOption id="peach" displayName="opt_theme_color_peach" colors="#FF4C372B #FFFDB78F #FFFFDAC6 #FFD88455" />
+      <ColorOption id="champagne" displayName="opt_theme_color_champagne" colors="#FF4C4037 #FFFFD4B6 #FFFFE2CC #FFE78D4E" />
+      <ColorOption id="chai" displayName="opt_theme_color_chai" colors="#FF413324 #FFD8AB77 #FFDBBE9B #FFBD7015" />
+      <ColorOption id="sand" displayName="opt_theme_color_sand" colors="#FF3B3623 #FFC4B575 #FFDFD3A0 #FF9D915E" />
+      <ColorOption id="honey" displayName="opt_theme_color_honey" colors="#FF4A3B25 #FFF8C67C #FFFFE2A8 #FFBD7015" />
+      <ColorOption id="melon" displayName="opt_theme_color_melon" colors="#FF4C4129 #FFFFD88A #FFFFE5B2 #FFE2963D" />
+      <ColorOption id="wheat" displayName="opt_theme_color_wheat" colors="#FF4C4638 #FFFFE9B9 #FFFCF7EB #FFD1B475" />
+      <ColorOption id="dandelion" displayName="opt_theme_color_dandelion" colors="#FF4C4B28 #FFFFFA86 #FFFFFCB7 #FFD8BB53" />
+      <ColorOption id="limoncello" displayName="opt_theme_color_limoncello" colors="#FF4C4C37 #FFFCFFB6 #FFFEFFE2 #FFD7DB55" />
+      <ColorOption id="lemongrass" displayName="opt_theme_color_lemongrass" colors="#FF464C3A #FFEBFFC3 #FFF9FFE2 #FFB3E154" />
+      <ColorOption id="lime" displayName="opt_theme_color_lime" colors="#FF454C25 #FFE6FF7B #FFF1FFB4 #FFB8CC62" />
+      <ColorOption id="pear" displayName="opt_theme_color_pear" colors="#FF3C4C27 #FFC7FF81 #FFE5FFC5 #FF96C75A" />
+      <ColorOption id="spearmint" displayName="opt_theme_color_spearmint" colors="#FF344A38 #FFADF7B9 #FFCEFFD6 #FF44B456" />
+      <ColorOption id="fern" displayName="opt_theme_color_fern" colors="#FF244131 #FF77D9A4 #FFACFFD2 #FF209857" />
+      <ColorOption id="forest" displayName="opt_theme_color_forest" colors="#FF1F2925 #FF67887B #FFACCFC2 #FF37785F" />
+      <ColorOption id="mint" displayName="opt_theme_color_mint" colors="#FF334C43 #FFABFFDF #FFCCFFED #FF50CD9D" />
+      <ColorOption id="jade" displayName="opt_theme_color_jade" colors="#FF394742 #FFBEECDB #FFDBFAEE #FF859A8F" />
+      <ColorOption id="sage" displayName="opt_theme_color_sage" colors="#FF3D4443 #FFCCE4DF #FFE5FFFA #FF9ECEC4" />
+      <ColorOption id="stream" displayName="opt_theme_color_stream" colors="#FF354447 #FFB0E4EC #FFDDFAFF #FF00BCD6" />
+      <ColorOption id="aqua" displayName="opt_theme_color_aqua" colors="#FF2E494C #FF99F3FF #FFC4F8FF #FF7ABFFF" />
+      <ColorOption id="sky" displayName="opt_theme_color_sky" colors="#FF374148 #FFB6DAF1 #FFDFF2FF #FF8CC5EA" />
+      <ColorOption id="ocean" displayName="opt_theme_color_ocean" colors="#FF313A4A #FFA2C2F7 #FFC0D8FF #FF2E5FB0" />
+      <ColorOption id="sapphire" displayName="opt_theme_color_sapphire" colors="#FF273449 #FF81ACF4 #FFAFCDFF #FF0F53C6" />
+      <ColorOption id="amethyst" displayName="opt_theme_color_amethyst" colors="#FF34364C #FFAEB4FF #FFCACEFF #FF7A52EA" />
+      <ColorOption id="lilac" displayName="opt_theme_color_lilac" colors="#FF403A4C #FFD6C3FF #FFE2D4FF #FF947ACC" />
+      <ColorOption id="lavender" displayName="opt_theme_color_lavender" colors="#FF44354C #FFE4B0FD #FFE5B9FF #FFB952EA" />
+      <ColorOption id="flamingo" displayName="opt_theme_color_flamingo" colors="#FF4B384C #FFFABBFF #FFFCD1FF #FFDD56E9" />
+      <ColorOption id="bubble_gum" displayName="opt_theme_color_bubble_gum" colors="#FF4C3D47 #FFFFCAED #FFFFDCF3 #FFEF8FBD" />
     </ColorConfiguration>
-    <ListConfiguration id="layout" displayName="Layout" defaultValue="indices">
-      <ListOption id="max" displayName="Max" />
-      <ListOption id="indices" displayName="Indices" />
-      <ListOption id="minimal" displayName="Minimal" />
+    <ListConfiguration id="layout" displayName="cfg_layout" defaultValue="indices">
+      <ListOption id="max" displayName="opt_layout_max" />
+      <ListOption id="indices" displayName="opt_layout_indices" />
+      <ListOption id="minimal" displayName="opt_layout_minimal" />
     </ListConfiguration>
   </UserConfigurations>
   <Scene backgroundColor="#FF000000">

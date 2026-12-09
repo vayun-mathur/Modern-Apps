@@ -3,13 +3,13 @@
   <Metadata key="CLOCK_TYPE" value="DIGITAL" />
   <Metadata key="PREVIEW_TIME" value="10:09:36" />
   <UserConfigurations>
-    <ColorConfiguration id="themeColor" displayName="Color" defaultValue="bubblegum">
-      <ColorOption id="bubblegum" displayName="Pomelo" colors="#FFFFCBC9 #FFF99586 #FFFDB78F #FFFFCAED" />
-      <ColorOption id="a28" displayName="Melon" colors="#FFFFEECE #FFFFB94F #FFFDB78F #FFFFD786" />
-      <ColorOption id="a10" displayName="Lime" colors="#FFF1FFB7 #FFB0B692 #FFD0D9AA #FFD8EC81" />
-      <ColorOption id="a16" displayName="Spearmint" colors="#FFB5D093 #FFD3FF9B #FFADF7B9 #FF699D87" />
-      <ColorOption id="a33" displayName="Aqua" colors="#FF99F3FF #FFA2C2F7 #FFAEB4FF #FF9DFFE8" />
-      <ColorOption id="a22" displayName="Bubble Gum" colors="#FFC2F8FF #FFFFD3AB #FFFFE7AB #FFFFB999" />
+    <ColorConfiguration id="themeColor" displayName="cfg_theme_color" defaultValue="bubblegum">
+      <ColorOption id="bubblegum" displayName="opt_theme_color_bubblegum" colors="#FFFFCBC9 #FFF99586 #FFFDB78F #FFFFCAED" />
+      <ColorOption id="a28" displayName="opt_theme_color_a28" colors="#FFFFEECE #FFFFB94F #FFFDB78F #FFFFD786" />
+      <ColorOption id="a10" displayName="opt_theme_color_a10" colors="#FFF1FFB7 #FFB0B692 #FFD0D9AA #FFD8EC81" />
+      <ColorOption id="a16" displayName="opt_theme_color_a16" colors="#FFB5D093 #FFD3FF9B #FFADF7B9 #FF699D87" />
+      <ColorOption id="a33" displayName="opt_theme_color_a33" colors="#FF99F3FF #FFA2C2F7 #FFAEB4FF #FF9DFFE8" />
+      <ColorOption id="a22" displayName="opt_theme_color_a22" colors="#FFC2F8FF #FFFFD3AB #FFFFE7AB #FFFFB999" />
     </ColorConfiguration>
   </UserConfigurations>
   <Scene backgroundColor="#FF000000">

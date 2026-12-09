@@ -3,48 +3,48 @@
   <Metadata key="CLOCK_TYPE" value="ANALOG" />
   <Metadata key="PREVIEW_TIME" value="10:09:36" />
   <UserConfigurations>
-    <ColorConfiguration id="themeColor" displayName="Color" defaultValue="curry">
-      <ColorOption id="curry" displayName="Curry" colors="#FFFEFAF3 #FFE7E0D3 #FFA79B93 #FFF0795A" />
-      <ColorOption id="guard" displayName="Guard" colors="#FFFFF7E8 #FFE7E0D3 #FFA79B93 #FFC2C6D2" />
-      <ColorOption id="fog" displayName="Fog" colors="#FFE7F9FB #FFC9D7DE #FF829EA6 #FF98E6E3" />
-      <ColorOption id="canyon" displayName="Canyon" colors="#FFFFE8E1 #FFFFB5A3 #FFC37F71 #FFFF493F" />
-      <ColorOption id="olive" displayName="Olive" colors="#FFEAF5D9 #FFB1C1A9 #FF868F8A #FFA0D47D" />
-      <ColorOption id="obsidian" displayName="Obsidian" colors="#FFDAE2FE #FFB2C8FB #FF7780B1 #FF9DB2FF" />
-      <ColorOption id="flare" displayName="Flare" colors="#FFFFDAF7 #FFFFA6C1 #FFC95D7C #FFFF297C" />
-      <ColorOption id="pistachio" displayName="Pistachio" colors="#FFFDFBC1 #FFDFEE8E #FF7B9357 #FFCDEE17" />
-      <ColorOption id="linen" displayName="Linen" colors="#FFF6EFDF #FFCAC6B7 #FF7A756C #FFEEC8A0" />
-      <ColorOption id="redeye" displayName="Redeye" colors="#FFDCD7CA #FF515151 #FF7A7A7A #FFFF4E2F" />
-      <ColorOption id="grapefruit" displayName="Grapefruit" colors="#FFEED1CB #FFFF7888 #FF703839 #FFFF6B42" />
-      <ColorOption id="pigeon" displayName="Pigeon" colors="#FFD0D5D5 #FFA7B7C7 #FF626C74 #FFE79182" />
-      <ColorOption id="moss" displayName="Moss" colors="#FFD3D7D3 #FF889288 #FF91AE83 #FFADC3AD" />
-      <ColorOption id="moonstone" displayName="Moonstone" colors="#FFD9DFF7 #FFB8C4FF #FF565E77 #FFB1A3EF" />
-      <ColorOption id="peacock" displayName="Peacock" colors="#FFA3DEFF #FF7CB3E5 #FF2D81FF #FFB6FF3E" />
-      <ColorOption id="lemongrass" displayName="Lemongrass" colors="#FFF9FFE9 #FFEBFFC3 #FF7D8F6B #FFA6A5FF" />
-      <ColorOption id="indigo" displayName="Indigo" colors="#FFF0EFFE #FF9AB2F9 #FF5B67A2 #FFFFAEFA" />
-      <ColorOption id="peony" displayName="Peony" colors="#FFFFF9FA #FFFF7E9C #FFA8677C #FFC0A5FF" />
-      <ColorOption id="iris" displayName="Iris" colors="#FFDFE0FF #FFA6A5FF #FF6B5FBF #FFE4F8AC" />
-      <ColorOption id="sunbeam" displayName="Sunbeam" colors="#FFD2E4FF #FF9FAFC7 #FF616479 #FFFFDDC9" />
-      <ColorOption id="montauk" displayName="Montauk" colors="#FFC6DFFB #FF95B5A9 #FF708FDF #FF7584B9" />
-      <ColorOption id="beetle" displayName="Beetle" colors="#FFB0B7FF #FFC378D5 #FF80BCDE #FFB7FF9E" />
-      <ColorOption id="tourmaline" displayName="Tourmaline" colors="#FFB0B7FF #FFFF197A #FF80DECD #FFFFAED0" />
-      <ColorOption id="mariner" displayName="Mariner" colors="#FF96CDFF #FF778FB3 #FF006BE9 #FF23CAFF" />
-      <ColorOption id="parakeet" displayName="Parakeet" colors="#FF8C9DB0 #FF6F8194 #FFCADAEB #FF0BC35F" />
-      <ColorOption id="unicorn" displayName="Unicorn" colors="#FFFFF6E2 #FFD5BEAD #FF3BAFF0 #FFFF5EEF" />
-      <ColorOption id="jester" displayName="Jester" colors="#FFC4C6C1 #FF7092EA #FFFFE454 #FFCE7FB3" />
-      <ColorOption id="petal" displayName="Petal" colors="#FFFFA6DB #FFB98DFF #FF99F3FF #FFAFFA8B" />
-      <ColorOption id="ooze" displayName="Ooze" colors="#FFC5FF97 #FF72F95C #FF84D5C1 #FFFF774D" />
-      <ColorOption id="system" displayName="System" colors="#FFC8E2FF #FFFF5942 #FF6AC6FA #FFC5FE4B" />
-      <ColorOption id="atlantic" displayName="Atlantic" colors="#FFC6DFFB #FFA3CCFB #FF708FDF #FF7584B9" />
-      <ColorOption id="azalea" displayName="Azalea" colors="#FFFFBDF8 #FFD99CD5 #FFD1ABE3 #FFFF79FA" />
-      <ColorOption id="hibiscus" displayName="Hibiscus" colors="#FFEF80F5 #FFFF3232 #FFE57F7D #FFD11F49" />
-      <ColorOption id="sunflower" displayName="Sunflower" colors="#FFDCD7CA #FF7A7A7A #FFA18E81 #FFFCFF7A" />
-      <ColorOption id="cosmic" displayName="Cosmic" colors="#FF00FF6A #FF007EF2 #FFFF41F7 #FFE4FF41" />
-      <ColorOption id="bloom" displayName="Bloom" colors="#FFCFE7D9 #FFACC4B5 #FF7BA38B #FFF472FF" />
-      <ColorOption id="autumn" displayName="Autumn" colors="#FFDFE0CE #FFFCFFB6 #FFB99982 #FFFF7253" />
-      <ColorOption id="sonic" displayName="Sonic" colors="#FFE4EDF8 #FFCADAEB #FF6F8194 #FFEDFC92" />
-      <ColorOption id="cottoncandy" displayName="Cottoncandy" colors="#FFBED3EC #FFA3CCFB #FF7CC8F3 #FFFF61D3" />
-      <ColorOption id="rosebush" displayName="Rosebush" colors="#FFFFBACF #FFDA7DB5 #FFFC64AD #FF9DF89B" />
-      <ColorOption id="vermillion" displayName="Vermillion" colors="#FFE22B41 #FFCE3C5F #FFDE3D5A #FFFA3D5F" />
+    <ColorConfiguration id="themeColor" displayName="cfg_theme_color" defaultValue="curry">
+      <ColorOption id="curry" displayName="opt_theme_color_curry" colors="#FFFEFAF3 #FFE7E0D3 #FFA79B93 #FFF0795A" />
+      <ColorOption id="guard" displayName="opt_theme_color_guard" colors="#FFFFF7E8 #FFE7E0D3 #FFA79B93 #FFC2C6D2" />
+      <ColorOption id="fog" displayName="opt_theme_color_fog" colors="#FFE7F9FB #FFC9D7DE #FF829EA6 #FF98E6E3" />
+      <ColorOption id="canyon" displayName="opt_theme_color_canyon" colors="#FFFFE8E1 #FFFFB5A3 #FFC37F71 #FFFF493F" />
+      <ColorOption id="olive" displayName="opt_theme_color_olive" colors="#FFEAF5D9 #FFB1C1A9 #FF868F8A #FFA0D47D" />
+      <ColorOption id="obsidian" displayName="opt_theme_color_obsidian" colors="#FFDAE2FE #FFB2C8FB #FF7780B1 #FF9DB2FF" />
+      <ColorOption id="flare" displayName="opt_theme_color_flare" colors="#FFFFDAF7 #FFFFA6C1 #FFC95D7C #FFFF297C" />
+      <ColorOption id="pistachio" displayName="opt_theme_color_pistachio" colors="#FFFDFBC1 #FFDFEE8E #FF7B9357 #FFCDEE17" />
+      <ColorOption id="linen" displayName="opt_theme_color_linen" colors="#FFF6EFDF #FFCAC6B7 #FF7A756C #FFEEC8A0" />
+      <ColorOption id="redeye" displayName="opt_theme_color_redeye" colors="#FFDCD7CA #FF515151 #FF7A7A7A #FFFF4E2F" />
+      <ColorOption id="grapefruit" displayName="opt_theme_color_grapefruit" colors="#FFEED1CB #FFFF7888 #FF703839 #FFFF6B42" />
+      <ColorOption id="pigeon" displayName="opt_theme_color_pigeon" colors="#FFD0D5D5 #FFA7B7C7 #FF626C74 #FFE79182" />
+      <ColorOption id="moss" displayName="opt_theme_color_moss" colors="#FFD3D7D3 #FF889288 #FF91AE83 #FFADC3AD" />
+      <ColorOption id="moonstone" displayName="opt_theme_color_moonstone" colors="#FFD9DFF7 #FFB8C4FF #FF565E77 #FFB1A3EF" />
+      <ColorOption id="peacock" displayName="opt_theme_color_peacock" colors="#FFA3DEFF #FF7CB3E5 #FF2D81FF #FFB6FF3E" />
+      <ColorOption id="lemongrass" displayName="opt_theme_color_lemongrass" colors="#FFF9FFE9 #FFEBFFC3 #FF7D8F6B #FFA6A5FF" />
+      <ColorOption id="indigo" displayName="opt_theme_color_indigo" colors="#FFF0EFFE #FF9AB2F9 #FF5B67A2 #FFFFAEFA" />
+      <ColorOption id="peony" displayName="opt_theme_color_peony" colors="#FFFFF9FA #FFFF7E9C #FFA8677C #FFC0A5FF" />
+      <ColorOption id="iris" displayName="opt_theme_color_iris" colors="#FFDFE0FF #FFA6A5FF #FF6B5FBF #FFE4F8AC" />
+      <ColorOption id="sunbeam" displayName="opt_theme_color_sunbeam" colors="#FFD2E4FF #FF9FAFC7 #FF616479 #FFFFDDC9" />
+      <ColorOption id="montauk" displayName="opt_theme_color_montauk" colors="#FFC6DFFB #FF95B5A9 #FF708FDF #FF7584B9" />
+      <ColorOption id="beetle" displayName="opt_theme_color_beetle" colors="#FFB0B7FF #FFC378D5 #FF80BCDE #FFB7FF9E" />
+      <ColorOption id="tourmaline" displayName="opt_theme_color_tourmaline" colors="#FFB0B7FF #FFFF197A #FF80DECD #FFFFAED0" />
+      <ColorOption id="mariner" displayName="opt_theme_color_mariner" colors="#FF96CDFF #FF778FB3 #FF006BE9 #FF23CAFF" />
+      <ColorOption id="parakeet" displayName="opt_theme_color_parakeet" colors="#FF8C9DB0 #FF6F8194 #FFCADAEB #FF0BC35F" />
+      <ColorOption id="unicorn" displayName="opt_theme_color_unicorn" colors="#FFFFF6E2 #FFD5BEAD #FF3BAFF0 #FFFF5EEF" />
+      <ColorOption id="jester" displayName="opt_theme_color_jester" colors="#FFC4C6C1 #FF7092EA #FFFFE454 #FFCE7FB3" />
+      <ColorOption id="petal" displayName="opt_theme_color_petal" colors="#FFFFA6DB #FFB98DFF #FF99F3FF #FFAFFA8B" />
+      <ColorOption id="ooze" displayName="opt_theme_color_ooze" colors="#FFC5FF97 #FF72F95C #FF84D5C1 #FFFF774D" />
+      <ColorOption id="system" displayName="opt_theme_color_system" colors="#FFC8E2FF #FFFF5942 #FF6AC6FA #FFC5FE4B" />
+      <ColorOption id="atlantic" displayName="opt_theme_color_atlantic" colors="#FFC6DFFB #FFA3CCFB #FF708FDF #FF7584B9" />
+      <ColorOption id="azalea" displayName="opt_theme_color_azalea" colors="#FFFFBDF8 #FFD99CD5 #FFD1ABE3 #FFFF79FA" />
+      <ColorOption id="hibiscus" displayName="opt_theme_color_hibiscus" colors="#FFEF80F5 #FFFF3232 #FFE57F7D #FFD11F49" />
+      <ColorOption id="sunflower" displayName="opt_theme_color_sunflower" colors="#FFDCD7CA #FF7A7A7A #FFA18E81 #FFFCFF7A" />
+      <ColorOption id="cosmic" displayName="opt_theme_color_cosmic" colors="#FF00FF6A #FF007EF2 #FFFF41F7 #FFE4FF41" />
+      <ColorOption id="bloom" displayName="opt_theme_color_bloom" colors="#FFCFE7D9 #FFACC4B5 #FF7BA38B #FFF472FF" />
+      <ColorOption id="autumn" displayName="opt_theme_color_autumn" colors="#FFDFE0CE #FFFCFFB6 #FFB99982 #FFFF7253" />
+      <ColorOption id="sonic" displayName="opt_theme_color_sonic" colors="#FFE4EDF8 #FFCADAEB #FF6F8194 #FFEDFC92" />
+      <ColorOption id="cottoncandy" displayName="opt_theme_color_cottoncandy" colors="#FFBED3EC #FFA3CCFB #FF7CC8F3 #FFFF61D3" />
+      <ColorOption id="rosebush" displayName="opt_theme_color_rosebush" colors="#FFFFBACF #FFDA7DB5 #FFFC64AD #FF9DF89B" />
+      <ColorOption id="vermillion" displayName="opt_theme_color_vermillion" colors="#FFE22B41 #FFCE3C5F #FFDE3D5A #FFFA3D5F" />
     </ColorConfiguration>
   </UserConfigurations>
   <Scene backgroundColor="#FF000000">

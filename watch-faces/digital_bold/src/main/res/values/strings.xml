@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="watch_face_name">Watch Digital Bold</string>
+    <string name="cfg_theme_color">Color</string>
+    <string name="opt_theme_color_bubblegum">Pomelo</string>
+    <string name="opt_theme_color_a28">Melon</string>
+    <string name="opt_theme_color_a10">Lime</string>
+    <string name="opt_theme_color_a16">Spearmint</string>
+    <string name="opt_theme_color_a33">Aqua</string>
+    <string name="opt_theme_color_a22">Bubble Gum</string>
 </resources>

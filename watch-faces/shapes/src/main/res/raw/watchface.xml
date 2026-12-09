@@ -3,18 +3,18 @@
   <Metadata key="CLOCK_TYPE" value="ANALOG" />
   <Metadata key="PREVIEW_TIME" value="10:09:36" />
   <UserConfigurations>
-    <ColorConfiguration id="themeColor" displayName="Color" defaultValue="default">
-      <ColorOption id="default" displayName="Default" colors="#FFEA4335 #FFFFFFFF #FFFAD2CF #FFEA4335" />
-      <ColorOption id="pomelo" displayName="Pomelo" colors="#FFFFA49F #FFFFFFFF #FFD6524E #FFFFA49F" />
-      <ColorOption id="limoncello" displayName="Limoncello" colors="#FFFCFFB6 #FFFFFFFF #FFD7DB55 #FFFCFFB6" />
-      <ColorOption id="jade" displayName="Jade" colors="#FFBEECDB #FFFFFFFF #FF859A8F #FFBEECDB" />
-      <ColorOption id="ocean" displayName="Ocean" colors="#FFA2C2F7 #FFFFFFFF #FF2E5FB0 #FFA2C2F7" />
-      <ColorOption id="almond" displayName="Almond" colors="#FFFCF7EB #FFFFFFFF #FFCAC5BC #FFFCF7EB" />
-      <ColorOption id="flamingo" displayName="Flamingo" colors="#FFFABBFF #FFFFFFFF #FFDD56E9 #FFFABBFF" />
+    <ColorConfiguration id="themeColor" displayName="cfg_theme_color" defaultValue="default">
+      <ColorOption id="default" displayName="opt_theme_color_default" colors="#FFEA4335 #FFFFFFFF #FFFAD2CF #FFEA4335" />
+      <ColorOption id="pomelo" displayName="opt_theme_color_pomelo" colors="#FFFFA49F #FFFFFFFF #FFD6524E #FFFFA49F" />
+      <ColorOption id="limoncello" displayName="opt_theme_color_limoncello" colors="#FFFCFFB6 #FFFFFFFF #FFD7DB55 #FFFCFFB6" />
+      <ColorOption id="jade" displayName="opt_theme_color_jade" colors="#FFBEECDB #FFFFFFFF #FF859A8F #FFBEECDB" />
+      <ColorOption id="ocean" displayName="opt_theme_color_ocean" colors="#FFA2C2F7 #FFFFFFFF #FF2E5FB0 #FFA2C2F7" />
+      <ColorOption id="almond" displayName="opt_theme_color_almond" colors="#FFFCF7EB #FFFFFFFF #FFCAC5BC #FFFCF7EB" />
+      <ColorOption id="flamingo" displayName="opt_theme_color_flamingo" colors="#FFFABBFF #FFFFFFFF #FFDD56E9 #FFFABBFF" />
     </ColorConfiguration>
-    <ListConfiguration id="layout" displayName="Layout" defaultValue="hours">
-      <ListOption id="hours" displayName="Hours" />
-      <ListOption id="cardinal" displayName="Cardinal" />
+    <ListConfiguration id="layout" displayName="cfg_layout" defaultValue="hours">
+      <ListOption id="hours" displayName="opt_layout_hours" />
+      <ListOption id="cardinal" displayName="opt_layout_cardinal" />
     </ListConfiguration>
   </UserConfigurations>
   <Scene backgroundColor="#FF000000">
