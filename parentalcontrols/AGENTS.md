@@ -6,7 +6,7 @@ _Install: ./install parentalcontrols (dev by default)._
 - Gradle: :parentalcontrols / dir: parentalcontrols/
 - Package roots present: ui, data, domain, platform, service, notifications
 - Entry files: MainActivity.kt + Route.kt + Navigation.kt (single host) + ui/SetupActivity.kt and ui/PinActivities.kt (PinGateActivity, kept for lock-screen activity-result) + ui/LockActivities.kt (kept OS lock surfaces)
-- Deps: :library:room, :library:aosp-stubs
+- Deps: :library:room, :library:aosp-stubs, :library:xr
 - Metadata: metadata_data/parentalcontrols.md (present)
 - Rust: no / screenshotTest: no
 
@@ -18,6 +18,9 @@ _Install: ./install parentalcontrols (dev by default)._
 - `receiver/` is NOT a closed package root — don't add more files there
 - Enforcement is system-mediated (supervision APIs) — sideloaded builds can't enforce; PIN loss locks parents out by design, no backdoor
 - Screenshot tests are off (`screenshotTest: no`) — verify lock/PIN flows on device
+
+## Android XR (same APK on headsets)
+The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the parental controls UI renders in a spatial panel; everywhere else it renders directly, unchanged.
 
 ## Key files
 ### data/ + domain/ — PIN, rules, windows

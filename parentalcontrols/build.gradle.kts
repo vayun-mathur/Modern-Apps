@@ -21,4 +21,7 @@ dependencies {
     // SupervisionManager and the Policy hierarchy used to write enforcement decisions.
     // compileOnly - these exist in the framework at runtime and must not be packaged.
     compileOnly(project(":library:aosp-stubs"))
+    // Android XR: same APK runs flat on phone/watch and as a spatial panel
+    // on headsets; SpatialAppHost decides at runtime (Wave 0 spike).
+    implementation(project(":library:xr"))
 }
