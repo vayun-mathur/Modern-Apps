@@ -87,7 +87,7 @@
         </DigitalClock>
       </Default>
     </Condition>
-    <ComplicationSlot slotId="0" x="130" y="223" width="190" height="190" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE">
+    <ComplicationSlot slotId="0" x="130" y="223" width="190" height="190" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingOval x="0" y="0" width="190" height="190" />
       <Complication type="SHORT_TEXT">
@@ -230,8 +230,8 @@
       <Complication type="RANGED_VALUE">
         <Condition>
           <Expressions>
-            <Expression name="ls0_rv_0">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
-            <Expression name="ls0_rv_1">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>
+            <Expression name="ls0_rv_0">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+            <Expression name="ls0_rv_1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>
             <Expression name="ls0_rv_2">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="ls0_rv_0">

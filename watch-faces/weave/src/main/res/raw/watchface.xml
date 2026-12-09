@@ -3006,7 +3006,7 @@
         <Group name="weaveBaseAnalog" x="0" y="0" width="450" height="450" />
       </ListOption>
     </ListConfiguration>
-    <ComplicationSlot slotId="0" x="0" y="130" width="175" height="191" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE">
+    <ComplicationSlot slotId="0" x="0" y="130" width="175" height="191" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <BoundingOval x="0" y="3" width="175" height="186" />
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <Complication type="SHORT_TEXT">
@@ -3201,50 +3201,8 @@
         </PartDraw>
         <Condition>
           <Expressions>
-            <Expression name="wv0_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
-            <Expression name="wv0_r1">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>
             <Expression name="wv0_ri">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
-          <Compare expression="wv0_r1i">
-            <PartDraw x="26" y="42" width="107" height="107">
-              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="210" endAngle="510">
-                <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
-              </Arc>
-            </PartDraw>
-            <Group name="wv0_di" x="26" y="42" width="107" height="107" pivotX="0.5" pivotY="0.5">
-              <Transform target="angle" value="210 + (clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1)) * 300" />
-              <PartDraw x="45" y="-2" width="17" height="17">
-                <Ellipse x="0" y="0" width="17" height="17">
-                  <Fill color="#FF000000" />
-                </Ellipse>
-                <Ellipse x="2.5" y="2.5" width="12" height="12">
-                  <Fill color="#FFFFFFFF" />
-                </Ellipse>
-              </PartDraw>
-            </Group>
-            <PartImage x="66" y="124" width="27" height="27" tintColor="[CONFIGURATION.themeColor.3]">
-              <Variant mode="AMBIENT" target="alpha" value="180" />
-              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
-            </PartImage>
-          </Compare>
-          <Compare expression="wv0_r1">
-            <PartDraw x="26" y="42" width="107" height="107">
-              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="180" endAngle="540">
-                <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
-              </Arc>
-            </PartDraw>
-            <Group name="wv0_dn" x="26" y="42" width="107" height="107" pivotX="0.5" pivotY="0.5">
-              <Transform target="angle" value="180 + (clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1)) * 360" />
-              <PartDraw x="45" y="-2" width="17" height="17">
-                <Ellipse x="0" y="0" width="17" height="17">
-                  <Fill color="#FF000000" />
-                </Ellipse>
-                <Ellipse x="2.5" y="2.5" width="12" height="12">
-                  <Fill color="#FFFFFFFF" />
-                </Ellipse>
-              </PartDraw>
-            </Group>
-          </Compare>
           <Compare expression="wv0_ri">
             <PartDraw x="26" y="42" width="107" height="107" alpha="77">
               <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="210" endAngle="510">
@@ -3253,7 +3211,7 @@
             </PartDraw>
             <PartDraw x="26" y="42" width="107" height="107">
               <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="210" endAngle="510">
-                <Transform target="endAngle" value="210 + (clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1)) * 300" />
+                <Transform target="endAngle" value="210 + (clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1, 1000000), 0, 1)) * 300" />
                 <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
               </Arc>
             </PartDraw>
@@ -3264,13 +3222,13 @@
           </Compare>
           <Default>
             <PartDraw x="26" y="42" width="107" height="107" alpha="77">
-              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="180" endAngle="540">
+              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="0" endAngle="360">
                 <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
               </Arc>
             </PartDraw>
             <PartDraw x="26" y="42" width="107" height="107">
-              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="180" endAngle="540">
-                <Transform target="endAngle" value="180 + (clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1)) * 360" />
+              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="0" endAngle="360">
+                <Transform target="endAngle" value="(clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1, 1000000), 0, 1)) * 360" />
                 <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
               </Arc>
             </PartDraw>
@@ -3319,13 +3277,13 @@
           </Compare>
           <Default>
             <PartDraw x="26" y="42" width="107" height="107" alpha="77">
-              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="180" endAngle="540">
+              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="0" endAngle="360">
                 <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
               </Arc>
             </PartDraw>
             <PartDraw x="26" y="42" width="107" height="107">
-              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="180" endAngle="540">
-                <Transform target="endAngle" value="180 + (clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)) * 360" />
+              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="0" endAngle="360">
+                <Transform target="endAngle" value="(clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)) * 360" />
                 <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
               </Arc>
             </PartDraw>
@@ -3362,7 +3320,7 @@
         </PartText>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="1" x="275" y="130" width="175" height="191" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE">
+    <ComplicationSlot slotId="1" x="275" y="130" width="175" height="191" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <BoundingOval x="0" y="3" width="175" height="186" />
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <Complication type="SHORT_TEXT">
@@ -3557,50 +3515,8 @@
         </PartDraw>
         <Condition>
           <Expressions>
-            <Expression name="wv1_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
-            <Expression name="wv1_r1">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>
             <Expression name="wv1_ri">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
-          <Compare expression="wv1_r1i">
-            <PartDraw x="43" y="42" width="107" height="107">
-              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="210" endAngle="510">
-                <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
-              </Arc>
-            </PartDraw>
-            <Group name="wv1_di" x="43" y="42" width="107" height="107" pivotX="0.5" pivotY="0.5">
-              <Transform target="angle" value="210 + (clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1)) * 300" />
-              <PartDraw x="45" y="-2" width="17" height="17">
-                <Ellipse x="0" y="0" width="17" height="17">
-                  <Fill color="#FF000000" />
-                </Ellipse>
-                <Ellipse x="2.5" y="2.5" width="12" height="12">
-                  <Fill color="#FFFFFFFF" />
-                </Ellipse>
-              </PartDraw>
-            </Group>
-            <PartImage x="83" y="124" width="27" height="27" tintColor="[CONFIGURATION.themeColor.3]">
-              <Variant mode="AMBIENT" target="alpha" value="180" />
-              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
-            </PartImage>
-          </Compare>
-          <Compare expression="wv1_r1">
-            <PartDraw x="43" y="42" width="107" height="107">
-              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="180" endAngle="540">
-                <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
-              </Arc>
-            </PartDraw>
-            <Group name="wv1_dn" x="43" y="42" width="107" height="107" pivotX="0.5" pivotY="0.5">
-              <Transform target="angle" value="180 + (clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1)) * 360" />
-              <PartDraw x="45" y="-2" width="17" height="17">
-                <Ellipse x="0" y="0" width="17" height="17">
-                  <Fill color="#FF000000" />
-                </Ellipse>
-                <Ellipse x="2.5" y="2.5" width="12" height="12">
-                  <Fill color="#FFFFFFFF" />
-                </Ellipse>
-              </PartDraw>
-            </Group>
-          </Compare>
           <Compare expression="wv1_ri">
             <PartDraw x="43" y="42" width="107" height="107" alpha="77">
               <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="210" endAngle="510">
@@ -3609,7 +3525,7 @@
             </PartDraw>
             <PartDraw x="43" y="42" width="107" height="107">
               <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="210" endAngle="510">
-                <Transform target="endAngle" value="210 + (clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1)) * 300" />
+                <Transform target="endAngle" value="210 + (clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1, 1000000), 0, 1)) * 300" />
                 <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
               </Arc>
             </PartDraw>
@@ -3620,13 +3536,13 @@
           </Compare>
           <Default>
             <PartDraw x="43" y="42" width="107" height="107" alpha="77">
-              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="180" endAngle="540">
+              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="0" endAngle="360">
                 <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
               </Arc>
             </PartDraw>
             <PartDraw x="43" y="42" width="107" height="107">
-              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="180" endAngle="540">
-                <Transform target="endAngle" value="180 + (clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1)) * 360" />
+              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="0" endAngle="360">
+                <Transform target="endAngle" value="(clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1, 1000000), 0, 1)) * 360" />
                 <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
               </Arc>
             </PartDraw>
@@ -3675,13 +3591,13 @@
           </Compare>
           <Default>
             <PartDraw x="43" y="42" width="107" height="107" alpha="77">
-              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="180" endAngle="540">
+              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="0" endAngle="360">
                 <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
               </Arc>
             </PartDraw>
             <PartDraw x="43" y="42" width="107" height="107">
-              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="180" endAngle="540">
-                <Transform target="endAngle" value="180 + (clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)) * 360" />
+              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="0" endAngle="360">
+                <Transform target="endAngle" value="(clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)) * 360" />
                 <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
               </Arc>
             </PartDraw>
@@ -3718,7 +3634,7 @@
         </PartText>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="2" x="130" y="261" width="191" height="189" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE">
+    <ComplicationSlot slotId="2" x="130" y="261" width="191" height="189" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <BoundingOval x="3" y="3" width="186" height="186" />
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <Complication type="SHORT_TEXT">
@@ -3913,50 +3829,8 @@
         </PartDraw>
         <Condition>
           <Expressions>
-            <Expression name="wv2_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
-            <Expression name="wv2_r1">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>
             <Expression name="wv2_ri">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
-          <Compare expression="wv2_r1i">
-            <PartDraw x="42" y="42" width="107" height="107">
-              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="210" endAngle="510">
-                <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
-              </Arc>
-            </PartDraw>
-            <Group name="wv2_di" x="42" y="42" width="107" height="107" pivotX="0.5" pivotY="0.5">
-              <Transform target="angle" value="210 + (clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1)) * 300" />
-              <PartDraw x="45" y="-2" width="17" height="17">
-                <Ellipse x="0" y="0" width="17" height="17">
-                  <Fill color="#FF000000" />
-                </Ellipse>
-                <Ellipse x="2.5" y="2.5" width="12" height="12">
-                  <Fill color="#FFFFFFFF" />
-                </Ellipse>
-              </PartDraw>
-            </Group>
-            <PartImage x="82" y="124" width="27" height="27" tintColor="[CONFIGURATION.themeColor.3]">
-              <Variant mode="AMBIENT" target="alpha" value="180" />
-              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
-            </PartImage>
-          </Compare>
-          <Compare expression="wv2_r1">
-            <PartDraw x="42" y="42" width="107" height="107">
-              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="180" endAngle="540">
-                <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
-              </Arc>
-            </PartDraw>
-            <Group name="wv2_dn" x="42" y="42" width="107" height="107" pivotX="0.5" pivotY="0.5">
-              <Transform target="angle" value="180 + (clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1)) * 360" />
-              <PartDraw x="45" y="-2" width="17" height="17">
-                <Ellipse x="0" y="0" width="17" height="17">
-                  <Fill color="#FF000000" />
-                </Ellipse>
-                <Ellipse x="2.5" y="2.5" width="12" height="12">
-                  <Fill color="#FFFFFFFF" />
-                </Ellipse>
-              </PartDraw>
-            </Group>
-          </Compare>
           <Compare expression="wv2_ri">
             <PartDraw x="42" y="42" width="107" height="107" alpha="77">
               <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="210" endAngle="510">
@@ -3965,7 +3839,7 @@
             </PartDraw>
             <PartDraw x="42" y="42" width="107" height="107">
               <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="210" endAngle="510">
-                <Transform target="endAngle" value="210 + (clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1)) * 300" />
+                <Transform target="endAngle" value="210 + (clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1, 1000000), 0, 1)) * 300" />
                 <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
               </Arc>
             </PartDraw>
@@ -3976,13 +3850,13 @@
           </Compare>
           <Default>
             <PartDraw x="42" y="42" width="107" height="107" alpha="77">
-              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="180" endAngle="540">
+              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="0" endAngle="360">
                 <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
               </Arc>
             </PartDraw>
             <PartDraw x="42" y="42" width="107" height="107">
-              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="180" endAngle="540">
-                <Transform target="endAngle" value="180 + (clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1)) * 360" />
+              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="0" endAngle="360">
+                <Transform target="endAngle" value="(clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1, 1000000), 0, 1)) * 360" />
                 <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
               </Arc>
             </PartDraw>
@@ -4031,13 +3905,13 @@
           </Compare>
           <Default>
             <PartDraw x="42" y="42" width="107" height="107" alpha="77">
-              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="180" endAngle="540">
+              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="0" endAngle="360">
                 <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
               </Arc>
             </PartDraw>
             <PartDraw x="42" y="42" width="107" height="107">
-              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="180" endAngle="540">
-                <Transform target="endAngle" value="180 + (clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)) * 360" />
+              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="0" endAngle="360">
+                <Transform target="endAngle" value="(clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)) * 360" />
                 <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
               </Arc>
             </PartDraw>
