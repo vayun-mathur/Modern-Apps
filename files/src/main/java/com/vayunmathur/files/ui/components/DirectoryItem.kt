@@ -33,6 +33,7 @@ import com.vayunmathur.library.ui.ListItemDefaults
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 import java.io.File
+import java.util.Locale
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -76,7 +77,7 @@ fun DirectoryItem(
                 val mimeTypes = paths.map { path ->
                     val extension = path.name.substringAfterLast(
                         '.', ""
-                    )
+                    ).lowercase(Locale.ROOT)
                     if (extension == "md") "text/markdown"
                     else MimeTypeMap.getSingleton().getMimeTypeFromExtension(
                         extension

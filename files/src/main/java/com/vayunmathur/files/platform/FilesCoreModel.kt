@@ -290,6 +290,9 @@ internal fun sortItemsList(
  */
 internal fun File.atomicMoveTo(target: File) {
     if (canonicalFile == target.canonicalFile) return
+    if (isDirectory && target.isSameOrDescendantOf(this)) {
+        throw IOException("Cannot move a folder into itself: $absolutePath")
+    }
     checkMoveTargetAbsent(target)
     try {
         java.nio.file.Files.move(
@@ -305,9 +308,16 @@ internal fun File.atomicMoveTo(target: File) {
     }
 }
 
-/** Refuses a move whose destination already exists, leaving both files untouched. */
+/** True when this file resolves to [ancestor] itself or any path inside it. */
+internal fun File.isSameOrDescendantOf(ancestor: File): Boolean {
+    val ancestorPath = runCatching { ancestor.canonicalPath }.getOrDefault(ancestor.absolutePath)
+    val path = runCatching { canonicalPath }.getOrDefault(absolutePath)
+    return path == ancestorPath || path.startsWith(ancestorPath + File.separator)
+}
+
+/** Refuses a move whose destination already exists (including dangling symlinks). */
 private fun File.checkMoveTargetAbsent(target: File) {
-    if (target.exists()) {
+    if (java.nio.file.Files.exists(target.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
         throw java.nio.file.FileAlreadyExistsException(
             absolutePath, target.absolutePath, "destination already exists"
         )
@@ -328,29 +338,48 @@ private fun File.fallbackMoveTo(target: File) {
 
 /** Copies this file or directory tree to [target], then deletes the source. */
 private fun File.copyMoveTo(target: File) {
+    copyTreeSafely(target)
+    // Not deleteRecursively(): that follows a symlink inside the tree and
+    // would delete the link target's contents outside the moved folder.
+    if (isDirectory) deleteTreeWithoutFollowingLinks() else delete()
+}
+
+/**
+ * Copies this file or directory tree to [target] without overwriting, rejecting
+ * symlink cycles and removing any partial output on failure.
+ */
+internal fun File.copyTreeSafely(target: File) {
     try {
-        copySourceTo(target)
+        copyNodeSafely(target, mutableSetOf())
     } catch (e: java.nio.file.FileAlreadyExistsException) {
         // A concurrent creation raced the copy: never delete a file we did not create.
         throw e
     } catch (e: IOException) {
-        // A failed copy must not leave a partial destination behind to
-        // block a retry with "already exists".
         target.deleteTreeWithoutFollowingLinks()
         throw e
     }
 }
 
-private fun File.copySourceTo(target: File) {
+private fun File.copyNodeSafely(target: File, activeDirs: MutableSet<String>) {
+    checkMoveTargetAbsent(target)
+    if (!exists()) throw IOException("Source does not exist: $absolutePath")
     if (isDirectory) {
-        if (!copyRecursively(target, overwrite = false)) {
-            throw IOException("Could not move $absolutePath to ${target.absolutePath}")
-        }
-        // Not deleteRecursively(): that follows a symlink inside the tree and
-        // would delete the link target's contents outside the moved folder.
-        deleteTreeWithoutFollowingLinks()
+        copyDirectorySafely(target, activeDirs)
     } else {
         copyTo(target, overwrite = false)
-        delete()
+    }
+}
+
+private fun File.copyDirectorySafely(target: File, activeDirs: MutableSet<String>) {
+    val canon = canonicalPath
+    if (!activeDirs.add(canon)) throw IOException("Symlink cycle detected: $absolutePath")
+    try {
+        val children = if (target.mkdirs() || target.isDirectory) listFiles() else null
+        if (children == null) throw IOException("Could not copy directory: $absolutePath")
+        for (child in children) {
+            child.copyNodeSafely(File(target, child.name), activeDirs)
+        }
+    } finally {
+        activeDirs.remove(canon)
     }
 }

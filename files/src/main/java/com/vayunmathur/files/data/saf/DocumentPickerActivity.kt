@@ -346,15 +346,18 @@ class DocumentPickerActivity : ComponentActivity() {
 
     // ---- Result plumbing ----
 
-    private fun uriForFile(file: File): Uri? =
-        if (privileged) StorageUris.documentUriFor(this, file) ?: StorageUris.fileProviderUriFor(this, file)
-        else StorageUris.fileProviderUriFor(this, file)
+    private fun uriForFile(file: File): Uri? {
+        val providerUri = if (privileged) StorageUris.documentUriFor(this, file) else null
+        return providerUri ?: runCatching { StorageUris.fileProviderUriFor(this, file) }.getOrNull()
+    }
 
     private fun returnFiles(fileList: List<File>) {
         val uris = fileList.mapNotNull { uriForFile(it) }
         if (uris.isEmpty()) { cancel(); return }
         val persistable = privileged && mode != Mode.GET_CONTENT
-        finishWithResult(uris, write = false, persistable = persistable)
+        // ACTION_OPEN_DOCUMENT grants read/write access per Android SAF contract so
+        // callers (e.g. document editors) can save edits back; GET_CONTENT is read-only.
+        finishWithResult(uris, write = mode == Mode.OPEN, persistable = persistable)
     }
 
     private fun returnTree(dir: File) {
@@ -376,7 +379,11 @@ class DocumentPickerActivity : ComponentActivity() {
             }
             if (file == null) { cancel(); return@launch }
             val uri = uriForFile(file)
-            if (uri == null) { cancel(); return@launch }
+            if (uri == null) {
+                withContext(Dispatchers.IO) { runCatching { file.delete() } }
+                cancel()
+                return@launch
+            }
             finishWithResult(listOf(uri), write = true, persistable = privileged)
         }
     }

@@ -87,11 +87,14 @@ class FilesViewModel(application: Application) : FilesTrashModel(application), F
 
     private fun declaredSizeOf(zipFile: File): Long? = runCatching {
         ZipFile(zipFile).use { zf ->
-            val zipEntries = zf.entries().asSequence().toList()
-            if (zipEntries.size > ArchiveLimits.MAX_ENTRIES) {
+            if (zf.size() > ArchiveLimits.MAX_ENTRIES) {
                 return@runCatching Long.MAX_VALUE
             }
-            ArchiveLimits.declaredUncompressedSize(zipEntries.asSequence().map { it.size })
+            var count = 0
+            val sizes = zf.entries().asSequence().map { entry ->
+                if (++count > ArchiveLimits.MAX_ENTRIES) Long.MAX_VALUE else entry.size
+            }
+            ArchiveLimits.declaredUncompressedSize(sizes)
         }
     }.getOrNull()
 

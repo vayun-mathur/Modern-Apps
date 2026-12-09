@@ -68,4 +68,18 @@ class ArchiveLimitsTest {
         // through the pre-flight check, so the caller has to fall back to the write-time budget.
         assertNull(ArchiveLimits.declaredUncompressedSize(sequenceOf(100L, -1L, 300L)))
     }
+
+    @Test
+    fun declaredSizesSaturateInsteadOfOverflowingNegative() {
+        assertEquals(
+            Long.MAX_VALUE,
+            ArchiveLimits.declaredUncompressedSize(sequenceOf(Long.MAX_VALUE, 1L)),
+        )
+        assertEquals(
+            Long.MAX_VALUE,
+            ArchiveLimits.declaredUncompressedSize(
+                sequenceOf(Long.MAX_VALUE / 2 + 10, Long.MAX_VALUE / 2 + 10),
+            ),
+        )
+    }
 }

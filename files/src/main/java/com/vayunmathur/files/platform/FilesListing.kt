@@ -117,18 +117,21 @@ internal fun loadBookmarkItems(prefs: android.content.SharedPreferences): List<F
  */
 internal fun sanitizedFileName(rawName: String?): String? {
     val name = rawName?.trim()?.let { File(it).name } ?: return null
-    return name.takeIf { it.isNotBlank() && it != "." && it != ".." }
+    return name.takeIf { it.isNotBlank() && it != "." && it != ".." && '\u0000' !in it }
 }
 
 /** A destination in [dir] named [name], suffixed with " (n)" if that already exists. */
 internal fun uniqueDestination(dir: File, name: String): File {
+    fun occupied(file: File): Boolean =
+        java.nio.file.Files.exists(file.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS)
+
     var candidate = File(dir, name)
-    if (!candidate.exists()) return candidate
+    if (!occupied(candidate)) return candidate
     val dot = name.lastIndexOf('.')
     val base = if (dot > 0) name.substring(0, dot) else name
     val ext = if (dot > 0) name.substring(dot) else ""
     var n = 1
-    while (candidate.exists()) {
+    while (occupied(candidate)) {
         candidate = File(dir, "$base ($n)$ext")
         n++
     }

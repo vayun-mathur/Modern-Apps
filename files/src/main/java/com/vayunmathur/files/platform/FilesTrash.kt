@@ -73,6 +73,8 @@ private fun queryTrashableUri(context: Context, collection: Uri, file: File): Ur
         }
     } catch (_: IllegalArgumentException) {
         null
+    } catch (_: SecurityException) {
+        null
     }
 
 /**
@@ -114,6 +116,7 @@ internal fun queryTrashedItems(context: Context, limit: Int = TRASH_QUERY_LIMIT)
             readTrashRows(c, out)
         }
     } catch (_: IllegalArgumentException) {
+    } catch (_: SecurityException) {
     }
     return out
 }

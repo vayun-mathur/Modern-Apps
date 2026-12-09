@@ -32,11 +32,11 @@ abstract class FilesTrashModel(application: Application) :
             if (trashable.isNotEmpty()) {
                 selectedPathsState.value = emptySet()
                 loadDirectory()
-                pendingTrashMessage = ctx.resources
+                val message = ctx.resources
                     .getQuantityString(R.plurals.moved_to_trash, trashable.size, trashable.size)
-                trashConsentRequestsFlow.emit(
+                emitTrashConsent(ctx, message) {
                     trashPendingIntent(ctx, trashable.values.toList(), true)
-                )
+                }
             }
             if (untrashable.isNotEmpty()) {
                 pendingPermanentDeleteState.value = untrashable
@@ -103,8 +103,8 @@ abstract class FilesTrashModel(application: Application) :
             val uris = urisForSelection(ctx, selection)
             if (uris.isEmpty()) return@launch
             trashSelectionState.value = emptySet()
-            pendingTrashMessage = ctx.resources.getQuantityString(R.plurals.restored_n, uris.size, uris.size)
-            trashConsentRequestsFlow.emit(trashPendingIntent(ctx, uris, false))
+            val message = ctx.resources.getQuantityString(R.plurals.restored_n, uris.size, uris.size)
+            emitTrashConsent(ctx, message) { trashPendingIntent(ctx, uris, false) }
         }
     }
 
@@ -116,8 +116,8 @@ abstract class FilesTrashModel(application: Application) :
             val uris = urisForSelection(ctx, selection)
             if (uris.isEmpty()) return@launch
             trashSelectionState.value = emptySet()
-            pendingTrashMessage = ctx.resources.getQuantityString(R.plurals.deleted_forever_n, uris.size, uris.size)
-            trashConsentRequestsFlow.emit(deleteForeverPendingIntent(ctx, uris))
+            val message = ctx.resources.getQuantityString(R.plurals.deleted_forever_n, uris.size, uris.size)
+            emitTrashConsent(ctx, message) { deleteForeverPendingIntent(ctx, uris) }
         }
     }
 
@@ -129,9 +129,30 @@ abstract class FilesTrashModel(application: Application) :
             val uris = items.mapNotNull { it.mediaUri }
             if (uris.isEmpty()) return@launch
             trashSelectionState.value = emptySet()
-            pendingTrashMessage = ctx.resources.getQuantityString(R.plurals.deleted_forever_n, uris.size, uris.size)
-            trashConsentRequestsFlow.emit(deleteForeverPendingIntent(ctx, uris))
+            val message = ctx.resources.getQuantityString(R.plurals.deleted_forever_n, uris.size, uris.size)
+            emitTrashConsent(ctx, message) { deleteForeverPendingIntent(ctx, uris) }
         }
+    }
+
+    private suspend fun emitTrashConsent(
+        ctx: Application,
+        successMessage: String,
+        buildRequest: () -> PendingIntent,
+    ) {
+        val intent = try {
+            buildRequest()
+        } catch (_: IllegalArgumentException) {
+            emit(ctx.getString(R.string.trash_request_failed))
+            return
+        } catch (_: SecurityException) {
+            emit(ctx.getString(R.string.trash_request_failed))
+            return
+        } catch (_: IllegalStateException) {
+            emit(ctx.getString(R.string.trash_request_failed))
+            return
+        }
+        pendingTrashMessage = successMessage
+        trashConsentRequestsFlow.emit(intent)
     }
 
     /** Called after a trash/restore/delete consent dialog resolves; refreshes both listings. */

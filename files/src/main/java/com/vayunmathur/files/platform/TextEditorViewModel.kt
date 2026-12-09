@@ -9,6 +9,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.io.InputStream
+
+/** Largest text file [TextEditorViewModel.load] will read into memory (10 MiB). */
+internal const val MAX_TEXT_EDITOR_BYTES = 10L * 1024 * 1024
 
 /**
  * ViewModel for the standalone TextEditorActivity.
@@ -41,8 +47,8 @@ class TextEditorViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 val text = ctx.contentResolver.openInputStream(uri)?.use {
-                    it.bufferedReader().readText()
-                } ?: throw java.io.IOException("Could not open $uri")
+                    readBoundedUtf8(it, MAX_TEXT_EDITOR_BYTES)
+                } ?: throw IOException("Could not open $uri")
                 _loadFailed.value = false
                 _initialContent.value = text
             } catch (_: Exception) {
@@ -56,8 +62,13 @@ class TextEditorViewModel(application: Application) : AndroidViewModel(applicati
         val ctx = getApplication<Application>()
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                val out = ctx.contentResolver.openOutputStream(uri)
-                    ?: throw java.io.IOException("Could not open $uri")
+                // Mode "wt" truncates before writing: on Android 10+, plain "w" leaves
+                // trailing bytes behind when saving shorter text through SAF/MediaStore/file URIs.
+                val out = try {
+                    ctx.contentResolver.openOutputStream(uri, "wt")
+                } catch (_: IllegalArgumentException) {
+                    ctx.contentResolver.openOutputStream(uri, "rwt")
+                } ?: throw IOException("Could not open $uri")
                 out.use {
                     it.writer().use { w -> w.write(content) }
                 }
@@ -69,4 +80,20 @@ class TextEditorViewModel(application: Application) : AndroidViewModel(applicati
             _initialContent.value = content
         }
     }
+}
+
+private fun readBoundedUtf8(input: InputStream, maxBytes: Long): String {
+    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+    val out = ByteArrayOutputStream()
+    var total = 0L
+    while (true) {
+        val read = input.read(buffer)
+        if (read == -1) break
+        total += read
+        if (total > maxBytes) {
+            throw IOException("File exceeds maximum editable size")
+        }
+        out.write(buffer, 0, read)
+    }
+    return out.toString(Charsets.UTF_8.name())
 }

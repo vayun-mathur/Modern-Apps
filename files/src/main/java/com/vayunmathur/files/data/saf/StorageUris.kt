@@ -58,15 +58,25 @@ object StorageUris {
      * first colon is the path inside it, colons in folder names included.
      */
     fun fileForTreeUri(context: Context, uri: Uri): File? {
+        if (uri.authority != EXTERNAL_STORAGE_AUTHORITY) return null
         val documentId = runCatching { DocumentsContract.getTreeDocumentId(uri) }.getOrNull()
-            ?: return null
-        val (volumeId, relative) = volumeAndRelative(documentId) ?: return null
+        val (volumeId, relative) = documentId?.let(::volumeAndRelative) ?: return null
         val sm = context.getSystemService(StorageManager::class.java) ?: return null
-        val volume = sm.storageVolumes.firstOrNull { vol ->
+        val root = sm.storageVolumes.firstOrNull { vol ->
             if (volumeId == "primary") vol.isPrimary else vol.uuid == volumeId
-        } ?: return null
-        val root = volume.directory ?: return null
-        return if (relative.isEmpty()) root else File(root, relative)
+        }?.directory ?: return null
+        return resolveInsideRoot(root, relative)
+    }
+
+    /** Resolves [relative] inside [root], returning null if it climbs outside [root]. */
+    internal fun resolveInsideRoot(root: File, relative: String): File? {
+        if (relative.isEmpty()) return root
+        val rootCanonical = runCatching { root.canonicalFile }.getOrNull() ?: return null
+        val resolved = runCatching { File(rootCanonical, relative).canonicalFile }.getOrNull()
+            ?: return null
+        val inside = resolved.path == rootCanonical.path ||
+            resolved.path.startsWith(rootCanonical.path + File.separator)
+        return resolved.takeIf { inside }
     }
 
     /** Provider-backed tree URI for directory [dir], or null if it isn't on a known volume. */

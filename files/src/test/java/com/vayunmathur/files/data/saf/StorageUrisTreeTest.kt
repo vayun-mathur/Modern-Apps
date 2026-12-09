@@ -43,4 +43,26 @@ class StorageUrisTreeTest {
         val uri = Uri.parse("content://com.android.externalstorage.documents/document/primary%3Aa.txt")
         assertNull(StorageUris.fileForTreeUri(ctx, uri))
     }
+
+    @Test
+    fun `tree uri from another provider authority resolves to null`() {
+        val uri = Uri.parse("content://com.example.other.provider/tree/primary%3ADownload")
+        assertNull(StorageUris.fileForTreeUri(ctx, uri))
+    }
+
+    @Test
+    fun `resolveInsideRoot rejects traversal outside storage volume root`() {
+        val root = java.nio.file.Files.createTempDirectory("storage-root-").toFile()
+        try {
+            assertEquals(root, StorageUris.resolveInsideRoot(root, ""))
+            assertEquals(
+                java.io.File(root, "Download/sub").canonicalFile,
+                StorageUris.resolveInsideRoot(root, "Download/sub"),
+            )
+            assertNull(StorageUris.resolveInsideRoot(root, "../outside"))
+            assertNull(StorageUris.resolveInsideRoot(root, "a/../../outside"))
+        } finally {
+            root.deleteRecursively()
+        }
+    }
 }

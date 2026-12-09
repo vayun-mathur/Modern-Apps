@@ -16,6 +16,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.io.File
 import java.io.IOException
+import java.util.Locale
 
 /**
  * The clipboard (copy/cut/paste), share, archive, APK-install and open-with actions behind
@@ -100,20 +101,15 @@ abstract class FilesShareModel(application: Application) :
 
     private fun pasteOne(source: File, target: File, isCut: Boolean) {
         if (!source.exists()) return
-        // Don't paste a folder into itself or a descendant.
-        val targetPath = target.absolutePath
-        if (targetPath == source.absolutePath ||
-            targetPath.startsWith(source.absolutePath + "/")
-        ) throw IOException("Cannot paste a folder into itself")
+        // Don't paste a folder into itself or a descendant (including via symlinks).
+        if (target.isSameOrDescendantOf(source)) {
+            throw IOException("Cannot paste a folder into itself")
+        }
         val dest = uniqueDestination(target, source.name)
         if (isCut) {
             source.atomicMoveTo(dest)
-        } else if (source.isDirectory) {
-            if (!source.copyRecursively(dest, overwrite = false)) {
-                throw IOException("Could not copy ${source.absolutePath}")
-            }
         } else {
-            source.copyTo(dest, overwrite = false)
+            source.copyTreeSafely(dest)
         }
     }
 
@@ -150,7 +146,8 @@ abstract class FilesShareModel(application: Application) :
     }
 
     internal fun mimeFor(file: File): String =
-        MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension) ?: "*/*"
+        MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase(Locale.ROOT))
+            ?: "*/*"
 
     // ---- Archive ----
     override fun archive(archiveName: String) {
@@ -158,9 +155,8 @@ abstract class FilesShareModel(application: Application) :
         // The dialog asks for a file name, not a path, and the archive must
         // not clobber an existing file (ZipWorker refuses that too): pick a
         // fresh "name (n).zip" on collision, like create and paste do.
-        val baseName = File(archiveName.trim()).name
-        if (baseName.isBlank()) return
-        val destFileName = if (baseName.endsWith(".zip")) baseName else "$baseName.zip"
+        val baseName = sanitizedFileName(archiveName) ?: return
+        val destFileName = if (baseName.endsWith(".zip", ignoreCase = true)) baseName else "$baseName.zip"
         val destFile = uniqueDestination(currentDirectoryState.value, destFileName)
         val sources = selectedPathsState.value.mapNotNull { it.realFile?.absolutePath }
             .toTypedArray()
@@ -216,19 +212,27 @@ abstract class FilesShareModel(application: Application) :
         val ctx = getApplication<Application>()
         viewModelScope.launch(Dispatchers.IO) {
             var lastError: IOException? = null
+            var lastSecurityError: SecurityException? = null
             uris.forEach { uri ->
                 try {
                     saveUriToPath(ctx, uri, target)
                 } catch (e: IOException) {
                     lastError = e
+                } catch (e: SecurityException) {
+                    lastSecurityError = e
                 }
             }
             incomingUrisState.value = null
             loadDirectory()
-            lastError?.let { emitMoveFailed(it) }
-                ?: viewModelScope.launch {
+            if (lastError != null) {
+                emitMoveFailed(lastError)
+            } else if (lastSecurityError != null) {
+                emitMoveFailedMessage(lastSecurityError.localizedMessage)
+            } else {
+                viewModelScope.launch {
                     snackbarMessagesFlow.emit(ctx.getString(R.string.files_saved))
                 }
+            }
         }
     }
 
@@ -301,7 +305,7 @@ abstract class FilesShareModel(application: Application) :
             return
         }
         val file = item.realFile ?: return
-        val mimeType = MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension) ?: "*/*"
+        val mimeType = mimeFor(file)
         val uri = try {
             FileProvider.getUriForFile(ctx, "${ctx.packageName}.fileprovider", file)
         } catch (e: IllegalArgumentException) {
@@ -342,6 +346,7 @@ internal fun saveUriToPath(context: Context, uri: Uri, targetDir: File) {
     val targetFile = uniqueDestination(targetDir, name)
     val input = context.contentResolver.openInputStream(uri)
         ?: throw IOException("Could not open shared file: $uri")
+    var completed = false
     try {
         input.use {
             targetFile.outputStream().use { out ->
@@ -358,10 +363,10 @@ internal fun saveUriToPath(context: Context, uri: Uri, targetDir: File) {
                 }
             }
         }
-    } catch (e: IOException) {
+        completed = true
+    } finally {
         // Never leave a truncated or oversized partial copy behind.
-        targetFile.delete()
-        throw e
+        if (!completed) targetFile.delete()
     }
 }
 
@@ -381,12 +386,18 @@ private fun declaredSharedSize(context: Context, uri: Uri): Long? {
 /** Display name for a shared [Uri]: the provider's name when set, else the last path segment. */
 private fun getSharedFileName(context: Context, uri: Uri): String? {
     if (uri.scheme == "content") {
-        context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
-            if (cursor.moveToFirst()) {
-                val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                if (nameIndex != -1) return cursor.getString(nameIndex)
-            }
-        }
+        queryDisplayName(context, uri)?.let { return it }
     }
     return uri.path?.substringAfterLast('/')
+}
+
+private fun queryDisplayName(context: Context, uri: Uri): String? = try {
+    context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+        val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+        if (nameIndex != -1 && cursor.moveToFirst()) cursor.getString(nameIndex) else null
+    }
+} catch (_: SecurityException) {
+    null
+} catch (_: IllegalArgumentException) {
+    null
 }

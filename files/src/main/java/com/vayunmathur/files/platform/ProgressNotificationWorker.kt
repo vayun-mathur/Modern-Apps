@@ -71,6 +71,20 @@ abstract class ProgressNotificationWorker(
             ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
         )
 
+    /**
+     * Promotes the worker to a foreground service when permitted. On Android 12+ a worker
+     * started or retried from the background can raise [IllegalStateException]
+     * (`ForegroundServiceStartNotAllowedException`) or [SecurityException]; keep running
+     * instead of failing the user's archive job.
+     */
+    protected suspend fun tryStartForeground(progress: Int) {
+        try {
+            setForeground(createForegroundInfo(progress))
+        } catch (_: IllegalStateException) {
+        } catch (_: SecurityException) {
+        }
+    }
+
     protected fun updateProgress(current: Long, total: Long) {
         if (total <= 0) return
         val progress = (current * FULL_PROGRESS / total).toInt()

@@ -36,6 +36,8 @@ object ArchiveLimits {
         var total = 0L
         for (size in sizes) {
             if (size < 0) return null
+            // Saturate rather than wrapping negative, which would bypass the budget check.
+            if (size > Long.MAX_VALUE - total) return Long.MAX_VALUE
             total += size
         }
         return total

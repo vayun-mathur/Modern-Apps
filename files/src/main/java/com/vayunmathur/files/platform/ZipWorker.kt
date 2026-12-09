@@ -10,6 +10,8 @@ import java.io.FileOutputStream
 import java.io.FilterOutputStream
 import java.io.IOException
 import java.io.OutputStream
+import java.nio.file.Files
+import java.nio.file.LinkOption
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
@@ -35,7 +37,7 @@ class ZipWorker(context: Context, params: WorkerParameters) : ProgressNotificati
         val destFile = File(destPathString)
 
         createNotificationChannel()
-        setForeground(createForegroundInfo(0))
+        tryStartForeground(0)
 
         // Refusals happen before the try below on purpose: that block deletes
         // the destination on failure, which is only safe for a file this run
@@ -69,7 +71,9 @@ class ZipWorker(context: Context, params: WorkerParameters) : ProgressNotificati
      * (it would be read back into its own archive as it grows).
      */
     private fun checkDestination(sourcePaths: Array<String>, destFile: File) {
-        if (destFile.exists()) throw IOException("Archive already exists: ${destFile.path}")
+        if (Files.exists(destFile.toPath(), LinkOption.NOFOLLOW_LINKS)) {
+            throw IOException("Archive already exists: ${destFile.path}")
+        }
         val destCanonical = destFile.canonicalFile
         for (sourcePath in sourcePaths) {
             val source = File(sourcePath).canonicalFile
@@ -98,7 +102,9 @@ class ZipWorker(context: Context, params: WorkerParameters) : ProgressNotificati
     }
 
     private fun calculateTotalSize(file: File): Long {
-        if (!file.exists()) return 0L
+        // Never follow symlinks: a link back to an ancestor causes infinite recursion
+        // (StackOverflowError) and an external link would archive files outside the tree.
+        if (Files.isSymbolicLink(file.toPath()) || !file.exists()) return 0L
         return if (file.isDirectory) {
             file.listFiles()?.sumOf { calculateTotalSize(it) } ?: 0L
         } else {
@@ -112,7 +118,7 @@ class ZipWorker(context: Context, params: WorkerParameters) : ProgressNotificati
         zipOutputStream: ZipOutputStream,
         onProgress: (Long) -> Unit
     ) {
-        if (!file.exists()) return
+        if (Files.isSymbolicLink(file.toPath()) || !file.exists()) return
         val entryName = if (base.isEmpty()) file.name else "$base/${file.name}"
 
         if (file.isDirectory) {
@@ -128,7 +134,7 @@ class ZipWorker(context: Context, params: WorkerParameters) : ProgressNotificati
         zipOutputStream: ZipOutputStream,
         onProgress: (Long) -> Unit
     ) {
-        val children = dir.listFiles()
+        val children = dir.listFiles()?.filterNot { Files.isSymbolicLink(it.toPath()) }
         if (children == null || children.isEmpty()) {
             zipOutputStream.putNextEntry(ZipEntry("$entryName/"))
             zipOutputStream.closeEntry()

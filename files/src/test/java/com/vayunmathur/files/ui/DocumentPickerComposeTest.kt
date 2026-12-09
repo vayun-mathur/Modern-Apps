@@ -294,3 +294,36 @@ class PickerCreateTest {
         rule.onNodeWithText("created-doc.txt").assertIsDisplayed()
     }
 }
+
+@RunWith(RobolectricTestRunner::class)
+@Config(shadows = [ShadowEnvironmentFix::class], qualifiers = "w814dp-h1280dp")
+class PickerOpenGrantsWriteTest {
+    val rule = pickerRule(pickerIntent(Intent.ACTION_OPEN_DOCUMENT))
+
+    @get:Rule
+    val chain: org.junit.rules.TestRule = org.junit.rules.RuleChain
+        .outerRule(EnablePickerComponent())
+        .around(rule)
+
+    @Test
+    fun `open document result grants read and write uri permissions`() {
+        clearFileProviderCache()
+        seedExternalFiles()
+        rule.waitForIdle()
+        rule.waitUntil(timeoutMillis = 10_000) {
+            rule.onAllNodesWithText("pickme.txt").fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNodeWithText("pickme.txt").performClick()
+        val deadlineNanos = System.nanoTime() + 5_000_000_000L
+        while (!rule.activity.isFinishing && System.nanoTime() < deadlineNanos) {
+            rule.waitForIdle()
+            Thread.sleep(50)
+        }
+        assertTrue(rule.activity.isFinishing)
+        val resultIntent = org.robolectric.Shadows.shadowOf(rule.activity).resultIntent
+        assertTrue(resultIntent != null, "OPEN_DOCUMENT must return a result intent")
+        val flags = resultIntent.flags
+        assertTrue(flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
+        assertTrue(flags and Intent.FLAG_GRANT_WRITE_URI_PERMISSION != 0)
+    }
+}

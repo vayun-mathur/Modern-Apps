@@ -115,4 +115,30 @@ class TrashMediaProviderTest {
         assertTrue(uris[0].toString().endsWith("/7"))
         assertTrue(uris[1].toString().endsWith("/42"))
     }
+
+    @Test
+    fun `trash queries handle security exceptions without crashing`() {
+        Robolectric.buildContentProvider(DenyingMediaProvider::class.java).create("media")
+        assertTrue(queryTrashedItems(ctx).isEmpty())
+        assertTrue(resolveTrashableUris(ctx, listOf(file)).isEmpty())
+    }
+}
+
+/** Provider that denies every query with SecurityException (revoked media permission). */
+class DenyingMediaProvider : ContentProvider() {
+    override fun onCreate(): Boolean = true
+    override fun query(
+        uri: Uri, projection: Array<out String>?, selection: String?,
+        selectionArgs: Array<out String>?, sortOrder: String?,
+    ): Cursor = throw SecurityException("media permission revoked")
+    override fun query(
+        uri: Uri, projection: Array<out String>?, queryArgs: Bundle?,
+        cancellationSignal: CancellationSignal?,
+    ): Cursor = throw SecurityException("media permission revoked")
+    override fun getType(uri: Uri): String? = null
+    override fun insert(uri: Uri, values: ContentValues?): Uri? = null
+    override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int = 0
+    override fun update(
+        uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?,
+    ): Int = 0
 }

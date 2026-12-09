@@ -11,6 +11,8 @@ import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
+import java.nio.file.Files
+import java.nio.file.LinkOption
 import java.util.zip.ZipInputStream
 
 private const val TAG_UNZIP = "UnzipWorker"
@@ -33,7 +35,7 @@ class UnzipWorker(context: Context, params: WorkerParameters) : ProgressNotifica
         val budget = inputData.getLong("size_budget", Long.MAX_VALUE)
 
         createNotificationChannel()
-        setForeground(createForegroundInfo(0))
+        tryStartForeground(0)
 
         // Everything this run created, so a rejected archive does not leave its partial output behind.
         val extracted = mutableListOf<File>()
@@ -114,7 +116,9 @@ class UnzipWorker(context: Context, params: WorkerParameters) : ProgressNotifica
         // extraction all-or-nothing: this run's new files are cleaned up and
         // every pre-existing file stays exactly as it was. This also covers
         // an archive listing the same name twice.
-        if (entryFile.exists()) throw IOException("File already exists: $entryName")
+        if (Files.exists(entryFile.toPath(), LinkOption.NOFOLLOW_LINKS)) {
+            throw IOException("File already exists: $entryName")
+        }
         entryFile.parentFile?.let { ensureDirectory(it, createdDirs) }
         extracted.add(entryFile)
         FileOutputStream(entryFile).use { out ->
@@ -137,6 +141,9 @@ class UnzipWorker(context: Context, params: WorkerParameters) : ProgressNotifica
         }
         dir.mkdirs()
         missing.filter { it.isDirectory && it !in createdDirs }.forEach { createdDirs.add(it) }
+        if (!dir.isDirectory) {
+            throw IOException("Could not create directory: ${dir.path}")
+        }
     }
 
     private fun cleanUpPartial(extracted: List<File>, createdDirs: List<File>) {
@@ -155,13 +162,13 @@ class UnzipWorker(context: Context, params: WorkerParameters) : ProgressNotifica
      * few kilobytes of input can ask for gigabytes of output.
      */
     private fun copyBounded(input: InputStream, out: OutputStream, remaining: Long): Long {
-        if (remaining <= 0) throw ArchiveTooLargeException()
+        if (remaining < 0) throw ArchiveTooLargeException()
         val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
         var written = 0L
         while (true) {
             val read = input.read(buffer)
             if (read == -1) break
-            if (written + read > remaining) throw ArchiveTooLargeException()
+            if (read > remaining - written) throw ArchiveTooLargeException()
             out.write(buffer, 0, read)
             written += read
         }

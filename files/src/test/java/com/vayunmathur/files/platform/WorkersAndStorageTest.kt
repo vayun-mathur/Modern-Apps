@@ -208,6 +208,111 @@ class WorkersAndStorageTest {
     } }
 
     @Test
+    fun `zip worker skips symlink cycles and external symlinks without crashing`() { runBlocking {
+        val dir = tempDir("zip-symlink")
+        val outside = tempDir("zip-outside")
+        File(outside, "secret.txt").writeText("secret")
+        val srcDir = File(dir, "folder").apply { mkdirs() }
+        File(srcDir, "keep.txt").writeText("keep")
+        val linkOnlyDir = File(srcDir, "linkonly").apply { mkdirs() }
+        val linked = runCatching {
+            java.nio.file.Files.createSymbolicLink(File(srcDir, "loop").toPath(), srcDir.toPath())
+            java.nio.file.Files.createSymbolicLink(File(srcDir, "escape").toPath(), outside.toPath())
+            java.nio.file.Files.createSymbolicLink(File(linkOnlyDir, "up").toPath(), srcDir.toPath())
+        }.isSuccess
+        if (!linked) {
+            dir.deleteRecursively()
+            outside.deleteRecursively()
+            return@runBlocking
+        }
+        val dest = File(dir, "out.zip")
+        assertEquals(
+            ListenableWorker.Result.success(),
+            zipWorker(arrayOf(srcDir.absolutePath), dest).doWork(),
+        )
+        ZipFile(dest).use { zf ->
+            val names = zf.entries().asSequence().map { it.name }.toSet()
+            assertTrue("folder/keep.txt" in names)
+            assertTrue("folder/linkonly/" in names)
+            assertTrue(names.none { it.contains("loop") || it.contains("escape") || it.contains("secret") })
+        }
+        // Dangling symlink at destination is also refused rather than followed.
+        val danglingDest = File(dir, "dangling.zip")
+        val outsideTarget = File(outside, "created.zip")
+        java.nio.file.Files.createSymbolicLink(danglingDest.toPath(), outsideTarget.toPath())
+        assertEquals(
+            ListenableWorker.Result.failure(),
+            zipWorker(arrayOf(File(srcDir, "keep.txt").absolutePath), danglingDest).doWork(),
+        )
+        assertFalse(outsideTarget.exists())
+        dir.deleteTreeWithoutFollowingLinks()
+        outside.deleteRecursively()
+    } }
+
+    @Test
+    fun `unzip worker allows empty files at exact budget and refuses dangling symlink or blocked dir`() { runBlocking {
+        val dir = tempDir("unzip-edge")
+        val zipExact = File(dir, "exact.zip")
+        java.util.zip.ZipOutputStream(zipExact.outputStream()).use { out ->
+            out.putNextEntry(java.util.zip.ZipEntry("data.txt")); out.write("12345".toByteArray()); out.closeEntry()
+            out.putNextEntry(java.util.zip.ZipEntry("empty.txt")); out.closeEntry()
+        }
+        val destExact = File(dir, "out-exact").apply { mkdirs() }
+        val exactWorker = TestListenableWorkerBuilder<UnzipWorker>(ctx)
+            .setInputData(
+                workDataOf(
+                    "zip_path" to zipExact.absolutePath,
+                    "dest_path" to destExact.absolutePath,
+                    "size_budget" to 5L,
+                ),
+            )
+            .build()
+        assertEquals(ListenableWorker.Result.success(), exactWorker.doWork())
+        assertEquals("12345", File(destExact, "data.txt").readText())
+        assertTrue(File(destExact, "empty.txt").isFile)
+        assertEquals(0L, File(destExact, "empty.txt").length())
+
+        // Pre-existing dangling symlink at entry path must not be followed to create a file outside destDir.
+        val destLink = File(dir, "out-link").apply { mkdirs() }
+        val outsideTarget = File(dir, "outside-target.txt")
+        val linked = runCatching {
+            java.nio.file.Files.createSymbolicLink(File(destLink, "data.txt").toPath(), outsideTarget.toPath())
+        }.isSuccess
+        if (linked) {
+            val linkWorker = TestListenableWorkerBuilder<UnzipWorker>(ctx)
+                .setInputData(
+                    workDataOf(
+                        "zip_path" to zipExact.absolutePath,
+                        "dest_path" to destLink.absolutePath,
+                        "size_budget" to 100L,
+                    ),
+                )
+                .build()
+            assertEquals(ListenableWorker.Result.failure(), linkWorker.doWork())
+            assertFalse(outsideTarget.exists())
+        }
+
+        // Directory entry whose ancestor is an existing file must fail instead of silently succeeding.
+        val zipDirBlocked = File(dir, "blocked-dir.zip")
+        java.util.zip.ZipOutputStream(zipDirBlocked.outputStream()).use { out ->
+            out.putNextEntry(java.util.zip.ZipEntry("blocker/sub/")); out.closeEntry()
+        }
+        val destBlocked = File(dir, "out-blocked").apply { mkdirs() }
+        File(destBlocked, "blocker").writeText("i am a file")
+        val blockedWorker = TestListenableWorkerBuilder<UnzipWorker>(ctx)
+            .setInputData(
+                workDataOf(
+                    "zip_path" to zipDirBlocked.absolutePath,
+                    "dest_path" to destBlocked.absolutePath,
+                    "size_budget" to 100L,
+                ),
+            )
+            .build()
+        assertEquals(ListenableWorker.Result.failure(), blockedWorker.doWork())
+        dir.deleteTreeWithoutFollowingLinks()
+    } }
+
+    @Test
     fun `storage uris mime matching`() {
         assertEquals("text/plain", StorageUris.mimeTypeOf(File("a.txt")))
         assertEquals("image/png", StorageUris.mimeTypeOf(File("a.PNG")))

@@ -92,19 +92,15 @@ abstract class FilesEditModel(application: Application) :
     override fun moveInto(sources: List<File>, target: File) {
         if (isZipMode()) return
         if (!target.isDirectory) return
-        val targetPath = target.absolutePath
-        // Don't paste a folder into itself or a descendant. The separator
-        // matters: a raw prefix check also rejects siblings that merely share
-        // a name prefix (moving "foo" into "foobar"), as pasteOne already
-        // handles correctly.
-        moveFiles(sources, target) { source ->
-            source != target && !targetPath.startsWith(source.absolutePath + "/")
-        }
+        // Don't move a folder into itself or a descendant (including via symlinks).
+        moveFiles(sources, target) { source -> !target.isSameOrDescendantOf(source) }
     }
 
     override fun moveToBreadcrumb(sources: List<File>, target: File) {
         if (isZipMode()) return
-        moveFiles(sources, target) { source -> source.parentFile != target && source != target }
+        moveFiles(sources, target) { source ->
+            source.parentFile != target && !target.isSameOrDescendantOf(source)
+        }
     }
 
     private fun moveFiles(sources: List<File>, target: File, canMove: (File) -> Boolean) {
