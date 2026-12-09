@@ -208,7 +208,7 @@ fun TvWatchPage(
             }
         }
         if (loading && playerState.playerError == null) TvLoading()
-    if (noAddons) TvInitialFocus(noAddonsFocus, key = "no-addons")
+        if (noAddons) TvInitialFocus(noAddonsFocus, key = "no-addons")
         if (noAddons) {
             TvEmptyState(
                 title = stringResource(R.string.no_addons_title),
