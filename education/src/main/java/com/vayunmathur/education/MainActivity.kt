@@ -15,6 +15,7 @@ import com.vayunmathur.education.platform.EducationViewModelFactory
 import com.vayunmathur.education.platform.LocalNarrator
 import com.vayunmathur.education.platform.rememberNarrator
 import com.vayunmathur.library.ui.MaActivity
+import com.vayunmathur.library.xr.ui.SpatialAppHost
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -45,7 +46,12 @@ class MainActivity : MaActivity() {
     @Composable
     override fun Content() {
         CompositionLocalProvider(LocalNarrator provides rememberNarrator()) {
-            if (ready) Navigation(viewModel)
+            if (ready) {
+                // XR: spatial panel on headsets, direct render everywhere else.
+                SpatialAppHost {
+                    Navigation(viewModel)
+                }
+            }
         }
     }
 }
