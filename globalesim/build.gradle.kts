@@ -27,4 +27,7 @@ dependencies {
     // stripe-android applies the kotlin-parcelize compiler plugin but never publishes
     // kotlin-parcelize-runtime in its POM (see fooddelivery/build.gradle.kts).
     implementation(libs.kotlin.parcelize.runtime)
+    // Android XR: same APK runs flat on phone/watch and as a spatial panel
+    // on headsets; SpatialAppHost decides at runtime (Wave 0 spike).
+    implementation(project(":library:xr"))
 }

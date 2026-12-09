@@ -6,7 +6,7 @@ _Install: ./install globalesim (dev by default)._
 - Gradle: :globalesim / dir: globalesim/
 - Package roots present: ui, data, domain, platform, network
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
-- Deps: :library:network, :library:log, :library:ui (via conventions), androidx.datastore.preferences, stripe-android
+- Deps: :library:network, :library:log, :library:ui (via conventions), :library:xr, androidx.datastore.preferences, stripe-android
 - Metadata: metadata_data/globalesim.md (present)
 - Rust: no / screenshotTest: yes
 
@@ -27,6 +27,9 @@ _Install: ./install globalesim (dev by default)._
 - Never log the account id / SIM ID; the clipboard copy is flagged sensitive
 - Install shows no QR/code — same-phone QR is unscannable; direct LPA handoff only
 - `rememberPaymentSheet` is deprecated in stripe-android 23.x (same as fooddelivery)
+
+## Android XR (same APK on headsets)
+The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the globalesim UI renders in a spatial panel; everywhere else it renders directly, unchanged.
 
 ## Key files
 ### Root — entry + navigation
