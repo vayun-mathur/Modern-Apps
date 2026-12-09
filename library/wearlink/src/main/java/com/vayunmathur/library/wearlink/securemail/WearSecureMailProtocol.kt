@@ -10,10 +10,12 @@ import kotlinx.serialization.json.Json
  * Security model (stricter, deliberate): PGP private keys and the
  * biometric-gated passphrase stay on the phone, and decrypted content
  * never leaves the phone. The snapshot therefore carries envelope
- * metadata only (sender, date, read state, folder, whether the phone
- * has decrypted the message) — no subject, no body, no preview, all of
- * which are decrypted content in SecureMail. The watch detail shows
- * that metadata plus Open on phone; the only watch write op is mark
+ * metadata only (date, read state, folder, whether the phone has
+ * decrypted the message, and sender ONLY when [WearSecureMessage.unencrypted]
+ * is true; encrypted messages send an empty sender because the From header
+ * is inside the PGP payload) — no subject, no body, no preview, and no
+ * decrypted PGP sender identity ever exists on the wire. The watch detail
+ * shows that metadata plus Open on phone; the only watch write op is mark
  * read/unread, which needs no decrypted data.
  */
 object WearSecureMailProtocol {
@@ -61,12 +63,16 @@ data class WearSecureMailOp(
     val kind: WearSecureMailOpKind,
     val messageId: String,
     val read: Boolean,
+    val createdAtMillis: Long = 0L,
 )
 
-/** Bounded metadata snapshot: newest first, sender cap, then count/byte caps. */
+/** Bounded metadata snapshot: newest first, encrypted sender redacted, sender cap, then count/byte caps. */
 fun buildWearSecureMailSnapshot(candidates: List<WearSecureMessage>, generatedAtMillis: Long): WearSecureMailSnapshot {
     val sorted = candidates.sortedByDescending { it.dateMillis }
-        .map { it.copy(sender = it.sender.take(WearSecureMailProtocol.MAX_SENDER_CHARS)) }
+        .map {
+            val safeSender = if (it.unencrypted) it.sender.take(WearSecureMailProtocol.MAX_SENDER_CHARS) else ""
+            it.copy(sender = safeSender)
+        }
     var kept = sorted.take(WearSecureMailProtocol.MAX_MESSAGES)
     var truncated = kept.size < sorted.size
     var snapshot = WearSecureMailSnapshot(generatedAtMillis, kept, truncated)

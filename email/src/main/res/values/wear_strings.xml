@@ -5,4 +5,5 @@
     <string name="wear_body_truncated">\u2026 (full text on your phone)</string>
     <string name="wear_mark_read">Mark read</string>
     <string name="wear_mark_unread">Mark unread</string>
+    <string name="wear_message_unavailable">Message no longer available</string>
 </resources>

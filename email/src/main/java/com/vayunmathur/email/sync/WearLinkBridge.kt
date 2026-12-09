@@ -19,6 +19,7 @@ import kotlinx.serialization.encodeToString
 /** Watch side of the conduit client for Email: snapshot into the store, ops/state out. */
 object WearLinkBridge {
     private const val TAG = "WearEmailBridge"
+    internal const val SNAPSHOT_STALE_MS: Long = 15L * 60 * 1000
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     @Volatile private var node: WearLinkClientNode? = null
@@ -27,6 +28,15 @@ object WearLinkBridge {
         val appContext = context.applicationContext
         return node ?: synchronized(this) { node ?: create(appContext).also { node = it } }
     }
+
+    internal fun shouldRequestSync(
+        messageCount: Int,
+        appliedGeneratedAtMillis: Long,
+        nowMillis: Long,
+    ): Boolean =
+        messageCount == 0 ||
+            appliedGeneratedAtMillis <= 0L ||
+            nowMillis - appliedGeneratedAtMillis >= SNAPSHOT_STALE_MS
 
     private fun create(context: Context): WearLinkClientNode {
         val listener =
@@ -55,6 +65,15 @@ object WearLinkBridge {
                 if (connected && !wasConnected) {
                     flushPending(context)
                     publishWatchState(context)
+                    val store = WearEmailStore.get(context)
+                    if (shouldRequestSync(
+                            store.messages.value.size,
+                            store.appliedGeneratedAtMillis,
+                            System.currentTimeMillis(),
+                        )
+                    ) {
+                        created.sendMessage(WearEmailProtocol.REQUEST_SYNC_PATH, ByteArray(0))
+                    }
                 }
                 wasConnected = connected
             }
@@ -94,4 +113,13 @@ object WearLinkBridge {
 
     suspend fun requestSync(context: Context): Boolean =
         get(context).sendMessage(WearEmailProtocol.REQUEST_SYNC_PATH, ByteArray(0))
+
+    fun requestSyncIfStale(context: Context) {
+        val link = get(context)
+        if (!link.isConnected) return
+        val store = WearEmailStore.get(context)
+        if (shouldRequestSync(store.messages.value.size, store.appliedGeneratedAtMillis, System.currentTimeMillis())) {
+            scope.launch { link.sendMessage(WearEmailProtocol.REQUEST_SYNC_PATH, ByteArray(0)) }
+        }
+    }
 }

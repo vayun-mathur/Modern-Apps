@@ -70,6 +70,7 @@ data class WearEmailOp(
     val folderName: String,
     val uid: Long,
     val read: Boolean,
+    val createdAtMillis: Long = 0L,
 )
 
 /** Bounded snapshot: newest first, field caps, then count/byte caps drop oldest. */

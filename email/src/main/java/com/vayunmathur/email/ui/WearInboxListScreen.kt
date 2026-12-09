@@ -1,5 +1,6 @@
 package com.vayunmathur.email.ui
 
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -9,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
@@ -42,12 +44,17 @@ internal fun WearInboxListContent(
     onOpenMessage: (String) -> Unit,
 ) {
     val listState = rememberScalingLazyListState()
-    ScalingLazyColumn(state = listState) {
+    ScalingLazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        state = listState,
+    ) {
         item {
             Text(
                 stringResource(R.string.app_name),
                 style = MaterialTheme.typography.title3,
                 textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
             )
         }
@@ -78,6 +85,7 @@ internal fun WearInboxListContent(
                         Text(
                             message.sender.ifBlank { message.subject },
                             maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                             fontWeight = if (message.isRead) FontWeight.Normal else FontWeight.Bold,
                         )
                     },
@@ -88,6 +96,7 @@ internal fun WearInboxListContent(
                                 wearTime(message.dateMillis),
                             ).filter { it.isNotBlank() }.joinToString(" · "),
                             maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                             fontWeight = if (message.isRead) FontWeight.Normal else FontWeight.Bold,
                         )
                     },

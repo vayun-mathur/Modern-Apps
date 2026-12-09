@@ -266,23 +266,35 @@ private val WHITESPACE_RUN = Regex("""[\s\u00A0\u2028\u2029]+""")
  * collapsing them to a space does not.
  */
 private val UNRENDERABLE = Regex("[\\uFFFC\\uFFFD\\u200B-\\u200F\\uFEFF\\u0000-\\u0008\\u000E-\\u001F\\u007F]")
+private val EXCESS_BLANK_LINES = Regex("""\n[ \t\u00A0]*\n(?:[ \t\u00A0]*\n)+""")
 
 /**
  * Plain-text rendering of this message's body.
  *
  * Falls back to sniffing the markup when [EmailMessage.isHtml] is false, because
- * plenty of senders set `text/plain` on a body that is anything but.
+ * plenty of senders set `text/plain` on a body that is anything but. Leading and
+ * trailing blank lines are trimmed and excessive blank-line runs are collapsed so
+ * HTML block padding does not push content off-screen.
  */
 fun EmailMessage.plainTextBody(): String? {
     val raw = body ?: return null
-    if (!isHtml && !LOOKS_LIKE_HTML.containsMatchIn(raw)) return raw.replace(UNRENDERABLE, "")
-    val stripped = raw
-        .replace(HTML_COMMENT, " ")
-        .replace(HTML_NON_CONTENT, " ")
-        .replace(HTML_DECLARATION, " ")
-    return HtmlCompat.fromHtml(stripped, HtmlCompat.FROM_HTML_MODE_LEGACY)
-        .toString()
-        .replace(UNRENDERABLE, "")
+    val cleaned =
+        if (!isHtml && !LOOKS_LIKE_HTML.containsMatchIn(raw)) {
+            raw.replace(UNRENDERABLE, "")
+        } else {
+            val stripped = raw
+                .replace(HTML_COMMENT, " ")
+                .replace(HTML_NON_CONTENT, " ")
+                .replace(HTML_DECLARATION, " ")
+            HtmlCompat.fromHtml(stripped, HtmlCompat.FROM_HTML_MODE_LEGACY)
+                .toString()
+                .replace(UNRENDERABLE, "")
+        }
+    return cleaned
+        .replace("\r\n", "\n")
+        .replace('\r', '\n')
+        .replace(EXCESS_BLANK_LINES, "\n\n")
+        .trim()
 }
 
 /**

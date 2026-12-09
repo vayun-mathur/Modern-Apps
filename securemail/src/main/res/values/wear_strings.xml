@@ -6,4 +6,5 @@
     <string name="wear_mark_unread">Mark unread</string>
     <string name="wear_decrypted_on_phone">Decrypted on your phone. Open it there to read.</string>
     <string name="wear_encrypted_on_phone">Encrypted. Open on your phone to decrypt and read.</string>
+    <string name="wear_message_unavailable">Message no longer available</string>
 </resources>

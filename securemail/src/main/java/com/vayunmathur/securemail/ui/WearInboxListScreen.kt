@@ -1,5 +1,6 @@
 package com.vayunmathur.securemail.ui
 
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -9,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
@@ -42,12 +44,17 @@ internal fun WearInboxListContent(
     onOpenMessage: (String) -> Unit,
 ) {
     val listState = rememberScalingLazyListState()
-    ScalingLazyColumn(state = listState) {
+    ScalingLazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        state = listState,
+    ) {
         item {
             Text(
                 stringResource(R.string.app_name),
                 style = MaterialTheme.typography.title3,
                 textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
             )
         }
@@ -72,12 +79,15 @@ internal fun WearInboxListContent(
             }
         } else {
             items(messages, key = { it.id }) { message ->
+                val senderLabel =
+                    message.sender.ifBlank { stringResource(R.string.encrypted_sender_parenthesized) }
                 Chip(
                     onClick = { onOpenMessage(message.id) },
                     label = {
                         Text(
-                            message.sender,
+                            senderLabel,
                             maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                             fontWeight = if (message.isRead) FontWeight.Normal else FontWeight.Bold,
                         )
                     },
@@ -85,6 +95,7 @@ internal fun WearInboxListContent(
                         Text(
                             wearTime(message.dateMillis),
                             maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                             fontWeight = if (message.isRead) FontWeight.Normal else FontWeight.Bold,
                         )
                     },

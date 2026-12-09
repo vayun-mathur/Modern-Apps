@@ -13,6 +13,7 @@ class WearMainActivity : WearShellActivity<WearRoute, WearEmailStore>(WearRoute.
         if (created.messages.value.isEmpty()) {
             WearLinkBridge.publishWatchState(this)
         }
+        WearLinkBridge.requestSyncIfStale(this)
         return created
     }
 

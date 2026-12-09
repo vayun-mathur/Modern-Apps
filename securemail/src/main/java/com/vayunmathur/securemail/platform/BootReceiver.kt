@@ -19,6 +19,7 @@ class BootReceiver : BroadcastReceiver() {
     // boot throws undocumented RuntimeExceptions on some platform versions.
     @Suppress("TooGenericExceptionCaught")
     override fun onReceive(context: Context, intent: Intent) {
+        if (FormFactor.isWatch(context)) return
         // Only system protected broadcasts restart the socket; any other action is ignored.
         if (intent.action != Intent.ACTION_BOOT_COMPLETED &&
             intent.action != Intent.ACTION_MY_PACKAGE_REPLACED &&

@@ -27,7 +27,11 @@ import com.vayunmathur.securemail.ui.composerEntry
 import com.vayunmathur.securemail.ui.MailTab
 
 @Composable
-fun Navigation(viewModel: MailViewModel, initialRoute: Route? = null) {
+fun Navigation(
+    viewModel: MailViewModel,
+    initialRoute: Route? = null,
+    onConsumeInitialRoute: () -> Unit = {},
+) {
     val state = viewModel.state
     val context = LocalContext.current
     val outbox by viewModel.outboxCount.collectAsState(0)
@@ -51,8 +55,11 @@ fun Navigation(viewModel: MailViewModel, initialRoute: Route? = null) {
         if (backStack.last() != target) backStack.reset(target)
     }
 
-    LaunchedEffect(initialRoute) {
-        if (initialRoute != null) backStack.add(initialRoute)
+    LaunchedEffect(initialRoute, state.locked, backStack) {
+        if (initialRoute != null && !state.locked) {
+            backStack.add(initialRoute)
+            onConsumeInitialRoute()
+        }
     }
 
     // Keyed on backStack too: the stack is keyed on the start route, which moves

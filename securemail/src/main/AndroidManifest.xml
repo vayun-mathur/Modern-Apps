@@ -100,7 +100,9 @@
         <activity
             android:name=".ui.WearMainActivity"
             android:exported="false"
-            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+            android:launchMode="singleTask"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Material.NoActionBar" />
     </application>
 
 </manifest>

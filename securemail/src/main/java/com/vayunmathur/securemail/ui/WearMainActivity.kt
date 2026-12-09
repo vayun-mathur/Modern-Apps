@@ -10,6 +10,7 @@ class WearMainActivity : WearShellActivity<WearRoute, WearSecureMailStore>(WearR
     override fun createStore(): WearSecureMailStore {
         val created = WearSecureMailStore.get(this)
         WearLinkBridge.get(this)
+        WearLinkBridge.requestSyncIfStale(this)
         return created
     }
 

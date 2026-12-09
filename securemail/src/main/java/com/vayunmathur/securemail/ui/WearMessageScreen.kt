@@ -1,5 +1,6 @@
 package com.vayunmathur.securemail.ui
 
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -7,13 +8,14 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
+import androidx.wear.compose.material.LocalContentColor
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import com.vayunmathur.library.ui.IconCheck
@@ -37,7 +39,11 @@ fun WearMessageScreen(
 ) {
     val messages by store.messages.collectAsState()
     val message = messages.firstOrNull { it.id == messageId }
-    WearMessageContent(message = message, onToggleRead = { msg, read -> store.markRead(msg, read) })
+    WearMessageContent(
+        message = message,
+        hasSyncedMessages = messages.isNotEmpty(),
+        onToggleRead = { msg, read -> store.markRead(msg, read) },
+    )
 }
 
 /** Stateless message body for previews. */
@@ -45,15 +51,21 @@ fun WearMessageScreen(
 internal fun WearMessageContent(
     message: WearSecureMessage?,
     onToggleRead: (WearSecureMessage, Boolean) -> Unit,
+    hasSyncedMessages: Boolean = false,
 ) {
     val listState = rememberScalingLazyListState()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    ScalingLazyColumn(state = listState) {
+    ScalingLazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        state = listState,
+    ) {
         if (message == null) {
             item {
                 Text(
-                    stringResource(R.string.wear_empty),
+                    stringResource(
+                        if (hasSyncedMessages) R.string.wear_message_unavailable else R.string.wear_empty,
+                    ),
                     style = MaterialTheme.typography.body2,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
@@ -61,10 +73,14 @@ internal fun WearMessageContent(
             }
         } else {
             item {
+                val senderLabel =
+                    message.sender.ifBlank { stringResource(R.string.encrypted_sender_parenthesized) }
                 Text(
-                    message.sender,
+                    senderLabel,
                     style = MaterialTheme.typography.title3,
                     textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
                 )
             }
@@ -73,6 +89,8 @@ internal fun WearMessageContent(
                     listOf(wearTime(message.dateMillis), message.folder).filter { it.isNotBlank() }.joinToString(" · "),
                     style = MaterialTheme.typography.body2,
                     textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
                 )
             }
@@ -90,7 +108,10 @@ internal fun WearMessageContent(
                 WearFilledButton(
                     label = stringResource(if (message.isRead) R.string.wear_mark_unread else R.string.wear_mark_read),
                     onClick = { onToggleRead(message, !message.isRead) },
-                    icon = { if (message.isRead) IconMail(tint = Color.White) else IconCheck(tint = Color.White) },
+                    icon = {
+                        val tint = LocalContentColor.current
+                        if (message.isRead) IconMail(tint = tint) else IconCheck(tint = tint)
+                    },
                 )
             }
         }
@@ -106,7 +127,7 @@ internal fun WearMessageContent(
                     )
                 }
             },
-            icon = { IconMobileArrowRight(tint = Color.White) },
+            icon = { IconMobileArrowRight(tint = LocalContentColor.current) },
         )
     }
 }

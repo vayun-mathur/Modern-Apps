@@ -23,6 +23,10 @@ class EmailQueryStore internal constructor(private val db: EmailDatabase) {
         queries.searchUnifiedMessagesFlow(folderName, query, now)
     suspend fun getRecentUnifiedMessages(): List<EmailMessage> = queries.getRecentUnifiedMessages()
     suspend fun getRecentInboxMessages(): List<EmailMessage> = queries.getRecentInboxMessages()
+    suspend fun getRecentUnsnoozedInboxMessages(now: Long, limit: Int): List<EmailMessage> =
+        queries.getRecentUnsnoozedInboxMessages(now, limit)
+    fun observeRecentInboxPreviews(limit: Int): Flow<List<EmailPreview>> =
+        queries.observeRecentInboxPreviews(limit)
     suspend fun searchMessages(query: String): List<EmailMessage> = queries.searchMessages(query)
     fun getRecentUnifiedMessagesFlow(): Flow<List<EmailMessage>> = queries.getRecentUnifiedMessagesFlow()
     suspend fun getRowsWithZeroDateMillis(): List<EmailMessage> = queries.getRowsWithZeroDateMillis()

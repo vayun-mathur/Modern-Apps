@@ -6,6 +6,7 @@ import android.content.Intent
 import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
 import com.vayunmathur.library.wearlink.conduit.ConduitSync
 import com.vayunmathur.library.wearlink.securemail.WearSecureMailProtocol
+import com.vayunmathur.securemail.platform.FormFactor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -19,7 +20,15 @@ object ConduitSyncTriggerHandler {
         action: String?,
         appId: String?,
         publish: () -> Unit,
+    ): Boolean = handle(action, appId, isWatch = false, publish = publish)
+
+    fun handle(
+        action: String?,
+        appId: String?,
+        isWatch: Boolean,
+        publish: () -> Unit,
     ): Boolean {
+        if (isWatch) return false
         if (!ConduitSync.isTrigger(action, appId, APP_ID)) return false
         publish()
         return true
@@ -32,17 +41,16 @@ class ConduitSyncTriggerReceiver : BroadcastReceiver() {
         context: Context,
         intent: Intent,
     ) {
+        if (FormFactor.isWatch(context)) return
         ConduitSyncTriggerHandler.handle(intent.action, intent.getStringExtra(ConduitSync.EXTRA_APP_ID)) {
             val pending = goAsync()
             val appContext = context.applicationContext
             val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
             scope.launch {
                 try {
-                    val sync = WearSecureMailSync.get(appContext)
-                    sync.start()
-                    sync.triggerPush()
+                    WearSecureMailSync.get(appContext).awaitBoundAndPublish(timeoutMs = 7_000L)
                 } finally {
-                    pending.finish()
+                    pending?.finish()
                 }
             }
         }

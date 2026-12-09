@@ -16,6 +16,7 @@ import com.vayunmathur.email.platform.AppLifecycleTracker
 import com.vayunmathur.email.platform.EmailViewModel
 import com.vayunmathur.email.platform.StartupGuard
 import com.vayunmathur.email.platform.IntentState
+import com.vayunmathur.email.platform.parseWearOpenId
 import com.vayunmathur.email.ui.MainContent
 import com.vayunmathur.email.widget.EmailWidgetReceiver
 import com.vayunmathur.email.platform.FormFactor
@@ -25,6 +26,7 @@ import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.util.OfflineAware
+import com.vayunmathur.library.wearlink.conduit.OpenOnPhoneContract
 import com.vayunmathur.library.xr.ui.SpatialAppHost
 import com.vayunmathur.library.widgets.updateWidgetPreviews
 import kotlinx.coroutines.Dispatchers
@@ -156,13 +158,36 @@ class MainActivity : MaActivity() {
     private fun handleDeepLinkOrShare(intent: Intent) {
         val accountEmail = intent.getStringExtra("accountEmail")
         val threadId = intent.getStringExtra("threadId")
+        val wearOpenId = intent.getStringExtra(OpenOnPhoneContract.EXTRA_ENTITY_ID)
         when {
             accountEmail != null && threadId != null ->
                 IntentState.navigationRoute = Route.MessageThread(accountEmail, threadId)
+            !wearOpenId.isNullOrBlank() ->
+                handleWearOpenIntent(wearOpenId)
             intent.getBooleanExtra("compose", false) ->
                 IntentState.navigationRoute = Route.Composer()
             intent.action == Intent.ACTION_SEND || intent.action == Intent.ACTION_SENDTO ->
                 handleShareIntent(intent)
+        }
+    }
+
+    private fun handleWearOpenIntent(entityId: String) {
+        val target = parseWearOpenId(entityId) ?: return
+        lifecycleScope.launch(Dispatchers.IO) {
+            val resolvedThreadId =
+                try {
+                    EmailRepository
+                        .get(this@MainActivity)
+                        .messages
+                        .getMessage(target.accountEmail, target.folderName, target.uid)
+                        ?.threadId
+                        ?.takeIf { it.isNotBlank() }
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (_: Throwable) {
+                    null
+                } ?: target.uid.toString()
+            IntentState.navigationRoute = Route.MessageThread(target.accountEmail, resolvedThreadId)
         }
     }
 

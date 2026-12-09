@@ -234,6 +234,19 @@ interface EmailQueryDao {
     suspend fun getRecentInboxMessages(): List<EmailMessage>
 
     @Query(
+        "SELECT * FROM EmailMessage WHERE folderName = 'INBOX' AND snoozedUntil <= :now " +
+            "ORDER BY dateMillis DESC, id DESC LIMIT :limit",
+    )
+    suspend fun getRecentUnsnoozedInboxMessages(now: Long, limit: Int): List<EmailMessage>
+
+    @Query(
+        "SELECT accountEmail, folderName, id, threadId, subject, `from`, date, dateMillis, isRead, " +
+            "hasAttachments, snoozedUntil, peekContent FROM EmailMessage WHERE folderName = 'INBOX' " +
+            "ORDER BY dateMillis DESC, id DESC LIMIT :limit",
+    )
+    fun observeRecentInboxPreviews(limit: Int): Flow<List<EmailPreview>>
+
+    @Query(
         "SELECT * FROM EmailMessage WHERE " +
             "(:p1 = '' OR (subject LIKE :p1 ESCAPE '\\' OR `from` LIKE :p1 ESCAPE '\\' OR body LIKE :p1 ESCAPE '\\')) " +
             "AND (:p2 = '' OR (subject LIKE :p2 ESCAPE '\\' OR `from` LIKE :p2 ESCAPE '\\' OR body LIKE :p2 ESCAPE '\\')) " +
