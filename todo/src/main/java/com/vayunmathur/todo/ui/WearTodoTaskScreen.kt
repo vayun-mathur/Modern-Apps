@@ -53,7 +53,14 @@ fun WearTodoTaskScreen(
 ) {
     val pagesMap by store.pages.collectAsState()
     val pending by store.pendingOps.collectAsState()
-    val allTasks = overlayPendingTasks(store.pagesFor(pageKey).flatMap { it.tasks }, pending)
+    val allTasks = overlayPendingTasks(
+        pagesMap.values
+            .filter { it.pageKey == pageKey }
+            .sortedBy { it.offset }
+            .flatMap { it.tasks }
+            .distinctBy { it.syncId },
+        pending,
+    )
     val task = allTasks.firstOrNull { it.syncId == syncId }
         // A subtask opened from its parent renders from the parent's entry.
         ?: allTasks.firstOrNull { parent -> parent.subtasks.any { it.syncId == syncId } }
@@ -65,7 +72,15 @@ fun WearTodoTaskScreen(
                     done = sub.done,
                 )
             }
-    WearTodoTaskContent(task = task, onToggleSubtask = { id, done -> store.setDone(id, done) }, onSetDone = { id, done -> store.setDone(id, done) }, onSnooze = { id, tomorrow -> store.snooze(id, tomorrow) }, onEdit = onEdit, onConfirmDelete = onConfirmDelete, onBack = onBack)
+    WearTodoTaskContent(
+        task = task,
+        onToggleSubtask = { id, done -> store.setDone(id, done, pageKey) },
+        onSetDone = { id, done -> store.setDone(id, done, pageKey) },
+        onSnooze = { id, tomorrow -> store.snooze(id, tomorrow, pageKey) },
+        onEdit = onEdit,
+        onConfirmDelete = onConfirmDelete,
+        onBack = onBack,
+    )
 }
 
 /** Stateless task detail behind [WearTodoTaskScreen]: the task is a parameter for previews. */

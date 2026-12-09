@@ -3,6 +3,7 @@ package com.vayunmathur.todo.sync
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import com.vayunmathur.todo.platform.FormFactor
 import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
 import com.vayunmathur.library.wearlink.conduit.ConduitSync
 import com.vayunmathur.library.wearlink.todo.WearTodoProtocol
@@ -28,7 +29,19 @@ object ConduitSyncTriggerHandler {
         action: String?,
         appId: String?,
         publish: () -> Unit,
+    ): Boolean = handle(action, appId, isWatch = false, publish = publish)
+
+    /**
+     * Same as [handle], additionally guarding against watch devices so a watch
+     * never starts phone sync or Room on a scheduled sync-trigger broadcast.
+     */
+    fun handle(
+        action: String?,
+        appId: String?,
+        isWatch: Boolean,
+        publish: () -> Unit,
     ): Boolean {
+        if (isWatch) return false
         if (!ConduitSync.isTrigger(action, appId, APP_ID)) return false
         publish()
         return true
@@ -42,29 +55,29 @@ object ConduitSyncTriggerHandler {
  * "push your current snapshot to your watch counterpart now". The
  * response is the existing conduit publish — the same path the
  * Connected and data-change triggers use — never a UI or a user
- * prompt. When this process was dead, the sync's Connected trigger
- * republishes as soon as the conduit bind reports the link up.
+ * prompt. When this process was dead, [WearTodoSync.awaitBoundAndPublish]
+ * awaits conduit binding inside [goAsync] before releasing the receiver.
  */
 class ConduitSyncTriggerReceiver : BroadcastReceiver() {
     override fun onReceive(
         context: Context,
         intent: Intent,
     ) {
+        if (FormFactor.isWatch(context)) return
         val handled =
             ConduitSyncTriggerHandler.handle(
                 intent.action,
                 intent.getStringExtra(ConduitSync.EXTRA_APP_ID),
+                isWatch = false,
             ) {
                 val pending = goAsync()
                 val appContext = context.applicationContext
                 val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
                 scope.launch {
                     try {
-                        val sync = WearTodoSync.get(appContext)
-                        sync.start()
-                        sync.triggerPush()
+                        WearTodoSync.get(appContext).awaitBoundAndPublish(timeoutMs = 7_000L)
                     } finally {
-                        pending.finish()
+                        pending?.finish()
                     }
                 }
             }

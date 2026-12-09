@@ -16,7 +16,7 @@ sealed interface WearRoute {
     data class TaskDetail(val syncId: String, val pageKey: String) : WearRoute
 
     /** Quick-add entry (text/dictation); the phone parses it. */
-    data class QuickAdd(val pageKey: String) : WearRoute
+    data class QuickAdd(val pageKey: String, val fromHome: Boolean = false) : WearRoute
 
     /** Watch-sized edit of one task: title, due date, priority. */
     data class EditTask(val syncId: String, val pageKey: String) : WearRoute

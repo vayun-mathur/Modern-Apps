@@ -40,10 +40,13 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
 import kotlinx.serialization.encodeToString
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** Phone-side wear status; absence of a watch is a normal state, never an error. */
 data class WearTodoSyncState(
@@ -75,6 +78,7 @@ class WearTodoSync private constructor(context: Context) {
     companion object {
         private const val TAG = "WearTodoSync"
         private const val MAX_TRACKED_PAGES = 6
+        private const val DEFAULT_AWAIT_BOUND_TIMEOUT_MS = 7_000L
 
         @Volatile
         private var instance: WearTodoSync? = null
@@ -92,8 +96,14 @@ class WearTodoSync private constructor(context: Context) {
     private val _state = MutableStateFlow(WearTodoSyncState())
     val state: StateFlow<WearTodoSyncState> = _state.asStateFlow()
 
-    /** Pages the watch has opened, most recent last; republished after changes. */
-    private val trackedPages = mutableListOf<WearTodoPageRequest>()
+    /** Serializes watch op application so concurrent replays cannot race or double-apply. */
+    private val opMutex = Mutex()
+
+    /** Bounded recent applied/terminal opIds echoed back in catalog/page snapshots. */
+    private val appliedOpIds = LinkedHashSet<String>()
+
+    /** Pages and loaded offsets the watch has opened, most recent last; republished after changes. */
+    private val trackedPages = LinkedHashMap<String, MutableSet<Int>>()
 
     private val listener = object : WearLinkListener {
         override fun onData(path: String, body: ByteArray) {
@@ -111,18 +121,13 @@ class WearTodoSync private constructor(context: Context) {
             }
             when (path) {
                 WearTodoProtocol.REQUEST_SYNC_PATH -> scope.launch {
-                    publishCatalog()
-                    publishTrackedOrDefault()
+                    refreshPublished()
                 }
                 WearTodoProtocol.REQUEST_PAGE_PATH -> {
                     val request = runCatching {
                         WearTodoProtocol.json.decodeFromString<WearTodoPageRequest>(body.decodeToString())
                     }.getOrNull() ?: return
-                    synchronized(trackedPages) {
-                        trackedPages.removeAll { it.pageKey == request.pageKey }
-                        trackedPages += request
-                        while (trackedPages.size > MAX_TRACKED_PAGES) trackedPages.removeAt(0)
-                    }
+                    trackPageRequest(request)
                     scope.launch { publishPage(request) }
                 }
                 WearTodoProtocol.OP_PATH -> {
@@ -134,7 +139,11 @@ class WearTodoSync private constructor(context: Context) {
                         return
                     }
                     scope.launch {
-                        if (applyWearOp(op)) refreshPublished()
+                        val changed = runCatching { applyWearOp(op) }.getOrElse {
+                            Log.status(TAG, "wear op ${op.kind} failed: ${it.message}")
+                            return@launch
+                        }
+                        if (changed || op.opId.isNotBlank()) refreshPublished()
                     }
                 }
             }
@@ -148,30 +157,41 @@ class WearTodoSync private constructor(context: Context) {
         ConduitProtocol.routeKey(WearTodoProtocol.CATALOG_PATH),
         listener,
     )
-    private var started = false
+    private val collectorsStarted = AtomicBoolean(false)
+    private val publishLock = Any()
     private var pendingPublish: Job? = null
 
+    @Synchronized
     fun start() {
-        if (started) return
-        started = true
-        scope.launch {
-            node.state.collect { linkState ->
-                val present = linkState is WearLinkState.Connected
-                val wasPresent = _state.value.companionPresent
-                _state.update { it.copy(companionPresent = present) }
-                if (present && !wasPresent) {
-                    publishCatalog()
-                    publishTrackedOrDefault()
+        if (collectorsStarted.compareAndSet(false, true)) {
+            scope.launch {
+                node.state.collect { linkState ->
+                    val present = linkState is WearLinkState.Connected
+                    val wasPresent = _state.value.companionPresent
+                    _state.update { it.copy(companionPresent = present) }
+                    if (present && !wasPresent) {
+                        refreshPublished()
+                    }
                 }
             }
-        }
-        scope.launch {
-            repository.todos.collect { onTodosChanged() }
-        }
-        scope.launch {
-            repository.lists.collect { onTodosChanged() }
+            scope.launch {
+                repository.todos.collect { onTodosChanged() }
+            }
+            scope.launch {
+                repository.lists.collect { onTodosChanged() }
+            }
         }
         node.start()
+    }
+
+    /**
+     * Start if needed, await conduit binding up to [timeoutMs], and publish the
+     * catalog and tracked (or default) pages inline.
+     */
+    suspend fun awaitBoundAndPublish(timeoutMs: Long = DEFAULT_AWAIT_BOUND_TIMEOUT_MS): Boolean {
+        start()
+        if (!node.awaitBound(timeoutMs)) return false
+        return refreshPublished()
     }
 
     /**
@@ -182,33 +202,69 @@ class WearTodoSync private constructor(context: Context) {
      */
     fun triggerPush() {
         scope.launch {
-            publishCatalog()
-            publishTrackedOrDefault()
+            refreshPublished()
         }
     }
 
     private fun onTodosChanged() {
         if (!_state.value.companionPresent) return
-        pendingPublish?.cancel()
-        pendingPublish = scope.launch {
-            delay(1_000)
-            refreshPublished()
+        synchronized(publishLock) {
+            pendingPublish?.cancel()
+            pendingPublish = scope.launch {
+                delay(1_000)
+                refreshPublished()
+            }
         }
     }
 
-    private suspend fun refreshPublished() {
-        publishCatalog()
-        val pages = synchronized(trackedPages) { trackedPages.toList() }
-        pages.forEach { publishPage(it) }
+    internal fun trackPageRequest(request: WearTodoPageRequest) {
+        val key = TodoView.fromKey(request.pageKey).key
+        val offset = request.offset.coerceAtLeast(0)
+        synchronized(trackedPages) {
+            val offsets = if (offset == 0) {
+                trackedPages.remove(key)
+                sortedSetOf(0)
+            } else {
+                (trackedPages.remove(key) ?: sortedSetOf(0)).apply {
+                    add(0)
+                    add(offset)
+                }
+            }
+            trackedPages[key] = offsets
+            while (trackedPages.size > MAX_TRACKED_PAGES) {
+                val oldest = trackedPages.keys.first()
+                trackedPages.remove(oldest)
+            }
+        }
     }
 
-    private suspend fun publishTrackedOrDefault() {
-        val pages = synchronized(trackedPages) { trackedPages.toList() }
-        if (pages.isEmpty()) {
-            publishPage(WearTodoPageRequest(defaultViewKey()))
-        } else {
-            pages.forEach { publishPage(it) }
+    internal suspend fun resolvePagesToPublish(): List<WearTodoPageRequest> {
+        val tracked = synchronized(trackedPages) {
+            trackedPages.entries.flatMap { (key, offsets) ->
+                offsets.sorted().map { offset -> WearTodoPageRequest(key, offset) }
+            }
         }
+        return tracked.ifEmpty { listOf(WearTodoPageRequest(defaultViewKey(), 0)) }
+    }
+
+    private fun pruneTrackedOffsetsAbove(pageKey: String, totalCount: Int) {
+        synchronized(trackedPages) {
+            trackedPages[pageKey]?.removeAll { it > 0 && it >= totalCount }
+        }
+    }
+
+    internal suspend fun refreshPublished(): Boolean {
+        val catalogSent = publishCatalog()
+        val requests = resolvePagesToPublish()
+        val totalsByKey = mutableMapOf<String, Int>()
+        for (request in requests) {
+            val knownTotal = totalsByKey[request.pageKey]
+            if (request.offset > 0 && knownTotal != null && request.offset >= knownTotal) continue
+            val published = publishPageReturning(request)
+            totalsByKey[published.pageKey] = published.totalCount
+            pruneTrackedOffsetsAbove(published.pageKey, published.totalCount)
+        }
+        return catalogSent
     }
 
     private suspend fun defaultViewKey(): String = runCatching {
@@ -216,7 +272,7 @@ class WearTodoSync private constructor(context: Context) {
     }.getOrDefault(TodoView.Today.key)
 
     /** Build the view catalog (smart views, lists, tags — the phone drawer) and publish it. */
-    suspend fun publishCatalog() {
+    suspend fun publishCatalog(): Boolean {
         val catalog = buildCatalog(System.currentTimeMillis())
         val sent = node.putData(
             WearTodoProtocol.CATALOG_PATH,
@@ -227,6 +283,7 @@ class WearTodoSync private constructor(context: Context) {
         } else {
             Log.status(TAG, "publish catalog not delivered (conduit link not connected)")
         }
+        return sent
     }
 
     internal suspend fun buildCatalog(now: Long): WearTodoCatalog {
@@ -236,12 +293,19 @@ class WearTodoSync private constructor(context: Context) {
         val counts = TodoQuery.counts(todos, lists, now, zone)
         val views = mutableListOf<WearTodoViewEntry>()
         for (view in TodoView.smartViews) {
+            val openCount = when (view) {
+                TodoView.All -> todos.count { !it.done && it.parentSyncId == null }
+                TodoView.Completed -> 0
+                else -> counts[view] ?: 0
+            }
+            val model = TodoQuery.build(TodoQuery.Input(todos, lists, view, now = now, zone = zone))
+            val totalCount = model.openCount + if (view == TodoView.Completed) 0 else model.completed.size
             views += WearTodoViewEntry(
                 key = view.key,
                 title = smartViewTitle(view),
                 kind = "SMART",
-                openCount = counts[view] ?: 0,
-                totalCount = totalFor(view, todos),
+                openCount = openCount,
+                totalCount = totalCount,
             )
         }
         for (list in lists.sortedBy { it.position }) {
@@ -267,22 +331,21 @@ class WearTodoSync private constructor(context: Context) {
                 },
             )
         }
-        return buildWearCatalog(views, now, defaultViewKey())
-    }
-
-    private fun totalFor(view: TodoView, todos: List<Todo>): Int = when (view) {
-        TodoView.Completed -> todos.count { it.done && it.parentSyncId == null }
-        TodoView.All -> todos.count { it.parentSyncId == null }
-        else -> todos.count { it.parentSyncId == null && !it.done }
+        return buildWearCatalog(views, now, defaultViewKey(), ackedOpIds = ackedOpIdsSnapshot())
     }
 
     /** Build and publish one page snapshot for [request]. */
     suspend fun publishPage(request: WearTodoPageRequest) {
+        publishPageReturning(request)
+    }
+
+    private suspend fun publishPageReturning(request: WearTodoPageRequest): WearTodoPage {
         val page = buildPage(request, System.currentTimeMillis())
         node.putData(
-            WearTodoProtocol.PAGE_PATH,
+            WearTodoProtocol.pagePath(page.pageKey, page.offset),
             WearTodoProtocol.json.encodeToString(page).encodeToByteArray(),
         )
+        return page
     }
 
     internal suspend fun buildPage(request: WearTodoPageRequest, now: Long): WearTodoPage {
@@ -335,7 +398,14 @@ class WearTodoSync private constructor(context: Context) {
             is TodoView.Tagged -> view.tag
             else -> smartViewTitle(view)
         }
-        return buildWearPage(view.key, title, tasks, request.offset, now)
+        return buildWearPage(
+            view.key,
+            title,
+            tasks,
+            request.offset,
+            now,
+            ackedOpIds = ackedOpIdsSnapshot(),
+        )
     }
 
     private fun smartViewTitle(view: TodoView): String = when (view) {
@@ -349,65 +419,119 @@ class WearTodoSync private constructor(context: Context) {
         is TodoView.Tagged -> view.tag
     }
 
+    private fun isOpApplied(opId: String): Boolean =
+        opId.isNotBlank() && synchronized(appliedOpIds) { opId in appliedOpIds }
+
+    private fun recordAckedOp(opId: String) {
+        if (opId.isBlank()) return
+        synchronized(appliedOpIds) {
+            appliedOpIds.remove(opId)
+            appliedOpIds.add(opId)
+            while (appliedOpIds.size > WearTodoProtocol.MAX_ACKED_OP_IDS) {
+                val oldest = appliedOpIds.first()
+                appliedOpIds.remove(oldest)
+            }
+        }
+    }
+
+    internal fun ackedOpIdsSnapshot(): List<String> = synchronized(appliedOpIds) { appliedOpIds.toList() }
+
+    internal fun resetStateForTest() {
+        synchronized(appliedOpIds) { appliedOpIds.clear() }
+        synchronized(trackedPages) { trackedPages.clear() }
+    }
+
     /**
-     * Applies one watch op on the phone. Returns true when the store changed
-     * (caller republishes). Internal for unit tests.
+     * Applies one watch op on the phone, serialized behind [opMutex] and
+     * deduplicated by non-blank [WearTodoOp.opId]. Returns true when the store
+     * changed (caller republishes). Applied and terminal ops record their
+     * [WearTodoOp.opId] in [appliedOpIds] so snapshots echo the ack back to the
+     * watch. Internal for unit tests.
      */
     internal suspend fun applyWearOp(
         op: WearTodoOp,
         now: Long = System.currentTimeMillis(),
         zone: TimeZone = TimeZone.currentSystemDefault(),
-    ): Boolean = when (op.kind) {
-        WearTodoOpKind.SET_DONE -> {
-            val todo = repository.getBySyncId(op.syncId)?.takeIf { !it.deleted } ?: return false
-            if (todo.done == op.done) return false
-            repository.setDone(todo, op.done, now)
-            true
-        }
-        WearTodoOpKind.SNOOZE_HOUR, WearTodoOpKind.SNOOZE_TOMORROW -> {
-            val todo = repository.getBySyncId(op.syncId)?.takeIf { !it.deleted } ?: return false
-            val until = if (op.kind == WearTodoOpKind.SNOOZE_HOUR) {
-                now + 3_600_000L
-            } else {
-                DueDates.at(
-                    DueDates.localDate(now, zone).plus(1, DateTimeUnit.DAY),
-                    Reminders.ALL_DAY_TIME,
-                    zone,
-                )
+    ): Boolean = opMutex.withLock {
+        if (isOpApplied(op.opId)) return@withLock false
+        val changed = when (op.kind) {
+            WearTodoOpKind.SET_DONE -> {
+                val todo = repository.getBySyncId(op.syncId)?.takeIf { !it.deleted }
+                if (todo == null || todo.done == op.done) {
+                    false
+                } else {
+                    repository.setDone(todo, op.done, now)
+                    true
+                }
             }
-            repository.upsert(todo.copy(reminderAt = until))
-            true
-        }
-        WearTodoOpKind.QUICK_ADD -> applyQuickAdd(op, now, zone)
-        WearTodoOpKind.EDIT -> {
-            val todo = repository.getBySyncId(op.syncId)?.takeIf { !it.deleted } ?: return false
-            val newDueAt = when {
-                op.clearDue -> null
-                op.dueAt != null -> op.dueAt
-                else -> todo.dueAt
+            WearTodoOpKind.SNOOZE_HOUR, WearTodoOpKind.SNOOZE_TOMORROW -> {
+                val todo = repository.getBySyncId(op.syncId)?.takeIf { !it.deleted }
+                if (todo == null) {
+                    false
+                } else {
+                    val until = op.reminderAt ?: if (op.kind == WearTodoOpKind.SNOOZE_HOUR) {
+                        now + 3_600_000L
+                    } else {
+                        DueDates.at(
+                            DueDates.localDate(now, zone).plus(1, DateTimeUnit.DAY),
+                            Reminders.ALL_DAY_TIME,
+                            zone,
+                        )
+                    }
+                    if (todo.reminderAt == until) {
+                        false
+                    } else {
+                        repository.upsert(todo.copy(reminderAt = until))
+                        true
+                    }
+                }
             }
-            val edited = todo.copy(
-                title = op.title?.trim()?.take(WearTodoProtocol.MAX_TITLE_CHARS)
-                    ?.takeIf { it.isNotEmpty() } ?: todo.title,
-                dueAt = newDueAt,
-                reminderAt = Reminders.shifted(todo.reminderAt, todo.dueAt, newDueAt),
-                dueAllDay = if (op.dueAt != null && !op.clearDue) true else todo.dueAllDay,
-                priority = op.priority?.coerceIn(Todo.PRIORITY_NONE, Todo.PRIORITY_MAX)
-                    ?: todo.priority,
-            )
-            if (edited == todo) return false
-            repository.upsert(edited)
-            true
+            WearTodoOpKind.QUICK_ADD -> applyQuickAdd(op, now, zone)
+            WearTodoOpKind.EDIT -> {
+                val todo = repository.getBySyncId(op.syncId)?.takeIf { !it.deleted }
+                if (todo == null) {
+                    false
+                } else {
+                    val newDueAt = when {
+                        op.clearDue -> null
+                        op.dueAt != null -> op.dueAt
+                        else -> todo.dueAt
+                    }
+                    val dueUpdated = op.dueAt != null && !op.clearDue && op.dueAt != todo.dueAt
+                    val edited = todo.copy(
+                        title = op.title?.trim()?.take(WearTodoProtocol.MAX_TITLE_CHARS)
+                            ?.takeIf { it.isNotEmpty() } ?: todo.title,
+                        dueAt = newDueAt,
+                        reminderAt = Reminders.shifted(todo.reminderAt, todo.dueAt, newDueAt),
+                        dueAllDay = if (dueUpdated) true else todo.dueAllDay,
+                        priority = op.priority?.coerceIn(Todo.PRIORITY_NONE, Todo.PRIORITY_MAX)
+                            ?: todo.priority,
+                    )
+                    if (edited == todo) {
+                        false
+                    } else {
+                        repository.upsert(edited)
+                        true
+                    }
+                }
+            }
+            WearTodoOpKind.DELETE -> {
+                val todo = repository.getBySyncId(op.syncId)?.takeIf { !it.deleted }
+                if (todo == null) {
+                    false
+                } else {
+                    repository.tombstone(todo)
+                    true
+                }
+            }
         }
-        WearTodoOpKind.DELETE -> {
-            val todo = repository.getBySyncId(op.syncId)?.takeIf { !it.deleted } ?: return false
-            repository.tombstone(todo)
-            true
-        }
+        recordAckedOp(op.opId)
+        changed
     }
 
     /** Watch text/dictation entry, parsed here with the phone's QuickAddParser. */
     private suspend fun applyQuickAdd(op: WearTodoOp, now: Long, zone: TimeZone): Boolean {
+        if (op.syncId.isNotBlank() && repository.getBySyncId(op.syncId) != null) return false
         val text = op.text.trim().take(WearTodoProtocol.MAX_TEXT_CHARS)
         if (text.isEmpty()) return false
         val lists = repository.getLists().filter { !it.deleted }

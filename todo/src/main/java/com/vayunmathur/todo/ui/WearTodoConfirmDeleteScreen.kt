@@ -11,8 +11,11 @@ import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
+import androidx.wear.compose.material.LocalContentColor
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
+import com.vayunmathur.library.ui.IconDelete
+import com.vayunmathur.library.wearlink.WearDeleteButton
 import com.vayunmathur.todo.R
 import com.vayunmathur.todo.data.WearTodoStore
 
@@ -21,10 +24,17 @@ import com.vayunmathur.todo.data.WearTodoStore
 fun WearTodoConfirmDeleteScreen(
     store: WearTodoStore,
     syncId: String,
+    pageKey: String = "",
     onDone: () -> Unit,
     onCancel: () -> Unit,
 ) {
-    WearTodoConfirmDeleteContent(onConfirm = { store.delete(syncId); onDone() }, onCancel = onCancel)
+    WearTodoConfirmDeleteContent(
+        onConfirm = {
+            store.delete(syncId, pageKey)
+            onDone()
+        },
+        onCancel = onCancel,
+    )
 }
 
 /** Stateless confirmation behind [WearTodoConfirmDeleteScreen]: actions are parameters for previews. */
@@ -41,18 +51,17 @@ internal fun WearTodoConfirmDeleteContent(onConfirm: () -> Unit, onCancel: () ->
         }
         item {
             Chip(
-                onClick = onConfirm,
-                label = { Text(stringResource(R.string.wear_delete), maxLines = 1) },
-                colors = ChipDefaults.primaryChipColors(),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-            )
-        }
-        item {
-            Chip(
                 onClick = onCancel,
                 label = { Text(stringResource(R.string.wear_cancel), maxLines = 1) },
                 colors = ChipDefaults.secondaryChipColors(),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+            )
+        }
+        item {
+            WearDeleteButton(
+                label = stringResource(R.string.wear_delete),
+                onClick = onConfirm,
+                icon = { IconDelete(tint = LocalContentColor.current) },
             )
         }
     }

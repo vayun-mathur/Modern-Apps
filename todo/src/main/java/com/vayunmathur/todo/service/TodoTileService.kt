@@ -26,7 +26,9 @@ class TodoTileService : MaTileService() {
         val catalog = store.catalog.value
         if (catalog.generatedAtMillis == 0L) return TileSnapshot.empty("Todo")
         val view = resolveTodoTileView(catalog)
-        val tasks = store.pagesFor(view?.key ?: catalog.defaultViewKey).flatMap { it.tasks }
+        val tasks = store.pagesFor(view?.key ?: catalog.defaultViewKey)
+            .flatMap { it.tasks }
+            .distinctBy { it.syncId }
         return todoTileSnapshot(catalog, tasks, store.pendingOps.value)
     }
 

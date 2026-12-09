@@ -28,7 +28,12 @@ class WearMainActivity : WearShellActivity<WearRoute, WearTodoStore>(WearRoute.H
                 store = store,
                 onOpenPage = { navigate(WearRoute.Page(it)) },
                 onQuickAdd = {
-                    navigate(WearRoute.QuickAdd(store.catalog.value.defaultViewKey))
+                    navigate(
+                        WearRoute.QuickAdd(
+                            pageKey = store.catalog.value.defaultViewKey,
+                            fromHome = true,
+                        ),
+                    )
                 },
             )
             is WearRoute.Page -> WearTodoPageScreen(
@@ -51,11 +56,18 @@ class WearMainActivity : WearShellActivity<WearRoute, WearTodoStore>(WearRoute.H
             is WearRoute.QuickAdd -> WearTodoQuickAddScreen(
                 store = store,
                 pageKey = current.pageKey,
-                onDone = { navigate(WearRoute.Page(current.pageKey)) },
+                onDone = {
+                    completeQuickAddNavigation(
+                        fromHome = current.fromHome,
+                        pageKey = current.pageKey,
+                        navigate = navigate,
+                    )
+                },
             )
             is WearRoute.EditTask -> WearTodoEditScreen(
                 store = store,
                 syncId = current.syncId,
+                pageKey = current.pageKey,
                 onDone = {
                     navigate(WearRoute.TaskDetail(current.syncId, current.pageKey))
                 },
@@ -63,6 +75,7 @@ class WearMainActivity : WearShellActivity<WearRoute, WearTodoStore>(WearRoute.H
             is WearRoute.ConfirmDelete -> WearTodoConfirmDeleteScreen(
                 store = store,
                 syncId = current.syncId,
+                pageKey = current.pageKey,
                 onDone = { navigate(WearRoute.Page(current.pageKey)) },
                 onCancel = {
                     navigate(WearRoute.TaskDetail(current.syncId, current.pageKey))
@@ -70,4 +83,20 @@ class WearMainActivity : WearShellActivity<WearRoute, WearTodoStore>(WearRoute.H
             )
         }
     }
+}
+
+/**
+ * After saving a quick-add, pop QuickAdd before opening the target page when
+ * entered from [WearRoute.Home] so Back from the page returns to Home instead
+ * of landing on a blank QuickAdd screen.
+ */
+internal fun completeQuickAddNavigation(
+    fromHome: Boolean,
+    pageKey: String,
+    navigate: (WearRoute) -> Unit,
+) {
+    if (fromHome) {
+        navigate(WearRoute.Home)
+    }
+    navigate(WearRoute.Page(pageKey))
 }

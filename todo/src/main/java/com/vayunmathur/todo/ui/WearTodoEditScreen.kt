@@ -1,7 +1,12 @@
 package com.vayunmathur.todo.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -9,10 +14,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
@@ -20,8 +26,13 @@ import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
+import com.vayunmathur.library.wearlink.todo.WearTodoOp
+import com.vayunmathur.library.wearlink.todo.WearTodoPage
+import com.vayunmathur.library.wearlink.todo.WearTodoTask
+import com.vayunmathur.library.wearlink.todo.overlayPendingTasks
 import com.vayunmathur.todo.R
 import com.vayunmathur.todo.data.WearTodoStore
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -35,17 +46,59 @@ import java.time.ZoneId
 fun WearTodoEditScreen(
     store: WearTodoStore,
     syncId: String,
+    pageKey: String,
     onDone: () -> Unit,
 ) {
     val pagesMap by store.pages.collectAsState()
-    val existing = store.pagesForAll().firstOrNull { it.syncId == syncId }
+    val pending by store.pendingOps.collectAsState()
+    val existing = resolveEditTask(pagesMap, pending, syncId, pageKey)
     WearTodoEditContent(
+        syncId = syncId,
         initialTitle = existing?.title.orEmpty(),
         initialDueAt = existing?.dueAt,
         initialPriority = existing?.priority ?: 0,
-        onSave = { title, dueAt, clearDue, priority -> store.edit(syncId = syncId, title = title, dueAt = dueAt, clearDue = clearDue, priority = priority) },
+        onSave = { title, dueAt, clearDue, priority ->
+            store.edit(
+                syncId = syncId,
+                title = title,
+                dueAt = dueAt,
+                clearDue = clearDue,
+                priority = priority,
+                pageKey = pageKey,
+            )
+        },
         onDone = onDone,
     )
+}
+
+/**
+ * Resolves the freshest cached copy of [syncId] with [pendingOps] overlaid:
+ * checks [pageKey]'s slices first, then falls back to the newest cached slice
+ * across all pages so the editor never opens a stale copy or misses pending edits.
+ */
+internal fun resolveEditTask(
+    pagesMap: Map<String, WearTodoPage>,
+    pendingOps: List<WearTodoOp>,
+    syncId: String,
+    pageKey: String,
+): WearTodoTask? {
+    val pageTasks = overlayPendingTasks(
+        pagesMap.values
+            .filter { it.pageKey == pageKey }
+            .sortedBy { it.offset }
+            .flatMap { it.tasks }
+            .distinctBy { it.syncId },
+        pendingOps,
+    )
+    pageTasks.firstOrNull { it.syncId == syncId }?.let { return it }
+    val allFreshest = overlayPendingTasks(
+        pagesMap.values
+            .sortedByDescending { it.generatedAtMillis }
+            .flatMap { it.tasks }
+            .distinctBy { it.syncId },
+        pendingOps,
+    )
+    return allFreshest.firstOrNull { it.syncId == syncId }
 }
 
 /** Stateless edit behind [WearTodoEditScreen]: initial values/save sink are parameters for previews. */
@@ -56,14 +109,21 @@ internal fun WearTodoEditContent(
     initialPriority: Int,
     onSave: (String?, Long?, Boolean, Int) -> Unit,
     onDone: () -> Unit,
+    syncId: String = "",
 ) {
-    var title by remember(initialTitle) { mutableStateOf(initialTitle) }
-    var dueAt by remember(initialDueAt) { mutableStateOf(initialDueAt) }
-    var clearDue by remember { mutableStateOf(false) }
-    var priority by remember(initialPriority) { mutableStateOf(initialPriority) }
+    // Key editor state only on syncId so background sync updates never wipe unsaved edits.
+    var title by remember(syncId) { mutableStateOf(initialTitle) }
+    var dueAt by remember(syncId) { mutableStateOf(initialDueAt) }
+    var clearDue by remember(syncId) { mutableStateOf(false) }
+    var dueChanged by remember(syncId) { mutableStateOf(false) }
+    var priority by remember(syncId) { mutableStateOf(initialPriority) }
     val zone = ZoneId.systemDefault()
+    val today = LocalDate.now(zone)
     fun startOfDay(date: LocalDate): Long =
         date.atStartOfDay(zone).toInstant().toEpochMilli()
+
+    val selectedDate = dueAt?.let { Instant.ofEpochMilli(it).atZone(zone).toLocalDate() }
+    val fieldShape = RoundedCornerShape(12.dp)
 
     ScalingLazyColumn(state = rememberScalingLazyListState()) {
         item {
@@ -77,29 +137,79 @@ internal fun WearTodoEditContent(
             BasicTextField(
                 value = title,
                 onValueChange = { title = it },
-                textStyle = TextStyle(color = MaterialTheme.colors.onSurface),
-                cursorBrush = SolidColor(MaterialTheme.colors.onSurface),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                textStyle = MaterialTheme.typography.body1.copy(color = MaterialTheme.colors.onSurface),
+                cursorBrush = SolidColor(MaterialTheme.colors.primary),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                    .clip(fieldShape)
+                    .background(MaterialTheme.colors.surface)
+                    .border(
+                        width = 1.dp,
+                        color = MaterialTheme.colors.onSurfaceVariant.copy(alpha = 0.5f),
+                        shape = fieldShape,
+                    )
+                    .defaultMinSize(minHeight = 40.dp)
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                decorationBox = { innerTextField ->
+                    Box(contentAlignment = Alignment.CenterStart) {
+                        if (title.isEmpty()) {
+                            Text(
+                                text = stringResource(R.string.wear_title_hint),
+                                style = MaterialTheme.typography.body2,
+                                color = MaterialTheme.colors.onSurfaceVariant,
+                                maxLines = 1,
+                            )
+                        }
+                        innerTextField()
+                    }
+                },
             )
         }
-        val dueOptions: List<Pair<Int, () -> Unit>> = listOf(
-            R.string.wear_due_none to { clearDue = true; dueAt = null },
-            R.string.wear_due_today to {
-                clearDue = false; dueAt = startOfDay(LocalDate.now(zone))
+        val dueOptions: List<Triple<Int, Boolean, () -> Unit>> = listOf(
+            Triple(
+                R.string.wear_due_none,
+                dueAt == null,
+            ) {
+                dueChanged = true
+                clearDue = true
+                dueAt = null
             },
-            R.string.wear_due_tomorrow to {
-                clearDue = false; dueAt = startOfDay(LocalDate.now(zone).plusDays(1))
+            Triple(
+                R.string.wear_due_today,
+                selectedDate == today,
+            ) {
+                dueChanged = true
+                clearDue = false
+                dueAt = startOfDay(today)
             },
-            R.string.wear_due_next_week to {
-                clearDue = false; dueAt = startOfDay(LocalDate.now(zone).plusWeeks(1))
+            Triple(
+                R.string.wear_due_tomorrow,
+                selectedDate == today.plusDays(1),
+            ) {
+                dueChanged = true
+                clearDue = false
+                dueAt = startOfDay(today.plusDays(1))
+            },
+            Triple(
+                R.string.wear_due_next_week,
+                selectedDate == today.plusWeeks(1),
+            ) {
+                dueChanged = true
+                clearDue = false
+                dueAt = startOfDay(today.plusWeeks(1))
             },
         )
-        dueOptions.forEach { (label, apply) ->
+        dueOptions.forEach { (label, selected, apply) ->
             item {
                 Chip(
                     onClick = apply,
                     label = { Text(stringResource(label), maxLines = 1) },
-                    colors = ChipDefaults.secondaryChipColors(),
+                    colors = if (selected) {
+                        ChipDefaults.primaryChipColors()
+                    } else {
+                        ChipDefaults.secondaryChipColors()
+                    },
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                 )
             }
@@ -129,7 +239,9 @@ internal fun WearTodoEditContent(
         item {
             Chip(
                 onClick = {
-                    onSave(title.trim().takeIf { it.isNotEmpty() }, dueAt, clearDue, priority)
+                    val savedDueAt = if (dueChanged && !clearDue) dueAt else null
+                    val savedClearDue = dueChanged && clearDue
+                    onSave(title.trim().takeIf { it.isNotEmpty() }, savedDueAt, savedClearDue, priority)
                     onDone()
                 },
                 label = { Text(stringResource(R.string.wear_save), maxLines = 1) },
@@ -140,6 +252,9 @@ internal fun WearTodoEditContent(
     }
 }
 
-/** Every cached task across pages (edit/detail lookups are not page-scoped). */
+/** Every cached task across pages, newest slice first (edit/detail fallbacks). */
 internal fun WearTodoStore.pagesForAll() =
-    pages.value.values.flatMap { it.tasks }.distinctBy { it.syncId }
+    pages.value.values
+        .sortedByDescending { it.generatedAtMillis }
+        .flatMap { it.tasks }
+        .distinctBy { it.syncId }

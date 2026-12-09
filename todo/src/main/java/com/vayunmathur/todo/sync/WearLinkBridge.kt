@@ -46,17 +46,7 @@ object WearLinkBridge {
     private fun create(context: Context): WearLinkClientNode {
         val listener = object : WearLinkListener {
             override fun onData(path: String, body: ByteArray) {
-                val store = WearTodoStore.get(context)
-                when (path) {
-                    WearTodoProtocol.CATALOG_PATH -> runCatching {
-                        WearTodoProtocol.json.decodeFromString<WearTodoCatalog>(body.decodeToString())
-                    }.onSuccess { store.setCatalog(it) }
-                        .onFailure { Log.status(TAG, "ignoring malformed catalog") }
-                    WearTodoProtocol.PAGE_PATH -> runCatching {
-                        WearTodoProtocol.json.decodeFromString<WearTodoPage>(body.decodeToString())
-                    }.onSuccess { store.setPage(it) }
-                        .onFailure { Log.status(TAG, "ignoring malformed page") }
-                }
+                dispatchData(WearTodoStore.get(context), path, body)
             }
         }
         // Conduit appId = first path segment of the todo paths (the
@@ -80,6 +70,20 @@ object WearLinkBridge {
         }
         created.start()
         return created
+    }
+
+    /** Dispatch an inbound conduit data item into [store]; internal for unit tests. */
+    internal fun dispatchData(store: WearTodoStore, path: String, body: ByteArray) {
+        when {
+            path == WearTodoProtocol.CATALOG_PATH -> runCatching {
+                WearTodoProtocol.json.decodeFromString<WearTodoCatalog>(body.decodeToString())
+            }.onSuccess { store.setCatalog(it) }
+                .onFailure { Log.status(TAG, "ignoring malformed catalog") }
+            WearTodoProtocol.isPagePath(path) -> runCatching {
+                WearTodoProtocol.json.decodeFromString<WearTodoPage>(body.decodeToString())
+            }.onSuccess { store.setPage(it) }
+                .onFailure { Log.status(TAG, "ignoring malformed page") }
+        }
     }
 
     /** Sends every pending op; ops stay queued until a phone page reflects them. */

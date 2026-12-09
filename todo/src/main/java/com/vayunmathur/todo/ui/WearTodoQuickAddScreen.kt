@@ -1,17 +1,23 @@
 package com.vayunmathur.todo.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
@@ -34,13 +40,18 @@ fun WearTodoQuickAddScreen(
     pageKey: String,
     onDone: () -> Unit,
 ) {
-    WearTodoQuickAddContent(initialText = "", onSave = { text -> if (text.isNotBlank()) store.quickAdd(text, pageKey) }, onDone = onDone)
+    WearTodoQuickAddContent(
+        initialText = "",
+        onSave = { text -> if (text.isNotBlank()) store.quickAdd(text, pageKey) },
+        onDone = onDone,
+    )
 }
 
 /** Stateless quick-add behind [WearTodoQuickAddScreen]: the save sink is a parameter for previews. */
 @Composable
 internal fun WearTodoQuickAddContent(initialText: String, onSave: (String) -> Unit, onDone: () -> Unit) {
     var text by remember(initialText) { mutableStateOf(initialText) }
+    val fieldShape = RoundedCornerShape(12.dp)
 
     ScalingLazyColumn(state = rememberScalingLazyListState()) {
         item {
@@ -54,9 +65,33 @@ internal fun WearTodoQuickAddContent(initialText: String, onSave: (String) -> Un
             BasicTextField(
                 value = text,
                 onValueChange = { text = it },
-                textStyle = TextStyle(color = MaterialTheme.colors.onSurface),
-                cursorBrush = SolidColor(MaterialTheme.colors.onSurface),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                textStyle = MaterialTheme.typography.body1.copy(color = MaterialTheme.colors.onSurface),
+                cursorBrush = SolidColor(MaterialTheme.colors.primary),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                    .clip(fieldShape)
+                    .background(MaterialTheme.colors.surface)
+                    .border(
+                        width = 1.dp,
+                        color = MaterialTheme.colors.onSurfaceVariant.copy(alpha = 0.5f),
+                        shape = fieldShape,
+                    )
+                    .defaultMinSize(minHeight = 40.dp)
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                decorationBox = { innerTextField ->
+                    Box(contentAlignment = Alignment.CenterStart) {
+                        if (text.isEmpty()) {
+                            Text(
+                                text = stringResource(R.string.wear_quick_add),
+                                style = MaterialTheme.typography.body2,
+                                color = MaterialTheme.colors.onSurfaceVariant,
+                                maxLines = 1,
+                            )
+                        }
+                        innerTextField()
+                    }
+                },
             )
         }
         item {

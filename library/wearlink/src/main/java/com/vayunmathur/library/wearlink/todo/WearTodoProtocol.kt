@@ -73,8 +73,20 @@ object WearTodoProtocol {
     /** Cap on watch-entered text (quick-add / edit title) before it is sent. */
     const val MAX_TEXT_CHARS = 500
 
+    /** Largest number of applied/terminal opIds echoed back in a catalog/page snapshot. */
+    const val MAX_ACKED_OP_IDS = 128
+
+    /** Pending ops older than this (when stamped with [WearTodoOp.createdAtMillis]) expire. */
+    const val PENDING_OP_TTL_MS = 24L * 60 * 60 * 1000L
+
     /** Wire JSON: unknown keys ignored so a newer side never breaks an older one. */
     val json: Json = Json { ignoreUnknownKeys = true }
+
+    /** Namespaced data-item path for one page slice so multiple pages coexist in ConduitDataStore. */
+    fun pagePath(pageKey: String, offset: Int): String = "$PAGE_PATH/$pageKey/$offset"
+
+    /** True for both the legacy single [PAGE_PATH] and namespaced `/todo/page/<pageKey>/<offset>`. */
+    fun isPagePath(path: String): Boolean = path == PAGE_PATH || path.startsWith("$PAGE_PATH/")
 }
 
 /** One phone navigation destination in the watch catalog (a `TodoView.key`). */
@@ -97,6 +109,8 @@ data class WearTodoCatalog(
     val defaultViewKey: String = "today",
     /** True when the view-count/byte caps dropped entries. */
     val truncated: Boolean = false,
+    /** Bounded recent watch opIds applied or terminally resolved on the phone. */
+    val ackedOpIds: List<String> = emptyList(),
 )
 
 /** One subtask trimmed to watch size, shown on the task page. */
@@ -148,6 +162,8 @@ data class WearTodoPage(
     val tasks: List<WearTodoTask> = emptyList(),
     /** True when the byte cap cut this page short (the rest pages normally). */
     val truncated: Boolean = false,
+    /** Bounded recent watch opIds applied or terminally resolved on the phone. */
+    val ackedOpIds: List<String> = emptyList(),
 ) {
     val hasMore: Boolean get() = offset + tasks.size < totalCount
     val nextOffset: Int get() = offset + tasks.size
@@ -193,32 +209,107 @@ data class WearTodoOp(
     val dueAt: Long? = null,
     val clearDue: Boolean = false,
     val priority: Int? = null,
+    /** Explicit target reminder epoch ms stamped on SNOOZE_* ops for idempotent replay. */
+    val reminderAt: Long? = null,
+    /** Watch creation timestamp (epoch ms) used for TTL expiration; 0 means unstamped. */
+    val createdAtMillis: Long = 0L,
 )
 
 /**
- * Pending ops that a republished [page] does NOT yet reflect, in queue order.
+ * Pending ops that are neither acknowledged by [ackedOpIds] nor TTL-expired
+ * relative to [generatedAtMillis] (when stamped with [WearTodoOp.createdAtMillis]).
+ */
+fun pendingOpsNotAckedBy(
+    pendingOps: List<WearTodoOp>,
+    ackedOpIds: Collection<String>,
+    generatedAtMillis: Long = 0L,
+): List<WearTodoOp> {
+    if (pendingOps.isEmpty()) return pendingOps
+    val acked = if (ackedOpIds is Set<String>) ackedOpIds else ackedOpIds.toSet()
+    return pendingOps.filterNot { op ->
+        (op.opId.isNotBlank() && op.opId in acked) ||
+            (
+                op.createdAtMillis > 0L &&
+                    generatedAtMillis > 0L &&
+                    generatedAtMillis - op.createdAtMillis >= WearTodoProtocol.PENDING_OP_TTL_MS
+            )
+    }
+}
+
+/**
+ * Pending ops that a republished [page] does NOT yet reflect or acknowledge, in queue order.
  *
- * A page reflects SET_DONE/EDIT/QUICK_ADD by carrying the target task (for
- * QUICK_ADD, the task the phone created carries the op's [WearTodoOp.syncId]);
- * carrying the task is positive proof, so it holds even on a truncated page.
- * It reflects DELETE only by no longer carrying the task on a non-truncated
- * page: a truncated page may have byte-cap-dropped the still-live task, so
- * its absence proves nothing and the delete stays queued. SNOOZE ops carry
- * no page-visible target value, so a page can never prove them reflected
- * and they stay queued.
+ * - Any op whose non-blank [WearTodoOp.opId] appears in [WearTodoPage.ackedOpIds] is dropped
+ *   unconditionally (handling repeating tasks, snoozes, and already-deleted/terminal ops cleanly).
+ * - Otherwise, SET_DONE requires field equality (`done == op.done`) on the matching task/subtask,
+ *   EDIT requires field equality on every non-null/active edited field, QUICK_ADD requires the
+ *   created [WearTodoOp.syncId] to appear on the page, DELETE requires absence on a complete
+ *   (`offset == 0 && !hasMore && !truncated`) page whose [WearTodoPage.pageKey] matches
+ *   [WearTodoOp.pageKey] (or `"all"`), and SNOOZE_* drops when [WearTodoOp.reminderAt] matches
+ *   the task's reminder, has already elapsed as of [WearTodoPage.generatedAtMillis], or the
+ *   target task is absent from a complete matching page (plus TTL expiration via
+ *   [WearTodoOp.createdAtMillis]).
  */
 fun pendingOpsNotReflectedBy(
     pendingOps: List<WearTodoOp>,
     page: WearTodoPage,
 ): List<WearTodoOp> {
     if (pendingOps.isEmpty()) return pendingOps
-    val ids = page.tasks.flatMap { listOf(it.syncId) + it.subtasks.map { s -> s.syncId } }.toSet()
-    return pendingOps.filter { op ->
+    val remaining = pendingOpsNotAckedBy(pendingOps, page.ackedOpIds, page.generatedAtMillis)
+    if (remaining.isEmpty()) return remaining
+    val tasksById = page.tasks.associateBy { it.syncId }
+    val subtasksById = page.tasks.flatMap { it.subtasks }.associateBy { it.syncId }
+    val isCompleteSlice = !page.truncated && page.offset == 0 && !page.hasMore
+    fun pageCoversOp(op: WearTodoOp): Boolean =
+        page.pageKey == "all" || (op.pageKey.isNotBlank() && op.pageKey == page.pageKey)
+    return remaining.filter { op ->
         when (op.kind) {
-            WearTodoOpKind.SET_DONE, WearTodoOpKind.EDIT,
-            WearTodoOpKind.QUICK_ADD -> op.syncId !in ids
-            WearTodoOpKind.DELETE -> op.syncId in ids || page.truncated
-            WearTodoOpKind.SNOOZE_HOUR, WearTodoOpKind.SNOOZE_TOMORROW -> true
+            WearTodoOpKind.SET_DONE -> {
+                val task = tasksById[op.syncId]
+                val sub = subtasksById[op.syncId]
+                val reflected = when {
+                    task != null -> task.done == op.done
+                    sub != null -> sub.done == op.done
+                    else -> false
+                }
+                !reflected
+            }
+            WearTodoOpKind.EDIT -> {
+                val task = tasksById[op.syncId] ?: return@filter true
+                val expectedTitle = op.title?.trim()?.take(WearTodoProtocol.MAX_TITLE_CHARS)
+                    ?.takeIf { it.isNotEmpty() }
+                val titleMatches = expectedTitle == null || task.title == expectedTitle
+                val dueMatches = when {
+                    op.clearDue -> task.dueAt == null
+                    op.dueAt != null -> task.dueAt == op.dueAt
+                    else -> true
+                }
+                val priorityMatches = op.priority == null || task.priority == op.priority
+                !(titleMatches && dueMatches && priorityMatches)
+            }
+            WearTodoOpKind.QUICK_ADD -> op.syncId !in tasksById
+            WearTodoOpKind.DELETE -> {
+                val present = op.syncId in tasksById || op.syncId in subtasksById
+                if (present) {
+                    true
+                } else {
+                    !(isCompleteSlice && pageCoversOp(op))
+                }
+            }
+            WearTodoOpKind.SNOOZE_HOUR, WearTodoOpKind.SNOOZE_TOMORROW -> {
+                val task = tasksById[op.syncId]
+                val reminderMatched = op.reminderAt != null && task != null && task.reminderAt == op.reminderAt
+                val reminderElapsed =
+                    op.reminderAt != null &&
+                        page.generatedAtMillis > 0L &&
+                        page.generatedAtMillis >= op.reminderAt
+                val targetGone =
+                    task == null &&
+                        op.syncId !in subtasksById &&
+                        isCompleteSlice &&
+                        pageCoversOp(op)
+                !(reminderMatched || reminderElapsed || targetGone)
+            }
         }
     }
 }
@@ -228,10 +319,12 @@ fun buildWearCatalog(
     views: List<WearTodoViewEntry>,
     generatedAtMillis: Long,
     defaultViewKey: String,
+    ackedOpIds: List<String> = emptyList(),
 ): WearTodoCatalog {
     var kept = views.take(WearTodoProtocol.MAX_VIEWS)
+    var keptAcks = ackedOpIds.filter { it.isNotBlank() }.takeLast(WearTodoProtocol.MAX_ACKED_OP_IDS)
     var truncated = kept.size < views.size
-    var catalog = WearTodoCatalog(generatedAtMillis, kept, defaultViewKey, truncated)
+    var catalog = WearTodoCatalog(generatedAtMillis, kept, defaultViewKey, truncated, keptAcks)
     while (kept.isNotEmpty() &&
         WearTodoProtocol.json.encodeToString(catalog).encodeToByteArray().size >
         WearTodoProtocol.MAX_JSON_BYTES
@@ -239,6 +332,13 @@ fun buildWearCatalog(
         kept = kept.dropLast(1)
         truncated = true
         catalog = catalog.copy(views = kept, truncated = true)
+    }
+    while (keptAcks.isNotEmpty() &&
+        WearTodoProtocol.json.encodeToString(catalog).encodeToByteArray().size >
+        WearTodoProtocol.MAX_JSON_BYTES
+    ) {
+        keptAcks = keptAcks.drop(1)
+        catalog = catalog.copy(ackedOpIds = keptAcks)
     }
     return catalog
 }
@@ -254,6 +354,7 @@ fun buildWearPage(
     allTasks: List<WearTodoTask>,
     offset: Int,
     generatedAtMillis: Long,
+    ackedOpIds: List<String> = emptyList(),
 ): WearTodoPage {
     val capped = allTasks.map { task ->
         task.copy(
@@ -268,6 +369,7 @@ fun buildWearPage(
     }
     val safeOffset = offset.coerceIn(0, capped.size)
     var kept = capped.drop(safeOffset).take(WearTodoProtocol.PAGE_SIZE)
+    var keptAcks = ackedOpIds.filter { it.isNotBlank() }.takeLast(WearTodoProtocol.MAX_ACKED_OP_IDS)
     var page = WearTodoPage(
         pageKey = pageKey,
         title = title,
@@ -275,6 +377,7 @@ fun buildWearPage(
         offset = safeOffset,
         totalCount = capped.size,
         tasks = kept,
+        ackedOpIds = keptAcks,
     )
     while (kept.isNotEmpty() &&
         WearTodoProtocol.json.encodeToString(page).encodeToByteArray().size >
@@ -282,6 +385,13 @@ fun buildWearPage(
     ) {
         kept = kept.dropLast(1)
         page = page.copy(tasks = kept, truncated = true)
+    }
+    while (keptAcks.isNotEmpty() &&
+        WearTodoProtocol.json.encodeToString(page).encodeToByteArray().size >
+        WearTodoProtocol.MAX_JSON_BYTES
+    ) {
+        keptAcks = keptAcks.drop(1)
+        page = page.copy(ackedOpIds = keptAcks)
     }
     return page
 }

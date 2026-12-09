@@ -162,35 +162,83 @@ class WearTodoProtocolTest {
     }
 
     @Test
-    fun reflectedPageKeepsExistingDoneEditDeleteAndSnoozeSemantics() {
-        val setDone = WearTodoOp(WearTodoOpKind.SET_DONE, syncId = "a", done = true)
-        val edit = WearTodoOp(WearTodoOpKind.EDIT, syncId = "b", title = "Edited")
-        val delete = WearTodoOp(WearTodoOpKind.DELETE, syncId = "c")
-        val snooze = WearTodoOp(WearTodoOpKind.SNOOZE_HOUR, syncId = "a")
-        val page = WearTodoPage(
-            pageKey = "today", generatedAtMillis = 2_000L,
+    fun reflectedPageVerifiesFieldEqualityMatchingPageKeyAndSnoozeRetention() {
+        val setDone = WearTodoOp(WearTodoOpKind.SET_DONE, opId = "o1", syncId = "a", done = true)
+        val edit = WearTodoOp(WearTodoOpKind.EDIT, opId = "o2", syncId = "b", title = "Edited")
+        val deleteToday = WearTodoOp(WearTodoOpKind.DELETE, opId = "o3", syncId = "c", pageKey = "today")
+        val deleteInbox = WearTodoOp(WearTodoOpKind.DELETE, opId = "o4", syncId = "d", pageKey = "inbox")
+        val snoozeActive = WearTodoOp(
+            WearTodoOpKind.SNOOZE_HOUR,
+            opId = "o5",
+            syncId = "a",
+            pageKey = "today",
+            reminderAt = 9_000L,
+            createdAtMillis = 1_000L,
+        )
+        val snoozeApplied = WearTodoOp(
+            WearTodoOpKind.SNOOZE_HOUR,
+            opId = "o6",
+            syncId = "b",
+            pageKey = "today",
+            reminderAt = 8_000L,
+            createdAtMillis = 1_000L,
+        )
+
+        // Unapplied fields on the page keep SET_DONE and EDIT pending; unrelated
+        // pageKey keeps deleteInbox pending; active snooze stays pending until reflected/elapsed.
+        val stalePage = WearTodoPage(
+            pageKey = "today",
+            generatedAtMillis = 2_000L,
+            totalCount = 2,
             tasks = listOf(task("a"), task("b")),
         )
         assertEquals(
-            listOf(snooze),
-            pendingOpsNotReflectedBy(listOf(setDone, edit, delete, snooze), page),
+            listOf(setDone, edit, deleteInbox, snoozeActive, snoozeApplied),
+            pendingOpsNotReflectedBy(
+                listOf(setDone, edit, deleteToday, deleteInbox, snoozeActive, snoozeApplied),
+                stalePage,
+            ),
+        )
+
+        val reflectedPage = WearTodoPage(
+            pageKey = "today",
+            generatedAtMillis = 2_000L,
+            totalCount = 2,
+            tasks = listOf(
+                task("a").copy(done = true),
+                task("b", "Edited").copy(reminderAt = 8_000L),
+            ),
+        )
+        assertEquals(
+            listOf(deleteInbox, snoozeActive),
+            pendingOpsNotReflectedBy(
+                listOf(setDone, edit, deleteToday, deleteInbox, snoozeActive, snoozeApplied),
+                reflectedPage,
+            ),
+        )
+
+        // Non-infinite snooze retention: once target reminderAt has elapsed (or acked), snooze drops.
+        val elapsedPage = reflectedPage.copy(generatedAtMillis = 9_000L)
+        assertEquals(
+            listOf(deleteInbox),
+            pendingOpsNotReflectedBy(listOf(deleteInbox, snoozeActive), elapsedPage),
         )
     }
 
     @Test
     fun truncatedPageDoesNotProveDeleteReflected() {
-        val setDone = WearTodoOp(WearTodoOpKind.SET_DONE, syncId = "a", done = true)
-        val delete = WearTodoOp(WearTodoOpKind.DELETE, syncId = "c")
+        val setDone = WearTodoOp(WearTodoOpKind.SET_DONE, opId = "o1", syncId = "a", done = true)
+        val delete = WearTodoOp(WearTodoOpKind.DELETE, opId = "o2", syncId = "c", pageKey = "today")
         val quickAdd = WearTodoOp(
-            WearTodoOpKind.QUICK_ADD, opId = "o2", syncId = "n1",
+            WearTodoOpKind.QUICK_ADD, opId = "o3", syncId = "n1",
             text = "Buy milk tomorrow", pageKey = "today",
         )
         val page = WearTodoPage(
             pageKey = "today", generatedAtMillis = 2_000L,
-            tasks = listOf(task("a")),
+            tasks = listOf(task("a").copy(done = true)),
             truncated = true,
         )
-        // Presence is positive proof (setDone drops), but absence on a
+        // Field-matched presence is positive proof (setDone drops), but absence on a
         // truncated page proves nothing: delete and quick-add stay queued.
         assertEquals(
             listOf(delete, quickAdd),
