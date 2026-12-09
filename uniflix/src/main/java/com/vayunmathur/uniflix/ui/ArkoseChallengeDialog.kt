@@ -140,7 +140,10 @@ internal fun arkoseBaseUrl(apiDomain: String): String {
 }
 
 /** JS bridge the Arkose page reports through; callbacks hop to the main thread. */
-private class ArkoseBridge(
+// Public (internal): the WebView Java bridge invokes the annotated
+// methods reflectively, which silently fails for a private class — the
+// injected JS object exists but every call no-ops.
+internal class ArkoseBridge(
     private val onToken: (String) -> Unit,
     private val onError: (String) -> Unit,
     private val onReady: () -> Unit = {},
