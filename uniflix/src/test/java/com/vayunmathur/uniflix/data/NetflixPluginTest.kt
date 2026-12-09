@@ -1390,6 +1390,91 @@ class NetflixPluginTest {
     }
     }
 
+    private val probeLoginConfig =
+        """{"username":"a@b.c","password":"pw","appKey":"dGVzdC1hcHAta2V5",""" +
+            """"appId":"com.netflix.mediaclient","appKeyVersion":"1",""" +
+            """"viewableId":"801001","deviceManufacturer":"Google","deviceModel":"Pixel 9 Pro XL"}"""
+
+    @Test
+    fun probe_without_valid_token_attempts_one_login_and_persists_session() { runBlocking {
+        val crypto = fakeCrypto()
+        val bridge = mslBridge(crypto, """{"result":[]}""")
+        val saved = mutableListOf<Map<String, String>>()
+        val provider = JsStreamProvider(
+            manifest = manifest(), displayName = "Netflix", configJson = probeLoginConfig,
+            network = bridge, onSaveConfig = { saved += it },
+            widevineKeyRequest = { widevineFixture }, widevineCrypto = crypto,
+        )
+        val result = provider.probe()
+        assertTrue(result.ok, result.detail)
+        assertEquals("login", result.stage)
+        // One login only: handshake + user auth, no playback call.
+        assertEquals(2, bridge.bodies.size)
+        // Host persists the session carried on the probe result.
+        assertTrue(saved.any { it["masterToken"]?.contains("dG9rZW4=") == true }, saved.toString())
+    }
+    }
+
+    @Test
+    fun probe_with_expired_token_and_credentials_attempts_login() { runBlocking {
+        val expiredData = b64("""{"renewalwindow":1,"expiration":1}""".toByteArray())
+        val expiredMaster = "{\"tokendata\":\"$expiredData\",\"signature\":\"c2ln\"}"
+        val config = buildJsonObject {
+            for ((k, v) in json.parseToJsonElement(probeLoginConfig).jsonObject) put(k, v)
+            put("masterToken", expiredMaster)
+        }.toString()
+        val crypto = fakeCrypto()
+        val bridge = mslBridge(crypto, """{"result":[]}""")
+        val saved = mutableListOf<Map<String, String>>()
+        val provider = JsStreamProvider(
+            manifest = manifest(), displayName = "Netflix", configJson = config,
+            network = bridge, onSaveConfig = { saved += it },
+            widevineKeyRequest = { widevineFixture }, widevineCrypto = crypto,
+        )
+        val result = provider.probe()
+        assertTrue(result.ok, result.detail)
+        assertEquals("login", result.stage)
+        assertEquals(2, bridge.bodies.size)
+        assertTrue(saved.any { it.containsKey("masterToken") }, saved.toString())
+    }
+    }
+
+    @Test
+    fun probe_login_failure_returns_login_error_text_verbatim() { runBlocking {
+        val bridge = RecordingBridge {
+            FetchResult(status = 500, bytes = "MSL entity auth rejected: bad apphmac".toByteArray())
+        }
+        val provider = JsStreamProvider(
+            manifest = manifest(), displayName = "Netflix", configJson = probeLoginConfig,
+            network = bridge,
+            widevineKeyRequest = { widevineFixture }, widevineCrypto = fakeCrypto(),
+        )
+        val result = provider.probe()
+        assertEquals(false, result.ok)
+        assertEquals("login", result.stage)
+        assertTrue(result.detail.contains("MSL entity auth rejected: bad apphmac"), result.detail)
+        assertEquals(1, bridge.bodies.size, "exactly one login attempt")
+    }
+    }
+
+    @Test
+    fun probe_with_credentials_but_missing_app_key_fails_at_config_without_network() { runBlocking {
+        val bridge = RecordingBridge { ok("{}") }
+        val provider = JsStreamProvider(
+            manifest = manifest(), displayName = "Netflix",
+            configJson = """{"username":"a@b.c","password":"pw","appKey":"dGVzdC1hcHAta2V5"}""",
+            network = bridge,
+            widevineKeyRequest = { widevineFixture }, widevineCrypto = fakeCrypto(),
+        )
+        val result = provider.probe()
+        assertEquals(false, result.ok)
+        assertEquals("config", result.stage)
+        assertTrue(result.detail.contains("appId"), result.detail)
+        assertTrue(result.detail.contains("appKeyVersion"), result.detail)
+        assertTrue(bridge.bodies.isEmpty())
+    }
+    }
+
     @Test
     fun probe_with_malformed_master_token_reports_corrupt_session() { runBlocking {
         for (garbage in listOf("not-json-at-all", "12345", "{\"tokendata\":\"!!!\"}")) {

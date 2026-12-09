@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.netflix name="Netflix" version=0.3.4
+// @uniflix-plugin id=com.vayunmathur.uniflix.netflix name="Netflix" version=0.3.5
 //
 // Netflix for UniFlix — experimental. Replays the official Android app's
 // own requests (com.netflix.mediaclient 9.95.0), as decompiled:
@@ -845,29 +845,52 @@ function appKeyConfigFailure(missing) {
             "; add the missing key(s) in Advanced settings (JSON), then Save settings" });
 }
 
-// Health probe (host Test button): stored-session presence/expiry only.
-// No network or CDM call: a Netflix session's keys live in the CDM session
-// that minted them, so presence is all a probe can honestly verify.
+// One sign-in attempt for a probe with no valid token: the returned
+// session rides the probe result's `session` field, which the host
+// persists like a resolve session. The login error text is kept
+// verbatim; redaction of stored secrets is the host's job.
+function probeLogin(config) {
+    try {
+        var session = JSON.parse(login(config || {}));
+        return JSON.stringify({ ok: true, stage: "login",
+            detail: "signed in to Netflix (probe login succeeded)", session: session });
+    } catch (e) {
+        return JSON.stringify({ ok: false, stage: "login",
+            detail: e && e.message ? e.message : String(e) });
+    }
+}
+
+// Health probe (host Test button). A valid unexpired token with the
+// app keys present is a no-network fast path: a Netflix session's keys
+// live in the CDM session that minted them, so presence is all that
+// path can honestly verify. With no valid token, saved credentials
+// plus the app keys get one login attempt, like resolve() self-heals.
 function probe(config) {
     var c = cfg({ config: JSON.stringify(config || {}) });
-    if (!c.masterToken) {
-        return JSON.stringify({ ok: false, stage: "session",
-            detail: "no stored Netflix session; sign in in the addon settings" });
-    }
-    var info = masterTokenInfo(c);
-    if (!info.valid) {
-        return JSON.stringify({ ok: false, stage: "session",
-            detail: "stored Netflix session is corrupt: the saved master token could not be read; sign in again in the addon settings" });
-    }
-    var nowSec = Math.floor(Date.now() / 1000);
-    if (info.expiration > 0 && info.expiration <= nowSec) {
+    var missingKeys = missingAppKeys(c);
+    var hasCredentials = !!(c.username && c.password);
+    if (c.masterToken) {
+        var info = masterTokenInfo(c);
+        if (!info.valid) {
+            return JSON.stringify({ ok: false, stage: "session",
+                detail: "stored Netflix session is corrupt: the saved master token could not be read; sign in again in the addon settings" });
+        }
+        var nowSec = Math.floor(Date.now() / 1000);
+        var expired = info.expiration > 0 && info.expiration <= nowSec;
+        if (!expired) {
+            if (missingKeys.length) return appKeyConfigFailure(missingKeys);
+            return JSON.stringify({ ok: true, stage: "session",
+                detail: "stored Netflix session present (presence-only check, no network call)" });
+        }
+        if (hasCredentials && !missingKeys.length) return probeLogin(config);
+        if (hasCredentials) return appKeyConfigFailure(missingKeys);
         return JSON.stringify({ ok: false, stage: "session",
             detail: "stored Netflix master token expired; sign in again in the addon settings" });
     }
-    var missingKeys = missingAppKeys(c);
-    if (missingKeys.length) return appKeyConfigFailure(missingKeys);
-    return JSON.stringify({ ok: true, stage: "session",
-        detail: "stored Netflix session present (presence-only check, no network call)" });
+    if (hasCredentials && !missingKeys.length) return probeLogin(config);
+    if (hasCredentials) return appKeyConfigFailure(missingKeys);
+    return JSON.stringify({ ok: false, stage: "session",
+        detail: "no stored Netflix session; sign in in the addon settings" });
 }
 
 function servers() { return JSON.stringify(["Netflix"]); }

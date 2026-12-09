@@ -82,7 +82,7 @@ sign-in contexts. The plugin cannot complete that check, so such a
 sign-in stays blocked in UniFlix. Email-code and consent steps carry
 the same limit.
 
-### Netflix — `netflix.js` (version 0.3.4, experimental)
+### Netflix — `netflix.js` (version 0.3.5, experimental)
 
 Netflix titles cannot play in UniFlix yet. This plugin covers
 sign-in and playback experimentation only: its playback call returns
@@ -353,7 +353,11 @@ implements this contract for every maintained plugin:
   Paramount+ stored cookie / credential sign-in (or anonymous) then a
   content search for "Star Trek"; Max session then a search for
   "The Sopranos"; Disney+ session then a search for "Moana"; Netflix
-  stored master-token presence/expiry only, with no network call.
+  reports a corrupt saved master token or missing app keys without a
+  network call, passes with no network call when a valid unexpired
+  token and the app keys are present, and otherwise makes one sign-in
+  attempt when credentials and the app keys are saved (the host
+  persists a successful probe sign-in's session).
   A plugin with no `probe` gets the host fallback: `login()` when
   credentials are stored, otherwise `servers()`.
 - `login(config)` takes the addon config object and returns a flat
