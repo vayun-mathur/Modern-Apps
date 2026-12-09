@@ -384,7 +384,7 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
                             manifestUrl = manifestUrl, baseUrl = base,
                             addonId = manifest.id, name = manifest.name,
                             version = manifest.version,
-                            priority = repository.addonCount(),
+                            priority = repository.nextAddonPriority(),
                             updatedAt = System.currentTimeMillis(),
                         ),
                     )
@@ -423,7 +423,7 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
                             manifestUrl = key, baseUrl = "",
                             addonId = manifest.id, name = manifest.name,
                             version = manifest.version,
-                            priority = repository.addonCount(),
+                            priority = repository.nextAddonPriority(),
                             kind = AddonKind.JS, jsSource = source,
                             updatedAt = System.currentTimeMillis(),
                         ),
@@ -490,7 +490,7 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun swap(upper: AddonRow, lower: AddonRow) {
         viewModelScope.launch {
-            repository.swapAddonPriorities(upper.entity, lower.entity)
+            repository.swapAddonPriorities(upper.entity.dbId, lower.entity.dbId)
         }
     }
 

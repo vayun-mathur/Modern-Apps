@@ -57,8 +57,11 @@ class UniflixRepository private constructor(context: Context) :
     suspend fun addonCount(): Int = addonDao.count()
     suspend fun deleteAddon(dbId: Long) = addonDao.deleteById(dbId)
     suspend fun setAddonEnabled(dbId: Long, enabled: Boolean) = addonDao.setEnabled(dbId, enabled)
-    suspend fun swapAddonPriorities(first: AddonEntity, second: AddonEntity) =
-        addonDao.swapPriorities(first, second)
+    suspend fun swapAddonPriorities(firstDbId: Long, secondDbId: Long) =
+        addonDao.swapPriorities(firstDbId, secondDbId)
+
+    /** Priority for a newly installed addon: one past the current maximum. */
+    suspend fun nextAddonPriority(): Int = (addonDao.maxPriority() ?: -1) + 1
     suspend fun setAddonError(dbId: Long, error: String?) = addonDao.setError(dbId, error)
     suspend fun setAddonConfig(dbId: Long, config: String) = addonDao.setConfig(dbId, config)
 

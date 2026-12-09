@@ -61,11 +61,26 @@ interface AddonDao {
     @Query("UPDATE AddonEntity SET priority = :priority WHERE dbId = :dbId")
     suspend fun setPriority(dbId: Long, priority: Int)
 
-    /** Swaps two addons' priorities atomically so reorder never leaves a duplicate. */
+    @Query("SELECT MAX(priority) FROM AddonEntity")
+    suspend fun maxPriority(): Int?
+
+    /**
+     * Swaps two addons' priorities atomically so reorder never leaves a
+     * duplicate. Both rows are re-read inside the transaction: callers pass
+     * only ids, so a priority changed since the caller's snapshot cannot be
+     * swapped back in stale. Tied rows are untied (first keeps the value,
+     * second moves one below) so a later swap can actually reorder them.
+     */
     @Transaction
-    suspend fun swapPriorities(first: AddonEntity, second: AddonEntity) {
-        setPriority(first.dbId, second.priority)
-        setPriority(second.dbId, first.priority)
+    suspend fun swapPriorities(firstDbId: Long, secondDbId: Long) {
+        val first = getById(firstDbId) ?: return
+        val second = getById(secondDbId) ?: return
+        if (first.priority == second.priority) {
+            setPriority(second.dbId, second.priority + 1)
+        } else {
+            setPriority(first.dbId, second.priority)
+            setPriority(second.dbId, first.priority)
+        }
     }
 
     @Query("UPDATE AddonEntity SET lastError = :error WHERE dbId = :dbId")

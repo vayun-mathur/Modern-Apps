@@ -45,7 +45,7 @@ class UniflixRepositoryTest {
         suspend fun addonCount() = db.addonDao().count()
         suspend fun deleteAddon(id: Long) = db.addonDao().deleteById(id)
         suspend fun setAddonEnabled(id: Long, e: Boolean) = db.addonDao().setEnabled(id, e)
-        suspend fun swapAddonPriorities(a: AddonEntity, b: AddonEntity) = db.addonDao().swapPriorities(a, b)
+        suspend fun swapAddonPriorities(aId: Long, bId: Long) = db.addonDao().swapPriorities(aId, bId)
         suspend fun setAddonError(id: Long, e: String?) = db.addonDao().setError(id, e)
         suspend fun setAddonConfig(id: Long, c: String) = db.addonDao().setConfig(id, c)
     }
@@ -143,7 +143,7 @@ class UniflixRepositoryTest {
 
         val alpha = repo.addonById(idA)!!
         val beta = repo.addonById(idB)!!
-        repo.swapAddonPriorities(alpha, beta)
+        repo.swapAddonPriorities(alpha.dbId, beta.dbId)
         assertEquals(1, repo.addonById(idA)?.priority)
         assertEquals(5, repo.addonById(idB)?.priority)
 
