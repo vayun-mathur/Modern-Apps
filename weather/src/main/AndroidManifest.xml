@@ -22,6 +22,16 @@
         android:name="android.hardware.touchscreen"
         android:required="false" />
 
+    <!-- Location is a convenience (device-location card), not a
+         requirement: saved and searched locations work without it.
+         Declared not-required so the location permissions below do not
+         imply a required android.hardware.location feature, which
+         would filter installs on devices without one (e.g. XR
+         headsets). -->
+    <uses-feature
+        android:name="android.hardware.location"
+        android:required="false" />
+
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />

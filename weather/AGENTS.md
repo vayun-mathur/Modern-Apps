@@ -6,7 +6,7 @@ _Install: ./install weather (dev by default)._
 - Gradle: :weather / dir: weather/
 - Package roots present: ui, data, domain, platform, network, intents, widget, service, sync
 - Entry files: MainActivity.kt (sole launcher; routes watches to WearMainActivity), Route.kt, Navigation.kt, ui/WearMainActivity.kt
-- Deps: :library:network, :library:widgets, :library:map, :library:room, :library:wearlink, :library:log, Wear Compose (material + foundation)
+- Deps: :library:network, :library:widgets, :library:map, :library:room, :library:wearlink, :library:log, :library:xr, Wear Compose (material + foundation)
 - Metadata: metadata_data/weather.md (present)
 - Rust: yes / screenshotTest: yes
 
@@ -33,6 +33,9 @@ reads `PackageManager.FEATURE_WATCH` at runtime: `MainActivity` (the
 sole launcher entry) forwards watches to `ui/WearMainActivity` before
 any phone state loads; phones get the tab UI. The Glance widget
 receivers are a phone-only surface and early-return on a watch.
+
+## Android XR (same APK on headsets)
+The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `OfflineAware`/`Navigation` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the 2D weather cards render in a spatial panel; everywhere else it renders directly, unchanged. A 3D globe is follow-up work, not part of this integration. The watch routing in `MainActivity` runs before any of this, so the watch experience is untouched.
 
 ## Wear sync (Watch conduit client)
 **Protocol:** shared wire types live in `:library:wearlink` at `com.vayunmathur.library.wearlink.weather.WearWeatherProtocol`; the golden-JSON tests in this module pin the shared code's wire format.

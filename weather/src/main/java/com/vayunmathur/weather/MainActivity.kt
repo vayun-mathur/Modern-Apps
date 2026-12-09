@@ -10,6 +10,7 @@ import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.util.OfflineAware
 import com.vayunmathur.library.widgets.updateWidgetPreviews
+import com.vayunmathur.library.xr.ui.SpatialAppHost
 import com.vayunmathur.weather.data.GeoDatabase
 import com.vayunmathur.weather.data.WeatherRepository
 import com.vayunmathur.weather.network.WxStatic
@@ -69,8 +70,11 @@ class MainActivity : MaActivity() {
         // On a watch this activity is finishing towards WearMainActivity;
         // compose nothing (and touch no phone state) in the meantime.
         if (routedToWear) return
-        OfflineAware {
-            Navigation(viewModel)
+        // XR: spatial panel on headsets, direct render everywhere else.
+        SpatialAppHost {
+            OfflineAware {
+                Navigation(viewModel)
+            }
         }
     }
 }
