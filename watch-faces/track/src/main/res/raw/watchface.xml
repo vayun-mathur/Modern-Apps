@@ -1,9 +1,64 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Original WFF redraw matching the stock track face layout; own fonts/artwork. -->
+<?xml version='1.0' encoding='utf-8'?>
 <WatchFace width="450" height="450">
   <Metadata key="CLOCK_TYPE" value="DIGITAL" />
   <Metadata key="PREVIEW_TIME" value="10:09:36" />
   <UserConfigurations>
+    <ColorConfiguration id="themeColor" displayName="Color" defaultValue="icy">
+      <ColorOption id="moonstone" displayName="Moonstone" colors="#FFD9DFF7 #FFB8C4FF #FF565E77 #FFB1A3EF" />
+      <ColorOption id="ivy" displayName="Ivy" colors="#FFE3EAE4 #FFC6D5CF #FF627770 #FFD5EEAE" />
+      <ColorOption id="porcelain" displayName="Porcelain" colors="#FFE8E2D9 #FFC2BEB9 #FF73665E #FFEFD0BA" />
+      <ColorOption id="iris" displayName="Iris" colors="#FFB8C5FF #FF7286E4 #FF6067A7 #FFE3FBA1" />
+      <ColorOption id="lemongrass" displayName="Lemongrass" colors="#FFF9FFE9 #FFE7EF9B #FF7D8F6B #FFA6A5FF" />
+      <ColorOption id="jade" displayName="Jade" colors="#FFEFF3E1 #FFCADBA2 #FF818B6D #FFFDECA0" />
+      <ColorOption id="indigo" displayName="Indigo" colors="#FFF0EFFE #FF9AB2F9 #FF5B67A2 #FFFFAEFA" />
+      <ColorOption id="peony" displayName="Peony" colors="#FFFFF9FA #FFFF7E9C #FFA8677C #FFC0A5FF" />
+      <ColorOption id="terra" displayName="Terra" colors="#FFFFF6E2 #FFEAD2C1 #FFA18E81 #FFE1BDA4" />
+      <ColorOption id="pebble" displayName="Pebble" colors="#FFDCD7CA #FFB2AB97 #FF9A9A8B #FFC6BAB2" />
+      <ColorOption id="moss" displayName="Moss" colors="#FFD3D7D3 #FF889288 #FF91AE83 #FFADC3AD" />
+      <ColorOption id="meadow" displayName="Meadow" colors="#FFB5E4C2 #FF93CC85 #FFFCFFB6 #FFE3FF8E" />
+      <ColorOption id="glacier" displayName="Glacier" colors="#FF7CB3E5 #FF4B5EA3 #FFA3BDFF #FF2295FF" />
+      <ColorOption id="atlantic" displayName="Atlantic" colors="#FFC6DFFB #FFA3CCFB #FF708FDF #FF7584B9" />
+      <ColorOption id="azalea" displayName="Azalea" colors="#FFFFBDF8 #FFD99CD5 #FFD1ABE3 #FFFF79FA" />
+      <ColorOption id="hibiscus" displayName="Hibiscus" colors="#FFEF80F5 #FFFF3232 #FFE57F7D #FFD11F49" />
+      <ColorOption id="sunflower" displayName="Sunflower" colors="#FFDCD7CA #FF7A7A7A #FFA18E81 #FFFCFF7A" />
+      <ColorOption id="redeye" displayName="Redeye" colors="#FFDCD7CA #FF7A7A7A #FFD0D0D0 #FFFF3E32" />
+      <ColorOption id="bloom" displayName="Bloom" colors="#FFCFE7D9 #FFACC4B5 #FF7BA38B #FFF472FF" />
+      <ColorOption id="autumn" displayName="Autumn" colors="#FFDFE0CE #FFFCFFB6 #FFB99982 #FFFF7253" />
+      <ColorOption id="sonic" displayName="Sonic" colors="#FFE4EDF8 #FFCADAEB #FF6F8194 #FFEDFC92" />
+      <ColorOption id="cottoncandy" displayName="Cottoncandy" colors="#FFBED3EC #FFA3CCFB #FF7CC8F3 #FFFF61D3" />
+      <ColorOption id="rosebush" displayName="Rosebush" colors="#FFFFBACF #FFDA7DB5 #FFFC64AD #FF9DF89B" />
+      <ColorOption id="icecream" displayName="Icecream" colors="#FFFFBDF8 #FFDA7DD1 #FFFF79FA #FF4DC9FF" />
+      <ColorOption id="cedar" displayName="Cedar" colors="#FFCDFFF3 #FF84A479 #FFEBD7C9 #FFFFB891" />
+      <ColorOption id="jester" displayName="Jester" colors="#FFC4C6C1 #FF7092EA #FFFFE454 #FFCE7FB3" />
+      <ColorOption id="beachball" displayName="Beachball" colors="#FFD1FF87 #FF52FF95 #FF3BAFF0 #FFFF5EEF" />
+      <ColorOption id="ooze" displayName="Ooze" colors="#FFC5FF97 #FF72F95C #FF84D5C1 #FFFF774D" />
+      <ColorOption id="system" displayName="System" colors="#FFC8E2FF #FFFF5942 #FF6AC6FA #FFC5FE4B" />
+      <ColorOption id="nocturnal" displayName="Nocturnal" colors="#FF72B8F8 #FF6DFFA8 #FF83AFC7 #FFC273FF" />
+      <ColorOption id="petal" displayName="Petal" colors="#FFFFA6DB #FFB98DFF #FF99F3FF #FFAFFA8B" />
+      <ColorOption id="carnival" displayName="Carnival" colors="#FFD6FA8B #FF2BB2FF #FFF94BEC #FFF94968" />
+      <ColorOption id="paradise" displayName="Paradise" colors="#FFFFB053 #FF0CC5FF #FF8FFFF8 #FFF767FA" />
+      <ColorOption id="nightcrawler" displayName="Nightcrawler" colors="#FFFFA8FC #FFFF8A00 #FF199AE2 #FF5FFF26" />
+      <ColorOption id="cosmic" displayName="Cosmic" colors="#FF00FF6A #FF007EF2 #FFFF41F7 #FFE4FF41" />
+      <ColorOption id="unicorn" displayName="Unicorn" colors="#FFFFF6E2 #FFD5BEAD #FF3BAFF0 #FFFF5EEF" />
+      <ColorOption id="campari" displayName="Campari" colors="#FFFF96A9 #FFFF3C6B #FFFF8469 #FFFF5E3B" />
+      <ColorOption id="terminus" displayName="Terminus" colors="#FFD9D9D9 #FF95B5A9 #FFADD63C #FFBBFC02" />
+      <ColorOption id="freeze" displayName="Freeze" colors="#FF9DADC0 #FFD8E2E2 #FF889AA7 #FFFFFFFF" />
+      <ColorOption id="aquifer" displayName="Aquifer" colors="#FFAFD4FF #FFD8E2E2 #FF32A9FF #FFFFFFFF" />
+      <ColorOption id="sterling" displayName="Sterling" colors="#FFF4F6FF #FFA2A8C0 #FF616479 #FFB1BEF9" />
+      <ColorOption id="parakeet" displayName="Parakeet" colors="#FF8C9DB0 #FF6F8194 #FFCADAEB #FF0BC35F" />
+      <ColorOption id="chlorophyll" displayName="Chlorophyll" colors="#FF51FF77 #FF8DEF75 #FFA4EDB4 #FF00C22B" />
+      <ColorOption id="celadon" displayName="Celadon" colors="#FFC5E0B1 #FFC2FD93 #FFA2C984 #FFD9F9C0" />
+      <ColorOption id="vermillion" displayName="Vermillion" colors="#FFE22B41 #FFCE3C5F #FFDE3D5A #FFFA3D5F" />
+      <ColorOption id="sunbeam" displayName="Sunbeam" colors="#FFD2E4FF #FF9FAFC7 #FF616479 #FFFFDDC9" />
+      <ColorOption id="montauk" displayName="Montauk" colors="#FFC6DFFB #FF95B5A9 #FF708FDF #FF7584B9" />
+      <ColorOption id="algae" displayName="Algae" colors="#FFF9FFEA #FFC5F9C7 #FF699156 #FFF1FF9E" />
+      <ColorOption id="kiwi" displayName="Kiwi" colors="#FFD4EBBD #FFBBE096 #FF90A07F #FFFFABC9" />
+      <ColorOption id="icy" displayName="Icy" colors="#FFBDBDC5 #FFFF3767 #FFDEFFCE #FF7FF0FF" />
+      <ColorOption id="beetle" displayName="Beetle" colors="#FFB0B7FF #FFC378D5 #FF80BCDE #FFB7FF9E" />
+      <ColorOption id="tourmaline" displayName="Tourmaline" colors="#FFB0B7FF #FFFF197A #FF80DECD #FFFFAED0" />
+      <ColorOption id="peacock" displayName="Peacock" colors="#FFA3DEFF #FF7CB3E5 #FF2D81FF #FFB6FF3E" />
+      <ColorOption id="mariner" displayName="Mariner" colors="#FF96CDFF #FF778FB3 #FF006BE9 #FF23CAFF" />
+    </ColorConfiguration>
     <ListConfiguration id="layout" displayName="Layout" defaultValue="stacked">
       <ListOption id="stacked" displayName="Stacked" />
       <ListOption id="linear" displayName="Linear" />
@@ -17,11 +72,13 @@
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingOval x="0" y="0" width="90" height="90" />
       <Complication type="SHORT_TEXT">
-        <PartDraw x="0" y="0" width="90" height="90">
-          <Ellipse x="0.0" y="0.0" width="90.0" height="90.0">
-            <Fill color="#33BDBDC5" />
-          </Ellipse>
-        </PartDraw>
+        <Group name="g_n14_track_1" x="0" y="0" width="90" height="90" alpha="51">
+          <PartDraw x="0" y="0" width="90" height="90">
+            <Ellipse x="0.0" y="0.0" width="90.0" height="90.0">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+          </PartDraw>
+        </Group>
         <Condition>
           <Expressions>
             <Expression name="trIT">[COMPLICATION.MONOCHROMATIC_IMAGE] != null &amp;&amp; [COMPLICATION.TITLE] != null</Expression>
@@ -29,31 +86,33 @@
             <Expression name="trT">[COMPLICATION.TITLE] != null</Expression>
           </Expressions>
           <Compare expression="trIT">
-            <PartImage x="33" y="9" width="25" height="25" tintColor="#FFD0D0D8">
+            <PartImage x="33" y="9" width="25" height="25" tintColor="[CONFIGURATION.themeColor.0]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
             <PartText x="6" y="36" width="79" height="24">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
-                <Font family="compfont" size="22" weight="BOLD" color="#FFD0D0D8">
+                <Font family="compfont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
                   </Template>
                 </Font>
               </Text>
             </PartText>
-            <PartText x="6" y="58" width="79" height="22">
-              <Variant mode="AMBIENT" target="alpha" value="220" />
-              <Text align="CENTER">
-                <Font family="compfont" size="18" weight="BOLD" color="#B3D0D0D8">
-                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-                  </Template>
-                </Font>
-              </Text>
-            </PartText>
+            <Group name="g_n14_track_2" x="6" y="58" width="79" height="22" alpha="179">
+              <PartText x="0" y="0" width="79" height="22">
+                <Variant mode="AMBIENT" target="alpha" value="220" />
+                <Text align="CENTER">
+                  <Font family="compfont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+                    <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                    </Template>
+                  </Font>
+                </Text>
+              </PartText>
+            </Group>
           </Compare>
           <Compare expression="trI">
-            <PartImage x="31" y="11" width="28" height="28" tintColor="#FFD0D0D8">
+            <PartImage x="31" y="11" width="28" height="28" tintColor="[CONFIGURATION.themeColor.0]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
@@ -65,7 +124,7 @@
                 <PartText x="3" y="45" width="84" height="29">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="26" weight="BOLD" color="#FFD0D0D8">
+                    <Font family="compfont" size="26" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -76,7 +135,7 @@
                 <PartText x="3" y="45" width="84" height="29">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="26" weight="BOLD" color="#FFD0D0D8">
+                    <Font family="compfont" size="26" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -86,15 +145,17 @@
             </Condition>
           </Compare>
           <Compare expression="trT">
-            <PartText x="8" y="18" width="75" height="24">
-              <Variant mode="AMBIENT" target="alpha" value="220" />
-              <Text align="CENTER">
-                <Font family="facefont" size="20" weight="BOLD" color="#B3D0D0D8">
-                  <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
-                  </Template>
-                </Font>
-              </Text>
-            </PartText>
+            <Group name="g_n14_track_3" x="8" y="18" width="75" height="24" alpha="179">
+              <PartText x="0" y="0" width="75" height="24">
+                <Variant mode="AMBIENT" target="alpha" value="220" />
+                <Text align="CENTER">
+                  <Font family="facefont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+                    <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+                    </Template>
+                  </Font>
+                </Text>
+              </PartText>
+            </Group>
             <Condition>
               <Expressions>
                 <Expression name="longTxt">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
@@ -103,7 +164,7 @@
                 <PartText x="6" y="42" width="79" height="30">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="22" weight="BOLD" color="#FFD0D0D8">
+                    <Font family="compfont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -114,7 +175,7 @@
                 <PartText x="6" y="42" width="79" height="30">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="26" weight="BOLD" color="#FFD0D0D8">
+                    <Font family="compfont" size="26" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -132,7 +193,7 @@
                 <PartText x="6" y="30" width="79" height="32">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="24" weight="BOLD" color="#FFD0D0D8">
+                    <Font family="compfont" size="24" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -143,7 +204,7 @@
                 <PartText x="6" y="30" width="79" height="32">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="28" weight="BOLD" color="#FFD0D0D8">
+                    <Font family="compfont" size="28" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -155,24 +216,28 @@
         </Condition>
       </Complication>
       <Complication type="LONG_TEXT">
-        <PartDraw x="0" y="0" width="91" height="91">
-          <Ellipse x="0.0" y="0.0" width="91.0" height="91.0">
-            <Fill color="#33BDBDC5" />
-          </Ellipse>
-        </PartDraw>
-        <PartText x="8" y="18" width="75" height="22">
-          <Variant mode="AMBIENT" target="alpha" value="220" />
-          <Text align="CENTER">
-            <Font family="facefont" size="18" weight="BOLD" color="#B3D0D0D8">
-              <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
-              </Template>
-            </Font>
-          </Text>
-        </PartText>
+        <Group name="g_n14_track_4" x="0" y="0" width="91" height="91" alpha="51">
+          <PartDraw x="0" y="0" width="91" height="91">
+            <Ellipse x="0.0" y="0.0" width="91.0" height="91.0">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+          </PartDraw>
+        </Group>
+        <Group name="g_n14_track_5" x="8" y="18" width="75" height="22" alpha="179">
+          <PartText x="0" y="0" width="75" height="22">
+            <Variant mode="AMBIENT" target="alpha" value="220" />
+            <Text align="CENTER">
+              <Font family="facefont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+                <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+                </Template>
+              </Font>
+            </Text>
+          </PartText>
+        </Group>
         <PartText x="6" y="42" width="79" height="32">
           <Variant mode="AMBIENT" target="alpha" value="220" />
           <Text align="CENTER">
-            <Font family="facefont" size="22" weight="BOLD" color="#FFD0D0D8">
+            <Font family="facefont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
               <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
               </Template>
             </Font>
@@ -180,22 +245,26 @@
         </PartText>
       </Complication>
       <Complication type="MONOCHROMATIC_IMAGE">
-        <PartDraw x="0" y="0" width="91" height="91">
-          <Ellipse x="0.0" y="0.0" width="91.0" height="91.0">
-            <Fill color="#33BDBDC5" />
-          </Ellipse>
-        </PartDraw>
-        <PartImage x="22" y="22" width="47" height="47" tintColor="#FFD0D0D8">
+        <Group name="g_n14_track_6" x="0" y="0" width="91" height="91" alpha="51">
+          <PartDraw x="0" y="0" width="91" height="91">
+            <Ellipse x="0.0" y="0.0" width="91.0" height="91.0">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+          </PartDraw>
+        </Group>
+        <PartImage x="22" y="22" width="47" height="47" tintColor="[CONFIGURATION.themeColor.0]">
           <Variant mode="AMBIENT" target="alpha" value="170" />
           <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
         </PartImage>
       </Complication>
       <Complication type="SMALL_IMAGE">
-        <PartDraw x="0" y="0" width="91" height="91">
-          <Ellipse x="0.0" y="0.0" width="91.0" height="91.0">
-            <Fill color="#33BDBDC5" />
-          </Ellipse>
-        </PartDraw>
+        <Group name="g_n14_track_7" x="0" y="0" width="91" height="91" alpha="51">
+          <PartDraw x="0" y="0" width="91" height="91">
+            <Ellipse x="0.0" y="0.0" width="91.0" height="91.0">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+          </PartDraw>
+        </Group>
         <PartImage x="22" y="22" width="47" height="47">
           <Variant mode="AMBIENT" target="alpha" value="170" />
           <Image resource="[COMPLICATION.SMALL_IMAGE]" />
@@ -208,15 +277,17 @@
         </PartImage>
       </Complication>
       <Complication type="RANGED_VALUE">
-        <PartDraw x="0" y="0" width="91" height="91">
-          <Arc centerX="45.5" centerY="45.5" width="81.0" height="81.0" startAngle="210.00" endAngle="510.00">
-            <Stroke color="#33BDBDC5" thickness="8.0" cap="ROUND" />
-          </Arc>
-        </PartDraw>
+        <Group name="g_n14_track_8" x="0" y="0" width="91" height="91" alpha="51">
+          <PartDraw x="0" y="0" width="91" height="91">
+            <Arc centerX="45.5" centerY="45.5" width="81.0" height="81.0" startAngle="210.00" endAngle="510.00">
+              <Stroke color="[CONFIGURATION.themeColor.0]" thickness="8.0" cap="ROUND" />
+            </Arc>
+          </PartDraw>
+        </Group>
         <PartDraw x="0" y="0" width="91" height="91">
           <Arc centerX="45.5" centerY="45.5" width="81.0" height="81.0" startAngle="210.00" endAngle="510.00">
             <Transform target="endAngle" value="210 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 300" />
-            <Stroke color="#FFBDBDC5" thickness="8.0" cap="ROUND" />
+            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="8.0" cap="ROUND" />
           </Arc>
         </PartDraw>
         <Condition>
@@ -227,7 +298,7 @@
             <PartText x="10" y="29" width="71" height="32">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
-                <Font family="compfont" size="22" weight="BOLD" color="#FFD0D0D8">
+                <Font family="compfont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -238,7 +309,7 @@
             <PartText x="10" y="29" width="71" height="32">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
-                <Font family="compfont" size="26" weight="BOLD" color="#FFD0D0D8">
+                <Font family="compfont" size="26" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -246,21 +317,23 @@
             </PartText>
           </Default>
         </Condition>
-        <PartImage x="34" y="65" width="22" height="22" tintColor="#FFD0D0D8">
+        <PartImage x="34" y="65" width="22" height="22" tintColor="[CONFIGURATION.themeColor.0]">
           <Variant mode="AMBIENT" target="alpha" value="170" />
           <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
         </PartImage>
       </Complication>
       <Complication type="GOAL_PROGRESS">
-        <PartDraw x="0" y="0" width="91" height="91">
-          <Arc centerX="45.5" centerY="45.5" width="81.0" height="81.0" startAngle="210.00" endAngle="510.00">
-            <Stroke color="#33BDBDC5" thickness="8.0" cap="ROUND" />
-          </Arc>
-        </PartDraw>
+        <Group name="g_n14_track_9" x="0" y="0" width="91" height="91" alpha="51">
+          <PartDraw x="0" y="0" width="91" height="91">
+            <Arc centerX="45.5" centerY="45.5" width="81.0" height="81.0" startAngle="210.00" endAngle="510.00">
+              <Stroke color="[CONFIGURATION.themeColor.0]" thickness="8.0" cap="ROUND" />
+            </Arc>
+          </PartDraw>
+        </Group>
         <PartDraw x="0" y="0" width="91" height="91">
           <Arc centerX="45.5" centerY="45.5" width="81.0" height="81.0" startAngle="210.00" endAngle="510.00">
             <Transform target="endAngle" value="210 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 300" />
-            <Stroke color="#FFBDBDC5" thickness="8.0" cap="ROUND" />
+            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="8.0" cap="ROUND" />
           </Arc>
         </PartDraw>
         <Condition>
@@ -271,7 +344,7 @@
             <PartText x="10" y="29" width="71" height="32">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
-                <Font family="compfont" size="22" weight="BOLD" color="#FFD0D0D8">
+                <Font family="compfont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -282,7 +355,7 @@
             <PartText x="10" y="29" width="71" height="32">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
-                <Font family="compfont" size="26" weight="BOLD" color="#FFD0D0D8">
+                <Font family="compfont" size="26" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -290,7 +363,7 @@
             </PartText>
           </Default>
         </Condition>
-        <PartImage x="34" y="65" width="22" height="22" tintColor="#FFD0D0D8">
+        <PartImage x="34" y="65" width="22" height="22" tintColor="[CONFIGURATION.themeColor.0]">
           <Variant mode="AMBIENT" target="alpha" value="170" />
           <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
         </PartImage>
@@ -309,7 +382,7 @@
             <PartText x="10" y="29" width="71" height="32">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
-                <Font family="compfont" size="22" weight="BOLD" color="#FFD0D0D8">
+                <Font family="compfont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -320,7 +393,7 @@
             <PartText x="10" y="29" width="71" height="32">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
-                <Font family="compfont" size="26" weight="BOLD" color="#FFD0D0D8">
+                <Font family="compfont" size="26" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -339,15 +412,17 @@
             <Expression name="lay_trackArc">[CONFIGURATION.layout.0] == "stacked"</Expression>
           </Expressions>
           <Compare expression="lay_trackArc">
-            <PartDraw x="0" y="0" width="450" height="450">
-              <Arc centerX="225.0" centerY="225.0" width="425.5" height="425.5" startAngle="13.26" endAngle="346.74">
-                <Stroke color="#33BDBDC5" thickness="23.5" cap="ROUND" />
-              </Arc>
-            </PartDraw>
+            <Group name="g_n14_track_10" x="0" y="0" width="450" height="450" alpha="51">
+              <PartDraw x="0" y="0" width="450" height="450">
+                <Arc centerX="225.0" centerY="225.0" width="425.5" height="425.5" startAngle="13.26" endAngle="346.74">
+                  <Stroke color="[CONFIGURATION.themeColor.0]" thickness="23.5" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+            </Group>
             <PartDraw x="0" y="0" width="450" height="450">
               <Arc centerX="225.0" centerY="225.0" width="425.5" height="425.5" startAngle="13.26" endAngle="346.74">
                 <Transform target="endAngle" value="13.263 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 333.474" />
-                <Stroke color="#FFBDBDC5" thickness="23.5" cap="ROUND" />
+                <Stroke color="[CONFIGURATION.themeColor.0]" thickness="23.5" cap="ROUND" />
               </Arc>
             </PartDraw>
             <Group name="ind_trackArc_RA" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
@@ -367,15 +442,17 @@
             <Expression name="lay_trackArc">[CONFIGURATION.layout.0] == "stacked"</Expression>
           </Expressions>
           <Compare expression="lay_trackArc">
-            <PartDraw x="0" y="0" width="450" height="450">
-              <Arc centerX="225.0" centerY="225.0" width="425.5" height="425.5" startAngle="13.26" endAngle="346.74">
-                <Stroke color="#33BDBDC5" thickness="23.5" cap="ROUND" />
-              </Arc>
-            </PartDraw>
+            <Group name="g_n14_track_11" x="0" y="0" width="450" height="450" alpha="51">
+              <PartDraw x="0" y="0" width="450" height="450">
+                <Arc centerX="225.0" centerY="225.0" width="425.5" height="425.5" startAngle="13.26" endAngle="346.74">
+                  <Stroke color="[CONFIGURATION.themeColor.0]" thickness="23.5" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+            </Group>
             <PartDraw x="0" y="0" width="450" height="450">
               <Arc centerX="225.0" centerY="225.0" width="425.5" height="425.5" startAngle="13.26" endAngle="346.74">
                 <Transform target="endAngle" value="13.263 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 333.474" />
-                <Stroke color="#FFBDBDC5" thickness="23.5" cap="ROUND" />
+                <Stroke color="[CONFIGURATION.themeColor.0]" thickness="23.5" cap="ROUND" />
               </Arc>
             </PartDraw>
             <Group name="ind_trackArc_GO" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
@@ -399,15 +476,17 @@
             <Expression name="lay_trackLeft">[CONFIGURATION.layout.0] == "linear"</Expression>
           </Expressions>
           <Compare expression="lay_trackLeft">
-            <PartDraw x="0" y="0" width="450" height="450">
-              <Arc centerX="225.0" centerY="225.0" width="422.0" height="422.0" startAngle="193.26" endAngle="346.74">
-                <Stroke color="#33BDBDC5" thickness="26.0" cap="ROUND" />
-              </Arc>
-            </PartDraw>
+            <Group name="g_n14_track_12" x="0" y="0" width="450" height="450" alpha="51">
+              <PartDraw x="0" y="0" width="450" height="450">
+                <Arc centerX="225.0" centerY="225.0" width="422.0" height="422.0" startAngle="193.26" endAngle="346.74">
+                  <Stroke color="[CONFIGURATION.themeColor.0]" thickness="26.0" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+            </Group>
             <PartDraw x="0" y="0" width="450" height="450">
               <Arc centerX="225.0" centerY="225.0" width="422.0" height="422.0" startAngle="193.26" endAngle="346.74">
                 <Transform target="endAngle" value="193.263 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 153.474" />
-                <Stroke color="#FF7FF0FF" thickness="26.0" cap="ROUND" />
+                <Stroke color="[CONFIGURATION.themeColor.3]" thickness="26.0" cap="ROUND" />
               </Arc>
             </PartDraw>
             <Group name="ind_trackLeft_RA" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
@@ -427,15 +506,17 @@
             <Expression name="lay_trackLeft">[CONFIGURATION.layout.0] == "linear"</Expression>
           </Expressions>
           <Compare expression="lay_trackLeft">
-            <PartDraw x="0" y="0" width="450" height="450">
-              <Arc centerX="225.0" centerY="225.0" width="422.0" height="422.0" startAngle="193.26" endAngle="346.74">
-                <Stroke color="#33BDBDC5" thickness="26.0" cap="ROUND" />
-              </Arc>
-            </PartDraw>
+            <Group name="g_n14_track_13" x="0" y="0" width="450" height="450" alpha="51">
+              <PartDraw x="0" y="0" width="450" height="450">
+                <Arc centerX="225.0" centerY="225.0" width="422.0" height="422.0" startAngle="193.26" endAngle="346.74">
+                  <Stroke color="[CONFIGURATION.themeColor.0]" thickness="26.0" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+            </Group>
             <PartDraw x="0" y="0" width="450" height="450">
               <Arc centerX="225.0" centerY="225.0" width="422.0" height="422.0" startAngle="193.26" endAngle="346.74">
                 <Transform target="endAngle" value="193.263 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 153.474" />
-                <Stroke color="#FF7FF0FF" thickness="26.0" cap="ROUND" />
+                <Stroke color="[CONFIGURATION.themeColor.3]" thickness="26.0" cap="ROUND" />
               </Arc>
             </PartDraw>
             <Group name="ind_trackLeft_GO" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
@@ -459,15 +540,17 @@
             <Expression name="lay_trackRight">[CONFIGURATION.layout.0] == "linear"</Expression>
           </Expressions>
           <Compare expression="lay_trackRight">
-            <PartDraw x="0" y="0" width="450" height="450">
-              <Arc centerX="225.0" centerY="225.0" width="422.0" height="422.0" startAngle="13.26" endAngle="166.74">
-                <Stroke color="#33BDBDC5" thickness="26.0" cap="ROUND" />
-              </Arc>
-            </PartDraw>
+            <Group name="g_n14_track_14" x="0" y="0" width="450" height="450" alpha="51">
+              <PartDraw x="0" y="0" width="450" height="450">
+                <Arc centerX="225.0" centerY="225.0" width="422.0" height="422.0" startAngle="13.26" endAngle="166.74">
+                  <Stroke color="[CONFIGURATION.themeColor.0]" thickness="26.0" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+            </Group>
             <PartDraw x="0" y="0" width="450" height="450">
               <Arc centerX="225.0" centerY="225.0" width="422.0" height="422.0" startAngle="13.26" endAngle="166.74">
                 <Transform target="endAngle" value="13.263 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 153.474" />
-                <Stroke color="#FFDEFFCE" thickness="26.0" cap="ROUND" />
+                <Stroke color="[CONFIGURATION.themeColor.2]" thickness="26.0" cap="ROUND" />
               </Arc>
             </PartDraw>
             <Group name="ind_trackRight_RA" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
@@ -487,15 +570,17 @@
             <Expression name="lay_trackRight">[CONFIGURATION.layout.0] == "linear"</Expression>
           </Expressions>
           <Compare expression="lay_trackRight">
-            <PartDraw x="0" y="0" width="450" height="450">
-              <Arc centerX="225.0" centerY="225.0" width="422.0" height="422.0" startAngle="13.26" endAngle="166.74">
-                <Stroke color="#33BDBDC5" thickness="26.0" cap="ROUND" />
-              </Arc>
-            </PartDraw>
+            <Group name="g_n14_track_15" x="0" y="0" width="450" height="450" alpha="51">
+              <PartDraw x="0" y="0" width="450" height="450">
+                <Arc centerX="225.0" centerY="225.0" width="422.0" height="422.0" startAngle="13.26" endAngle="166.74">
+                  <Stroke color="[CONFIGURATION.themeColor.0]" thickness="26.0" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+            </Group>
             <PartDraw x="0" y="0" width="450" height="450">
               <Arc centerX="225.0" centerY="225.0" width="422.0" height="422.0" startAngle="13.26" endAngle="166.74">
                 <Transform target="endAngle" value="13.263 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 153.474" />
-                <Stroke color="#FFDEFFCE" thickness="26.0" cap="ROUND" />
+                <Stroke color="[CONFIGURATION.themeColor.2]" thickness="26.0" cap="ROUND" />
               </Arc>
             </PartDraw>
             <Group name="ind_trackRight_GO" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
@@ -516,13 +601,13 @@
           <DigitalClock x="0" y="0" width="450" height="450">
             <TimeText format="hh" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="173" y="178" width="128" height="97">
               <Variant mode="AMBIENT" target="alpha" value="190" />
-              <Font family="facefont" size="106" weight="BOLD" color="#FFDEFFCE" />
+              <Font family="facefont" size="106" weight="BOLD" color="[CONFIGURATION.themeColor.2]" />
             </TimeText>
           </DigitalClock>
           <DigitalClock x="0" y="0" width="450" height="450">
             <TimeText format="mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="156" y="277" width="132" height="97">
               <Variant mode="AMBIENT" target="alpha" value="190" />
-              <Font family="facefont" size="106" weight="BOLD" color="#FF7FF0FF" />
+              <Font family="facefont" size="106" weight="BOLD" color="[CONFIGURATION.themeColor.3]" />
             </TimeText>
           </DigitalClock>
         </Group>
@@ -532,19 +617,19 @@
           <DigitalClock x="0" y="0" width="450" height="450">
             <TimeText format="hh" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="77" y="181" width="122" height="89">
               <Variant mode="AMBIENT" target="alpha" value="190" />
-              <Font family="facefont" size="99" weight="BOLD" color="#FFDEFFCE" />
+              <Font family="facefont" size="99" weight="BOLD" color="[CONFIGURATION.themeColor.2]" />
             </TimeText>
           </DigitalClock>
           <DigitalClock x="0" y="0" width="450" height="450">
             <TimeText format="mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="251" y="181" width="122" height="89">
               <Variant mode="AMBIENT" target="alpha" value="190" />
-              <Font family="facefont" size="99" weight="BOLD" color="#FF7FF0FF" />
+              <Font family="facefont" size="99" weight="BOLD" color="[CONFIGURATION.themeColor.3]" />
             </TimeText>
           </DigitalClock>
           <PartText x="210" y="181" width="30" height="89">
             <Variant mode="AMBIENT" target="alpha" value="220" />
             <Text align="CENTER">
-              <Font family="facefont" size="99" weight="BOLD" color="#FF7FF0FF">:</Font>
+              <Font family="facefont" size="99" weight="BOLD" color="[CONFIGURATION.themeColor.3]">:</Font>
             </Text>
           </PartText>
         </Group>
