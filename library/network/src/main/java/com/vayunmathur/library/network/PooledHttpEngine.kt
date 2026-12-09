@@ -113,6 +113,7 @@ internal object PooledHttpEngine {
         readTimeoutMs: Long? = connectTimeoutMs,
         useSystemTrust: Boolean,
         callTimeoutMs: Long? = null,
+        maxBodyBytes: Long? = null,
     ): RawResponse = withContext(Dispatchers.IO) {
         val pooled = clientFor(useSystemTrust, followRedirects)
         // The shared client carries default timeouts; a caller that asked for its own
@@ -145,7 +146,7 @@ internal object PooledHttpEngine {
         val call = client.newCall(builder.build())
         // try-with-resources equivalent: `use` closes the response (and its body) on every path.
         call.execute().use { response ->
-            val bytes = readPooledBody(response.body, url)
+            val bytes = readPooledBody(response.body, url, maxBodyBytes ?: HttpUrlEngine.MAX_BODY_BYTES)
             val respHeaders = mutableMapOf<String, List<String>>()
             for (name in response.headers.names()) {
                 respHeaders[name] = response.headers.values(name)

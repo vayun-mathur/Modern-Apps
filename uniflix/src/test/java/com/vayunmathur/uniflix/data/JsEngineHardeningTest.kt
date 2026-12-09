@@ -24,6 +24,36 @@ private val instantBridge = object : NetworkBridge {
     ): FetchResult = FetchResult(status = 200, bytes = "{}".toByteArray())
 }
 
+/** E4: early response cap. */
+class JsEngineResponseCapTest {
+
+    @Test
+    fun declared_oversize_content_length_fails_before_body_use() {
+        runBlocking {
+            val bridge = object : NetworkBridge {
+                override suspend fun fetch(
+                    url: String,
+                    method: String,
+                    headers: Map<String, String>,
+                    body: ByteArray?,
+                ): FetchResult = FetchResult(
+                    status = 200,
+                    bytes = "{}".toByteArray(),
+                    headers = mapOf("Content-Length" to listOf("${9 * 1024 * 1024}")),
+                )
+            }
+            val engine = JsPluginEngine(
+                hardeningManifest(
+                    "function resolve(a){ __ufetch('https://x.example/', 'GET', '{}', null); return '{}'; }",
+                ),
+                bridge,
+            )
+            val failure = assertFailsWith<IllegalStateException> { engine.resolve("{}") }
+            assertTrue(failure.message!!.contains("too large"), failure.message)
+        }
+    }
+}
+
 /** E3: QuickJS heap/stack caps. */
 class JsEngineMemoryLimitTest {
 

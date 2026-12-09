@@ -383,6 +383,18 @@ class JsPluginEngine(
                     fetchFollowingRedirects(url, method, headers, body, fetchTimeoutMs)
                 }
             }
+            // Enforce the cap before the text/base64 re-encoding below
+            // (~2.3x the body in transient copies): a declared length over
+            // the cap fails fast without touching the body, and the byte
+            // count is checked before any copy is made. The production
+            // bridge also caps during the socket read (maxBodyBytes), so
+            // an undeclared oversize body never fully buffers either.
+            val declaredLength = res.headers.entries
+                .firstOrNull { it.key.equals("Content-Length", ignoreCase = true) }
+                ?.value?.firstOrNull()?.toLongOrNull()
+            if (declaredLength != null && declaredLength > MAX_FETCH_BYTES) {
+                error("__ufetch: response too large ($declaredLength bytes, max $MAX_FETCH_BYTES)")
+            }
             if (res.bytes.size > MAX_FETCH_BYTES) {
                 error("__ufetch: response too large (${res.bytes.size} bytes, max $MAX_FETCH_BYTES)")
             }

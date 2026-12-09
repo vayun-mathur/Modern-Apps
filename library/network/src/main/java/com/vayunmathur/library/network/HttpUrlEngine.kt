@@ -589,13 +589,14 @@ internal object HttpUrlEngine {
         readTimeoutMs: Long? = connectTimeoutMs,
         sslSocketFactory: SSLSocketFactory? = null,
         callTimeoutMs: Long? = null,
+        maxBodyBytes: Long? = null,
     ): InternalResult = withContext(Dispatchers.IO) {
         val response = openResponse(
             url, method, headers, bodyBytes, followRedirects,
             connectTimeoutMs, readTimeoutMs, sslSocketFactory,
             callTimeoutMs = callTimeoutMs,
         )
-        val bytes = response.use { readBody(it) }
+        val bytes = response.use { readBody(it, maxBodyBytes) }
         InternalResult(response.status, response.statusMessage, response.headers, bytes, response.finalUrl)
     }
 }
