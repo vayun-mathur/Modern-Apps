@@ -358,6 +358,21 @@ class DisneyPlusPluginTest {
     }
 
     @Test
+    fun explore_5xx_mentioning_invalid_request_does_not_fall_through() { runBlocking {
+        // Status is parsed structurally: a 503 whose body happens to
+        // contain the invalid-request string is not the probed 400
+        // anonymous shape and must surface, not fall through.
+        val bridge = StubBridge(exploreFailStatus = 503, exploreFailBody = """{"errors":[{"code":"invalid-request","description":"backend unavailable"}]}""")
+        val failure = assertFailsWith<IllegalStateException> {
+            provider(bridge, """{"accessToken":"dss-tok","expiresAt":9999999999999}""")
+                .resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        }
+        assertTrue(failure.message!!.contains("(503)"), failure.message)
+        assertTrue(bridge.urls.none { "sitesearch" in it || "svc/search" in it }, bridge.urls.toString())
+    }
+    }
+
+    @Test
     fun explore_anonymous_rejection_falls_through_to_site_search_with_session_region() { runBlocking {
         // The probed anonymous shape (400 invalid-request) still falls
         // through, and the search carries the session region instead

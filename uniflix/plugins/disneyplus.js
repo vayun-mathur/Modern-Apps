@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.disneyplus name="Disney+" version=0.3.7
+// @uniflix-plugin id=com.vayunmathur.uniflix.disneyplus name="Disney+" version=0.3.8
 //
 // Disney+ for UniFlix. Sign in with only your Disney+ email + password in
 // the addon settings. Flow (reverse-engineered from com.disney.disneyplus
@@ -527,16 +527,28 @@ function walkFind(o, want, depth, found, kind) {
     }
 }
 // The only search errors that may fall through to the next stage are
-// the anonymous-session shapes established by live probing: explore
-// 400 invalid-request (the explore service rejecting a profile-less
-// session) and 404 explore-not-supported / plain 404 on the content
-// endpoints with a device token. Anything else (5xx, auth, quota) is
-// a real failure for a signed-in session and surfaces verbatim
-// instead of silently degrading to an anonymous-shaped search that
-// can play the wrong title or region.
-function isSearchFallthroughError(e) {
+// the anonymous-session shapes established by live probing, matched
+// on the HTTP status parsed structurally from the fetch error (not
+// on substrings anywhere in the message — a 5xx whose body happens
+// to mention invalid-request must NOT fall through):
+//   explore stage: 400 with an invalid-request body, or 404 with an
+//     explore-not-supported body;
+//   content stages (site / suggest): plain 404 (the DMC endpoints'
+//     anonymous response).
+// Anything else is a real failure for a signed-in session and
+// surfaces verbatim instead of silently degrading to an
+// anonymous-shaped search that can play the wrong title or region.
+function isSearchFallthroughError(e, stage) {
     var m = String((e && e.message) || e);
-    return /invalid-request/.test(m) || /explore-not-supported/.test(m) || /\(404\)/.test(m);
+    var mm = /request failed \((\d{3})\)/.exec(m);
+    if (!mm) return false;
+    var status = Number(mm[1]);
+    if (stage === "explore") {
+        if (status === 400) return m.indexOf("invalid-request", mm.index) >= 0;
+        if (status === 404) return m.indexOf("explore-not-supported", mm.index) >= 0;
+        return false;
+    }
+    return status === 404;
 }
 function findTitle(doc, c, title, kind) {
     var want = String(title || "").toLowerCase();
@@ -576,7 +588,7 @@ function findTitle(doc, c, title, kind) {
                 var res2 = fetchJson(href + "?variables=" + enc(JSON.stringify({ queryText: title })), edgeHeaders(c, ep));
                 walkFind(res2, want, 0, found, kind); if (!found.value && found.fallback) found.value = found.fallback;
             }
-        } catch (e) { if (!isSearchFallthroughError(e)) throw e; /* try content search below */ }
+        } catch (e) { if (!isSearchFallthroughError(e, "explore")) throw e; /* try content search below */ }
     }
     if (found.value) return found.value;
     // Site search (verified live): hits carry encodedSeriesId /
@@ -614,7 +626,7 @@ function findTitle(doc, c, title, kind) {
                         title: textOf(chosen) || title, type: chosen.type || "" };
                 }
             }
-        } catch (e) { if (!isSearchFallthroughError(e)) throw e; /* try suggest search below */ }
+        } catch (e) { if (!isSearchFallthroughError(e, "content")) throw e; /* try suggest search below */ }
     }
     if (found.value) return found.value;
     // Content REST search: context selects the endpoint key; variables fill the href template.
@@ -626,7 +638,7 @@ function findTitle(doc, c, title, kind) {
                 queryType: "suggest", pageSize: "50", query: title });
             var cres = fetchJson(chref, edgeHeaders(c, cep));
             walkFind(cres, want, 0, found, kind); if (!found.value && found.fallback) found.value = found.fallback;
-        } catch (e) { if (!isSearchFallthroughError(e)) throw e; /* fall through to the no-match error below */ }
+        } catch (e) { if (!isSearchFallthroughError(e, "content")) throw e; /* fall through to the no-match error below */ }
     }
     if (!found.value) throw new Error("Disney+ has no match for '" + title + "'" +
         (found.truncated ? " (search response exceeded the " + WALK_MAX_NODES + "-node scan cap)" : ""));
