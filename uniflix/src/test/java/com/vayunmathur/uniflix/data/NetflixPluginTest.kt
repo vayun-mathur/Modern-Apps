@@ -1097,6 +1097,31 @@ class NetflixPluginTest {
     }
     }
 
+    @Test
+    fun streaming_manifest_licence_shapes_fail_with_licence_only_reason() { runBlocking {
+        val payloads = listOf(
+            """{"result":[{"movieId":801001,"licenses":{"primary":["AQIDBA=="]}}]}""",
+            """{"result":[{"movieId":801001,"licenses":{"primary":[{"licenseResponseBase64":"AQIDBA=="}]}}]}""",
+            """{"result":[{"movieId":801001,"videoTracks":[{"license":"AQIDBA=="}]}]}""",
+        )
+        for (payload in payloads) {
+            val crypto = fakeCrypto()
+            val provider = JsStreamProvider(
+                manifest = manifest(), displayName = "Netflix", configJson = loginConfig,
+                network = mslBridge(crypto, payload),
+                titleFor = { _, _ -> "Space Show" to 2024 },
+                widevineKeyRequest = { widevineFixture }, widevineCrypto = crypto,
+            )
+            val failure = assertFailsWith<IllegalStateException> {
+                provider.resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+            }
+            assertTrue(failure.message!!.contains("licence bytes"), "$payload -> ${failure.message}")
+            assertTrue(failure.message!!.contains("no playable stream URL"), "$payload -> ${failure.message}")
+            assertTrue(!failure.message!!.contains("Netflix returned no stream URL"), "$payload -> ${failure.message}")
+        }
+    }
+    }
+
     // ---------- LOOP7 user journeys (stubbed CDM + network) ----------
 
     private val renewedTokendata: String

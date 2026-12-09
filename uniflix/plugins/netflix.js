@@ -731,6 +731,38 @@ function saveSession(c) {
     } catch (e) { /* host without persistence: success path still returns session */ }
 }
 
+// Licence bytes a playback reply can carry: the offline shape
+// entry.licenseResponseBase64 (o/C24089kGh.java), and the streaming
+// manifest shapes licenses.primary[] and videoTracks[].license.
+// Any of them is bound to the CDM session that issued the challenge,
+// so none yields a playable stream for UniFlix's own player session.
+function licenceValuePresent(v) {
+    if (!v) return false;
+    if (typeof v === "string") return v.length > 0;
+    if (Array.isArray(v)) {
+        for (var i = 0; i < v.length; i++) if (licenceValuePresent(v[i])) return true;
+        return false;
+    }
+    if (typeof v === "object") {
+        return licenceValuePresent(v.licenseResponseBase64) ||
+            licenceValuePresent(v.license) || licenceValuePresent(v.primary);
+    }
+    return false;
+}
+function hasLicenceBytes(entry) {
+    if (!entry || typeof entry !== "object") return false;
+    if (licenceValuePresent(entry.licenseResponseBase64)) return true;
+    if (licenceValuePresent(entry.licenses)) return true;
+    var tracks = entry.videoTracks;
+    if (Array.isArray(tracks)) {
+        for (var i = 0; i < tracks.length; i++) {
+            var t = tracks[i] || {};
+            if (licenceValuePresent(t.license) || licenceValuePresent(t.licenses)) return true;
+        }
+    }
+    return false;
+}
+
 function extractStreamUrl(entry) {
     if (!entry || typeof entry !== "object") return "";
     if (entry.streamUrl) return entry.streamUrl;
@@ -799,7 +831,7 @@ function resolve(args) {
     } else if (result && typeof result === "object") {
         entry = result;
     }
-    if (entry && entry.licenseResponseBase64) {
+    if (hasLicenceBytes(entry)) {
         throw new Error("Netflix returned licence bytes (licenseResponseBase64) bound to the CDM session that issued the challenge; UniFlix's player uses its own session, so no playable stream URL is available for this title");
     }
     var streamUrl = extractStreamUrl(entry) || extractStreamUrl(j);
