@@ -10,7 +10,10 @@ import com.vayunmathur.library.ui.friendlyError
 import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.uniflix.data.TmdbApi
 import com.vayunmathur.uniflix.domain.MediaItem
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -43,11 +46,15 @@ class SearchViewModel(app: Application) : AndroidViewModel(app) {
         searchJob = viewModelScope.launch {
             delay(SEARCH_DEBOUNCE_MS)
             state = state.copy(loading = true)
-            runCatching {
-                state = state.copy(loading = false, results = api.search(value))
-            }.onFailure {
+            try {
+                val results = api.search(value)
+                currentCoroutineContext().ensureActive()
+                state = state.copy(loading = false, results = results)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
                 state = state.copy(loading = false)
-                AppMessages.show("Search failed: ${getApplication<Application>().friendlyError(it)}")
+                AppMessages.show("Search failed: ${getApplication<Application>().friendlyError(e)}")
             }
         }
     }

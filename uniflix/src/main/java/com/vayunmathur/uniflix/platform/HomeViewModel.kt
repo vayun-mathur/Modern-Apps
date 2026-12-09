@@ -16,6 +16,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 
 /** Home rows: trending + top-rated, served by the self-hosted TMDB proxy. */
@@ -35,18 +39,22 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     var state by mutableStateOf(HomeUiState())
         private set
 
+    private var refreshJob: Job? = null
+
     init {
         refresh()
     }
 
     fun refresh() {
-        viewModelScope.launch {
+        refreshJob?.cancel()
+        refreshJob = viewModelScope.launch {
             state = state.copy(loading = true)
-            runCatching {
+            try {
                 val movies = api.trendingMovies()
                 val tv = api.trendingTv()
                 val topM = api.topRatedMovies()
                 val topT = api.topRatedTv()
+                currentCoroutineContext().ensureActive()
                 state = state.copy(
                     loading = false,
                     trendingMovies = movies,
@@ -54,9 +62,11 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                     topMovies = topM,
                     topTv = topT,
                 )
-            }.onFailure {
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
                 state = state.copy(loading = false)
-                AppMessages.show("Catalog failed to load: ${getApplication<Application>().friendlyError(it)}")
+                AppMessages.show("Catalog failed to load: ${getApplication<Application>().friendlyError(e)}")
             }
         }
     }

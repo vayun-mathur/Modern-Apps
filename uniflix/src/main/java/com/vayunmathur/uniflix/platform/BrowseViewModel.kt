@@ -10,6 +10,10 @@ import com.vayunmathur.library.ui.friendlyError
 import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.uniflix.data.TmdbApi
 import com.vayunmathur.uniflix.domain.MediaItem
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 
 /** Discover grid state, shared shape for the Movies and Series hubs. */
@@ -27,26 +31,39 @@ class BrowseViewModel(app: Application) : AndroidViewModel(app) {
     var series by mutableStateOf(BrowseUiState())
         private set
 
+    private var moviesJob: Job? = null
+    private var seriesJob: Job? = null
+
     fun loadMovies() {
-        viewModelScope.launch {
+        moviesJob?.cancel()
+        moviesJob = viewModelScope.launch {
             movies = movies.copy(loading = true)
-            runCatching {
-                movies = BrowseUiState(items = api.discoverMovies())
-            }.onFailure {
+            try {
+                val items = api.discoverMovies()
+                currentCoroutineContext().ensureActive()
+                movies = BrowseUiState(items = items)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
                 movies = movies.copy(loading = false)
-                AppMessages.show("Movies failed to load: ${getApplication<Application>().friendlyError(it)}")
+                AppMessages.show("Movies failed to load: ${getApplication<Application>().friendlyError(e)}")
             }
         }
     }
 
     fun loadSeries() {
-        viewModelScope.launch {
+        seriesJob?.cancel()
+        seriesJob = viewModelScope.launch {
             series = series.copy(loading = true)
-            runCatching {
-                series = BrowseUiState(items = api.discoverTv())
-            }.onFailure {
+            try {
+                val items = api.discoverTv()
+                currentCoroutineContext().ensureActive()
+                series = BrowseUiState(items = items)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
                 series = series.copy(loading = false)
-                AppMessages.show("Series failed to load: ${getApplication<Application>().friendlyError(it)}")
+                AppMessages.show("Series failed to load: ${getApplication<Application>().friendlyError(e)}")
             }
         }
     }

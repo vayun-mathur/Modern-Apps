@@ -28,6 +28,10 @@ import com.vayunmathur.uniflix.domain.PluginRegistry
 import com.vayunmathur.uniflix.domain.ResolutionResult
 import com.vayunmathur.uniflix.domain.StreamProvider
 import com.vayunmathur.uniflix.domain.VideoSource
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -168,6 +172,9 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
     /** Back-compat hook for tests: bypasses installed addons with a fixed set. */
     var streamProviders: List<StreamProvider>? = null
 
+    private var loadJob: Job? = null
+    private var seasonJob: Job? = null
+
     var state by mutableStateOf(DetailUiState())
         private set
 
@@ -191,9 +198,10 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
         repository.notesFor(tmdbId, mediaType.name.lowercase())
 
     fun load(mediaType: MediaType, tmdbId: Int) {
-        viewModelScope.launch {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
             state = state.copy(loading = true)
-            runCatching {
+            try {
                 val detail = when (mediaType) {
                     MediaType.MOVIE -> api.movieDetail(tmdbId)
                     MediaType.TV -> api.tvDetail(tmdbId)
@@ -207,6 +215,7 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
                 } else {
                     emptyList()
                 }
+                currentCoroutineContext().ensureActive()
                 state = state.copy(
                     loading = false,
                     detail = detail,
@@ -214,21 +223,28 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
                     selectedSeason = episodes.firstOrNull()?.seasonNumber ?: 1,
                     watchlisted = watchlisted,
                 )
-            }.onFailure {
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
                 state = state.copy(loading = false)
-                Log.error(TAG, "Detail failed to load: ${it.message}", it)
-                AppMessages.show("Detail failed to load: ${getApplication<Application>().friendlyError(it)}")
+                Log.error(TAG, "Detail failed to load: ${e.message}", e)
+                AppMessages.show("Detail failed to load: ${getApplication<Application>().friendlyError(e)}")
             }
         }
     }
 
     fun selectSeason(tmdbId: Int, season: Int) {
-        viewModelScope.launch {
-            runCatching {
-                state = state.copy(selectedSeason = season, episodes = api.seasonEpisodes(tmdbId, season))
-            }.onFailure {
-                AppMessages.show("Season failed to load: ${getApplication<Application>().friendlyError(it)}")
-                Log.error(TAG, "Season failed to load: ${it.message}", it)
+        seasonJob?.cancel()
+        seasonJob = viewModelScope.launch {
+            try {
+                val episodes = api.seasonEpisodes(tmdbId, season)
+                currentCoroutineContext().ensureActive()
+                state = state.copy(selectedSeason = season, episodes = episodes)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                AppMessages.show("Season failed to load: ${getApplication<Application>().friendlyError(e)}")
+                Log.error(TAG, "Season failed to load: ${e.message}", e)
             }
         }
     }
@@ -283,10 +299,14 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
     /** Healthy servers for the in-player server picker. */
     fun loadServers() {
         viewModelScope.launch {
-            runCatching {
-                state = state.copy(servers = currentRegistry().servers())
-            }.onFailure {
-                Log.error(TAG, "Servers failed to load: ${it.message}", it)
+            try {
+                val servers = currentRegistry().servers()
+                currentCoroutineContext().ensureActive()
+                state = state.copy(servers = servers)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.error(TAG, "Servers failed to load: ${e.message}", e)
             }
         }
     }
@@ -301,9 +321,13 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Saved resume position for this title/episode, for the player to start from. */
     suspend fun startPosition(mediaType: MediaType, tmdbId: Int, season: Int, episode: Int): Long {
-        return runCatching {
+        return try {
             repository.positionFor(watchKey(tmdbId, mediaType.name.lowercase(), season, episode))
-        }.getOrDefault(0L)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            0L
+        }
     }
 
     /** Pin a server and re-resolve the current title against it. */
