@@ -3,8 +3,8 @@
   <Metadata key="CLOCK_TYPE" value="DIGITAL" />
   <Metadata key="PREVIEW_TIME" value="10:09:36" />
   <UserConfigurations>
-    <ColorConfiguration id="themeColor" displayName="Color" defaultValue="marigold">
-      <ColorOption id="marigold" displayName="Marigold" colors="#FFFFD786" />
+    <ColorConfiguration id="themeColor" displayName="Color" defaultValue="melon">
+      <ColorOption id="melon" displayName="Melon" colors="#FFFFD786" />
     </ColorConfiguration>
   </UserConfigurations>
   <Scene backgroundColor="#FF000000">

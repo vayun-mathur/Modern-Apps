@@ -130,7 +130,7 @@ SPEC = {
  "school":       dict(mode="digital", dial="school", flavor_default="marigold", flavor_opts=[("marigold","Marigold","#FFFFD786")], digital=[("hh:mm",15,140,420,170,131,"[CONFIGURATION.themeColor.0]","BLACK")]),
  "track":        dict(mode="digital", dial="track", bulb="#FF242428", layout=True, digital=[("hh",164,178,128,97,106,"#FFDEFFCE"),("mm",159,277,132,97,106,"#FF7FF0FF")], slots=[(183,53,84,"comp_steps")]),  # Track2: jtc.java:9-13 stacked RectFs font54, grid228; perimeter tracker is track_arc_slot() (jtl aA/W/U)
  "time_in_time": dict(mode="analog", dial="timeintime", bulb=("#FF1E181C",["#FFEF8FBD"],7), hh="#FFFFCAED", mh="#FFFFFFFF", sh="#FFEF8FBD", hw=21, mw=6, sw=2, hour_len=83, min_len=121, sec_len=125, center=6, ambient_dim=True, analog_rect=(12,89,272,272), slots=[(258,47,101,"weather"),(310,174,101,"date_slot"),(258,302,101,"hr")]),  # TimeInTime subdial jsu.java:109-137, 192 grid
- "abstract":     dict(mode="analog", dial="plain", bulb="#FF242428", hh="#FF949494", mh="#FFFFFFFF", sh="#FFB0B0B0", hw=30, mw=15, sw=24, hour_len=128, min_len=178, sec_len=207, center=0, sec_style="dot", hour_gap=0, hour_tail=29, min_gap=152, ambient_dim=True, slots=[(175,281,101,"generic")]),  # Abstract fmm case14, 192 grid; hour tip r143/tail r25/glyph widths from orig ink
+ "abstract":     dict(mode="analog", dial="plain", bulb="#FF242428", hh="#FFFFFFFF", mh="#FFFFFFFF", sh="#FFB0B0B0", hw=30, mw=15, sw=24, hour_len=128, min_len=178, sec_len=207, center=0, sec_style="dot", hour_gap=0, hour_tail=29, min_gap=152, ambient_dim=True, slots=[(175,281,101,"generic")]),  # Abstract fmm case14, 192 grid; hour tip r143/tail r25/glyph widths from orig ink
  "arts_culture": dict(mode="digital", dial="arts", arts_digits=True, digital=[]),
  "colorform":    dict(mode="digital", dial="colorform", layout=True, digital=[("quad",76,38,298,375,188,["#FFF2994A","#FFA8E063","#FF7ED3E8","#FFB39DDB"])], slots=[(169,311,113,"generic")]),  # BananaFonts stacked digits 159x200 on 480 canvas (bananafonts/symbols/digital_clock.defs), 480->450
  "shapes":       dict(mode="analog", dial="shapes", bulb="#FF1C0806", hh="#FFEA4335", mh="#FFFFFFFF", sh="#FFFAD2CF", hw=32, mw=8, sw=2, hour_len=135, min_len=199, sec_len=205, center=9, ambient_dim=True, slots=[(173,281,101,"generic")]),  # Shapes jrp.java case7 + jar/jsh: hour rect 65x13.5 tip57.5, minute line 87 stroke3.5, second line 88 stroke1; default colourway jsg.java a (#EA4335/#FFFFFF/#FAD2CF), 192 grid; bottom bulb jse.java case14
@@ -289,47 +289,254 @@ _PAL_35 = [
     ('flamingo', 'Flamingo', '#FFFABBFF #FFF9B0FF #FFDD56E9 #FFFCD1FF'),
     ('bubble_gum', 'Bubble Gum', '#FFFFCAED #FFFFBAE8 #FFEF8FBD #FFFFDCF3'),
 ]
+_PAL_51 = [
+    ('graphite', 'Graphite', '#FF949494 #FF9B9B9B #FF616161 #FFB0B0B0'),
+    ('cloud', 'Cloud', '#FFE4E4E4 #FFFFFFFF #FFB0B0B0 #FFC5C5C5'),
+    ('almond', 'Almond', '#FFFCF7EB #FFFFF6E2 #FFCAC5BC #FFFCF7EB'),
+    ('watermelon', 'Watermelon', '#FFFF7B78 #FFFF7572 #FFE24A4A #FFFFA9A7'),
+    ('coral', 'Coral', '#FFF99586 #FFF99181 #FFEB6552 #FFFFBAAF'),
+    ('pomelo', 'Pomelo', '#FFFFA49F #FFF8908B #FFD6524E #FFFFCBC9'),
+    ('guava', 'Guava', '#FFFFC1BD #FFFFB2AD #FFD06A66 #FFFFDCDB'),
+    ('peach', 'Peach', '#FFFDB78F #FFFFB891 #FFD88455 #FFFFDAC6'),
+    ('champagne', 'Champagne', '#FFFFD4B6 #FFFFC79F #FFE78D4E #FFFFE2CC'),
+    ('chai', 'Chai', '#FFD8AB77 #FFD8A161 #FFBD7015 #FFDBBE9B'),
+    ('sand', 'Sand', '#FFC4B575 #FFCBBB75 #FF9D915E #FFDFD3A0'),
+    ('honey', 'Honey', '#FFF8C67C #FFFAC16E #FFBD7015 #FFFFE2A8'),
+    ('melon', 'Melon', '#FFFFD88A #FFFFD786 #FFE2963D #FFFFE5B2'),
+    ('wheat', 'Wheat', '#FFFFE9B9 #FFFFE9B9 #FFD1B475 #FFFCF7EB'),
+    ('dandelion', 'Dandelion', '#FFFFFA86 #FFFFFA7A #FFD8BB53 #FFFFFCB7'),
+    ('limoncello', 'Limoncello', '#FFFCFFB6 #FFFCFFB6 #FFD7DB55 #FFFEFFE2'),
+    ('lemongrass', 'Lemongrass', '#FFEBFFC3 #FFE8FEBB #FFB3E154 #FFF9FFE2'),
+    ('lime', 'Lime', '#FFE6FF7B #FFE6FF7B #FFB8CC62 #FFF1FFB4'),
+    ('pear', 'Pear', '#FFC7FF81 #FFC7FF81 #FF96C75A #FFE5FFC5'),
+    ('spearmint', 'Spearmint', '#FFADF7B9 #FF9DF8AB #FF44B456 #FFCEFFD6'),
+    ('fern', 'Fern', '#FF77D9A4 #FF73E1A5 #FF209857 #FFACFFD2'),
+    ('forest', 'Forest', '#FF67887B #FF6A9685 #FF37785F #FFACCFC2'),
+    ('mint', 'Mint', '#FFABFFDF #FF80FDD5 #FF50CD9D #FFCCFFED'),
+    ('jade', 'Jade', '#FFBEECDB #FFB0F1D9 #FF859A8F #FFDBFAEE'),
+    ('sage', 'Sage', '#FFCCE4DF #FFB2DCD3 #FF9ECEC4 #FFE5FFFA'),
+    ('stream', 'Stream', '#FFB0E4EC #FF9FE2EC #FF00BCD6 #FFDDFAFF'),
+    ('aqua', 'Aqua', '#FF99F3FF #FF99F3FF #FF7ABFFF #FFC4F8FF'),
+    ('sky', 'Sky', '#FFB6DAF1 #FFAEDFFF #FF8CC5EA #FFDFF2FF'),
+    ('ocean', 'Ocean', '#FFA2C2F7 #FF94BAFA #FF2E5FB0 #FFC0D8FF'),
+    ('sapphire', 'Sapphire', '#FF81ACF4 #FF75A5F4 #FF0F53C6 #FFAFCDFF'),
+    ('amethyst', 'Amethyst', '#FFAEB4FF #FFA0A7FF #FF7A52EA #FFCACEFF'),
+    ('lilac', 'Lilac', '#FFD6C3FF #FFD0BAFF #FF947ACC #FFE2D4FF'),
+    ('lavender', 'Lavender', '#FFE4B0FD #FFD593FE #FFB952EA #FFE5B9FF'),
+    ('flamingo', 'Flamingo', '#FFFABBFF #FFF9B0FF #FFDD56E9 #FFFCD1FF'),
+    ('bubble_gum', 'Bubble Gum', '#FFFFCAED #FFFFBAE8 #FFEF8FBD #FFFFDCF3'),
+    ('milkshake', 'Milkshake', '#FFFFF6E2 #FFFFCAED #FFFFCAED #FFFFCAED'),
+    ('verbena', 'Verbena', '#FFFFCAED #FFE4B0FD #FFE4B0FD #FFE4B0FD'),
+    ('salmon', 'Salmon', '#FFFAE7D5 #FFF99586 #FFF99586 #FFF99586'),
+    ('amber', 'Amber', '#FFFFD88A #FFFDB78F #FFFDB78F #FFFDB78F'),
+    ('cantaloupe', 'Cantaloupe', '#FFF8EFCD #FFFFC8A1 #FFFFC8A1 #FFFFC8A1'),
+    ('mustard', 'Mustard', '#FFC4B575 #FFFFFA86 #FFFFFA86 #FFFFFA86'),
+    ('key_lime', 'Key Lime', '#FFE4E4E4 #FFDCF085 #FFDCF085 #FFDCF085'),
+    ('spring', 'Spring', '#FFC7FF81 #FF80FDD5 #FF80FDD5 #FF80FDD5'),
+    ('avocado', 'Avocado', '#FF67887B #FFADF7B9 #FFADF7B9 #FFADF7B9'),
+    ('polar', 'Polar', '#FFE4E4E4 #FF99F3FF #FF99F3FF #FF99F3FF'),
+    ('arctic', 'Arctic', '#FFA2C2F7 #FF99F3FF #FF99F3FF #FF99F3FF'),
+    ('winter', 'Winter', '#FFAEB4FF #FFB6DAF1 #FFB6DAF1 #FFB6DAF1'),
+    ('macaron', 'Macaron', '#FFE4B0FD #FFFFD4B6 #FFFFD4B6 #FFFFD4B6'),
+    ('sunset', 'Sunset', '#FFB6DAF1 #FFFFCAED #FFFFCAED #FFFFCAED'),
+    ('seafoam', 'Seafoam', '#FFCCE4DF #FFF4FFB4 #FFF4FFB4 #FFF4FFB4'),
+    ('charcoal', 'Charcoal', '#FF616161 #FFA0A3AB #FFA0A3AB #FFA0A3AB'),
+]
 _PAL_ADVENTURE = [
-    ('submarine', 'Submarine', '#FFB0B0B0 #FFFF7572 #FFC7FF81 #FFE4E4E4'),
     ('radar', 'Radar', '#FF8F9953 #FF76FF46 #FFE4E4E4 #FFEDFFAA'),
+    ('submarine', 'Submarine', '#FFB0B0B0 #FFFF7572 #FFC7FF81 #FFE4E4E4'),
     ('cyborg', 'Cyborg', '#FFFFCAED #FF99F3FF #FFE4E4E4 #FFD593FE'),
     ('sealab', 'Sealab', '#FF5397C2 #FFDCF085 #FFE4E4E4 #FFAEDFFF'),
     ('thermal', 'Thermal', '#FFEB6552 #FFFFFA86 #FFFFBAAF #FFF99586'),
     ('voltage', 'Voltage', '#FF209857 #FFC7FF81 #FFE4E4E4 #FF73E1A5'),
-    ('ocean', 'Ocean Research', '#FFDBFAEE #FFFF8A00 #FFE4E4E4 #FFB0F1D9'),
-    ('stream', 'Stream', '#FF74989E #FF00BCD6 #FFDDFAFF #FFB0E4EC'),
-    ('glacier', 'Glacier', '#FF7C9CD6 #FF2E5FB0 #FFD2E3FC #FFA2C2F7'),
-    ('iris', 'Iris', '#FF9C7CB8 #FF9C27B0 #FFEED0FF #FFD593FE'),
-    ('berry', 'Berry', '#FFA279A5 #FFDD56E9 #FFFDE4FF #FFFABBFF'),
-    ('amber', 'Amber', '#FFC79A3B #FFF9AB78 #FFFFECB3 #FFFFD54F'),
-    ('meadow', 'Meadow', '#FF7EA66E #FF59B347 #FFE3FFC2 #FFC7FF81'),
+    ('ocean_research', 'Ocean Research', '#FFDBFAEE #FFFF8A00 #FFE4E4E4 #FFB0F1D9'),
+    ('graphite', 'Graphite', '#FF616161 #FF9B9B9B #FFB0B0B0 #FF949494'),
     ('cloud', 'Cloud', '#FFB0B0B0 #FFFFFFFF #FFC5C5C5 #FFE4E4E4'),
-]
-_PAL_CORSA = [
-    ('moonstone', 'Moonstone', '#FFD9DFF7 #FFB8C4FF #FF565E77 #FFB1A3EF'),
-    ('moss', 'Moss', '#FFD3D7D3 #FF889288 #FF91AE83 #FFADC3AD'),
-    ('porcelain', 'Porcelain', '#FFE8E2D9 #FFC2BEB9 #FF73665E #FFEFD0BA'),
-    ('semantic', 'Semantic', '#FFEBF1FF #FFC2C6D2 #FF919EB5 #FFA8C7FA'),
-    ('peony', 'Peony', '#FFFDF0F5 #FFE8C8D4 #FFA8647C #FFC0A5FF'),
-    ('glacier', 'Glacier', '#FFEBF1FF #FF8899B5 #FF5B8DEF #FFA8C7FA'),
-    ('ooze', 'Ooze', '#FFEBF7D8 #FF889974 #FF8ED647 #FFC4F288'),
-    ('amber', 'Amber', '#FFFFF3D6 #FFB59E6E #FFE0A030 #FFFFD54F'),
-]
-_PAL_EXPEDITION = [
-    ('moss', 'Moss', '#FFD3D7D3 #FF889288 #FF91AE83 #FFADC3AD'),
-    ('glacier', 'Glacier', '#FFEBF1FF #FF8899B5 #FF5B8DEF #FFA8C7FA'),
-    ('ooze', 'Ooze', '#FFEBF7D8 #FF889974 #FF8ED647 #FFC4F288'),
-    ('porcelain', 'Porcelain', '#FFE8E2D9 #FFC2BEB9 #FF73665E #FFEFD0BA'),
-    ('moonstone', 'Moonstone', '#FFD9DFF7 #FFB8C4FF #FF565E77 #FFB1A3EF'),
-    ('pebble', 'Pebble', '#FFE2E2E2 #FF9A9A9A #FF6E6E6E #FFC8C8C8'),
-    ('amber', 'Amber', '#FFFFF3D6 #FFB59E6E #FFE0A030 #FFFFD54F'),
+    ('almond', 'Almond', '#FFCAC5BC #FFFFF6E2 #FFFCF7EB #FFFCF7EB'),
+    ('watermelon', 'Watermelon', '#FFE24A4A #FFFF7572 #FFFFA9A7 #FFFF7B78'),
+    ('coral', 'Coral', '#FFEB6552 #FFF99181 #FFFFBAAF #FFF99586'),
+    ('pomelo', 'Pomelo', '#FFD6524E #FFF8908B #FFFFCBC9 #FFFFA49F'),
+    ('guava', 'Guava', '#FFD06A66 #FFFFB2AD #FFFFDCDB #FFFFC1BD'),
+    ('peach', 'Peach', '#FFD88455 #FFFFB891 #FFFFDAC6 #FFFDB78F'),
+    ('champagne', 'Champagne', '#FFE78D4E #FFFFC79F #FFFFE2CC #FFFFD4B6'),
+    ('chai', 'Chai', '#FFBD7015 #FFD8A161 #FFDBBE9B #FFD8AB77'),
+    ('sand', 'Sand', '#FF9D915E #FFCBBB75 #FFDFD3A0 #FFC4B575'),
+    ('honey', 'Honey', '#FFBD7015 #FFFAC16E #FFFFE2A8 #FFF8C67C'),
+    ('melon', 'Melon', '#FFE2963D #FFFFD786 #FFFFE5B2 #FFFFD88A'),
+    ('wheat', 'Wheat', '#FFD1B475 #FFFFE9B9 #FFFCF7EB #FFFFE9B9'),
+    ('dandelion', 'Dandelion', '#FFD8BB53 #FFFFFA7A #FFFFFCB7 #FFFFFA86'),
+    ('limoncello', 'Limoncello', '#FFD7DB55 #FFFCFFB6 #FFFEFFE2 #FFFCFFB6'),
+    ('lemongrass', 'Lemongrass', '#FFB3E154 #FFE8FEBB #FFF9FFE2 #FFEBFFC3'),
+    ('lime', 'Lime', '#FFB8CC62 #FFE6FF7B #FFF1FFB4 #FFE6FF7B'),
+    ('pear', 'Pear', '#FF96C75A #FFC7FF81 #FFE5FFC5 #FFC7FF81'),
+    ('spearmint', 'Spearmint', '#FF44B456 #FF9DF8AB #FFCEFFD6 #FFADF7B9'),
+    ('fern', 'Fern', '#FF209857 #FF73E1A5 #FFACFFD2 #FF77D9A4'),
+    ('forest', 'Forest', '#FF37785F #FF6A9685 #FFACCFC2 #FF67887B'),
+    ('mint', 'Mint', '#FF50CD9D #FF80FDD5 #FFCCFFED #FFABFFDF'),
+    ('jade', 'Jade', '#FF859A8F #FFB0F1D9 #FFDBFAEE #FFBEECDB'),
+    ('sage', 'Sage', '#FF9ECEC4 #FFB2DCD3 #FFE5FFFA #FFCCE4DF'),
+    ('stream', 'Stream', '#FF00BCD6 #FF9FE2EC #FFDDFAFF #FFB0E4EC'),
+    ('aqua', 'Aqua', '#FF7ABFFF #FF99F3FF #FFC4F8FF #FF99F3FF'),
+    ('sky', 'Sky', '#FF8CC5EA #FFAEDFFF #FFDFF2FF #FFB6DAF1'),
+    ('ocean', 'Ocean', '#FF2E5FB0 #FF94BAFA #FFC0D8FF #FFA2C2F7'),
+    ('sapphire', 'Sapphire', '#FF0F53C6 #FF75A5F4 #FFAFCDFF #FF81ACF4'),
+    ('amethyst', 'Amethyst', '#FF7A52EA #FFA0A7FF #FFCACEFF #FFAEB4FF'),
+    ('lilac', 'Lilac', '#FF947ACC #FFD0BAFF #FFE2D4FF #FFD6C3FF'),
+    ('lavender', 'Lavender', '#FFB952EA #FFD593FE #FFE5B9FF #FFE4B0FD'),
+    ('flamingo', 'Flamingo', '#FFDD56E9 #FFF9B0FF #FFFCD1FF #FFFABBFF'),
+    ('bubble_gum', 'Bubble Gum', '#FFEF8FBD #FFFFBAE8 #FFFFDCF3 #FFFFCAED'),
 ]
 _PAL_CHRONOGRAPH = [
+    ('sunset', 'Sunset', '#FFFFE1CC #FFFBA28C #FF311210 #FFFF493F #FF7D4C4C'),
+    ('thermal', 'Thermal', '#FFFFCDC2 #FFFF8678 #FF311210 #FFFFDCD4 #FF581A2B'),
+    ('squall', 'Squall', '#FFEBFCFF #FFB8D7E6 #FF304445 #FF6B8685 #FF324247'),
+    ('aquamarine', 'Aquamarine', '#FFD3F9FF #FFAFE4FF #FF293032 #FF55716E #FF2F4A37'),
+    ('lichen', 'Lichen', '#FFEAF5D9 #FFCEDAB1 #FF32372F #FF596B58 #FF53634B'),
+    ('citron', 'Citron', '#FFEAFDBE #FFDCFA63 #FF24390E #FF576032 #FF2F384A'),
+    ('fuchsia', 'Fuchsia', '#FFFFAFE1 #FFFF297C #FF3F0010 #FFA5175C #FF4E1E3C'),
+    ('eclipse', 'Eclipse', '#FFC4D6FF #FFB4BDFC #FF373247 #FF6867AA #FF3F3650'),
+    ('agave', 'Agave', '#FFFAFFC3 #FFC7DB50 #FF102300 #FFFF4E2F #FFBCFF6F'),
+    ('ghost', 'Ghost', '#FFEEEEEE #FF959C9B #FF36393C #FFFF4E2F #FFD8E4E7'),
+    ('vellum', 'Vellum', '#FFAFA38C #FFE8E8E8 #FF333436 #FF4A4A4A #FF63542B'),
+    ('flint', 'Flint', '#FFD0D0D0 #FFBCB8AB #FF230900 #FFFF4E2F #FF5B534D'),
+    ('taro', 'Taro', '#FFC1CAF5 #FFA5A9FF #FF293032 #FFE7FF97 #FF4A2F38'),
+    ('cherry', 'Cherry', '#FFA5173F #FFFC84AE #FF460614 #FFD02F71 #FF5E081F'),
+    ('camo', 'Camo', '#FF828D85 #FFB4C2B8 #FF394132 #FFBAA487 #FFF0F0F0'),
     ('birch', 'Birch', '#FFA4B4AE #FFD9E4D8 #FF394132 #FFD4FF13 #FF889988'),
-    ('titanium', 'Titanium', '#FF4A4E52 #FF1E2022 #FFE8EAED #FFFF6D00 #FF9AA0A6'),
-    ('aquamarine', 'Aquamarine', '#FF2E5C5E #FF11292A #FFD8F3F0 #FF7FFFD4 #FF7FB3B0'),
-    ('eclipse', 'Eclipse', '#FF242428 #FF0E0E10 #FFE0E0E4 #FFE4FF1A #FF8C8C94'),
-    ('sail', 'Sail', '#FF2D4363 #FF132036 #FFEBF1FF #FFFFC400 #FF8BA3C7'),
+    ('driftwood', 'Driftwood', '#FF8F8C87 #FFD3D1CF #FF322E24 #FFFFE9D1 #FF564D44'),
+    ('sail', 'Sail', '#FFD0D0D0 #FFF6F6F6 #FF0033A1 #FF0084E9 #FFFA3740'),
+    ('terra', 'Terra', '#FF583933 #FF231714 #FFFFE8E1 #FFFF493F #FFFFB5A3'),
+    ('foam', 'Foam', '#FF3A474B #FF171C1E #FFE7F9FB #FF98E6E3 #FFC9D7DE'),
+    ('olive', 'Olive', '#FF3C403E #FF181A19 #FFEAF5D9 #FFA0D47D #FFB1C1A9'),
+    ('lotus', 'Lotus', '#FF5A2A38 #FF241116 #FFFFDAF7 #FFFF297C #FFFFA6C1'),
+    ('twilight', 'Twilight', '#FF363A50 #FF151720 #FFDAE2FE #FF8497FF #FFB2C8FB'),
+    ('vapor', 'Vapor', '#FF374227 #FF161A10 #FFFDFBC1 #FFCDEE17 #FFDFEE8E'),
+    ('titanium', 'Titanium', '#FF373737 #FF161616 #FFDCD7CA #FFFF4E2F #FF515151'),
+    ('fog', 'Fog', '#FF3A474B #FF171C1E #FFE7F9FB #FF98E6E3 #FFC9D7DE'),
+    ('canyon', 'Canyon', '#FF583933 #FF231714 #FFFFE8E1 #FFFF493F #FFFFB5A3'),
+    ('pistachio', 'Pistachio', '#FF3C403E #FF181A19 #FFEAF5D9 #FFA0D47D #FFB1C1A9'),
+    ('obsidian', 'Obsidian', '#FF363A50 #FF151720 #FFDAE2FE #FF9DB2FF #FFB2C8FB'),
+    ('flare', 'Flare', '#FF5A2A38 #FF241116 #FFFFDAF7 #FFFF297C #FFFFA6C1'),
+    ('redeye', 'Redeye', '#FF373737 #FF161616 #FFDCD7CA #FFFF4E2F #FF515151'),
+    ('grapefruit', 'Grapefruit', '#FF32191A #FF140A0A #FFEED1CB #FFFF6B42 #FFFF7888'),
+    ('pigeon', 'Pigeon', '#FF2C3134 #FF121315 #FFD0D5D5 #FFE79182 #FFA7B7C7'),
+    ('linen', 'Linen', '#FF373531 #FF161513 #FFF6EFDF #FFEEC8A0 #FFCAC6B7'),
+    ('peacock', 'Peacock', '#FF143A73 #FF08172E #FFA3DEFF #FFB6FF3E #FF7CB3E5'),
+    ('moonstone', 'Moonstone', '#FF272A36 #FF0F1115 #FFD9DFF7 #FFB1A3EF #FFB8C4FF'),
+    ('moss', 'Moss', '#FF414E3B #FF1A1F18 #FFD3D7D3 #FFADC3AD #FF889288'),
+    ('parakeet', 'Parakeet', '#FF5B626A #FF24272A #FF8C9DB0 #FF0BC35F #FF6F8194'),
+    ('lemongrass', 'Lemongrass', '#FF384030 #FF161A13 #FFF9FFE9 #FFA6A5FF #FFEBFFC3'),
+    ('jade', 'Jade', '#FF3A3F31 #FF171914 #FFEFF3E1 #FFFDECA0 #FFCADBA2'),
+    ('indigo', 'Indigo', '#FF292E49 #FF10131D #FFF0EFFE #FFFFAEFA #FF9AB2F9'),
+    ('peony', 'Peony', '#FF4C2E38 #FF1E1316 #FFFFF9FA #FFC0A5FF #FFFF7E9C'),
+    ('iris', 'Iris', '#FF302B56 #FF131122 #FFDFE0FF #FFE4F8AC #FFA6A5FF'),
+    ('sunbeam', 'Sunbeam', '#FF2C2D36 #FF111216 #FFD2E4FF #FFFFDDC9 #FF9FAFC7'),
+    ('montauk', 'Montauk', '#FF324064 #FF141A28 #FFC6DFFB #FF7584B9 #FF95B5A9'),
+    ('algae', 'Algae', '#FF2F4127 #FF131A0F #FFF9FFEA #FFF1FF9E #FFC5F9C7'),
+    ('kiwi', 'Kiwi', '#FF414839 #FF1A1D17 #FFD4EBBD #FFFFABC9 #FFBBE096'),
+    ('icy', 'Icy', '#FF64735D #FF282E25 #FFBDBDC5 #FF7FF0FF #FFFF3767'),
+    ('beetle', 'Beetle', '#FF3A5564 #FF172228 #FFB0B7FF #FFB7FF9E #FFC378D5'),
+    ('tourmaline', 'Tourmaline', '#FF3A645C #FF172825 #FFB0B7FF #FFFFAED0 #FFFF197A'),
+    ('mariner', 'Mariner', '#FF003069 #FF00132A #FF96CDFF #FF23CAFF #FF778FB3'),
+    ('unicorn', 'Unicorn', '#FF1B4F6C #FF0B202B #FFFFF6E2 #FFFF5EEF #FFD5BEAD'),
+    ('jester', 'Jester', '#FF736726 #FF2E290F #FFC4C6C1 #FFCE7FB3 #FF7092EA'),
+    ('petal', 'Petal', '#FF456D73 #FF1C2C2E #FFFFA6DB #FFAFFA8B #FFB98DFF'),
+    ('ooze', 'Ooze', '#FF3B6057 #FF182623 #FFC5FF97 #FFFF774D #FF72F95C'),
+    ('system', 'System', '#FF305970 #FF13242D #FFC8E2FF #FFC5FE4B #FFFF5942'),
+    ('atlantic', 'Atlantic', '#FF324064 #FF141A28 #FFC6DFFB #FF7584B9 #FFA3CCFB'),
+    ('azalea', 'Azalea', '#FF5E4D66 #FF261F29 #FFFFBDF8 #FFFF79FA #FFD99CD5'),
+    ('hibiscus', 'Hibiscus', '#FF673938 #FF291716 #FFEF80F5 #FFD11F49 #FFFF3232'),
+    ('sunflower', 'Sunflower', '#FF48403A #FF1D1A17 #FFDCD7CA #FFFCFF7A #FF7A7A7A'),
+    ('cosmic', 'Cosmic', '#FF731D6F #FF2E0C2C #FF00FF6A #FFE4FF41 #FF007EF2'),
+    ('bloom', 'Bloom', '#FF37493F #FF161D19 #FFCFE7D9 #FFF472FF #FFACC4B5'),
+    ('autumn', 'Autumn', '#FF53453A #FF211C17 #FFDFE0CE #FFFF7253 #FFFCFFB6'),
+    ('sonic', 'Sonic', '#FF323A43 #FF14171B #FFE4EDF8 #FFEDFC92 #FFCADAEB'),
+    ('cottoncandy', 'Cottoncandy', '#FF385A6D #FF16242C #FFBED3EC #FFFF61D3 #FFA3CCFB'),
+    ('rosebush', 'Rosebush', '#FF712D4E #FF2D121F #FFFFBACF #FF9DF89B #FFDA7DB5'),
+    ('freeze', 'Freeze', '#FF3D454B #FF181C1E #FF9DADC0 #FFFFFFFF #FFD8E2E2'),
+    ('vermillion', 'Vermillion', '#FF641B28 #FF280B10 #FFE22B41 #FFFA3D5F #FFCE3C5F'),
+]
+_PAL_ROTATION = [
+    ('burnt_sage', 'Burnt Sage', '#FF6A7A74 #FFFF8888 #FFC8FFDE #FFE2FF74'),
+    ('skyrise', 'Skyrise', '#FFD4DDFF #FF90B6FF #FF323AFF #FFFD7272'),
+    ('umber', 'Umber', '#FF5A554A #FFFFF2D9 #FFD0BE9C #FFEEFF86'),
+    ('rain_forest', 'Rain Forest', '#FFC0E0E2 #FF67D6E5 #FF77FFB6 #FFFF6752'),
+    ('neon_sage', 'Neon Sage', '#FFFFF6A1 #FF52FFCB #FF8AE9EC #FFFF5AD1'),
+    ('ember', 'Ember', '#FFFFBAAF #FFEB6552 #FFFFFA86 #FFFF4651'),
+    ('graphite', 'Graphite', '#FF2C2C2C #FF949494 #FFB0B0B0 #FF616161'),
+    ('cloud', 'Cloud', '#FF444444 #FFE4E4E4 #FFC5C5C5 #FFB0B0B0'),
+    ('almond', 'Almond', '#FF4C4A46 #FFFCF7EB #FFFCF7EB #FFCAC5BC'),
+    ('watermelon', 'Watermelon', '#FF4C2524 #FFFF7B78 #FFFFA9A7 #FFE24A4A'),
+    ('coral', 'Coral', '#FF4B2D28 #FFF99586 #FFFFBAAF #FFEB6552'),
+    ('pomelo', 'Pomelo', '#FF4C3130 #FFFFA49F #FFFFCBC9 #FFD6524E'),
+    ('guava', 'Guava', '#FF4C3A39 #FFFFC1BD #FFFFDCDB #FFD06A66'),
+    ('peach', 'Peach', '#FF4C372B #FFFDB78F #FFFFDAC6 #FFD88455'),
+    ('champagne', 'Champagne', '#FF4C4037 #FFFFD4B6 #FFFFE2CC #FFE78D4E'),
+    ('chai', 'Chai', '#FF413324 #FFD8AB77 #FFDBBE9B #FFBD7015'),
+    ('sand', 'Sand', '#FF3B3623 #FFC4B575 #FFDFD3A0 #FF9D915E'),
+    ('honey', 'Honey', '#FF4A3B25 #FFF8C67C #FFFFE2A8 #FFBD7015'),
+    ('melon', 'Melon', '#FF4C4129 #FFFFD88A #FFFFE5B2 #FFE2963D'),
+    ('wheat', 'Wheat', '#FF4C4638 #FFFFE9B9 #FFFCF7EB #FFD1B475'),
+    ('dandelion', 'Dandelion', '#FF4C4B28 #FFFFFA86 #FFFFFCB7 #FFD8BB53'),
+    ('limoncello', 'Limoncello', '#FF4C4C37 #FFFCFFB6 #FFFEFFE2 #FFD7DB55'),
+    ('lemongrass', 'Lemongrass', '#FF464C3A #FFEBFFC3 #FFF9FFE2 #FFB3E154'),
+    ('lime', 'Lime', '#FF454C25 #FFE6FF7B #FFF1FFB4 #FFB8CC62'),
+    ('pear', 'Pear', '#FF3C4C27 #FFC7FF81 #FFE5FFC5 #FF96C75A'),
+    ('spearmint', 'Spearmint', '#FF344A38 #FFADF7B9 #FFCEFFD6 #FF44B456'),
+    ('fern', 'Fern', '#FF244131 #FF77D9A4 #FFACFFD2 #FF209857'),
+    ('forest', 'Forest', '#FF1F2925 #FF67887B #FFACCFC2 #FF37785F'),
+    ('mint', 'Mint', '#FF334C43 #FFABFFDF #FFCCFFED #FF50CD9D'),
+    ('jade', 'Jade', '#FF394742 #FFBEECDB #FFDBFAEE #FF859A8F'),
+    ('sage', 'Sage', '#FF3D4443 #FFCCE4DF #FFE5FFFA #FF9ECEC4'),
+    ('stream', 'Stream', '#FF354447 #FFB0E4EC #FFDDFAFF #FF00BCD6'),
+    ('aqua', 'Aqua', '#FF2E494C #FF99F3FF #FFC4F8FF #FF7ABFFF'),
+    ('sky', 'Sky', '#FF374148 #FFB6DAF1 #FFDFF2FF #FF8CC5EA'),
+    ('ocean', 'Ocean', '#FF313A4A #FFA2C2F7 #FFC0D8FF #FF2E5FB0'),
+    ('sapphire', 'Sapphire', '#FF273449 #FF81ACF4 #FFAFCDFF #FF0F53C6'),
+    ('amethyst', 'Amethyst', '#FF34364C #FFAEB4FF #FFCACEFF #FF7A52EA'),
+    ('lilac', 'Lilac', '#FF403A4C #FFD6C3FF #FFE2D4FF #FF947ACC'),
+    ('lavender', 'Lavender', '#FF44354C #FFE4B0FD #FFE5B9FF #FFB952EA'),
+    ('flamingo', 'Flamingo', '#FF4B384C #FFFABBFF #FFFCD1FF #FFDD56E9'),
+    ('bubble_gum', 'Bubble Gum', '#FF4C3D47 #FFFFCAED #FFFFDCF3 #FFEF8FBD'),
+]
+_PAL_SHAPES = [
+    ('default', 'Default', '#FFEA4335 #FFFFFFFF #FFFAD2CF #FFEA4335'),
+    ('pomelo', 'Pomelo', '#FFFFA49F #FFFFFFFF #FFD6524E #FFFFA49F'),
+    ('limoncello', 'Limoncello', '#FFFCFFB6 #FFFFFFFF #FFD7DB55 #FFFCFFB6'),
+    ('jade', 'Jade', '#FFBEECDB #FFFFFFFF #FF859A8F #FFBEECDB'),
+    ('ocean', 'Ocean', '#FFA2C2F7 #FFFFFFFF #FF2E5FB0 #FFA2C2F7'),
+    ('almond', 'Almond', '#FFFCF7EB #FFFFFFFF #FFCAC5BC #FFFCF7EB'),
+    ('flamingo', 'Flamingo', '#FFFABBFF #FFFFFFFF #FFDD56E9 #FFFABBFF'),
+]
+_PAL_TUBES = [
+    ('fog', 'Fog', '#FFEFF0FF #FFCCF9FF #FF86F1FF #FFFF5C2A #FFCDF8FF'),
+    ('olive', 'Olive', '#FFF9FEFF #FF75AF28 #FF91FD01 #FFD2FC00 #FFD8F7D7'),
+    ('canyon', 'Canyon', '#FFFF80C7 #FFFF8C61 #FFFF5800 #FFFF006F #FFFFD8E9'),
+    ('obsidian', 'Obsidian', '#FFD2D7CC #FFB899FF #FFAD5FFB #FFE100FF #FFAE60FD'),
+    ('flare', 'Flare', '#FFFFDAF7 #FFFFA6C1 #FFC95D7C #FFFF297C #FFFFDAF7'),
+    ('pistachio', 'Pistachio', '#FFFDFBC1 #FFDFEE8E #FF7B9357 #FFCDEE17 #FFFDFBC1'),
+    ('grapefruit', 'Grapefruit', '#FFEED1CB #FFFF7888 #FF703839 #FFFF6B42 #FFEED1CB'),
+    ('pigeon', 'Pigeon', '#FFD0D5D5 #FFA7B7C7 #FF626C74 #FFE79182 #FFD0D5D5'),
+    ('dusk', 'Dusk', '#FFE0E1F9 #FFB7BEF4 #FF3C4371 #FFFD9D80 #FFE0E1F9'),
+    ('redeye', 'Redeye', '#FFDCD7CA #FF7A7A7A #FFD0D0D0 #FFFF3E32 #FFDCD7CA'),
+    ('lemongrass', 'Lemongrass', '#FFF9FFE9 #FFE7EF9B #FF7D8F6B #FFA6A5FF #FFF9FFE9'),
+    ('indigo', 'Indigo', '#FFF0EFFE #FF9AB2F9 #FF5B67A2 #FFFFAEFA #FFF0EFFE'),
+    ('iris', 'Iris', '#FFB8C5FF #FF7286E4 #FF6067A7 #FFE3FBA1 #FFB8C5FF'),
+    ('sunbeam', 'Sunbeam', '#FFD2E4FF #FF9FAFC7 #FF616479 #FFFFDDC9 #FFD2E4FF'),
+    ('peacock', 'Peacock', '#FFA3DEFF #FF7CB3E5 #FF2D81FF #FFB6FF3E #FFA3DEFF'),
+    ('beetle', 'Beetle', '#FFB0B7FF #FFC378D5 #FF80BCDE #FFB7FF9E #FFB0B7FF'),
+    ('tourmaline', 'Tourmaline', '#FFB0B7FF #FFFF197A #FF80DECD #FFFFAED0 #FFB0B7FF'),
+    ('parakeet', 'Parakeet', '#FF8C9DB0 #FF6F8194 #FFCADAEB #FF0BC35F #FF8C9DB0'),
+    ('unicorn', 'Unicorn', '#FFFFF6E2 #FFD5BEAD #FF3BAFF0 #FFFF5EEF #FFFFF6E2'),
+    ('petal', 'Petal', '#FFFFA6DB #FFB98DFF #FF99F3FF #FFAFFA8B #FFFFA6DB'),
+    ('ooze', 'Ooze', '#FFC5FF97 #FF72F95C #FF84D5C1 #FFFF774D #FFC5FF97'),
+    ('system', 'System', '#FFC8E2FF #FFFF5942 #FF6AC6FA #FFC5FE4B #FFC8E2FF'),
+    ('cosmic', 'Cosmic', '#FF00FF6A #FF007EF2 #FFFF41F7 #FFE4FF41 #FF00FF6A'),
+    ('bloom', 'Bloom', '#FFCFE7D9 #FFACC4B5 #FF7BA38B #FFF472FF #FFCFE7D9'),
+    ('autumn', 'Autumn', '#FFDFE0CE #FFFCFFB6 #FFB99982 #FFFF7253 #FFDFE0CE'),
+    ('cottoncandy', 'Cottoncandy', '#FFBED3EC #FFA3CCFB #FF7CC8F3 #FFFF61D3 #FFBED3EC'),
+    ('rosebush', 'Rosebush', '#FFFFBACF #FFDA7DB5 #FFFC64AD #FF9DF89B #FFFFBACF'),
+    ('freeze', 'Freeze', '#FF9DADC0 #FFD8E2E2 #FF889AA7 #FFFFFFFF #FF9DADC0'),
 ]
 
 def _color_cfg(opts, default_val, cid="themeColor", display="Color"):
@@ -625,9 +832,10 @@ def _cf1_bulb_slot(sid, x, y, d, pfx, disc_col, title_col, text_col, icon_tint,
                    arc_start=0, arc_sweep=360, clamp_rv=False,
                    mono_disc_col=None, mono_tint=None, rv_text_col="#FFFFFFFF", lt_text_col="#FFFFFFFF", we_text_col=None,
                    ind_outer_col="#FF000000", ind_inner_col=None,
-                   keep_types=None):
-    disc = f'<PartDraw x="0" y="0" width="{d}" height="{d}"><Ellipse x="0" y="0" width="{d}" height="{d}"><Fill color="{disc_col}" /></Ellipse></PartDraw>'
-    mdisc = f'<PartDraw x="0" y="0" width="{d}" height="{d}"><Ellipse x="0" y="0" width="{d}" height="{d}"><Fill color="{mono_disc_col or disc_col}" /></Ellipse></PartDraw>'
+                   keep_types=None, disc_alpha=None):
+    _da = f' alpha="{disc_alpha}"' if disc_alpha is not None else ""
+    disc = f'<PartDraw x="0" y="0" width="{d}" height="{d}"{_da}><Ellipse x="0" y="0" width="{d}" height="{d}"><Fill color="{disc_col}" /></Ellipse></PartDraw>'
+    mdisc = f'<PartDraw x="0" y="0" width="{d}" height="{d}"{_da}><Ellipse x="0" y="0" width="{d}" height="{d}"><Fill color="{mono_disc_col or disc_col}" /></Ellipse></PartDraw>'
     st = disc + _cf1_short_cond(d, pfx, title_col, text_col, icon_tint, icon_top=icon_top)
     rth = ring_th if ring_th is not None else max(3, round(d * 6 / 92))
     tcol = track_col if track_col is not None else ('#33' + ring_col[3:] if len(ring_col) == 9 else '#33FFFFFF')
@@ -1018,8 +1226,8 @@ def _cfv_arc_slot(sid, x0, size, bo_w, bo_th, start, end, arc_d, thick,
     )
 
 def _analog_bulb_slot():
-    disc = '<PartDraw x="0" y="0" width="110" height="110"><Ellipse x="4.0" y="4.0" width="102.0" height="102.0"><Fill color="#33A2C2F7" /></Ellipse></PartDraw>'
     tc = "[CONFIGURATION.themeColor.0]"
+    disc = f'<PartDraw x="0" y="0" width="110" height="110" alpha="51"><Ellipse x="4.0" y="4.0" width="102.0" height="102.0"><Fill color="{tc}" /></Ellipse></PartDraw>'
     st = (disc
         + '<Condition><Expressions>'
           '<Expression name="stIT">[COMPLICATION.MONOCHROMATIC_IMAGE] != null &amp;&amp; [COMPLICATION.TITLE] != null</Expression>'
@@ -1046,9 +1254,10 @@ def _analog_bulb_slot():
     photo = _slot_img(5, 5, 100, "[COMPLICATION.PHOTO_IMAGE]", None)
     rv_frac = "clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1)"
     gp_frac = "clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1)"
-    def _arc(a0, a1, col, expr=None):
+    def _arc(a0, a1, col, expr=None, alpha=None):
         tr = f'<Transform target="endAngle" value="{expr}" />' if expr else ""
-        return f'<PartDraw x="0" y="0" width="110" height="110"><Arc centerX="55.0" centerY="55.0" width="90.0" height="90.0" startAngle="{a0:.1f}" endAngle="{a1:.1f}">{tr}<Stroke color="{col}" thickness="10.5" cap="ROUND" /></Arc></PartDraw>'
+        al = f' alpha="{alpha}"' if alpha is not None else ""
+        return f'<PartDraw x="0" y="0" width="110" height="110"{al}><Arc centerX="55.0" centerY="55.0" width="90.0" height="90.0" startAngle="{a0:.1f}" endAngle="{a1:.1f}">{tr}<Stroke color="{col}" thickness="10.5" cap="ROUND" /></Arc></PartDraw>'
     def _dot(gname, a0, sw):
         return (f'<Group name="{gname}" x="0" y="0" width="110" height="110" pivotX="0.5" pivotY="0.5">'
                 f'<Transform target="angle" value="{a0} + {rv_frac} * {sw}" />'
@@ -1065,12 +1274,12 @@ def _analog_bulb_slot():
           + _slot_pt(9, 75, 41, 26, 19, "#FFB8B8B8", "facefont", "round([COMPLICATION.RANGED_VALUE_MIN])", align="START")
           + _slot_pt(60, 75, 41, 26, 19, "#FFB8B8B8", "facefont", "round([COMPLICATION.RANGED_VALUE_MAX])", align="END")
         + '</Compare>'
-        + f'<Compare expression="rvIc">{_arc(210, 510, "#33A2C2F7")}{_arc(210, 510, tc, f"210 + {rv_frac} * 300")}{rv_txt}{rv_ico}</Compare>'
-        + f'<Default>{_arc(180, 540, "#33A2C2F7")}{_arc(180, 540, tc, f"180 + {rv_frac} * 360")}{rv_txt}</Default></Condition>')
+        + f'<Compare expression="rvIc">{_arc(210, 510, tc, alpha=51)}{_arc(210, 510, tc, f"210 + {rv_frac} * 300")}{rv_txt}{rv_ico}</Compare>'
+        + f'<Default>{_arc(180, 540, tc, alpha=51)}{_arc(180, 540, tc, f"180 + {rv_frac} * 360")}{rv_txt}</Default></Condition>')
     gp = ('<Condition><Expressions><Expression name="gpIc">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
-        + f'<Compare expression="gpIc">{_arc(210, 510, "#33A2C2F7")}{_arc(210, 510, tc, f"210 + {gp_frac} * 300")}{_slot_pt(18, 38, 73, 32, 23, "#FFFFFFFF", "facefont", "[COMPLICATION.TEXT]")}{rv_ico}</Compare>'
-        + f'<Default>{_arc(180, 540, "#33A2C2F7")}{_arc(180, 540, tc, f"180 + {gp_frac} * 360")}{_slot_pt(18, 39, 73, 32, 23, "#FFFFFFFF", "facefont", "[COMPLICATION.TEXT]")}</Default></Condition>')
-    we = _arc(180, 540, "#33A2C2F7") + _slot_pt(18, 39, 73, 32, 23, "#FFFFFFFF", "facefont", "[COMPLICATION.TEXT]")
+        + f'<Compare expression="gpIc">{_arc(210, 510, tc, alpha=51)}{_arc(210, 510, tc, f"210 + {gp_frac} * 300")}{_slot_pt(18, 38, 73, 32, 23, "#FFFFFFFF", "facefont", "[COMPLICATION.TEXT]")}{rv_ico}</Compare>'
+        + f'<Default>{_arc(180, 540, tc, alpha=51)}{_arc(180, 540, tc, f"180 + {gp_frac} * 360")}{_slot_pt(18, 39, 73, 32, 23, "#FFFFFFFF", "facefont", "[COMPLICATION.TEXT]")}</Default></Condition>')
+    we = _arc(180, 540, tc, alpha=51) + _slot_pt(18, 39, 73, 32, 23, "#FFFFFFFF", "facefont", "[COMPLICATION.TEXT]")
     return _et_norm(
         f'<ComplicationSlot slotId="0" x="170" y="278" width="110" height="110" supportedTypes="{ALL_SLOT_TYPES}">'
         f'<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="RANGED_VALUE" />'
@@ -2237,8 +2446,7 @@ def _n18_card_dots(col, r=217.0, d=7.0, amb=150):
     return f'<PartDraw x="0" y="0" width="450" height="450">{"".join(els)}</PartDraw>'
 
 def _wf_pilot(slug):
-    spec = SPEC[slug]
-    _opts = "".join(f'<ColorOption id="{oid}" displayName="{name}" colors="{col}"/>' for oid, name, col in spec["flavor_opts"])
+    _opts = "".join(f'<ColorOption id="{oid}" displayName="{name}" colors="{col}"/>' for oid, name, col in _PAL_35)
     if slug == "pilot":
         _cmt = "Original WFF redraw mirroring stock PilotWatchFaceService (jrd/PilotTextElement/StandardDateElement); own fonts/artwork."
         _lcfg = ('<ListConfiguration id="tickStyle" displayName="Ticks" defaultValue="dots"><ListOption id="dots" displayName="Dots"/><ListOption id="dashes" displayName="Dashes"/></ListConfiguration>'
@@ -2278,7 +2486,7 @@ def _wf_pilot(slug):
         scene += (
             f'<Condition><Expressions><Expression name="pilotIsDate">[CONFIGURATION.layout] == "date"</Expression></Expressions><Compare expression="pilotIsDate"><Group name="pilotDateGrp" x="0" y="0" width="450" height="450">{_date_grp}</Group></Compare></Condition>'
             '<AnalogClock x="0" y="0" width="450" height="450">'
-            '<HourHand resource="hour_hand" x="208" y="90" width="35" height="152" pivotX="0.5" pivotY="0.88816" tintColor="[CONFIGURATION.themeColor.1]"><Variant mode="AMBIENT" target="alpha" value="160"/></HourHand>'
+            '<HourHand resource="hour_hand" x="208" y="90" width="35" height="152" pivotX="0.5" pivotY="0.88816" tintColor="[CONFIGURATION.themeColor.0]"><Variant mode="AMBIENT" target="alpha" value="160"/></HourHand>'
             '<MinuteHand resource="minute_hand" x="221" y="26" width="9" height="204" pivotX="0.5" pivotY="0.97549"><Variant mode="AMBIENT" target="alpha" value="160"/></MinuteHand>'
             '</AnalogClock>'
             '<Condition><Expressions><Expression name="pilotShowSec">[CONFIGURATION.showSeconds] == "TRUE"</Expression></Expressions><Compare expression="pilotShowSec">'
@@ -2329,8 +2537,8 @@ def _wf_pilot(slug):
                  + f'<Condition><Expressions><Expression name="pbShow3">[CONFIGURATION.layout] == "numerals" || [CONFIGURATION.layout] == "info_i"</Expression></Expressions><Compare expression="pbShow3"><Group name="pbNum3Grp" x="0" y="0" width="450" height="450">{_pb_num("3", 306, 160, 120)}</Group></Compare></Condition>'
                  + f'<Condition><Expressions><Expression name="pbIsDate">[CONFIGURATION.layout] == "date"</Expression></Expressions><Compare expression="pbIsDate"><Group name="pbDateGrp" x="0" y="0" width="450" height="450">{_date_grp}</Group></Compare></Condition>'
                  + '<AnalogClock x="0" y="0" width="450" height="450">'
-                   '<HourHand resource="hour_hand" x="208" y="90" width="35" height="152" pivotX="0.5" pivotY="0.88816" tintColor="[CONFIGURATION.themeColor.1]"><Variant mode="AMBIENT" target="alpha" value="0"/></HourHand>'
-                   '<HourHand resource="hour_hand_aod" x="208" y="90" width="35" height="152" pivotX="0.5" pivotY="0.88816" tintColor="[CONFIGURATION.themeColor.1]" alpha="0"><Variant mode="AMBIENT" target="alpha" value="255"/></HourHand>'
+                   '<HourHand resource="hour_hand" x="208" y="90" width="35" height="152" pivotX="0.5" pivotY="0.88816" tintColor="[CONFIGURATION.themeColor.0]"><Variant mode="AMBIENT" target="alpha" value="0"/></HourHand>'
+                   '<HourHand resource="hour_hand_aod" x="208" y="90" width="35" height="152" pivotX="0.5" pivotY="0.88816" tintColor="[CONFIGURATION.themeColor.0]" alpha="0"><Variant mode="AMBIENT" target="alpha" value="255"/></HourHand>'
                    '<MinuteHand resource="minute_hand" x="221" y="26" width="9" height="204" pivotX="0.5" pivotY="0.97549"><Variant mode="AMBIENT" target="alpha" value="160"/></MinuteHand>'
                    '</AnalogClock>'
                    '<Condition><Expressions><Expression name="pbShowSec">[CONFIGURATION.showSeconds] == "TRUE"</Expression></Expressions><Compare expression="pbShowSec">'
@@ -2346,10 +2554,10 @@ def _wf_pilot(slug):
 
 def _wf_bold_utility():
     tc0, tc1, tc2, tc3 = (f"[CONFIGURATION.themeColor.{i}]" for i in range(4))
-    def _bd(x, y, expr):
-        return _parttext(x, y, 142, 190, 148, tc0, "%d", [expr], cdata=False)
-    def _bd_aod(x, y, expr):
-        return f'<PartText x="{x}" y="{y}" width="142" height="190"><Text align="CENTER"><Font family="facefont" size="148" weight="BOLD" color="#FF000000"><Outline color="{tc0}" width="4"><Template>%d<Parameter expression="{expr}"/></Template></Outline></Font></Text></PartText>'
+    def _bd(x, y, expr, sz=148, h=190):
+        return _parttext(x, y, 142, h, sz, tc0, "%d", [expr], cdata=False)
+    def _bd_aod(x, y, expr, sz=148, h=190):
+        return f'<PartText x="{x}" y="{y}" width="142" height="{h}"><Text align="CENTER"><Font family="facefont" size="{sz}" weight="BOLD" color="#FF000000"><Outline color="{tc0}" width="4"><Template>%d<Parameter expression="{expr}"/></Template></Outline></Font></Text></PartText>'
     _h12 = f'<Condition><Expressions><Expression name="bht">[HOUR_1_12] &gt;= 10</Expression></Expressions><Compare expression="bht">{_bd(65, 30, "floor([HOUR_1_12]/10)")}</Compare></Condition>' + _bd(160, 30, "[HOUR_1_12]%10")
     _h24 = _bd(65, 30, "floor([HOUR_0_23]/10)") + _bd(160, 30, "[HOUR_0_23]%10")
     _hrs = f'<Condition><Expressions><Expression name="bq12">[IS_24_HOUR_MODE] == 0</Expression><Expression name="bq24">[IS_24_HOUR_MODE] == 1</Expression></Expressions><Compare expression="bq12">{_h12}</Compare><Compare expression="bq24">{_h24}</Compare></Condition>'
@@ -2368,6 +2576,21 @@ def _wf_bold_utility():
                + f'<PartText x="116" y="197" width="140" height="48"><Text align="END"><Font family="aodfont" size="54" weight="SEMI_BOLD" color="{tc1}"><Template>%s<Parameter expression="[DAY_OF_WEEK_S]"/></Template></Font></Text></PartText>'
                + f'<PartText x="256" y="197" width="84" height="48"><Text align="START"><Font family="aodfont" size="54" weight="SEMI_BOLD" color="{tc1}"><Template>%s<Parameter expression="[DAY_Z]"/></Template></Font></Text></PartText>'
                + '</Group>')
+    # Stock layout 2 (Simple Arcs): same 4 corner arc slots, date hidden, tighter stacked clock (x=86, y=93, h=264, font=158)
+    _sh12 = f'<Condition><Expressions><Expression name="bsht">[HOUR_1_12] &gt;= 10</Expression></Expressions><Compare expression="bsht">{_bd(60, 74, "floor([HOUR_1_12]/10)", 158, 160)}</Compare></Condition>' + _bd(160, 74, "[HOUR_1_12]%10", 158, 160)
+    _sh24 = _bd(60, 74, "floor([HOUR_0_23]/10)", 158, 160) + _bd(160, 74, "[HOUR_0_23]%10", 158, 160)
+    _shrs = f'<Condition><Expressions><Expression name="bsq12">[IS_24_HOUR_MODE] == 0</Expression><Expression name="bsq24">[IS_24_HOUR_MODE] == 1</Expression></Expressions><Compare expression="bsq12">{_sh12}</Compare><Compare expression="bsq24">{_sh24}</Compare></Condition>'
+    _smins = _bd(63, 212, "floor([MINUTE]/10)", 158, 160) + _bd(160, 212, "[MINUTE]%10", 158, 160)
+    _sbu_int = f'<Group name="buSimpleInteractive" x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="0"/>{_shrs}{_smins}</Group>'
+    _sah12 = f'<Condition><Expressions><Expression name="bsht">[HOUR_1_12] &gt;= 10</Expression></Expressions><Compare expression="bsht">{_bd_aod(100, 74, "floor([HOUR_1_12]/10)", 158, 160)}</Compare></Condition>' + _bd_aod(200, 74, "[HOUR_1_12]%10", 158, 160)
+    _sah24 = _bd_aod(100, 74, "floor([HOUR_0_23]/10)", 158, 160) + _bd_aod(200, 74, "[HOUR_0_23]%10", 158, 160)
+    _sahrs = f'<Condition><Expressions><Expression name="bsq12">[IS_24_HOUR_MODE] == 0</Expression><Expression name="bsq24">[IS_24_HOUR_MODE] == 1</Expression></Expressions><Compare expression="bsq12">{_sah12}</Compare><Compare expression="bsq24">{_sah24}</Compare></Condition>'
+    _samins = _bd_aod(103, 212, "floor([MINUTE]/10)", 158, 160) + _bd_aod(200, 212, "[MINUTE]%10", 158, 160)
+    _sbu_aod = f'<Group name="buSimpleAmbient" x="0" y="0" width="450" height="450" alpha="0"><Variant mode="AMBIENT" target="alpha" value="255"/>{_sahrs}{_samins}</Group>'
+    _bu_clk = (
+        '<Condition><Expressions><Expression name="buSimpleArcs">[CONFIGURATION.layout] == "simple_arcs"</Expression></Expressions>'
+        f'<Compare expression="buSimpleArcs"><Group name="buLayoutSimpleArcs" x="0" y="0" width="450" height="450">{_sbu_int}{_sbu_aod}</Group></Compare>'
+        f'<Default><Group name="buLayoutDateArcs" x="0" y="0" width="450" height="450">{_bu_int}{_bu_aod}</Group></Default></Condition>')
     _gn = [1]
     def _bu_tw(pd, sz):
         _gn[0] += 1
@@ -2383,13 +2606,14 @@ def _wf_bold_utility():
         for _q in range(4)]
     scene = (
         '<PartImage x="0" y="0" width="450" height="450"><Image resource="bg"/></PartImage>'
-        + _bu_int + _bu_aod
+        + _bu_clk
         + f'<Group name="g_n14_bold_utility_1" x="296" y="179" width="91" height="91" alpha="51"><PartDraw x="0" y="0" width="91" height="91"><Variant mode="AMBIENT" target="alpha" value="0"/><Ellipse x="0" y="0" width="91" height="91"><Fill color="{tc3}"/></Ellipse></PartDraw></Group>'
         + _parttext(296, 177, 91, 91, 56, tc3, "%s", ["[SECOND_Z]"], ambient=0, cdata=False)
         + "".join(_arcs))
     return _et_decl_pretty(
         '<WatchFace width="450" height="450"><Metadata key="CLOCK_TYPE" value="DIGITAL"/><Metadata key="PREVIEW_TIME" value="10:09:36"/>'
-        f'<UserConfigurations>{_color_cfg(_PAL_65, "iris")}</UserConfigurations>'
+        f'<UserConfigurations>{_color_cfg(_PAL_65, "iris")}'
+        '<ListConfiguration id="layout" displayName="Layout" defaultValue="simple_date_arcs"><ListOption id="simple_date_arcs" displayName="Simple Date Arcs"/><ListOption id="simple_arcs" displayName="Simple Arcs"/></ListConfiguration></UserConfigurations>'
         f'<Scene backgroundColor="#FF000000">{scene}</Scene></WatchFace>')
 
 def _wf_expedition():
@@ -2563,7 +2787,7 @@ def _wf_expedition():
            f'<Complication type="GOAL_PROGRESS">{_a8_txt("a8_gp_i")}</Complication>'
            f'<Complication type="WEIGHTED_ELEMENTS">{_a8_txt("a8_we_i")}</Complication>'
            f'<Complication type="MONOCHROMATIC_IMAGE">{_a8_bg()}<PartImage x="215" y="97" width="20" height="20" tintColor="{tc3}"><Variant mode="AMBIENT" target="alpha" value="170" /><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" /></PartImage></Complication></ComplicationSlot>')
-    _opts = "\n".join(f'      <ColorOption id="{oid}" displayName="{nm}" colors="{cs}" />' for oid, nm, cs in _PAL_EXPEDITION)
+    _opts = "\n".join(f'      <ColorOption id="{oid}" displayName="{nm}" colors="{cs}" />' for oid, nm, cs in _PAL_65[1:])
     return _et_decl_pretty(
         '<WatchFace width="450" height="450">\n'
         '  <Metadata key="CLOCK_TYPE" value="DIGITAL" />\n'
@@ -2914,8 +3138,8 @@ def _wf_concentric():
     for _h in range(12):
         _a = math.radians((90 - _h * 30) % 360)
         _nx = int(round(225 + 212.0 * math.sin(_a))) - 18; _ny = int(round(225 - 212.0 * math.cos(_a))) - 12
-        _sn.append(f'<PartText x="{_nx}" y="{_ny}" width="36" height="24" pivotX="0.5" pivotY="0.5"><Variant mode="AMBIENT" target="alpha" value="0" /><Transform target="angle" value="0 - ([SECOND] * 6)" /><Text align="CENTER"><Font family="facefont" size="20" weight="BOLD" color="{tc0}">{_h * 5:02d}</Font></Text></PartText>')
-    lines.append(f'<Group id="secRing" name="secRing" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="[SECOND] * 6" /><Group name="g_n14_concentric_2" x="0" y="0" width="450" height="450" alpha="153"><PartDraw x="0" y="0" width="450" height="450">{"".join(_st)}</PartDraw></Group>{"".join(_sn)}</Group>')
+        _sn.append(f'<PartText x="{_nx}" y="{_ny}" width="36" height="24" pivotX="0.5" pivotY="0.5"><Variant mode="AMBIENT" target="alpha" value="0" /><Transform target="angle" value="0 - (([SECOND] + [MILLISECOND] / 1000) * 6)" /><Text align="CENTER"><Font family="facefont" size="20" weight="BOLD" color="{tc0}">{_h * 5:02d}</Font></Text></PartText>')
+    lines.append(f'<Group id="secRing" name="secRing" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="([SECOND] + [MILLISECOND] / 1000) * 6" /><Group name="g_n14_concentric_2" x="0" y="0" width="450" height="450" alpha="153"><PartDraw x="0" y="0" width="450" height="450">{"".join(_st)}</PartDraw></Group>{"".join(_sn)}</Group>')
     lines.append(f'<DigitalClock x="0" y="0" width="450" height="450"><TimeText format="hh" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="118" y="157" width="200" height="134"><Variant mode="AMBIENT" target="alpha" value="190" /><Font family="facefont" size="112" weight="MEDIUM" color="{tc0}" /></TimeText></DigitalClock>')
     lines.append('<PartDraw x="298" y="185" width="56" height="80"><RoundRectangle x="0" y="0" width="56" height="80" cornerRadiusX="16" cornerRadiusY="30"><Fill color="#FF000000" /></RoundRectangle></PartDraw>')
     lines.append(f'<DigitalClock x="0" y="0" width="450" height="450"><TimeText format="mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="288" y="194" width="71" height="60"><Variant mode="AMBIENT" target="alpha" value="190" /><Font family="facefont" size="36" weight="BOLD" color="{tc0}" /></TimeText></DigitalClock>')
@@ -2943,7 +3167,9 @@ def _wf_modular():
         f'</DigitalClock>',
         f'<Group name="g_n14_modular_1" x="231" y="52" width="48" height="38" alpha="77"><PartDraw x="0" y="0" width="48" height="38"><Variant mode="AMBIENT" target="alpha" value="0"/><RoundRectangle x="0" y="0" width="48" height="38" cornerRadiusX="8" cornerRadiusY="8"><Fill color="{tc1}"/></RoundRectangle></PartDraw></Group>',
         f'<Group name="modularDateAod" x="231" y="52" width="48" height="38" alpha="0"><Variant mode="AMBIENT" target="alpha" value="220"/><PartDraw x="0" y="0" width="48" height="38"><RoundRectangle x="1.5" y="1.5" width="45" height="35" cornerRadiusX="8" cornerRadiusY="8"><Stroke color="{tc1}" thickness="3"/></RoundRectangle></PartDraw></Group>',
-        _parttext(139, 50, 84, 38, 27, tc1, "%s", ["[DAY_OF_WEEK_S]"], align="END", cdata=False),
+        f'<Condition><Expressions><Expression name="modRtl">[LANGUAGE_TEXT_DIRECTION] == 1</Expression></Expressions>'
+        f'<Compare expression="modRtl">{_parttext(139, 50, 84, 38, 27, tc1, "%s", ["[DAY_OF_WEEK_S]"], align="START", cdata=False)}</Compare>'
+        f'<Default>{_parttext(139, 50, 84, 38, 27, tc1, "%s", ["[DAY_OF_WEEK_S]"], align="END", cdata=False)}</Default></Condition>',
         _parttext(231, 50, 48, 38, 27, tc1, "%s", ["[DAY_Z]"], cdata=False),
     ]
     _b93 = dict(bo_off=4, d_in=93, disc_x=3.5, disc_y=3.10, st_iy1=17,
@@ -2974,20 +3200,27 @@ def _wf_reveal():
                 f'<TimeText format="{fmt}" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="{x}" y="{y}" width="{w}" height="{h}"><Variant mode="AMBIENT" target="alpha" value="0"/><Font family="facefont" size="{sz}" weight="{wt}" color="{tc0}"/></TimeText>'
                 f'<TimeText format="{fmt}" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="{x}" y="{y}" width="{w}" height="{h}" alpha="0"><Variant mode="AMBIENT" target="alpha" value="220"/><Font family="aodfont" size="{sz}" weight="LIGHT" color="{tc0}"/></TimeText>'
                 f'</DigitalClock>')
+    _stacked_sec = (f'<Group name="g_n14_reveal_3" x="240" y="189" width="64" height="105" alpha="77"><PartDraw x="0" y="0" width="64" height="105"><Variant mode="AMBIENT" target="alpha" value="0"/><RoundRectangle x="0" y="0" width="64" height="105" cornerRadiusX="32" cornerRadiusY="32"><Fill color="{tc3}"/></RoundRectangle></PartDraw></Group>'
+                    + _parttext(240, 222, 64, 40, 30, tc3, "%s", ["[SECOND_Z]"], ambient=0, cdata=False))
     _stacked = (_rclk("hh", 144, 184, 84, 62, 48)
                 + _rclk("mm", 144, 240, 84, 62, 48)
-                + f'<Group name="g_n14_reveal_3" x="240" y="189" width="64" height="105" alpha="77"><PartDraw x="0" y="0" width="64" height="105"><Variant mode="AMBIENT" target="alpha" value="0"/><RoundRectangle x="0" y="0" width="64" height="105" cornerRadiusX="32" cornerRadiusY="32"><Fill color="{tc3}"/></RoundRectangle></PartDraw></Group>'
-                + _parttext(240, 222, 64, 40, 30, tc3, "%s", ["[SECOND_Z]"], ambient=0, cdata=False))
+                + f'<Condition><Expressions><Expression name="revShowSecS">[CONFIGURATION.showSeconds] == "TRUE"</Expression></Expressions><Compare expression="revShowSecS"><Group name="revealSecStacked" x="0" y="0" width="450" height="450">{_stacked_sec}</Group></Compare></Condition>')
+    _linear_sec = (f'<Group name="g_n14_reveal_4" x="191" y="271" width="64" height="34" alpha="77"><PartDraw x="0" y="0" width="64" height="34"><Variant mode="AMBIENT" target="alpha" value="0"/><RoundRectangle x="0" y="0" width="64" height="34" cornerRadiusX="17" cornerRadiusY="17"><Fill color="{tc3}"/></RoundRectangle></PartDraw></Group>'
+                   + _parttext(191, 271, 64, 34, 22, tc3, "%s", ["[SECOND_Z]"], ambient=0, cdata=False))
     _linear = (_rclk("hh:mm", 25, 177, 400, 86, 75, wt="MEDIUM")
-               + f'<Group name="g_n14_reveal_4" x="191" y="271" width="64" height="34" alpha="77"><PartDraw x="0" y="0" width="64" height="34"><Variant mode="AMBIENT" target="alpha" value="0"/><RoundRectangle x="0" y="0" width="64" height="34" cornerRadiusX="17" cornerRadiusY="17"><Fill color="{tc3}"/></RoundRectangle></PartDraw></Group>'
-               + _parttext(191, 271, 64, 34, 22, tc3, "%s", ["[SECOND_Z]"], ambient=0, cdata=False))
+               + f'<Condition><Expressions><Expression name="revShowSecL">[CONFIGURATION.showSeconds] == "TRUE"</Expression></Expressions><Compare expression="revShowSecL"><Group name="revealSecLinear" x="0" y="0" width="450" height="450">{_linear_sec}</Group></Compare></Condition>')
+    _rev_day = (f'<Condition><Expressions><Expression name="revRtl">[LANGUAGE_TEXT_DIRECTION] == 1</Expression></Expressions>'
+                f'<Compare expression="revRtl">{_parttext(160, 144, 66, 30, 22, tc1, "%s", ["[DAY_OF_WEEK_S]"], align="START", cdata=False)}</Compare>'
+                f'<Default>{_parttext(160, 144, 66, 30, 22, tc1, "%s", ["[DAY_OF_WEEK_S]"], align="END", cdata=False)}</Default></Condition>')
+    _rev_date_body = (
+        f'<Group name="g_n14_reveal_2" x="232" y="145" width="41" height="30" alpha="77"><PartDraw x="0" y="0" width="41" height="30"><Variant mode="AMBIENT" target="alpha" value="0"/><RoundRectangle x="0" y="0" width="41" height="30" cornerRadiusX="8" cornerRadiusY="8"><Fill color="{tc1}"/></RoundRectangle></PartDraw></Group>'
+        f'<Group name="revealDateAod" x="232" y="145" width="41" height="30" alpha="0"><Variant mode="AMBIENT" target="alpha" value="220"/><PartDraw x="0" y="0" width="41" height="30"><RoundRectangle x="1.5" y="1.5" width="38" height="27" cornerRadiusX="8" cornerRadiusY="8"><Stroke color="{tc1}" thickness="3"/></RoundRectangle></PartDraw></Group>'
+        + _rev_day
+        + _parttext(232, 144, 41, 30, 22, tc1, "%s", ["[DAY_Z]"], cdata=False))
     lines = [
         '<PartImage x="0" y="0" width="450" height="450"><Image resource="bg"/></PartImage>',
         f'<Group name="g_n14_reveal_1" x="124" y="130" width="203" height="190" alpha="50"><Variant mode="AMBIENT" target="alpha" value="0"/><PartDraw x="0" y="0" width="203" height="190"><RoundRectangle x="0" y="0" width="203" height="190" cornerRadiusX="47" cornerRadiusY="47"><Fill color="{tc2}"/></RoundRectangle></PartDraw></Group>',
-        f'<Group name="g_n14_reveal_2" x="232" y="145" width="41" height="30" alpha="77"><PartDraw x="0" y="0" width="41" height="30"><Variant mode="AMBIENT" target="alpha" value="0"/><RoundRectangle x="0" y="0" width="41" height="30" cornerRadiusX="8" cornerRadiusY="8"><Fill color="{tc1}"/></RoundRectangle></PartDraw></Group>',
-        f'<Group name="revealDateAod" x="232" y="145" width="41" height="30" alpha="0"><Variant mode="AMBIENT" target="alpha" value="220"/><PartDraw x="0" y="0" width="41" height="30"><RoundRectangle x="1.5" y="1.5" width="38" height="27" cornerRadiusX="8" cornerRadiusY="8"><Stroke color="{tc1}" thickness="3"/></RoundRectangle></PartDraw></Group>',
-        _parttext(160, 144, 66, 30, 22, tc1, "%s", ["[DAY_OF_WEEK_S]"], align="END", cdata=False),
-        _parttext(232, 144, 41, 30, 22, tc1, "%s", ["[DAY_Z]"], cdata=False),
+        f'<Condition><Expressions><Expression name="revShowDate">[CONFIGURATION.showDate] == "TRUE"</Expression></Expressions><Compare expression="revShowDate"><Group name="revealDateGrp" x="0" y="0" width="450" height="450">{_rev_date_body}</Group></Compare></Condition>',
         f'<Condition><Expressions><Expression name="isStacked">[CONFIGURATION.layout.0] == \'stacked\'</Expression></Expressions><Compare expression="isStacked">{_stacked}</Compare><Default>{_linear}</Default></Condition>',
     ]
     _gn = [4]
@@ -3019,7 +3252,8 @@ def _wf_reveal():
         '<WatchFace width="450" height="450"><Metadata key="CLOCK_TYPE" value="DIGITAL"/><Metadata key="PREVIEW_TIME" value="10:09:36"/>'
         f'<UserConfigurations>{_color_cfg(_PAL_65_MOD, "multicolor")}<ListConfiguration id="layout" displayName="Layout" defaultValue="linear">'
         '<ListOption id="linear" displayName="Linear"/><ListOption id="stacked" displayName="Stacked"/>'
-        '</ListConfiguration></UserConfigurations>'
+        '</ListConfiguration><BooleanConfiguration id="showSeconds" displayName="Seconds" defaultValue="TRUE"/>'
+        '<BooleanConfiguration id="showDate" displayName="Date" defaultValue="TRUE"/></UserConfigurations>'
         f'<Scene backgroundColor="#FF000000">{"".join(lines)}</Scene></WatchFace>')
 
 _WEAVE_TUBES = [
@@ -3400,7 +3634,7 @@ def _wf_corsa():
         _dots11.append(f'<Ellipse x="{225 + 214.2 * math.cos(_ad) - 2.5:.1f}" y="{225 + 214.2 * math.sin(_ad) - 2.5:.1f}" width="5.0" height="5.0"><Fill color="#FF46415F" /></Ellipse>')
         _at = math.radians(-(_k * 12))
         _tx = int(round(225 + 213.75 * math.cos(_at) - 15)); _ty = int(round(225 + 213.75 * math.sin(_at) - 12))
-        _pts11.append(f'<PartText x="{_tx}" y="{_ty}" width="30" height="24" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="-[SECOND] * 6" /><Text align="CENTER"><Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">{_k * 2:02d}</Font></Text></PartText>')
+        _pts11.append(f'<PartText x="{_tx}" y="{_ty}" width="30" height="24" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="-(([SECOND] + [MILLISECOND] / 1000) * 6)" /><Text align="CENTER"><Font family="facefont" size="18" weight="BOLD" color="#FF6C6F7B">{_k * 2:02d}</Font></Text></PartText>')
     _aod_dots = "".join(f'<Ellipse x="{225 + 214.2 * math.sin(math.radians(_k * 12 + 6)) - 2.55:.1f}" y="{225 - 214.2 * math.cos(math.radians(_k * 12 + 6)) - 2.55:.1f}" width="5.1" height="5.1"><Fill color="{tc3}" /></Ellipse>' for _k in range(30))
     _static_outer = ['<Variant mode="AMBIENT" target="alpha" value="150" />']
     for _k in range(30):
@@ -3476,7 +3710,7 @@ def _wf_corsa():
     _sec_bezel = (
         '<Condition><Expressions><Expression name="corsaShowSecBezel">[CONFIGURATION.showSecondBezel] == "TRUE"</Expression></Expressions>'
         '<Compare expression="corsaShowSecBezel"><Group name="corsaSecBezelGrp" x="0" y="0" width="450" height="450">'
-        f'<Group x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5" name="corsaGrp1"><Variant mode="AMBIENT" target="alpha" value="0" /><Transform target="angle" value="[SECOND] * 6" /><PartDraw x="0" y="0" width="450" height="450">{"".join(_dots11)}</PartDraw>{"".join(_pts11)}</Group>'
+        f'<Group x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5" name="corsaGrp1"><Variant mode="AMBIENT" target="alpha" value="0" /><Transform target="angle" value="([SECOND] + [MILLISECOND] / 1000) * 6" /><PartDraw x="0" y="0" width="450" height="450">{"".join(_dots11)}</PartDraw>{"".join(_pts11)}</Group>'
         f'<Group x="0" y="0" width="450" height="450" alpha="0" name="g_corsa_0"><Variant mode="AMBIENT" target="alpha" value="102" /><PartDraw x="0" y="0" width="450" height="450">{_aod_dots}</PartDraw></Group>'
         '<Group x="0" y="0" width="450" height="450" name="corsaGrp2"><Variant mode="AMBIENT" target="alpha" value="0" /><PartImage x="398" y="105" width="52" height="253"><Image resource="sec_bezel" /></PartImage><PartDraw x="392" y="203" width="56" height="42"><RoundRectangle x="0" y="0" width="56" height="42" cornerRadiusX="21" cornerRadiusY="21"><Fill color="#FF5E6580" /></RoundRectangle><RoundRectangle x="4" y="4" width="48" height="34" cornerRadiusX="17" cornerRadiusY="17"><Fill color="#FF000000" /></RoundRectangle></PartDraw><PartText x="392" y="201" width="56" height="42"><Text align="CENTER"><Font family="facefont" size="26" weight="BOLD" color="#FFBDCAFF"><Template>%s<Parameter expression="[SECOND_Z]" /></Template></Font></Text></PartText></Group>'
         '</Group></Compare>'
@@ -3511,7 +3745,7 @@ def _wf_corsa():
         '<PartDraw x="213" y="213" width="24" height="24"><Ellipse x="0.7" y="0.7" width="22.6" height="22.6"><Fill color="#FF5C6280" /></Ellipse><Ellipse x="5.9" y="5.9" width="12.2" height="12.2"><Fill color="#FF000000" /></Ellipse></PartDraw>')
     return _et_decl_pretty(
         '<WatchFace width="450" height="450"><Metadata key="CLOCK_TYPE" value="ANALOG" /><Metadata key="PREVIEW_TIME" value="10:09:36" />'
-        f'<UserConfigurations>{_color_cfg(_PAL_CORSA, "moonstone")}'
+        f'<UserConfigurations>{_color_cfg(_PAL_65[1:], "moonstone")}'
         '<BooleanConfiguration id="showSecondBezel" displayName="Seconds Bezel" defaultValue="TRUE" />'
         '<BooleanConfiguration id="showTimestamp" displayName="Digital Time" defaultValue="TRUE" />'
         '<BooleanConfiguration id="showDate" displayName="Date" defaultValue="TRUE" /></UserConfigurations>'
@@ -3629,17 +3863,7 @@ def _wf_curry():
 
 def _wf_weave():
     tc2, tc3, tc4 = "[CONFIGURATION.themeColor.2]", "[CONFIGURATION.themeColor.3]", "[CONFIGURATION.themeColor.4]"
-    _pal = [
-        ("olive", "Olive", "#FFF9FEFF #FF75AF28 #FF91FD01 #FFD2FC00 #FFD8F7D7"),
-        ("fog", "Fog", "#FFEFF0FF #FFCCF9FF #FF86F1FF #FFFF5C2A #FFCDF8FF"),
-        ("canyon", "Canyon", "#FFFF80C7 #FFFF8C61 #FFFF5800 #FFFF006F #FFFFD8E9"),
-        ("obsidian", "Obsidian", "#FFD2D7CC #FFB899FF #FFAD5FFB #FFE100FF #FFAE60FD"),
-        ("glacier", "Glacier", "#FFDBEBF7 #FF7AB4DA #FF5BA1D2 #FFAAD8F7 #FFDBEBF7"),
-        ("moss", "Moss", "#FFD3D7D3 #FF889288 #FF91AE83 #FFADC3AD #FFD3D7D3"),
-        ("iris", "Iris", "#FFB8C5FF #FF7286E4 #FF6067A7 #FFE3FBA1 #FFB8C5FF"),
-        ("coral", "Coral", "#FFFFDBD0 #FFFF896B #FFE65F40 #FFFFC4B5 #FFFFDBD0"),
-    ]
-    _copts = "\n".join(f'      <ColorOption id="{i}" displayName="{n}" colors="{c}" />' for i, n, c in _pal)
+    _copts = "\n".join(f'      <ColorOption id="{i}" displayName="{n}" colors="{c}" />' for i, n, c in _PAL_TUBES)
     _tubes = ['<Variant mode="AMBIENT" target="alpha" value="90" />']
     for _x1, _y1, _x2, _y2, _th, _col in _WEAVE_TUBES:
         _c = "#FF" + _col; _h = _th / 2.0
@@ -3845,7 +4069,6 @@ def _wf_active():
 
 def _wf_analog():
     tc0 = "[CONFIGURATION.themeColor.0]"
-    _opts = "".join(f'<ColorOption id="{oid}" displayName="{name}" colors="{col}"/>' for oid, name, col in SPEC["analog"]["flavor_opts"])
     _ticks = (
         '<Condition><Expressions>'
         '<Expression name="an_numerals_i">[CONFIGURATION.tickStyle] == "numerals_i"</Expression>'
@@ -3859,8 +4082,8 @@ def _wf_analog():
         f'<Compare expression="an_dots_i">{_n18_card_dots(tc0)}</Compare></Condition>')
     scene = (_ticks + _analog_bulb_slot()
         + '<AnalogClock x="0" y="0" width="450" height="450">'
-          '<HourHand resource="hour_hand" x="206" y="90" width="39" height="152" pivotX="0.5" pivotY="0.88816" tintColor="[CONFIGURATION.themeColor.1]"><Variant mode="AMBIENT" target="alpha" value="0"/></HourHand>'
-          '<HourHand resource="hour_hand_aod" x="206" y="90" width="39" height="152" pivotX="0.5" pivotY="0.88816" tintColor="[CONFIGURATION.themeColor.1]" alpha="0"><Variant mode="AMBIENT" target="alpha" value="255"/></HourHand>'
+          '<HourHand resource="hour_hand" x="206" y="90" width="39" height="152" pivotX="0.5" pivotY="0.88816" tintColor="[CONFIGURATION.themeColor.0]"><Variant mode="AMBIENT" target="alpha" value="0"/></HourHand>'
+          '<HourHand resource="hour_hand_aod" x="206" y="90" width="39" height="152" pivotX="0.5" pivotY="0.88816" tintColor="[CONFIGURATION.themeColor.0]" alpha="0"><Variant mode="AMBIENT" target="alpha" value="255"/></HourHand>'
           '<MinuteHand resource="minute_hand" x="219" y="27" width="12" height="218" pivotX="0.5" pivotY="0.90826"><Variant mode="AMBIENT" target="alpha" value="160"/></MinuteHand>'
           '</AnalogClock>'
           '<Condition><Expressions><Expression name="anShowSec">[CONFIGURATION.showSeconds] == "TRUE"</Expression></Expressions><Compare expression="anShowSec">'
@@ -3869,7 +4092,7 @@ def _wf_analog():
           '</AnalogClock><PartDraw x="219" y="219" width="12" height="12"><Variant mode="AMBIENT" target="alpha" value="0"/><Ellipse x="0" y="0" width="12" height="12"><Fill color="[CONFIGURATION.themeColor.2]"/></Ellipse><Ellipse x="3" y="3" width="6" height="6"><Fill color="#FF000000"/></Ellipse></PartDraw>'
           '</Group></Compare></Condition>')
     raw = (f'<WatchFace width="450" height="450"><Metadata key="CLOCK_TYPE" value="ANALOG"/><Metadata key="PREVIEW_TIME" value="10:09:36"/>'
-           f'<UserConfigurations><ColorConfiguration id="themeColor" displayName="Color" defaultValue="blue">{_opts}</ColorConfiguration>'
+           f'<UserConfigurations>{_color_cfg(_PAL_51, "ocean")}'
            '<ListConfiguration id="tickStyle" displayName="Styles" defaultValue="none"><ListOption id="none" displayName="None"/><ListOption id="numerals_i" displayName="Numerals I"/><ListOption id="numerals_ii" displayName="Numerals II"/><ListOption id="dashes" displayName="Dashes"/><ListOption id="dots_i" displayName="Dots I"/></ListConfiguration>'
            '<BooleanConfiguration id="showSeconds" displayName="Seconds" defaultValue="TRUE"/></UserConfigurations>'
            f'<Scene backgroundColor="#FF000000">{scene}</Scene></WatchFace>')
@@ -3898,26 +4121,27 @@ def _wf_track():
     return _et_decl_pretty(raw, nl=False)
 
 def _wf_abstract():
+    tc0, tc3 = "[CONFIGURATION.themeColor.0]", "[CONFIGURATION.themeColor.3]"
     _nums = "".join(
         f'<PartText x="{int(round(225 + 200 * math.sin(math.radians(h * 30)) - 26))}" y="{int(round(225 - 200 * math.cos(math.radians(h * 30)) - 19))}" width="52" height="38">'
-        f'<Text align="CENTER"><Font family="facefont" size="24" weight="BOLD" color="#FF949494">{h}</Font></Text></PartText>'
+        f'<Text align="CENTER"><Font family="facefont" size="24" weight="BOLD" color="{tc0}">{h}</Font></Text></PartText>'
         for h in range(1, 13))
     _ticks = ('<Condition><Expressions><Expression name="absTickNum">[CONFIGURATION.tickStyle] == "numerals"</Expression></Expressions>'
               f'<Compare expression="absTickNum"><Group name="absTickNumerals" x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="150"/>{_nums}</Group></Compare></Condition>')
     _ac = (
         '<AnalogClock x="0" y="0" width="450" height="450">'
-        '<HourHand resource="hour_hand" x="210" y="97" width="30" height="157" pivotX="0.5" pivotY="0.81529"><Variant mode="AMBIENT" target="alpha" value="0"/></HourHand>'
-        '<HourHand resource="hour_hand_aod" x="210" y="97" width="30" height="157" pivotX="0.5" pivotY="0.81529" alpha="0"><Variant mode="AMBIENT" target="alpha" value="255"/></HourHand>'
+        f'<HourHand resource="hour_hand" x="210" y="97" width="30" height="157" pivotX="0.5" pivotY="0.81529" tintColor="{tc0}"><Variant mode="AMBIENT" target="alpha" value="0"/></HourHand>'
+        f'<HourHand resource="hour_hand_aod" x="210" y="97" width="30" height="157" pivotX="0.5" pivotY="0.81529" tintColor="{tc0}" alpha="0"><Variant mode="AMBIENT" target="alpha" value="255"/></HourHand>'
         '<MinuteHand resource="minute_hand" x="218" y="47" width="15" height="198" pivotX="0.5" pivotY="0.89899"><Variant mode="AMBIENT" target="alpha" value="160"/></MinuteHand>'
         '</AnalogClock>'
         '<Condition><Expressions><Expression name="absShowSec">[CONFIGURATION.showSeconds] == "TRUE"</Expression></Expressions>'
         '<Compare expression="absShowSec"><AnalogClock x="0" y="0" width="450" height="450">'
-        '<SecondHand resource="second_hand" x="213" y="6" width="24" height="242" pivotX="0.5" pivotY="0.90496" tintColor="#FFB0B0B0"><Variant mode="AMBIENT" target="alpha" value="0"/></SecondHand>'
+        f'<SecondHand resource="second_hand" x="213" y="6" width="24" height="242" pivotX="0.5" pivotY="0.90496" tintColor="{tc3}"><Variant mode="AMBIENT" target="alpha" value="0"/></SecondHand>'
         '</AnalogClock></Compare></Condition>')
-    scene = _ticks + _cf1_bulb_slot("0", 175, 281, 101, "abs0", "#1E949494", "#FF949494", "#FFFFFFFF", "#FF949494", icon_top=True) + _ac
+    scene = _ticks + _cf1_bulb_slot("0", 175, 281, 101, "abs0", tc0, tc0, "#FFFFFFFF", tc0, icon_top=True, disc_alpha=30) + _ac
     return _et_decl_pretty(
         '<WatchFace width="450" height="450"><Metadata key="CLOCK_TYPE" value="ANALOG"/><Metadata key="PREVIEW_TIME" value="10:09:36"/>'
-        '<UserConfigurations><ListConfiguration id="tickStyle" displayName="Styles" defaultValue="none"><ListOption id="none" displayName="None"/><ListOption id="numerals" displayName="Numerals"/></ListConfiguration>'
+        f'<UserConfigurations>{_color_cfg(_PAL_51, "graphite")}<ListConfiguration id="tickStyle" displayName="Styles" defaultValue="none"><ListOption id="none" displayName="None"/><ListOption id="numerals" displayName="Numerals"/></ListConfiguration>'
         '<BooleanConfiguration id="showSeconds" displayName="Seconds" defaultValue="TRUE"/></UserConfigurations>'
         f'<Scene backgroundColor="#FF000000">{scene}</Scene></WatchFace>', nl=False)
 
@@ -3930,27 +4154,62 @@ def _wf_pacific():
             _maj.append(f'<Line startX="{225 + 203 * math.cos(_a):.1f}" startY="{225 + 203 * math.sin(_a):.1f}" endX="{225 + 223 * math.cos(_a):.1f}" endY="{225 + 223 * math.sin(_a):.1f}"><Stroke color="{tc0}" thickness="5"/></Line>')
         else:
             _min.append(f'<Line startX="{225 + 213 * math.cos(_a):.1f}" startY="{225 + 213 * math.sin(_a):.1f}" endX="{225 + 223 * math.cos(_a):.1f}" endY="{225 + 223 * math.sin(_a):.1f}"><Stroke color="{tc0}" thickness="3"/></Line>')
-    scene = (f'<PartDraw x="0" y="0" width="450" height="450">{"".join(_maj)}</PartDraw>'
-             f'<Group name="g_n14_pacific_minor_ticks" x="0" y="0" width="450" height="450" alpha="130"><Variant mode="AMBIENT" target="alpha" value="80"/><PartDraw x="0" y="0" width="450" height="450">{"".join(_min)}</PartDraw></Group>'
-             f'<PartImage x="196" y="55" width="57" height="44" tintColor="{tc0}"><Variant mode="AMBIENT" target="alpha" value="0"/><Image resource="triangle"/></PartImage>'
-             f'<PartImage x="196" y="55" width="57" height="44" tintColor="{tc0}" alpha="0"><Variant mode="AMBIENT" target="alpha" value="255"/><Image resource="triangle_aod"/></PartImage>')
     def _pill(x, y, w, h):
         return (f'<PartDraw x="{x}" y="{y}" width="{w}" height="{h}"><Variant mode="AMBIENT" target="alpha" value="0"/>'
                 f'<RoundRectangle x="0" y="0" width="{w}" height="{h}" cornerRadiusX="15" cornerRadiusY="15"><Fill color="{tc0}"/></RoundRectangle></PartDraw>'
                 f'<Group name="pacificPillAod_{x}_{y}" x="{x}" y="{y}" width="{w}" height="{h}" alpha="0"><Variant mode="AMBIENT" target="alpha" value="255"/>'
                 f'<PartDraw x="0" y="0" width="{w}" height="{h}" alpha="77"><RoundRectangle x="2" y="2" width="{w-4}" height="{h-4}" cornerRadiusX="15" cornerRadiusY="15"><Fill color="{tc0}"/></RoundRectangle></PartDraw>'
                 f'<PartDraw x="0" y="0" width="{w}" height="{h}"><RoundRectangle x="2" y="2" width="{w-4}" height="{h-4}" cornerRadiusX="15" cornerRadiusY="15"><Stroke color="{tc0}" thickness="3.5"/></RoundRectangle></PartDraw></Group>')
+    _tb = (f'<PartImage x="196" y="55" width="57" height="44" tintColor="{tc0}"><Variant mode="AMBIENT" target="alpha" value="0"/><Image resource="triangle"/></PartImage>'
+           f'<PartImage x="196" y="55" width="57" height="44" tintColor="{tc0}" alpha="0"><Variant mode="AMBIENT" target="alpha" value="255"/><Image resource="triangle_aod"/></PartImage>'
+           + _pill(210, 338, 30, 58))
     _pn = [12]
+    _dots_sm, _dots_lg = [], []
     for _h in range(1, 12):
-        if _h in (3, 9): continue
-        if _h == 6:
-            scene += _pill(210, 338, 30, 58)
-        else:
-            _pn[0] += 1
-            _a = math.radians(_h * 30 - 90)
-            _dx = int(225 + 160 * math.cos(_a) - 16); _dy = int(225 + 160 * math.sin(_a) - 16)
-            scene += f'<Group name="g_n14_pacific_{_pn[0]}" x="{_dx}" y="{_dy}" width="33" height="33" alpha="76"><PartDraw x="0" y="0" width="33" height="33"><Ellipse x="0" y="0" width="33" height="33"><Fill color="{tc0}"/></Ellipse></PartDraw></Group>'
-    scene += _pill(53, 210, 58, 30) + _pill(339, 210, 58, 30)
+        if _h in (3, 6, 9): continue
+        _pn[0] += 1
+        _a = math.radians(_h * 30 - 90)
+        _dx = int(225 + 160 * math.cos(_a) - 16); _dy = int(225 + 160 * math.sin(_a) - 16)
+        _dots_sm.append(f'<Group name="g_n14_pacific_{_pn[0]}" x="{_dx}" y="{_dy}" width="33" height="33" alpha="76"><PartDraw x="0" y="0" width="33" height="33"><Ellipse x="0" y="0" width="33" height="33"><Fill color="{tc0}"/></Ellipse></PartDraw></Group>')
+        _dlx = int(225 + 158 * math.cos(_a) - 20); _dly = int(225 + 158 * math.sin(_a) - 20)
+        _dots_lg.append(f'<Group name="pacDotLg_{_h}" x="{_dlx}" y="{_dly}" width="40" height="40" alpha="76"><PartDraw x="0" y="0" width="40" height="40"><Ellipse x="0" y="0" width="40" height="40"><Fill color="{tc0}"/></Ellipse></PartDraw></Group>')
+    _med_nums = (_parttext(164, 5, 122, 103, 75, tc0, "12", [], ambient=160, cdata=False)
+                 + _parttext(188, 311, 75, 112, 75, tc0, "6", [], ambient=160, cdata=False))
+    # Stock jqv.c..j (192x192 * 2.34375 -> 450x450) small numerals 1,2,4,5,7,8,10,11
+    _sm_nums = "".join(
+        _parttext(x, y, w, h, 61, tc0, lab, [], ambient=160, cdata=False)
+        for lab, x, y, w, h in [
+            ("1", 295, 42, 54, 61), ("2", 352, 110, 56, 61), ("4", 350, 279, 58, 61), ("5", 293, 344, 56, 61),
+            ("7", 108, 344, 54, 61), ("8", 41, 279, 58, 61), ("10", 40, 110, 86, 61), ("11", 104, 42, 70, 61),
+        ])
+    _date_box = (
+        f'<PartDraw x="342" y="205" width="61" height="41"><Variant mode="AMBIENT" target="alpha" value="180"/>'
+        f'<RoundRectangle x="0" y="0" width="61" height="41" cornerRadiusX="10" cornerRadiusY="10"><Stroke color="{tc0}" thickness="3.5"/></RoundRectangle></PartDraw>'
+        + _parttext(342, 205, 61, 41, 28, "#FFFFFFFF", "%s", ["[DAY_Z]"], cdata=False))
+    scene = (f'<PartDraw x="0" y="0" width="450" height="450">{"".join(_maj)}</PartDraw>'
+             f'<Group name="g_n14_pacific_minor_ticks" x="0" y="0" width="450" height="450" alpha="130"><Variant mode="AMBIENT" target="alpha" value="80"/><PartDraw x="0" y="0" width="450" height="450">{"".join(_min)}</PartDraw></Group>'
+             # Top triangle + bottom pill: Markers, Date, Numerals II (jqo/jqs/jqq)
+             f'<Condition><Expressions><Expression name="pacShowTB">[CONFIGURATION.layout] == "markers" || [CONFIGURATION.layout] == "date" || [CONFIGURATION.layout] == "numerals_ii"</Expression></Expressions>'
+             f'<Compare expression="pacShowTB"><Group name="pacTBGrp" x="0" y="0" width="450" height="450">{_tb}</Group></Compare></Condition>'
+             # Left pill (9): Markers, Date, Numerals I, Numerals II (all except Info)
+             f'<Condition><Expressions><Expression name="pacShowL">[CONFIGURATION.layout] != "info"</Expression></Expressions>'
+             f'<Compare expression="pacShowL"><Group name="pacLeftPillGrp" x="0" y="0" width="450" height="450">{_pill(53, 210, 58, 30)}</Group></Compare></Condition>'
+             # Right pill (3): Markers, Numerals I, Numerals II (hidden in Date and Info)
+             f'<Condition><Expressions><Expression name="pacShowR">[CONFIGURATION.layout] == "markers" || [CONFIGURATION.layout] == "numerals_i" || [CONFIGURATION.layout] == "numerals_ii"</Expression></Expressions>'
+             f'<Compare expression="pacShowR"><Group name="pacRightPillGrp" x="0" y="0" width="450" height="450">{_pill(339, 210, 58, 30)}</Group></Compare></Condition>'
+             # Hour dots: small in Markers/Date/Numerals I, large in Info, hidden in Numerals II
+             f'<Condition><Expressions><Expression name="pacDotsSm">[CONFIGURATION.layout] == "markers" || [CONFIGURATION.layout] == "date" || [CONFIGURATION.layout] == "numerals_i"</Expression><Expression name="pacDotsLg">[CONFIGURATION.layout] == "info"</Expression></Expressions>'
+             f'<Compare expression="pacDotsSm"><Group name="pacDotsSmGrp" x="0" y="0" width="450" height="450">{"".join(_dots_sm)}</Group></Compare>'
+             f'<Compare expression="pacDotsLg"><Group name="pacDotsLgGrp" x="0" y="0" width="450" height="450">{"".join(_dots_lg)}</Group></Compare></Condition>'
+             # Date window (3 o'clock): Date layout only (jqs:61)
+             f'<Condition><Expressions><Expression name="pacShowDate">[CONFIGURATION.layout] == "date"</Expression></Expressions>'
+             f'<Compare expression="pacShowDate"><Group name="pacDateGrp" x="0" y="0" width="450" height="450">{_date_box}</Group></Compare></Condition>'
+             # Medium 12/6 numerals: Numerals I and Info (jqu:29, jqo:44)
+             f'<Condition><Expressions><Expression name="pacShowMed">[CONFIGURATION.layout] == "numerals_i" || [CONFIGURATION.layout] == "info"</Expression></Expressions>'
+             f'<Compare expression="pacShowMed"><Group name="pacMedNumGrp" x="0" y="0" width="450" height="450">{_med_nums}</Group></Compare></Condition>'
+             # Small numerals 1,2,4,5,7,8,10,11: Numerals II (jqq:29)
+             f'<Condition><Expressions><Expression name="pacShowSm">[CONFIGURATION.layout] == "numerals_ii"</Expression></Expressions>'
+             f'<Compare expression="pacShowSm"><Group name="pacSmNumGrp" x="0" y="0" width="450" height="450">{_sm_nums}</Group></Compare></Condition>')
     def _pwrap(pd):
         _pn[0] += 1
         return f'<Group name="g_n14_pacific_{_pn[0]}" x="0" y="0" width="84" height="84" alpha="30">{pd}</Group>'
@@ -3962,53 +4221,65 @@ def _wf_pacific():
               f'<HourHand resource="hour_hand" x="206" y="89" width="38" height="151" pivotX="0.5" pivotY="0.90066" tintColor="{tc0}"><Variant mode="AMBIENT" target="alpha" value="0"/></HourHand>'
               f'<HourHand resource="hour_hand_aod" x="206" y="89" width="38" height="151" pivotX="0.5" pivotY="0.90066" tintColor="{tc0}" alpha="0"><Variant mode="AMBIENT" target="alpha" value="255"/></HourHand>'
               f'<MinuteHand resource="minute_hand" x="219" y="21" width="12" height="224" pivotX="0.5" pivotY="0.91071"><Variant mode="AMBIENT" target="alpha" value="160"/></MinuteHand>'
-              f'<SecondHand resource="second_hand" x="223" y="19" width="5" height="241" pivotX="0.5" pivotY="0.85477" tintColor="{tc2}"><Variant mode="AMBIENT" target="alpha" value="0"/></SecondHand>'
               f'</AnalogClock>'
-              f'<PartDraw x="219" y="219" width="12" height="12"><Variant mode="AMBIENT" target="alpha" value="0"/><Ellipse x="0" y="0" width="12" height="12"><Fill color="{tc2}"/></Ellipse></PartDraw>')
+              f'<Condition><Expressions><Expression name="pacShowSec">[CONFIGURATION.showSeconds] == "TRUE"</Expression></Expressions><Compare expression="pacShowSec">'
+              f'<Group name="pacSecondsGrp" x="0" y="0" width="450" height="450"><AnalogClock x="0" y="0" width="450" height="450">'
+              f'<SecondHand resource="second_hand" x="223" y="19" width="5" height="241" pivotX="0.5" pivotY="0.85477" tintColor="{tc2}"><Variant mode="AMBIENT" target="alpha" value="0"/></SecondHand>'
+              f'</AnalogClock><PartDraw x="219" y="219" width="12" height="12"><Variant mode="AMBIENT" target="alpha" value="0"/><Ellipse x="0" y="0" width="12" height="12"><Fill color="{tc2}"/></Ellipse></PartDraw>'
+              f'</Group></Compare></Condition>')
     return _et_decl_pretty(
         '<WatchFace width="450" height="450"><Metadata key="CLOCK_TYPE" value="ANALOG"/><Metadata key="PREVIEW_TIME" value="10:09:36"/>'
-        f'<UserConfigurations>{_color_cfg(_PAL_35, "ocean")}</UserConfigurations>'
+        f'<UserConfigurations>{_color_cfg(_PAL_35, "ocean")}'
+        '<ListConfiguration id="layout" displayName="Layout" defaultValue="markers"><ListOption id="markers" displayName="Markers"/><ListOption id="date" displayName="Date"/><ListOption id="numerals_i" displayName="Numerals I"/><ListOption id="numerals_ii" displayName="Numerals II"/><ListOption id="info" displayName="Info"/></ListConfiguration>'
+        '<BooleanConfiguration id="showSeconds" displayName="Seconds" defaultValue="TRUE"/></UserConfigurations>'
         f'<Scene backgroundColor="#FF000000">{scene}</Scene></WatchFace>')
 
 def _wf_large_scale():
-    _clk = ('<DigitalClock x="0" y="0" width="450" height="450">'
-            '<TimeText format="h:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="84" width="450" height="139"><Variant mode="AMBIENT" target="alpha" value="0"/><Font family="facefont" size="152" weight="BOLD" color="#FFC7FF81"/></TimeText>'
-            '<TimeText format="h:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="84" width="450" height="139" alpha="0"><Variant mode="AMBIENT" target="alpha" value="220"/><Font family="aodfont" size="152" weight="LIGHT" color="#FFC7FF81"/></TimeText>'
+    tc0, tc1 = "[CONFIGURATION.themeColor.0]", "[CONFIGURATION.themeColor.1]"
+    _clk = (f'<DigitalClock x="0" y="0" width="450" height="450">'
+            f'<TimeText format="h:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="84" width="450" height="139"><Variant mode="AMBIENT" target="alpha" value="0"/><Font family="facefont" size="152" weight="BOLD" color="{tc0}"/></TimeText>'
+            f'<TimeText format="h:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="84" width="450" height="139" alpha="0"><Variant mode="AMBIENT" target="alpha" value="220"/><Font family="aodfont" size="152" weight="LIGHT" color="{tc0}"/></TimeText>'
             '</DigitalClock>')
-    _sl = _cf2_bulb_slot("0", 138, 231, 174, "ls0", "#1E80FDD5", "#1E80FDD5", "#FF80FDD5", 15.5, "#FFFFFFFF", "#FF80FDD5", black_bg=False, arc_w=156.5, gap_a0=212, gap_a1=508, st_val_sz=50, rv_sz=53, rv_y=53, rv_isz=42, rv_iy=130, dot_o=32, dot_i=20, dot_y=-7)
+    _ln = [0]
+    def _lswrap(pd):
+        _ln[0] += 1
+        return f'<Group name="g_n28_ls_{_ln[0]}" x="0" y="0" width="174" height="174" alpha="30">{pd}</Group>'
+    _sl = _cf2_bulb_slot("0", 138, 231, 174, "ls0", tc1, tc1, tc1, 15.5, "#FFFFFFFF", tc1, black_bg=False, arc_w=156.5, gap_a0=212, gap_a1=508, st_val_sz=50, rv_sz=53, rv_y=53, rv_isz=42, rv_iy=130, dot_o=32, dot_i=20, dot_y=-7, disc_wrap=_lswrap, track_wrap=_lswrap)
     return _et_decl_pretty(
         '<WatchFace width="450" height="450"><Metadata key="CLOCK_TYPE" value="DIGITAL"/><Metadata key="PREVIEW_TIME" value="10:09:36"/>'
+        f'<UserConfigurations>{_color_cfg(_PAL_51, "spring")}</UserConfigurations>'
         f'<Scene backgroundColor="#FF000000">{_clk}{_sl}</Scene></WatchFace>')
 
 def _wf_time_in_time():
+    tc0, tc2 = "[CONFIGURATION.themeColor.0]", "[CONFIGURATION.themeColor.2]"
     _ticks = (
         '<Condition><Expressions>'
         '<Expression name="tit_numerals">[CONFIGURATION.tickStyle] == "numerals"</Expression>'
         '<Expression name="tit_dashes_i">[CONFIGURATION.tickStyle] == "dashes_i"</Expression>'
         '<Expression name="tit_dashes_ii">[CONFIGURATION.tickStyle] == "dashes_ii"</Expression>'
         '</Expressions>'
-        f'<Compare expression="tit_numerals">{_n18_nums("titTickNum", 147, 225, 111, 48, 36, 21, "#FFFFCAED")}</Compare>'
-        f'<Compare expression="tit_dashes_i">{_n18_ticks(147, 225, 12, "#FFFFCAED", 109.0, 124.0, "2.8")}</Compare>'
-        f'<Compare expression="tit_dashes_ii">{_n18_ticks(147, 225, 60, "#FFFFCAED", 112.0, 124.0, "2.8", 118.0, "1.5")}</Compare></Condition>')
+        f'<Compare expression="tit_numerals">{_n18_nums("titTickNum", 147, 225, 111, 48, 36, 21, tc0)}</Compare>'
+        f'<Compare expression="tit_dashes_i">{_n18_ticks(147, 225, 12, tc0, 109.0, 124.0, "2.8")}</Compare>'
+        f'<Compare expression="tit_dashes_ii">{_n18_ticks(147, 225, 60, tc0, 112.0, 124.0, "2.8", 118.0, "1.5")}</Compare></Condition>')
     _dial = ('<PartDraw x="12" y="90" width="270" height="270"><Variant mode="AMBIENT" target="alpha" value="0" /><Ellipse x="0" y="0" width="270" height="270"><Fill color="#FF261E23" /></Ellipse></PartDraw>'
-             '<Group name="subdialAmbientRing" x="12" y="90" width="270" height="270" alpha="0"><Variant mode="AMBIENT" target="alpha" value="38" /><PartDraw x="0" y="0" width="270" height="270"><Ellipse x="3" y="3" width="264" height="264"><Stroke color="#FFF48FB1" thickness="6" /></Ellipse></PartDraw></Group>'
+             f'<Group name="subdialAmbientRing" x="12" y="90" width="270" height="270" alpha="0"><Variant mode="AMBIENT" target="alpha" value="38" /><PartDraw x="0" y="0" width="270" height="270"><Ellipse x="3" y="3" width="264" height="264"><Stroke color="{tc2}" thickness="6" /></Ellipse></PartDraw></Group>'
              + _ticks +
              '<AnalogClock x="0" y="0" width="450" height="450">'
-             '<HourHand resource="hour_hand" x="138" y="142" width="21" height="98" pivotX="0.5" pivotY="0.84694"><Variant mode="AMBIENT" target="alpha" value="0" /></HourHand>'
-             '<HourHand resource="hour_hand_aod" x="138" y="142" width="21" height="98" pivotX="0.5" pivotY="0.84694" alpha="0"><Variant mode="AMBIENT" target="alpha" value="255" /></HourHand>'
+             f'<HourHand resource="hour_hand" x="138" y="142" width="21" height="98" pivotX="0.5" pivotY="0.84694" tintColor="{tc0}"><Variant mode="AMBIENT" target="alpha" value="0" /></HourHand>'
+             f'<HourHand resource="hour_hand_aod" x="138" y="142" width="21" height="98" pivotX="0.5" pivotY="0.84694" tintColor="{tc0}" alpha="0"><Variant mode="AMBIENT" target="alpha" value="255" /></HourHand>'
              '<MinuteHand resource="minute_hand" x="144" y="104" width="7" height="141" pivotX="0.5" pivotY="0.85816"><Variant mode="AMBIENT" target="alpha" value="160" /></MinuteHand></AnalogClock>'
              '<Condition><Expressions><Expression name="titShowSec">[CONFIGURATION.showSeconds] == "TRUE"</Expression></Expressions><Compare expression="titShowSec">'
              '<Group name="titSecondsGrp" x="0" y="0" width="450" height="450"><AnalogClock x="0" y="0" width="450" height="450">'
-             '<SecondHand resource="second_hand" x="147" y="100" width="2" height="160" pivotX="0.5" pivotY="0.78125" tintColor="#FFEF8FBD"><Variant mode="AMBIENT" target="alpha" value="0" /></SecondHand></AnalogClock>'
-             '<PartDraw x="145" y="222" width="6" height="6"><Variant mode="AMBIENT" target="alpha" value="0" /><Ellipse x="0" y="0" width="6" height="6"><Fill color="#FFF48FB1" /></Ellipse></PartDraw></Group></Compare></Condition>')
+             f'<SecondHand resource="second_hand" x="147" y="100" width="2" height="160" pivotX="0.5" pivotY="0.78125" tintColor="{tc2}"><Variant mode="AMBIENT" target="alpha" value="0" /></SecondHand></AnalogClock>'
+             f'<PartDraw x="145" y="222" width="6" height="6"><Variant mode="AMBIENT" target="alpha" value="0" /><Ellipse x="0" y="0" width="6" height="6"><Fill color="{tc2}" /></Ellipse></PartDraw></Group></Compare></Condition>')
     _sl = (
-        _cf2_bulb_slot("0", 257, 46, 102, "tit0", "#FF1E181C", "#FF1E181C", "#FFFFB6E2", 9.0, "#FFF2F2F2", "#FFFFCAED", arc_w=91.0, gap_a0=206, gap_a1=514, st_i0_y=7, st_title_sz=34, st_val_sz=29, rv_sz=31, rv_y=32, rv_isz=26, rv_iy=75, dot_o=16, dot_i=10, dot_y=-2)
-        + _cf2_bulb_slot("1", 311, 175, 100, "tit1", "#FF1E181C", "#FF1E181C", "#FFFFCAED", 9.0, "#FFF2F2F2", "#FFFFCAED", arc_w=89.0, gap_a0=210, gap_a1=510, st_i0_y=7, st_title_sz=33, st_val_sz=28, rv_sz=30, rv_y=31, rv_isz=25, rv_iy=74, dot_o=16, dot_i=10, dot_y=-2)
-        + _cf2_bulb_slot("2", 257, 301, 102, "tit2", "#FF1E181C", "#FF1E181C", "#FFFFCAED", 9.0, "#FFF2F2F2", "#FFFFCAED", arc_w=91.0, gap_a0=212, gap_a1=508, st_i0_y=7, st_title_sz=34, st_val_sz=29, rv_sz=31, rv_y=32, rv_isz=26, rv_iy=75, dot_o=16, dot_i=10, dot_y=-2)
+        _cf2_bulb_slot("0", 257, 46, 102, "tit0", "#FF1E181C", "#FF1E181C", tc0, 9.0, "#FFF2F2F2", tc0, arc_w=91.0, gap_a0=206, gap_a1=514, st_i0_y=7, st_title_sz=34, st_val_sz=29, rv_sz=31, rv_y=32, rv_isz=26, rv_iy=75, dot_o=16, dot_i=10, dot_y=-2)
+        + _cf2_bulb_slot("1", 311, 175, 100, "tit1", "#FF1E181C", "#FF1E181C", tc0, 9.0, "#FFF2F2F2", tc0, arc_w=89.0, gap_a0=210, gap_a1=510, st_i0_y=7, st_title_sz=33, st_val_sz=28, rv_sz=30, rv_y=31, rv_isz=25, rv_iy=74, dot_o=16, dot_i=10, dot_y=-2)
+        + _cf2_bulb_slot("2", 257, 301, 102, "tit2", "#FF1E181C", "#FF1E181C", tc0, 9.0, "#FFF2F2F2", tc0, arc_w=91.0, gap_a0=212, gap_a1=508, st_i0_y=7, st_title_sz=34, st_val_sz=29, rv_sz=31, rv_y=32, rv_isz=26, rv_iy=75, dot_o=16, dot_i=10, dot_y=-2)
     )
     return _et_decl_pretty(
         '<WatchFace width="450" height="450"><Metadata key="CLOCK_TYPE" value="ANALOG"/><Metadata key="PREVIEW_TIME" value="10:09:36"/>'
-        '<UserConfigurations><ListConfiguration id="tickStyle" displayName="Styles" defaultValue="none"><ListOption id="none" displayName="None"/><ListOption id="numerals" displayName="Numerals"/><ListOption id="dashes_i" displayName="Dashes I"/><ListOption id="dashes_ii" displayName="Dashes II"/></ListConfiguration>'
+        f'<UserConfigurations>{_color_cfg(_PAL_35, "bubble_gum")}<ListConfiguration id="tickStyle" displayName="Styles" defaultValue="none"><ListOption id="none" displayName="None"/><ListOption id="numerals" displayName="Numerals"/><ListOption id="dashes_i" displayName="Dashes I"/><ListOption id="dashes_ii" displayName="Dashes II"/></ListConfiguration>'
         '<BooleanConfiguration id="showSeconds" displayName="Seconds" defaultValue="TRUE"/></UserConfigurations>'
         f'<Scene backgroundColor="#FF000000">{_dial}{_sl}</Scene></WatchFace>', nl=False)
 
@@ -4022,33 +4293,19 @@ def _wf_colorform():
     _q24 = _sdg(*pos[0], "floor([HOUR_0_23]/10)") + _sdg(*pos[1], "[HOUR_0_23]%10") + _sdg(*pos[2], "floor([MINUTE]/10)") + _sdg(*pos[3], "[MINUTE]%10")
     _stacked = (f'<Condition><Expressions><Expression name="cq12">[IS_24_HOUR_MODE] == 0</Expression><Expression name="cq24">[IS_24_HOUR_MODE] == 1</Expression></Expressions>'
                 f'<Compare expression="cq12">{_q12}</Compare><Compare expression="cq24">{_q24}</Compare></Condition>' + colorform_stacked_art())
-    def _hdg(x, expr):
-        exprs = "".join(f'<Expression name="hd{v}_{x}">{expr} == {v}</Expression>' for v in range(10))
-        comps = "".join(f'<Compare expression="hd{v}_{x}"><PartImage x="{x}" y="140" width="94" height="169"><Variant mode="AMBIENT" target="alpha" value="102"/><Image resource="digit_t_{v}"/></PartImage></Compare>' for v in range(10))
-        return f'<Condition><Expressions>{exprs}</Expressions>{comps}</Condition>'
-    _colon = ('<PartDraw x="209" y="185" width="32" height="80"><Variant mode="AMBIENT" target="alpha" value="102"/><Ellipse x="8" y="0" width="16" height="16"><Fill color="#FFF6C177"/></Ellipse>'
-              '<Ellipse x="8" y="64" width="16" height="16"><Fill color="#FF7ED3E8"/></Ellipse></PartDraw>')
-    _hrow = _hdg(21, "floor([HOUR_1_12]/10)") + _hdg(115, "[HOUR_1_12]%10") + _colon + _hdg(241, "floor([MINUTE]/10)") + _hdg(335, "[MINUTE]%10")
-    _hrow24 = _hdg(21, "floor([HOUR_0_23]/10)") + _hdg(115, "[HOUR_0_23]%10") + _colon + _hdg(241, "floor([MINUTE]/10)") + _hdg(335, "[MINUTE]%10")
-    _horiz = (f'<Condition><Expressions><Expression name="cfq12">[IS_24_HOUR_MODE] == 0</Expression><Expression name="cfq24">[IS_24_HOUR_MODE] == 1</Expression></Expressions>'
-              f'<Compare expression="cfq12">{_hrow}</Compare><Compare expression="cfq24">{_hrow24}</Compare></Condition>'
-              + _parttext(150, 83, 150, 36, 34, "#FFF2994A", "%s %s", ["[MONTH_S]", "[DAY_Z]"], ambient=153))
-    _lcfg = (f'<ListConfiguration id="layout"><ListOption id="stacked"><Group name="colorformStacked" x="0" y="0" width="450" height="450">{_stacked}</Group></ListOption>'
-             f'<ListOption id="horizontal"><Group name="colorformHorizontal" x="0" y="0" width="450" height="450">{_horiz}</Group></ListOption></ListConfiguration>')
-    _sl = _cf2_bulb_slot("0", 169, 311, 113, "cf0", "#FF2B2733", "#33F28B82", "#FFF28B82", 10, "#FFFFFFFF", "#FFF28B82", dot_o=26, dot_i=16, dot_y=-8, rv_iy=81, layout_wrap=("clay0", "horizontal"))
     return _et_decl_pretty(
         '<WatchFace width="450" height="450"><Metadata key="CLOCK_TYPE" value="DIGITAL"/><Metadata key="PREVIEW_TIME" value="10:09:36"/>'
-        '<UserConfigurations><ListConfiguration id="layout" displayName="Layout" defaultValue="stacked"><ListOption id="stacked" displayName="Stacked"/><ListOption id="horizontal" displayName="Horizontal"/></ListConfiguration></UserConfigurations>'
-        f'<Scene backgroundColor="#FF000000">{_lcfg}{_sl}</Scene></WatchFace>')
+        f'<Scene backgroundColor="#FF000000"><Group name="colorformStacked" x="0" y="0" width="450" height="450">{_stacked}</Group></Scene></WatchFace>')
 
 def _wf_ink():
+    tc0, tc1, tc3 = "[CONFIGURATION.themeColor.0]", "[CONFIGURATION.themeColor.1]", "[CONFIGURATION.themeColor.3]"
     _frames = "".join(
         f'<Condition><Expressions><Expression name="inkf{i}">[SECOND] % 10 == {i}</Expression></Expressions>'
-        f'<Compare expression="inkf{i}"><PartImage x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">'
+        f'<Compare expression="inkf{i}"><PartImage x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5" tintColor="{tc1}">'
         f'<Variant mode="AMBIENT" target="alpha" value="0" /><Transform target="angle" value="[SECOND_MILLISECOND] * 6" />'
         f'<Image resource="ink_anim_{i}" /></PartImage></Compare></Condition>'
         for i in range(10))
-    _c = "#FFC8CCD2"
+    _c = tc3
     _c1 = "".join(_et_norm(_parttext(_nx, _ny, _nw, 66, 36, _c, _lab, [], cdata=False))
                   for _lab, _nx, _ny, _nw in [("12", 115, -4, 220), ("3", 351, 192, 140), ("6", 155, 388, 140), ("9", -41, 192, 140)])
     _ticks = (
@@ -4063,34 +4320,39 @@ def _wf_ink():
         f'<Compare expression="ink_hours_i">{_n18_nums("inkHours1", 225, 225, 193, 70, 51, 32, _c)}</Compare>'
         f'<Compare expression="ink_hours_ii"><Group name="inkHours2" x="0" y="0" width="450" height="450">{_n18_ticks(225, 225, 60, _c, 206.0, 221.0, "2.3", 213.0, "1.4")}{_n18_nums("inkHours2Txt", 225, 225, 187, 57, 41, 26, _c)}</Group></Compare>'
         f'<Default><Group name="inkCard1" x="0" y="0" width="450" height="450">{_c1}</Group></Default></Condition>')
+    _in = [0]
+    def _iwrap(pd):
+        _in[0] += 1
+        return f'<Group name="g_n28_ink_{_in[0]}" x="0" y="0" width="101" height="101" alpha="30">{pd}</Group>'
     _slots = "".join(
-        _cf2_bulb_slot(str(i), x, y, 101, f"ink{i}", "#1EE4E4E4", "#1EE4E4E4", "#FFE4E4E4", 9, "#FFFFFFFF", "#FFE4E4E4", dpp="PHOTO_IMAGE", dot_o=24, dot_i=16, dot_y=-8, rv_iy=73)
+        _cf2_bulb_slot(str(i), x, y, 101, f"ink{i}", tc0, tc0, tc0, 9, "#FFFFFFFF", tc0, dpp="PHOTO_IMAGE", dot_o=24, dot_i=16, dot_y=-8, rv_iy=73, disc_wrap=_iwrap, track_wrap=_iwrap)
         for i, (x, y) in enumerate([(175, 68), (175, 281), (68, 175), (281, 175)]))
     _hands = ('<Condition><Expressions><Expression name="inkSolidHour">[CONFIGURATION.solidHourHand] == "TRUE"</Expression></Expressions>'
               '<Compare expression="inkSolidHour"><AnalogClock x="0" y="0" width="450" height="450">'
-              '<HourHand resource="hour_hand_solid" x="209" y="91" width="32" height="149" pivotX="0.5" pivotY="0.89933"><Variant mode="AMBIENT" target="alpha" value="0" /></HourHand>'
-              '<HourHand resource="hour_hand_aod" x="209" y="91" width="32" height="149" pivotX="0.5" pivotY="0.89933" alpha="0"><Variant mode="AMBIENT" target="alpha" value="255" /></HourHand>'
+              f'<HourHand resource="hour_hand_solid" x="209" y="91" width="32" height="149" pivotX="0.5" pivotY="0.89933" tintColor="{tc1}"><Variant mode="AMBIENT" target="alpha" value="0" /></HourHand>'
+              f'<HourHand resource="hour_hand_aod" x="209" y="91" width="32" height="149" pivotX="0.5" pivotY="0.89933" tintColor="{tc1}" alpha="0"><Variant mode="AMBIENT" target="alpha" value="255" /></HourHand>'
               '</AnalogClock></Compare>'
               '<Default><AnalogClock x="0" y="0" width="450" height="450">'
-              '<HourHand resource="hour_hand" x="209" y="91" width="32" height="149" pivotX="0.5" pivotY="0.89933"><Variant mode="AMBIENT" target="alpha" value="0" /></HourHand>'
-              '<HourHand resource="hour_hand_aod" x="209" y="91" width="32" height="149" pivotX="0.5" pivotY="0.89933" alpha="0"><Variant mode="AMBIENT" target="alpha" value="255" /></HourHand>'
+              f'<HourHand resource="hour_hand" x="209" y="91" width="32" height="149" pivotX="0.5" pivotY="0.89933" tintColor="{tc1}"><Variant mode="AMBIENT" target="alpha" value="0" /></HourHand>'
+              f'<HourHand resource="hour_hand_aod" x="209" y="91" width="32" height="149" pivotX="0.5" pivotY="0.89933" tintColor="{tc1}" alpha="0"><Variant mode="AMBIENT" target="alpha" value="255" /></HourHand>'
               '</AnalogClock></Default></Condition>'
               '<AnalogClock x="0" y="0" width="450" height="450">'
               '<MinuteHand resource="minute_hand" x="220" y="27" width="10" height="218" pivotX="0.5" pivotY="0.90826"><Variant mode="AMBIENT" target="alpha" value="160" /></MinuteHand></AnalogClock>'
               '<Condition><Expressions><Expression name="inkShowSec">[CONFIGURATION.showSeconds] == "TRUE"</Expression></Expressions><Compare expression="inkShowSec">'
               '<Group name="inkSecondsGrp" x="0" y="0" width="450" height="450"><AnalogClock x="0" y="0" width="450" height="450">'
-              '<SecondHand resource="second_hand" x="224" y="22" width="2" height="238" pivotX="0.5" pivotY="0.85294" tintColor="#FFE8EAED"><Variant mode="AMBIENT" target="alpha" value="0" /></SecondHand></AnalogClock>'
-              '<PartDraw x="217" y="217" width="16" height="16"><Variant mode="AMBIENT" target="alpha" value="0" /><Ellipse x="0" y="0" width="16" height="16"><Fill color="#FFE8EAED" /></Ellipse><Ellipse x="4" y="4" width="8" height="8"><Fill color="#FF000000" /></Ellipse></PartDraw>'
+              f'<SecondHand resource="second_hand" x="224" y="22" width="2" height="238" pivotX="0.5" pivotY="0.85294" tintColor="{tc0}"><Variant mode="AMBIENT" target="alpha" value="0" /></SecondHand></AnalogClock>'
+              f'<PartDraw x="217" y="217" width="16" height="16"><Variant mode="AMBIENT" target="alpha" value="0" /><Ellipse x="0" y="0" width="16" height="16"><Fill color="{tc0}" /></Ellipse><Ellipse x="4" y="4" width="8" height="8"><Fill color="#FF000000" /></Ellipse></PartDraw>'
               '</Group></Compare></Condition>')
-    scene = '<PartImage x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="0" /><Image resource="bg" /></PartImage>' + _frames + _ticks + _slots + _hands
+    scene = f'<PartImage x="0" y="0" width="450" height="450" tintColor="{tc1}"><Variant mode="AMBIENT" target="alpha" value="0" /><Image resource="bg" /></PartImage>' + _frames + _ticks + _slots + _hands
     return _et_decl_pretty(
         '<WatchFace width="450" height="450"><Metadata key="CLOCK_TYPE" value="ANALOG"/><Metadata key="PREVIEW_TIME" value="10:09:36"/>'
-        '<UserConfigurations><ListConfiguration id="tickStyle" displayName="Styles" defaultValue="cardinal_i"><ListOption id="cardinal_i" displayName="Cardinal I"/><ListOption id="cardinal_ii" displayName="Cardinal II"/><ListOption id="cardinal_iii" displayName="Cardinal III"/><ListOption id="hours_i" displayName="Hours I"/><ListOption id="hours_ii" displayName="Hours II"/></ListConfiguration>'
+        f'<UserConfigurations>{_color_cfg(_PAL_35, "cloud")}<ListConfiguration id="tickStyle" displayName="Styles" defaultValue="cardinal_i"><ListOption id="cardinal_i" displayName="Cardinal I"/><ListOption id="cardinal_ii" displayName="Cardinal II"/><ListOption id="cardinal_iii" displayName="Cardinal III"/><ListOption id="hours_i" displayName="Hours I"/><ListOption id="hours_ii" displayName="Hours II"/></ListConfiguration>'
         '<BooleanConfiguration id="solidHourHand" displayName="Solid Hand" defaultValue="FALSE"/>'
         '<BooleanConfiguration id="showSeconds" displayName="Seconds" defaultValue="TRUE"/></UserConfigurations>'
         f'<Scene backgroundColor="#FF000000">{scene}</Scene></WatchFace>', nl=False)
 
 def _wf_shapes():
+    tc0, tc1, tc2, tc3 = (f"[CONFIGURATION.themeColor.{i}]" for i in range(4))
     _noncard = (
         '<PartDraw x="318" y="35" width="12" height="36" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="30" /><RoundRectangle x="0" y="0" width="12" height="36" cornerRadiusX="6" cornerRadiusY="6"><Fill color="#FF1E8E3E" /></RoundRectangle></PartDraw>'
         '<PartDraw x="392" y="111" width="23" height="23"><Ellipse x="0" y="0" width="23" height="23"><Fill color="#FFFDD663" /></Ellipse></PartDraw>'
@@ -4109,66 +4371,68 @@ def _wf_shapes():
         f'<Condition><Expressions><Expression name="isHours">[CONFIGURATION.layout] == "hours"</Expression></Expressions><Compare expression="isHours"><Group name="shapesNonCardinal" x="0" y="0" width="450" height="450">{_noncard}</Group></Compare></Condition></Group>')
     _rv_f = "clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1)"
     _gp_f = "clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1)"
-    _s_disc = '<PartDraw x="0" y="0" width="101" height="101"><Ellipse x="0" y="0" width="101" height="101"><Fill color="#1EEA4335" /></Ellipse></PartDraw>'
+    _s_disc = f'<PartDraw x="0" y="0" width="101" height="101" alpha="30"><Ellipse x="0" y="0" width="101" height="101"><Fill color="{tc3}" /></Ellipse></PartDraw>'
     _s_blk = '<PartDraw x="0" y="0" width="101" height="101"><Ellipse x="0" y="0" width="101" height="101"><Fill color="#FF000000" /></Ellipse></PartDraw>'
-    def _s_arc(a0, a1, col, tr=""):
-        return f'<PartDraw x="0" y="0" width="101" height="101"><Arc centerX="50.5" centerY="50.5" width="90" height="90" startAngle="{a0}" endAngle="{a1}">{tr}<Stroke color="{col}" thickness="8" cap="ROUND" /></Arc></PartDraw>'
+    def _s_arc(a0, a1, col, tr="", alpha=None):
+        al = f' alpha="{alpha}"' if alpha is not None else ""
+        return f'<PartDraw x="0" y="0" width="101" height="101"{al}><Arc centerX="50.5" centerY="50.5" width="90" height="90" startAngle="{a0}" endAngle="{a1}">{tr}<Stroke color="{col}" thickness="8" cap="ROUND" /></Arc></PartDraw>'
     def _s_ind(gn, expr):
         return f'<Group name="{gn}" x="0" y="0" width="101" height="101" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="{expr}" /><PartDraw x="42" y="-3" width="17" height="17"><Ellipse x="0" y="0" width="17" height="17"><Fill color="#FF000000" /></Ellipse><Ellipse x="3" y="3" width="11" height="11"><Fill color="#FFFFFFFF" /></Ellipse></PartDraw></Group>'
-    _s_ico = _slot_img(38, 72, 24, "[COMPLICATION.MONOCHROMATIC_IMAGE]", "#FFEA4335")
+    _s_ico = _slot_img(38, 72, 24, "[COMPLICATION.MONOCHROMATIC_IMAGE]", tc3)
     _sl = (
         '<ComplicationSlot slotId="0" x="173" y="281" width="101" height="101" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">'
         '<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" /><BoundingOval x="0" y="0" width="101" height="101" />'
-        f'<Complication type="SHORT_TEXT">{_s_disc}{_cf1_short_cond(101, "shp0", "#FFEA4335", "#FFFFFFFF", "#FFEA4335")}</Complication>'
-        f'<Complication type="LONG_TEXT">{_s_disc}{_slot_pt(8, 20, 85, 24, 20, "#FFEA4335", "facefont", "[COMPLICATION.TITLE]")}{_slot_pt(8, 44, 85, 40, 26, "#FFFFFFFF", "facefont", "[COMPLICATION.TEXT]")}</Complication>'
-        f'<Complication type="MONOCHROMATIC_IMAGE">{_s_disc}{_slot_img(22, 22, 56, "[COMPLICATION.MONOCHROMATIC_IMAGE]", "#FFEA4335")}</Complication>'
+        f'<Complication type="SHORT_TEXT">{_s_disc}{_cf1_short_cond(101, "shp0", tc3, "#FFFFFFFF", tc3)}</Complication>'
+        f'<Complication type="LONG_TEXT">{_s_disc}{_slot_pt(8, 20, 85, 24, 20, tc3, "facefont", "[COMPLICATION.TITLE]")}{_slot_pt(8, 44, 85, 40, 26, "#FFFFFFFF", "facefont", "[COMPLICATION.TEXT]")}</Complication>'
+        f'<Complication type="MONOCHROMATIC_IMAGE">{_s_disc}{_slot_img(22, 22, 56, "[COMPLICATION.MONOCHROMATIC_IMAGE]", tc3)}</Complication>'
         f'<Complication type="SMALL_IMAGE">{_s_disc}{_slot_img(22, 22, 56, "[COMPLICATION.SMALL_IMAGE]", None)}</Complication>'
         f'<Complication type="PHOTO_IMAGE">{_slot_img(5, 5, 91, "[COMPLICATION.PHOTO_IMAGE]", None)}</Complication>'
         f'<Complication type="RANGED_VALUE">{_s_blk}<Condition><Expressions>'
         '<Expression name="shp_rv1i">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>'
         '<Expression name="shp_rv1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>'
         '<Expression name="shp_rvi">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
-        f'<Compare expression="shp_rv1i">{_s_arc(210, 510, "#FFEA4335")}{_s_ind("shp_ind1", f"210 + {_rv_f} * 300")}{_slot_pt(14, 28, 73, 42, 30, "#FFFFFFFF", "facefont", "[COMPLICATION.TEXT]")}{_s_ico}</Compare>'
-        f'<Compare expression="shp_rv1">{_s_arc(0, 360, "#FFEA4335")}{_s_ind("shp_ind2", f"{_rv_f} * 360")}{_slot_pt(14, 30, 73, 42, 30, "#FFFFFFFF", "facefont", "[COMPLICATION.TEXT]")}</Compare>'
-        f'<Compare expression="shp_rvi">{_s_arc(210, 510, "#33EA4335")}{_s_arc(210, 510, "#FFEA4335", f"<Transform target=&quot;endAngle&quot; value=&quot;210 + {_rv_f} * 300&quot; />")}{_slot_pt(14, 28, 73, 42, 30, "#FFFFFFFF", "facefont", "[COMPLICATION.TEXT]")}{_s_ico}</Compare>'
-        f'<Default>{_s_arc(0, 360, "#33EA4335")}{_s_arc(0, 360, "#FFEA4335", f"<Transform target=&quot;endAngle&quot; value=&quot;{_rv_f} * 360&quot; />")}{_slot_pt(14, 30, 73, 42, 30, "#FFFFFFFF", "facefont", "[COMPLICATION.TEXT]")}</Default></Condition></Complication>'
+        f'<Compare expression="shp_rv1i">{_s_arc(210, 510, tc3)}{_s_ind("shp_ind1", f"210 + {_rv_f} * 300")}{_slot_pt(14, 28, 73, 42, 30, "#FFFFFFFF", "facefont", "[COMPLICATION.TEXT]")}{_s_ico}</Compare>'
+        f'<Compare expression="shp_rv1">{_s_arc(0, 360, tc3)}{_s_ind("shp_ind2", f"{_rv_f} * 360")}{_slot_pt(14, 30, 73, 42, 30, "#FFFFFFFF", "facefont", "[COMPLICATION.TEXT]")}</Compare>'
+        f'<Compare expression="shp_rvi">{_s_arc(210, 510, tc3, alpha=51)}{_s_arc(210, 510, tc3, f"<Transform target=&quot;endAngle&quot; value=&quot;210 + {_rv_f} * 300&quot; />")}{_slot_pt(14, 28, 73, 42, 30, "#FFFFFFFF", "facefont", "[COMPLICATION.TEXT]")}{_s_ico}</Compare>'
+        f'<Default>{_s_arc(0, 360, tc3, alpha=51)}{_s_arc(0, 360, tc3, f"<Transform target=&quot;endAngle&quot; value=&quot;{_rv_f} * 360&quot; />")}{_slot_pt(14, 30, 73, 42, 30, "#FFFFFFFF", "facefont", "[COMPLICATION.TEXT]")}</Default></Condition></Complication>'
         f'<Complication type="GOAL_PROGRESS">{_s_blk}<Condition><Expressions><Expression name="shp_gpi">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
-        f'<Compare expression="shp_gpi">{_s_arc(210, 510, "#33EA4335")}{_s_arc(210, 510, "#FFEA4335", f"<Transform target=&quot;endAngle&quot; value=&quot;210 + {_gp_f} * 300&quot; />")}{_slot_pt(14, 32, 73, 36, 25, "#FFFFFFFF", "facefont", "[COMPLICATION.TEXT]")}{_s_ico}</Compare>'
-        f'<Default>{_s_arc(0, 360, "#33EA4335")}{_s_arc(0, 360, "#FFEA4335", f"<Transform target=&quot;endAngle&quot; value=&quot;{_gp_f} * 360&quot; />")}{_slot_pt(14, 32, 73, 36, 25, "#FFFFFFFF", "facefont", "[COMPLICATION.TEXT]")}</Default></Condition></Complication>'
-        f'<Complication type="WEIGHTED_ELEMENTS">{_s_arc(0, 360, "#33EA4335")}{_slot_pt(14, 32, 73, 36, 28, "#FFFFFFFF", "facefont", "[COMPLICATION.TEXT]")}</Complication></ComplicationSlot>').replace("&quot;", '"')
+        f'<Compare expression="shp_gpi">{_s_arc(210, 510, tc3, alpha=51)}{_s_arc(210, 510, tc3, f"<Transform target=&quot;endAngle&quot; value=&quot;210 + {_gp_f} * 300&quot; />")}{_slot_pt(14, 32, 73, 36, 25, "#FFFFFFFF", "facefont", "[COMPLICATION.TEXT]")}{_s_ico}</Compare>'
+        f'<Default>{_s_arc(0, 360, tc3, alpha=51)}{_s_arc(0, 360, tc3, f"<Transform target=&quot;endAngle&quot; value=&quot;{_gp_f} * 360&quot; />")}{_slot_pt(14, 32, 73, 36, 25, "#FFFFFFFF", "facefont", "[COMPLICATION.TEXT]")}</Default></Condition></Complication>'
+        f'<Complication type="WEIGHTED_ELEMENTS">{_s_arc(0, 360, tc3, alpha=51)}{_slot_pt(14, 32, 73, 36, 28, "#FFFFFFFF", "facefont", "[COMPLICATION.TEXT]")}</Complication></ComplicationSlot>').replace("&quot;", '"')
     _hands = ('<AnalogClock x="0" y="0" width="450" height="450">'
-              '<HourHand resource="hour_hand" x="206" y="90" width="39" height="152" pivotX="0.5" pivotY="0.88816"><Variant mode="AMBIENT" target="alpha" value="0" /></HourHand>'
-              '<HourHand resource="hour_hand_aod" x="206" y="90" width="39" height="152" pivotX="0.5" pivotY="0.88816" alpha="0"><Variant mode="AMBIENT" target="alpha" value="255" /></HourHand>'
-              '<MinuteHand resource="minute_hand" x="219" y="26" width="12" height="219" pivotX="0.5" pivotY="0.90868"><Variant mode="AMBIENT" target="alpha" value="160" /></MinuteHand>'
-              '<SecondHand resource="second_hand" x="223" y="20" width="5" height="240" pivotX="0.5" pivotY="0.85417" tintColor="#FFFAD2CF"><Variant mode="AMBIENT" target="alpha" value="0" /></SecondHand></AnalogClock>'
-              '<PartDraw x="221" y="221" width="9" height="9"><Variant mode="AMBIENT" target="alpha" value="0" /><Ellipse x="0" y="0" width="9" height="9"><Fill color="#FFFAD2CF" /></Ellipse></PartDraw>')
+              f'<HourHand resource="hour_hand" x="206" y="90" width="39" height="152" pivotX="0.5" pivotY="0.88816" tintColor="{tc0}"><Variant mode="AMBIENT" target="alpha" value="0" /></HourHand>'
+              f'<HourHand resource="hour_hand_aod" x="206" y="90" width="39" height="152" pivotX="0.5" pivotY="0.88816" tintColor="{tc0}" alpha="0"><Variant mode="AMBIENT" target="alpha" value="255" /></HourHand>'
+              f'<MinuteHand resource="minute_hand" x="219" y="26" width="12" height="219" pivotX="0.5" pivotY="0.90868" tintColor="{tc1}"><Variant mode="AMBIENT" target="alpha" value="160" /></MinuteHand>'
+              f'<SecondHand resource="second_hand" x="223" y="20" width="5" height="240" pivotX="0.5" pivotY="0.85417" tintColor="{tc2}"><Variant mode="AMBIENT" target="alpha" value="0" /></SecondHand></AnalogClock>'
+              f'<PartDraw x="221" y="221" width="9" height="9"><Variant mode="AMBIENT" target="alpha" value="0" /><Ellipse x="0" y="0" width="9" height="9"><Fill color="{tc2}" /></Ellipse></PartDraw>')
     return _et_decl_pretty(
         '<WatchFace width="450" height="450"><Metadata key="CLOCK_TYPE" value="ANALOG"/><Metadata key="PREVIEW_TIME" value="10:09:36"/>'
-        '<UserConfigurations><ListConfiguration id="layout" displayName="Layout" defaultValue="hours"><ListOption id="hours" displayName="Hours"/><ListOption id="cardinal" displayName="Cardinal"/></ListConfiguration></UserConfigurations>'
+        f'<UserConfigurations>{_color_cfg(_PAL_SHAPES, "default")}<ListConfiguration id="layout" displayName="Layout" defaultValue="hours"><ListOption id="hours" displayName="Hours"/><ListOption id="cardinal" displayName="Cardinal"/></ListConfiguration></UserConfigurations>'
         f'<Scene backgroundColor="#FF000000">{_markers}{_sl}{_hands}</Scene></WatchFace>', nl=False)
 
 def _wf_rotation():
+    tc0, tc1, tc2, tc3 = (f"[CONFIGURATION.themeColor.{i}]" for i in range(4))
     _ticks = ['<Variant mode="AMBIENT" target="alpha" value="150" />']
     for _h in range(12):
         _a = math.radians(_h * 30)
         _s, _c = math.sin(_a), -math.cos(_a)
-        _ticks.append(f'<Line startX="{225 + 169.0 * _s:.1f}" startY="{225 + 169.0 * _c:.1f}" endX="{225 + 225.0 * _s:.1f}" endY="{225 + 225.0 * _c:.1f}"><Stroke color="#FF90B6FF" thickness="10" cap="ROUND" /></Line>')
+        _ticks.append(f'<Line startX="{225 + 169.0 * _s:.1f}" startY="{225 + 169.0 * _c:.1f}" endX="{225 + 225.0 * _s:.1f}" endY="{225 + 225.0 * _c:.1f}"><Stroke color="{tc1}" thickness="10" cap="ROUND" /></Line>')
     _keep = ["SHORT_TEXT", "MONOCHROMATIC_IMAGE", "SMALL_IMAGE", "RANGED_VALUE", "GOAL_PROGRESS", "WEIGHTED_ELEMENTS"]
     _slots = "".join(
-        _cf1_bulb_slot(str(i), x, y, 103, f"rot{i}", "#1E90B6FF", "#FF90B6FF", "#FFFFFFFF", "#FF90B6FF", ind_outer_col="#FFFFFFFF", keep_types=_keep)
+        _cf1_bulb_slot(str(i), x, y, 103, f"rot{i}", tc1, tc1, "#FFFFFFFF", tc1, ind_outer_col="#FFFFFFFF", keep_types=_keep, disc_alpha=30)
         for i, (x, y) in enumerate([(84, 173), (173, 84), (263, 173), (173, 263)]))
     _rest = (
         '<Condition><Expressions><Expression name="rotShowDisc">[CONFIGURATION.layout] != "minimal"</Expression></Expressions><Compare expression="rotShowDisc">'
         '<Group id="indexDisc" name="indexDisc" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5"><Variant mode="AMBIENT" target="alpha" value="0" /><Transform target="angle" value="floor([SECOND] / 5) * 30" />'
-        '<PartDraw x="189" y="4" width="72" height="72"><Ellipse x="0" y="0" width="72" height="72"><Fill color="#FF323AFF" /></Ellipse></PartDraw>'
+        f'<PartDraw x="189" y="4" width="72" height="72"><Ellipse x="0" y="0" width="72" height="72"><Fill color="{tc2}" /></Ellipse></PartDraw>'
         '<PartText x="189" y="13" width="72" height="54" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="0 - (floor([SECOND] / 5) * 30)" /><Text align="CENTER"><Font family="facefont" size="48" weight="BOLD" color="#FF000000"><Template>%d<Parameter expression="floor((([SECOND] + 55) % 60) / 5) + 1" /></Template></Font></Text></PartText></Group>'
         '</Compare></Condition>'
         '<AnalogClock x="0" y="0" width="450" height="450">'
-        '<HourHand resource="hour_hand" x="203" y="73" width="45" height="175" pivotX="0.5" pivotY="0.86857"><Variant mode="AMBIENT" target="alpha" value="0" /></HourHand>'
-        '<HourHand resource="hour_hand_aod" x="203" y="73" width="45" height="175" pivotX="0.5" pivotY="0.86857" alpha="0"><Variant mode="AMBIENT" target="alpha" value="255" /></HourHand>'
-        '<MinuteHand resource="minute_hand" x="212" y="21" width="26" height="218" pivotX="0.5" pivotY="0.93578"><Variant mode="AMBIENT" target="alpha" value="0" /></MinuteHand>'
-        '<MinuteHand resource="minute_hand_aod" x="212" y="21" width="26" height="218" pivotX="0.5" pivotY="0.93578" alpha="0"><Variant mode="AMBIENT" target="alpha" value="255" /></MinuteHand>'
-        '<SecondHand resource="second_hand" x="222" y="42" width="7" height="192" pivotX="0.5" pivotY="0.95312" tintColor="#FFFD7272"><Variant mode="AMBIENT" target="alpha" value="0" /></SecondHand></AnalogClock>'
+        f'<HourHand resource="hour_hand" x="203" y="73" width="45" height="175" pivotX="0.5" pivotY="0.86857" tintColor="{tc0}"><Variant mode="AMBIENT" target="alpha" value="0" /></HourHand>'
+        f'<HourHand resource="hour_hand_aod" x="203" y="73" width="45" height="175" pivotX="0.5" pivotY="0.86857" tintColor="{tc0}" alpha="0"><Variant mode="AMBIENT" target="alpha" value="255" /></HourHand>'
+        f'<MinuteHand resource="minute_hand" x="212" y="21" width="26" height="218" pivotX="0.5" pivotY="0.93578" tintColor="{tc2}"><Variant mode="AMBIENT" target="alpha" value="0" /></MinuteHand>'
+        f'<MinuteHand resource="minute_hand_aod" x="212" y="21" width="26" height="218" pivotX="0.5" pivotY="0.93578" tintColor="{tc2}" alpha="0"><Variant mode="AMBIENT" target="alpha" value="255" /></MinuteHand>'
+        f'<SecondHand resource="second_hand" x="222" y="42" width="7" height="192" pivotX="0.5" pivotY="0.95312" tintColor="{tc3}"><Variant mode="AMBIENT" target="alpha" value="0" /></SecondHand></AnalogClock>'
         '<Group id="hourHandText" name="hourHandText" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5"><Variant mode="AMBIENT" target="alpha" value="0" /><Transform target="angle" value="[HOUR_ANGLE]" />'
         '<Condition><Expressions><Expression name="hrRight">[HOUR_ANGLE] &gt;= 30 &amp;&amp; [HOUR_ANGLE] &lt; 210</Expression><Expression name="hrLeft">[HOUR_ANGLE] &lt; 30 || [HOUR_ANGLE] &gt;= 210</Expression></Expressions>'
         '<Compare expression="hrRight"><PartText x="150" y="134" width="150" height="36" pivotX="0.5" pivotY="0.5" angle="270"><Text align="CENTER"><Font family="facefont" size="21" weight="BOLD" color="#FF14141E"><Template>%s %s<Parameter expression="[MONTH_S]" /><Parameter expression="[DAY_Z]" /></Template></Font></Text></PartText></Compare>'
@@ -4178,12 +4442,12 @@ def _wf_rotation():
         '<Compare expression="minRight"><PartText x="120" y="108" width="210" height="36" pivotX="0.5" pivotY="0.5" angle="270"><Text align="CENTER"><Font family="facefont" size="21" weight="BOLD" color="#FFFFFFFF"><Upper><Template>%s<Parameter expression="[DAY_OF_WEEK_F]" /></Template></Upper></Font></Text></PartText></Compare>'
         '<Compare expression="minLeft"><PartText x="120" y="108" width="210" height="36" pivotX="0.5" pivotY="0.5" angle="90"><Text align="CENTER"><Font family="facefont" size="21" weight="BOLD" color="#FFFFFFFF"><Upper><Template>%s<Parameter expression="[DAY_OF_WEEK_F]" /></Template></Upper></Font></Text></PartText></Compare></Condition></Group>'
         '<Group id="secTail" name="secTail" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5"><Variant mode="AMBIENT" target="alpha" value="0" /><Transform target="angle" value="[SECOND] * 6" />'
-        '<PartDraw x="216" y="225" width="19" height="52"><Rectangle x="0" y="0" width="19" height="52"><Fill color="#FFFD7272" /></Rectangle></PartDraw></Group>'
-        '<PartDraw x="206" y="206" width="38" height="38"><Variant mode="AMBIENT" target="alpha" value="0" /><Ellipse x="0" y="0" width="38" height="38"><Fill color="#FFFD7272" /></Ellipse><Ellipse x="12" y="12" width="14" height="14"><Fill color="#FF000000" /></Ellipse></PartDraw>'
+        f'<PartDraw x="216" y="225" width="19" height="52"><Rectangle x="0" y="0" width="19" height="52"><Fill color="{tc3}" /></Rectangle></PartDraw></Group>'
+        f'<PartDraw x="206" y="206" width="38" height="38"><Variant mode="AMBIENT" target="alpha" value="0" /><Ellipse x="0" y="0" width="38" height="38"><Fill color="{tc3}" /></Ellipse><Ellipse x="12" y="12" width="14" height="14"><Fill color="#FF000000" /></Ellipse></PartDraw>'
         '<PartDraw x="218" y="218" width="14" height="14" alpha="0"><Variant mode="AMBIENT" target="alpha" value="255" /><Ellipse x="1" y="1" width="12" height="12"><Fill color="#FF000000" /><Stroke color="#FFFFFFFF" thickness="2.3" /></Ellipse></PartDraw>')
     return _et_decl_pretty(
         '<WatchFace width="450" height="450"><Metadata key="CLOCK_TYPE" value="ANALOG"/><Metadata key="PREVIEW_TIME" value="10:09:36"/>'
-        '<UserConfigurations><ListConfiguration id="layout" displayName="Layout" defaultValue="indices"><ListOption id="max" displayName="Max"/><ListOption id="indices" displayName="Indices"/><ListOption id="minimal" displayName="Minimal"/></ListConfiguration></UserConfigurations>'
+        f'<UserConfigurations>{_color_cfg(_PAL_ROTATION, "skyrise")}<ListConfiguration id="layout" displayName="Layout" defaultValue="indices"><ListOption id="max" displayName="Max"/><ListOption id="indices" displayName="Indices"/><ListOption id="minimal" displayName="Minimal"/></ListConfiguration></UserConfigurations>'
         '<Scene backgroundColor="#FF000000"><Condition><Expressions><Expression name="rotShowIndices">[CONFIGURATION.layout] != "minimal"</Expression></Expressions>'
         f'<Compare expression="rotShowIndices"><PartDraw x="0" y="0" width="450" height="450">{"".join(_ticks)}</PartDraw></Compare></Condition>{_slots}{_rest}</Scene></WatchFace>', nl=False)
 
@@ -4261,11 +4525,9 @@ def _wf_prime():
             body = _row(41, 178, 368, 75, _MC, _tens[v // 10], "START") + _row(41, 262, 368, 75, _MC, ["Zero","One","Two","Three","Four","Five","Six","Seven","Eight","Nine"][v % 10], "END")
         _mcomps += f'<Compare expression="m{v}">{body}</Compare>'
     _mins = f'<Condition><Expressions>{"".join(f"<Expression name=\"m{v}\">[MINUTE] == {v}</Expression>" for v in range(60))}</Expressions>{_mcomps}</Condition>'
-    _opts = "".join(f'<ColorOption id="{oid}" displayName="{name}" colors="{col}"/>' for oid, name, col in [
-        ("pomelo", "Pomelo", "#FFFF9891"), ("spearmint", "Spearmint", "#FF9DF8AB"), ("aqua", "Aqua", "#FF99F3FF"), ("peach", "Peach", "#FFFFB891")])
     return _et_decl_pretty(
         '<WatchFace width="450" height="450"><Metadata key="CLOCK_TYPE" value="DIGITAL"/><Metadata key="PREVIEW_TIME" value="10:09:36"/>'
-        f'<UserConfigurations><ColorConfiguration id="themeColor" displayName="Color" defaultValue="pomelo">{_opts}</ColorConfiguration></UserConfigurations>'
+        f'<UserConfigurations>{_color_cfg(_PAL_35, "pomelo")}</UserConfigurations>'
         f'<Scene backgroundColor="#FF000000">{_hrs}{_mins}{prime_slot()}</Scene></WatchFace>')
 
 def _wf_digital_bold():
@@ -4361,7 +4623,6 @@ def _wf_arts_culture():
 
 def _wf_analog_bold():
     tc0 = "[CONFIGURATION.themeColor.0]"
-    _opts = "".join(f'<ColorOption id="{oid}" displayName="{name}" colors="{col}"/>' for oid, name, col in SPEC["analog_bold"]["flavor_opts"])
     _dashes = _n18_ticks(225, 225, 12, tc0, 182.0, 208.5, "11.1")
     _mdots = ['<Variant mode="AMBIENT" target="alpha" value="150"/>']
     for _m in range(60):
@@ -4373,7 +4634,7 @@ def _wf_analog_bold():
               f'<Compare expression="abDashes">{_dashes}</Compare></Condition>')
     def _ab_nums(fam, items):
         return "".join(
-            f'<PartText x="{nx}" y="{ny}" width="{nw}" height="194"><Variant mode="AMBIENT" target="alpha" value="0"/><Text align="CENTER"><Font family="{fam}" size="172" weight="BLACK" color="{tc0}">{lab}</Font></Text></PartText>'
+            f'<PartText x="{nx}" y="{ny}" width="{nw}" height="194" alpha="166"><Variant mode="AMBIENT" target="alpha" value="0"/><Text align="CENTER"><Font family="{fam}" size="172" weight="BLACK" color="{tc0}">{lab}</Font></Text></PartText>'
             f'<PartText x="{nx}" y="{ny}" width="{nw}" height="194" alpha="0"><Variant mode="AMBIENT" target="alpha" value="166"/><Text align="CENTER"><Font family="{fam}" size="172" weight="BLACK" color="#FF000000"><Outline color="{tc0}" width="4">{lab}</Outline></Font></Text></PartText>'
             for lab, nx, ny, nw in items)
     _n1296 = [("12", 115, 15, 220), ("9", 21, 128, 140), ("6", 155, 241, 140)]
@@ -4389,22 +4650,22 @@ def _wf_analog_bold():
           f'<Compare expression="abNum3Std"><Group name="abNum3StdGrp" x="0" y="0" width="450" height="450">{_ab_nums("facefont_standard", _n3)}</Group></Compare>'
           f'<Compare expression="abNum3Rnd"><Group name="abNum3RndGrp" x="0" y="0" width="450" height="450">{_ab_nums("facefont", _n3)}</Group></Compare></Condition>'
         + '<Condition><Expressions><Expression name="abDateRect">[CONFIGURATION.layout] == "date"</Expression></Expressions>'
-          '<Compare expression="abDateRect"><PartDraw x="328" y="200" width="81" height="53"><RoundRectangle x="0" y="0" width="81" height="53" cornerRadiusX="12" cornerRadiusY="12"><Stroke color="[CONFIGURATION.themeColor.1]" thickness="4"/></RoundRectangle></PartDraw></Compare></Condition>'
+          '<Compare expression="abDateRect"><PartDraw x="328" y="200" width="81" height="53"><RoundRectangle x="0" y="0" width="81" height="53" cornerRadiusX="12" cornerRadiusY="12"><Stroke color="[CONFIGURATION.themeColor.0]" thickness="4"/></RoundRectangle></PartDraw></Compare></Condition>'
         '<AnalogClock x="0" y="0" width="450" height="450">'
-        '<HourHand resource="hour_hand" x="207" y="85" width="36" height="155" pivotX="0.5" pivotY="0.90323" tintColor="[CONFIGURATION.themeColor.1]"><Variant mode="AMBIENT" target="alpha" value="0"/></HourHand>'
-        '<HourHand resource="hour_hand_aod" x="207" y="85" width="36" height="155" pivotX="0.5" pivotY="0.90323" tintColor="[CONFIGURATION.themeColor.1]" alpha="0"><Variant mode="AMBIENT" target="alpha" value="255"/></HourHand>'
+        '<HourHand resource="hour_hand" x="207" y="85" width="36" height="155" pivotX="0.5" pivotY="0.90323" tintColor="[CONFIGURATION.themeColor.0]"><Variant mode="AMBIENT" target="alpha" value="0"/></HourHand>'
+        '<HourHand resource="hour_hand_aod" x="207" y="85" width="36" height="155" pivotX="0.5" pivotY="0.90323" tintColor="[CONFIGURATION.themeColor.0]" alpha="0"><Variant mode="AMBIENT" target="alpha" value="255"/></HourHand>'
         '<MinuteHand resource="minute_hand" x="222" y="27" width="7" height="218" pivotX="0.5" pivotY="0.90826"><Variant mode="AMBIENT" target="alpha" value="160"/></MinuteHand>'
         '<SecondHand resource="second_hand" x="224" y="19" width="2" height="241" pivotX="0.5" pivotY="0.85477" tintColor="[CONFIGURATION.themeColor.2]"><Variant mode="AMBIENT" target="alpha" value="0"/></SecondHand>'
         '</AnalogClock>'
         '<PartDraw x="219" y="219" width="12" height="12"><Variant mode="AMBIENT" target="alpha" value="0"/><Ellipse x="0" y="0" width="12" height="12"><Fill color="[CONFIGURATION.themeColor.2]"/></Ellipse></PartDraw>'
         '<Condition><Expressions><Expression name="abDateTxt">[CONFIGURATION.layout] == "date"</Expression></Expressions><Compare expression="abDateTxt">'
         '<Group name="abDateTxtGrp" x="0" y="0" width="450" height="450">'
-        '<PartText x="328" y="200" width="81" height="53"><Variant mode="AMBIENT" target="alpha" value="0"/><Text align="CENTER"><Font family="facefont" size="40" weight="BOLD" color="[CONFIGURATION.themeColor.1]"><Template>%s<Parameter expression="[DAY_Z]"/></Template></Font></Text></PartText>'
-        '<PartText x="328" y="200" width="81" height="53" alpha="0"><Variant mode="AMBIENT" target="alpha" value="220"/><Text align="CENTER"><Font family="facefont" size="40" weight="BOLD" color="#FF000000"><Outline color="[CONFIGURATION.themeColor.1]" width="2"><Template>%s<Parameter expression="[DAY_Z]"/></Template></Outline></Font></Text></PartText>'
+        '<PartText x="328" y="200" width="81" height="53"><Variant mode="AMBIENT" target="alpha" value="0"/><Text align="CENTER"><Font family="facefont" size="40" weight="BOLD" color="[CONFIGURATION.themeColor.0]"><Template>%s<Parameter expression="[DAY_Z]"/></Template></Font></Text></PartText>'
+        '<PartText x="328" y="200" width="81" height="53" alpha="0"><Variant mode="AMBIENT" target="alpha" value="220"/><Text align="CENTER"><Font family="facefont" size="40" weight="BOLD" color="#FF000000"><Outline color="[CONFIGURATION.themeColor.0]" width="2"><Template>%s<Parameter expression="[DAY_Z]"/></Template></Outline></Font></Text></PartText>'
         '</Group></Compare></Condition>')
     return _et_decl_pretty(
         '<WatchFace width="450" height="450"><Metadata key="CLOCK_TYPE" value="ANALOG"/><Metadata key="PREVIEW_TIME" value="10:09:36"/>'
-        f'<UserConfigurations><ColorConfiguration id="themeColor" displayName="Color" defaultValue="pink">{_opts}</ColorConfiguration>'
+        f'<UserConfigurations>{_color_cfg(_PAL_35, "flamingo")}'
         '<ListConfiguration id="tickStyle" displayName="Styles" defaultValue="no_dashes"><ListOption id="no_dashes" displayName="No Dashes"/><ListOption id="dashes_dots" displayName="Dashes &amp; Dots"/><ListOption id="dashes" displayName="Dashes"/></ListConfiguration>'
         '<ListConfiguration id="typeface" displayName="Fonts" defaultValue="rounded"><ListOption id="standard" displayName="Standard"/><ListOption id="rounded" displayName="Rounded"/></ListConfiguration>'
         '<ListConfiguration id="layout" displayName="Layout" defaultValue="date"><ListOption id="date" displayName="Date"/><ListOption id="numerals" displayName="Numerals"/></ListConfiguration></UserConfigurations>'
@@ -4572,8 +4833,8 @@ def _watchface_inner(slug, digital_face, accent):
     if slug == "shapes": return _wf_shapes()
     if slug == "rotation": return _wf_rotation()
     if slug == "bedtime": return _wf_bedtime()
-    if slug == "downtime": return _wf_mode_split("downtime", "DOWNTIME", "jade", "Jade", "#FFC0CB7E", 45, "BOLD", "MEDIUM", "dq", [27, 116, 207, 243, 323], 92, 34, 165, 128, 128, "downtimeArc", arc_ls="0.8", arc_w=261)
-    if slug == "school": return _wf_mode_split("school", "SCHOOL", "marigold", "Marigold", "#FFFFD786", 35, "BLACK", "BLACK", "sq", [3, 104, 203, 245, 341], 102, 44, 255, 255, 220, "nameArc")
+    if slug == "downtime": return _wf_mode_split("downtime", "DOWNTIME", "algae", "Algae", "#FFC0CB7E", 45, "BOLD", "MEDIUM", "dq", [27, 116, 207, 243, 323], 92, 34, 165, 128, 128, "downtimeArc", arc_ls="0.8", arc_w=261)
+    if slug == "school": return _wf_mode_split("school", "SCHOOL", "melon", "Melon", "#FFFFD786", 35, "BLACK", "BLACK", "sq", [3, 104, 203, 245, 341], 102, 44, 255, 255, 220, "nameArc")
     if slug == "prime": return _wf_prime()
     if slug == "digital_bold": return _wf_digital_bold()
     if slug == "field": return _wf_field()
@@ -7317,7 +7578,7 @@ if (missingReleaseSigningProperties.isNotEmpty()) {
         write(os.path.join(mod, "src/main/res/values/strings.xml"),
               f'<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <string name="watch_face_name">{label.replace("&", "&amp;")}</string>\n</resources>\n')
         _spec0 = SPEC[slug]
-        _editable = "true" if (_spec0.get("slots") or slug in ARC_SLOTS or _spec0.get("arc_slot") or _spec0.get("flavor_opts") or _spec0.get("flavor") or _spec0.get("layout") or slug in ("reveal", "bedtime", "downtime", "school", "pilot_bold", "analog_bold", "pilot", "field", "curry", "chronograph", "arts_culture", "colorform", "analog_arcs", "vista")) else "false"
+        _editable = "true" if (_spec0.get("slots") or slug in ARC_SLOTS or _spec0.get("arc_slot") or _spec0.get("flavor_opts") or _spec0.get("flavor") or _spec0.get("layout") or slug in ("reveal", "bedtime", "downtime", "school", "pilot_bold", "analog_bold", "pilot", "field", "curry", "chronograph", "arts_culture", "analog_arcs", "vista")) else "false"
         write(os.path.join(mod, "src/main/res/xml/watch_face_info.xml"),
               f'<?xml version="1.0" encoding="utf-8"?>\n<WatchFaceInfo>\n    <Preview value="@drawable/preview" />\n    <Category value="CATEGORY_EMPTY" />\n    <Editable value="{_editable}" />\n</WatchFaceInfo>\n')
         write(os.path.join(mod, "src/main/res/raw/watchface.xml"), watchface(slug, is_digital, accent))

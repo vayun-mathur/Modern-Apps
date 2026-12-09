@@ -101,15 +101,33 @@
         </RoundRectangle>
       </PartDraw>
     </Group>
-    <PartText x="139" y="50" width="84" height="38">
-      <Variant mode="AMBIENT" target="alpha" value="220" />
-      <Text align="END">
-        <Font family="facefont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
-          <Template>%s<Parameter expression="[DAY_OF_WEEK_S]" />
-          </Template>
-        </Font>
-      </Text>
-    </PartText>
+    <Condition>
+      <Expressions>
+        <Expression name="modRtl">[LANGUAGE_TEXT_DIRECTION] == 1</Expression>
+      </Expressions>
+      <Compare expression="modRtl">
+        <PartText x="139" y="50" width="84" height="38">
+          <Variant mode="AMBIENT" target="alpha" value="220" />
+          <Text align="START">
+            <Font family="facefont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
+              <Template>%s<Parameter expression="[DAY_OF_WEEK_S]" />
+              </Template>
+            </Font>
+          </Text>
+        </PartText>
+      </Compare>
+      <Default>
+        <PartText x="139" y="50" width="84" height="38">
+          <Variant mode="AMBIENT" target="alpha" value="220" />
+          <Text align="END">
+            <Font family="facefont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
+              <Template>%s<Parameter expression="[DAY_OF_WEEK_S]" />
+              </Template>
+            </Font>
+          </Text>
+        </PartText>
+      </Default>
+    </Condition>
     <PartText x="231" y="50" width="48" height="38">
       <Variant mode="AMBIENT" target="alpha" value="220" />
       <Text align="CENTER">

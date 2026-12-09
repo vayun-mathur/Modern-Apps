@@ -74,6 +74,8 @@
       <ListOption id="linear" displayName="Linear" />
       <ListOption id="stacked" displayName="Stacked" />
     </ListConfiguration>
+    <BooleanConfiguration id="showSeconds" displayName="Seconds" defaultValue="TRUE" />
+    <BooleanConfiguration id="showDate" displayName="Date" defaultValue="TRUE" />
   </UserConfigurations>
   <Scene backgroundColor="#FF000000">
     <PartImage x="0" y="0" width="450" height="450">
@@ -87,40 +89,67 @@
         </RoundRectangle>
       </PartDraw>
     </Group>
-    <Group name="g_n14_reveal_2" x="232" y="145" width="41" height="30" alpha="77">
-      <PartDraw x="0" y="0" width="41" height="30">
-        <Variant mode="AMBIENT" target="alpha" value="0" />
-        <RoundRectangle x="0" y="0" width="41" height="30" cornerRadiusX="8" cornerRadiusY="8">
-          <Fill color="[CONFIGURATION.themeColor.1]" />
-        </RoundRectangle>
-      </PartDraw>
-    </Group>
-    <Group name="revealDateAod" x="232" y="145" width="41" height="30" alpha="0">
-      <Variant mode="AMBIENT" target="alpha" value="220" />
-      <PartDraw x="0" y="0" width="41" height="30">
-        <RoundRectangle x="1.5" y="1.5" width="38" height="27" cornerRadiusX="8" cornerRadiusY="8">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3" />
-        </RoundRectangle>
-      </PartDraw>
-    </Group>
-    <PartText x="160" y="144" width="66" height="30">
-      <Variant mode="AMBIENT" target="alpha" value="220" />
-      <Text align="END">
-        <Font family="facefont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
-          <Template>%s<Parameter expression="[DAY_OF_WEEK_S]" />
-          </Template>
-        </Font>
-      </Text>
-    </PartText>
-    <PartText x="232" y="144" width="41" height="30">
-      <Variant mode="AMBIENT" target="alpha" value="220" />
-      <Text align="CENTER">
-        <Font family="facefont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
-          <Template>%s<Parameter expression="[DAY_Z]" />
-          </Template>
-        </Font>
-      </Text>
-    </PartText>
+    <Condition>
+      <Expressions>
+        <Expression name="revShowDate">[CONFIGURATION.showDate] == "TRUE"</Expression>
+      </Expressions>
+      <Compare expression="revShowDate">
+        <Group name="revealDateGrp" x="0" y="0" width="450" height="450">
+          <Group name="g_n14_reveal_2" x="232" y="145" width="41" height="30" alpha="77">
+            <PartDraw x="0" y="0" width="41" height="30">
+              <Variant mode="AMBIENT" target="alpha" value="0" />
+              <RoundRectangle x="0" y="0" width="41" height="30" cornerRadiusX="8" cornerRadiusY="8">
+                <Fill color="[CONFIGURATION.themeColor.1]" />
+              </RoundRectangle>
+            </PartDraw>
+          </Group>
+          <Group name="revealDateAod" x="232" y="145" width="41" height="30" alpha="0">
+            <Variant mode="AMBIENT" target="alpha" value="220" />
+            <PartDraw x="0" y="0" width="41" height="30">
+              <RoundRectangle x="1.5" y="1.5" width="38" height="27" cornerRadiusX="8" cornerRadiusY="8">
+                <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3" />
+              </RoundRectangle>
+            </PartDraw>
+          </Group>
+          <Condition>
+            <Expressions>
+              <Expression name="revRtl">[LANGUAGE_TEXT_DIRECTION] == 1</Expression>
+            </Expressions>
+            <Compare expression="revRtl">
+              <PartText x="160" y="144" width="66" height="30">
+                <Variant mode="AMBIENT" target="alpha" value="220" />
+                <Text align="START">
+                  <Font family="facefont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
+                    <Template>%s<Parameter expression="[DAY_OF_WEEK_S]" />
+                    </Template>
+                  </Font>
+                </Text>
+              </PartText>
+            </Compare>
+            <Default>
+              <PartText x="160" y="144" width="66" height="30">
+                <Variant mode="AMBIENT" target="alpha" value="220" />
+                <Text align="END">
+                  <Font family="facefont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
+                    <Template>%s<Parameter expression="[DAY_OF_WEEK_S]" />
+                    </Template>
+                  </Font>
+                </Text>
+              </PartText>
+            </Default>
+          </Condition>
+          <PartText x="232" y="144" width="41" height="30">
+            <Variant mode="AMBIENT" target="alpha" value="220" />
+            <Text align="CENTER">
+              <Font family="facefont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
+                <Template>%s<Parameter expression="[DAY_Z]" />
+                </Template>
+              </Font>
+            </Text>
+          </PartText>
+        </Group>
+      </Compare>
+    </Condition>
     <Condition>
       <Expressions>
         <Expression name="isStacked">[CONFIGURATION.layout.0] == 'stacked'</Expression>
@@ -146,23 +175,32 @@
             <Font family="aodfont" size="48" weight="LIGHT" color="[CONFIGURATION.themeColor.0]" />
           </TimeText>
         </DigitalClock>
-        <Group name="g_n14_reveal_3" x="240" y="189" width="64" height="105" alpha="77">
-          <PartDraw x="0" y="0" width="64" height="105">
-            <Variant mode="AMBIENT" target="alpha" value="0" />
-            <RoundRectangle x="0" y="0" width="64" height="105" cornerRadiusX="32" cornerRadiusY="32">
-              <Fill color="[CONFIGURATION.themeColor.3]" />
-            </RoundRectangle>
-          </PartDraw>
-        </Group>
-        <PartText x="240" y="222" width="64" height="40">
-          <Variant mode="AMBIENT" target="alpha" value="0" />
-          <Text align="CENTER">
-            <Font family="facefont" size="30" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
-              <Template>%s<Parameter expression="[SECOND_Z]" />
-              </Template>
-            </Font>
-          </Text>
-        </PartText>
+        <Condition>
+          <Expressions>
+            <Expression name="revShowSecS">[CONFIGURATION.showSeconds] == "TRUE"</Expression>
+          </Expressions>
+          <Compare expression="revShowSecS">
+            <Group name="revealSecStacked" x="0" y="0" width="450" height="450">
+              <Group name="g_n14_reveal_3" x="240" y="189" width="64" height="105" alpha="77">
+                <PartDraw x="0" y="0" width="64" height="105">
+                  <Variant mode="AMBIENT" target="alpha" value="0" />
+                  <RoundRectangle x="0" y="0" width="64" height="105" cornerRadiusX="32" cornerRadiusY="32">
+                    <Fill color="[CONFIGURATION.themeColor.3]" />
+                  </RoundRectangle>
+                </PartDraw>
+              </Group>
+              <PartText x="240" y="222" width="64" height="40">
+                <Variant mode="AMBIENT" target="alpha" value="0" />
+                <Text align="CENTER">
+                  <Font family="facefont" size="30" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Template>%s<Parameter expression="[SECOND_Z]" />
+                    </Template>
+                  </Font>
+                </Text>
+              </PartText>
+            </Group>
+          </Compare>
+        </Condition>
       </Compare>
       <Default>
         <DigitalClock x="0" y="0" width="450" height="450">
@@ -175,23 +213,32 @@
             <Font family="aodfont" size="75" weight="LIGHT" color="[CONFIGURATION.themeColor.0]" />
           </TimeText>
         </DigitalClock>
-        <Group name="g_n14_reveal_4" x="191" y="271" width="64" height="34" alpha="77">
-          <PartDraw x="0" y="0" width="64" height="34">
-            <Variant mode="AMBIENT" target="alpha" value="0" />
-            <RoundRectangle x="0" y="0" width="64" height="34" cornerRadiusX="17" cornerRadiusY="17">
-              <Fill color="[CONFIGURATION.themeColor.3]" />
-            </RoundRectangle>
-          </PartDraw>
-        </Group>
-        <PartText x="191" y="271" width="64" height="34">
-          <Variant mode="AMBIENT" target="alpha" value="0" />
-          <Text align="CENTER">
-            <Font family="facefont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
-              <Template>%s<Parameter expression="[SECOND_Z]" />
-              </Template>
-            </Font>
-          </Text>
-        </PartText>
+        <Condition>
+          <Expressions>
+            <Expression name="revShowSecL">[CONFIGURATION.showSeconds] == "TRUE"</Expression>
+          </Expressions>
+          <Compare expression="revShowSecL">
+            <Group name="revealSecLinear" x="0" y="0" width="450" height="450">
+              <Group name="g_n14_reveal_4" x="191" y="271" width="64" height="34" alpha="77">
+                <PartDraw x="0" y="0" width="64" height="34">
+                  <Variant mode="AMBIENT" target="alpha" value="0" />
+                  <RoundRectangle x="0" y="0" width="64" height="34" cornerRadiusX="17" cornerRadiusY="17">
+                    <Fill color="[CONFIGURATION.themeColor.3]" />
+                  </RoundRectangle>
+                </PartDraw>
+              </Group>
+              <PartText x="191" y="271" width="64" height="34">
+                <Variant mode="AMBIENT" target="alpha" value="0" />
+                <Text align="CENTER">
+                  <Font family="facefont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Template>%s<Parameter expression="[SECOND_Z]" />
+                    </Template>
+                  </Font>
+                </Text>
+              </PartText>
+            </Group>
+          </Compare>
+        </Condition>
       </Default>
     </Condition>
     <ComplicationSlot slotId="bulb0" x="0" y="167" width="108" height="108" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">

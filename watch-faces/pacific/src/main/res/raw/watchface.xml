@@ -40,6 +40,14 @@
       <ColorOption id="flamingo" displayName="Flamingo" colors="#FFFABBFF #FFF9B0FF #FFDD56E9 #FFFCD1FF" />
       <ColorOption id="bubble_gum" displayName="Bubble Gum" colors="#FFFFCAED #FFFFBAE8 #FFEF8FBD #FFFFDCF3" />
     </ColorConfiguration>
+    <ListConfiguration id="layout" displayName="Layout" defaultValue="markers">
+      <ListOption id="markers" displayName="Markers" />
+      <ListOption id="date" displayName="Date" />
+      <ListOption id="numerals_i" displayName="Numerals I" />
+      <ListOption id="numerals_ii" displayName="Numerals II" />
+      <ListOption id="info" displayName="Info" />
+    </ListConfiguration>
+    <BooleanConfiguration id="showSeconds" displayName="Seconds" defaultValue="TRUE" />
   </UserConfigurations>
   <Scene backgroundColor="#FF000000">
     <PartDraw x="0" y="0" width="450" height="450">
@@ -230,127 +238,326 @@
         </Line>
       </PartDraw>
     </Group>
-    <PartImage x="196" y="55" width="57" height="44" tintColor="[CONFIGURATION.themeColor.0]">
-      <Variant mode="AMBIENT" target="alpha" value="0" />
-      <Image resource="triangle" />
-    </PartImage>
-    <PartImage x="196" y="55" width="57" height="44" tintColor="[CONFIGURATION.themeColor.0]" alpha="0">
-      <Variant mode="AMBIENT" target="alpha" value="255" />
-      <Image resource="triangle_aod" />
-    </PartImage>
-    <Group name="g_n14_pacific_13" x="289" y="70" width="33" height="33" alpha="76">
-      <PartDraw x="0" y="0" width="33" height="33">
-        <Ellipse x="0" y="0" width="33" height="33">
-          <Fill color="[CONFIGURATION.themeColor.0]" />
-        </Ellipse>
-      </PartDraw>
-    </Group>
-    <Group name="g_n14_pacific_14" x="347" y="129" width="33" height="33" alpha="76">
-      <PartDraw x="0" y="0" width="33" height="33">
-        <Ellipse x="0" y="0" width="33" height="33">
-          <Fill color="[CONFIGURATION.themeColor.0]" />
-        </Ellipse>
-      </PartDraw>
-    </Group>
-    <Group name="g_n14_pacific_15" x="347" y="289" width="33" height="33" alpha="76">
-      <PartDraw x="0" y="0" width="33" height="33">
-        <Ellipse x="0" y="0" width="33" height="33">
-          <Fill color="[CONFIGURATION.themeColor.0]" />
-        </Ellipse>
-      </PartDraw>
-    </Group>
-    <Group name="g_n14_pacific_16" x="289" y="347" width="33" height="33" alpha="76">
-      <PartDraw x="0" y="0" width="33" height="33">
-        <Ellipse x="0" y="0" width="33" height="33">
-          <Fill color="[CONFIGURATION.themeColor.0]" />
-        </Ellipse>
-      </PartDraw>
-    </Group>
-    <PartDraw x="210" y="338" width="30" height="58">
-      <Variant mode="AMBIENT" target="alpha" value="0" />
-      <RoundRectangle x="0" y="0" width="30" height="58" cornerRadiusX="15" cornerRadiusY="15">
-        <Fill color="[CONFIGURATION.themeColor.0]" />
-      </RoundRectangle>
-    </PartDraw>
-    <Group name="pacificPillAod_210_338" x="210" y="338" width="30" height="58" alpha="0">
-      <Variant mode="AMBIENT" target="alpha" value="255" />
-      <PartDraw x="0" y="0" width="30" height="58" alpha="77">
-        <RoundRectangle x="2" y="2" width="26" height="54" cornerRadiusX="15" cornerRadiusY="15">
-          <Fill color="[CONFIGURATION.themeColor.0]" />
-        </RoundRectangle>
-      </PartDraw>
-      <PartDraw x="0" y="0" width="30" height="58">
-        <RoundRectangle x="2" y="2" width="26" height="54" cornerRadiusX="15" cornerRadiusY="15">
-          <Stroke color="[CONFIGURATION.themeColor.0]" thickness="3.5" />
-        </RoundRectangle>
-      </PartDraw>
-    </Group>
-    <Group name="g_n14_pacific_17" x="129" y="347" width="33" height="33" alpha="76">
-      <PartDraw x="0" y="0" width="33" height="33">
-        <Ellipse x="0" y="0" width="33" height="33">
-          <Fill color="[CONFIGURATION.themeColor.0]" />
-        </Ellipse>
-      </PartDraw>
-    </Group>
-    <Group name="g_n14_pacific_18" x="70" y="289" width="33" height="33" alpha="76">
-      <PartDraw x="0" y="0" width="33" height="33">
-        <Ellipse x="0" y="0" width="33" height="33">
-          <Fill color="[CONFIGURATION.themeColor.0]" />
-        </Ellipse>
-      </PartDraw>
-    </Group>
-    <Group name="g_n14_pacific_19" x="70" y="129" width="33" height="33" alpha="76">
-      <PartDraw x="0" y="0" width="33" height="33">
-        <Ellipse x="0" y="0" width="33" height="33">
-          <Fill color="[CONFIGURATION.themeColor.0]" />
-        </Ellipse>
-      </PartDraw>
-    </Group>
-    <Group name="g_n14_pacific_20" x="128" y="70" width="33" height="33" alpha="76">
-      <PartDraw x="0" y="0" width="33" height="33">
-        <Ellipse x="0" y="0" width="33" height="33">
-          <Fill color="[CONFIGURATION.themeColor.0]" />
-        </Ellipse>
-      </PartDraw>
-    </Group>
-    <PartDraw x="53" y="210" width="58" height="30">
-      <Variant mode="AMBIENT" target="alpha" value="0" />
-      <RoundRectangle x="0" y="0" width="58" height="30" cornerRadiusX="15" cornerRadiusY="15">
-        <Fill color="[CONFIGURATION.themeColor.0]" />
-      </RoundRectangle>
-    </PartDraw>
-    <Group name="pacificPillAod_53_210" x="53" y="210" width="58" height="30" alpha="0">
-      <Variant mode="AMBIENT" target="alpha" value="255" />
-      <PartDraw x="0" y="0" width="58" height="30" alpha="77">
-        <RoundRectangle x="2" y="2" width="54" height="26" cornerRadiusX="15" cornerRadiusY="15">
-          <Fill color="[CONFIGURATION.themeColor.0]" />
-        </RoundRectangle>
-      </PartDraw>
-      <PartDraw x="0" y="0" width="58" height="30">
-        <RoundRectangle x="2" y="2" width="54" height="26" cornerRadiusX="15" cornerRadiusY="15">
-          <Stroke color="[CONFIGURATION.themeColor.0]" thickness="3.5" />
-        </RoundRectangle>
-      </PartDraw>
-    </Group>
-    <PartDraw x="339" y="210" width="58" height="30">
-      <Variant mode="AMBIENT" target="alpha" value="0" />
-      <RoundRectangle x="0" y="0" width="58" height="30" cornerRadiusX="15" cornerRadiusY="15">
-        <Fill color="[CONFIGURATION.themeColor.0]" />
-      </RoundRectangle>
-    </PartDraw>
-    <Group name="pacificPillAod_339_210" x="339" y="210" width="58" height="30" alpha="0">
-      <Variant mode="AMBIENT" target="alpha" value="255" />
-      <PartDraw x="0" y="0" width="58" height="30" alpha="77">
-        <RoundRectangle x="2" y="2" width="54" height="26" cornerRadiusX="15" cornerRadiusY="15">
-          <Fill color="[CONFIGURATION.themeColor.0]" />
-        </RoundRectangle>
-      </PartDraw>
-      <PartDraw x="0" y="0" width="58" height="30">
-        <RoundRectangle x="2" y="2" width="54" height="26" cornerRadiusX="15" cornerRadiusY="15">
-          <Stroke color="[CONFIGURATION.themeColor.0]" thickness="3.5" />
-        </RoundRectangle>
-      </PartDraw>
-    </Group>
+    <Condition>
+      <Expressions>
+        <Expression name="pacShowTB">[CONFIGURATION.layout] == "markers" || [CONFIGURATION.layout] == "date" || [CONFIGURATION.layout] == "numerals_ii"</Expression>
+      </Expressions>
+      <Compare expression="pacShowTB">
+        <Group name="pacTBGrp" x="0" y="0" width="450" height="450">
+          <PartImage x="196" y="55" width="57" height="44" tintColor="[CONFIGURATION.themeColor.0]">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Image resource="triangle" />
+          </PartImage>
+          <PartImage x="196" y="55" width="57" height="44" tintColor="[CONFIGURATION.themeColor.0]" alpha="0">
+            <Variant mode="AMBIENT" target="alpha" value="255" />
+            <Image resource="triangle_aod" />
+          </PartImage>
+          <PartDraw x="210" y="338" width="30" height="58">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <RoundRectangle x="0" y="0" width="30" height="58" cornerRadiusX="15" cornerRadiusY="15">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </RoundRectangle>
+          </PartDraw>
+          <Group name="pacificPillAod_210_338" x="210" y="338" width="30" height="58" alpha="0">
+            <Variant mode="AMBIENT" target="alpha" value="255" />
+            <PartDraw x="0" y="0" width="30" height="58" alpha="77">
+              <RoundRectangle x="2" y="2" width="26" height="54" cornerRadiusX="15" cornerRadiusY="15">
+                <Fill color="[CONFIGURATION.themeColor.0]" />
+              </RoundRectangle>
+            </PartDraw>
+            <PartDraw x="0" y="0" width="30" height="58">
+              <RoundRectangle x="2" y="2" width="26" height="54" cornerRadiusX="15" cornerRadiusY="15">
+                <Stroke color="[CONFIGURATION.themeColor.0]" thickness="3.5" />
+              </RoundRectangle>
+            </PartDraw>
+          </Group>
+        </Group>
+      </Compare>
+    </Condition>
+    <Condition>
+      <Expressions>
+        <Expression name="pacShowL">[CONFIGURATION.layout] != "info"</Expression>
+      </Expressions>
+      <Compare expression="pacShowL">
+        <Group name="pacLeftPillGrp" x="0" y="0" width="450" height="450">
+          <PartDraw x="53" y="210" width="58" height="30">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <RoundRectangle x="0" y="0" width="58" height="30" cornerRadiusX="15" cornerRadiusY="15">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </RoundRectangle>
+          </PartDraw>
+          <Group name="pacificPillAod_53_210" x="53" y="210" width="58" height="30" alpha="0">
+            <Variant mode="AMBIENT" target="alpha" value="255" />
+            <PartDraw x="0" y="0" width="58" height="30" alpha="77">
+              <RoundRectangle x="2" y="2" width="54" height="26" cornerRadiusX="15" cornerRadiusY="15">
+                <Fill color="[CONFIGURATION.themeColor.0]" />
+              </RoundRectangle>
+            </PartDraw>
+            <PartDraw x="0" y="0" width="58" height="30">
+              <RoundRectangle x="2" y="2" width="54" height="26" cornerRadiusX="15" cornerRadiusY="15">
+                <Stroke color="[CONFIGURATION.themeColor.0]" thickness="3.5" />
+              </RoundRectangle>
+            </PartDraw>
+          </Group>
+        </Group>
+      </Compare>
+    </Condition>
+    <Condition>
+      <Expressions>
+        <Expression name="pacShowR">[CONFIGURATION.layout] == "markers" || [CONFIGURATION.layout] == "numerals_i" || [CONFIGURATION.layout] == "numerals_ii"</Expression>
+      </Expressions>
+      <Compare expression="pacShowR">
+        <Group name="pacRightPillGrp" x="0" y="0" width="450" height="450">
+          <PartDraw x="339" y="210" width="58" height="30">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <RoundRectangle x="0" y="0" width="58" height="30" cornerRadiusX="15" cornerRadiusY="15">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </RoundRectangle>
+          </PartDraw>
+          <Group name="pacificPillAod_339_210" x="339" y="210" width="58" height="30" alpha="0">
+            <Variant mode="AMBIENT" target="alpha" value="255" />
+            <PartDraw x="0" y="0" width="58" height="30" alpha="77">
+              <RoundRectangle x="2" y="2" width="54" height="26" cornerRadiusX="15" cornerRadiusY="15">
+                <Fill color="[CONFIGURATION.themeColor.0]" />
+              </RoundRectangle>
+            </PartDraw>
+            <PartDraw x="0" y="0" width="58" height="30">
+              <RoundRectangle x="2" y="2" width="54" height="26" cornerRadiusX="15" cornerRadiusY="15">
+                <Stroke color="[CONFIGURATION.themeColor.0]" thickness="3.5" />
+              </RoundRectangle>
+            </PartDraw>
+          </Group>
+        </Group>
+      </Compare>
+    </Condition>
+    <Condition>
+      <Expressions>
+        <Expression name="pacDotsSm">[CONFIGURATION.layout] == "markers" || [CONFIGURATION.layout] == "date" || [CONFIGURATION.layout] == "numerals_i"</Expression>
+        <Expression name="pacDotsLg">[CONFIGURATION.layout] == "info"</Expression>
+      </Expressions>
+      <Compare expression="pacDotsSm">
+        <Group name="pacDotsSmGrp" x="0" y="0" width="450" height="450">
+          <Group name="g_n14_pacific_13" x="289" y="70" width="33" height="33" alpha="76">
+            <PartDraw x="0" y="0" width="33" height="33">
+              <Ellipse x="0" y="0" width="33" height="33">
+                <Fill color="[CONFIGURATION.themeColor.0]" />
+              </Ellipse>
+            </PartDraw>
+          </Group>
+          <Group name="g_n14_pacific_14" x="347" y="129" width="33" height="33" alpha="76">
+            <PartDraw x="0" y="0" width="33" height="33">
+              <Ellipse x="0" y="0" width="33" height="33">
+                <Fill color="[CONFIGURATION.themeColor.0]" />
+              </Ellipse>
+            </PartDraw>
+          </Group>
+          <Group name="g_n14_pacific_15" x="347" y="289" width="33" height="33" alpha="76">
+            <PartDraw x="0" y="0" width="33" height="33">
+              <Ellipse x="0" y="0" width="33" height="33">
+                <Fill color="[CONFIGURATION.themeColor.0]" />
+              </Ellipse>
+            </PartDraw>
+          </Group>
+          <Group name="g_n14_pacific_16" x="289" y="347" width="33" height="33" alpha="76">
+            <PartDraw x="0" y="0" width="33" height="33">
+              <Ellipse x="0" y="0" width="33" height="33">
+                <Fill color="[CONFIGURATION.themeColor.0]" />
+              </Ellipse>
+            </PartDraw>
+          </Group>
+          <Group name="g_n14_pacific_17" x="129" y="347" width="33" height="33" alpha="76">
+            <PartDraw x="0" y="0" width="33" height="33">
+              <Ellipse x="0" y="0" width="33" height="33">
+                <Fill color="[CONFIGURATION.themeColor.0]" />
+              </Ellipse>
+            </PartDraw>
+          </Group>
+          <Group name="g_n14_pacific_18" x="70" y="289" width="33" height="33" alpha="76">
+            <PartDraw x="0" y="0" width="33" height="33">
+              <Ellipse x="0" y="0" width="33" height="33">
+                <Fill color="[CONFIGURATION.themeColor.0]" />
+              </Ellipse>
+            </PartDraw>
+          </Group>
+          <Group name="g_n14_pacific_19" x="70" y="129" width="33" height="33" alpha="76">
+            <PartDraw x="0" y="0" width="33" height="33">
+              <Ellipse x="0" y="0" width="33" height="33">
+                <Fill color="[CONFIGURATION.themeColor.0]" />
+              </Ellipse>
+            </PartDraw>
+          </Group>
+          <Group name="g_n14_pacific_20" x="128" y="70" width="33" height="33" alpha="76">
+            <PartDraw x="0" y="0" width="33" height="33">
+              <Ellipse x="0" y="0" width="33" height="33">
+                <Fill color="[CONFIGURATION.themeColor.0]" />
+              </Ellipse>
+            </PartDraw>
+          </Group>
+        </Group>
+      </Compare>
+      <Compare expression="pacDotsLg">
+        <Group name="pacDotsLgGrp" x="0" y="0" width="450" height="450">
+          <Group name="pacDotLg_1" x="284" y="68" width="40" height="40" alpha="76">
+            <PartDraw x="0" y="0" width="40" height="40">
+              <Ellipse x="0" y="0" width="40" height="40">
+                <Fill color="[CONFIGURATION.themeColor.0]" />
+              </Ellipse>
+            </PartDraw>
+          </Group>
+          <Group name="pacDotLg_2" x="341" y="126" width="40" height="40" alpha="76">
+            <PartDraw x="0" y="0" width="40" height="40">
+              <Ellipse x="0" y="0" width="40" height="40">
+                <Fill color="[CONFIGURATION.themeColor.0]" />
+              </Ellipse>
+            </PartDraw>
+          </Group>
+          <Group name="pacDotLg_4" x="341" y="284" width="40" height="40" alpha="76">
+            <PartDraw x="0" y="0" width="40" height="40">
+              <Ellipse x="0" y="0" width="40" height="40">
+                <Fill color="[CONFIGURATION.themeColor.0]" />
+              </Ellipse>
+            </PartDraw>
+          </Group>
+          <Group name="pacDotLg_5" x="284" y="341" width="40" height="40" alpha="76">
+            <PartDraw x="0" y="0" width="40" height="40">
+              <Ellipse x="0" y="0" width="40" height="40">
+                <Fill color="[CONFIGURATION.themeColor.0]" />
+              </Ellipse>
+            </PartDraw>
+          </Group>
+          <Group name="pacDotLg_7" x="126" y="341" width="40" height="40" alpha="76">
+            <PartDraw x="0" y="0" width="40" height="40">
+              <Ellipse x="0" y="0" width="40" height="40">
+                <Fill color="[CONFIGURATION.themeColor.0]" />
+              </Ellipse>
+            </PartDraw>
+          </Group>
+          <Group name="pacDotLg_8" x="68" y="284" width="40" height="40" alpha="76">
+            <PartDraw x="0" y="0" width="40" height="40">
+              <Ellipse x="0" y="0" width="40" height="40">
+                <Fill color="[CONFIGURATION.themeColor.0]" />
+              </Ellipse>
+            </PartDraw>
+          </Group>
+          <Group name="pacDotLg_10" x="68" y="126" width="40" height="40" alpha="76">
+            <PartDraw x="0" y="0" width="40" height="40">
+              <Ellipse x="0" y="0" width="40" height="40">
+                <Fill color="[CONFIGURATION.themeColor.0]" />
+              </Ellipse>
+            </PartDraw>
+          </Group>
+          <Group name="pacDotLg_11" x="125" y="68" width="40" height="40" alpha="76">
+            <PartDraw x="0" y="0" width="40" height="40">
+              <Ellipse x="0" y="0" width="40" height="40">
+                <Fill color="[CONFIGURATION.themeColor.0]" />
+              </Ellipse>
+            </PartDraw>
+          </Group>
+        </Group>
+      </Compare>
+    </Condition>
+    <Condition>
+      <Expressions>
+        <Expression name="pacShowDate">[CONFIGURATION.layout] == "date"</Expression>
+      </Expressions>
+      <Compare expression="pacShowDate">
+        <Group name="pacDateGrp" x="0" y="0" width="450" height="450">
+          <PartDraw x="342" y="205" width="61" height="41">
+            <Variant mode="AMBIENT" target="alpha" value="180" />
+            <RoundRectangle x="0" y="0" width="61" height="41" cornerRadiusX="10" cornerRadiusY="10">
+              <Stroke color="[CONFIGURATION.themeColor.0]" thickness="3.5" />
+            </RoundRectangle>
+          </PartDraw>
+          <PartText x="342" y="205" width="61" height="41">
+            <Variant mode="AMBIENT" target="alpha" value="220" />
+            <Text align="CENTER">
+              <Font family="facefont" size="28" weight="BOLD" color="#FFFFFFFF">
+                <Template>%s<Parameter expression="[DAY_Z]" />
+                </Template>
+              </Font>
+            </Text>
+          </PartText>
+        </Group>
+      </Compare>
+    </Condition>
+    <Condition>
+      <Expressions>
+        <Expression name="pacShowMed">[CONFIGURATION.layout] == "numerals_i" || [CONFIGURATION.layout] == "info"</Expression>
+      </Expressions>
+      <Compare expression="pacShowMed">
+        <Group name="pacMedNumGrp" x="0" y="0" width="450" height="450">
+          <PartText x="164" y="5" width="122" height="103">
+            <Variant mode="AMBIENT" target="alpha" value="160" />
+            <Text align="CENTER">
+              <Font family="facefont" size="75" weight="BOLD" color="[CONFIGURATION.themeColor.0]">12</Font>
+            </Text>
+          </PartText>
+          <PartText x="188" y="311" width="75" height="112">
+            <Variant mode="AMBIENT" target="alpha" value="160" />
+            <Text align="CENTER">
+              <Font family="facefont" size="75" weight="BOLD" color="[CONFIGURATION.themeColor.0]">6</Font>
+            </Text>
+          </PartText>
+        </Group>
+      </Compare>
+    </Condition>
+    <Condition>
+      <Expressions>
+        <Expression name="pacShowSm">[CONFIGURATION.layout] == "numerals_ii"</Expression>
+      </Expressions>
+      <Compare expression="pacShowSm">
+        <Group name="pacSmNumGrp" x="0" y="0" width="450" height="450">
+          <PartText x="295" y="42" width="54" height="61">
+            <Variant mode="AMBIENT" target="alpha" value="160" />
+            <Text align="CENTER">
+              <Font family="facefont" size="61" weight="BOLD" color="[CONFIGURATION.themeColor.0]">1</Font>
+            </Text>
+          </PartText>
+          <PartText x="352" y="110" width="56" height="61">
+            <Variant mode="AMBIENT" target="alpha" value="160" />
+            <Text align="CENTER">
+              <Font family="facefont" size="61" weight="BOLD" color="[CONFIGURATION.themeColor.0]">2</Font>
+            </Text>
+          </PartText>
+          <PartText x="350" y="279" width="58" height="61">
+            <Variant mode="AMBIENT" target="alpha" value="160" />
+            <Text align="CENTER">
+              <Font family="facefont" size="61" weight="BOLD" color="[CONFIGURATION.themeColor.0]">4</Font>
+            </Text>
+          </PartText>
+          <PartText x="293" y="344" width="56" height="61">
+            <Variant mode="AMBIENT" target="alpha" value="160" />
+            <Text align="CENTER">
+              <Font family="facefont" size="61" weight="BOLD" color="[CONFIGURATION.themeColor.0]">5</Font>
+            </Text>
+          </PartText>
+          <PartText x="108" y="344" width="54" height="61">
+            <Variant mode="AMBIENT" target="alpha" value="160" />
+            <Text align="CENTER">
+              <Font family="facefont" size="61" weight="BOLD" color="[CONFIGURATION.themeColor.0]">7</Font>
+            </Text>
+          </PartText>
+          <PartText x="41" y="279" width="58" height="61">
+            <Variant mode="AMBIENT" target="alpha" value="160" />
+            <Text align="CENTER">
+              <Font family="facefont" size="61" weight="BOLD" color="[CONFIGURATION.themeColor.0]">8</Font>
+            </Text>
+          </PartText>
+          <PartText x="40" y="110" width="86" height="61">
+            <Variant mode="AMBIENT" target="alpha" value="160" />
+            <Text align="CENTER">
+              <Font family="facefont" size="61" weight="BOLD" color="[CONFIGURATION.themeColor.0]">10</Font>
+            </Text>
+          </PartText>
+          <PartText x="104" y="42" width="70" height="61">
+            <Variant mode="AMBIENT" target="alpha" value="160" />
+            <Text align="CENTER">
+              <Font family="facefont" size="61" weight="BOLD" color="[CONFIGURATION.themeColor.0]">11</Font>
+            </Text>
+          </PartText>
+        </Group>
+      </Compare>
+    </Condition>
     <ComplicationSlot slotId="0" x="21" y="176" width="98" height="98" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingOval x="0" y="0" width="98" height="98" />
@@ -1129,15 +1336,26 @@
       <MinuteHand resource="minute_hand" x="219" y="21" width="12" height="224" pivotX="0.5" pivotY="0.91071">
         <Variant mode="AMBIENT" target="alpha" value="160" />
       </MinuteHand>
-      <SecondHand resource="second_hand" x="223" y="19" width="5" height="241" pivotX="0.5" pivotY="0.85477" tintColor="[CONFIGURATION.themeColor.2]">
-        <Variant mode="AMBIENT" target="alpha" value="0" />
-      </SecondHand>
     </AnalogClock>
-    <PartDraw x="219" y="219" width="12" height="12">
-      <Variant mode="AMBIENT" target="alpha" value="0" />
-      <Ellipse x="0" y="0" width="12" height="12">
-        <Fill color="[CONFIGURATION.themeColor.2]" />
-      </Ellipse>
-    </PartDraw>
+    <Condition>
+      <Expressions>
+        <Expression name="pacShowSec">[CONFIGURATION.showSeconds] == "TRUE"</Expression>
+      </Expressions>
+      <Compare expression="pacShowSec">
+        <Group name="pacSecondsGrp" x="0" y="0" width="450" height="450">
+          <AnalogClock x="0" y="0" width="450" height="450">
+            <SecondHand resource="second_hand" x="223" y="19" width="5" height="241" pivotX="0.5" pivotY="0.85477" tintColor="[CONFIGURATION.themeColor.2]">
+              <Variant mode="AMBIENT" target="alpha" value="0" />
+            </SecondHand>
+          </AnalogClock>
+          <PartDraw x="219" y="219" width="12" height="12">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Ellipse x="0" y="0" width="12" height="12">
+              <Fill color="[CONFIGURATION.themeColor.2]" />
+            </Ellipse>
+          </PartDraw>
+        </Group>
+      </Compare>
+    </Condition>
   </Scene>
 </WatchFace>

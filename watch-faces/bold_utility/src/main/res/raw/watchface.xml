@@ -70,199 +70,370 @@
       <ColorOption id="peacock" displayName="Peacock" colors="#FFA3DEFF #FF7CB3E5 #FF2D81FF #FFB6FF3E" />
       <ColorOption id="mariner" displayName="Mariner" colors="#FF96CDFF #FF778FB3 #FF006BE9 #FF23CAFF" />
     </ColorConfiguration>
+    <ListConfiguration id="layout" displayName="Layout" defaultValue="simple_date_arcs">
+      <ListOption id="simple_date_arcs" displayName="Simple Date Arcs" />
+      <ListOption id="simple_arcs" displayName="Simple Arcs" />
+    </ListConfiguration>
   </UserConfigurations>
   <Scene backgroundColor="#FF000000">
     <PartImage x="0" y="0" width="450" height="450">
       <Image resource="bg" />
     </PartImage>
-    <Group name="buInteractive" x="0" y="0" width="450" height="450">
-      <Variant mode="AMBIENT" target="alpha" value="0" />
-      <Condition>
-        <Expressions>
-          <Expression name="bq12">[IS_24_HOUR_MODE] == 0</Expression>
-          <Expression name="bq24">[IS_24_HOUR_MODE] == 1</Expression>
-        </Expressions>
-        <Compare expression="bq12">
-          <Condition>
-            <Expressions>
-              <Expression name="bht">[HOUR_1_12] &gt;= 10</Expression>
-            </Expressions>
-            <Compare expression="bht">
-              <PartText x="65" y="30" width="142" height="190">
-                <Variant mode="AMBIENT" target="alpha" value="220" />
-                <Text align="CENTER">
-                  <Font family="facefont" size="148" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
-                    <Template>%d<Parameter expression="floor([HOUR_1_12]/10)" />
-                    </Template>
-                  </Font>
-                </Text>
-              </PartText>
-            </Compare>
-          </Condition>
-          <PartText x="160" y="30" width="142" height="190">
-            <Variant mode="AMBIENT" target="alpha" value="220" />
-            <Text align="CENTER">
-              <Font family="facefont" size="148" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
-                <Template>%d<Parameter expression="[HOUR_1_12]%10" />
-                </Template>
-              </Font>
-            </Text>
-          </PartText>
-        </Compare>
-        <Compare expression="bq24">
-          <PartText x="65" y="30" width="142" height="190">
-            <Variant mode="AMBIENT" target="alpha" value="220" />
-            <Text align="CENTER">
-              <Font family="facefont" size="148" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
-                <Template>%d<Parameter expression="floor([HOUR_0_23]/10)" />
-                </Template>
-              </Font>
-            </Text>
-          </PartText>
-          <PartText x="160" y="30" width="142" height="190">
-            <Variant mode="AMBIENT" target="alpha" value="220" />
-            <Text align="CENTER">
-              <Font family="facefont" size="148" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
-                <Template>%d<Parameter expression="[HOUR_0_23]%10" />
-                </Template>
-              </Font>
-            </Text>
-          </PartText>
-        </Compare>
-      </Condition>
-      <PartText x="68" y="220" width="142" height="190">
-        <Variant mode="AMBIENT" target="alpha" value="220" />
-        <Text align="CENTER">
-          <Font family="facefont" size="148" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
-            <Template>%d<Parameter expression="floor([MINUTE]/10)" />
-            </Template>
-          </Font>
-        </Text>
-      </PartText>
-      <PartText x="160" y="220" width="142" height="190">
-        <Variant mode="AMBIENT" target="alpha" value="220" />
-        <Text align="CENTER">
-          <Font family="facefont" size="148" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
-            <Template>%d<Parameter expression="[MINUTE]%10" />
-            </Template>
-          </Font>
-        </Text>
-      </PartText>
-      <PartText x="46" y="197" width="140" height="48">
-        <Variant mode="AMBIENT" target="alpha" value="220" />
-        <Text align="END">
-          <Font family="facefont" size="54" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
-            <Template>%s<Parameter expression="[DAY_OF_WEEK_S]" />
-            </Template>
-          </Font>
-        </Text>
-      </PartText>
-      <PartText x="186" y="197" width="84" height="48">
-        <Variant mode="AMBIENT" target="alpha" value="220" />
-        <Text align="START">
-          <Font family="facefont" size="54" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
-            <Template>%s<Parameter expression="[DAY_Z]" />
-            </Template>
-          </Font>
-        </Text>
-      </PartText>
-    </Group>
-    <Group name="buAmbient" x="0" y="0" width="450" height="450" alpha="0">
-      <Variant mode="AMBIENT" target="alpha" value="255" />
-      <Condition>
-        <Expressions>
-          <Expression name="bq12">[IS_24_HOUR_MODE] == 0</Expression>
-          <Expression name="bq24">[IS_24_HOUR_MODE] == 1</Expression>
-        </Expressions>
-        <Compare expression="bq12">
-          <Condition>
-            <Expressions>
-              <Expression name="bht">[HOUR_1_12] &gt;= 10</Expression>
-            </Expressions>
-            <Compare expression="bht">
-              <PartText x="105" y="30" width="142" height="190">
-                <Text align="CENTER">
-                  <Font family="facefont" size="148" weight="BOLD" color="#FF000000">
-                    <Outline color="[CONFIGURATION.themeColor.0]" width="4">
-                      <Template>%d<Parameter expression="floor([HOUR_1_12]/10)" />
+    <Condition>
+      <Expressions>
+        <Expression name="buSimpleArcs">[CONFIGURATION.layout] == "simple_arcs"</Expression>
+      </Expressions>
+      <Compare expression="buSimpleArcs">
+        <Group name="buLayoutSimpleArcs" x="0" y="0" width="450" height="450">
+          <Group name="buSimpleInteractive" x="0" y="0" width="450" height="450">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Condition>
+              <Expressions>
+                <Expression name="bsq12">[IS_24_HOUR_MODE] == 0</Expression>
+                <Expression name="bsq24">[IS_24_HOUR_MODE] == 1</Expression>
+              </Expressions>
+              <Compare expression="bsq12">
+                <Condition>
+                  <Expressions>
+                    <Expression name="bsht">[HOUR_1_12] &gt;= 10</Expression>
+                  </Expressions>
+                  <Compare expression="bsht">
+                    <PartText x="60" y="74" width="142" height="160">
+                      <Variant mode="AMBIENT" target="alpha" value="220" />
+                      <Text align="CENTER">
+                        <Font family="facefont" size="158" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+                          <Template>%d<Parameter expression="floor([HOUR_1_12]/10)" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Compare>
+                </Condition>
+                <PartText x="160" y="74" width="142" height="160">
+                  <Variant mode="AMBIENT" target="alpha" value="220" />
+                  <Text align="CENTER">
+                    <Font family="facefont" size="158" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+                      <Template>%d<Parameter expression="[HOUR_1_12]%10" />
                       </Template>
-                    </Outline>
-                  </Font>
-                </Text>
-              </PartText>
-            </Compare>
-          </Condition>
-          <PartText x="200" y="30" width="142" height="190">
-            <Text align="CENTER">
-              <Font family="facefont" size="148" weight="BOLD" color="#FF000000">
-                <Outline color="[CONFIGURATION.themeColor.0]" width="4">
-                  <Template>%d<Parameter expression="[HOUR_1_12]%10" />
+                    </Font>
+                  </Text>
+                </PartText>
+              </Compare>
+              <Compare expression="bsq24">
+                <PartText x="60" y="74" width="142" height="160">
+                  <Variant mode="AMBIENT" target="alpha" value="220" />
+                  <Text align="CENTER">
+                    <Font family="facefont" size="158" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+                      <Template>%d<Parameter expression="floor([HOUR_0_23]/10)" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+                <PartText x="160" y="74" width="142" height="160">
+                  <Variant mode="AMBIENT" target="alpha" value="220" />
+                  <Text align="CENTER">
+                    <Font family="facefont" size="158" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+                      <Template>%d<Parameter expression="[HOUR_0_23]%10" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+              </Compare>
+            </Condition>
+            <PartText x="63" y="212" width="142" height="160">
+              <Variant mode="AMBIENT" target="alpha" value="220" />
+              <Text align="CENTER">
+                <Font family="facefont" size="158" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+                  <Template>%d<Parameter expression="floor([MINUTE]/10)" />
                   </Template>
-                </Outline>
-              </Font>
-            </Text>
-          </PartText>
-        </Compare>
-        <Compare expression="bq24">
-          <PartText x="105" y="30" width="142" height="190">
-            <Text align="CENTER">
-              <Font family="facefont" size="148" weight="BOLD" color="#FF000000">
-                <Outline color="[CONFIGURATION.themeColor.0]" width="4">
-                  <Template>%d<Parameter expression="floor([HOUR_0_23]/10)" />
+                </Font>
+              </Text>
+            </PartText>
+            <PartText x="160" y="212" width="142" height="160">
+              <Variant mode="AMBIENT" target="alpha" value="220" />
+              <Text align="CENTER">
+                <Font family="facefont" size="158" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+                  <Template>%d<Parameter expression="[MINUTE]%10" />
                   </Template>
-                </Outline>
-              </Font>
-            </Text>
-          </PartText>
-          <PartText x="200" y="30" width="142" height="190">
-            <Text align="CENTER">
-              <Font family="facefont" size="148" weight="BOLD" color="#FF000000">
-                <Outline color="[CONFIGURATION.themeColor.0]" width="4">
-                  <Template>%d<Parameter expression="[HOUR_0_23]%10" />
+                </Font>
+              </Text>
+            </PartText>
+          </Group>
+          <Group name="buSimpleAmbient" x="0" y="0" width="450" height="450" alpha="0">
+            <Variant mode="AMBIENT" target="alpha" value="255" />
+            <Condition>
+              <Expressions>
+                <Expression name="bsq12">[IS_24_HOUR_MODE] == 0</Expression>
+                <Expression name="bsq24">[IS_24_HOUR_MODE] == 1</Expression>
+              </Expressions>
+              <Compare expression="bsq12">
+                <Condition>
+                  <Expressions>
+                    <Expression name="bsht">[HOUR_1_12] &gt;= 10</Expression>
+                  </Expressions>
+                  <Compare expression="bsht">
+                    <PartText x="100" y="74" width="142" height="160">
+                      <Text align="CENTER">
+                        <Font family="facefont" size="158" weight="BOLD" color="#FF000000">
+                          <Outline color="[CONFIGURATION.themeColor.0]" width="4">
+                            <Template>%d<Parameter expression="floor([HOUR_1_12]/10)" />
+                            </Template>
+                          </Outline>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Compare>
+                </Condition>
+                <PartText x="200" y="74" width="142" height="160">
+                  <Text align="CENTER">
+                    <Font family="facefont" size="158" weight="BOLD" color="#FF000000">
+                      <Outline color="[CONFIGURATION.themeColor.0]" width="4">
+                        <Template>%d<Parameter expression="[HOUR_1_12]%10" />
+                        </Template>
+                      </Outline>
+                    </Font>
+                  </Text>
+                </PartText>
+              </Compare>
+              <Compare expression="bsq24">
+                <PartText x="100" y="74" width="142" height="160">
+                  <Text align="CENTER">
+                    <Font family="facefont" size="158" weight="BOLD" color="#FF000000">
+                      <Outline color="[CONFIGURATION.themeColor.0]" width="4">
+                        <Template>%d<Parameter expression="floor([HOUR_0_23]/10)" />
+                        </Template>
+                      </Outline>
+                    </Font>
+                  </Text>
+                </PartText>
+                <PartText x="200" y="74" width="142" height="160">
+                  <Text align="CENTER">
+                    <Font family="facefont" size="158" weight="BOLD" color="#FF000000">
+                      <Outline color="[CONFIGURATION.themeColor.0]" width="4">
+                        <Template>%d<Parameter expression="[HOUR_0_23]%10" />
+                        </Template>
+                      </Outline>
+                    </Font>
+                  </Text>
+                </PartText>
+              </Compare>
+            </Condition>
+            <PartText x="103" y="212" width="142" height="160">
+              <Text align="CENTER">
+                <Font family="facefont" size="158" weight="BOLD" color="#FF000000">
+                  <Outline color="[CONFIGURATION.themeColor.0]" width="4">
+                    <Template>%d<Parameter expression="floor([MINUTE]/10)" />
+                    </Template>
+                  </Outline>
+                </Font>
+              </Text>
+            </PartText>
+            <PartText x="200" y="212" width="142" height="160">
+              <Text align="CENTER">
+                <Font family="facefont" size="158" weight="BOLD" color="#FF000000">
+                  <Outline color="[CONFIGURATION.themeColor.0]" width="4">
+                    <Template>%d<Parameter expression="[MINUTE]%10" />
+                    </Template>
+                  </Outline>
+                </Font>
+              </Text>
+            </PartText>
+          </Group>
+        </Group>
+      </Compare>
+      <Default>
+        <Group name="buLayoutDateArcs" x="0" y="0" width="450" height="450">
+          <Group name="buInteractive" x="0" y="0" width="450" height="450">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Condition>
+              <Expressions>
+                <Expression name="bq12">[IS_24_HOUR_MODE] == 0</Expression>
+                <Expression name="bq24">[IS_24_HOUR_MODE] == 1</Expression>
+              </Expressions>
+              <Compare expression="bq12">
+                <Condition>
+                  <Expressions>
+                    <Expression name="bht">[HOUR_1_12] &gt;= 10</Expression>
+                  </Expressions>
+                  <Compare expression="bht">
+                    <PartText x="65" y="30" width="142" height="190">
+                      <Variant mode="AMBIENT" target="alpha" value="220" />
+                      <Text align="CENTER">
+                        <Font family="facefont" size="148" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+                          <Template>%d<Parameter expression="floor([HOUR_1_12]/10)" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Compare>
+                </Condition>
+                <PartText x="160" y="30" width="142" height="190">
+                  <Variant mode="AMBIENT" target="alpha" value="220" />
+                  <Text align="CENTER">
+                    <Font family="facefont" size="148" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+                      <Template>%d<Parameter expression="[HOUR_1_12]%10" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+              </Compare>
+              <Compare expression="bq24">
+                <PartText x="65" y="30" width="142" height="190">
+                  <Variant mode="AMBIENT" target="alpha" value="220" />
+                  <Text align="CENTER">
+                    <Font family="facefont" size="148" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+                      <Template>%d<Parameter expression="floor([HOUR_0_23]/10)" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+                <PartText x="160" y="30" width="142" height="190">
+                  <Variant mode="AMBIENT" target="alpha" value="220" />
+                  <Text align="CENTER">
+                    <Font family="facefont" size="148" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+                      <Template>%d<Parameter expression="[HOUR_0_23]%10" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+              </Compare>
+            </Condition>
+            <PartText x="68" y="220" width="142" height="190">
+              <Variant mode="AMBIENT" target="alpha" value="220" />
+              <Text align="CENTER">
+                <Font family="facefont" size="148" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+                  <Template>%d<Parameter expression="floor([MINUTE]/10)" />
                   </Template>
-                </Outline>
-              </Font>
-            </Text>
-          </PartText>
-        </Compare>
-      </Condition>
-      <PartText x="108" y="220" width="142" height="190">
-        <Text align="CENTER">
-          <Font family="facefont" size="148" weight="BOLD" color="#FF000000">
-            <Outline color="[CONFIGURATION.themeColor.0]" width="4">
-              <Template>%d<Parameter expression="floor([MINUTE]/10)" />
-              </Template>
-            </Outline>
-          </Font>
-        </Text>
-      </PartText>
-      <PartText x="200" y="220" width="142" height="190">
-        <Text align="CENTER">
-          <Font family="facefont" size="148" weight="BOLD" color="#FF000000">
-            <Outline color="[CONFIGURATION.themeColor.0]" width="4">
-              <Template>%d<Parameter expression="[MINUTE]%10" />
-              </Template>
-            </Outline>
-          </Font>
-        </Text>
-      </PartText>
-      <PartText x="116" y="197" width="140" height="48">
-        <Text align="END">
-          <Font family="aodfont" size="54" weight="SEMI_BOLD" color="[CONFIGURATION.themeColor.1]">
-            <Template>%s<Parameter expression="[DAY_OF_WEEK_S]" />
-            </Template>
-          </Font>
-        </Text>
-      </PartText>
-      <PartText x="256" y="197" width="84" height="48">
-        <Text align="START">
-          <Font family="aodfont" size="54" weight="SEMI_BOLD" color="[CONFIGURATION.themeColor.1]">
-            <Template>%s<Parameter expression="[DAY_Z]" />
-            </Template>
-          </Font>
-        </Text>
-      </PartText>
-    </Group>
+                </Font>
+              </Text>
+            </PartText>
+            <PartText x="160" y="220" width="142" height="190">
+              <Variant mode="AMBIENT" target="alpha" value="220" />
+              <Text align="CENTER">
+                <Font family="facefont" size="148" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+                  <Template>%d<Parameter expression="[MINUTE]%10" />
+                  </Template>
+                </Font>
+              </Text>
+            </PartText>
+            <PartText x="46" y="197" width="140" height="48">
+              <Variant mode="AMBIENT" target="alpha" value="220" />
+              <Text align="END">
+                <Font family="facefont" size="54" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
+                  <Template>%s<Parameter expression="[DAY_OF_WEEK_S]" />
+                  </Template>
+                </Font>
+              </Text>
+            </PartText>
+            <PartText x="186" y="197" width="84" height="48">
+              <Variant mode="AMBIENT" target="alpha" value="220" />
+              <Text align="START">
+                <Font family="facefont" size="54" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
+                  <Template>%s<Parameter expression="[DAY_Z]" />
+                  </Template>
+                </Font>
+              </Text>
+            </PartText>
+          </Group>
+          <Group name="buAmbient" x="0" y="0" width="450" height="450" alpha="0">
+            <Variant mode="AMBIENT" target="alpha" value="255" />
+            <Condition>
+              <Expressions>
+                <Expression name="bq12">[IS_24_HOUR_MODE] == 0</Expression>
+                <Expression name="bq24">[IS_24_HOUR_MODE] == 1</Expression>
+              </Expressions>
+              <Compare expression="bq12">
+                <Condition>
+                  <Expressions>
+                    <Expression name="bht">[HOUR_1_12] &gt;= 10</Expression>
+                  </Expressions>
+                  <Compare expression="bht">
+                    <PartText x="105" y="30" width="142" height="190">
+                      <Text align="CENTER">
+                        <Font family="facefont" size="148" weight="BOLD" color="#FF000000">
+                          <Outline color="[CONFIGURATION.themeColor.0]" width="4">
+                            <Template>%d<Parameter expression="floor([HOUR_1_12]/10)" />
+                            </Template>
+                          </Outline>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Compare>
+                </Condition>
+                <PartText x="200" y="30" width="142" height="190">
+                  <Text align="CENTER">
+                    <Font family="facefont" size="148" weight="BOLD" color="#FF000000">
+                      <Outline color="[CONFIGURATION.themeColor.0]" width="4">
+                        <Template>%d<Parameter expression="[HOUR_1_12]%10" />
+                        </Template>
+                      </Outline>
+                    </Font>
+                  </Text>
+                </PartText>
+              </Compare>
+              <Compare expression="bq24">
+                <PartText x="105" y="30" width="142" height="190">
+                  <Text align="CENTER">
+                    <Font family="facefont" size="148" weight="BOLD" color="#FF000000">
+                      <Outline color="[CONFIGURATION.themeColor.0]" width="4">
+                        <Template>%d<Parameter expression="floor([HOUR_0_23]/10)" />
+                        </Template>
+                      </Outline>
+                    </Font>
+                  </Text>
+                </PartText>
+                <PartText x="200" y="30" width="142" height="190">
+                  <Text align="CENTER">
+                    <Font family="facefont" size="148" weight="BOLD" color="#FF000000">
+                      <Outline color="[CONFIGURATION.themeColor.0]" width="4">
+                        <Template>%d<Parameter expression="[HOUR_0_23]%10" />
+                        </Template>
+                      </Outline>
+                    </Font>
+                  </Text>
+                </PartText>
+              </Compare>
+            </Condition>
+            <PartText x="108" y="220" width="142" height="190">
+              <Text align="CENTER">
+                <Font family="facefont" size="148" weight="BOLD" color="#FF000000">
+                  <Outline color="[CONFIGURATION.themeColor.0]" width="4">
+                    <Template>%d<Parameter expression="floor([MINUTE]/10)" />
+                    </Template>
+                  </Outline>
+                </Font>
+              </Text>
+            </PartText>
+            <PartText x="200" y="220" width="142" height="190">
+              <Text align="CENTER">
+                <Font family="facefont" size="148" weight="BOLD" color="#FF000000">
+                  <Outline color="[CONFIGURATION.themeColor.0]" width="4">
+                    <Template>%d<Parameter expression="[MINUTE]%10" />
+                    </Template>
+                  </Outline>
+                </Font>
+              </Text>
+            </PartText>
+            <PartText x="116" y="197" width="140" height="48">
+              <Text align="END">
+                <Font family="aodfont" size="54" weight="SEMI_BOLD" color="[CONFIGURATION.themeColor.1]">
+                  <Template>%s<Parameter expression="[DAY_OF_WEEK_S]" />
+                  </Template>
+                </Font>
+              </Text>
+            </PartText>
+            <PartText x="256" y="197" width="84" height="48">
+              <Text align="START">
+                <Font family="aodfont" size="54" weight="SEMI_BOLD" color="[CONFIGURATION.themeColor.1]">
+                  <Template>%s<Parameter expression="[DAY_Z]" />
+                  </Template>
+                </Font>
+              </Text>
+            </PartText>
+          </Group>
+        </Group>
+      </Default>
+    </Condition>
     <Group name="g_n14_bold_utility_1" x="296" y="179" width="91" height="91" alpha="51">
       <PartDraw x="0" y="0" width="91" height="91">
         <Variant mode="AMBIENT" target="alpha" value="0" />

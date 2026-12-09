@@ -1,13 +1,44 @@
-<?xml version='1.0' encoding='utf-8'?>
+<?xml version="1.0" encoding="utf-8"?>
 <WatchFace width="450" height="450">
   <Metadata key="CLOCK_TYPE" value="ANALOG" />
   <Metadata key="PREVIEW_TIME" value="10:09:36" />
   <UserConfigurations>
-    <ColorConfiguration id="themeColor" displayName="Color" defaultValue="pink">
-      <ColorOption id="pink" displayName="Pink" colors="#FFA279A5 #FFFABBFF #FFDD56E9" />
-      <ColorOption id="blue" displayName="Blue" colors="#FF7C9CD6 #FFA2C2F7 #FF2E5FB0" />
-      <ColorOption id="sage" displayName="Sage" colors="#FF8FAE9F #FFCCE4DF #FF9ECEC4" />
-      <ColorOption id="amber" displayName="Amber" colors="#FFC79A3B #FFFFD54F #FFF9AB78" />
+    <ColorConfiguration id="themeColor" displayName="Color" defaultValue="flamingo">
+      <ColorOption id="graphite" displayName="Graphite" colors="#FF949494 #FF9B9B9B #FF616161 #FFB0B0B0" />
+      <ColorOption id="cloud" displayName="Cloud" colors="#FFE4E4E4 #FFFFFFFF #FFB0B0B0 #FFC5C5C5" />
+      <ColorOption id="almond" displayName="Almond" colors="#FFFCF7EB #FFFFF6E2 #FFCAC5BC #FFFCF7EB" />
+      <ColorOption id="watermelon" displayName="Watermelon" colors="#FFFF7B78 #FFFF7572 #FFE24A4A #FFFFA9A7" />
+      <ColorOption id="coral" displayName="Coral" colors="#FFF99586 #FFF99181 #FFEB6552 #FFFFBAAF" />
+      <ColorOption id="pomelo" displayName="Pomelo" colors="#FFFFA49F #FFF8908B #FFD6524E #FFFFCBC9" />
+      <ColorOption id="guava" displayName="Guava" colors="#FFFFC1BD #FFFFB2AD #FFD06A66 #FFFFDCDB" />
+      <ColorOption id="peach" displayName="Peach" colors="#FFFDB78F #FFFFB891 #FFD88455 #FFFFDAC6" />
+      <ColorOption id="champagne" displayName="Champagne" colors="#FFFFD4B6 #FFFFC79F #FFE78D4E #FFFFE2CC" />
+      <ColorOption id="chai" displayName="Chai" colors="#FFD8AB77 #FFD8A161 #FFBD7015 #FFDBBE9B" />
+      <ColorOption id="sand" displayName="Sand" colors="#FFC4B575 #FFCBBB75 #FF9D915E #FFDFD3A0" />
+      <ColorOption id="honey" displayName="Honey" colors="#FFF8C67C #FFFAC16E #FFBD7015 #FFFFE2A8" />
+      <ColorOption id="melon" displayName="Melon" colors="#FFFFD88A #FFFFD786 #FFE2963D #FFFFE5B2" />
+      <ColorOption id="wheat" displayName="Wheat" colors="#FFFFE9B9 #FFFFE9B9 #FFD1B475 #FFFCF7EB" />
+      <ColorOption id="dandelion" displayName="Dandelion" colors="#FFFFFA86 #FFFFFA7A #FFD8BB53 #FFFFFCB7" />
+      <ColorOption id="limoncello" displayName="Limoncello" colors="#FFFCFFB6 #FFFCFFB6 #FFD7DB55 #FFFEFFE2" />
+      <ColorOption id="lemongrass" displayName="Lemongrass" colors="#FFEBFFC3 #FFE8FEBB #FFB3E154 #FFF9FFE2" />
+      <ColorOption id="lime" displayName="Lime" colors="#FFE6FF7B #FFE6FF7B #FFB8CC62 #FFF1FFB4" />
+      <ColorOption id="pear" displayName="Pear" colors="#FFC7FF81 #FFC7FF81 #FF96C75A #FFE5FFC5" />
+      <ColorOption id="spearmint" displayName="Spearmint" colors="#FFADF7B9 #FF9DF8AB #FF44B456 #FFCEFFD6" />
+      <ColorOption id="fern" displayName="Fern" colors="#FF77D9A4 #FF73E1A5 #FF209857 #FFACFFD2" />
+      <ColorOption id="forest" displayName="Forest" colors="#FF67887B #FF6A9685 #FF37785F #FFACCFC2" />
+      <ColorOption id="mint" displayName="Mint" colors="#FFABFFDF #FF80FDD5 #FF50CD9D #FFCCFFED" />
+      <ColorOption id="jade" displayName="Jade" colors="#FFBEECDB #FFB0F1D9 #FF859A8F #FFDBFAEE" />
+      <ColorOption id="sage" displayName="Sage" colors="#FFCCE4DF #FFB2DCD3 #FF9ECEC4 #FFE5FFFA" />
+      <ColorOption id="stream" displayName="Stream" colors="#FFB0E4EC #FF9FE2EC #FF00BCD6 #FFDDFAFF" />
+      <ColorOption id="aqua" displayName="Aqua" colors="#FF99F3FF #FF99F3FF #FF7ABFFF #FFC4F8FF" />
+      <ColorOption id="sky" displayName="Sky" colors="#FFB6DAF1 #FFAEDFFF #FF8CC5EA #FFDFF2FF" />
+      <ColorOption id="ocean" displayName="Ocean" colors="#FFA2C2F7 #FF94BAFA #FF2E5FB0 #FFC0D8FF" />
+      <ColorOption id="sapphire" displayName="Sapphire" colors="#FF81ACF4 #FF75A5F4 #FF0F53C6 #FFAFCDFF" />
+      <ColorOption id="amethyst" displayName="Amethyst" colors="#FFAEB4FF #FFA0A7FF #FF7A52EA #FFCACEFF" />
+      <ColorOption id="lilac" displayName="Lilac" colors="#FFD6C3FF #FFD0BAFF #FF947ACC #FFE2D4FF" />
+      <ColorOption id="lavender" displayName="Lavender" colors="#FFE4B0FD #FFD593FE #FFB952EA #FFE5B9FF" />
+      <ColorOption id="flamingo" displayName="Flamingo" colors="#FFFABBFF #FFF9B0FF #FFDD56E9 #FFFCD1FF" />
+      <ColorOption id="bubble_gum" displayName="Bubble Gum" colors="#FFFFCAED #FFFFBAE8 #FFEF8FBD #FFFFDCF3" />
     </ColorConfiguration>
     <ListConfiguration id="tickStyle" displayName="Styles" defaultValue="no_dashes">
       <ListOption id="no_dashes" displayName="No Dashes" />
@@ -271,7 +302,7 @@
       </Expressions>
       <Compare expression="abFontStd">
         <Group name="abNumsStdGrp" x="0" y="0" width="450" height="450">
-          <PartText x="115" y="19" width="220" height="194">
+          <PartText x="115" y="19" width="220" height="194" alpha="166">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Text align="CENTER">
               <Font family="facefont_standard" size="166" weight="BLACK" color="[CONFIGURATION.themeColor.0]">12</Font>
@@ -285,7 +316,7 @@
               </Font>
             </Text>
           </PartText>
-          <PartText x="24" y="133" width="140" height="194">
+          <PartText x="24" y="133" width="140" height="194" alpha="166">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Text align="CENTER">
               <Font family="facefont_standard" size="166" weight="BLACK" color="[CONFIGURATION.themeColor.0]">9</Font>
@@ -299,7 +330,7 @@
               </Font>
             </Text>
           </PartText>
-          <PartText x="155" y="242" width="140" height="194">
+          <PartText x="155" y="242" width="140" height="194" alpha="166">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Text align="CENTER">
               <Font family="facefont_standard" size="166" weight="BLACK" color="[CONFIGURATION.themeColor.0]">6</Font>
@@ -317,7 +348,7 @@
       </Compare>
       <Default>
         <Group name="g_abFontStd_def" x="0" y="0" width="450" height="450">
-          <PartText x="115" y="19" width="220" height="194">
+          <PartText x="115" y="19" width="220" height="194" alpha="166">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Text align="CENTER">
               <Font family="facefont" size="166" weight="BLACK" color="[CONFIGURATION.themeColor.0]">12</Font>
@@ -331,7 +362,7 @@
               </Font>
             </Text>
           </PartText>
-          <PartText x="24" y="133" width="140" height="194">
+          <PartText x="24" y="133" width="140" height="194" alpha="166">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Text align="CENTER">
               <Font family="facefont" size="166" weight="BLACK" color="[CONFIGURATION.themeColor.0]">9</Font>
@@ -345,7 +376,7 @@
               </Font>
             </Text>
           </PartText>
-          <PartText x="155" y="242" width="140" height="194">
+          <PartText x="155" y="242" width="140" height="194" alpha="166">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Text align="CENTER">
               <Font family="facefont" size="166" weight="BLACK" color="[CONFIGURATION.themeColor.0]">6</Font>
@@ -369,7 +400,7 @@
       </Expressions>
       <Compare expression="abNum3Std">
         <Group name="abNum3StdGrp" x="0" y="0" width="450" height="450">
-          <PartText x="289" y="128" width="140" height="194">
+          <PartText x="289" y="128" width="140" height="194" alpha="166">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Text align="CENTER">
               <Font family="facefont_standard" size="166" weight="BLACK" color="[CONFIGURATION.themeColor.0]">3</Font>
@@ -387,7 +418,7 @@
       </Compare>
       <Compare expression="abNum3Rnd">
         <Group name="abNum3RndGrp" x="0" y="0" width="450" height="450">
-          <PartText x="289" y="128" width="140" height="194">
+          <PartText x="289" y="128" width="140" height="194" alpha="166">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Text align="CENTER">
               <Font family="facefont" size="166" weight="BLACK" color="[CONFIGURATION.themeColor.0]">3</Font>
@@ -411,16 +442,16 @@
       <Compare expression="abDateRect">
         <PartDraw x="328" y="200" width="81" height="53">
           <RoundRectangle x="0" y="0" width="81" height="53" cornerRadiusX="9" cornerRadiusY="9">
-            <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4" />
+            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="4" />
           </RoundRectangle>
         </PartDraw>
       </Compare>
     </Condition>
     <AnalogClock x="0" y="0" width="450" height="450">
-      <HourHand resource="hour_hand" x="207" y="85" width="36" height="155" pivotX="0.5" pivotY="0.90323" tintColor="[CONFIGURATION.themeColor.1]">
+      <HourHand resource="hour_hand" x="207" y="85" width="36" height="155" pivotX="0.5" pivotY="0.90323" tintColor="[CONFIGURATION.themeColor.0]">
         <Variant mode="AMBIENT" target="alpha" value="0" />
       </HourHand>
-      <HourHand resource="hour_hand_aod" x="207" y="85" width="36" height="155" pivotX="0.5" pivotY="0.90323" tintColor="[CONFIGURATION.themeColor.1]" alpha="0">
+      <HourHand resource="hour_hand_aod" x="207" y="85" width="36" height="155" pivotX="0.5" pivotY="0.90323" tintColor="[CONFIGURATION.themeColor.0]" alpha="0">
         <Variant mode="AMBIENT" target="alpha" value="255" />
       </HourHand>
       <MinuteHand resource="minute_hand" x="221" y="27" width="9" height="204" pivotX="0.5" pivotY="0.97059">
@@ -445,7 +476,7 @@
           <PartText x="328" y="200" width="81" height="53">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Text align="CENTER">
-              <Font family="facefont" size="40" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
+              <Font family="facefont" size="40" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                 <Template>%s<Parameter expression="[DAY_Z]" />
                 </Template>
               </Font>
@@ -455,7 +486,7 @@
             <Variant mode="AMBIENT" target="alpha" value="220" />
             <Text align="CENTER">
               <Font family="facefont" size="40" weight="BOLD" color="#FF000000">
-                <Outline color="[CONFIGURATION.themeColor.1]" width="2">
+                <Outline color="[CONFIGURATION.themeColor.0]" width="2">
                   <Template>%s<Parameter expression="[DAY_Z]" />
                   </Template>
                 </Outline>
