@@ -156,6 +156,10 @@ the detail screen. The exact texts below name the step that fails.
   the app shows the challenge in-app and sign-in retries
   automatically once you complete it; on TV the app asks you to
   complete the challenge on your phone.
+- "Max needs a security check but the labs config did not include
+  the Arkose site key — try again" — Max flagged the login but the
+  labs config carried no Arkose site key or API domain, so no
+  challenge can be shown. Try again later.
 - "Max sign-in failed: arkose challenge token was rejected or
   expired — try Sign in again and complete the new challenge" — the
   solved challenge token did not hold. Sign in again and complete

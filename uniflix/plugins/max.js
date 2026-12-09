@@ -440,9 +440,12 @@ function doLogin(config) {
         if (code === "arkoseRequired" || code === "arkose.required") {
             if (c.arkoseDisabled) throw new Error("Max sign-in failed: arkoseRequired — Max asked for a security challenge this plugin cannot complete; sign in once in the official Max app, then try again");
             if (suppliedArkoseToken) throw new Error("Max sign-in failed: arkose challenge token was rejected or expired — try Sign in again and complete the new challenge");
+            var challengeSiteKey = c.arkoseSiteKey || suppliedArkoseSiteKey || "";
+            var challengeApiDomain = c.arkoseApiDomain || "";
+            if (!challengeSiteKey || !challengeApiDomain) throw new Error("Max needs a security check but the labs config did not include the Arkose site key — try again");
             throw new Error("ARKOSE_CHALLENGE " + JSON.stringify({
-                siteKey: c.arkoseSiteKey || suppliedArkoseSiteKey || "",
-                apiDomain: c.arkoseApiDomain || "https://client-api.arkoselabs.com",
+                siteKey: challengeSiteKey,
+                apiDomain: challengeApiDomain,
                 blob: fredBlob(c),
                 language: "en-US"
             }));
