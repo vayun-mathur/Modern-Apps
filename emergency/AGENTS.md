@@ -6,7 +6,7 @@ _Install: ./install emergency (dev by default)._
 - Gradle: :emergency / dir: emergency/
 - Package roots present: ui, data, domain, platform, service, notifications
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt + ui/SosScreen.kt (SosActivity stays separate; see Navigation.kt)
-- Deps: (none declared)
+- Deps: :library:xr
 - Metadata: metadata_data/emergency.md (present)
 - Rust: no / screenshotTest: yes
 
@@ -14,6 +14,10 @@ _Install: ./install emergency (dev by default)._
 **Purpose:** OS emergency surfaces — lockscreen medical info (Health Connect allergies/meds), emergency contacts, SOS countdown with slide-cancel + warning sound. 100% offline.
 **Key features:** `data/EmergencyRepository` (info, imported FHIR medical, contacts) → `platform/SosCoordinator` → `service/SosCountdownService` + `receiver/SosActionReceiver` → `notifications/SosNotifications`; gesture trigger provider + number lookup with override.
 **Entry points:** `MainActivity.kt` (ViewInfo/EditInfo host) + `ui/SosScreen.kt` SosActivity (Route.Sos host) → `platform/SosCoordinator.kt` → `service/SosCountdownService.kt` → `data/EmergencyRepository.kt`.
+
+## Android XR (same APK on headsets)
+The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the emergency UI renders in a spatial panel; everywhere else it renders directly, unchanged. SosActivity and the other secondary activities are untouched.
+
 **Gotchas:**
 - `receiver/` is NOT a closed package root — don't add more files there
 - SOS dials the real local emergency number — never trigger calls in tests, previews, or screenshots

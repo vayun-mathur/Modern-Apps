@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.vayunmathur.emergency.platform.EmergencyViewModel
 import com.vayunmathur.library.ui.MaActivity
+import com.vayunmathur.library.xr.ui.SpatialAppHost
 
 /**
  * The single info host, reached from Settings and the lock screen.
@@ -38,12 +39,15 @@ class MainActivity : MaActivity() {
 
     @Composable
     override fun Content() {
-        Navigation(
-            viewModel = viewModel,
-            initialRoute = initialRoute,
-            externalRoute = pendingRoute,
-            onExternalRouteConsumed = { pendingRoute = null },
-        )
+        // XR: spatial panel on headsets, direct render everywhere else.
+        SpatialAppHost {
+            Navigation(
+                viewModel = viewModel,
+                initialRoute = initialRoute,
+                externalRoute = pendingRoute,
+                onExternalRouteConsumed = { pendingRoute = null },
+            )
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
