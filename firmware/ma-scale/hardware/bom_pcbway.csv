@@ -1,0 +1,46 @@
+Line#,Qty,Designator,MPN,Manufacturer,Description,Package,Type
+1,1,U1,MDBT50Q-1MV2,Raytac,Nordic nRF52840 BLE 5.3 Module (Ceramic Chip Antenna FCC SH6MDBT50Q),Raytac_MDBT50Q_15.5x10.5mm,SMD
+2,1,U2,AFE4300PNR,Texas Instruments,Weigh Scale & BIA Analog Front-End (16-bit ADC + I/Q),LQFP-80_12x12mm_P0.5mm,SMD
+3,1,U3,TPS62840DLCR,Texas Instruments,60nA Iq Step-Down Buck Converter (1.8-6.5V -> 3.0V 750mA),WSON-8_1.5x2.0mm_P0.5mm,SMD
+4,1,U5,MCP73832T-2ACI/OT,Microchip,500mA Linear 1S LiPo Battery Charger (Open-Drain STAT Optional),SOT-23-5,SMD
+5,2,"U6,U7",SRV05-4.TCT,Semtech,Low-Capacitance 4-Ch ESD Protection Diode Array (<1pF),SOT-23-6,SMD
+6,1,U8,TLV3691IDCKR,Texas Instruments,75nA Nanopower Comparator (Step-On Wake 17mV Hysteresis),SC-70-5,SMD
+7,3,"Q1,Q3,Q4",AO3401A,Alpha & Omega,P-Channel MOSFET -30V -4A (Rev-Pol + Disp Gate + High-Side VBAT),SOT-23,SMD
+8,1,Q2,BSS138W,YTL,N-Channel MOSFET 50V 200mA (VBAT High-Side Driver),SOT-323,SMD
+9,1,D1,BAT54S,Goodwork,Dual Series Schottky Diode Clamp (Piezo Input Protection),SOT-23,SMD
+10,1,L1,DFE201612E-2R2M=P2,Murata,2.2uH Shielded Power Inductor 1.8A (TPS62840),L_2016,SMD
+11,1,FB1,GZ1608D601TF,Sunlord,Ferrite Bead 600R @ 100MHz 200mA (AVDD Filter),L_0603,SMD
+12,9,"C1,C2,C3,C4,C5,C6,C7,C8,C27",CL31B105KBHNNNE,Samsung,1uF 50V X7R 1206 MLCC (BIA DC-Blocking + DACOUT AC Coupling),C_1206,SMD
+13,4,"C9,C10,C11,C12",CL10A106KP8NNNC,Samsung,10uF 10V X5R 0603 MLCC (Bulk Power Decoupling),C_0603,SMD
+14,9,"C13,C17,C18,C19,C21,C22,C23,C24,C25",CL05B104KO5NNNC,Samsung,100nF 16V X7R 0402 MLCC (Local Decoupling + WS RC Filter),C_0402,SMD
+15,2,"C14,C16",CL10B474KA8NNNC,Samsung,470nF 25V X7R 0603 MLCC (AFE4300 VLDO & VREF),C_0603,SMD
+16,2,"C26,C30",0402B102K500NT,FH,1nF 50V X7R 0402 MLCC (OPAMP1 C_CM + Piezo Filter),C_0402,SMD
+17,2,"C28,C29",CL21B475KOFNNNE,Samsung,4.7uF 16V X7R 0805 MLCC (AFE4300 I/Q Demodulator LPF),C_0805,SMD
+18,1,C31,CL10A475KO8NNNC,Samsung,4.7uF 16V X5R 0603 MLCC (MCP73832 VBAT Decoupling Optional),C_0603,SMD
+19,1,C32,CL05B103KB5NNNC,Samsung,10nF 50V X7R 0402 MLCC (SAADC AIN4 VBAT Sampling Cap),C_0402,SMD
+20,12,"R1,R2,R3,R4,R5,R6,R7,R8,R29,R30,R31,R32",0603WAF1002T5E,UNI-ROYAL,10k 1% 0603 Resistor (BIA DC Feedback + VSENSE + Cal Replication),R_0603,SMD
+21,1,R9,RG1608P-101-B-T5,Susumu,100R 0.1% 0603 Thin-Film Resistor (BCM Cal Ref Low),R_0603,SMD
+22,1,R12,RG1608P-751-B-T5,Susumu,750R 0.1% 0603 Thin-Film Resistor (BCM Cal Ref High),R_0603,SMD
+23,1,R26,RG1608P-112-B-T5,Susumu,1.10k 0.1% 0603 Thin-Film Resistor (AFE4300 WS INA R_G),R_0603,SMD
+24,1,R27,RC0603FR-072K49L,Yageo,2.49k 1% 0603 Resistor (AFE4300 R_DAC Current Limit),R_0603,SMD
+25,3,"R10,R11,R28",0402WGF1001TCE,UNI-ROYAL,1k 1% 0402 Resistor (WS Anti-Alias + Fig.13 R_CM),R_0402,SMD
+26,2,"R13,R17",0402WGF4701TCE,UNI-ROYAL,4.7k 1% 0402 Resistor (I2C Pull-Ups on Gated +3V0_DISP),R_0402,SMD
+27,2,"R14,R15",0402WGF5101TCE,UNI-ROYAL,5.1k 1% 0402 Resistor (USB-C CC1/CC2 Optional),R_0402,SMD
+28,1,R16,0402WGF2001TCE,UNI-ROYAL,2.0k 1% 0402 Resistor (MCP73832 PROG 500mA Optional),R_0402,SMD
+29,1,R18,0402WGF2003TCE,UNI-ROYAL,200k 1% 0402 Resistor (High-Side Gated VBAT Divider Top),R_0402,SMD
+30,5,"R19,R21,R33,R34,R35",0402WGF1003TCE,UNI-ROYAL,100k 1% 0402 Resistor (VBAT Bot + Bleed + Pull-Ups + Piezo Prot),R_0402,SMD
+31,1,R22,0603WAF1005T5E,UNI-ROYAL,10M 1% 0603 Resistor (TLV3691 V_REF Divider Top),R_0603,SMD
+32,1,R24,RC0402FR-07169KL,Yageo,169k 1% 0402 Resistor (TLV3691 V_REF Divider Bottom),R_0402,SMD
+33,2,"R23,R36",0402WGF1004TCE,UNI-ROYAL,1M 1% 0402 Resistor (Piezo Bias + Q4 High-Side Gate Pull-Up),R_0402,SMD
+34,1,R25,RC0402FR-0752K3L,Yageo,52.3k 1% 0402 Resistor (TPS62840 VSET = 3.0V),R_0402,SMD
+35,1,SW1,TS-1187A-B-A-B,XKB Connection,Tactile Switch 5.1x5.1mm SMD (Tare / Cal / Pair),SW_SPST_5.1x5.1mm,SMD
+36,2,"J1,J8",S2B-PH-SM4-TB(LF)(SN),JST,JST-PH 2-Pin Right-Angle SMD Header (Battery + Piezo),JST_PH_S2B-PH-SM4-TB,SMD
+37,1,J2,TYPE-C-31-M-12,Korean Hroparts,USB Type-C 16-Pin Receptacle SMD (Optional),USB_C_Receptacle_16P,SMD
+38,2,"J3,J7",B4B-XH-A(LF)(SN),JST,JST-XH 4-Pin Header (Wheatstone Bridge + Foot Electrodes),JST_XH_B4B-XH-A,SMD
+39,1,J4,HDR-1x4-2.54mm,Generic,4-Pin 2.54mm Header (Native 3.0V SSD1306/SH1106 White OLED),PinHeader_1x04_P2.54mm,Through Hole
+40,1,J5,SM06B-GHS-TB(LF)(SN),JST,JST-GH 6-Pin SMD Header (Optional 8-Electrode Handlebar),JST_GH_SM06B-GHS-TB,SMD
+41,1,DS1,SSD1306-128x64-I2C-W,Generic,0.96in/1.3in White I2C OLED Display Module (3.0V Native),Off-Board_OLED_0.96_I2C,Through Hole
+42,4,"LC1,LC2,LC3,LC4",HX711-50KG-CELL,Generic,50kg 3-Wire Half-Bridge Load Cell (34x34x8mm),Off-Board_34x34mm,Through Hole
+43,1,PZ1,7BB-12-9,Murata,12mm Brass Piezoelectric Disc (Step-On Wake Sensor),Off-Board_12mm,Through Hole
+44,1,BT1,2474,Keystone,3x AAA Battery Holder with JST-PH Lead,Off-Board_3xAAA,Through Hole
+45,1,MECH1,GLASS-300x300-ITO,Custom/Salvaged,300x300x6mm Tempered Glass Platform w/ 4 ITO Pads,Off-Board_300x300mm,Through Hole

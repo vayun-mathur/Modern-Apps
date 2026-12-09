@@ -1,4 +1,4 @@
-Comment,Designator,Footprint,Manufacturer,MPN,LCSC,Qty,Notes
+Comment,Designator,Footprint,Manufacturer,MPN,LCSC Part #,Qty,Notes
 u-blox RW612 Tri-Radio Module (16MB Flash PCB Ant),U1,u-blox_IRIS-W106,u-blox,IRIS-W106-10B,,1,Order from DigiKey/Mouser (~$7.50); place antenna flush at top board edge with >=10mm GND on both sides
 3.3V Fixed 2A Sync Buck Regulator (3.8-32V In / 40V Abs Max),U2,TSOT-23-6,Diodes Incorporated,AP63203WU-7,C780769,1,Fixed 3.30V +/-1% (DS41326: 1=FB->VOUT 2=EN->VIN 3=VIN 4=GND 5=SW 6=BST); no FB divider
 USB 2.0 ESD Protection Array,U3,SOT-23-6,STMicroelectronics,USBLC6-2SC6,C7519,1,Feed-through right behind J1: 1->6 DP, 3->4 DM, 2=GND, 5=VBUS (+100nF C15)
@@ -9,15 +9,15 @@ Common-Anode RGB Status LED (Vf R:2.0V G:3.0V B:3.0V),D1,LED_2020_RGB,NATIONSTAR
 3.3V Bidirectional ESD Protection Diode,D2,SOD-323,Slkor,SLPESD3V3L1BA,C5122607,1,ESD protection on BTN_USER (GPIO51) next to SW1 (alt LRC LESD5D5.0CT1G SOD-523 C383211)
 Tactile Reset/Pair Switch (SPST 160gf 5.1x5.1mm),SW1,SW_SPST_5.1x5.1mm,XKB Connection,TS-1187A-B-A-B,C318884,1,Top-actuated SMD-4P switch: GPIO51 to GND; 10s hold = factory reset
 32.768kHz Crystal (12.5pF CL +/-20ppm Optional),Y1,XTAL_3215,EPSON,Q13FC13500004,C32346,1,Connect to U1.J1/J2 (free since RMII unused) with 2x 18pF C0G load caps C11/C12
-5.1k 1% 0402 Resistor,R1 R2,R_0402,UNI-ROYAL,0402WGF5101TCE,C25905,2,USB-C CC1/CC2 sink pulldowns
-10k 1% 0402 Resistor,R3 R4,R_0402,UNI-ROYAL,0402WGF1002TCE,C25744,2,PDn (L5) pull-up and QSPI-RCE (U4.1) pull-up
-150R 1% 0402 Resistor,R5 R6,R_0402,UNI-ROYAL,0402WGF1500TCE,C25082,2,Blue (GPIO42) and Green (GPIO43) RGB LED cathode current limiters (~2.0mA @ 3.3V)
+5.1k 1% 0402 Resistor,"R1,R2",R_0402,UNI-ROYAL,0402WGF5101TCE,C25905,2,USB-C CC1/CC2 sink pulldowns
+10k 1% 0402 Resistor,"R3,R4",R_0402,UNI-ROYAL,0402WGF1002TCE,C25744,2,PDn (L5) pull-up and QSPI-RCE (U4.1) pull-up
+150R 1% 0402 Resistor,"R5,R6",R_0402,UNI-ROYAL,0402WGF1500TCE,C25082,2,Blue (GPIO42) and Green (GPIO43) RGB LED cathode current limiters (~2.0mA @ 3.3V)
 470R 1% 0603 Resistor,R7,R_0603,UNI-ROYAL,0603WAF4700T5E,C23179,1,Red (GPIO44) RGB LED cathode current limiter (~2.8mA @ 3.3V)
 4.7k 1% 0402 Resistor,R10,R_0402,YAGEO,RC0402FR-074K7L,C105871,1,U1.A7 (CONFIG11/RF_CNTL2) pull-down to GND to enable SWD (A6/B5) on every reset
 4.7k 1% 0402 Resistor (DNP),R11,R_0402,YAGEO,RC0402FR-074K7L,C105871,0,Optional DNP pull-down on U1.N12 (CONFIG0/EXT_REQ) beside TP_ISP_BOOT for blhost ISP recovery
-22uF 25V X5R 0805 MLCC,C1 C2,C_0805,Samsung Electro-Mechanics,CL21A226MAQNNNE,C45783,2,AP63203 COUT (DS41326 Table 2: 2x 22uF) + IRIS-W106 +Vin bulk decoupling
-10uF 10V X5R 0603 MLCC,C3 C4,C_0603,Samsung Electro-Mechanics,CL10A106KP8NNNC,C19702,2,AP63203 5V VBUS input cap CIN + +3V3_SYS local bulk at U1.H1-H3
-1uF 25V X5R 0402 MLCC,C5 C6 C13,C_0402,Samsung Electro-Mechanics,CL05A105KA5NQNC,C52923,3,USB_VBUS (E3), +1V8 (L7), and PSRAM U4.8 (VDD) local decoupling
-100nF 16V X7R 0402 MLCC,C7 C8 C9 C10 C14 C15,C_0402,Samsung Electro-Mechanics,CL05B104KO5NNNC,C1525,6,+Vin/PDn/PSRAM/VIO decoupling + AP63203 C_BST (pin 6-5) + USBLC6 VBUS (pin 5)
-18pF 50V C0G 0603 MLCC,C11 C12,C_0603,Samsung Electro-Mechanics,CL10C180JB8NNNC,C1647,2,32.768kHz crystal load caps for 12.5pF CL Epson Q13FC13500004
+22uF 25V X5R 0805 MLCC,"C1,C2",C_0805,Samsung Electro-Mechanics,CL21A226MAQNNNE,C45783,2,AP63203 COUT (DS41326 Table 2: 2x 22uF) + IRIS-W106 +Vin bulk decoupling
+10uF 10V X5R 0603 MLCC,"C3,C4",C_0603,Samsung Electro-Mechanics,CL10A106KP8NNNC,C19702,2,AP63203 5V VBUS input cap CIN + +3V3_SYS local bulk at U1.H1-H3
+1uF 25V X5R 0402 MLCC,"C5,C6,C13",C_0402,Samsung Electro-Mechanics,CL05A105KA5NQNC,C52923,3,USB_VBUS (E3), +1V8 (L7), and PSRAM U4.8 (VDD) local decoupling
+100nF 16V X7R 0402 MLCC,"C7,C8,C9,C10,C14,C15",C_0402,Samsung Electro-Mechanics,CL05B104KO5NNNC,C1525,6,+Vin/PDn/PSRAM/VIO decoupling + AP63203 C_BST (pin 6-5) + USBLC6 VBUS (pin 5)
+18pF 50V C0G 0603 MLCC,"C11,C12",C_0603,Samsung Electro-Mechanics,CL10C180JB8NNNC,C1647,2,32.768kHz crystal load caps for 12.5pF CL Epson Q13FC13500004
 Tag-Connect 6-pin SWD Pads,J2,TC2050-IDC-NL,PCB Footprint,NO-PART,,0,$0 BOM: SWCLK(A6) SWDIO(B5) nRST(L5) +3V3 GND

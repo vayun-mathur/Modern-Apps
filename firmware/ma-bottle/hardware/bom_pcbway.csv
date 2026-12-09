@@ -1,0 +1,43 @@
+Line#,Qty,Designator,MPN,Manufacturer,Description,Package,Type
+1,1,U1,ANNA-B402-00B,u-blox,FCC BLE 5.1 Module (nRF52833 512kB/128kB + Built-in Ant),u-blox_ANNA-B402_LGA-56_6.5x6.5mm,SMD
+2,1,U2,VL53L8CXV0GC/1,STMicroelectronics,8x8 Multizone 940nm ToF Laser Sensor (Histogram / AN6271),ST_LGA-16_6.4x3.0mm,SMD
+3,1,U3,LIS2DH12TR,STMicroelectronics,3-Axis Ultra-Low-Power Accelerometer (2uA @ 10Hz),LGA-12_2x2mm,SMD
+4,1,U4,TPS63900DSKR,Texas Instruments,75nA Iq Buck-Boost Regulator (1.8-5.5V -> 3.0V 400mA),WSON-10-EP_2.5x2.5mm,SMD
+5,1,U5,BQ25101YFPR,Texas Instruments,Miniature LiPo Linear Charger w/ /CHG & JEITA (DSBGA-6),DSBGA-6_1.6x0.9mm,SMD
+6,1,U6,TLV75518PDBVR,Texas Instruments,1.8V 500mA Low-Iq LDO w/ EN (0.1uA shutdown),SOT-23-5,SMD
+7,1,U7,TLV75533PDBVR,Texas Instruments,3.3V 500mA Ultra-Low-Dropout LDO w/ EN (0.1uA shutdown),SOT-23-5,SMD
+8,2,"U8,U9",PCA9306DCUR,Texas Instruments,Dual Bidirectional I2C/Open-Drain Voltage Translator,VSSOP-8,SMD
+9,1,L1,DFE201610E-2R2M=P2,Murata Electronics,2.2uH Shielded Power Inductor 2.4A Isat (1.0mm height),L_2016,SMD
+10,1,D1,ESD5Z6.0T1G,onsemi,6.0V Unidirectional ESD TVS Diode (10nA @ 6V),SOD-523,SMD
+11,1,D2,PMEG2010AEH-QX,Nexperia,20V 1A Low-Vf Schottky Diode (Reverse polarity guard),SOD-123F,SMD
+12,1,D3,BZT52C3V3S,MDD,3.3V Zener Voltage Clamp Diode (VBUS_DET protection),SOD-323,SMD
+13,2,"Q1,Q2",BSS138W,CJ,N-Ch Low-Vgs MOSFET (NTC & VBAT P-FET Gate Drivers),SOT-323,SMD
+14,1,Q3,SI2301CDS-T1-GE3,Vishay,P-Ch Low-Vgs MOSFET (High-Side VBAT Divider Switch),SOT-23,SMD
+15,1,LED1,19-337/R6GHBHC-A01/2T,Everlight Elec,Full-Color RGB SMD LED (1.6x1.6mm 6-pin wired CA),LED_RGB_1616_6P,SMD
+16,1,C1,CL31A107MQHNNNE,Samsung Electro-Mechanics,100uF 6.3V X5R 1206 MLCC (ToF/BLE Pulse Reservoir),C_1206,SMD
+17,2,"C2,C3",CL10A226MP8NUNE,Samsung Electro-Mechanics,22uF 10V X5R 0603 MLCC (TPS63900 VIN/VOUT),C_0603,SMD
+18,2,"C4,C12",CL10A106KP8NNNC,Samsung Electro-Mechanics,10uF 10V X5R 0603 MLCC (BQ25101 IN & AC TDS Blocking),C_0603,SMD
+19,2,"C5,C13",CL05A475MP5NRNC,Samsung Electro-Mechanics,4.7uF 10V X5R 0402 MLCC (VL53L8CX AVDD & 1V8 Bulk),C_0402,SMD
+20,9,"C6,C7,C8,C9,C10,C11,C14,C15,C16",CL05B104KO5NNNC,Samsung Electro-Mechanics,100nF 16V X7R 0402 MLCC (Local IC Decoupling),C_0402,SMD
+21,4,"R1,R2,R29,R30",0402WGF2201TCE,UNI-ROYAL,2.2k 1% 0402 Resistor (400kHz I2C Pull-Ups),R_0402,SMD
+22,1,R3,0402WGF1002TCE,UNI-ROYAL,10k 1% 0402 Resistor (TOF_PWR_EN Pull-Down),R_0402,SMD
+23,1,R6,RT0402BRD0710KL,YAGEO,10k 0.1% 25ppm 0402 Precision Resistor (NTC Ref),R_0402,SMD
+24,4,"R7,R8,R9,R10",0402WGF1003TCE,UNI-ROYAL,100k 1% 0402 Resistor (VBAT & VBUS_DET Dividers),R_0402,SMD
+25,1,R11,0402WGF1101TCE,UNI-ROYAL,1.1k 1% 0402 Resistor (BQ25101 ISET = 123mA),R_0402,SMD
+26,1,R13,0402WGF2052TCE,UNI-ROYAL,20.5k 1% 0402 Resistor (TPS63900 CFG1 = 3.0V),R_0402,SMD
+27,1,R14,0402WGF1332TCE,UNI-ROYAL,13.3k 1% 0402 Resistor (TPS63900 CFG3 = 3.0V),R_0402,SMD
+28,1,R19,0402WGF0000TCE,UNI-ROYAL,0R 0402 Jumper Resistor (TPS63900 CFG2 = GND),R_0402,SMD
+29,1,R15,RT0402BRD071KL,YAGEO,1.0k 0.1% 25ppm 0402 Precision Resistor (Optional TDS),R_0402,SMD
+30,1,R16,0402WGF1001TCE,UNI-ROYAL,1.0k 1% 0402 Resistor (RGB LED Red Limit),R_0402,SMD
+31,2,"R17,R18",0402WGF1501TCE,UNI-ROYAL,1.5k 1% 0402 Resistor (RGB LED Green/Blue Limit),R_0402,SMD
+32,2,"R20,R21",0402WGF1004TCE,UNI-ROYAL,1M 1% 0402 Resistor (Q3 Gate Pull-Up & TDS Bleed),R_0402,SMD
+33,2,"R22,R31",0402WGF2003TCE,UNI-ROYAL,200k 1% 0402 Resistor (PCA9306 VREF2/EN Bias),R_0402,SMD
+34,7,"R4,R23,R24,R25,R26,R27,R28",0402WGF4702TCE,UNI-ROYAL,47k 1% 0402 Resistor (VL53L8CX Straps & Pull-Ups),R_0402,SMD
+35,1,TH2,CMFX 103F3435,Nanjing Shiheng Elec,10k 1% B=3435K 0402 NTC Thermistor (BQ25101 JEITA TS),R_0402,SMD
+36,1,TH1,103AT-11,Semitec,Waterproof 10k NTC Thermistor Probe (B=3435K 1%),TH_2Pin_WirePads,Through Hole
+37,1,BT1,LP502025-250mAh,Generic,3.7V 250mAh LiPo Pouch Cell w/ Seiko PCM (502025),WirePads_2Pin_2mm,SMD
+38,1,J1,Magnetic-2P-4mm,Mill-Max / HytePro,2-Pin Magnetic Pogo Charge Contacts (2.54mm pitch),Pogo_2Pin_2.54mm,SMD
+39,1,J3,316L-SS-Pin-1.5mm,Generic,Optional 2-Pin 316L Stainless TDS Electrodes (DNP),WirePads_2Pin_2.54mm,SMD
+40,1,W1,Makrolon-Clear-1mm,Covestro,Optical Grade Polycarbonate ToF Window (12mm x 1.0mm),Mechanical,Through Hole
+41,1,OR1,VMQ-50x3-FDA,Generic,Food-Grade Silicone O-Ring (ID 50mm x CS 3.0mm),Mechanical,Through Hole
+42,1,PAD1,VMQ-Dark-68x2mm,Generic,Matte Dark Food-Grade Silicone Bottom Coaster Pad,Mechanical,Through Hole

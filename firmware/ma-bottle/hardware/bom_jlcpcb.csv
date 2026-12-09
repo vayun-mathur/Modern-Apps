@@ -1,4 +1,4 @@
-Comment,Designator,Footprint,Manufacturer,MPN,LCSC,Qty,UnitUSD,Notes
+Comment,Designator,Footprint,Manufacturer,MPN,LCSC Part #,Qty,UnitUSD,Notes
 FCC BLE 5.1 Module (nRF52833 512kB/128kB + Built-in Ant),U1,u-blox_ANNA-B402_LGA-56_6.5x6.5mm,u-blox,ANNA-B402-00B,C6124130,1,6.50,56-pad LGA (LCSC C6124130 or ~$6.50 DigiKey/Mouser; FCC ID XPYANNAB4; bridge pin 6 ANT to pin 5 ANT_INT)
 8x8 Multizone 940nm ToF Laser Sensor (Histogram / AN6271),U2,ST_LGA-16_6.4x3.0mm,STMicroelectronics,VL53L8CXV0GC/1,C7386355,1,8.19,B.Cu centered behind dual-aperture opaque septum + 1mm PC window (AVDD=3.3V CORE_1V8/IOVDD=1.8V per DS14161)
 3-Axis Ultra-Low-Power Accelerometer (2uA @ 10Hz),U3,LGA-12_2x2mm,STMicroelectronics,LIS2DH12TR,C110926,1,0.89,Motion wake + signed +Z upright/still >=2s gate (CS=+3V0 SA0=+3V0 -> addr 0x19 0nA leak)
@@ -6,33 +6,33 @@ FCC BLE 5.1 Module (nRF52833 512kB/128kB + Built-in Ant),U1,u-blox_ANNA-B402_LGA
 Miniature LiPo Linear Charger w/ /CHG & JEITA (DSBGA-6),U5,DSBGA-6_1.6x0.9mm,Texas Instruments,BQ25101YFPR,C478468,1,0.76,I_CHG=123mA via R11=1.1k (10% term / 20% prechg fixed internally; B1 TS -> 10k NTC TH2)
 1.8V 500mA Low-Iq LDO w/ EN (0.1uA shutdown),U6,SOT-23-5,Texas Instruments,TLV75518PDBVR,C2877863,1,0.20,Power-gated VL53L8CX CORE_1V8 + IOVDD (1.8V per DS14161; enabled by TOF_PWR_EN P0.06)
 3.3V 500mA Ultra-Low-Dropout LDO w/ EN (0.1uA shutdown),U7,SOT-23-5,Texas Instruments,TLV75533PDBVR,C404027,1,0.12,Power-gated VL53L8CX AVDD (3.3V from VBAT_CELL; ~25mV dropout @ 50mA; cuts 55uA LP-idle to 0.1uA)
-Dual Bidirectional I2C/Open-Drain Voltage Translator,U8 U9,VSSOP-8,Texas Instruments,PCA9306DCUR,C33196,2,0.52,3.0V <-> 1.8V translation & sleep isolation for VL53L8CX SDA/SCL (U8) and INT/LPn (U9)
+Dual Bidirectional I2C/Open-Drain Voltage Translator,"U8,U9",VSSOP-8,Texas Instruments,PCA9306DCUR,C33196,2,0.52,3.0V <-> 1.8V translation & sleep isolation for VL53L8CX SDA/SCL (U8) and INT/LPn (U9)
 2.2uH Shielded Power Inductor 2.4A Isat (1.0mm height),L1,L_2016,Murata Electronics,DFE201610E-2R2M=P2,C337891,1,0.14,TPS63900 buck-boost inductor (Isat=2.4A >= 2.0A required for Unlimited ILIM; alt DFE201612E-2R2M=P2 C337893)
 6.0V Unidirectional ESD TVS Diode (10nA @ 6V),D1,SOD-523,onsemi,ESD5Z6.0T1G,C82323,1,0.04,Protects exposed magnetic pogo charge pad without leaking on 5.25V USB chargers
 20V 1A Low-Vf Schottky Diode (Reverse polarity guard),D2,SOD-123F,Nexperia,PMEG2010AEH-QX,C20235827,1,0.15,Prevents charger/battery damage if magnetic cable reversed
 3.3V Zener Voltage Clamp Diode (VBUS_DET protection),D3,SOD-323,MDD,BZT52C3V3S,C173439,1,0.02,Clamps VBUS_DET <= 3.3V on rogue 9-20V chargers with 0 nA battery leakage when unplugged
-N-Ch Low-Vgs MOSFET (NTC & VBAT P-FET Gate Drivers),Q1 Q2,SOT-323,CJ,BSS138W,C504052,2,0.04,Q1 gates NTC low-side; Q2 drives high-side P-FET Q3 gate for 0 nA VBAT standby
+N-Ch Low-Vgs MOSFET (NTC & VBAT P-FET Gate Drivers),"Q1,Q2",SOT-323,CJ,BSS138W,C504052,2,0.04,Q1 gates NTC low-side; Q2 drives high-side P-FET Q3 gate for 0 nA VBAT standby
 P-Ch Low-Vgs MOSFET (High-Side VBAT Divider Switch),Q3,SOT-23,Vishay,SI2301CDS-T1-GE3,C10487,1,0.09,High-side VBAT divider switch eliminates 9uA MCU ESD clamp leakage when VBAT > 3.0V (JLCPCB Basic)
 Full-Color RGB SMD LED (1.6x1.6mm 6-pin wired CA),LED1,LED_RGB_1616_6P,Everlight Elec,19-337/R6GHBHC-A01/2T,C264519,1,0.07,Hydration reminder & charge status via top light-pipe (anodes 1/3/5 to +3V0_RAIL)
 100uF 6.3V X5R 1206 MLCC (ToF/BLE Pulse Reservoir),C1,C_1206,Samsung Electro-Mechanics,CL31A107MQHNNNE,C15008,1,0.09,Absorbs ~95mA VL53L8CX + BLE bursts without +3V0_RAIL droop (JLCPCB Basic)
-22uF 10V X5R 0603 MLCC (TPS63900 VIN/VOUT),C2 C3,C_0603,Samsung Electro-Mechanics,CL10A226MP8NUNE,C86295,2,0.02,Meets SLVSET3D >=5uF VIN / >=10uF VOUT effective capacitance after DC-bias derating
-10uF 10V X5R 0603 MLCC (BQ25101 IN & AC TDS Blocking),C4 C12,C_0603,Samsung Electro-Mechanics,CL10A106KP8NNNC,C19702,2,0.01,C4: VBUS_5V input cap; C12: 10uF AC TDS DC-blocking cap (Xc=16 Ohm @ 1kHz; JLCPCB Basic)
-4.7uF 10V X5R 0402 MLCC (VL53L8CX AVDD & 1V8 Bulk),C5 C13,C_0402,Samsung Electro-Mechanics,CL05A475MP5NRNC,C23733,2,0.01,C5: VL53L8CX AVDD/U7 OUT; C13: VL53L8CX CORE_1V8/U6 OUT (JLCPCB Basic)
-100nF 16V X7R 0402 MLCC (Local IC Decoupling),C6 C7 C8 C9 C10 C11 C14 C15 C16,C_0402,Samsung Electro-Mechanics,CL05B104KO5NNNC,C1525,9,0.002,Local HF decoupling for U1/U2(AVDD,IOVDD,CORE_1V8)/U3/U5/U6 + U8/U9 VREF2 filter (JLCPCB Basic)
-2.2k 1% 0402 Resistor (400kHz I2C Pull-Ups),R1 R2 R29 R30,R_0402,UNI-ROYAL,0402WGF2201TCE,C25879,4,0.001,R1/R2: +3V0 I2C0 Fast Mode pull-ups; R29/R30: 1.8V VL53L8CX I2C pull-ups per DS14161 (JLCPCB Basic)
+22uF 10V X5R 0603 MLCC (TPS63900 VIN/VOUT),"C2,C3",C_0603,Samsung Electro-Mechanics,CL10A226MP8NUNE,C86295,2,0.02,Meets SLVSET3D >=5uF VIN / >=10uF VOUT effective capacitance after DC-bias derating
+10uF 10V X5R 0603 MLCC (BQ25101 IN & AC TDS Blocking),"C4,C12",C_0603,Samsung Electro-Mechanics,CL10A106KP8NNNC,C19702,2,0.01,C4: VBUS_5V input cap; C12: 10uF AC TDS DC-blocking cap (Xc=16 Ohm @ 1kHz; JLCPCB Basic)
+4.7uF 10V X5R 0402 MLCC (VL53L8CX AVDD & 1V8 Bulk),"C5,C13",C_0402,Samsung Electro-Mechanics,CL05A475MP5NRNC,C23733,2,0.01,C5: VL53L8CX AVDD/U7 OUT; C13: VL53L8CX CORE_1V8/U6 OUT (JLCPCB Basic)
+100nF 16V X7R 0402 MLCC (Local IC Decoupling),"C6,C7,C8,C9,C10,C11,C14,C15,C16",C_0402,Samsung Electro-Mechanics,CL05B104KO5NNNC,C1525,9,0.002,Local HF decoupling for U1/U2(AVDD,IOVDD,CORE_1V8)/U3/U5/U6 + U8/U9 VREF2 filter (JLCPCB Basic)
+2.2k 1% 0402 Resistor (400kHz I2C Pull-Ups),"R1,R2,R29,R30",R_0402,UNI-ROYAL,0402WGF2201TCE,C25879,4,0.001,R1/R2: +3V0 I2C0 Fast Mode pull-ups; R29/R30: 1.8V VL53L8CX I2C pull-ups per DS14161 (JLCPCB Basic)
 10k 1% 0402 Resistor (TOF_PWR_EN Pull-Down),R3,R_0402,UNI-ROYAL,0402WGF1002TCE,C25744,1,0.001,Holds U6/U7/U8/U9 OFF during MCU reset (optional R5=10k DNP only if TH2 NTC omitted; JLCPCB Basic)
 10k 0.1% 25ppm 0402 Precision Resistor (NTC Ref),R6,R_0402,YAGEO,RT0402BRD0710KL,C190095,1,0.02,Precision top divider resistor for waterproof NTC temperature probe TH1
-100k 1% 0402 Resistor (VBAT & VBUS_DET Dividers),R7 R8 R9 R10,R_0402,UNI-ROYAL,0402WGF1003TCE,C25741,4,0.001,R7/R8: high-side gated VBAT 1/2 divider; R9/R10: VBUS_DET 1/2 divider (JLCPCB Basic)
+100k 1% 0402 Resistor (VBAT & VBUS_DET Dividers),"R7,R8,R9,R10",R_0402,UNI-ROYAL,0402WGF1003TCE,C25741,4,0.001,R7/R8: high-side gated VBAT 1/2 divider; R9/R10: VBUS_DET 1/2 divider (JLCPCB Basic)
 1.1k 1% 0402 Resistor (BQ25101 ISET = 123mA),R11,R_0402,UNI-ROYAL,0402WGF1101TCE,C25860,1,0.001,Sets BQ25101 fast-charge current I_CHG = 135/1100 = 123 mA (~0.5C for 250mAh LiPo)
 20.5k 1% 0402 Resistor (TPS63900 CFG1 = 3.0V),R13,R_0402,UNI-ROYAL,0402WGF2052TCE,C57105,1,0.001,Selects VO(2)=3.0V per SLVSET3D Table 7-2 (with CFG2=0R)
 13.3k 1% 0402 Resistor (TPS63900 CFG3 = 3.0V),R14,R_0402,UNI-ROYAL,0402WGF1332TCE,C122547,1,0.002,Selects VO(1)=3.0V per SLVSET3D Table 7-3
 0R 0402 Jumper Resistor (TPS63900 CFG2 = GND),R19,R_0402,UNI-ROYAL,0402WGF0000TCE,C17168,1,0.001,Selects Unlimited ILIM & low VOUT range (1.8-3.3V) per SLVSET3D Table 7-2 (JLCPCB Basic)
 1.0k 0.1% 25ppm 0402 Precision Resistor (Optional TDS),R15,R_0402,YAGEO,RT0402BRD071KL,C852624,1,0.03,AC TDS series reference resistor (DNP if TDS probe J3 unpopulated)
 1.0k 1% 0402 Resistor (RGB LED Red Limit),R16,R_0402,UNI-ROYAL,0402WGF1001TCE,C11702,1,0.001,RGB LED Red cathode current limit (~1.0 mA; JLCPCB Basic)
-1.5k 1% 0402 Resistor (RGB LED Green/Blue Limit),R17 R18,R_0402,UNI-ROYAL,0402WGF1501TCE,C25867,2,0.002,RGB LED Green/Blue cathode current limit (~0.4-0.6 mA subtle glow; JLCPCB Basic)
-1M 1% 0402 Resistor (Q3 Gate Pull-Up & TDS Bleed),R20 R21,R_0402,UNI-ROYAL,0402WGF1004TCE,C26083,2,0.001,R20: Q3 P-FET gate pull-up to VBAT_CELL; R21: AC TDS DC bleed across J3 (JLCPCB Basic)
-200k 1% 0402 Resistor (PCA9306 VREF2/EN Bias),R22 R31,R_0402,UNI-ROYAL,0402WGF2003TCE,C25764,2,0.001,Biases U8/U9 PCA9306 VREF2+EN from TOF_PWR_EN (0 nA sleep; JLCPCB Basic)
-47k 1% 0402 Resistor (VL53L8CX Straps & Pull-Ups),R4 R23 R24 R25 R26 R27 R28,R_0402,UNI-ROYAL,0402WGF4702TCE,C25792,7,0.002,Per DS14161 Table 3: INT/LPn/SYNC pull-ups to 1V8, SPI_I2C_N/NCS pull-downs to GND, U9 3V0 pull-ups (JLCPCB Basic)
+1.5k 1% 0402 Resistor (RGB LED Green/Blue Limit),"R17,R18",R_0402,UNI-ROYAL,0402WGF1501TCE,C25867,2,0.002,RGB LED Green/Blue cathode current limit (~0.4-0.6 mA subtle glow; JLCPCB Basic)
+1M 1% 0402 Resistor (Q3 Gate Pull-Up & TDS Bleed),"R20,R21",R_0402,UNI-ROYAL,0402WGF1004TCE,C26083,2,0.001,R20: Q3 P-FET gate pull-up to VBAT_CELL; R21: AC TDS DC bleed across J3 (JLCPCB Basic)
+200k 1% 0402 Resistor (PCA9306 VREF2/EN Bias),"R22,R31",R_0402,UNI-ROYAL,0402WGF2003TCE,C25764,2,0.001,Biases U8/U9 PCA9306 VREF2+EN from TOF_PWR_EN (0 nA sleep; JLCPCB Basic)
+47k 1% 0402 Resistor (VL53L8CX Straps & Pull-Ups),"R4,R23,R24,R25,R26,R27,R28",R_0402,UNI-ROYAL,0402WGF4702TCE,C25792,7,0.002,Per DS14161 Table 3: INT/LPn/SYNC pull-ups to 1V8, SPI_I2C_N/NCS pull-downs to GND, U9 3V0 pull-ups (JLCPCB Basic)
 10k 1% B=3435K 0402 NTC Thermistor (BQ25101 JEITA TS),TH2,R_0402,Nanjing Shiheng Elec,CMFX 103F3435,C2889040,1,0.02,Mounted on South F.Cu thermally coupled to 250mAh LiPo pouch for JEITA 0-45C charge protection (or wire to cell)
 Waterproof 10k NTC Thermistor Probe (B=3435K 1%),TH1,TH_2Pin_WirePads,Semitec,103AT-11,,1,0.90,Off-board wired probe potted in food-grade silicone inside lid underside 316L thermal slug (DigiKey/Mouser)
 3.7V 250mAh LiPo Pouch Cell w/ Seiko PCM (502025),BT1,WirePads_2Pin_2mm,Generic,LP502025-250mAh,,1,2.20,20x25x5mm; solder to BAT+/BAT- on South PCB (max 45C charge / 60C storage — HAND-WASH ONLY)
