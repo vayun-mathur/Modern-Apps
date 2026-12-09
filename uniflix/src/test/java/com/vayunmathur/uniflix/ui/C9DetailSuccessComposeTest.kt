@@ -4,6 +4,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.room3.Room
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.library.util.NavBackStack
@@ -120,6 +122,34 @@ class C9DetailSuccessComposeTest {
             )
         }
         rule.waitForIdle()
+    }
+
+    @Test fun detailScreen_addToList_pickerAndCreate() {
+        var addedTo: String? = null
+        var createdWith: String? = null
+        val state = DetailUiState(
+            detail = MediaDetail(
+                tmdbId = 10, mediaType = MediaType.MOVIE, title = "Detail Film", year = 2023,
+                overview = "A film overview.", voteAverage = 7.5, runtimeMinutes = 121,
+            ),
+        )
+        val lists = listOf(com.vayunmathur.uniflix.data.UserList(id = 7, name = "Weekend", createdAt = 1L))
+        rule.setContent {
+            DetailContent(
+                state = state, onBack = {},
+                userLists = lists,
+                onAddToList = { addedTo = it.name },
+                onCreateListAndAdd = { createdWith = it },
+            )
+        }
+        rule.onNodeWithText("Add to list").performClick()
+        rule.onNodeWithText("Weekend").performClick()
+        kotlin.test.assertEquals("Weekend", addedTo)
+        // Re-open and exercise the create-new path.
+        rule.onNodeWithText("Add to list").performClick()
+        rule.onNodeWithText("New list name").performTextInput("Fresh Picks")
+        rule.onNodeWithText("Create and add").performClick()
+        kotlin.test.assertEquals("Fresh Picks", createdWith)
     }
 
     @Test fun tvDetail_successViaFakeTmdb() {

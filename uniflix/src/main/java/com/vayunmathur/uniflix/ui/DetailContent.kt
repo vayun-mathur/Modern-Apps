@@ -10,8 +10,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -25,11 +30,18 @@ import com.vayunmathur.library.ui.ErrorState
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.uniflix.R
 import com.vayunmathur.uniflix.data.TmdbImageUrl
+import com.vayunmathur.uniflix.data.UserList
+import com.vayunmathur.uniflix.ui.dialogs.AddToListPickerDialog
 import com.vayunmathur.uniflix.domain.MediaItem
 import com.vayunmathur.uniflix.domain.MediaType
 import com.vayunmathur.uniflix.platform.DetailUiState
 
+// DIALOG LOCAL EXCEPTION: the add-to-list picker files this screen's current
+// detail title into the live user-lists flow supplied by the host; both are
+// in-memory screen state that cannot be serialised into a Route's arguments,
+// so the picker stays local to the detail screen.
 /**
  * Stateless detail body: hero art, overview, seasons/episodes, watchlist,
  * resolve and recommendations. The notes section is a slot because it reads
@@ -46,8 +58,12 @@ fun DetailContent(
     onOpenDetail: (MediaItem) -> Unit = {},
     onOpenAddons: () -> Unit = {},
     onRetry: () -> Unit = {},
+    userLists: List<UserList> = emptyList(),
+    onAddToList: (UserList) -> Unit = {},
+    onCreateListAndAdd: (String) -> Unit = {},
     notesSection: @Composable () -> Unit = {},
 ) {
+    var showListPicker by remember { mutableStateOf(false) }
     val detail = state.detail
     AppScaffold(
         title = detail?.title ?: "Detail",
@@ -103,6 +119,26 @@ fun DetailContent(
                 }
                 OutlinedButton(onClick = onToggleWatchlist, modifier = Modifier.fillMaxWidth()) {
                     Text(if (state.watchlisted) "Remove from watchlist" else "Add to watchlist")
+                }
+                OutlinedButton(
+                    onClick = { showListPicker = true },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.add_to_list))
+                }
+                if (showListPicker) {
+                    AddToListPickerDialog(
+                        lists = userLists,
+                        onDismiss = { showListPicker = false },
+                        onAddToList = { list ->
+                            onAddToList(list)
+                            showListPicker = false
+                        },
+                        onCreateListAndAdd = { name ->
+                            onCreateListAndAdd(name)
+                            showListPicker = false
+                        },
+                    )
                 }
                 if (detail.mediaType == MediaType.TV) {
                     SeasonDropdown(

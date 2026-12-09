@@ -361,4 +361,33 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun userLists() = repository.userLists
+
+    /** Files the current detail title into an existing user list (idempotent). */
+    fun addToList(listId: Long) {
+        val detail = state.detail ?: return
+        viewModelScope.launch {
+            repository.addToList(
+                listId = listId,
+                tmdbId = detail.tmdbId,
+                mediaType = detail.mediaType.name.lowercase(),
+                title = detail.title,
+                posterPath = detail.posterPath,
+            )
+        }
+    }
+
+    /** Creates a new user list with the current detail title already filed in it. */
+    fun createListAndAdd(name: String) {
+        if (name.isBlank()) return
+        val detail = state.detail ?: return
+        viewModelScope.launch {
+            repository.createListAndAdd(
+                name = name.trim(),
+                tmdbId = detail.tmdbId,
+                mediaType = detail.mediaType.name.lowercase(),
+                title = detail.title,
+                posterPath = detail.posterPath,
+            )
+        }
+    }
 }

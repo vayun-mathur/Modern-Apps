@@ -17,7 +17,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.layout.ContentScale
@@ -43,6 +45,7 @@ import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.uniflix.R
 import com.vayunmathur.uniflix.data.TmdbImageUrl
 import com.vayunmathur.uniflix.data.UniflixRepository
+import com.vayunmathur.uniflix.data.UserList
 import com.vayunmathur.uniflix.data.watchKey
 import com.vayunmathur.uniflix.domain.MediaDetail
 import com.vayunmathur.uniflix.domain.MediaType
@@ -146,6 +149,26 @@ private fun DetailPane(
             ),
             onClick = vm::toggleWatchlist,
         )
+        val userLists by vm.userLists().collectAsState(initial = emptyList())
+        var showListPicker by remember { mutableStateOf(false) }
+        TvButton(
+            text = stringResource(R.string.add_to_list),
+            onClick = { showListPicker = true },
+        )
+        if (showListPicker) {
+            TvAddToListPicker(
+                lists = userLists,
+                onDismiss = { showListPicker = false },
+                onAddToList = { list ->
+                    vm.addToList(list.id)
+                    showListPicker = false
+                },
+                onCreateListAndAdd = { name ->
+                    vm.createListAndAdd(name)
+                    showListPicker = false
+                },
+            )
+        }
         if (state.providerMissing) {
             TvButton(
                 text = stringResource(R.string.open_addon_manager),

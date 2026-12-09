@@ -174,9 +174,16 @@ class C9AddonsListsTest {
         vm.addItem(list.id, 10, "movie", "Detail Film", null)
         val items = vm.items(list.id).first { it.isNotEmpty() }
         assertEquals("Detail Film", items.single().title)
+        // Adding the same title again must not duplicate it.
+        vm.addItem(list.id, 10, "movie", "Detail Film", null)
+        assertTrue(awaitDb { vm.items(list.id).first().size == 1 }, "duplicate add created a second row")
         vm.deleteItem(items.single())
         assertTrue(vm.items(list.id).first().isEmpty())
+        // Refill, then deleting the list must take its items with it.
+        vm.addItem(list.id, 10, "movie", "Detail Film", null)
+        assertTrue(vm.items(list.id).first().isNotEmpty())
         vm.deleteList(list)
         assertTrue(vm.lists.first().none { l -> l.name == "Favorites" })
+        assertTrue(vm.items(list.id).first().isEmpty(), "deleted list left orphaned items")
     }
 }

@@ -19,6 +19,7 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.uniflix.data.UniflixRepository
+import com.vayunmathur.uniflix.data.UserList
 import com.vayunmathur.uniflix.domain.MediaItem
 import com.vayunmathur.uniflix.domain.MediaType
 import com.vayunmathur.uniflix.platform.DetailUiState
@@ -36,6 +37,9 @@ fun DetailScreen(
     onOpenDetail: (MediaItem) -> Unit,
     onOpenAddons: () -> Unit,
     onRetry: () -> Unit = {},
+    userLists: List<UserList> = emptyList(),
+    onAddToList: (UserList) -> Unit = {},
+    onCreateListAndAdd: (String) -> Unit = {},
 ) {
     DetailContent(
         state = state,
@@ -47,6 +51,9 @@ fun DetailScreen(
         onOpenDetail = onOpenDetail,
         onOpenAddons = onOpenAddons,
         onRetry = onRetry,
+        userLists = userLists,
+        onAddToList = onAddToList,
+        onCreateListAndAdd = onCreateListAndAdd,
         notesSection = {
             state.detail?.let { detail ->
                 NoteSection(

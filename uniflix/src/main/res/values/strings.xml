@@ -24,7 +24,17 @@
     <string name="add_to_my_list">Add to My List</string>
     <string name="in_my_list">In My List</string>
     <string name="lists_empty">No lists yet. Create one below.</string>
-    <string name="empty_list_hint">Empty — add titles from a detail page.</string>
+    <string name="empty_list_hint">Empty — open a title and use Add to list to file it here.</string>
+    <string name="lists_none_yet">No lists yet — create your first list above, then file titles from any detail page.</string>
+    <string name="add_to_list">Add to list</string>
+    <string name="add_to_list_title">Add to list</string>
+    <string name="new_list_name">New list name</string>
+    <string name="create_and_add">Create and add</string>
+    <string name="rename_list">Rename list</string>
+    <string name="rename">Rename</string>
+    <string name="list_name">List name</string>
+    <string name="no_lists_create_first">No lists yet — name one below to create it with this title inside.</string>
+    <string name="remove_from_continue_watching">Remove</string>
     <string name="detail_failed">Detail failed to load.</string>
     <string name="no_results">Nothing here yet.</string>
     <!-- SearchScreen: no-results message echoing the query. %1$s is the query -->
