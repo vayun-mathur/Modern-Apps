@@ -25,6 +25,7 @@ import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.AppPermissionsGate
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.util.OfflineAware
+import com.vayunmathur.library.xr.ui.SpatialAppHost
 
 /**
  * Sole launcher entry of the single merged FindFamily APK. On a watch (the
@@ -132,12 +133,19 @@ class MainActivity : MaActivity() {
             )
         }
 
-        OfflineAware {
-            if (isFirstRun) {
-                gatedContent(true)
-            } else {
-                AppPermissionsGate(spec = findFamilyPermissionsSpec()) {
-                    gatedContent(false)
+        // XR: spatial panel on headsets, direct render everywhere else.
+        // The whole phone root (OfflineAware + permission gate + the
+        // Navigation host with its persistent map host) is wrapped once
+        // here, so the map and overlay sheet render inside the panel on
+        // XR and exactly as before on flat devices.
+        SpatialAppHost {
+            OfflineAware {
+                if (isFirstRun) {
+                    gatedContent(true)
+                } else {
+                    AppPermissionsGate(spec = findFamilyPermissionsSpec()) {
+                        gatedContent(false)
+                    }
                 }
             }
         }

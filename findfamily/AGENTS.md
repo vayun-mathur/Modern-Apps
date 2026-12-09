@@ -6,7 +6,7 @@ _Install: ./install findfamily (dev by default)._
 - Gradle: :findfamily / dir: findfamily/
 - Package roots present: ui, data, domain, platform, intents, service, sync
 - Entry files: MainActivity.kt (sole launcher; routes watches to WearMainActivity) + Route.kt + Navigation.kt + ui/WearMainActivity.kt
-- Deps: :library:network, :library:e2ee-p2p, :library:room, :library:work, :library:image, :library:map, :library:aosp-stubs, :library:wearlink, Wear Compose (material + foundation)
+- Deps: :library:network, :library:e2ee-p2p, :library:room, :library:work, :library:image, :library:map, :library:aosp-stubs, :library:wearlink, :library:xr, Wear Compose (material + foundation)
 - Metadata: metadata_data/findfamily.md (present)
 - Rust: no / screenshotTest: yes
 
@@ -45,6 +45,9 @@ phone state loads; phones get the map UI. Phone-only receivers gate
 on the same signal — `platform/BootReceiver` and
 `platform/FixCeilingReceiver` return early on a watch, so phone
 location sharing never starts there.
+
+## Android XR (same APK on headsets)
+The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps the whole phone root (`OfflineAware`, the permission gate and the `Navigation` host with its persistent map host) in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the map and overlay sheet render in a spatial panel; everywhere else they render directly, unchanged. The watch routing in `MainActivity.onCreate` runs before any of this, so the watch experience is untouched. A 3D map in space is a follow-up; the headset experience is the panel only.
 
 ## Wear sync (Watch conduit client)
 **Protocol:** shared wire types live in `:library:wearlink` at `com.vayunmathur.library.wearlink.findfamily.WearFindFamilyProtocol`; the golden-JSON tests in this module pin the shared code's wire format. The phone stays the only E2EE endpoint: peer reports are decrypted into Room by the existing pipeline, and only the already-decrypted all-people summaries cross the conduit.

@@ -143,6 +143,9 @@ dependencies {
     // @SystemApi android.nearby.NearbyManager, for powered-off finding. Present at runtime,
     // absent from the public SDK, and must NOT be packaged. See :library:aosp-stubs.
     compileOnly(project(":library:aosp-stubs"))
+    // Android XR: same APK runs flat on phone/watch and as a spatial panel
+    // on headsets; SpatialAppHost decides at runtime.
+    implementation(project(":library:xr"))
 }
 
 // The Compose screenshot renderer draws previews from the compiled `screenshotTest` classes
