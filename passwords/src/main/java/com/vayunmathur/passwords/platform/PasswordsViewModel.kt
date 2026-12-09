@@ -118,7 +118,10 @@ class PasswordsViewModel(
     fun upsert(password: Password, onSaved: ((Long) -> Unit)? = null) {
         viewModelScope.launch(Dispatchers.IO) {
             val newId = repository.upsertPassword(password)
-            onSaved?.invoke(newId)
+            if (onSaved != null) {
+                // Callbacks touch Compose navigation state (NavBackStack); keep them on main.
+                withContext(Dispatchers.Main.immediate) { onSaved(newId) }
+            }
             requestSync()
         }
     }

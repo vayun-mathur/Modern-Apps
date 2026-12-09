@@ -7,15 +7,21 @@ import com.vayunmathur.passwords.data.PasswordDatabase
 import com.vayunmathur.passwords.data.PasswordRepository
 import com.vayunmathur.passwords.util.KdbxNative
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
 
+/** Serializes in-process KDBX syncs across periodic, immediate, and debounced workers. */
+private val kdbxSyncMutex = Mutex()
+
 /** Singleton holding native kdbx codec state and operations. */
 object NativeKdbxCodec : KdbxCodec {
     override fun read(password: String, bytes: ByteArray): List<Map<String, String>>? {
+        if (!KdbxNative.available) return null
         val json = KdbxNative.nativeImport(password, bytes) ?: return null
         val array = JSONArray(json)
         return (0 until array.length()).map { i ->
@@ -25,6 +31,7 @@ object NativeKdbxCodec : KdbxCodec {
     }
 
     override fun write(password: String, entries: List<Map<String, String>>): ByteArray? {
+        if (!KdbxNative.available) return null
         val array = JSONArray()
         for (entry in entries) array.put(JSONObject(entry as Map<*, *>))
         return KdbxNative.nativeExport(password, array.toString())
@@ -44,14 +51,24 @@ class SafKdbxDocument(private val context: Context, private val uri: Uri) : Kdbx
 }
 
 /** Runs a sync from the persisted settings, recording the outcome for the settings screen. */
-suspend fun runKdbxSync(context: Context, db: PasswordDatabase): KdbxSyncResult {
-    if (!KdbxSyncSettings.enabled(context)) return KdbxSyncResult.NotConfigured
-    val uri = KdbxSyncSettings.documentUri(context) ?: return KdbxSyncResult.NotConfigured
+suspend fun runKdbxSync(context: Context, db: PasswordDatabase): KdbxSyncResult =
+    runKdbxSyncLocked(context) { KdbxSyncEngine(db, NativeKdbxCodec) }
+
+/** Repository-based overload — preferred; avoids direct PasswordDatabase access. */
+suspend fun runKdbxSync(context: Context, repository: PasswordRepository): KdbxSyncResult =
+    runKdbxSyncLocked(context) { KdbxSyncEngine(repository, NativeKdbxCodec) }
+
+private suspend fun runKdbxSyncLocked(
+    context: Context,
+    buildEngine: () -> KdbxSyncEngine,
+): KdbxSyncResult = kdbxSyncMutex.withLock {
+    if (!KdbxSyncSettings.enabled(context)) return@withLock KdbxSyncResult.NotConfigured
+    val uri = KdbxSyncSettings.documentUri(context) ?: return@withLock KdbxSyncResult.NotConfigured
     val passwordHelper = KdbxPasswordHelper(context)
-    if (!passwordHelper.isKeyGenerated()) return KdbxSyncResult.NotConfigured
+    if (!passwordHelper.isKeyGenerated()) return@withLock KdbxSyncResult.NotConfigured
 
     val result = runSyncCatching {
-        KdbxSyncEngine(db, NativeKdbxCodec).sync(
+        buildEngine().sync(
             document = SafKdbxDocument(context, uri.toUri()),
             vaultPassword = passwordHelper.getPassphrase(),
             onBackup = { previous -> writeBytesAtomically(File(context.filesDir, BACKUP_FILE_NAME), previous) },
@@ -70,7 +87,7 @@ suspend fun runKdbxSync(context: Context, db: PasswordDatabase): KdbxSyncResult 
             KdbxSyncSettings.recordQuarantine(context, KdbxSyncSettings.QUARANTINE_FOREIGN_DELETE)
         else -> KdbxSyncSettings.recordFailure(context, result.errorCode())
     }
-    return result
+    result
 }
 
 private suspend fun runSyncCatching(block: suspend () -> KdbxSyncResult): KdbxSyncResult {
@@ -85,36 +102,6 @@ private suspend fun runSyncCatching(block: suspend () -> KdbxSyncResult): KdbxSy
         // Never let an exception escape as a partial merge.
         KdbxSyncResult.Error(expected.message ?: expected.javaClass.simpleName)
     }
-}
-
-/** Repository-based overload — preferred; avoids direct PasswordDatabase access. */
-suspend fun runKdbxSync(context: Context, repository: PasswordRepository): KdbxSyncResult {
-    if (!KdbxSyncSettings.enabled(context)) return KdbxSyncResult.NotConfigured
-    val uri = KdbxSyncSettings.documentUri(context) ?: return KdbxSyncResult.NotConfigured
-    val passwordHelper = KdbxPasswordHelper(context)
-    if (!passwordHelper.isKeyGenerated()) return KdbxSyncResult.NotConfigured
-
-    val result = runSyncCatching {
-        KdbxSyncEngine(repository, NativeKdbxCodec).sync(
-            document = SafKdbxDocument(context, uri.toUri()),
-            vaultPassword = passwordHelper.getPassphrase(),
-            onBackup = { previous -> writeBytesAtomically(File(context.filesDir, BACKUP_FILE_NAME), previous) },
-        )
-    }
-
-    when (result) {
-        is KdbxSyncResult.Success -> {
-            // A successful sync clears any prior quarantine: the file now
-            // provably holds every baselined id (live or tombstoned).
-            KdbxSyncSettings.clearQuarantine(context)
-            KdbxSyncSettings.recordSuccess(context)
-        }
-        KdbxSyncResult.NotConfigured -> Unit
-        is KdbxSyncResult.Quarantined ->
-            KdbxSyncSettings.recordQuarantine(context, KdbxSyncSettings.QUARANTINE_FOREIGN_DELETE)
-        else -> KdbxSyncSettings.recordFailure(context, result.errorCode())
-    }
-    return result
 }
 
 private const val BACKUP_FILE_NAME = "kdbx-sync-backup.kdbx"

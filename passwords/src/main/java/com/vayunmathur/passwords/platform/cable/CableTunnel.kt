@@ -3,8 +3,12 @@ package com.vayunmathur.passwords.platform.cable
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.network.WebSocketClient
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.channels.ClosedReceiveChannelException
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import java.io.IOException
 
@@ -16,7 +20,7 @@ class CableTunnel private constructor(
     private val wsClient: WebSocketClient,
     private val frameChannel: Channel<WebSocketClient.WsFrame>,
     val routingId: ByteArray?,
-    private val collectorJob: kotlinx.coroutines.Job?,
+    private val collectorJob: Job?,
 ) {
     suspend fun send(data: ByteArray) {
         wsClient.send(data)
@@ -24,7 +28,11 @@ class CableTunnel private constructor(
 
     suspend fun receive(): ByteArray {
         while (true) {
-            val frame = frameChannel.receive()
+            val frame = try {
+                frameChannel.receive()
+            } catch (expected: ClosedReceiveChannelException) {
+                throw IOException("Tunnel closed", expected)
+            }
             when (frame) {
                 is WebSocketClient.WsFrame.Binary -> return frame.bytes
                 is WebSocketClient.WsFrame.Close ->
@@ -36,6 +44,7 @@ class CableTunnel private constructor(
 
     suspend fun close() {
         collectorJob?.cancel()
+        frameChannel.close()
         try {
             wsClient.close()
         } catch (expected: IOException) {
@@ -69,18 +78,33 @@ class CableTunnel private constructor(
             Log.dev(TAG, "routingId header=$routingHex parsed=${routingId?.let { hex(it) }}")
 
             // Bridge incoming flow into a Channel for receive() synchronous-style
+            val (channel, job) = bridgeIncomingFrames(client.incomingFlow(), CoroutineScope(Dispatchers.IO))
+            return CableTunnel(client, channel, routingId, job)
+        }
+
+        /**
+         * Bridges an incoming WebSocket frame flow into an unbounded channel.
+         * Always closes the channel in `finally` — [WebSocketClient.incomingFlow]
+         * completes normally on socket EOF/IOException rather than throwing, so
+         * without `finally` a receiver would block until the session timeout.
+         */
+        internal fun bridgeIncomingFrames(
+            incoming: Flow<WebSocketClient.WsFrame>,
+            scope: CoroutineScope,
+        ): Pair<Channel<WebSocketClient.WsFrame>, Job> {
             val channel = Channel<WebSocketClient.WsFrame>(Channel.UNLIMITED)
-            val job = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+            val job = scope.launch {
                 try {
-                    client.incomingFlow().collect { f -> channel.trySend(f) }
+                    incoming.collect { f -> channel.trySend(f) }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
+                    // Handled by closing the channel in finally.
+                } finally {
                     channel.close()
                 }
             }
-
-            return CableTunnel(client, channel, routingId, job)
+            return channel to job
         }
 
         private const val TAG = "CableTunnel"

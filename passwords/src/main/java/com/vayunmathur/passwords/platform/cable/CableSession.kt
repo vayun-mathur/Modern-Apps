@@ -3,6 +3,8 @@ package com.vayunmathur.passwords.platform.cable
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.passwords.R
 import com.vayunmathur.passwords.domain.Cbor
+import java.io.IOException
+import java.security.GeneralSecurityException
 
 /**
  * Drives one caBLE v2 authenticator session end-to-end, matching the Chromium `TunnelTransport`
@@ -77,6 +79,18 @@ class CableSession(
             return ctapLoop(tun, crypter)
         } catch (expected: IllegalStateException) {
             Log.error(TAG, "caBLE session error", expected)
+            onStatus(R.string.cable_status_failed)
+            return false
+        } catch (expected: IllegalArgumentException) {
+            Log.error(TAG, "caBLE session invalid peer data", expected)
+            onStatus(R.string.cable_status_failed)
+            return false
+        } catch (expected: IOException) {
+            Log.error(TAG, "caBLE tunnel I/O error", expected)
+            onStatus(R.string.cable_status_failed)
+            return false
+        } catch (expected: GeneralSecurityException) {
+            Log.error(TAG, "caBLE crypto error", expected)
             onStatus(R.string.cable_status_failed)
             return false
         } finally {

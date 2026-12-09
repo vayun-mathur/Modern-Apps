@@ -1,6 +1,9 @@
 package com.vayunmathur.passwords.ui
 
 import android.app.Application
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
@@ -214,6 +217,23 @@ class PageWrappersComposeTest {
         rule.waitUntil(timeoutMillis = 5_000) { viewModel.draft.value != null }
         assertEquals(0L, viewModel.draft.value?.id)
         assertEquals("", viewModel.draft.value?.name)
+    }
+
+    @Test fun passwordEditPageDisposesAndClearsAbandonedDraft() {
+        val viewModel = vm(passwords = emptyList())
+        val backStack = NavBackStack<Route>(arrayOf(Route.Menu, Route.PasswordEditPage(0)))
+        var showEdit by mutableStateOf(true)
+        rule.setContent {
+            if (showEdit) PasswordEditPage(backStack, 0, viewModel)
+        }
+        rule.waitUntil(timeoutMillis = 5_000) { viewModel.draft.value != null }
+        viewModel.updateDraft { it.copy(name = "Cancelled Secret", password = "do-not-leak") }
+        assertEquals("Cancelled Secret", viewModel.draft.value?.name)
+
+        // Leaving the edit screen without saving must clear the draft.
+        rule.runOnIdle { showEdit = false }
+        rule.waitForIdle()
+        assertEquals(null, viewModel.draft.value)
     }
 
     // ---- MenuPage wrapper ----

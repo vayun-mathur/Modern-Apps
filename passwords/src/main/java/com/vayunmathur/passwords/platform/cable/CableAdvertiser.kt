@@ -66,7 +66,13 @@ class CableAdvertiser(context: Context) {
             }
         }
         callback = cb
-        adv.startAdvertising(settings, data, cb)
+        try {
+            adv.startAdvertising(settings, data, cb)
+        } catch (expected: SecurityException) {
+            callback = null
+            Log.error(TAG, "caBLE advertising denied by permission", expected)
+            onResult(false)
+        }
     }
 
     fun stop() {

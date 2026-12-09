@@ -46,6 +46,43 @@ class PasskeyAuthGetGuardTest {
         assertEquals(Activity.RESULT_CANCELED, shadowOf(activity).resultCode)
     }
 
+    @Test fun resolveCreateRpIdFallsBackToPrivilegedOriginHostWhenOmitted() {
+        assertEquals(
+            "explicit.example",
+            resolveCreateRpId(org.json.JSONObject("""{"id":"explicit.example","name":"Ex"}"""), "https://other.example"),
+        )
+        assertEquals(
+            "login.example.com",
+            resolveCreateRpId(org.json.JSONObject("""{"name":"Example"}"""), "https://login.example.com:8443"),
+        )
+        assertEquals(
+            "",
+            resolveCreateRpId(org.json.JSONObject("""{"name":"Example"}"""), null),
+        )
+    }
+
+    @Test fun resolveGetClientDataEmitsRealJsonWhenPrivilegedHashMissing() {
+        val json = """{"type":"webauthn.get","challenge":"abc","origin":"https://example.com","crossOrigin":false}"""
+
+        // With a browser-supplied hash, use it and emit the placeholder clientDataJSON.
+        val browserHash = ByteArray(32) { 0x42 }
+        val (signedWithHash, b64WithHash) = PasskeyAuthActivity.resolveGetClientData(json, browserHash)
+        assertEquals(browserHash.toList(), signedWithHash.toList())
+        assertEquals(
+            "<placeholder>",
+            String(com.vayunmathur.passwords.platform.PasskeyUtils.decodeB64Url(b64WithHash)),
+        )
+
+        // When no privileged hash is available, the signed hash must match the returned JSON.
+        val (signedFallback, b64Fallback) = PasskeyAuthActivity.resolveGetClientData(json, null)
+        val decodedFallback = com.vayunmathur.passwords.platform.PasskeyUtils.decodeB64Url(b64Fallback)
+        assertEquals(json, String(decodedFallback))
+        assertEquals(
+            java.security.MessageDigest.getInstance("SHA-256").digest(decodedFallback).toList(),
+            signedFallback.toList(),
+        )
+    }
+
     private fun launch(flow: String, withFrameworkGetRequest: Boolean): PasskeyAuthActivity {
         val intent = Intent(RuntimeEnvironment.getApplication(), PasskeyAuthActivity::class.java).apply {
             putExtra(PasskeyAuthActivity.EXTRA_FLOW, flow)

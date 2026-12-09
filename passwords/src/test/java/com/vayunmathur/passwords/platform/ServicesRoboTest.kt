@@ -62,4 +62,27 @@ class ServicesRoboTest {
         val result = service.onStartCommand(Intent(), 0, 1)
         assertEquals(android.app.Service.START_NOT_STICKY, result)
     }
+
+    @Test fun cableServiceWithLockedVaultDoesNotMintDatabaseKey() {
+        val app = org.robolectric.RuntimeEnvironment.getApplication()
+        val helper = com.vayunmathur.library.util.DatabaseHelper(app)
+        assertEquals(false, helper.isKeyGenerated())
+
+        val controller = Robolectric.buildService(
+            com.vayunmathur.passwords.platform.cable.CableService::class.java,
+        ).create()
+        val intent = Intent().apply {
+            putExtra(com.vayunmathur.passwords.platform.cable.CableService.EXTRA_FIDO_URI, "FIDO:/000")
+            putExtra(com.vayunmathur.passwords.platform.cable.CableService.EXTRA_USER_VERIFIED, true)
+        }
+        val result = controller.get().onStartCommand(intent, 0, 1)
+        assertEquals(android.app.Service.START_NOT_STICKY, result)
+        // Wait briefly for the IO coroutine to observe the locked vault and stop.
+        val deadline = System.currentTimeMillis() + 3_000
+        while (System.currentTimeMillis() < deadline && !org.robolectric.Shadows.shadowOf(controller.get()).isStoppedBySelf) {
+            Thread.sleep(10)
+        }
+        assertTrue(org.robolectric.Shadows.shadowOf(controller.get()).isStoppedBySelf)
+        assertEquals(false, helper.isKeyGenerated())
+    }
 }

@@ -2,6 +2,10 @@ package com.vayunmathur.passwords.platform.cable
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.vayunmathur.library.network.WebSocketClient
+import kotlinx.coroutines.channels.ClosedReceiveChannelException
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -66,5 +70,19 @@ class CableInfraTest {
         assertEquals(CableBluetooth.adapter(ctx) != null, CableBluetooth.isSupported(ctx))
         assertTrue(CableBluetooth.isEnabled(ctx) || CableBluetooth.adapter(ctx) != null)
         assertFalse(CableBluetooth.isEnabled(ctx) && CableBluetooth.adapter(ctx) == null)
+    }
+
+    @Test fun bridgeIncomingFramesClosesChannelWhenFlowCompletesNormally(): Unit = runBlocking {
+        // WebSocketClient.incomingFlow() returns cleanly on socket EOF/IOException
+        // instead of throwing; the channel must still close so receive() never hangs.
+        val payload = byteArrayOf(0x01, 0x02, 0x03)
+        val (channel, job) = CableTunnel.bridgeIncomingFrames(
+            flowOf(WebSocketClient.WsFrame.Binary(payload)),
+            this,
+        )
+        job.join()
+        val first = channel.receive() as WebSocketClient.WsFrame.Binary
+        assertEquals(payload.toList(), first.bytes.toList())
+        assertFailsWith<ClosedReceiveChannelException> { channel.receive() }
     }
 }

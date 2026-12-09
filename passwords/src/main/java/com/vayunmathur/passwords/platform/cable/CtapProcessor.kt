@@ -1,7 +1,10 @@
 package com.vayunmathur.passwords.platform.cable
 
 import com.vayunmathur.library.log.Log
+import com.vayunmathur.passwords.data.Passkey
 import com.vayunmathur.passwords.data.PasskeyStore
+import com.vayunmathur.passwords.platform.PasskeyUtils
+import java.security.GeneralSecurityException
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 
@@ -38,6 +41,12 @@ class CtapProcessor(
         } catch (expected: IllegalStateException) {
             Log.error(TAG, "CTAP processing error", expected)
             Ctap.response(Ctap.ERR_OTHER)
+        } catch (expected: IllegalArgumentException) {
+            Log.error(TAG, "CTAP invalid input", expected)
+            Ctap.response(Ctap.ERR_OTHER)
+        } catch (expected: GeneralSecurityException) {
+            Log.error(TAG, "CTAP crypto error", expected)
+            Ctap.response(Ctap.ERR_OTHER)
         }
     }
 
@@ -68,8 +77,12 @@ class CtapProcessor(
             return Ctap.response(Ctap.ERR_UNSUPPORTED_ALGORITHM)
         }
 
+        // Compare decoded credential bytes rather than raw strings: imported
+        // KDBX/KeePassXC passkeys may store padded base64url credential ids.
+        val existingForRp = if (req.excludeList.isNotEmpty()) store.getPasskeysByRpId(req.rpId) else emptyList()
         val excluded = req.excludeList.any { desc ->
-            store.getPasskeyByCredentialId(urlEncoder.encode(desc.id))?.rpId == req.rpId
+            val requestedId = urlEncoder.encode(desc.id)
+            existingForRp.any { stored -> PasskeyUtils.credentialIdsMatch(stored.credentialId, requestedId) }
         }
         if (excluded) {
             Log.status(TAG, "excludeList matches a stored credential -> ERR_CREDENTIAL_EXCLUDED")
@@ -111,7 +124,7 @@ class CtapProcessor(
         Log.dev(TAG, "stored passkeys for ${req.rpId}: ${allForRp.size} " +
             allForRp.joinToString { "credId=${it.credentialId}" })
 
-        val passkey = resolveCredential(req) ?: run {
+        val passkey = resolveCredential(req, allForRp) ?: run {
             Log.status(TAG, "no matching credential -> ERR_NO_CREDENTIALS")
             return Ctap.response(Ctap.ERR_NO_CREDENTIALS)
         }
@@ -135,15 +148,17 @@ class CtapProcessor(
         return Ctap.response(Ctap.OK, response.encode())
     }
 
-    /** allowList (by credential id) takes precedence; otherwise the first passkey for the rpId. */
-    private suspend fun resolveCredential(req: CtapGetAssertionRequest) =
+    /** allowList (by decoded credential id) takes precedence; otherwise the most recently used passkey for the rpId. */
+    private fun resolveCredential(req: CtapGetAssertionRequest, allForRp: List<Passkey>): Passkey? =
         if (req.allowList.isNotEmpty()) {
             req.allowList.firstNotNullOfOrNull { desc ->
-                store.getPasskeyByCredentialId(urlEncoder.encode(desc.id))
-                    ?.takeIf { it.rpId == req.rpId }
+                val requestedId = urlEncoder.encode(desc.id)
+                allForRp.firstOrNull { stored ->
+                    PasskeyUtils.credentialIdsMatch(stored.credentialId, requestedId)
+                }
             }
         } else {
-            store.getPasskeysByRpId(req.rpId).maxByOrNull { it.lastUsedTime }
+            allForRp.maxByOrNull { it.lastUsedTime }
         }
 
     /** Stored user handles are base64url; fall back to raw UTF-8 if not decodable. */

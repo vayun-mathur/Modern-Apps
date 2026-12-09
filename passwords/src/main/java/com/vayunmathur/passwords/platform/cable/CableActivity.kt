@@ -30,7 +30,17 @@ class CableActivity : FragmentActivity() {
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
-    ) { ensureBluetoothThenStart() }
+    ) {
+        // Android 14+ throws SecurityException from startForeground(CONNECTED_DEVICE)
+        // when required Bluetooth permissions are denied. Abort cleanly instead of crashing.
+        if (hasBluetoothPermissions()) {
+            ensureBluetoothThenStart()
+        } else {
+            Log.error(TAG, "Bluetooth permissions denied; cannot start caBLE foreground service")
+            AppMessages.show(getString(R.string.cable_status_failed))
+            finish()
+        }
+    }
 
     private val enableBluetoothLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -92,6 +102,12 @@ class CableActivity : FragmentActivity() {
                 .build()
         )
     }
+
+    private fun hasBluetoothPermissions(): Boolean =
+        ContextCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_ADVERTISE) ==
+            PackageManager.PERMISSION_GRANTED &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT) ==
+            PackageManager.PERMISSION_GRANTED
 
     private fun requestPermissionsThenStart() {
         val needed = buildList {

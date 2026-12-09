@@ -338,6 +338,51 @@ class KdbxSyncEngineTest {
         assertEquals(1, (harness.sync() as KdbxSyncResult.Success).pushed)
         assertEquals("2", harness.remoteEntries().single()["_SignCount"])
     }
+
+    @Test fun tombstoneSurvivesSubsequentLocalEditAndPropagatesToSecondDevice() = runBlocking {
+        // Shared KDBX vault backed by two independent device harnesses.
+        val codec = FakeCodec()
+        val sharedDoc = FakeDocument(codec.write(VAULT_PW, emptyList()))
+
+        val devA = Pair(FakePasswordDao(listOf(
+            password(1, "A", "u1", "p1", syncId = "sync-1", updatedAt = 1000),
+            password(2, "B", "u2", "p2", syncId = "sync-2", updatedAt = 1000),
+        )), FakeSyncSnapshotDao())
+        val engineA = KdbxSyncEngine(devA.first, FakePasskeyDao(emptyList()), devA.second, codec)
+
+        val devB = Pair(FakePasswordDao(emptyList()), FakeSyncSnapshotDao())
+        val engineB = KdbxSyncEngine(devB.first, FakePasskeyDao(emptyList()), devB.second, codec)
+
+        // Both devices sync and establish baselines for sync-1 and sync-2.
+        assertTrue(engineA.sync(sharedDoc, VAULT_PW) is KdbxSyncResult.Success)
+        assertTrue(engineB.sync(sharedDoc, VAULT_PW) is KdbxSyncResult.Success)
+        assertEquals(2, devB.first.store.size)
+
+        // Device A deletes sync-1 and syncs -> writes tombstone for sync-1.
+        devA.first.store.removeAll { it.syncId == "sync-1" }
+        val delA = engineA.sync(sharedDoc, VAULT_PW) as KdbxSyncResult.Success
+        assertEquals(1, delA.deletedRemote)
+
+        // Before Device B syncs, Device A edits sync-2 and syncs again.
+        // The existing tombstone for sync-1 MUST survive the rewrite.
+        devA.first.store[0] = devA.first.store[0].copy(password = "p2-edited", updatedAt = 2000)
+        val editA = engineA.sync(sharedDoc, VAULT_PW) as KdbxSyncResult.Success
+        assertEquals(1, editA.pushed)
+        val entriesAfterEdit = codec.read(VAULT_PW, assertNotNull(sharedDoc.bytes))!!
+        assertTrue(
+            entriesAfterEdit.any { EntryMapper.isTombstoneEntry(it) && it[EntryMapper.FIELD_SYNC_ID] == "sync-1" },
+            "existing tombstone must be retained across subsequent edits",
+        )
+
+        // Device B now syncs: must observe the tombstone and delete sync-1 cleanly,
+        // NOT quarantine due to an absent baseline entry.
+        val syncB = engineB.sync(sharedDoc, VAULT_PW)
+        assertTrue(syncB is KdbxSyncResult.Success, "expected Success on device B, got $syncB")
+        assertEquals(1, syncB.deletedLocal)
+        assertEquals(1, syncB.pulled)
+        assertEquals(listOf("sync-2"), devB.first.store.map { it.syncId })
+        assertEquals("p2-edited", devB.first.store.single().password)
+    }
 }
 
 private fun password(

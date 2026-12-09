@@ -11,6 +11,7 @@ import com.vayunmathur.library.log.Log
 import androidx.annotation.StringRes
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
+import com.vayunmathur.library.util.DatabaseHelper
 import com.vayunmathur.passwords.data.PasswordRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -40,10 +41,21 @@ class CableService : Service() {
             return START_NOT_STICKY
         }
 
-        startForegroundNotification()
+        if (!startForegroundNotification()) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
 
         scope.launch {
             val ok = runCatching {
+                // Never touch PasswordRepository before the vault key has been
+                // mirrored by biometric unlock: SqlCipher would mint a fresh
+                // random passphrase in db_no_auth_key that does not match the DB.
+                if (!DatabaseHelper(applicationContext).isKeyGenerated()) {
+                    Log.error(TAG, "Vault not unlocked; cannot run caBLE session")
+                    updateNotification(R.string.cable_status_failed)
+                    return@runCatching false
+                }
                 val qr = CableQrData.parse(uri)
                 val repository = PasswordRepository.get(applicationContext)
                 val processor = CtapProcessor(repository, userVerified)
@@ -61,17 +73,23 @@ class CableService : Service() {
         return START_NOT_STICKY
     }
 
-    private fun startForegroundNotification() {
+    private fun startForegroundNotification(): Boolean {
         val manager = getSystemService(NotificationManager::class.java)
         manager?.createNotificationChannel(
             NotificationChannel(CHANNEL_ID, getString(R.string.cable_channel_name), NotificationManager.IMPORTANCE_LOW)
         )
-        ServiceCompat.startForeground(
-            this,
-            NOTIFICATION_ID,
-            buildNotification(getString(R.string.cable_starting)),
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE,
-        )
+        return try {
+            ServiceCompat.startForeground(
+                this,
+                NOTIFICATION_ID,
+                buildNotification(getString(R.string.cable_starting)),
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE,
+            )
+            true
+        } catch (expected: SecurityException) {
+            Log.error(TAG, "Unable to start connectedDevice foreground service", expected)
+            false
+        }
     }
 
     private fun updateNotification(@StringRes text: Int) {

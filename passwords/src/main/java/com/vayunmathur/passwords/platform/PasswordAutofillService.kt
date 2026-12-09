@@ -15,6 +15,7 @@ import android.service.autofill.FillResponse
 import android.service.autofill.InlinePresentation
 import android.service.autofill.Presentations
 import android.service.autofill.SaveCallback
+import android.service.autofill.SaveInfo
 import android.service.autofill.SaveRequest
 import android.view.autofill.AutofillId
 import android.view.autofill.AutofillValue
@@ -22,28 +23,34 @@ import android.widget.RemoteViews
 import android.widget.inline.InlinePresentationSpec
 import androidx.autofill.inline.UiVersions
 import androidx.autofill.inline.v1.InlineSuggestionUi
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.DatabaseHelper
 import com.vayunmathur.passwords.R
+import com.vayunmathur.passwords.data.Password
 import com.vayunmathur.passwords.data.PasswordRepository
 import com.vayunmathur.passwords.domain.DomainMatch
+import com.vayunmathur.passwords.sync.KdbxSyncScheduler
+import com.vayunmathur.passwords.sync.KdbxSyncSettings
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import com.vayunmathur.library.log.Log
-import com.vayunmathur.passwords.data.Password
 
 /** Password Autofill Service: a autofill service implementation for password autofill service. */
 class PasswordAutofillService : AutofillService() {
 
     private val tag = "AutofillService"
 
-    private val isDatabaseAvailable by lazy {
-        DatabaseHelper(applicationContext).isKeyGenerated()
-    }
     private val repository by lazy { PasswordRepository.get(applicationContext) }
+
+    // Evaluated per request (never `by lazy`): if the service binds before the
+    // user first unlocks MainActivity — or after key recovery deletes the
+    // no-auth key — caching false would disable autofill until process death.
+    private fun isDatabaseAvailable(): Boolean = runCatching {
+        DatabaseHelper(applicationContext).isKeyGenerated()
+    }.getOrDefault(false)
 
     // Owned by the service (no lifecycleScope on a Service): cancelled in
     // onDestroy. All repository work runs on Dispatchers.IO.
@@ -55,7 +62,7 @@ class PasswordAutofillService : AutofillService() {
     }
 
     override fun onFillRequest(request: FillRequest, cancellationSignal: CancellationSignal, callback: FillCallback) {
-        if (!isDatabaseAvailable) {
+        if (!isDatabaseAvailable()) {
             callback.onSuccess(null)
             return
         }
@@ -72,7 +79,9 @@ class PasswordAutofillService : AutofillService() {
         val targetPackage = request.fillContexts.lastOrNull()?.structure?.activityComponent?.packageName
         val targetWebDomain = parser.webDomain
 
-        val inlineSpecs = request.inlineSuggestionsRequest?.inlinePresentationSpecs
+        val inlineRequest = request.inlineSuggestionsRequest
+        val inlineSpecs = inlineRequest?.inlinePresentationSpecs
+        val maxInline = inlineRequest?.maxSuggestionCount ?: 0
 
         // FillCallback is the autofill framework's async contract: return
         // without blocking and invoke the callback exactly once when the
@@ -85,18 +94,14 @@ class PasswordAutofillService : AutofillService() {
                     pass.websites.any { site -> autofillSiteMatches(site, targetPackage, targetWebDomain) }
                 }
 
-                if (matches.isEmpty()) {
-                    callback.onSuccess(null)
-                    return@launch
-                }
-
                 val responseBuilder = FillResponse.Builder()
+                    .setSaveInfo(buildAutofillSaveInfo(usernameId, passwordId))
 
                 for ((index, pass) in matches.withIndex()) {
                     val datasetBuilder = Dataset.Builder()
                     val identity = pass.username.ifBlank { pass.email }
                     val label = pass.name.ifBlank { identity }
-                    val inlineSpec = inlineSpecs?.getOrNull(index)
+                    val inlineSpec = inlineSpecForIndex(inlineSpecs, maxInline, index)
                     val presentation = createPresentations(label, inlineSpec)
 
                     if (usernameId != null) {
@@ -139,6 +144,13 @@ class PasswordAutofillService : AutofillService() {
         val targetPackage = request.fillContexts.lastOrNull()?.structure?.activityComponent?.packageName
 
         if (!username.isNullOrBlank() && !password.isNullOrBlank()) {
+            // Do not touch the repository while the vault key is absent:
+            // SqlCipher would otherwise generate a fresh random passphrase in
+            // db_no_auth_key that does not match the biometric-encrypted vault.
+            if (!isDatabaseAvailable()) {
+                callback.onFailure("Unable to open vault")
+                return
+            }
             // SaveCallback is the autofill framework's async contract:
             // invoke it exactly once when the IO vault write completes.
             // onSaveRequest has no CancellationSignal; serviceScope
@@ -159,6 +171,9 @@ class PasswordAutofillService : AutofillService() {
                         repository.upsertPassword(
                             newAutofillSavedPassword(username, password, targetPackage, parser.webDomain)
                         )
+                    }
+                    if (KdbxSyncSettings.enabled(applicationContext)) {
+                        KdbxSyncScheduler.scheduleDebounced(applicationContext)
                     }
                     callback.onSuccess()
                 } catch (expected: CancellationException) {
@@ -257,33 +272,88 @@ class PasswordAutofillService : AutofillService() {
         private data class FieldSignals(
             val hints: Array<String>?,
             val htmlName: String?,
+            val htmlType: String?,
             val idEntry: String?,
         )
 
-        private fun fieldSignals(node: AssistStructure.ViewNode): FieldSignals = FieldSignals(
-            hints = node.autofillHints,
-            htmlName = node.htmlInfo?.attributes?.find { it.first == "name" }?.second?.lowercase(),
-            idEntry = node.idEntry?.lowercase(),
-        )
+        private fun fieldSignals(node: AssistStructure.ViewNode): FieldSignals {
+            val attrs = node.htmlInfo?.attributes
+            return FieldSignals(
+                hints = node.autofillHints,
+                htmlName = attrs?.find { it.first.equals("name", ignoreCase = true) }?.second?.lowercase(),
+                htmlType = attrs?.find { it.first.equals("type", ignoreCase = true) }?.second?.lowercase(),
+                idEntry = node.idEntry?.lowercase(),
+            )
+        }
 
         private fun isUsernameField(signals: FieldSignals): Boolean =
-            signals.hints?.any { it.contains("username") || it.contains("email") } == true ||
+            signals.hints?.any {
+                it.contains("username", ignoreCase = true) || it.contains("email", ignoreCase = true)
+            } == true ||
+                signals.htmlType == "email" ||
                 signals.htmlName?.contains("user") == true ||
                 signals.htmlName?.contains("email") == true ||
                 signals.idEntry?.contains("user") == true ||
                 signals.idEntry?.contains("email") == true
 
         private fun isPasswordField(signals: FieldSignals, inputType: Int): Boolean =
-            signals.hints?.any { it.contains("password") } == true ||
+            signals.hints?.any { it.contains("password", ignoreCase = true) } == true ||
+                signals.htmlType == "password" ||
                 signals.htmlName?.contains("pass") == true ||
                 signals.idEntry?.contains("pass") == true ||
-                (inputType and INPUT_TYPE_MASK) == INPUT_TYPE_TEXT_PASSWORD
+                isPasswordInputType(inputType)
+
+        private fun isPasswordInputType(inputType: Int): Boolean =
+            when (inputType and INPUT_TYPE_MASK) {
+                INPUT_TYPE_TEXT_PASSWORD,
+                INPUT_TYPE_TEXT_VISIBLE_PASSWORD,
+                INPUT_TYPE_TEXT_WEB_PASSWORD,
+                INPUT_TYPE_NUMBER_PASSWORD,
+                -> true
+                else -> false
+            }
 
         companion object {
             private const val INPUT_TYPE_MASK = 0xFFF
             private const val INPUT_TYPE_TEXT_PASSWORD = 0x81
+            private const val INPUT_TYPE_TEXT_VISIBLE_PASSWORD = 0x91
+            private const val INPUT_TYPE_TEXT_WEB_PASSWORD = 0xE1
+            private const val INPUT_TYPE_NUMBER_PASSWORD = 0x12
         }
     }
+}
+
+/**
+ * Builds the [SaveInfo] attached to a fill response so Android invokes
+ * [PasswordAutofillService.onSaveRequest] on both new logins and password updates.
+ * Keeping [passwordId] required and [usernameId] optional lets save trigger even
+ * on two-step or pre-filled-username forms.
+ */
+internal fun buildAutofillSaveInfo(usernameId: AutofillId?, passwordId: AutofillId): SaveInfo {
+    val saveType = if (usernameId != null) {
+        SaveInfo.SAVE_DATA_TYPE_USERNAME or SaveInfo.SAVE_DATA_TYPE_PASSWORD
+    } else {
+        SaveInfo.SAVE_DATA_TYPE_PASSWORD
+    }
+    val builder = SaveInfo.Builder(saveType, arrayOf(passwordId))
+    if (usernameId != null) {
+        builder.setOptionalIds(arrayOf(usernameId))
+    }
+    return builder.build()
+}
+
+/**
+ * Resolves the [InlinePresentationSpec] for suggestion [index] per Android's
+ * `InlineSuggestionsRequest` contract: reuse the last spec when fewer specs than
+ * [maxSuggestionCount] are supplied, and return null once the ceiling is reached.
+ */
+internal fun inlineSpecForIndex(
+    specs: List<InlinePresentationSpec>?,
+    maxSuggestionCount: Int,
+    index: Int,
+): InlinePresentationSpec? {
+    if (specs.isNullOrEmpty() || index < 0 || index >= maxSuggestionCount) return null
+    return specs[minOf(index, specs.lastIndex)]
 }
 
 /**

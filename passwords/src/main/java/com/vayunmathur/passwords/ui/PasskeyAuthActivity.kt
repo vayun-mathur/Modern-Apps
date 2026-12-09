@@ -165,16 +165,8 @@ class PasskeyAuthActivity : FragmentActivity() {
             put("crossOrigin", false)
         }.toString()
 
-        val clientDataHash: ByteArray
-        val clientDataJsonB64: String
-        if (isPrivileged) {
-            clientDataHash = readPrivilegedHash(publicKeyOption)
-                ?: MessageDigest.getInstance("SHA-256").digest(clientDataJson.toByteArray())
-            clientDataJsonB64 = b64Url("<placeholder>".toByteArray())
-        } else {
-            clientDataHash = MessageDigest.getInstance("SHA-256").digest(clientDataJson.toByteArray())
-            clientDataJsonB64 = b64Url(clientDataJson.toByteArray())
-        }
+        val privilegedHash = if (isPrivileged) readPrivilegedHash(publicKeyOption) else null
+        val (clientDataHash, clientDataJsonB64) = resolveGetClientData(clientDataJson, privilegedHash)
 
         val assertion = withContext(Dispatchers.IO) {
             WebAuthnAuthenticator.signAssertion(passkey, clientDataHash, repository)
@@ -291,5 +283,21 @@ class PasskeyAuthActivity : FragmentActivity() {
         const val FLOW_PASSWORD = "password"
         const val FLOW_UNLOCK = "unlock"
         private const val TAG = "PasskeyAuthActivity"
+
+        /**
+         * Pairs the hash signed in an assertion with the `clientDataJSON`
+         * returned to the caller. Only emits `"<placeholder>"` when a
+         * privileged browser actually supplied [privilegedHash]; when falling
+         * back to our own [clientDataJson], both hash and JSON must match.
+         */
+        internal fun resolveGetClientData(
+            clientDataJson: String,
+            privilegedHash: ByteArray?,
+        ): Pair<ByteArray, String> = if (privilegedHash != null) {
+            privilegedHash to PasskeyUtils.encodeB64Url("<placeholder>".toByteArray())
+        } else {
+            val bytes = clientDataJson.toByteArray()
+            MessageDigest.getInstance("SHA-256").digest(bytes) to PasskeyUtils.encodeB64Url(bytes)
+        }
     }
 }

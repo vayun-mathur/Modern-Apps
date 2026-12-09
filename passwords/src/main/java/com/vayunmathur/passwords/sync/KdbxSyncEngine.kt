@@ -271,15 +271,21 @@ class KdbxSyncEngine(
         onBackup: (ByteArray) -> Unit,
     ): KdbxSyncResult? {
         if (!passwordPlan.remoteChanged && !passkeyPlan.remoteChanged) return null
-        val tombstoneEntries = (passwordPlan.tombstoneIds + passkeyPlan.tombstoneIds).map { id ->
+        val newTombstoneIds = (passwordPlan.tombstoneIds + passkeyPlan.tombstoneIds).distinct()
+        val seenTombstoneIds = newTombstoneIds.toMutableSet()
+        // Keep every existing own-client tombstone already in the file so a
+        // subsequent edit on this device never erases a tombstone before other
+        // synced devices observe it (which would quarantine them on their next sync).
+        val tombstoneEntries = newTombstoneIds.map { id ->
             mapOf(
                 EntryMapper.FIELD_SYNC_ID to id,
                 EntryMapper.FIELD_TYPE to "tombstone",
                 EntryMapper.FIELD_TOMBSTONE to EntryMapper.TOMBSTONE_VALUE,
                 EntryMapper.FIELD_MODIFIED to now.toString(),
             )
-        } + (passwordPlan.retainedTombstoneIds + passkeyPlan.retainedTombstoneIds).mapNotNull { id ->
-            tombstones.firstOrNull { it[EntryMapper.FIELD_SYNC_ID] == id }
+        } + tombstones.filter { entry ->
+            val id = entry[EntryMapper.FIELD_SYNC_ID]
+            id != null && seenTombstoneIds.add(id)
         }
         val merged = passwordPlan.remoteFields + passkeyPlan.remoteFields + tombstoneEntries
         val bytes = codec.write(vaultPassword, merged)
@@ -326,8 +332,6 @@ class KdbxSyncEngine(
         val removed = mutableListOf<String>()
         /** Own-client tombstone ids to write into the file (local deleted, propagating). */
         val tombstones = mutableListOf<String>()
-        /** Own tombstone ids already in the file to retain (delete still propagating). */
-        val retainedTombstones = mutableListOf<String>()
         /** Fail-closed guard: baselined ids with neither live nor tombstoned entry. */
         val quarantineIds = mutableListOf<String>()
         val freshlyIdentified = mutableSetOf<String>()
@@ -349,7 +353,6 @@ class KdbxSyncEngine(
             deletedLocal = deletedLocal,
             deletedRemote = deletedRemote,
             tombstoneIds = tombstones,
-            retainedTombstoneIds = retainedTombstones,
             quarantineIds = quarantineIds,
         )
     }
@@ -472,7 +475,6 @@ class KdbxSyncEngine(
             // the local row, retain the tombstone until the delete settles.
             accumulator.localDeletes += localEntity
             accumulator.removed += id
-            accumulator.retainedTombstones += id
             accumulator.remoteChanged = true
             accumulator.deletedLocal++
             return
@@ -581,7 +583,6 @@ class KdbxSyncEngine(
             // Remote tombstone met the local row: the delete wins.
             accumulator.localDeletes += localEntity
             accumulator.removed += id
-            accumulator.retainedTombstones += id
             accumulator.remoteChanged = true
             accumulator.deletedLocal++
             return
@@ -617,9 +618,8 @@ class KdbxSyncEngine(
         tombstonedIds: Set<String>,
     ) {
         if (id in tombstonedIds) {
-            // Our own tombstone for an already-locally-deleted id: retain it
-            // (the delete is still propagating) and drop the baseline.
-            accumulator.retainedTombstones += id
+            // Our own tombstone for an already-locally-deleted id: drop the
+            // stale live duplicate and baseline; writeMerged retains the tombstone.
             accumulator.removed += id
             accumulator.remoteChanged = true
             return
@@ -677,7 +677,6 @@ private class Plan<T>(
     val deletedLocal: Int,
     val deletedRemote: Int,
     val tombstoneIds: List<String>,
-    val retainedTombstoneIds: List<String>,
     val quarantineIds: List<String>,
 )
 

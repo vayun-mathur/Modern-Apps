@@ -9,9 +9,12 @@ import android.service.autofill.FillContext
 import android.service.autofill.FillRequest
 import android.service.autofill.Presentations
 import android.service.autofill.SaveCallback
+import android.service.autofill.SaveInfo
 import android.service.autofill.SaveRequest
+import android.util.Size
 import android.view.autofill.AutofillId
 import android.view.autofill.AutofillValue
+import android.widget.inline.InlinePresentationSpec
 import com.vayunmathur.library.util.DatabaseHelper
 import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import org.junit.Before
@@ -294,5 +297,85 @@ class AutofillServiceDispatchTest {
         val presentations = method.invoke(svc, "GitHub", null) as Presentations
         assertNotNull(presentations)
         assertNotNull(presentations.menuPresentation)
+    }
+
+    @Test fun autofillServiceRecoversAfterVaultUnlockWithoutRestart() {
+        val svc = service()
+        val firstLog = CallbackLog()
+        // Vault is locked at first request: must return null, NOT permanently cache false.
+        svc.onFillRequest(fillRequest(listOf(loginContext())), CancellationSignal(), fillCallback(firstLog))
+        assertEquals(listOf("onSuccess" to null), firstLog.calls.map { it.first to it.second })
+
+        // User unlocks the vault in MainActivity; the already-bound service must now see the key.
+        DatabaseHelper(app).storePassphrase("vault-pw")
+        val method = PasswordAutofillService::class.java.getDeclaredMethod("isDatabaseAvailable")
+        method.isAccessible = true
+        assertTrue(method.invoke(svc) as Boolean)
+    }
+
+    @Test fun saveRequestWhileLockedFailsWithoutMintingKey() {
+        val log = CallbackLog()
+        val helper = DatabaseHelper(app)
+        assertEquals(false, helper.isKeyGenerated())
+
+        service().onSaveRequest(saveRequest(listOf(loginContext())), saveCallback(log))
+        assertEquals(listOf("onFailure"), log.calls.map { it.first })
+        // Must not have triggered SqlCipher to generate a mismatched no-auth key.
+        assertEquals(false, helper.isKeyGenerated())
+    }
+
+    @Test fun buildAutofillSaveInfoRequiresPasswordAndMakesUsernameOptional() {
+        val pwId = autofillId(12)
+        val userId = autofillId(11)
+        fun saveField(info: SaveInfo, name: String): Any? =
+            SaveInfo::class.java.getDeclaredField(name).apply { isAccessible = true }.get(info)
+
+        val both = buildAutofillSaveInfo(userId, pwId)
+        assertEquals(SaveInfo.SAVE_DATA_TYPE_USERNAME or SaveInfo.SAVE_DATA_TYPE_PASSWORD, saveField(both, "mType"))
+        assertEquals(listOf(pwId), (saveField(both, "mRequiredIds") as Array<*>).toList())
+        assertEquals(listOf(userId), (saveField(both, "mOptionalIds") as Array<*>).toList())
+
+        val passwordOnly = buildAutofillSaveInfo(null, pwId)
+        assertEquals(SaveInfo.SAVE_DATA_TYPE_PASSWORD, saveField(passwordOnly, "mType"))
+        assertEquals(listOf(pwId), (saveField(passwordOnly, "mRequiredIds") as Array<*>).toList())
+        assertNull(saveField(passwordOnly, "mOptionalIds"))
+    }
+
+    @Test fun inlineSpecForIndexReusesLastSpecUpToMaxCount() {
+        val spec0 = InlinePresentationSpec.Builder(Size(10, 10), Size(100, 40)).build()
+        val spec1 = InlinePresentationSpec.Builder(Size(20, 10), Size(120, 40)).build()
+        val specs = listOf(spec0, spec1)
+
+        assertEquals(spec0, inlineSpecForIndex(specs, maxSuggestionCount = 4, index = 0))
+        assertEquals(spec1, inlineSpecForIndex(specs, maxSuggestionCount = 4, index = 1))
+        assertEquals(spec1, inlineSpecForIndex(specs, maxSuggestionCount = 4, index = 2))
+        assertEquals(spec1, inlineSpecForIndex(specs, maxSuggestionCount = 4, index = 3))
+        assertNull(inlineSpecForIndex(specs, maxSuggestionCount = 4, index = 4))
+        assertNull(inlineSpecForIndex(emptyList(), maxSuggestionCount = 4, index = 0))
+        assertNull(inlineSpecForIndex(null, maxSuggestionCount = 4, index = 0))
+    }
+
+    @Test fun structureParserRecognizesCamelCaseHintsAndWebVisibleNumberPasswordTypes() {
+        val parserClass = Class.forName(
+            "com.vayunmathur.passwords.platform.PasswordAutofillService\$StructureParser",
+        )
+        val ctor = parserClass.getDeclaredConstructor(List::class.java)
+        ctor.isAccessible = true
+        fun field(target: Any, name: String): Any? =
+            parserClass.getDeclaredField(name).apply { isAccessible = true }.get(target)
+
+        // Standard Android AUTOFILL_HINT_NEW_USERNAME ("newUsername") & AUTOFILL_HINT_NEW_PASSWORD ("newPassword").
+        val newUser = viewNode(41, hints = arrayOf("newUsername"), text = "carol")
+        val newPass = viewNode(42, hints = arrayOf("newPassword"), text = "hunter2")
+        val parsedHints = ctor.newInstance(listOf(fillContext(viewNode(40, children = listOf(newUser, newPass)))))
+        assertEquals(autofillId(41), field(parsedHints, "usernameId"))
+        assertEquals(autofillId(42), field(parsedHints, "passwordId"))
+
+        // WebView / browser password (0xE1), visible password (0x91), and numeric PIN password (0x12).
+        for ((nodeId, inputType) in listOf(51 to 0xE1, 52 to 0x91, 53 to 0x12)) {
+            val pwNode = viewNode(nodeId, inputType = inputType, text = "pw")
+            val parsed = ctor.newInstance(listOf(fillContext(viewNode(50, children = listOf(pwNode)))))
+            assertEquals(autofillId(nodeId), field(parsed, "passwordId"), "inputType=0x${inputType.toString(16)}")
+        }
     }
 }

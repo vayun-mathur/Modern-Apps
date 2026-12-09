@@ -123,4 +123,64 @@ class CtapProcessorExtraTest {
         val emptyMap = byteArrayOf(Ctap.CMD_MAKE_CREDENTIAL.toByte()) + Cbor.encode(emptyMap<Any, Any>())
         assertEquals(Ctap.ERR_MISSING_PARAMETER.toByte(), processor.process(emptyMap)[0])
     }
+
+    @Test fun allowListAndExcludeListMatchPaddedStoredCredentialIds() = runBlocking {
+        // KDBX/KeePassXC imports can carry padded base64url credential IDs.
+        val credBytes = ByteArray(16) { (it + 1).toByte() }
+        val paddedCredId = urlEncoder.encode(credBytes) + "=="
+        val kp = KeyPairGenerator.getInstance("EC").apply {
+            initialize(ECGenParameterSpec("secp256r1"))
+        }.generateKeyPair()
+        val stored = Passkey(
+            id = 1,
+            rpId = "example.com",
+            credentialId = paddedCredId,
+            userId = "dXNlcg",
+            userName = "alice",
+            privateKeyBytes = kp.private.encoded,
+            signCount = 0,
+            syncId = "pk-padded",
+        )
+        val store = FakePasskeyStore(listOf(stored))
+        val processor = CtapProcessor(store, userVerified = true)
+
+        // getAssertion allowList must find the padded stored credential.
+        val assertionResp = processor.process(assertionRequest("example.com", allow = listOf(credBytes)))
+        assertEquals(Ctap.OK.toByte(), assertionResp[0])
+
+        // makeCredential excludeList must reject re-registering the padded stored credential.
+        val makeReq = byteArrayOf(Ctap.CMD_MAKE_CREDENTIAL.toByte()) + Cbor.encode(
+            linkedMapOf<Any, Any>(
+                1L to hash,
+                2L to linkedMapOf<Any, Any>("id" to "example.com", "name" to "Example"),
+                3L to linkedMapOf<Any, Any>("id" to byteArrayOf(1, 2, 3), "name" to "alice"),
+                4L to listOf(linkedMapOf<Any, Any>("alg" to Ctap.ALG_ES256, "type" to "public-key")),
+                5L to listOf(linkedMapOf<Any, Any>("id" to credBytes, "type" to "public-key")),
+            ),
+        )
+        val makeResp = processor.process(makeReq)
+        assertEquals(Ctap.ERR_CREDENTIAL_EXCLUDED.toByte(), makeResp[0])
+    }
+
+    @Test fun nonIntegerMapKeyAndCorruptPrivateKeyMapToErrorStatus() = runBlocking {
+        // Non-integer CBOR map key must map to a CTAP error status, never ClassCastException.
+        val stringKeyMap = byteArrayOf(Ctap.CMD_GET_ASSERTION.toByte()) +
+            Cbor.encode(linkedMapOf<Any, Any>("rpId" to "example.com"))
+        val badKeyResp = CtapProcessor(FakePasskeyStore(), userVerified = true).process(stringKeyMap)
+        assertEquals(Ctap.ERR_OTHER.toByte(), badKeyResp[0])
+
+        // Corrupt imported private key bytes must map to ERR_OTHER, never throw GeneralSecurityException.
+        val corrupt = Passkey(
+            id = 9,
+            rpId = "example.com",
+            credentialId = urlEncoder.encode(ByteArray(16) { 5 }),
+            userId = "dXNlcg",
+            userName = "broken",
+            privateKeyBytes = byteArrayOf(0x01, 0x02, 0x03),
+            syncId = "pk-corrupt",
+        )
+        val corruptResp = CtapProcessor(FakePasskeyStore(listOf(corrupt)), userVerified = true)
+            .process(assertionRequest("example.com"))
+        assertEquals(Ctap.ERR_OTHER.toByte(), corruptResp[0])
+    }
 }

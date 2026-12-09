@@ -28,9 +28,21 @@ internal suspend fun PasskeyAuthActivity.handlePasskeyCreate(repository: Passwor
         return
     }
 
+    // Privileged browsers provide clientDataHash directly; resolve origin first
+    // so WebAuthn requests that omit optional rp.id can fall back to the host.
+    val callingAppInfo = request.callingAppInfo
+    val privilegedOrigin = PasskeyUtils.getPrivilegedOrigin(callingAppInfo, applicationContext)
+    val isPrivileged = privilegedOrigin != null
+    val origin = privilegedOrigin ?: PasskeyUtils.getAndroidOrigin(callingAppInfo)
+
     val json = JSONObject(publicKeyRequest.requestJson)
     val rp = json.getJSONObject("rp")
-    val rpId = rp.getString("id")
+    val rpId = resolveCreateRpId(rp, privilegedOrigin)
+    if (rpId.isBlank()) {
+        Log.error(TAG, "Create request has no rp.id and no privileged origin host")
+        setResult(Activity.RESULT_CANCELED)
+        return
+    }
     val rpName = rp.optString("name", rpId)
     val user = json.getJSONObject("user")
     val userId = user.getString("id")
@@ -61,11 +73,6 @@ internal suspend fun PasskeyAuthActivity.handlePasskeyCreate(repository: Passwor
         }
     }
 
-    // Privileged browsers provide clientDataHash directly
-    val callingAppInfo = request.callingAppInfo
-    val privilegedOrigin = PasskeyUtils.getPrivilegedOrigin(callingAppInfo, applicationContext)
-    val isPrivileged = privilegedOrigin != null
-    val origin = privilegedOrigin ?: PasskeyUtils.getAndroidOrigin(callingAppInfo)
     Log.dev(TAG, "Create passkey for rpId=$rpId, origin=$origin, privileged=$isPrivileged")
 
     // Generate the credential and persist it; both transports share this.
@@ -123,3 +130,13 @@ internal suspend fun PasskeyAuthActivity.handlePasskeyCreate(repository: Passwor
     PendingIntentHandler.setCreateCredentialResponse(result, credentialResponse)
     setResult(Activity.RESULT_OK, result)
 }
+
+/**
+ * Resolves the relying party id for a WebAuthn create request: uses explicit
+ * `rp.id` when non-blank, otherwise falls back to the privileged browser's
+ * origin host per WebAuthn §5.4.2 (`rp.id` is optional).
+ */
+internal fun resolveCreateRpId(rp: JSONObject, privilegedOrigin: String?): String =
+    rp.optString("id", "").ifBlank {
+        privilegedOrigin?.let { runCatching { android.net.Uri.parse(it).host }.getOrNull() }.orEmpty()
+    }

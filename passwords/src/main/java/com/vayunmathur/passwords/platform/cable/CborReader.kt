@@ -68,10 +68,12 @@ class CborReader(private val bytes: ByteArray, private var pos: Int = 0) {
     fun readByteString(): ByteArray = readValue() as? ByteArray ?: error("Expected CBOR byte string")
 
     /** Reads a value expected to be a map keyed by [Long] (CTAP-style integer keys). */
-    @Suppress("UNCHECKED_CAST")
     fun readIntMap(): Map<Long, Any?> {
         val map = readValue() as? Map<*, *> ?: error("Expected CBOR map")
-        return map.entries.associate { (k, v) -> (k as Long) to v }
+        return map.entries.associate { (k, v) ->
+            val key = k as? Long ?: error("Expected CBOR integer map key")
+            key to v
+        }
     }
 
     private fun readArg(minor: Int): Long = when (minor) {
