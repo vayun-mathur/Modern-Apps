@@ -84,7 +84,7 @@ echo
 
 # Sapling keeps copies of build files under .git/sl/origbackups; they are not modules.
 app_modules() {
-    grep -rl "common-conventions-app" --include="build.gradle.kts" . 2>/dev/null \
+    grep -rlE 'common-conventions-(app|wear)' --include="build.gradle.kts" . 2>/dev/null \
         | grep -v '/build/' | grep -v '^\./\.git/' | sed 's|^\./||' | sort
 }
 

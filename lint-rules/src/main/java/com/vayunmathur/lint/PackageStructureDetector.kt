@@ -301,12 +301,13 @@ class PackageStructureDetector : Detector(), SourceCodeScanner {
         /**
          * App modules whose package is two segments deep rather than one.
          *
-         * `:cast:tv` is a second app in the `:cast` family - the Android TV receiver the phone casts
-         * to - and it is nested because `common-conventions-app` derives the namespace from the
-         * Gradle path, so `com.vayunmathur.cast.tv` requires the path `:cast:tv`. It is a full app
-         * and holds itself to the same closed root set as any other.
+         * `:cast:tv` (the Android TV receiver in `:cast`) and `:watch:wear` (the Wear OS
+         * companion in `:watch`) are nested because the app/wear conventions derive the
+         * namespace from the Gradle path (`com.vayunmathur.cast.tv`,
+         * `com.vayunmathur.watch.wear`). Each is a full app and holds itself to the same
+         * closed root set as any other.
          */
-        private val NESTED_APP_BASES = listOf("cast.tv")
+        private val NESTED_APP_BASES = listOf("cast.tv", "watch.wear")
 
         // ---- root-file contracts (closed allow-list) ----
 

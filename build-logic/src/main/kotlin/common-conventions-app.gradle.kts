@@ -57,18 +57,14 @@ wireRustHostLibsForUnitTests()
 wireRoomSchemaLocation()
 includeRobolectricClassesInCoverage()
 
-// version.txt reading lives in VersionInfo.kt (readVersionInfo), shared
+// version.txt reading lives in VersionInfo.kt (readVersionInfoOnce), shared
 // with common-conventions-wear so phone and Wear OS companion apps always
 // build with the same versionCode/versionName.
-
 val proguardFile
     get() = File(rootDir, "proguard-rules.pro")
 
-val (releaseVersionCode, appVersionName) = readVersionInfo()
-
-// -PversionCodeOverride handling lives in VersionInfo.kt
-// (versionCodeWithOverride), shared with common-conventions-wear.
-val appVersionCode: Int = versionCodeWithOverride(releaseVersionCode)
+val (releaseVersionCode, appVersionName) = readVersionInfoOnce()
+val appVersionCode: Int = resolveAppVersionCode(releaseVersionCode)
 
 // Release signing properties: all four are required together. Previously a
 // missing RELEASE_STORE_FILE silently signed release APKs with the debug key,

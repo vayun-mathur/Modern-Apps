@@ -31,12 +31,12 @@ Manifests in this directory (tab-separated, `#` comment lines):
 
 ## 1. Protocol-pair drift (`wear`)
 
-Gradle cannot let one app module depend on another, so each Wear OS
-companion carries a copy of the phone's `Wear*Protocol.kt` under its own
-package. `wear-protocol-pairs.tsv` lists the still-duplicated pairs (12 after the
-clock migration; `library/wearlink/WearLinkProtocol.kt` and the migrated
-`library/wearlink` per-app protocols are shared libraries both sides
-depend on, not copies, and are deliberately not listed).
+Gradle cannot let one app module depend on another, so any separate Wear OS
+companion that cannot share a library would carry a copy of the phone's
+`Wear*Protocol.kt` under its own package. `wear-protocol-pairs.tsv` lists any
+still-duplicated pairs (currently 0: `library/wearlink/WearLinkProtocol.kt` and
+all per-app protocols live in `:library:wearlink`, shared by both sides, and are
+deliberately not listed).
 
 Normalization per file: strip all comments with a string-aware scanner
 (Kotlin `//`, nested `/* */`, `"..."`, `"""..."""`, char literals), drop
@@ -81,7 +81,8 @@ types from root AGENTS.md §2 — `PACKAGE_JNI` (the verbatim
 `// PACKAGE STRUCTURE EXCEPTION (JNI)` marker; reason column records
 that it carries no free-text reason), `RAW_SCAFFOLD`, `TOAST`,
 `RAW_ANIMATION`, `SCAFFOLD_LOADING`, `SCAFFOLD_SEARCH`,
-`SCREENSHOT_COVERAGE`. The reason column is the verbatim text after the
+`SCREENSHOT_COVERAGE`, `DIALOG_LOCAL`, `FIXTURE_RELATIVE_TIME`,
+`DEAD_CLICK`. The reason column is the verbatim text after the
 marker colon in the source.
 
 `./check` fails when the TSV does not match the tree exactly (type,

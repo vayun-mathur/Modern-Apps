@@ -1,5 +1,5 @@
-import org.gradle.api.Project
 import java.io.File
+import org.gradle.api.Project
 
 /**
  * The repo version: every app (phone and Wear OS companion alike) reads its
@@ -9,8 +9,8 @@ import java.io.File
  * shares its phone app's applicationId and signing, so a lower wear
  * versionCode would be rejected on-device as a version downgrade.
  *
- * version.txt is read once per build (not once per module): the first
- * convention plugin evaluated stashes the (code, name) pair on the Gradle
+ * `version.txt` is read once per build (not once per module): the first
+ * convention plugin evaluated stashes the `(code, name)` pair on the Gradle
  * object, and every later module reuses it. Same File reads as before —
  * one stat + one read per build instead of per app module — and the plain
  * Pair keeps the configuration cache happy (no Project captured).
@@ -33,7 +33,7 @@ fun Project.readVersionInfoOnce(): Pair<Int, String> {
             throw IllegalStateException(
                 "Invalid version.txt at ${versionFile.absolutePath}: expected 2 lines " +
                     "(versionCode, versionName) but found ${lines.size}. " +
-                    "Fix version.txt - refusing to build with a guessed versionCode."
+                    "Fix version.txt - refusing to build with a guessed versionCode.",
             )
         }
         val codeText = lines[0].trim()
@@ -41,19 +41,19 @@ fun Project.readVersionInfoOnce(): Pair<Int, String> {
             ?: throw IllegalStateException(
                 "Invalid version.txt at ${versionFile.absolutePath}: first line must be the " +
                     "integer versionCode but was '$codeText'. " +
-                    "Fix version.txt - refusing to build with a guessed versionCode."
+                    "Fix version.txt - refusing to build with a guessed versionCode.",
             )
         if (code <= 0) {
             throw IllegalStateException(
                 "Invalid version.txt at ${versionFile.absolutePath}: versionCode must be " +
-                    "positive but was $code. Fix version.txt."
+                    "positive but was $code. Fix version.txt.",
             )
         }
         val name = lines[1].trim()
         if (name.isBlank()) {
             throw IllegalStateException(
                 "Invalid version.txt at ${versionFile.absolutePath}: second line (versionName) " +
-                    "is blank. Fix version.txt."
+                    "is blank. Fix version.txt.",
             )
         }
         code to name
@@ -61,7 +61,7 @@ fun Project.readVersionInfoOnce(): Pair<Int, String> {
         throw IllegalStateException(
             "version.txt not found at ${versionFile.absolutePath}: every app build reads its " +
                 "versionCode/versionName from that 2-line file (code, name). " +
-                "Restore version.txt - refusing to build with a guessed versionCode."
+                "Restore version.txt - refusing to build with a guessed versionCode.",
         )
     }
     extra.set("modernAppsVersionInfo", info)
@@ -85,12 +85,16 @@ fun Project.readVersionInfo(): Pair<Int, String> = readVersionInfoOnce()
  */
 fun Project.versionCodeWithOverride(releaseVersionCode: Int): Int {
     val overrideText = (findProperty("versionCodeOverride") as String?)?.trim()
-    if (overrideText.isNullOrEmpty()) {
-        return releaseVersionCode
+    return if (overrideText.isNullOrEmpty()) {
+        releaseVersionCode
+    } else {
+        overrideText.toIntOrNull()?.takeIf { it > 0 }
+            ?: throw IllegalStateException(
+                "Invalid -PversionCodeOverride='$overrideText': expected a positive integer " +
+                    "versionCode. Refusing to fall back silently to $releaseVersionCode.",
+            )
     }
-    return overrideText.toIntOrNull()?.takeIf { it > 0 }
-        ?: throw IllegalStateException(
-            "Invalid -PversionCodeOverride='$overrideText': expected a positive integer " +
-                "versionCode. Refusing to fall back silently to $releaseVersionCode."
-        )
 }
+
+fun Project.resolveAppVersionCode(releaseVersionCode: Int): Int =
+    versionCodeWithOverride(releaseVersionCode)

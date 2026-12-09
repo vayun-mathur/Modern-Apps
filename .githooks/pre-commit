@@ -21,14 +21,22 @@ mods=$(git diff --cached --name-only 2>/dev/null | awk -F/ '
     if ($1=="games" && NF>=2) print $1"/"$2;
     else if ($1=="library" && NF>=2) print $1"/"$2;
     else if ($1=="sdk" && NF>=2) print $1"/"$2;
+    else if ($1=="watch-faces" && NF>=2) print $1"/"$2;
     else print $1;
   }' | sort -u)
 tasks=""
 for m in $mods; do
   [ -f "$m/build.gradle.kts" ] || continue
-  g="$(echo "$m" | tr / :)"
-  # settings.gradle.kts Gradle keys: wear apps nest as :clock:wear, not :clock-wear
-  case "$m" in *-wear) g="${g%-wear}:wear" ;; esac
+  remapped=$(grep -E 'project\(":[^"]+"\)\.projectDir' settings.gradle.kts 2>/dev/null \
+    | sed -nE 's/.*project\(":([^"]+)"\).*file\("([^"]+)"\).*/\2 \1/p' \
+    | awk -v p="$m" '$1 == p { print $2; exit }')
+  if [ -n "$remapped" ]; then
+    g="$remapped"
+  else
+    g="$(echo "$m" | tr / :)"
+    # settings.gradle.kts Gradle keys: wear apps nest as :watch:wear, not :watch-wear
+    case "$m" in *-wear) g="${g%-wear}:wear" ;; esac
+  fi
   # Non-app modules: gate on :lint if the module has one, else skip (pure
   # infra like lint-rules/build-logic carries no lint task at all).
   if [ "$g" = "lint-rules" ] || [ "$g" = "build-logic" ]; then

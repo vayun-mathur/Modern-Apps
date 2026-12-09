@@ -3,6 +3,7 @@ package com.vayunmathur.library.widgets
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.updateAll
@@ -42,6 +43,7 @@ abstract class MaWidgetReceiver<W : GlanceAppWidget>(
     override val glanceAppWidget: GlanceAppWidget = widgetFactory()
 
     override fun onEnabled(context: Context) {
+        if (context.isWatch()) return
         super.onEnabled(context)
         ensureScheduled(context)
         if (previews) context.updateWidgetPreviews(receiverClass)
@@ -53,12 +55,14 @@ abstract class MaWidgetReceiver<W : GlanceAppWidget>(
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray,
     ) {
+        if (context.isWatch()) return
         super.onUpdate(context, appWidgetManager, appWidgetIds)
         // Re-ensure periodic work is scheduled (covers reboot / work cancellation).
         ensureScheduled(context)
     }
 
     override fun onReceive(context: Context, intent: Intent) {
+        if (context.isWatch()) return
         super.onReceive(context, intent)
         if (!dateTriggers) return
         when (intent.action) {
@@ -86,4 +90,7 @@ abstract class MaWidgetReceiver<W : GlanceAppWidget>(
     private fun ensureScheduled(context: Context) {
         if (hourly) context.scheduleHourlyUpdate(widgetClass, requiresNetwork)
     }
+
+    private fun Context.isWatch(): Boolean =
+        packageManager.hasSystemFeature(PackageManager.FEATURE_WATCH)
 }

@@ -140,7 +140,33 @@ is_installable_build_file() {
        esac; }
 }
 
+# True when a build file applies common-conventions-wear (watch-only companion
+# APK, e.g. :watch:wear).
+is_wear_only_build_file() {
+  grep -qF 'id("common-conventions-wear")' "$1" 2>/dev/null
+}
+
+# True when a module dir is a merged phone+watch app (applies
+# common-conventions-app and carries a watch experience via WearMainActivity).
+# Excludes phone-only companions such as :watch (which depends on
+# :library:wearlink for the phone side of the conduit, has no WearMainActivity,
+# and shares com.vayunmathur.watch with :watch:wear).
+is_merged_watch_module() {
+  local dir="$1"
+  grep -qF 'id("common-conventions-app")' "$dir/build.gradle.kts" 2>/dev/null || return 1
+  if [[ -f "$dir/src/main/AndroidManifest.xml" ]] && grep -qF 'WearMainActivity' "$dir/src/main/AndroidManifest.xml" 2>/dev/null; then
+    return 0
+  fi
+  [[ -d "$dir/src/main" ]] && find "$dir/src/main" -name 'WearMainActivity.kt' -print -quit 2>/dev/null | grep -q .
+}
+
+# Target scope:
+#   "" / "all" : every installable non-WFF app module (for help/validation listings)
+#   "phone"    : phone apps (excludes wear-only common-conventions-wear modules so
+#                phone `all` never collides with :watch on com.vayunmathur.watch)
+#   "watch"    : watch-only modules (:watch:wear) + merged phone+watch apps
 get_app_modules_slash() {
+  local scope="${1:-all}"
   local settings_file="$ROOT/settings.gradle.kts"
   if [[ ! -f "$settings_file" ]]; then
     return
@@ -155,9 +181,25 @@ get_app_modules_slash() {
         # "all" targets phones by default, and a phone cannot install an
         # android.hardware.type.watch APK.
         case "$p" in watch-faces/*) continue;; esac
-        if [[ -f "$ROOT/$p/build.gradle.kts" ]] && is_installable_build_file "$ROOT/$p/build.gradle.kts"; then
-          echo "$p"
-        fi
+        bf="$ROOT/$p/build.gradle.kts"
+        [[ -f "$bf" ]] || continue
+        case "$scope" in
+          phone)
+            if grep -qF 'id("common-conventions-app")' "$bf" 2>/dev/null; then
+              echo "$p"
+            fi
+            ;;
+          watch)
+            if is_wear_only_build_file "$bf" || is_merged_watch_module "$ROOT/$p"; then
+              echo "$p"
+            fi
+            ;;
+          *)
+            if is_installable_build_file "$bf"; then
+              echo "$p"
+            fi
+            ;;
+        esac
       done | sort -u
 }
 
@@ -352,11 +394,16 @@ while [[ $idx -lt ${#MODULES_RAW[@]} ]]; do
     continue
   fi
 
-  # Handle "all" keyword - expand to every app module
+  # Handle "all" keyword - expand to phone apps (8|9) or watch apps (--device=watch)
   if [[ "$norm" == "all" ]]; then
     if [[ $ALL_EXPANDED -eq 0 ]]; then
-      echo "Info: Expanding 'all' to all app modules..."
-      all_slash="$(get_app_modules_slash)"
+      if [[ "$DEVICE_HINT" == "watch" ]]; then
+        echo "Info: Expanding 'all' to watch apps (:watch:wear + merged watch apps)..."
+        all_slash="$(get_app_modules_slash watch)"
+      else
+        echo "Info: Expanding 'all' to all phone app modules..."
+        all_slash="$(get_app_modules_slash phone)"
+      fi
       if [[ -z "$all_slash" ]]; then
         echo "Error: Could not discover app modules for 'all' expansion."
         print_valid_modules
@@ -404,6 +451,10 @@ while [[ $idx -lt ${#MODULES_RAW[@]} ]]; do
       fi
     done
   fi
+
+  # Resolve remapped filesystem paths (e.g. watch-wear -> watch:wear,
+  # watch-faces/analog -> watch-faces-analog) before dedup and Gradle task building.
+  norm="$(fs_path_to_module "$(echo "$norm" | tr ':' '/')")"
 
   # Dedup via index loop (bash 3.2 safe)
   dup=0
@@ -551,11 +602,15 @@ elif [[ -n "$TARGET_SERIAL" ]]; then
   else
     echo "Target device: $ANDROID_SERIAL (first connected device not starting with 'emulator')"
   fi
+elif [[ $DRY_RUN -eq 1 ]]; then
+  if [[ -n "$DEVICE_HINT" ]]; then
+    echo "[DRY-RUN] Warning: no connected device matching '$DEVICE_HINT' found; ANDROID_SERIAL not set."
+  else
+    echo "[DRY-RUN] Warning: no non-emulator device connected; ANDROID_SERIAL not set."
+  fi
 elif [[ -n "$DEVICE_HINT" ]]; then
   echo "Error: No connected device matching '$DEVICE_HINT' found (check 'adb devices')."
   exit 1
-elif [[ $DRY_RUN -eq 1 ]]; then
-  echo "[DRY-RUN] Warning: no non-emulator device connected; ANDROID_SERIAL not set."
 else
   echo "Error: No non-emulator device connected."
   echo "Connect a physical device (check 'adb devices'); refusing to install to an emulator."

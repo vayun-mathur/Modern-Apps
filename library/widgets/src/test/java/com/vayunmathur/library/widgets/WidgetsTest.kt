@@ -3,6 +3,7 @@ package com.vayunmathur.library.widgets
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.runtime.Composable
@@ -21,11 +22,13 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -78,6 +81,29 @@ class DateReceiver : MaWidgetReceiver<FakeWidget>(
     dateTriggers = true,
     widgetFactory = ::FakeWidget,
 )
+
+class WatchGuardedWidget : MaWidget<String>() {
+    override suspend fun loadData(context: Context, id: GlanceId): String = "watch-guarded"
+    override fun previewData(context: Context): String = "p"
+    @Composable override fun Content(data: String) { Text(data) }
+}
+
+class WatchGuardedReceiver : MaWidgetReceiver<WatchGuardedWidget>(
+    widgetClass = WatchGuardedWidget::class,
+    receiverClass = WatchGuardedReceiver::class,
+    dateTriggers = true,
+    widgetFactory = {
+        factoryCalls++
+        WatchGuardedWidget()
+    },
+) {
+    var extraEnabled = false
+    override fun onEnabledExtra(context: Context) { extraEnabled = true }
+
+    companion object {
+        var factoryCalls = 0
+    }
+}
 
 @RunWith(RobolectricTestRunner::class)
 class WidgetsTest {
@@ -164,6 +190,30 @@ class WidgetsTest {
         receiver.onReceive(context, Intent("com.example.CUSTOM"))
         val dateReceiver = DateReceiver()
         dateReceiver.onReceive(context, Intent("com.example.CUSTOM"))
+    }
+    @Test fun receiverNoOpsOnWatchDevices() {
+        Shadows.shadowOf(context.packageManager)
+            .setSystemFeature(PackageManager.FEATURE_WATCH, true)
+        try {
+            WatchGuardedReceiver.factoryCalls = 0
+            val receiver = WatchGuardedReceiver()
+            val callsAfterInit = WatchGuardedReceiver.factoryCalls
+
+            receiver.onEnabled(context)
+            assertFalse(receiver.extraEnabled)
+            receiver.onUpdate(context, AppWidgetManager.getInstance(context), intArrayOf(1))
+            receiver.onReceive(context, Intent(Intent.ACTION_DATE_CHANGED))
+            receiver.onReceive(context, Intent(AppWidgetManager.ACTION_APPWIDGET_ENABLED))
+            receiver.onReceive(context, Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE))
+
+            val infos = WorkManager.getInstance(context)
+                .getWorkInfosForUniqueWork(WatchGuardedWidget::class.qualifiedName!!).get()
+            assertTrue(infos.isEmpty())
+            assertEquals(callsAfterInit, WatchGuardedReceiver.factoryCalls)
+        } finally {
+            Shadows.shadowOf(context.packageManager)
+                .setSystemFeature(PackageManager.FEATURE_WATCH, false)
+        }
     }
 
     // ---- Scheduling helpers ----

@@ -1,36 +1,68 @@
 import org.gradle.api.tasks.bundling.AbstractArchiveTask
+import org.gradle.testing.jacoco.tasks.JacocoReport
 
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jetbrains.kotlin.plugin.serialization")
     id("com.google.devtools.ksp")
+    id("dev.detekt")
+    id("org.jlleitschuh.gradle.ktlint")
 }
 
-// Lint-sweep decision (warn-then-error rollout): this convention is
-// intentionally NOT wired to detekt or :lint-rules. It is applied by
-// :watch:wear (settings.gradle.kts maps it to watch-wear/); wire
-// `dev.detekt` + the app lint block at warning parity with
-// common-conventions-app before relying on ./check for a wear module.
+// Static analysis (./check runs `:module:detekt`). Rules live in the committed
+// root detekt.yml; findings fail the task (no ignoreFailures).
+// Config-cache compatible: the config file is resolved here, never a Project.
+detekt {
+    config.setFrom(files(rootDir.resolve("detekt.yml")))
+}
+
+// Formatting (./format runs `:module:ktlintFormat`; ./check runs
+// `:module:ktlintCheck`). Mirrors common-conventions-app.
+ktlint {
+    version.set("1.5.0")
+    filter {
+        exclude("**/generated/**", "**/*.kts")
+    }
+}
+
+// AGP 9 registers the unit-test Kotlin source set after the ktlint plugin
+// builds its aggregate, so plain `ktlintFormat` misses
+// ktlintTestSourceSetFormat. Wire it in by name (lazy).
+tasks.named("ktlintFormat") {
+    dependsOn("ktlintTestSourceSetFormat")
+}
 
 val libs = the<org.gradle.accessors.dm.LibrariesForLibs>()
 
 wireRoomSchemaLocation()
+includeRobolectricClassesInCoverage()
 
-// Shared with common-conventions-app: version.txt is read once per build via
-// the Gradle extra cache (see readVersionInfo in VersionInfo.kt), so a Wear
-// OS companion always carries the same versionCode/versionName as its phone
-// app. The two deliberately share an applicationId and signing, so a lower
-// wear versionCode is rejected on-device as a version downgrade and the
-// phone APK silently stays installed instead.
 val proguardFile
     get() = File(rootDir, "proguard-rules.pro")
 
-val (releaseVersionCode, appVersionName) = readVersionInfo()
+val (releaseVersionCode, appVersionName) = readVersionInfoOnce()
+val appVersionCode: Int = resolveAppVersionCode(releaseVersionCode)
 
-// -PversionCodeOverride handling lives in VersionInfo.kt
-// (versionCodeWithOverride), shared with common-conventions-app.
-val appVersionCode: Int = versionCodeWithOverride(releaseVersionCode)
+// Release signing properties: all four are required together. Mirrors
+// common-conventions-app: never silently sign a release APK with the debug key
+// when RELEASE_STORE_FILE (or any sibling property) is absent.
+val releaseSigningPropertyNames: List<String> = listOf(
+    "RELEASE_STORE_FILE",
+    "RELEASE_STORE_PASSWORD",
+    "RELEASE_KEY_ALIAS",
+    "RELEASE_KEY_PASSWORD",
+)
+val missingReleaseSigningProperties: List<String> = releaseSigningPropertyNames.filter { name ->
+    (findProperty(name) as? String)?.trim().isNullOrEmpty()
+}
+val releaseSigningFailureMessage: String =
+    "Release signing is not configured for $path: missing Gradle properties: " +
+        missingReleaseSigningProperties.joinToString(", ") +
+        ". Refusing to build a release variant signed with the debug key. " +
+        "Set all of ${releaseSigningPropertyNames.joinToString(", ")} " +
+        "(e.g. in ~/.gradle/gradle.properties or with -P<name>=<value> on the command line) " +
+        "and re-run. Dev builds are unaffected."
 
 // Adaptive launcher icons are generated at build time from Material Symbols
 // (same mechanism as common-conventions-app). Each app declares its symbol via
@@ -42,6 +74,12 @@ val materialSymbolsRef = "819d78680a849ceef4c78f863d8753e3160b7c89"
 val materialSymbolsCache = File(gradle.gradleUserHomeDir, "material-symbols-cache")
 
 extensions.configure<com.android.build.api.variant.ApplicationAndroidComponentsExtension> {
+    // Only `dev` and `release` ship, mirroring common-conventions-app and
+    // common-conventions-library. Disabling `debug` ensures unit tests and
+    // preview renders resolve against repo libraries' `dev` variant.
+    beforeVariants(selector().withBuildType("debug")) { variant ->
+        variant.enable = false
+    }
     onVariants { variant ->
         val gen = tasks.register(
             "generate${variant.name.replaceFirstChar { it.uppercase() }}LauncherIcon",
@@ -53,6 +91,16 @@ extensions.configure<com.android.build.api.variant.ApplicationAndroidComponentsE
             cacheDir.set(materialSymbolsCache)
         }
         variant.sources.res?.addGeneratedSourceDirectory(gen, GenerateLauncherIconTask::outputDir)
+
+        // Shared deterministic test-await helper for unit tests only (never
+        // screenshotTest, which has no compose-ui-test-junit4/Robolectric).
+        variant.hostTests.forEach { (name, hostTest) ->
+            if (name.equals("unitTest", ignoreCase = true)) {
+                hostTest.sources.kotlin?.addStaticSourceDirectory(
+                    rootDir.resolve("build-logic/shared-test/java").absolutePath,
+                )
+            }
+        }
     }
 }
 
@@ -63,9 +111,10 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
-    // Hyphens are not valid in a Java package: `:contacts-wear` -> `com.vayunmathur.contacts.wear`.
+    // Hyphens are not valid in a Java package: `:watch:wear` -> `com.vayunmathur.watch.wear`.
     namespace = "com.vayunmathur${path.replace(":", ".").replace("-", ".")}"
     compileSdk {
         // Platform 37.1+ for the current Compose train (BOM 2026.09.00).
@@ -76,6 +125,62 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
 
     androidResources {
         generateLocaleConfig = true
+    }
+
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
+
+    sourceSets.getByName("test").resources.srcDir(File(rootDir, "build-logic/shared-test-resources"))
+
+    lint {
+        checkDependencies = true
+        abortOnError = true
+        disable += listOf("MissingTranslation")
+        warning += listOf(
+            "HardcodedText",
+            "ContextCastToActivity",
+            "ExtraTranslation",
+            "ForegroundServicePermission",
+            "GestureBackNavigation",
+            "LintError",
+            "LocalContextGetResourceValueCall",
+            "MissingIntentFilterForMediaSearch",
+            "MissingPermission",
+            "MissingQuantity",
+            "NewApi",
+            "NonObservableLocale",
+            "NotificationPermission",
+            "PermissionImpliesUnsupportedChromeOsHardware",
+            "ProtectedPermissions",
+            "QueryAllPackagesPermission",
+            "RestrictedApi",
+            "StartActivityAndCollapseDeprecated",
+            "StateFlowValueCalledInComposition",
+            "UnsafeOptInUsageError",
+            "WrongConstant",
+        )
+        fatal += listOf(
+            "ToastUsage",
+            "DirectAndroidLog",
+            "DirectBuildDatabase",
+            "DirectComposeAnimation",
+            "FileLength",
+            "OneComposablePerFile",
+            "PackageStructure",
+            "RawScaffoldInApp",
+            "ScaffoldLoading",
+            "ScaffoldSearch",
+            "Room2Usage",
+            "WindowInsetsInReusableComponent",
+            "ExceptionMarkerFormat",
+            "TodoEvasion",
+            "CommentedOutCode",
+            "RouteScreenshotCoverage",
+            "DialogAsRoute",
+            "FixtureDeterminism",
+            "NoDeadClick",
+        )
     }
 
     // Every app declares the same res/resources.properties (unqualifiedResLocale) for
@@ -91,10 +196,20 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
         versionCode = appVersionCode
         versionName = appVersionName
         targetSdk = 37
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Wear OS devices ship both 64-bit (arm64-v8a) and 32-bit (armeabi-v7a, e.g.
+        // Pixel Watch) ABIs, so include both by default.
+        ndk {
+            abiFilters.add(ABI_ARM64)
+            abiFilters.add(ABI_ARMV7)
+            if (providers.gradleProperty("emulatorAbi").orNull == ABI_X86_64) {
+                abiFilters.add(ABI_X86_64)
+            }
+        }
     }
 
     signingConfigs {
-        val isSigningConfigAvailable = project.hasProperty("RELEASE_STORE_FILE")
+        val isSigningConfigAvailable = missingReleaseSigningProperties.isEmpty()
 
         if (isSigningConfigAvailable) {
             create("release") {
@@ -106,15 +221,23 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
                 enableV1Signing = true
                 enableV2Signing = true
                 enableV3Signing = true
-                enableV4Signing = false
+                enableV4Signing = true
             }
         }
     }
+
+    // Point all test tasks (and preview screenshot renders) at `dev`, matching
+    // common-conventions-app and common-conventions-library.
+    testBuildType = "dev"
 
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            // Without a release config this still names `debug` so that `dev`
+            // (initWith(release) below) keeps its developer signing. A real
+            // `release` build never reaches signing in that state:
+            // verifyReleaseSigning below fails first with releaseSigningFailureMessage.
             signingConfig = if (signingConfigs.findByName("release") != null) {
                 signingConfigs.getByName("release")
             } else {
@@ -123,10 +246,11 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"), proguardFile.absolutePath,
             )
-
-            ndk {
-                abiFilters.add("arm64-v8a")
+            val appProguardFile = File(projectDir, "proguard-rules.pro")
+            if (appProguardFile.exists()) {
+                proguardFiles(appProguardFile.absolutePath)
             }
+            buildConfigField("boolean", "DEV_BUILD", "false")
         }
         create("dev") {
             initWith(getByName("release"))
@@ -136,8 +260,48 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
             // common-conventions-app's `dev`.
             isDebuggable = false
             // Project libraries publish a real `dev` variant, matched by
-            // exact name; `release` remains only as the external-AAR fallback.
-            matchingFallbacks += listOf("dev", "release")
+            // exact name; `debug`/`release` remain only as the external-AAR fallback.
+            matchingFallbacks += listOf("debug", "release")
+            buildConfigField("boolean", "DEV_BUILD", "true")
+            enableUnitTestCoverage = true
+            enableAndroidTestCoverage = true
+        }
+    }
+
+    packaging {
+        resources {
+            excludes += setOf(
+                "META-INF/LICENSE.md",
+                "META-INF/NOTICE.md",
+            )
+            excludes += setOf("**/*.proto", "*.proto")
+        }
+        jniLibs {
+            useLegacyPackaging = false
+        }
+        dex {
+            useLegacyPackaging = false
+        }
+    }
+}
+
+if (missingReleaseSigningProperties.isNotEmpty()) {
+    val verifyReleaseSigning = tasks.register("verifyReleaseSigning") {
+        group = "verification"
+        description = "Fails if the release signing properties are not configured."
+        val failureMessage = releaseSigningFailureMessage
+        doLast {
+            throw GradleException(failureMessage)
+        }
+    }
+    tasks.configureEach {
+        if (
+            name == "preReleaseBuild" ||
+            name == "assembleRelease" ||
+            name == "bundleRelease" ||
+            name == "packageRelease"
+        ) {
+            dependsOn(verifyReleaseSigning)
         }
     }
 }
@@ -164,6 +328,54 @@ dependencies {
     // Repo-wide logging facade (com.vayunmathur.library.log.Log). Direct
     // android.util.Log use is banned by the DirectAndroidLog lint check.
     implementation(project(":library:log"))
+
+    // Repo-specific lint checks.
+    lintChecks(project(":lint-rules"))
+
+    testImplementation(libs.kotlin.test)
+    testImplementation(libs.kotlin.test.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(libs.androidx.test.ext.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    add("devImplementation", libs.androidx.compose.ui.test.manifest)
+}
+
+val jacocoAntClasspath: FileCollection = objects.fileCollection().from(
+    provider { configurations.getByName("jacocoAnt") },
+)
+
+tasks.register<JacocoReport>(MERGED_COVERAGE_TASK) {
+    group = "verification"
+    description = "Merged JaCoCo report for the dev variant: unit-test .exec " +
+        "plus androidTest .ec files (whichever exist), with generated-code excludes."
+    dependsOn("testDevUnitTest")
+    setJacocoClasspath(jacocoAntClasspath)
+    classDirectories.from(mergedCoverageClassDirs(APP_UNIT_TEST_VARIANT))
+    executionData.from(
+        files(layout.buildDirectory.dir("outputs/unit_test_code_coverage/devUnitTest"))
+            .asFileTree.matching { include("*.exec") },
+        files(layout.buildDirectory.dir("jacoco"))
+            .asFileTree.matching { include("*Native.exec") },
+        files(layout.buildDirectory.dir("outputs/coverage-manual"))
+            .asFileTree.matching { include("*.ec") },
+    )
+    sourceDirectories.from(
+        files(layout.projectDirectory.dir("src/main/java")),
+        files(layout.projectDirectory.dir("src/main/kotlin")),
+    )
+    reports {
+        xml.required.set(true)
+        xml.outputLocation.set(layout.buildDirectory.file(MERGED_COVERAGE_XML_PATH))
+        html.required.set(true)
+        html.outputLocation.set(layout.buildDirectory.dir(MERGED_COVERAGE_HTML_PATH))
+        csv.required.set(false)
+    }
+    onlyIf("there is unit or instrumented execution data to report on") {
+        executionData.files.isNotEmpty()
+    }
 }
 
 tasks.withType<AbstractArchiveTask>().configureEach {

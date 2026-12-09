@@ -104,5 +104,22 @@ class TallyTest(unittest.TestCase):
             self.assertIn("communicate-dev", raw["excluded_modules_note"])
 
 
+class MarkersTest(unittest.TestCase):
+    def test_expected_exception_markers_registered(self):
+        by_type = {mtype: (kw, pfx) for mtype, kw, pfx in sc.MARKERS}
+        self.assertEqual(
+            by_type.get("DIALOG_LOCAL"),
+            ("DIALOG LOCAL EXCEPTION", "// DIALOG LOCAL EXCEPTION:"),
+        )
+        self.assertEqual(
+            by_type.get("FIXTURE_RELATIVE_TIME"),
+            ("FIXTURE RELATIVE-TIME EXCEPTION", "// FIXTURE RELATIVE-TIME EXCEPTION:"),
+        )
+        self.assertEqual(
+            by_type.get("DEAD_CLICK"),
+            ("DEAD CLICK EXCEPTION", "// DEAD CLICK EXCEPTION:"),
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,3 +1,13 @@
+import javax.inject.Inject
+import org.gradle.api.DefaultTask
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.file.FileSystemOperations
+import org.gradle.api.tasks.InputDirectory
+import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
+import org.gradle.api.tasks.TaskAction
+
 plugins {
     id("common-conventions-wear")
     id("common-conventions-preview-metadata")
@@ -7,6 +17,34 @@ launcherIcon {
     symbol = "watch"
 }
 
+/**
+ * Copies only the Watch Face Push APKs (`*.apk`) and their validation tokens
+ * (`tokens.json`) from `watch-faces/apks/` into a variant-scoped generated
+ * assets directory, excluding `.apk.idsig` sidecars, `README.md`, and
+ * `build_push_apks.py`. Configuration-cache safe via injected [FileSystemOperations].
+ */
+abstract class FilterWatchFacePushAssetsTask : DefaultTask() {
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val sourceDir: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @get:Inject
+    abstract val fs: FileSystemOperations
+
+    @TaskAction
+    fun syncAssets() {
+        fs.sync {
+            from(sourceDir) {
+                include("*.apk", "tokens.json")
+            }
+            into(outputDir)
+        }
+    }
+}
+
 android {
     // Same applicationId + signing as the phone Watch app: the conduit
     // handshake and the signature permission require one identity.
@@ -14,33 +52,21 @@ android {
     defaultConfig {
         applicationId = "com.vayunmathur.watch"
         minSdk = 31
-        // Pixel Watch 5 is armeabi-v7a (32-bit) only: common-conventions-wear
-        // hardcodes arm64-v8a in its release build type, so an arm64-only APK
-        // is rejected at install. This module uses that convention (not
-        // common-conventions-app), so there is no nativeAbis opt-in here —
-        // declare the equivalent abiFilter directly.
-        ndk {
-            abiFilters.add("armeabi-v7a")
-        }
     }
-    buildTypes {
-        release {
-            ndk {
-                abiFilters.add("armeabi-v7a")
-            }
+}
+
+androidComponents {
+    val watchFacesApksDir = layout.projectDirectory.dir("../watch-faces/apks")
+    onVariants { variant ->
+        val syncTask = tasks.register<FilterWatchFacePushAssetsTask>(
+            "sync${variant.name.replaceFirstChar { it.uppercase() }}WatchFacePushAssets",
+        ) {
+            sourceDir.set(watchFacesApksDir)
         }
-        // The Compose screenshot plugin compiles against the debug
-        // variant; repo libraries only ship dev/release, so a debug
-        // consumer falls back to dev (host renders only, no APK).
-        getByName("debug") {
-            matchingFallbacks += listOf("dev", "release")
-        }
-    }
-    sourceSets {
-        // Watch Face Push APKs + validation tokens, built and validated
-        // from watch-faces/ (see watch-faces/apks/README.md). Bundled as
-        // assets so WatchFacePushInstaller can push them on-device.
-        getByName("main").assets.srcDir("../watch-faces/apks")
+        variant.sources.assets?.addGeneratedSourceDirectory(
+            syncTask,
+            FilterWatchFacePushAssetsTask::outputDir,
+        )
     }
 }
 

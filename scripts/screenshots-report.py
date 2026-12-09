@@ -40,8 +40,21 @@ def png_size(p: Path):
         pass
     return 0, 0
 
+def remapped_project_dirs():
+    """Map filesystem dir (posix rel path) -> Gradle path for projectDir overrides."""
+    mapping = {}
+    settings = ROOT / "settings.gradle.kts"
+    if not settings.is_file():
+        return mapping
+    text = settings.read_text(errors="ignore")
+    for m in re.finditer(r'project\("(:[^"]+)"\)\.projectDir\s*=\s*file\("([^"]+)"\)', text):
+        gradle_path, fs_dir = m.group(1), m.group(2).replace("\\", "/").strip("/")
+        mapping[fs_dir] = gradle_path
+    return mapping
+
 def modules():
     """(module-key, gradle-path, dir) for apps applying preview-metadata."""
+    dir_to_gradle = remapped_project_dirs()
     out = []
     for bf in sorted(ROOT.rglob("build.gradle.kts")):
         rel = bf.parent.relative_to(ROOT)
@@ -53,8 +66,9 @@ def modules():
             continue
         if 'id("common-conventions-preview-metadata")' not in text:
             continue
-        key = str(rel).replace("/", "-")
-        gradle = ":" + str(rel).replace("/", ":")
+        rel_posix = rel.as_posix()
+        gradle = dir_to_gradle.get(rel_posix, ":" + rel_posix.replace("/", ":"))
+        key = gradle.lstrip(":").replace(":", "-")
         out.append((key, gradle, bf.parent))
     return out
 
