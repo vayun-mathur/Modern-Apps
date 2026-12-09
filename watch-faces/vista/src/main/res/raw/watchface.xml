@@ -17,15 +17,52 @@
       <Character name=":" resource="bf_colon" width="19" height="62" />
     </BitmapFont>
   </BitmapFonts>
+  <UserConfigurations>
+    <ListConfiguration id="scene" displayName="Select Scene" defaultValue="ocean">
+      <ListOption id="ocean" displayName="Ocean" />
+      <ListOption id="meadow" displayName="Meadow" />
+      <ListOption id="desert" displayName="Desert" />
+    </ListConfiguration>
+  </UserConfigurations>
   <Scene backgroundColor="#FF000000">
-    <PartImage x="0" y="0" width="450" height="450">
-      <Variant mode="AMBIENT" target="alpha" value="0" />
-      <Image resource="bg" />
-    </PartImage>
-    <PartImage x="0" y="0" width="450" height="450" alpha="0">
-      <Variant mode="AMBIENT" target="alpha" value="255" />
-      <Image resource="bg_aod" />
-    </PartImage>
+    <ListConfiguration id="scene">
+      <ListOption id="ocean">
+        <Group name="vistaOcean" x="0" y="0" width="450" height="450">
+          <PartImage x="0" y="0" width="450" height="450">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Image resource="bg" />
+          </PartImage>
+          <PartImage x="0" y="0" width="450" height="450" alpha="0">
+            <Variant mode="AMBIENT" target="alpha" value="255" />
+            <Image resource="bg_aod" />
+          </PartImage>
+        </Group>
+      </ListOption>
+      <ListOption id="meadow">
+        <Group name="vistaMeadow" x="0" y="0" width="450" height="450">
+          <PartImage x="0" y="0" width="450" height="450">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Image resource="bg_meadow" />
+          </PartImage>
+          <PartImage x="0" y="0" width="450" height="450" alpha="0">
+            <Variant mode="AMBIENT" target="alpha" value="255" />
+            <Image resource="bg_meadow_aod" />
+          </PartImage>
+        </Group>
+      </ListOption>
+      <ListOption id="desert">
+        <Group name="vistaDesert" x="0" y="0" width="450" height="450">
+          <PartImage x="0" y="0" width="450" height="450">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Image resource="bg_desert" />
+          </PartImage>
+          <PartImage x="0" y="0" width="450" height="450" alpha="0">
+            <Variant mode="AMBIENT" target="alpha" value="255" />
+            <Image resource="bg_desert_aod" />
+          </PartImage>
+        </Group>
+      </ListOption>
+    </ListConfiguration>
     <DigitalClock x="0" y="0" width="450" height="450">
       <TimeText format="h:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="100" y="74" width="220" height="66">
         <Variant mode="AMBIENT" target="alpha" value="190" />

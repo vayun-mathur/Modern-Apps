@@ -2,46 +2,60 @@
 <WatchFace width="450" height="450">
   <Metadata key="CLOCK_TYPE" value="ANALOG" />
   <Metadata key="PREVIEW_TIME" value="10:09:36" />
+  <UserConfigurations>
+    <ListConfiguration id="layout" displayName="Layout" defaultValue="indices">
+      <ListOption id="max" displayName="Max" />
+      <ListOption id="indices" displayName="Indices" />
+      <ListOption id="minimal" displayName="Minimal" />
+    </ListConfiguration>
+  </UserConfigurations>
   <Scene backgroundColor="#FF000000">
-    <PartDraw x="0" y="0" width="450" height="450">
-      <Variant mode="AMBIENT" target="alpha" value="150" />
-      <Line startX="225.0" startY="56.0" endX="225.0" endY="0.0">
-        <Stroke color="#FF90B6FF" thickness="10" cap="ROUND" />
-      </Line>
-      <Line startX="309.5" startY="78.6" endX="337.5" endY="30.1">
-        <Stroke color="#FF90B6FF" thickness="10" cap="ROUND" />
-      </Line>
-      <Line startX="371.4" startY="140.5" endX="419.9" endY="112.5">
-        <Stroke color="#FF90B6FF" thickness="10" cap="ROUND" />
-      </Line>
-      <Line startX="394.0" startY="225.0" endX="450.0" endY="225.0">
-        <Stroke color="#FF90B6FF" thickness="10" cap="ROUND" />
-      </Line>
-      <Line startX="371.4" startY="309.5" endX="419.9" endY="337.5">
-        <Stroke color="#FF90B6FF" thickness="10" cap="ROUND" />
-      </Line>
-      <Line startX="309.5" startY="371.4" endX="337.5" endY="419.9">
-        <Stroke color="#FF90B6FF" thickness="10" cap="ROUND" />
-      </Line>
-      <Line startX="225.0" startY="394.0" endX="225.0" endY="450.0">
-        <Stroke color="#FF90B6FF" thickness="10" cap="ROUND" />
-      </Line>
-      <Line startX="140.5" startY="371.4" endX="112.5" endY="419.9">
-        <Stroke color="#FF90B6FF" thickness="10" cap="ROUND" />
-      </Line>
-      <Line startX="78.6" startY="309.5" endX="30.1" endY="337.5">
-        <Stroke color="#FF90B6FF" thickness="10" cap="ROUND" />
-      </Line>
-      <Line startX="56.0" startY="225.0" endX="0.0" endY="225.0">
-        <Stroke color="#FF90B6FF" thickness="10" cap="ROUND" />
-      </Line>
-      <Line startX="78.6" startY="140.5" endX="30.1" endY="112.5">
-        <Stroke color="#FF90B6FF" thickness="10" cap="ROUND" />
-      </Line>
-      <Line startX="140.5" startY="78.6" endX="112.5" endY="30.1">
-        <Stroke color="#FF90B6FF" thickness="10" cap="ROUND" />
-      </Line>
-    </PartDraw>
+    <Condition>
+      <Expressions>
+        <Expression name="rotShowIndices">[CONFIGURATION.layout] != "minimal"</Expression>
+      </Expressions>
+      <Compare expression="rotShowIndices">
+        <PartDraw x="0" y="0" width="450" height="450">
+          <Variant mode="AMBIENT" target="alpha" value="150" />
+          <Line startX="225.0" startY="56.0" endX="225.0" endY="0.0">
+            <Stroke color="#FF90B6FF" thickness="10" cap="ROUND" />
+          </Line>
+          <Line startX="309.5" startY="78.6" endX="337.5" endY="30.1">
+            <Stroke color="#FF90B6FF" thickness="10" cap="ROUND" />
+          </Line>
+          <Line startX="371.4" startY="140.5" endX="419.9" endY="112.5">
+            <Stroke color="#FF90B6FF" thickness="10" cap="ROUND" />
+          </Line>
+          <Line startX="394.0" startY="225.0" endX="450.0" endY="225.0">
+            <Stroke color="#FF90B6FF" thickness="10" cap="ROUND" />
+          </Line>
+          <Line startX="371.4" startY="309.5" endX="419.9" endY="337.5">
+            <Stroke color="#FF90B6FF" thickness="10" cap="ROUND" />
+          </Line>
+          <Line startX="309.5" startY="371.4" endX="337.5" endY="419.9">
+            <Stroke color="#FF90B6FF" thickness="10" cap="ROUND" />
+          </Line>
+          <Line startX="225.0" startY="394.0" endX="225.0" endY="450.0">
+            <Stroke color="#FF90B6FF" thickness="10" cap="ROUND" />
+          </Line>
+          <Line startX="140.5" startY="371.4" endX="112.5" endY="419.9">
+            <Stroke color="#FF90B6FF" thickness="10" cap="ROUND" />
+          </Line>
+          <Line startX="78.6" startY="309.5" endX="30.1" endY="337.5">
+            <Stroke color="#FF90B6FF" thickness="10" cap="ROUND" />
+          </Line>
+          <Line startX="56.0" startY="225.0" endX="0.0" endY="225.0">
+            <Stroke color="#FF90B6FF" thickness="10" cap="ROUND" />
+          </Line>
+          <Line startX="78.6" startY="140.5" endX="30.1" endY="112.5">
+            <Stroke color="#FF90B6FF" thickness="10" cap="ROUND" />
+          </Line>
+          <Line startX="140.5" startY="78.6" endX="112.5" endY="30.1">
+            <Stroke color="#FF90B6FF" thickness="10" cap="ROUND" />
+          </Line>
+        </PartDraw>
+      </Compare>
+    </Condition>
     <ComplicationSlot slotId="0" x="84" y="173" width="103" height="103" supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingOval x="0" y="0" width="103" height="103" />
@@ -810,24 +824,31 @@
         </PartText>
       </Complication>
     </ComplicationSlot>
-    <Group id="indexDisc" name="indexDisc" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
-      <Variant mode="AMBIENT" target="alpha" value="0" />
-      <Transform target="angle" value="floor([SECOND] / 5) * 30" />
-      <PartDraw x="189" y="4" width="72" height="72">
-        <Ellipse x="0" y="0" width="72" height="72">
-          <Fill color="#FF323AFF" />
-        </Ellipse>
-      </PartDraw>
-      <PartText x="189" y="13" width="72" height="54" pivotX="0.5" pivotY="0.5">
-        <Transform target="angle" value="0 - (floor([SECOND] / 5) * 30)" />
-        <Text align="CENTER">
-          <Font family="facefont" size="48" weight="BOLD" color="#FF000000">
-            <Template>%d<Parameter expression="floor((([SECOND] + 55) % 60) / 5) + 1" />
-            </Template>
-          </Font>
-        </Text>
-      </PartText>
-    </Group>
+    <Condition>
+      <Expressions>
+        <Expression name="rotShowDisc">[CONFIGURATION.layout] != "minimal"</Expression>
+      </Expressions>
+      <Compare expression="rotShowDisc">
+        <Group id="indexDisc" name="indexDisc" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+          <Variant mode="AMBIENT" target="alpha" value="0" />
+          <Transform target="angle" value="floor([SECOND] / 5) * 30" />
+          <PartDraw x="189" y="4" width="72" height="72">
+            <Ellipse x="0" y="0" width="72" height="72">
+              <Fill color="#FF323AFF" />
+            </Ellipse>
+          </PartDraw>
+          <PartText x="189" y="13" width="72" height="54" pivotX="0.5" pivotY="0.5">
+            <Transform target="angle" value="0 - (floor([SECOND] / 5) * 30)" />
+            <Text align="CENTER">
+              <Font family="facefont" size="48" weight="BOLD" color="#FF000000">
+                <Template>%d<Parameter expression="floor((([SECOND] + 55) % 60) / 5) + 1" />
+                </Template>
+              </Font>
+            </Text>
+          </PartText>
+        </Group>
+      </Compare>
+    </Condition>
     <AnalogClock x="0" y="0" width="450" height="450">
       <HourHand resource="hour_hand" x="203" y="73" width="45" height="175" pivotX="0.5" pivotY="0.86857">
         <Variant mode="AMBIENT" target="alpha" value="0" />

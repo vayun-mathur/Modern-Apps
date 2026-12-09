@@ -300,10 +300,11 @@ def _color(value, config):
 
 
 class Renderer:
-    def __init__(self, slug, sample_complications=False, ambient=False):
+    def __init__(self, slug, sample_complications=False, ambient=False, config_overrides=None):
         self.slug = slug
         self.sample_complications = bool(sample_complications)
         self.ambient = bool(ambient)
+        self.config_overrides = dict(config_overrides or {})
         self.face_dir = os.path.join(ROOT, slug, "src", "main")
         self.res_dir = os.path.join(self.face_dir, "res")
         xml_path = os.path.join(self.res_dir, "raw", "watchface.xml")
@@ -338,13 +339,13 @@ class Renderer:
             return
         for conf in uc:
             cid = conf.get("id")
-            default = conf.get("defaultValue")
+            default = self.config_overrides.get(cid, conf.get("defaultValue"))
             self.config_default[cid] = default
             if conf.tag == "ColorConfiguration":
                 for opt in conf.findall("ColorOption"):
                     if opt.get("id") == default:
                         self.config[cid] = opt.get("colors", "").split()
-            elif conf.tag == "ListConfiguration":
+            elif conf.tag in ("ListConfiguration", "BooleanConfiguration"):
                 self.config[cid] = [default]
 
     def _note(self, what):
@@ -364,6 +365,12 @@ class Renderer:
             v = vals[idx] if idx < len(vals) else ""
             return repr(v) if not re.fullmatch(r"-?\d+(\.\d+)?", str(v)) else str(v)
 
+        def cfg_bare_sub(m):
+            cid = m.group(1)
+            vals = self.config.get(cid, [])
+            v = vals[0] if vals else ""
+            return repr(str(v))
+
         def val_sub(m):
             k = m.group(1)
             if k not in values:
@@ -376,6 +383,7 @@ class Renderer:
             return str(v)
 
         s = re.sub(r"\[CONFIGURATION\.([\w]+)\.(\d+)\]", cfg_sub, expr)
+        s = re.sub(r"\[CONFIGURATION\.([\w]+)\]", cfg_bare_sub, s)
         s = re.sub(r"\[([A-Z_0-9.]+)\]", val_sub, s)
         s = s.replace("&&", " and ").replace("||", " or ")
         s = re.sub(r"\bnull\b", "None", s)
@@ -1105,7 +1113,7 @@ class Renderer:
             canvas.paste(target, (0, 0), target)
 
     def tag_ListConfiguration(self, el, canvas, ox, oy, extra):
-        # Scene-level layout switch: render only the default option.
+        # Scene-level layout switch: render only the selected/default option.
         want = self.config_default.get(el.get("id"))
         for opt in el.findall("ListOption"):
             if opt.get("id") == want:
@@ -1113,6 +1121,18 @@ class Renderer:
                     self.render_node(child, canvas, ox, oy, extra)
                 return
         self._note(f"listconfig-no-default:{el.get('id')}")
+
+    def tag_BooleanConfiguration(self, el, canvas, ox, oy, extra):
+        want = self.config_default.get(el.get("id"))
+        for opt in el.findall("BooleanOption"):
+            if opt.get("id") == want:
+                for child in opt:
+                    self.render_node(child, canvas, ox, oy, extra)
+                return
+
+    def tag_BooleanOption(self, el, canvas, ox, oy, extra):
+        for child in el:
+            self.render_node(child, canvas, ox, oy, extra)
 
     def tag_Default(self, el, canvas, ox, oy, extra):
         for child in el:
@@ -1126,8 +1146,8 @@ class Renderer:
         pass
 
 
-def render_preview_from_xml(slug, sample_complications=False, ambient=False):
-    renderer = Renderer(slug, sample_complications=sample_complications, ambient=ambient)
+def render_preview_from_xml(slug, sample_complications=False, ambient=False, config_overrides=None):
+    renderer = Renderer(slug, sample_complications=sample_complications, ambient=ambient, config_overrides=config_overrides)
     return renderer.render(), list(renderer.unsupported)
 
 
@@ -1281,9 +1301,16 @@ def main():
     ap.add_argument("--out-dir", default=None,
                     help="Write rendered PNGs to this directory instead of res/drawable/preview.png")
     ap.add_argument("--orig-dir", default="/tmp/wff-investigate/orig")
+    ap.add_argument("--config", action="append", default=[],
+                    help="Override a UserConfiguration value as id=value (repeatable, requires --out-dir)")
     args = ap.parse_args()
     sample_mode = args.sample_complications or os.environ.get("WFF_SAMPLE_COMPLICATIONS") == "1"
     ambient_mode = args.ambient or os.environ.get("WFF_AMBIENT") == "1"
+    config_overrides = {}
+    for item in args.config:
+        if "=" in item:
+            k, v = item.split("=", 1)
+            config_overrides[k] = v
     slugs = args.slugs
     if not slugs:
         slugs = sorted(d for d in os.listdir(ROOT)
@@ -1301,10 +1328,11 @@ def main():
                 img, _ = render_preview_from_xml(slug, sample_complications=True)
                 img.convert("RGBA").save(os.path.join(args.out_dir, f"{slug}.png"))
         return 0
-    if (sample_mode or ambient_mode) and not args.out_dir:
-        raise SystemExit("Refusing to overwrite shipped preview.png in sample/ambient mode; pass --out-dir or --score")
+    if (sample_mode or ambient_mode or config_overrides) and not args.out_dir:
+        raise SystemExit("Refusing to overwrite shipped preview.png in sample/ambient/config-override mode; pass --out-dir or --score")
     for slug in slugs:
-        img, unsupported = render_preview_from_xml(slug, sample_complications=sample_mode, ambient=ambient_mode)
+        img, unsupported = render_preview_from_xml(
+            slug, sample_complications=sample_mode, ambient=ambient_mode, config_overrides=config_overrides)
         if args.out_dir:
             os.makedirs(args.out_dir, exist_ok=True)
             out = os.path.join(args.out_dir, f"{slug}.png")

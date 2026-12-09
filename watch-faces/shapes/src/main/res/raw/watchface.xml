@@ -2,6 +2,12 @@
 <WatchFace width="450" height="450">
   <Metadata key="CLOCK_TYPE" value="ANALOG" />
   <Metadata key="PREVIEW_TIME" value="10:09:36" />
+  <UserConfigurations>
+    <ListConfiguration id="layout" displayName="Layout" defaultValue="hours">
+      <ListOption id="hours" displayName="Hours" />
+      <ListOption id="cardinal" displayName="Cardinal" />
+    </ListConfiguration>
+  </UserConfigurations>
   <Scene backgroundColor="#FF000000">
     <Group name="shapeMarkers" x="0" y="0" width="450" height="450">
       <Variant mode="AMBIENT" target="alpha" value="150" />
@@ -10,29 +16,11 @@
           <Fill color="#FFC4C4C4" />
         </Ellipse>
       </PartDraw>
-      <PartDraw x="318" y="35" width="12" height="36" pivotX="0.5" pivotY="0.5">
-        <Transform target="angle" value="30" />
-        <RoundRectangle x="0" y="0" width="12" height="36" cornerRadiusX="6" cornerRadiusY="6">
-          <Fill color="#FF1E8E3E" />
-        </RoundRectangle>
-      </PartDraw>
-      <PartDraw x="392" y="111" width="23" height="23">
-        <Ellipse x="0" y="0" width="23" height="23">
-          <Fill color="#FFFDD663" />
-        </Ellipse>
-      </PartDraw>
       <PartDraw x="417" y="214" width="23" height="23">
         <RoundRectangle x="0" y="0" width="23" height="23" cornerRadiusX="4" cornerRadiusY="4">
           <Fill color="#FFD93025" />
         </RoundRectangle>
       </PartDraw>
-      <PartImage x="380" y="311" width="30" height="30" tintColor="#FF8AB4F8">
-        <Image resource="shape_tri" />
-      </PartImage>
-      <PartImage x="310" y="387" width="28" height="28" pivotX="0.5" pivotY="0.5" tintColor="#FF9334E6">
-        <Transform target="angle" value="180" />
-        <Image resource="shape_pent" />
-      </PartImage>
       <PartDraw x="212" y="407" width="27" height="27">
         <Arc centerX="13.5" centerY="13.5" width="20" height="20" startAngle="90" endAngle="405">
           <Stroke color="#FFFFFFFF" thickness="5" cap="BUTT" />
@@ -41,30 +29,57 @@
           <Fill color="#FFFFFFFF" />
         </Rectangle>
       </PartDraw>
-      <PartDraw x="120" y="379" width="12" height="36" pivotX="0.5" pivotY="0.5">
-        <Transform target="angle" value="30" />
-        <RoundRectangle x="0" y="0" width="12" height="36" cornerRadiusX="6" cornerRadiusY="6">
-          <Fill color="#FF81C995" />
-        </RoundRectangle>
-      </PartDraw>
-      <PartDraw x="38" y="319" width="19" height="19">
-        <Ellipse x="0" y="0" width="19" height="19">
-          <Fill color="#FFF9AB00" />
-        </Ellipse>
-      </PartDraw>
       <PartDraw x="14" y="215" width="20" height="20" pivotX="0.5" pivotY="0.5">
         <Transform target="angle" value="45" />
         <RoundRectangle x="0" y="0" width="20" height="20" cornerRadiusX="3" cornerRadiusY="3">
           <Fill color="#FFF28B82" />
         </RoundRectangle>
       </PartDraw>
-      <PartImage x="34" y="106" width="30" height="30" pivotX="0.5" pivotY="0.5" tintColor="#FF1A73E8">
-        <Transform target="angle" value="90" />
-        <Image resource="shape_tri" />
-      </PartImage>
-      <PartImage x="109" y="36" width="28" height="28" tintColor="#FFC58AF9">
-        <Image resource="shape_pent" />
-      </PartImage>
+      <Condition>
+        <Expressions>
+          <Expression name="isHours">[CONFIGURATION.layout] == "hours"</Expression>
+        </Expressions>
+        <Compare expression="isHours">
+          <Group name="shapesNonCardinal" x="0" y="0" width="450" height="450">
+            <PartDraw x="318" y="35" width="12" height="36" pivotX="0.5" pivotY="0.5">
+              <Transform target="angle" value="30" />
+              <RoundRectangle x="0" y="0" width="12" height="36" cornerRadiusX="6" cornerRadiusY="6">
+                <Fill color="#FF1E8E3E" />
+              </RoundRectangle>
+            </PartDraw>
+            <PartDraw x="392" y="111" width="23" height="23">
+              <Ellipse x="0" y="0" width="23" height="23">
+                <Fill color="#FFFDD663" />
+              </Ellipse>
+            </PartDraw>
+            <PartImage x="380" y="311" width="30" height="30" tintColor="#FF8AB4F8">
+              <Image resource="shape_tri" />
+            </PartImage>
+            <PartImage x="310" y="387" width="28" height="28" pivotX="0.5" pivotY="0.5" tintColor="#FF9334E6">
+              <Transform target="angle" value="180" />
+              <Image resource="shape_pent" />
+            </PartImage>
+            <PartDraw x="120" y="379" width="12" height="36" pivotX="0.5" pivotY="0.5">
+              <Transform target="angle" value="30" />
+              <RoundRectangle x="0" y="0" width="12" height="36" cornerRadiusX="6" cornerRadiusY="6">
+                <Fill color="#FF81C995" />
+              </RoundRectangle>
+            </PartDraw>
+            <PartDraw x="38" y="319" width="19" height="19">
+              <Ellipse x="0" y="0" width="19" height="19">
+                <Fill color="#FFF9AB00" />
+              </Ellipse>
+            </PartDraw>
+            <PartImage x="34" y="106" width="30" height="30" pivotX="0.5" pivotY="0.5" tintColor="#FF1A73E8">
+              <Transform target="angle" value="90" />
+              <Image resource="shape_tri" />
+            </PartImage>
+            <PartImage x="109" y="36" width="28" height="28" tintColor="#FFC58AF9">
+              <Image resource="shape_pent" />
+            </PartImage>
+          </Group>
+        </Compare>
+      </Condition>
     </Group>
     <ComplicationSlot slotId="0" x="173" y="281" width="101" height="101" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
