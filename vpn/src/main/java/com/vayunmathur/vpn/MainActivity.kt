@@ -11,6 +11,7 @@ import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.util.OfflineAware
+import com.vayunmathur.library.xr.ui.SpatialAppHost
 import com.vayunmathur.vpn.data.ConnectionLogDao
 import com.vayunmathur.vpn.data.VpnConfigDao
 import com.vayunmathur.vpn.data.VpnDatabase
@@ -49,7 +50,10 @@ class MainActivity : MaActivity() {
     @Composable
     override fun Content() {
         OfflineAware {
-            if (ready) Navigation(vm)
+            // XR: spatial panel on headsets, direct render everywhere else.
+            SpatialAppHost {
+                if (ready) Navigation(vm)
+            }
         }
     }
 

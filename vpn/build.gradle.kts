@@ -78,4 +78,7 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     // User-supplied VPN endpoint: cannot pin, must use platform SYSTEM trust; document escape hatch.
     implementation(project(":library:network"))
+    // Android XR: same APK runs flat on phone/watch and as a spatial panel
+    // on headsets; SpatialAppHost decides at runtime.
+    implementation(project(":library:xr"))
 }

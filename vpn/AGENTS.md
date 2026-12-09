@@ -6,7 +6,7 @@ _Install: ./install vpn (dev by default)._
 - Gradle: :vpn / dir: vpn/
 - Package roots present: ui, data, platform, service
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
-- Deps: :library:room, :library:network
+- Deps: :library:room, :library:network, :library:xr
 - Metadata: metadata_data/vpn.md (present)
 - Rust: yes / screenshotTest: yes
 
@@ -18,6 +18,10 @@ _Install: ./install vpn (dev by default)._
 - Connection log persisted in Room; Material You UI
 **Architecture / data-flow:** `ui/` config list/detail + logging → `platform/VpnViewModel` → `data/VpnRepository` over Room (`VpnConfig`, connection-log entities); tunnel control goes ViewModel → `service/VpnTunnelService` → Rust core via `util/VpnNative` JNI bridge; `service/ConnectionTracker` feeds the log.
 **Entry points + reading order:** `Route` → `MainActivity.kt` → `Navigation.kt` → `ui/ConfigListPage.kt` → `platform/VpnViewModel.kt` → `service/VpnTunnelService.kt` → `util/VpnNative.kt`.
+
+## Android XR (same APK on headsets)
+The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost` inside `OfflineAware`: on headsets with spatial UI the VPN UI renders in a spatial panel; everywhere else it renders directly, unchanged.
+
 **Gotchas:**
 - `util/` is NOT a closed package root — don't add more files there
 - Tunnel state lives in the service + Rust core — UI reflects, never drives; reconnect races come from driving twice
