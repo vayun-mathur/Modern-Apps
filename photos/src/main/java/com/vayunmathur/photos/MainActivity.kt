@@ -48,6 +48,7 @@ import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.NavKey
 import com.vayunmathur.library.util.rememberNavBackStack
 import com.vayunmathur.library.widgets.updateWidgetPreviews
+import com.vayunmathur.library.xr.ui.SpatialAppHost
 import com.vayunmathur.photos.data.Photo
 import com.vayunmathur.photos.ui.COLUMN_COUNT_KEY
 import com.vayunmathur.photos.ui.LocalColumnCount
@@ -110,7 +111,13 @@ class MainActivity : MaFragmentActivity() {
         // Failures surface per-screen (the map shows its unavailable
         // message; everything else is local).
         CompositionLocalProvider(LocalColumnCount provides columnCount) {
-            PermissionsWrapper(viewUri = if (intent?.action == Intent.ACTION_VIEW) intent?.data else null)
+            // XR: spatial panel on headsets, direct render everywhere else.
+            // Wrapping the phone root keeps the permissions gate, the
+            // gallery navigation and the persistent map host (composed
+            // behind the nav display in Navigation) inside the one panel.
+            SpatialAppHost {
+                PermissionsWrapper(viewUri = if (intent?.action == Intent.ACTION_VIEW) intent?.data else null)
+            }
         }
     }
 

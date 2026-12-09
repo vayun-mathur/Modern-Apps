@@ -177,6 +177,9 @@ dependencies {
     implementation(project(":library:widgets"))
     implementation(project(":library:biometric"))
     implementation(project(":library:ocr"))
+    // Android XR: same APK runs flat on phone and as a spatial panel
+    // on headsets; SpatialAppHost decides at runtime.
+    implementation(project(":library:xr"))
     testImplementation(libs.androidx.work.testing)
     testImplementation(libs.androidx.sqlite.bundled.jvm)
     testImplementation(libs.mockito.core)

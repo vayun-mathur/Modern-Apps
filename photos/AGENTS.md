@@ -6,7 +6,7 @@ _Install: ./install photos (dev by default)._
 - Gradle: :photos / dir: photos/
 - Package roots present: ui, data, domain, platform, service, widget, intents
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
-- Deps: :library:map, :library:network (required by :library:map's renderer — its Rust core resolves `NativeHttpBridge` from the host classpath and will not start without it; also supplies the map's live online signal), :library:image, :library:ml, :library:room, :library:ink, :library:widgets, :library:biometric, :library:ocr, :library:downloadservice
+- Deps: :library:map, :library:network (required by :library:map's renderer — its Rust core resolves `NativeHttpBridge` from the host classpath and will not start without it; also supplies the map's live online signal), :library:image, :library:ml, :library:room, :library:ink, :library:widgets, :library:biometric, :library:ocr, :library:downloadservice, :library:xr
 - Metadata: metadata_data/photos.md (present)
 - Rust: yes / screenshotTest: yes
 
@@ -26,6 +26,9 @@ _Install: ./install photos (dev by default)._
 - Widget code is flat in `widget/` (widget + receiver in one file); ViewModels/ML/compositing live in `platform/`, pure helpers in `domain/`
 - MediaStore sync writes already-known rows by column (`PhotoDao.updateSyncFields`), never as rebuilt-row upserts: the sync projection excludes the OCR/CLIP payload columns, so an upsert of a changed row would null its OCR text/geometry and CLIP embedding while leaving the scanned flags set
 - Upgrades from app versions before v2.6.0 start with a fresh local database (supported upgrade floor: Photo DB v12 and Vault DB v1; Photo DB versions 1–11 open destructively, v12 onward migrates normally; Vault DB has no pre-floor versions)
+
+## Android XR (same APK on headsets)
+The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps the phone root (the media-permissions gate into `Navigation`, including the persistent map host composed behind the nav display) in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the whole gallery renders in one spatial panel; everywhere else it renders directly, unchanged. The separate `EditActivity`/`VideoEditActivity`, the widget and the live-wallpaper service are not wrapped.
 
 ## Key files
 ### Root — entry + navigation
