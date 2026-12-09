@@ -185,15 +185,28 @@ class JsPluginEngineTest {
 
     @Test
     fun network_hang_hits_wall_clock_timeout() { runBlocking {
+        // Blocking fake (not a cancellable delay): a real trickling socket
+        // does not respond to coroutine cancellation, so the previous
+        // delay()-based fake masked the missing total call budget. This
+        // fake blocks the thread like a socket read and is only released
+        // by the call timeout the bridge is handed, like OkHttp's.
         val hanging = object : NetworkBridge {
             override suspend fun fetch(
                 url: String,
                 method: String,
                 headers: Map<String, String>,
                 body: ByteArray?,
+            ): FetchResult = throw UnsupportedOperationException("use fetchWithTimeout")
+
+            override suspend fun fetchWithTimeout(
+                url: String,
+                method: String,
+                headers: Map<String, String>,
+                body: ByteArray?,
+                timeoutMs: Long?,
             ): FetchResult {
-                kotlinx.coroutines.delay(30_000)
-                return FetchResult(200, ByteArray(0))
+                Thread.sleep(timeoutMs ?: 30_000L)
+                throw java.io.IOException("Call timed out after ${timeoutMs}ms")
             }
         }
         val engine = JsPluginEngine(

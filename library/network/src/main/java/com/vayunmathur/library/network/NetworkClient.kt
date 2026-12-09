@@ -320,17 +320,20 @@ object NetworkClient {
         readTimeoutMs: Long? = connectTimeoutMs,
         sslSocketFactory: SSLSocketFactory? = null,
         useSystemTrust: Boolean = false,
+        callTimeoutMs: Long? = null,
     ): RawResponse {
         if (PooledHttpEngine.USE_POOLED_ENGINE && PooledHttpEngine.canServe(sslSocketFactory)) {
             return PooledHttpEngine.execute(
                 url, method, headers, body, followRedirects,
                 connectTimeoutMs, readTimeoutMs, useSystemTrust,
+                callTimeoutMs = callTimeoutMs,
             )
         }
         val r = HttpUrlEngine.internalExecute(
             url, method, headers, HttpUrlEngine.toBodyBytes(body),
             followRedirects, connectTimeoutMs, readTimeoutMs,
             sslSocketFactory = resolveFactory(sslSocketFactory, useSystemTrust),
+            callTimeoutMs = callTimeoutMs,
         )
         return RawResponse(r.status, r.statusMessage, r.bodyBytes, r.headers, r.finalUrl)
     }

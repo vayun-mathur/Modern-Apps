@@ -29,6 +29,7 @@ import javax.crypto.spec.SecretKeySpec
 private const val ENGINE_TIMEOUT_MS = 30_000L
 private const val MAX_RANDOM_BYTES = 1024
 private const val GCM_TAG_BITS = 128
+private const val NANOS_PER_MS = 1_000_000L
 
 private val bridgeJson = Json { ignoreUnknownKeys = true }
 
@@ -219,10 +220,13 @@ class JsPluginEngine(
         // that forgets, throws, or times out cannot leak CDM sessions
         // (WidevineBridge keeps them in a global map across calls).
         val openWidevineSessions = mutableListOf<ByteArray>()
+        // One deadline for the whole call: load, every fetch, WASM work and
+        // the invoke share it (see remainingMs()).
+        val deadlineNanos = System.nanoTime() + timeoutMs * NANOS_PER_MS
         try {
             qjs.evaluationTimeoutMillis = timeoutMs
             val wasm = WasmTable()
-            defineFetch(qjs)
+            defineFetch(qjs, deadlineNanos)
             defineWasm(qjs, wasm)
             defineCrypto(qjs, openWidevineSessions)
             defineSaveConfig(qjs)
@@ -320,7 +324,10 @@ class JsPluginEngine(
     private fun mapError(message: String): Throwable =
         IllegalStateException("'${manifest.name}' $message")
 
-    private fun defineFetch(qjs: QuickJs) {
+    private fun remainingMs(deadlineNanos: Long): Long =
+        (deadlineNanos - System.nanoTime()) / NANOS_PER_MS
+
+    private fun defineFetch(qjs: QuickJs, deadlineNanos: Long) {
         // Sync binding over a suspend bridge: blocks the evaluating worker
         // while the fetch runs on IO. Safe because the bridge never re-enters
         // this QuickJs instance (it only touches NetworkClient), and the
@@ -338,11 +345,25 @@ class JsPluginEngine(
             val headers = runCatching {
                 bridgeJson.decodeFromString<Map<String, String>>(headersJson)
             }.getOrElse { error("__ufetch: headers must be a JSON object of string values") }
+            // Hard total budget tied to the remaining engine deadline: the
+            // worker thread blocks inside this binding, so neither the outer
+            // withTimeout nor QuickJS's evaluation timeout can preempt a
+            // fetch on their own. The bridge's call timeout (socket-level
+            // in production) is what actually aborts a trickling response;
+            // withTimeout here bounds bridges that honour cancellation.
+            val remaining = remainingMs(deadlineNanos)
+            if (remaining <= 0L) {
+                error("__ufetch: timed out after ${timeoutMs}ms (engine deadline exhausted)")
+            }
+            val fetchTimeoutMs = minOf(bridgeTimeoutMs, remaining)
             val res = runBlocking(Dispatchers.IO) {
                 // Bounded here, not just by the outer withTimeout: the worker
                 // thread blocks inside this binding, so an unbounded fetch
-                // would wedge it past every outer deadline.
-                withTimeout(bridgeTimeoutMs) { fetchFollowingRedirects(url, method, headers, body) }
+                // would wedge it past every outer deadline. The redirect
+                // follower threads the same total budget through its hops.
+                withTimeout(fetchTimeoutMs) {
+                    fetchFollowingRedirects(url, method, headers, body, fetchTimeoutMs)
+                }
             }
             if (res.bytes.size > MAX_FETCH_BYTES) {
                 error("__ufetch: response too large (${res.bytes.size} bytes, max $MAX_FETCH_BYTES)")
@@ -379,14 +400,17 @@ class JsPluginEngine(
         initialMethod: String,
         initialHeaders: Map<String, String>,
         initialBody: ByteArray?,
+        timeoutMs: Long,
     ): FetchResult {
+        val fetchDeadlineNanos = System.nanoTime() + timeoutMs * NANOS_PER_MS
         var currentUrl = initialUrl
         var currentMethod = initialMethod
         var currentHeaders = initialHeaders
         var currentBody = initialBody
         var hops = 0
         while (true) {
-            val res = network.fetch(currentUrl, currentMethod, currentHeaders, currentBody)
+            val hopTimeoutMs = ((fetchDeadlineNanos - System.nanoTime()) / NANOS_PER_MS).coerceAtLeast(1L)
+            val res = network.fetchWithTimeout(currentUrl, currentMethod, currentHeaders, currentBody, hopTimeoutMs)
             if (res.status !in REDIRECT_STATUSES) return res
             val location = res.headers.entries
                 .firstOrNull { (name, _) -> name.equals("location", ignoreCase = true) }

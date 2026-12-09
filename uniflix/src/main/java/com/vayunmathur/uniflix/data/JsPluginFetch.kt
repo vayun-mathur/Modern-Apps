@@ -28,6 +28,22 @@ interface NetworkBridge {
         headers: Map<String, String>,
         body: ByteArray?,
     ): FetchResult
+
+    /**
+     * [fetch] under a hard total budget of [timeoutMs] milliseconds for the
+     * whole call (every redirect hop and the body read included), not just
+     * per-socket inactivity. The default ignores the budget, which is only
+     * safe for instant test fakes; the production bridge forwards it to
+     * NetworkClient's call timeout so a trickling server cannot pin the
+     * JS worker.
+     */
+    suspend fun fetchWithTimeout(
+        url: String,
+        method: String,
+        headers: Map<String, String>,
+        body: ByteArray?,
+        timeoutMs: Long?,
+    ): FetchResult = fetch(url, method, headers, body)
 }
 
 /**
@@ -44,6 +60,14 @@ object NetworkClientBridge : NetworkBridge {
         method: String,
         headers: Map<String, String>,
         body: ByteArray?,
+    ): FetchResult = fetchWithTimeout(url, method, headers, body, timeoutMs = null)
+
+    override suspend fun fetchWithTimeout(
+        url: String,
+        method: String,
+        headers: Map<String, String>,
+        body: ByteArray?,
+        timeoutMs: Long?,
     ): FetchResult {
         val resp = com.vayunmathur.library.network.NetworkClient.execute(
             url,
@@ -51,8 +75,11 @@ object NetworkClientBridge : NetworkBridge {
             headers = headers,
             body = body,
             followRedirects = false,
-            connectTimeoutMs = BRIDGE_CONNECT_TIMEOUT_MS,
-            readTimeoutMs = BRIDGE_READ_TIMEOUT_MS,
+            connectTimeoutMs = timeoutMs?.let { minOf(BRIDGE_CONNECT_TIMEOUT_MS, it) }
+                ?: BRIDGE_CONNECT_TIMEOUT_MS,
+            readTimeoutMs = timeoutMs?.let { minOf(BRIDGE_READ_TIMEOUT_MS, it) }
+                ?: BRIDGE_READ_TIMEOUT_MS,
+            callTimeoutMs = timeoutMs,
         )
         return FetchResult(status = resp.status, bytes = resp.bytes, headers = resp.headers)
     }

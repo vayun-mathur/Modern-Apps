@@ -252,7 +252,25 @@ internal object HttpUrlEngine {
         readTimeoutMs: Long? = connectTimeoutMs,
         sslSocketFactory: SSLSocketFactory? = null,
         wrapConnectErrors: Boolean = true,
+        callTimeoutMs: Long? = null,
     ): OpenResponse = withContext(Dispatchers.IO) {
+        // Total-call deadline for the HttpURLConnection fallback (the pooled
+        // engine enforces this natively via OkHttp callTimeout). Each hop's
+        // connect/read timeouts are capped at the remaining budget and the
+        // deadline is re-checked between hops; a body that trickles within
+        // one hop's read timeout can still outlive it on this path, which is
+        // why NetworkClient prefers the pooled engine for execute().
+        val deadlineNanos = if (callTimeoutMs != null) {
+            System.nanoTime() + callTimeoutMs * 1_000_000L
+        } else {
+            0L
+        }
+        fun remainingMs(): Long? {
+            if (callTimeoutMs == null) return null
+            val left = (deadlineNanos - System.nanoTime()) / 1_000_000L
+            if (left <= 0L) throw IOException("Call timed out after ${callTimeoutMs}ms for $url")
+            return left
+        }
         var currentUrl = url
         var currentMethod = method
         var currentBody = bodyBytes
@@ -260,9 +278,20 @@ internal object HttpUrlEngine {
         var result: OpenResponse? = null
 
         while (result == null) {
+            val remaining = remainingMs()
+            val hopConnect = if (remaining != null) {
+                minOf(connectTimeoutMs ?: CONNECT_TIMEOUT.toLong(), remaining)
+            } else {
+                connectTimeoutMs
+            }
+            val hopRead = if (remaining != null) {
+                minOf(readTimeoutMs ?: READ_TIMEOUT.toLong(), remaining)
+            } else {
+                readTimeoutMs
+            }
             val conn = openConnection(
                 currentUrl, currentMethod, headers, currentBody,
-                connectTimeoutMs, readTimeoutMs, sslSocketFactory,
+                hopConnect, hopRead, sslSocketFactory,
             )
             val status = readStatus(conn, currentUrl, wrapConnectErrors)
             val msg = conn.responseMessage ?: ""
@@ -559,10 +588,12 @@ internal object HttpUrlEngine {
         connectTimeoutMs: Long?,
         readTimeoutMs: Long? = connectTimeoutMs,
         sslSocketFactory: SSLSocketFactory? = null,
+        callTimeoutMs: Long? = null,
     ): InternalResult = withContext(Dispatchers.IO) {
         val response = openResponse(
             url, method, headers, bodyBytes, followRedirects,
             connectTimeoutMs, readTimeoutMs, sslSocketFactory,
+            callTimeoutMs = callTimeoutMs,
         )
         val bytes = response.use { readBody(it) }
         InternalResult(response.status, response.statusMessage, response.headers, bytes, response.finalUrl)

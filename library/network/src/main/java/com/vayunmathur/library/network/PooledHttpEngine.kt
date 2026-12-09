@@ -112,17 +112,22 @@ internal object PooledHttpEngine {
         connectTimeoutMs: Long?,
         readTimeoutMs: Long? = connectTimeoutMs,
         useSystemTrust: Boolean,
+        callTimeoutMs: Long? = null,
     ): RawResponse = withContext(Dispatchers.IO) {
         val pooled = clientFor(useSystemTrust, followRedirects)
         // The shared client carries default timeouts; a caller that asked for its own
         // gets a derived client (same pool and dispatcher, so pooling is preserved).
         // The HttpURLConnection path always honoured these, so the pooled path must too.
-        val client = if (readTimeoutMs == null && connectTimeoutMs == null) {
+        val client = if (readTimeoutMs == null && connectTimeoutMs == null && callTimeoutMs == null) {
             pooled
         } else {
             pooled.newBuilder().apply {
                 connectTimeoutMs?.let { connectTimeout(it, TimeUnit.MILLISECONDS) }
                 readTimeoutMs?.let { readTimeout(it, TimeUnit.MILLISECONDS) }
+                // Total budget for the whole call (connect, redirects, body
+                // read): unlike the inactivity-only read timeout, a server
+                // trickling one byte at a time cannot outlive it.
+                callTimeoutMs?.let { callTimeout(it, TimeUnit.MILLISECONDS) }
             }.build()
         }
         val bodyBytes = HttpUrlEngine.toBodyBytes(body)
