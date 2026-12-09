@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.disneyplus name="Disney+" version=0.3.11
+// @uniflix-plugin id=com.vayunmathur.uniflix.disneyplus name="Disney+" version=0.3.12
 //
 // Disney+ for UniFlix. Sign in with only your Disney+ email + password in
 // the addon settings. Flow (reverse-engineered from com.disney.disneyplus
@@ -734,14 +734,15 @@ function pickEpisode(doc, c, series, seasonNum, episodeNum) {
             throw new Error("Disney+ has no season " + seasonNum + " for '" + (series.title || "this series") + "'");
         }
     }
-    // Page through the whole season: the DMC paging metadata
-    // (meta{hits, page_size, offset}, totalItems where present) says
-    // how many episodes exist, so keep fetching until that many have
-    // been seen — a fixed 3-page cap silently truncated long seasons.
-    // Stop on an empty page or when the server repeats page 1 (href
-    // templates without page slots); 20 pages is only a safety bound.
+    // Page through the whole season using the DMC paging metadata
+    // (DefaultPagingMetaData meta{hits, page_size, offset}, totalItems
+    // where present): the page count is ceil(hits / page_size), and
+    // only actual episode items are counted against hits — container
+    // wrappers carrying an id+title are walked through, never counted.
+    // Stop on a repeated page (href templates without page slots);
+    // 20 pages is a safety bound and hitting it is named, not silent.
     var chosen = null, first = null, sawNumbered = false, prevFirstId = "";
-    var totalItems = null, seenEpisodes = 0;
+    var totalItems = null, metaPageSize = null, pagesNeeded = null, seenEpisodes = 0;
     var MAX_EPISODE_PAGES = 20;
     for (var page = 1; page <= MAX_EPISODE_PAGES && !chosen; page++) {
         var epsRes = null;
@@ -758,10 +759,12 @@ function pickEpisode(doc, c, series, seasonNum, episodeNum) {
             if (!o || d > 9 || chosen || epNodes.n > WALK_MAX_NODES) return;
             if (typeof o === "object") {
                 epNodes.n++;
-                if (totalItems === null) {
-                    if (typeof o.totalItems === "number" && isFinite(o.totalItems)) totalItems = o.totalItems;
-                    else if (o.meta && typeof o.meta.hits === "number") totalItems = o.meta.hits;
-                    else if (typeof o.hits === "number" && o.page_size !== undefined) totalItems = o.hits;
+                if (typeof o.totalItems === "number" && isFinite(o.totalItems)) totalItems = o.totalItems;
+                var meta = o.meta || (typeof o.hits === "number" && o.page_size !== undefined ? o : null);
+                if (meta) {
+                    if (typeof meta.hits === "number") totalItems = meta.hits;
+                    if (typeof meta.page_size === "number" && meta.page_size > 0) metaPageSize = meta.page_size;
+                    if (totalItems !== null && metaPageSize) pagesNeeded = Math.ceil(totalItems / metaPageSize);
                 }
                 var v = o.visuals || {};
                 var id = o.id || o.contentId || o.mediaId || ((o.contentIdentifier || {}).id) || "";
@@ -770,7 +773,7 @@ function pickEpisode(doc, c, series, seasonNum, episodeNum) {
                 var snRaw = o.seasonNumber !== undefined ? o.seasonNumber : v.seasonNumber;
                 var epNum = epRaw === undefined ? undefined : Number(epRaw);
                 var snNum = snRaw === undefined ? undefined : Number(snRaw);
-                if (id && nm) {
+                if (id && nm && !Array.isArray(o.items) && !Array.isArray(o.containers)) {
                     pageCount++;
                     if (!pageFirstId) pageFirstId = String(id);
                     if (epNum !== undefined && !isNaN(epNum)) sawNumbered = true;
@@ -782,9 +785,26 @@ function pickEpisode(doc, c, series, seasonNum, episodeNum) {
             }
         })(epsRes, 0);
         seenEpisodes += pageCount;
-        if (!pageCount || (page > 1 && pageFirstId && pageFirstId === prevFirstId)) break;
+        if (!pageCount) {
+            // An empty-but-200 page is not a movie fallback: the
+            // request succeeded and season simply has no listable
+            // episodes here (the 404 exception path above remains
+            // the movie-typed-as-series fallback).
+            if (page === 1 && !chosen) {
+                throw new Error("Disney+ returned no episodes for season " + seasonNum + " of '" +
+                    (series.title || "this series") + "' (empty episode page)");
+            }
+            break;
+        }
+        if (page > 1 && pageFirstId && pageFirstId === prevFirstId) break;
+        if (pagesNeeded !== null && page >= pagesNeeded) break;
         if (totalItems !== null && seenEpisodes >= totalItems) break;
         prevFirstId = pageFirstId;
+    }
+    if (!chosen && totalItems !== null && seenEpisodes < totalItems && page > MAX_EPISODE_PAGES) {
+        throw new Error("Disney+ episode list for '" + (series.title || "this series") + "' exceeded the " +
+            MAX_EPISODE_PAGES + "-page safety bound (saw " + seenEpisodes + " of " + totalItems +
+            " episodes in season " + seasonNum + ")");
     }
     if (!chosen && first && sawNumbered) {
         throw new Error("Disney+ has no S" + seasonNum + "E" + episodeNum + " for '" + (series.title || "this series") + "'" +

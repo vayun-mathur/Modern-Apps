@@ -19,7 +19,12 @@ class DisneyPlusPluginTest {
         return file.readText()
     }
 
-    private class StubBridge(var exploreMiss: Boolean = false, var mixedSiteHits: Boolean = false, var hugeExplore: Boolean = false, var loginPayload: String? = null, var refreshRotated: Boolean = false, var tokenRegion: Boolean = false, var seriesIsMovie: Boolean = false, var switchProfileFails: Boolean = false, var mediaProfileMissing: Boolean = false, var refreshRegion: String? = null, var noProfiles: Boolean = false, var createDoesNotActivate: Boolean = false, var noStreamingToken: Boolean = false, var mediaPayload: String? = null, var exploreFailStatus: Int = 0, var exploreFailBody: String = "", var pagedEpisodes: Boolean = false, var unnumberedEpisodes: Boolean = false, var siteHitsUntitledFirst: Boolean = false, var siteHitsWrongKindOnly: Boolean = false) : NetworkBridge {
+    private class StubBridge(var exploreMiss: Boolean = false, var mixedSiteHits: Boolean = false, var hugeExplore: Boolean = false, var loginPayload: String? = null, var refreshRotated: Boolean = false, var tokenRegion: Boolean = false, var seriesIsMovie: Boolean = false, var switchProfileFails: Boolean = false, var mediaProfileMissing: Boolean = false, var refreshRegion: String? = null, var noProfiles: Boolean = false, var createDoesNotActivate: Boolean = false, var noStreamingToken: Boolean = false, var mediaPayload: String? = null, var exploreFailStatus: Int = 0, var exploreFailBody: String = "", var pagedEpisodes: Boolean = false, var unnumberedEpisodes: Boolean = false, var siteHitsUntitledFirst: Boolean = false, var siteHitsWrongKindOnly: Boolean = false, var containerEpisodes: Boolean = false, var emptyEpisodes: Boolean = false, var boundlessEpisodes: Boolean = false) : NetworkBridge {
+        fun episodePagePayload(url: String): String {
+            val page = Regex("page/(\\d+)").find(url)?.groupValues?.get(1)?.toIntOrNull() ?: 1
+            val first = (page - 1) * 2 + 1
+            return """{"meta":{"hits":60,"page_size":2,"offset":${(page - 1) * 2}},"items":[{"id":"ep-$first","title":"Episode $first","seasonNumber":1,"episodeNumber":$first},{"id":"ep-${first + 1}","title":"Episode ${first + 1}","seasonNumber":1,"episodeNumber":${first + 1}}]}"""
+        }
         val urls = mutableListOf<String>()
         val bodies = mutableListOf<String>()
         val headersSeen = mutableListOf<Map<String, String>>()
@@ -110,6 +115,13 @@ class DisneyPlusPluginTest {
                     """{"meta":{"hits":8,"page_size":2,"offset":2},"items":[{"id":"ep-3","title":"Episode 3","seasonNumber":1,"episodeNumber":3},{"id":"ep-4","title":"Episode 4","seasonNumber":1,"episodeNumber":4}]}"""
                 "/episodes/" in url && pagedEpisodes ->
                     """{"meta":{"hits":8,"page_size":2,"offset":0},"items":[{"id":"ep-1","title":"Episode 1","seasonNumber":1,"episodeNumber":1},{"id":"ep-2","title":"Episode 2","seasonNumber":1,"episodeNumber":2}]}"""
+                "/episodes/" in url && boundlessEpisodes -> episodePagePayload(url)
+                "/episodes/" in url && emptyEpisodes ->
+                    """{"meta":{"hits":0,"page_size":2,"offset":0},"items":[]}"""
+                "/episodes/" in url && containerEpisodes && "page/2" in url ->
+                    """{"meta":{"hits":3,"page_size":2,"offset":2},"items":[{"id":"ep-c3","title":"Episode 3","seasonNumber":1,"episodeNumber":3}]}"""
+                "/episodes/" in url && containerEpisodes ->
+                    """{"meta":{"hits":3,"page_size":2,"offset":0},"container":{"id":"set-1","title":"Season 1","items":[{"id":"ep-c1","title":"Episode 1","seasonNumber":1,"episodeNumber":1},{"id":"ep-c2","title":"Episode 2","seasonNumber":1,"episodeNumber":2}]}}"""
                 "/episodes/" in url && unnumberedEpisodes ->
                     """{"items":[{"id":"ep-u1","title":"Unnumbered One"},{"id":"ep-u2","title":"Unnumbered Two"}]}"""
                 "/episodes/" in url && "season-0" in url ->
@@ -565,6 +577,45 @@ class DisneyPlusPluginTest {
         assertEquals("Episode 7", source.title)
         assertTrue(bridge.bodies.any { "\"playbackId\":\"ep-7\"" in it }, bridge.bodies.toString())
         assertTrue(bridge.urls.any { "page/4" in it }, bridge.urls.toString())
+    }
+    }
+
+    @Test
+    fun container_wrappers_are_not_counted_against_episode_total() { runBlocking {
+        // hits=3 but page 1 carries a container (id+title) around
+        // episodes 1-2: counting the wrapper would stop paging early
+        // and lose E3 on page 2.
+        val bridge = StubBridge(containerEpisodes = true)
+        val source = provider(bridge, """{"accessToken":"dss-tok","expiresAt":9999999999999}""")
+            .resolve(tmdbId = 43, mediaType = MediaType.TV, season = 1, episode = 3)
+        assertEquals("Episode 3", source.title)
+        assertTrue(bridge.bodies.any { "\"playbackId\":\"ep-c3\"" in it }, bridge.bodies.toString())
+    }
+    }
+
+    @Test
+    fun empty_episode_page_names_error_instead_of_playing_series_as_movie() { runBlocking {
+        val bridge = StubBridge(emptyEpisodes = true)
+        val failure = assertFailsWith<IllegalStateException> {
+            provider(bridge, """{"accessToken":"dss-tok","expiresAt":9999999999999}""")
+                .resolve(tmdbId = 43, mediaType = MediaType.TV, season = 1, episode = 1)
+        }
+        assertTrue(failure.message!!.contains("no episodes"), failure.message)
+        assertTrue(bridge.urls.none { "media.example" in it }, bridge.urls.toString())
+    }
+    }
+
+    @Test
+    fun episode_paging_names_the_page_safety_bound_when_hit() { runBlocking {
+        // hits=60 at page_size 2 needs 30 pages; the 20-page bound
+        // must be named, not silently truncate to the wrong episode.
+        val bridge = StubBridge(boundlessEpisodes = true)
+        val failure = assertFailsWith<IllegalStateException> {
+            provider(bridge, """{"accessToken":"dss-tok","expiresAt":9999999999999}""")
+                .resolve(tmdbId = 43, mediaType = MediaType.TV, season = 1, episode = 59)
+        }
+        assertTrue(failure.message!!.contains("20-page"), failure.message)
+        assertTrue(failure.message!!.contains("bound"), failure.message)
     }
     }
 
