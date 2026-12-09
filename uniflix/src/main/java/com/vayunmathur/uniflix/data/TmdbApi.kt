@@ -142,7 +142,12 @@ class TmdbApi {
         val resp = catalogGet("/tv/$tmdbId", DETAIL_MAX_AGE_MS)
         if (!resp.isSuccess) error("HTTP ${resp.status}: TMDB request failed")
         val dto = json.decodeFromString(TmdbTvDetail.serializer(), resp.text)
-        val recs = recommendationsOrEmpty { tvRecommendations(tmdbId) }
+        // No TV recommendations on purpose: the server has no
+        // /tv/:id/recommendations route (only the movie one exists)
+        // and the TV detail payload does not embed recommendations
+        // or similar titles, so there is nothing honest to show
+        // until the server adds that route. Do not fake it from
+        // discover/trending lists.
         return MediaDetail(
             tmdbId = dto.id,
             mediaType = MediaType.TV,
@@ -155,7 +160,6 @@ class TmdbApi {
             seasons = dto.seasons.map {
                 SeasonSummary(it.seasonNumber, it.name, it.episodeCount, it.posterPath)
             },
-            recommendations = recs,
         )
     }
 
@@ -171,9 +175,6 @@ class TmdbApi {
 
     private suspend fun movieRecommendations(tmdbId: Int): List<MediaItem> =
         decodeItems(catalogGet("/movie/$tmdbId/recommendations", DETAIL_MAX_AGE_MS))
-
-    private suspend fun tvRecommendations(tmdbId: Int): List<MediaItem> =
-        decodeItems(catalogGet("/tv/$tmdbId/recommendations", DETAIL_MAX_AGE_MS))
 
     /** Shared constants and helpers for TmdbApi. */
     companion object {

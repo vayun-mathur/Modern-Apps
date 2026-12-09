@@ -25,12 +25,13 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.shadows.ShadowLooper
 
-/** C6: TV recommendations, episode ordering, specials, per-season isolation. */
+/** C6: episode ordering, specials, per-season isolation; S2: no TV recommendations route. */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class DetailCatalogFixTest {
     private val app: Application get() = ApplicationProvider.getApplicationContext()
     private var seasonFails = false
+    private val requestedUrls = mutableListOf<String>()
 
     @BeforeTest fun setUp() {
         FakeAndroidKeyStore.install()
@@ -41,10 +42,10 @@ class DetailCatalogFixTest {
         com.vayunmathur.library.util.databases[UniflixDatabase::class] = db
         UniflixRepository.resetInstanceForTest()
         seasonFails = false
+        requestedUrls.clear()
         uniflixTransport = { url ->
+            requestedUrls += url
             when {
-                url.contains("/tv/20/recommendations") ->
-                    fakeHttpResponse(200, "{\"results\":[{\"id\":21,\"name\":\"Similar Show\",\"media_type\":\"tv\"}]}")
                 url.contains("/tv/20/season/0") ->
                     fakeHttpResponse(200, "{\"episodes\":[{\"episode_number\":1,\"name\":\"Special One\"}]}")
                 url.contains("/tv/20/season/") && seasonFails -> fakeHttpResponse(500, "{}")
@@ -76,10 +77,17 @@ class DetailCatalogFixTest {
         return cond()
     }
 
-    @Test fun tvDetail_loadsRecommendations_andEpisodesSorted() = runBlocking {
+    @Test fun tvDetail_episodesSorted_andNeverCallsMissingTvRecommendationsRoute() = runBlocking {
         val api = TmdbApi()
         val show = api.tvDetail(20)
-        assertEquals(listOf("Similar Show"), show.recommendations.map { it.title })
+        // The server has no /tv/:id/recommendations route and the TV
+        // detail payload embeds none: recommendations stay empty and
+        // the doomed route is not even requested.
+        assertTrue(show.recommendations.isEmpty())
+        assertTrue(
+            requestedUrls.none { it.contains("/tv/20/recommendations") },
+            "urls=$requestedUrls",
+        )
         assertEquals(listOf(0, 1), show.seasons.map { it.seasonNumber })
         val episodes = api.seasonEpisodes(20, 1)
         assertEquals(listOf(1, 2), episodes.map { it.episodeNumber })
