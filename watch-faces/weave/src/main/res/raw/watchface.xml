@@ -3006,7 +3006,7 @@
         <Group name="weaveBaseAnalog" x="0" y="0" width="450" height="450" />
       </ListOption>
     </ListConfiguration>
-    <ComplicationSlot slotId="0" x="0" y="130" width="175" height="191" supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="0" x="0" y="130" width="175" height="191" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <BoundingOval x="0" y="3" width="175" height="186" />
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <Complication type="SHORT_TEXT">
@@ -3058,34 +3058,184 @@
             </PartText>
           </Compare>
           <Compare expression="wv0_t">
-            <PartText x="29" y="59" width="101" height="36">
+            <PartText x="29" y="59" width="101" height="32">
               <Variant mode="AMBIENT" target="alpha" value="200" />
               <Text align="CENTER">
-                <Font family="compfont" size="30" color="[CONFIGURATION.themeColor.2]">
+                <Font family="compfont" size="26" color="[CONFIGURATION.themeColor.2]">
                   <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
                   </Template>
                 </Font>
               </Text>
             </PartText>
-            <PartText x="29" y="95" width="101" height="36">
-              <Variant mode="AMBIENT" target="alpha" value="200" />
-              <Text align="CENTER">
-                <Font family="compfont" size="30" color="[CONFIGURATION.themeColor.2]">
-                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-                  </Template>
-                </Font>
-              </Text>
-            </PartText>
+            <Condition>
+              <Expressions>
+                <Expression name="wv0_st_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+              </Expressions>
+              <Compare expression="wv0_st_ln">
+                <PartText x="29" y="93" width="101" height="36">
+                  <Variant mode="AMBIENT" target="alpha" value="200" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                      <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+              </Compare>
+              <Default>
+                <PartText x="29" y="93" width="101" height="36">
+                  <Variant mode="AMBIENT" target="alpha" value="200" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="30" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                      <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+              </Default>
+            </Condition>
           </Compare>
           <Compare expression="wv0_i">
             <PartImage x="65" y="55" width="29" height="29" tintColor="#FFFFFFFF">
               <Variant mode="AMBIENT" target="alpha" value="180" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
-            <PartText x="29" y="89" width="101" height="40">
+            <Condition>
+              <Expressions>
+                <Expression name="wv0_si_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+              </Expressions>
+              <Compare expression="wv0_si_ln">
+                <PartText x="29" y="89" width="101" height="40">
+                  <Variant mode="AMBIENT" target="alpha" value="200" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="24" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                      <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+              </Compare>
+              <Default>
+                <PartText x="29" y="89" width="101" height="40">
+                  <Variant mode="AMBIENT" target="alpha" value="200" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="34" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                      <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+              </Default>
+            </Condition>
+          </Compare>
+          <Default>
+            <Condition>
+              <Expressions>
+                <Expression name="wv0_sd_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+              </Expressions>
+              <Compare expression="wv0_sd_ln">
+                <PartText x="29" y="75" width="101" height="42">
+                  <Variant mode="AMBIENT" target="alpha" value="200" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="24" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                      <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+              </Compare>
+              <Default>
+                <PartText x="29" y="75" width="101" height="42">
+                  <Variant mode="AMBIENT" target="alpha" value="200" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="34" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                      <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+              </Default>
+            </Condition>
+          </Default>
+        </Condition>
+      </Complication>
+      <Complication type="LONG_TEXT">
+        <PartImage x="0" y="0" width="175" height="191">
+          <Variant mode="AMBIENT" target="alpha" value="0" />
+          <Image resource="tubes_scrim_l" />
+        </PartImage>
+        <PartDraw x="23" y="39" width="113" height="113">
+          <Ellipse x="0" y="0" width="113" height="113">
+            <Fill color="#FF0B0E0A" />
+          </Ellipse>
+        </PartDraw>
+        <PartImage x="23" y="39" width="113" height="113" alpha="178" tintColor="[CONFIGURATION.themeColor.4]">
+          <Variant mode="AMBIENT" target="alpha" value="0" />
+          <Image resource="bulb_grad_top" />
+        </PartImage>
+        <PartImage x="23" y="39" width="113" height="113" alpha="178" tintColor="[CONFIGURATION.themeColor.2]">
+          <Variant mode="AMBIENT" target="alpha" value="0" />
+          <Image resource="bulb_grad_bot" />
+        </PartImage>
+        <Condition>
+          <Expressions>
+            <Expression name="wv0_lt_it">[COMPLICATION.MONOCHROMATIC_IMAGE] != null &amp;&amp; [COMPLICATION.TITLE] != null</Expression>
+            <Expression name="wv0_lt_t">[COMPLICATION.TITLE] != null</Expression>
+            <Expression name="wv0_lt_i">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+          </Expressions>
+          <Compare expression="wv0_lt_it">
+            <PartImage x="67" y="49" width="25" height="25" tintColor="#FFFFFFFF">
+              <Variant mode="AMBIENT" target="alpha" value="180" />
+              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+            </PartImage>
+            <PartText x="33" y="76" width="93" height="24">
               <Variant mode="AMBIENT" target="alpha" value="200" />
               <Text align="CENTER">
-                <Font family="compfont" size="34" color="[CONFIGURATION.themeColor.2]">
+                <Font family="compfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                  <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+                  </Template>
+                </Font>
+              </Text>
+            </PartText>
+            <PartText x="31" y="100" width="97" height="34">
+              <Variant mode="AMBIENT" target="alpha" value="200" />
+              <Text align="CENTER" maxLines="2">
+                <Font family="compfont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                  </Template>
+                </Font>
+              </Text>
+            </PartText>
+          </Compare>
+          <Compare expression="wv0_lt_t">
+            <PartText x="33" y="61" width="93" height="26">
+              <Variant mode="AMBIENT" target="alpha" value="200" />
+              <Text align="CENTER">
+                <Font family="compfont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                  <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+                  </Template>
+                </Font>
+              </Text>
+            </PartText>
+            <PartText x="31" y="88" width="97" height="40">
+              <Variant mode="AMBIENT" target="alpha" value="200" />
+              <Text align="CENTER" maxLines="2">
+                <Font family="compfont" size="24" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                  </Template>
+                </Font>
+              </Text>
+            </PartText>
+          </Compare>
+          <Compare expression="wv0_lt_i">
+            <PartImage x="67" y="55" width="25" height="25" tintColor="#FFFFFFFF">
+              <Variant mode="AMBIENT" target="alpha" value="180" />
+              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+            </PartImage>
+            <PartText x="31" y="87" width="97" height="42">
+              <Variant mode="AMBIENT" target="alpha" value="200" />
+              <Text align="CENTER" maxLines="2">
+                <Font family="compfont" size="24" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -3093,10 +3243,10 @@
             </PartText>
           </Compare>
           <Default>
-            <PartText x="29" y="75" width="101" height="42">
+            <PartText x="31" y="69" width="97" height="52">
               <Variant mode="AMBIENT" target="alpha" value="200" />
-              <Text align="CENTER">
-                <Font family="compfont" size="34" color="[CONFIGURATION.themeColor.2]">
+              <Text align="CENTER" maxLines="2">
+                <Font family="compfont" size="24" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -3146,9 +3296,32 @@
           <Variant mode="AMBIENT" target="alpha" value="0" />
           <Image resource="bulb_grad_bot" />
         </PartImage>
-        <PartImage x="50" y="66" width="58" height="58" tintColor="#FFFFFFFF">
-          <Variant mode="AMBIENT" target="alpha" value="180" />
-          <Image resource="[COMPLICATION.SMALL_IMAGE]" />
+        <Condition>
+          <Expressions>
+            <Expression name="wv0_si_ph">[COMPLICATION.SMALL_IMAGE_TYPE] == 2</Expression>
+          </Expressions>
+          <Compare expression="wv0_si_ph">
+            <PartImage x="25" y="41" width="109" height="109">
+              <Variant mode="AMBIENT" target="alpha" value="170" />
+              <Image resource="[COMPLICATION.SMALL_IMAGE]" />
+            </PartImage>
+          </Compare>
+          <Default>
+            <PartImage x="50" y="66" width="58" height="58">
+              <Variant mode="AMBIENT" target="alpha" value="180" />
+              <Image resource="[COMPLICATION.SMALL_IMAGE]" />
+            </PartImage>
+          </Default>
+        </Condition>
+      </Complication>
+      <Complication type="PHOTO_IMAGE">
+        <PartImage x="0" y="0" width="175" height="191">
+          <Variant mode="AMBIENT" target="alpha" value="0" />
+          <Image resource="tubes_scrim_l" />
+        </PartImage>
+        <PartImage x="25" y="41" width="109" height="109">
+          <Variant mode="AMBIENT" target="alpha" value="170" />
+          <Image resource="[COMPLICATION.PHOTO_IMAGE]" />
         </PartImage>
       </Complication>
       <Complication type="RANGED_VALUE">
@@ -3163,20 +3336,347 @@
         </PartDraw>
         <Condition>
           <Expressions>
-            <Expression name="wv0_ri">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+            <Expression name="wv0_rv_mm">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] == null</Expression>
+            <Expression name="wv0_rv_rt">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>
+            <Expression name="wv0_rv_ic">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
-          <Compare expression="wv0_ri">
+          <Compare expression="wv0_rv_mm">
+            <Condition>
+              <Expressions>
+                <Expression name="wv0_rmp_rvmm">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+              </Expressions>
+              <Compare expression="wv0_rmp_rvmm">
+                <PartDraw x="26" y="42" width="107" height="107">
+                  <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="254" endAngle="466">
+                    <WeightedStroke colors="[COMPLICATION.RANGED_VALUE_COLORS]" interpolate="[COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE]" thickness="11" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+              </Compare>
+              <Default>
+                <PartDraw x="26" y="42" width="107" height="107">
+                  <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="254" endAngle="466">
+                    <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+              </Default>
+            </Condition>
+            <Group name="wv0_d_rvmm" x="23" y="39" width="113" height="113" pivotX="0.5" pivotY="0.5">
+              <Transform target="angle" value="254 + (clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1)) * 212" />
+              <PartDraw x="48" y="0" width="17" height="17">
+                <Ellipse x="0" y="0" width="17" height="17">
+                  <Fill color="#FF000000" />
+                </Ellipse>
+                <Ellipse x="2.5" y="2.5" width="12" height="12">
+                  <Fill color="[CONFIGURATION.themeColor.2]" />
+                </Ellipse>
+              </PartDraw>
+            </Group>
+            <Condition>
+              <Expressions>
+                <Expression name="wv0_rt_rvmm">[COMPLICATION.TITLE] != null</Expression>
+              </Expressions>
+              <Compare expression="wv0_rt_rvmm">
+                <PartText x="39" y="61" width="81" height="24">
+                  <Variant mode="AMBIENT" target="alpha" value="200" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                      <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+                <Condition>
+                  <Expressions>
+                    <Expression name="wv0_rtv_rvmm_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+                  </Expressions>
+                  <Compare expression="wv0_rtv_rvmm_ln">
+                    <PartText x="37" y="85" width="85" height="32">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="20" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Compare>
+                  <Default>
+                    <PartText x="37" y="85" width="85" height="32">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="26" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Default>
+                </Condition>
+              </Compare>
+              <Default>
+                <Condition>
+                  <Expressions>
+                    <Expression name="wv0_rv_rvmm_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+                  </Expressions>
+                  <Compare expression="wv0_rv_rvmm_ln">
+                    <PartText x="37" y="75" width="85" height="40">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="24" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Compare>
+                  <Default>
+                    <PartText x="37" y="75" width="85" height="40">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="34" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Default>
+                </Condition>
+              </Default>
+            </Condition>
+            <PartText x="29" y="116" width="42" height="24">
+              <Variant mode="AMBIENT" target="alpha" value="200" />
+              <Text align="START">
+                <Font family="compfont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                  <Template>%d<Parameter expression="round([COMPLICATION.RANGED_VALUE_MIN])" />
+                  </Template>
+                </Font>
+              </Text>
+            </PartText>
+            <PartText x="88" y="116" width="42" height="24">
+              <Variant mode="AMBIENT" target="alpha" value="200" />
+              <Text align="END">
+                <Font family="compfont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                  <Template>%d<Parameter expression="round([COMPLICATION.RANGED_VALUE_MAX])" />
+                  </Template>
+                </Font>
+              </Text>
+            </PartText>
+          </Compare>
+          <Compare expression="wv0_rv_rt">
+            <Condition>
+              <Expressions>
+                <Expression name="wv0_rmp_rvrt">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+              </Expressions>
+              <Compare expression="wv0_rmp_rvrt">
+                <PartDraw x="26" y="42" width="107" height="107">
+                  <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="210" endAngle="510">
+                    <WeightedStroke colors="[COMPLICATION.RANGED_VALUE_COLORS]" interpolate="[COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE]" thickness="11" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+              </Compare>
+              <Default>
+                <PartDraw x="26" y="42" width="107" height="107">
+                  <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="210" endAngle="510">
+                    <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+              </Default>
+            </Condition>
+            <Group name="wv0_d_rvrt" x="23" y="39" width="113" height="113" pivotX="0.5" pivotY="0.5">
+              <Transform target="angle" value="210 + (clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1)) * 300" />
+              <PartDraw x="48" y="0" width="17" height="17">
+                <Ellipse x="0" y="0" width="17" height="17">
+                  <Fill color="#FF000000" />
+                </Ellipse>
+                <Ellipse x="2.5" y="2.5" width="12" height="12">
+                  <Fill color="[CONFIGURATION.themeColor.2]" />
+                </Ellipse>
+              </PartDraw>
+            </Group>
+            <Condition>
+              <Expressions>
+                <Expression name="wv0_rt_rvrt">[COMPLICATION.TITLE] != null</Expression>
+              </Expressions>
+              <Compare expression="wv0_rt_rvrt">
+                <PartText x="39" y="61" width="81" height="24">
+                  <Variant mode="AMBIENT" target="alpha" value="200" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                      <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+                <Condition>
+                  <Expressions>
+                    <Expression name="wv0_rtv_rvrt_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+                  </Expressions>
+                  <Compare expression="wv0_rtv_rvrt_ln">
+                    <PartText x="37" y="85" width="85" height="32">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="20" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Compare>
+                  <Default>
+                    <PartText x="37" y="85" width="85" height="32">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="26" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Default>
+                </Condition>
+              </Compare>
+              <Default>
+                <Condition>
+                  <Expressions>
+                    <Expression name="wv0_rv_rvrt_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+                  </Expressions>
+                  <Compare expression="wv0_rv_rvrt_ln">
+                    <PartText x="37" y="75" width="85" height="40">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="24" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Compare>
+                  <Default>
+                    <PartText x="37" y="75" width="85" height="40">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="34" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Default>
+                </Condition>
+              </Default>
+            </Condition>
+            <PartImage x="66" y="124" width="27" height="27" tintColor="[CONFIGURATION.themeColor.3]">
+              <Variant mode="AMBIENT" target="alpha" value="180" />
+              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+            </PartImage>
+          </Compare>
+          <Compare expression="wv0_rv_ic">
             <PartDraw x="26" y="42" width="107" height="107" alpha="77">
               <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="210" endAngle="510">
                 <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
               </Arc>
             </PartDraw>
-            <PartDraw x="26" y="42" width="107" height="107">
-              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="210" endAngle="510">
-                <Transform target="endAngle" value="210 + (clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1, 1000000), 0, 1)) * 300" />
-                <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
-              </Arc>
-            </PartDraw>
+            <Condition>
+              <Expressions>
+                <Expression name="wv0_rmp_rvic">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+              </Expressions>
+              <Compare expression="wv0_rmp_rvic">
+                <PartDraw x="26" y="42" width="107" height="107">
+                  <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="210" endAngle="510">
+                    <Transform target="endAngle" value="210 + (clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1)) * 300" />
+                    <WeightedStroke colors="[COMPLICATION.RANGED_VALUE_COLORS]" interpolate="[COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE]" thickness="11" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+              </Compare>
+              <Default>
+                <PartDraw x="26" y="42" width="107" height="107">
+                  <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="210" endAngle="510">
+                    <Transform target="endAngle" value="210 + (clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1)) * 300" />
+                    <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+              </Default>
+            </Condition>
+            <Group name="wv0_d_rvic" x="23" y="39" width="113" height="113" pivotX="0.5" pivotY="0.5">
+              <Transform target="angle" value="210 + (clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1)) * 300" />
+              <PartDraw x="52" y="4" width="9" height="9">
+                <Ellipse x="0" y="0" width="9" height="9">
+                  <Fill color="#FF000000" />
+                </Ellipse>
+              </PartDraw>
+            </Group>
+            <Condition>
+              <Expressions>
+                <Expression name="wv0_rt_rvic">[COMPLICATION.TITLE] != null</Expression>
+              </Expressions>
+              <Compare expression="wv0_rt_rvic">
+                <PartText x="39" y="61" width="81" height="24">
+                  <Variant mode="AMBIENT" target="alpha" value="200" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                      <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+                <Condition>
+                  <Expressions>
+                    <Expression name="wv0_rtv_rvic_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+                  </Expressions>
+                  <Compare expression="wv0_rtv_rvic_ln">
+                    <PartText x="37" y="85" width="85" height="32">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="20" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Compare>
+                  <Default>
+                    <PartText x="37" y="85" width="85" height="32">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="26" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Default>
+                </Condition>
+              </Compare>
+              <Default>
+                <Condition>
+                  <Expressions>
+                    <Expression name="wv0_rv_rvic_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+                  </Expressions>
+                  <Compare expression="wv0_rv_rvic_ln">
+                    <PartText x="37" y="75" width="85" height="40">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="24" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Compare>
+                  <Default>
+                    <PartText x="37" y="75" width="85" height="40">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="34" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Default>
+                </Condition>
+              </Default>
+            </Condition>
             <PartImage x="66" y="124" width="27" height="27" tintColor="[CONFIGURATION.themeColor.3]">
               <Variant mode="AMBIENT" target="alpha" value="180" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
@@ -3184,27 +3684,113 @@
           </Compare>
           <Default>
             <PartDraw x="26" y="42" width="107" height="107" alpha="77">
-              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="0" endAngle="360">
+              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="180" endAngle="540">
                 <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
               </Arc>
             </PartDraw>
-            <PartDraw x="26" y="42" width="107" height="107">
-              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="0" endAngle="360">
-                <Transform target="endAngle" value="(clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1, 1000000), 0, 1)) * 360" />
-                <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
-              </Arc>
-            </PartDraw>
+            <Condition>
+              <Expressions>
+                <Expression name="wv0_rmp_rvdf">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+              </Expressions>
+              <Compare expression="wv0_rmp_rvdf">
+                <PartDraw x="26" y="42" width="107" height="107">
+                  <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="180" endAngle="540">
+                    <Transform target="endAngle" value="180 + (clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1)) * 360" />
+                    <WeightedStroke colors="[COMPLICATION.RANGED_VALUE_COLORS]" interpolate="[COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE]" thickness="11" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+              </Compare>
+              <Default>
+                <PartDraw x="26" y="42" width="107" height="107">
+                  <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="180" endAngle="540">
+                    <Transform target="endAngle" value="180 + (clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1)) * 360" />
+                    <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+              </Default>
+            </Condition>
+            <Group name="wv0_d_rvdf" x="23" y="39" width="113" height="113" pivotX="0.5" pivotY="0.5">
+              <Transform target="angle" value="180 + (clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1)) * 360" />
+              <PartDraw x="52" y="4" width="9" height="9">
+                <Ellipse x="0" y="0" width="9" height="9">
+                  <Fill color="#FF000000" />
+                </Ellipse>
+              </PartDraw>
+            </Group>
+            <Condition>
+              <Expressions>
+                <Expression name="wv0_rt_rvdf">[COMPLICATION.TITLE] != null</Expression>
+              </Expressions>
+              <Compare expression="wv0_rt_rvdf">
+                <PartText x="39" y="61" width="81" height="24">
+                  <Variant mode="AMBIENT" target="alpha" value="200" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                      <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+                <Condition>
+                  <Expressions>
+                    <Expression name="wv0_rtv_rvdf_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+                  </Expressions>
+                  <Compare expression="wv0_rtv_rvdf_ln">
+                    <PartText x="37" y="85" width="85" height="32">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="20" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Compare>
+                  <Default>
+                    <PartText x="37" y="85" width="85" height="32">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="26" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Default>
+                </Condition>
+              </Compare>
+              <Default>
+                <Condition>
+                  <Expressions>
+                    <Expression name="wv0_rv_rvdf_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+                  </Expressions>
+                  <Compare expression="wv0_rv_rvdf_ln">
+                    <PartText x="37" y="75" width="85" height="40">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="24" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Compare>
+                  <Default>
+                    <PartText x="37" y="75" width="85" height="40">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="34" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Default>
+                </Condition>
+              </Default>
+            </Condition>
           </Default>
         </Condition>
-        <PartText x="37" y="75" width="85" height="40">
-          <Variant mode="AMBIENT" target="alpha" value="200" />
-          <Text align="CENTER">
-            <Font family="compfont" size="34" color="#FFFFFFFF">
-              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-              </Template>
-            </Font>
-          </Text>
-        </PartText>
       </Complication>
       <Complication type="GOAL_PROGRESS">
         <PartImage x="0" y="0" width="175" height="191">
@@ -3226,12 +3812,126 @@
                 <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
               </Arc>
             </PartDraw>
-            <PartDraw x="26" y="42" width="107" height="107">
-              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="210" endAngle="510">
-                <Transform target="endAngle" value="210 + (clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)) * 300" />
-                <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
-              </Arc>
-            </PartDraw>
+            <Condition>
+              <Expressions>
+                <Expression name="wv0_rmp_gpic">[COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
+              </Expressions>
+              <Compare expression="wv0_rmp_gpic">
+                <PartDraw x="26" y="42" width="107" height="107">
+                  <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="210" endAngle="510">
+                    <Transform target="endAngle" value="210 + (clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)) * 300" />
+                    <WeightedStroke colors="[COMPLICATION.GOAL_PROGRESS_COLORS]" interpolate="[COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE]" thickness="11" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+              </Compare>
+              <Default>
+                <PartDraw x="26" y="42" width="107" height="107">
+                  <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="210" endAngle="510">
+                    <Transform target="endAngle" value="210 + (clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)) * 300" />
+                    <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+              </Default>
+            </Condition>
+            <Condition>
+              <Expressions>
+                <Expression name="wv0_gpov_0">[COMPLICATION.GOAL_PROGRESS_VALUE] &gt; [COMPLICATION.GOAL_PROGRESS_TARGET_VALUE]</Expression>
+              </Expressions>
+              <Compare expression="wv0_gpov_0">
+                <PartDraw x="26" y="42" width="107" height="107">
+                  <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="210" endAngle="510">
+                    <Transform target="endAngle" value="210 + (clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)) * 300" />
+                    <Stroke color="#FF000000" thickness="15" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+                <PartDraw x="26" y="42" width="107" height="107">
+                  <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="210" endAngle="510">
+                    <Transform target="endAngle" value="210 + (clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)) * 300" />
+                    <Stroke color="#FFFFFFFF" thickness="11" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+              </Compare>
+            </Condition>
+            <Group name="wv0_d_gpic" x="23" y="39" width="113" height="113" pivotX="0.5" pivotY="0.5">
+              <Transform target="angle" value="210 + (clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)) * 300" />
+              <PartDraw x="52" y="4" width="9" height="9">
+                <Ellipse x="0" y="0" width="9" height="9">
+                  <Fill color="#FF000000" />
+                </Ellipse>
+              </PartDraw>
+            </Group>
+            <Condition>
+              <Expressions>
+                <Expression name="wv0_rt_gpic">[COMPLICATION.TITLE] != null</Expression>
+              </Expressions>
+              <Compare expression="wv0_rt_gpic">
+                <PartText x="39" y="61" width="81" height="24">
+                  <Variant mode="AMBIENT" target="alpha" value="200" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                      <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+                <Condition>
+                  <Expressions>
+                    <Expression name="wv0_rtv_gpic_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+                  </Expressions>
+                  <Compare expression="wv0_rtv_gpic_ln">
+                    <PartText x="37" y="85" width="85" height="32">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="20" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Compare>
+                  <Default>
+                    <PartText x="37" y="85" width="85" height="32">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="26" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Default>
+                </Condition>
+              </Compare>
+              <Default>
+                <Condition>
+                  <Expressions>
+                    <Expression name="wv0_rv_gpic_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+                  </Expressions>
+                  <Compare expression="wv0_rv_gpic_ln">
+                    <PartText x="37" y="75" width="85" height="40">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="24" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Compare>
+                  <Default>
+                    <PartText x="37" y="75" width="85" height="40">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="34" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Default>
+                </Condition>
+              </Default>
+            </Condition>
             <PartImage x="66" y="124" width="27" height="27" tintColor="[CONFIGURATION.themeColor.3]">
               <Variant mode="AMBIENT" target="alpha" value="180" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
@@ -3239,50 +3939,313 @@
           </Compare>
           <Default>
             <PartDraw x="26" y="42" width="107" height="107" alpha="77">
-              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="0" endAngle="360">
+              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="180" endAngle="540">
                 <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
               </Arc>
             </PartDraw>
-            <PartDraw x="26" y="42" width="107" height="107">
-              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="0" endAngle="360">
-                <Transform target="endAngle" value="(clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)) * 360" />
-                <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
-              </Arc>
-            </PartDraw>
+            <Condition>
+              <Expressions>
+                <Expression name="wv0_rmp_gpdf">[COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
+              </Expressions>
+              <Compare expression="wv0_rmp_gpdf">
+                <PartDraw x="26" y="42" width="107" height="107">
+                  <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="180" endAngle="540">
+                    <Transform target="endAngle" value="180 + (clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)) * 360" />
+                    <WeightedStroke colors="[COMPLICATION.GOAL_PROGRESS_COLORS]" interpolate="[COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE]" thickness="11" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+              </Compare>
+              <Default>
+                <PartDraw x="26" y="42" width="107" height="107">
+                  <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="180" endAngle="540">
+                    <Transform target="endAngle" value="180 + (clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)) * 360" />
+                    <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+              </Default>
+            </Condition>
+            <Condition>
+              <Expressions>
+                <Expression name="wv0_gpov_1">[COMPLICATION.GOAL_PROGRESS_VALUE] &gt; [COMPLICATION.GOAL_PROGRESS_TARGET_VALUE]</Expression>
+              </Expressions>
+              <Compare expression="wv0_gpov_1">
+                <PartDraw x="26" y="42" width="107" height="107">
+                  <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="180" endAngle="540">
+                    <Transform target="endAngle" value="180 + (clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)) * 360" />
+                    <Stroke color="#FF000000" thickness="15" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+                <PartDraw x="26" y="42" width="107" height="107">
+                  <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="180" endAngle="540">
+                    <Transform target="endAngle" value="180 + (clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)) * 360" />
+                    <Stroke color="#FFFFFFFF" thickness="11" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+              </Compare>
+            </Condition>
+            <Group name="wv0_d_gpdf" x="23" y="39" width="113" height="113" pivotX="0.5" pivotY="0.5">
+              <Transform target="angle" value="180 + (clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)) * 360" />
+              <PartDraw x="52" y="4" width="9" height="9">
+                <Ellipse x="0" y="0" width="9" height="9">
+                  <Fill color="#FF000000" />
+                </Ellipse>
+              </PartDraw>
+            </Group>
+            <Condition>
+              <Expressions>
+                <Expression name="wv0_rt_gpdf">[COMPLICATION.TITLE] != null</Expression>
+              </Expressions>
+              <Compare expression="wv0_rt_gpdf">
+                <PartText x="39" y="61" width="81" height="24">
+                  <Variant mode="AMBIENT" target="alpha" value="200" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                      <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+                <Condition>
+                  <Expressions>
+                    <Expression name="wv0_rtv_gpdf_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+                  </Expressions>
+                  <Compare expression="wv0_rtv_gpdf_ln">
+                    <PartText x="37" y="85" width="85" height="32">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="20" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Compare>
+                  <Default>
+                    <PartText x="37" y="85" width="85" height="32">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="26" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Default>
+                </Condition>
+              </Compare>
+              <Default>
+                <Condition>
+                  <Expressions>
+                    <Expression name="wv0_rv_gpdf_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+                  </Expressions>
+                  <Compare expression="wv0_rv_gpdf_ln">
+                    <PartText x="37" y="75" width="85" height="40">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="24" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Compare>
+                  <Default>
+                    <PartText x="37" y="75" width="85" height="40">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="34" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Default>
+                </Condition>
+              </Default>
+            </Condition>
           </Default>
         </Condition>
-        <PartText x="37" y="75" width="85" height="40">
-          <Variant mode="AMBIENT" target="alpha" value="200" />
-          <Text align="CENTER">
-            <Font family="compfont" size="34" color="#FFFFFFFF">
-              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-              </Template>
-            </Font>
-          </Text>
-        </PartText>
       </Complication>
       <Complication type="WEIGHTED_ELEMENTS">
         <PartImage x="0" y="0" width="175" height="191">
           <Variant mode="AMBIENT" target="alpha" value="0" />
           <Image resource="tubes_scrim_l" />
         </PartImage>
-        <PartDraw x="26" y="42" width="107" height="107" alpha="77">
-          <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="0" endAngle="360">
-            <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
-          </Arc>
+        <PartDraw x="23" y="39" width="113" height="113">
+          <Ellipse x="0" y="0" width="113" height="113">
+            <Fill color="#FF000000" />
+          </Ellipse>
         </PartDraw>
-        <PartText x="37" y="75" width="85" height="40">
-          <Variant mode="AMBIENT" target="alpha" value="200" />
-          <Text align="CENTER">
-            <Font family="compfont" size="34" color="#FFFFFFFF">
-              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-              </Template>
-            </Font>
-          </Text>
-        </PartText>
+        <Condition>
+          <Expressions>
+            <Expression name="wv0_wi">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+          </Expressions>
+          <Compare expression="wv0_wi">
+            <PartDraw x="26" y="42" width="107" height="107">
+              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="210" endAngle="510">
+                <WeightedStroke colors="[COMPLICATION.WEIGHTED_ELEMENTS_COLORS]" weights="[COMPLICATION.WEIGHTED_ELEMENTS_WEIGHTS]" discreteGap="4" thickness="11" cap="ROUND" />
+              </Arc>
+            </PartDraw>
+            <Condition>
+              <Expressions>
+                <Expression name="wv0_rt_wei">[COMPLICATION.TITLE] != null</Expression>
+              </Expressions>
+              <Compare expression="wv0_rt_wei">
+                <PartText x="39" y="61" width="81" height="24">
+                  <Variant mode="AMBIENT" target="alpha" value="200" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                      <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+                <Condition>
+                  <Expressions>
+                    <Expression name="wv0_rtv_wei_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+                  </Expressions>
+                  <Compare expression="wv0_rtv_wei_ln">
+                    <PartText x="37" y="85" width="85" height="32">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="20" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Compare>
+                  <Default>
+                    <PartText x="37" y="85" width="85" height="32">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="26" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Default>
+                </Condition>
+              </Compare>
+              <Default>
+                <Condition>
+                  <Expressions>
+                    <Expression name="wv0_rv_wei_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+                  </Expressions>
+                  <Compare expression="wv0_rv_wei_ln">
+                    <PartText x="37" y="75" width="85" height="40">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="24" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Compare>
+                  <Default>
+                    <PartText x="37" y="75" width="85" height="40">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="34" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Default>
+                </Condition>
+              </Default>
+            </Condition>
+            <PartImage x="66" y="124" width="27" height="27" tintColor="[CONFIGURATION.themeColor.3]">
+              <Variant mode="AMBIENT" target="alpha" value="180" />
+              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+            </PartImage>
+          </Compare>
+          <Default>
+            <PartDraw x="26" y="42" width="107" height="107">
+              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="180" endAngle="540">
+                <WeightedStroke colors="[COMPLICATION.WEIGHTED_ELEMENTS_COLORS]" weights="[COMPLICATION.WEIGHTED_ELEMENTS_WEIGHTS]" discreteGap="4" thickness="11" cap="ROUND" />
+              </Arc>
+            </PartDraw>
+            <Condition>
+              <Expressions>
+                <Expression name="wv0_rt_wed">[COMPLICATION.TITLE] != null</Expression>
+              </Expressions>
+              <Compare expression="wv0_rt_wed">
+                <PartText x="39" y="61" width="81" height="24">
+                  <Variant mode="AMBIENT" target="alpha" value="200" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                      <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+                <Condition>
+                  <Expressions>
+                    <Expression name="wv0_rtv_wed_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+                  </Expressions>
+                  <Compare expression="wv0_rtv_wed_ln">
+                    <PartText x="37" y="85" width="85" height="32">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="20" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Compare>
+                  <Default>
+                    <PartText x="37" y="85" width="85" height="32">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="26" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Default>
+                </Condition>
+              </Compare>
+              <Default>
+                <Condition>
+                  <Expressions>
+                    <Expression name="wv0_rv_wed_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+                  </Expressions>
+                  <Compare expression="wv0_rv_wed_ln">
+                    <PartText x="37" y="75" width="85" height="40">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="24" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Compare>
+                  <Default>
+                    <PartText x="37" y="75" width="85" height="40">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="34" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Default>
+                </Condition>
+              </Default>
+            </Condition>
+          </Default>
+        </Condition>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="1" x="275" y="130" width="175" height="191" supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="1" x="275" y="130" width="175" height="191" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <BoundingOval x="0" y="3" width="175" height="186" />
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <Complication type="SHORT_TEXT">
@@ -3334,34 +4297,184 @@
             </PartText>
           </Compare>
           <Compare expression="wv1_t">
-            <PartText x="46" y="59" width="101" height="36">
+            <PartText x="46" y="59" width="101" height="32">
               <Variant mode="AMBIENT" target="alpha" value="200" />
               <Text align="CENTER">
-                <Font family="compfont" size="30" color="[CONFIGURATION.themeColor.2]">
+                <Font family="compfont" size="26" color="[CONFIGURATION.themeColor.2]">
                   <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
                   </Template>
                 </Font>
               </Text>
             </PartText>
-            <PartText x="46" y="95" width="101" height="36">
-              <Variant mode="AMBIENT" target="alpha" value="200" />
-              <Text align="CENTER">
-                <Font family="compfont" size="30" color="[CONFIGURATION.themeColor.2]">
-                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-                  </Template>
-                </Font>
-              </Text>
-            </PartText>
+            <Condition>
+              <Expressions>
+                <Expression name="wv1_st_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+              </Expressions>
+              <Compare expression="wv1_st_ln">
+                <PartText x="46" y="93" width="101" height="36">
+                  <Variant mode="AMBIENT" target="alpha" value="200" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                      <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+              </Compare>
+              <Default>
+                <PartText x="46" y="93" width="101" height="36">
+                  <Variant mode="AMBIENT" target="alpha" value="200" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="30" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                      <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+              </Default>
+            </Condition>
           </Compare>
           <Compare expression="wv1_i">
             <PartImage x="82" y="55" width="29" height="29" tintColor="#FFFFFFFF">
               <Variant mode="AMBIENT" target="alpha" value="180" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
-            <PartText x="46" y="89" width="101" height="40">
+            <Condition>
+              <Expressions>
+                <Expression name="wv1_si_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+              </Expressions>
+              <Compare expression="wv1_si_ln">
+                <PartText x="46" y="89" width="101" height="40">
+                  <Variant mode="AMBIENT" target="alpha" value="200" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="24" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                      <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+              </Compare>
+              <Default>
+                <PartText x="46" y="89" width="101" height="40">
+                  <Variant mode="AMBIENT" target="alpha" value="200" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="34" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                      <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+              </Default>
+            </Condition>
+          </Compare>
+          <Default>
+            <Condition>
+              <Expressions>
+                <Expression name="wv1_sd_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+              </Expressions>
+              <Compare expression="wv1_sd_ln">
+                <PartText x="46" y="75" width="101" height="42">
+                  <Variant mode="AMBIENT" target="alpha" value="200" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="24" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                      <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+              </Compare>
+              <Default>
+                <PartText x="46" y="75" width="101" height="42">
+                  <Variant mode="AMBIENT" target="alpha" value="200" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="34" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                      <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+              </Default>
+            </Condition>
+          </Default>
+        </Condition>
+      </Complication>
+      <Complication type="LONG_TEXT">
+        <PartImage x="0" y="0" width="175" height="191">
+          <Variant mode="AMBIENT" target="alpha" value="0" />
+          <Image resource="tubes_scrim_r" />
+        </PartImage>
+        <PartDraw x="40" y="39" width="113" height="113">
+          <Ellipse x="0" y="0" width="113" height="113">
+            <Fill color="#FF0B0E0A" />
+          </Ellipse>
+        </PartDraw>
+        <PartImage x="40" y="39" width="113" height="113" alpha="178" tintColor="[CONFIGURATION.themeColor.4]">
+          <Variant mode="AMBIENT" target="alpha" value="0" />
+          <Image resource="bulb_grad_top" />
+        </PartImage>
+        <PartImage x="40" y="39" width="113" height="113" alpha="178" tintColor="[CONFIGURATION.themeColor.2]">
+          <Variant mode="AMBIENT" target="alpha" value="0" />
+          <Image resource="bulb_grad_bot" />
+        </PartImage>
+        <Condition>
+          <Expressions>
+            <Expression name="wv1_lt_it">[COMPLICATION.MONOCHROMATIC_IMAGE] != null &amp;&amp; [COMPLICATION.TITLE] != null</Expression>
+            <Expression name="wv1_lt_t">[COMPLICATION.TITLE] != null</Expression>
+            <Expression name="wv1_lt_i">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+          </Expressions>
+          <Compare expression="wv1_lt_it">
+            <PartImage x="84" y="49" width="25" height="25" tintColor="#FFFFFFFF">
+              <Variant mode="AMBIENT" target="alpha" value="180" />
+              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+            </PartImage>
+            <PartText x="50" y="76" width="93" height="24">
               <Variant mode="AMBIENT" target="alpha" value="200" />
               <Text align="CENTER">
-                <Font family="compfont" size="34" color="[CONFIGURATION.themeColor.2]">
+                <Font family="compfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                  <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+                  </Template>
+                </Font>
+              </Text>
+            </PartText>
+            <PartText x="48" y="100" width="97" height="34">
+              <Variant mode="AMBIENT" target="alpha" value="200" />
+              <Text align="CENTER" maxLines="2">
+                <Font family="compfont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                  </Template>
+                </Font>
+              </Text>
+            </PartText>
+          </Compare>
+          <Compare expression="wv1_lt_t">
+            <PartText x="50" y="61" width="93" height="26">
+              <Variant mode="AMBIENT" target="alpha" value="200" />
+              <Text align="CENTER">
+                <Font family="compfont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                  <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+                  </Template>
+                </Font>
+              </Text>
+            </PartText>
+            <PartText x="48" y="88" width="97" height="40">
+              <Variant mode="AMBIENT" target="alpha" value="200" />
+              <Text align="CENTER" maxLines="2">
+                <Font family="compfont" size="24" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                  </Template>
+                </Font>
+              </Text>
+            </PartText>
+          </Compare>
+          <Compare expression="wv1_lt_i">
+            <PartImage x="84" y="55" width="25" height="25" tintColor="#FFFFFFFF">
+              <Variant mode="AMBIENT" target="alpha" value="180" />
+              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+            </PartImage>
+            <PartText x="48" y="87" width="97" height="42">
+              <Variant mode="AMBIENT" target="alpha" value="200" />
+              <Text align="CENTER" maxLines="2">
+                <Font family="compfont" size="24" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -3369,10 +4482,10 @@
             </PartText>
           </Compare>
           <Default>
-            <PartText x="46" y="75" width="101" height="42">
+            <PartText x="48" y="69" width="97" height="52">
               <Variant mode="AMBIENT" target="alpha" value="200" />
-              <Text align="CENTER">
-                <Font family="compfont" size="34" color="[CONFIGURATION.themeColor.2]">
+              <Text align="CENTER" maxLines="2">
+                <Font family="compfont" size="24" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -3422,9 +4535,32 @@
           <Variant mode="AMBIENT" target="alpha" value="0" />
           <Image resource="bulb_grad_bot" />
         </PartImage>
-        <PartImage x="67" y="66" width="58" height="58" tintColor="#FFFFFFFF">
-          <Variant mode="AMBIENT" target="alpha" value="180" />
-          <Image resource="[COMPLICATION.SMALL_IMAGE]" />
+        <Condition>
+          <Expressions>
+            <Expression name="wv1_si_ph">[COMPLICATION.SMALL_IMAGE_TYPE] == 2</Expression>
+          </Expressions>
+          <Compare expression="wv1_si_ph">
+            <PartImage x="42" y="41" width="109" height="109">
+              <Variant mode="AMBIENT" target="alpha" value="170" />
+              <Image resource="[COMPLICATION.SMALL_IMAGE]" />
+            </PartImage>
+          </Compare>
+          <Default>
+            <PartImage x="67" y="66" width="58" height="58">
+              <Variant mode="AMBIENT" target="alpha" value="180" />
+              <Image resource="[COMPLICATION.SMALL_IMAGE]" />
+            </PartImage>
+          </Default>
+        </Condition>
+      </Complication>
+      <Complication type="PHOTO_IMAGE">
+        <PartImage x="0" y="0" width="175" height="191">
+          <Variant mode="AMBIENT" target="alpha" value="0" />
+          <Image resource="tubes_scrim_r" />
+        </PartImage>
+        <PartImage x="42" y="41" width="109" height="109">
+          <Variant mode="AMBIENT" target="alpha" value="170" />
+          <Image resource="[COMPLICATION.PHOTO_IMAGE]" />
         </PartImage>
       </Complication>
       <Complication type="RANGED_VALUE">
@@ -3439,20 +4575,347 @@
         </PartDraw>
         <Condition>
           <Expressions>
-            <Expression name="wv1_ri">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+            <Expression name="wv1_rv_mm">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] == null</Expression>
+            <Expression name="wv1_rv_rt">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>
+            <Expression name="wv1_rv_ic">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
-          <Compare expression="wv1_ri">
+          <Compare expression="wv1_rv_mm">
+            <Condition>
+              <Expressions>
+                <Expression name="wv1_rmp_rvmm">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+              </Expressions>
+              <Compare expression="wv1_rmp_rvmm">
+                <PartDraw x="43" y="42" width="107" height="107">
+                  <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="254" endAngle="466">
+                    <WeightedStroke colors="[COMPLICATION.RANGED_VALUE_COLORS]" interpolate="[COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE]" thickness="11" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+              </Compare>
+              <Default>
+                <PartDraw x="43" y="42" width="107" height="107">
+                  <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="254" endAngle="466">
+                    <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+              </Default>
+            </Condition>
+            <Group name="wv1_d_rvmm" x="40" y="39" width="113" height="113" pivotX="0.5" pivotY="0.5">
+              <Transform target="angle" value="254 + (clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1)) * 212" />
+              <PartDraw x="48" y="0" width="17" height="17">
+                <Ellipse x="0" y="0" width="17" height="17">
+                  <Fill color="#FF000000" />
+                </Ellipse>
+                <Ellipse x="2.5" y="2.5" width="12" height="12">
+                  <Fill color="[CONFIGURATION.themeColor.2]" />
+                </Ellipse>
+              </PartDraw>
+            </Group>
+            <Condition>
+              <Expressions>
+                <Expression name="wv1_rt_rvmm">[COMPLICATION.TITLE] != null</Expression>
+              </Expressions>
+              <Compare expression="wv1_rt_rvmm">
+                <PartText x="56" y="61" width="81" height="24">
+                  <Variant mode="AMBIENT" target="alpha" value="200" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                      <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+                <Condition>
+                  <Expressions>
+                    <Expression name="wv1_rtv_rvmm_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+                  </Expressions>
+                  <Compare expression="wv1_rtv_rvmm_ln">
+                    <PartText x="54" y="85" width="85" height="32">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="20" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Compare>
+                  <Default>
+                    <PartText x="54" y="85" width="85" height="32">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="26" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Default>
+                </Condition>
+              </Compare>
+              <Default>
+                <Condition>
+                  <Expressions>
+                    <Expression name="wv1_rv_rvmm_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+                  </Expressions>
+                  <Compare expression="wv1_rv_rvmm_ln">
+                    <PartText x="54" y="75" width="85" height="40">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="24" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Compare>
+                  <Default>
+                    <PartText x="54" y="75" width="85" height="40">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="34" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Default>
+                </Condition>
+              </Default>
+            </Condition>
+            <PartText x="46" y="116" width="42" height="24">
+              <Variant mode="AMBIENT" target="alpha" value="200" />
+              <Text align="START">
+                <Font family="compfont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                  <Template>%d<Parameter expression="round([COMPLICATION.RANGED_VALUE_MIN])" />
+                  </Template>
+                </Font>
+              </Text>
+            </PartText>
+            <PartText x="105" y="116" width="42" height="24">
+              <Variant mode="AMBIENT" target="alpha" value="200" />
+              <Text align="END">
+                <Font family="compfont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                  <Template>%d<Parameter expression="round([COMPLICATION.RANGED_VALUE_MAX])" />
+                  </Template>
+                </Font>
+              </Text>
+            </PartText>
+          </Compare>
+          <Compare expression="wv1_rv_rt">
+            <Condition>
+              <Expressions>
+                <Expression name="wv1_rmp_rvrt">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+              </Expressions>
+              <Compare expression="wv1_rmp_rvrt">
+                <PartDraw x="43" y="42" width="107" height="107">
+                  <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="210" endAngle="510">
+                    <WeightedStroke colors="[COMPLICATION.RANGED_VALUE_COLORS]" interpolate="[COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE]" thickness="11" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+              </Compare>
+              <Default>
+                <PartDraw x="43" y="42" width="107" height="107">
+                  <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="210" endAngle="510">
+                    <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+              </Default>
+            </Condition>
+            <Group name="wv1_d_rvrt" x="40" y="39" width="113" height="113" pivotX="0.5" pivotY="0.5">
+              <Transform target="angle" value="210 + (clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1)) * 300" />
+              <PartDraw x="48" y="0" width="17" height="17">
+                <Ellipse x="0" y="0" width="17" height="17">
+                  <Fill color="#FF000000" />
+                </Ellipse>
+                <Ellipse x="2.5" y="2.5" width="12" height="12">
+                  <Fill color="[CONFIGURATION.themeColor.2]" />
+                </Ellipse>
+              </PartDraw>
+            </Group>
+            <Condition>
+              <Expressions>
+                <Expression name="wv1_rt_rvrt">[COMPLICATION.TITLE] != null</Expression>
+              </Expressions>
+              <Compare expression="wv1_rt_rvrt">
+                <PartText x="56" y="61" width="81" height="24">
+                  <Variant mode="AMBIENT" target="alpha" value="200" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                      <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+                <Condition>
+                  <Expressions>
+                    <Expression name="wv1_rtv_rvrt_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+                  </Expressions>
+                  <Compare expression="wv1_rtv_rvrt_ln">
+                    <PartText x="54" y="85" width="85" height="32">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="20" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Compare>
+                  <Default>
+                    <PartText x="54" y="85" width="85" height="32">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="26" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Default>
+                </Condition>
+              </Compare>
+              <Default>
+                <Condition>
+                  <Expressions>
+                    <Expression name="wv1_rv_rvrt_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+                  </Expressions>
+                  <Compare expression="wv1_rv_rvrt_ln">
+                    <PartText x="54" y="75" width="85" height="40">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="24" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Compare>
+                  <Default>
+                    <PartText x="54" y="75" width="85" height="40">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="34" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Default>
+                </Condition>
+              </Default>
+            </Condition>
+            <PartImage x="83" y="124" width="27" height="27" tintColor="[CONFIGURATION.themeColor.3]">
+              <Variant mode="AMBIENT" target="alpha" value="180" />
+              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+            </PartImage>
+          </Compare>
+          <Compare expression="wv1_rv_ic">
             <PartDraw x="43" y="42" width="107" height="107" alpha="77">
               <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="210" endAngle="510">
                 <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
               </Arc>
             </PartDraw>
-            <PartDraw x="43" y="42" width="107" height="107">
-              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="210" endAngle="510">
-                <Transform target="endAngle" value="210 + (clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1, 1000000), 0, 1)) * 300" />
-                <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
-              </Arc>
-            </PartDraw>
+            <Condition>
+              <Expressions>
+                <Expression name="wv1_rmp_rvic">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+              </Expressions>
+              <Compare expression="wv1_rmp_rvic">
+                <PartDraw x="43" y="42" width="107" height="107">
+                  <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="210" endAngle="510">
+                    <Transform target="endAngle" value="210 + (clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1)) * 300" />
+                    <WeightedStroke colors="[COMPLICATION.RANGED_VALUE_COLORS]" interpolate="[COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE]" thickness="11" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+              </Compare>
+              <Default>
+                <PartDraw x="43" y="42" width="107" height="107">
+                  <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="210" endAngle="510">
+                    <Transform target="endAngle" value="210 + (clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1)) * 300" />
+                    <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+              </Default>
+            </Condition>
+            <Group name="wv1_d_rvic" x="40" y="39" width="113" height="113" pivotX="0.5" pivotY="0.5">
+              <Transform target="angle" value="210 + (clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1)) * 300" />
+              <PartDraw x="52" y="4" width="9" height="9">
+                <Ellipse x="0" y="0" width="9" height="9">
+                  <Fill color="#FF000000" />
+                </Ellipse>
+              </PartDraw>
+            </Group>
+            <Condition>
+              <Expressions>
+                <Expression name="wv1_rt_rvic">[COMPLICATION.TITLE] != null</Expression>
+              </Expressions>
+              <Compare expression="wv1_rt_rvic">
+                <PartText x="56" y="61" width="81" height="24">
+                  <Variant mode="AMBIENT" target="alpha" value="200" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                      <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+                <Condition>
+                  <Expressions>
+                    <Expression name="wv1_rtv_rvic_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+                  </Expressions>
+                  <Compare expression="wv1_rtv_rvic_ln">
+                    <PartText x="54" y="85" width="85" height="32">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="20" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Compare>
+                  <Default>
+                    <PartText x="54" y="85" width="85" height="32">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="26" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Default>
+                </Condition>
+              </Compare>
+              <Default>
+                <Condition>
+                  <Expressions>
+                    <Expression name="wv1_rv_rvic_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+                  </Expressions>
+                  <Compare expression="wv1_rv_rvic_ln">
+                    <PartText x="54" y="75" width="85" height="40">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="24" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Compare>
+                  <Default>
+                    <PartText x="54" y="75" width="85" height="40">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="34" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Default>
+                </Condition>
+              </Default>
+            </Condition>
             <PartImage x="83" y="124" width="27" height="27" tintColor="[CONFIGURATION.themeColor.3]">
               <Variant mode="AMBIENT" target="alpha" value="180" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
@@ -3460,27 +4923,113 @@
           </Compare>
           <Default>
             <PartDraw x="43" y="42" width="107" height="107" alpha="77">
-              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="0" endAngle="360">
+              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="180" endAngle="540">
                 <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
               </Arc>
             </PartDraw>
-            <PartDraw x="43" y="42" width="107" height="107">
-              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="0" endAngle="360">
-                <Transform target="endAngle" value="(clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1, 1000000), 0, 1)) * 360" />
-                <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
-              </Arc>
-            </PartDraw>
+            <Condition>
+              <Expressions>
+                <Expression name="wv1_rmp_rvdf">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+              </Expressions>
+              <Compare expression="wv1_rmp_rvdf">
+                <PartDraw x="43" y="42" width="107" height="107">
+                  <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="180" endAngle="540">
+                    <Transform target="endAngle" value="180 + (clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1)) * 360" />
+                    <WeightedStroke colors="[COMPLICATION.RANGED_VALUE_COLORS]" interpolate="[COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE]" thickness="11" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+              </Compare>
+              <Default>
+                <PartDraw x="43" y="42" width="107" height="107">
+                  <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="180" endAngle="540">
+                    <Transform target="endAngle" value="180 + (clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1)) * 360" />
+                    <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+              </Default>
+            </Condition>
+            <Group name="wv1_d_rvdf" x="40" y="39" width="113" height="113" pivotX="0.5" pivotY="0.5">
+              <Transform target="angle" value="180 + (clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1)) * 360" />
+              <PartDraw x="52" y="4" width="9" height="9">
+                <Ellipse x="0" y="0" width="9" height="9">
+                  <Fill color="#FF000000" />
+                </Ellipse>
+              </PartDraw>
+            </Group>
+            <Condition>
+              <Expressions>
+                <Expression name="wv1_rt_rvdf">[COMPLICATION.TITLE] != null</Expression>
+              </Expressions>
+              <Compare expression="wv1_rt_rvdf">
+                <PartText x="56" y="61" width="81" height="24">
+                  <Variant mode="AMBIENT" target="alpha" value="200" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                      <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+                <Condition>
+                  <Expressions>
+                    <Expression name="wv1_rtv_rvdf_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+                  </Expressions>
+                  <Compare expression="wv1_rtv_rvdf_ln">
+                    <PartText x="54" y="85" width="85" height="32">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="20" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Compare>
+                  <Default>
+                    <PartText x="54" y="85" width="85" height="32">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="26" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Default>
+                </Condition>
+              </Compare>
+              <Default>
+                <Condition>
+                  <Expressions>
+                    <Expression name="wv1_rv_rvdf_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+                  </Expressions>
+                  <Compare expression="wv1_rv_rvdf_ln">
+                    <PartText x="54" y="75" width="85" height="40">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="24" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Compare>
+                  <Default>
+                    <PartText x="54" y="75" width="85" height="40">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="34" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Default>
+                </Condition>
+              </Default>
+            </Condition>
           </Default>
         </Condition>
-        <PartText x="54" y="75" width="85" height="40">
-          <Variant mode="AMBIENT" target="alpha" value="200" />
-          <Text align="CENTER">
-            <Font family="compfont" size="34" color="#FFFFFFFF">
-              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-              </Template>
-            </Font>
-          </Text>
-        </PartText>
       </Complication>
       <Complication type="GOAL_PROGRESS">
         <PartImage x="0" y="0" width="175" height="191">
@@ -3502,12 +5051,126 @@
                 <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
               </Arc>
             </PartDraw>
-            <PartDraw x="43" y="42" width="107" height="107">
-              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="210" endAngle="510">
-                <Transform target="endAngle" value="210 + (clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)) * 300" />
-                <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
-              </Arc>
-            </PartDraw>
+            <Condition>
+              <Expressions>
+                <Expression name="wv1_rmp_gpic">[COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
+              </Expressions>
+              <Compare expression="wv1_rmp_gpic">
+                <PartDraw x="43" y="42" width="107" height="107">
+                  <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="210" endAngle="510">
+                    <Transform target="endAngle" value="210 + (clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)) * 300" />
+                    <WeightedStroke colors="[COMPLICATION.GOAL_PROGRESS_COLORS]" interpolate="[COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE]" thickness="11" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+              </Compare>
+              <Default>
+                <PartDraw x="43" y="42" width="107" height="107">
+                  <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="210" endAngle="510">
+                    <Transform target="endAngle" value="210 + (clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)) * 300" />
+                    <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+              </Default>
+            </Condition>
+            <Condition>
+              <Expressions>
+                <Expression name="wv1_gpov_0">[COMPLICATION.GOAL_PROGRESS_VALUE] &gt; [COMPLICATION.GOAL_PROGRESS_TARGET_VALUE]</Expression>
+              </Expressions>
+              <Compare expression="wv1_gpov_0">
+                <PartDraw x="43" y="42" width="107" height="107">
+                  <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="210" endAngle="510">
+                    <Transform target="endAngle" value="210 + (clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)) * 300" />
+                    <Stroke color="#FF000000" thickness="15" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+                <PartDraw x="43" y="42" width="107" height="107">
+                  <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="210" endAngle="510">
+                    <Transform target="endAngle" value="210 + (clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)) * 300" />
+                    <Stroke color="#FFFFFFFF" thickness="11" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+              </Compare>
+            </Condition>
+            <Group name="wv1_d_gpic" x="40" y="39" width="113" height="113" pivotX="0.5" pivotY="0.5">
+              <Transform target="angle" value="210 + (clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)) * 300" />
+              <PartDraw x="52" y="4" width="9" height="9">
+                <Ellipse x="0" y="0" width="9" height="9">
+                  <Fill color="#FF000000" />
+                </Ellipse>
+              </PartDraw>
+            </Group>
+            <Condition>
+              <Expressions>
+                <Expression name="wv1_rt_gpic">[COMPLICATION.TITLE] != null</Expression>
+              </Expressions>
+              <Compare expression="wv1_rt_gpic">
+                <PartText x="56" y="61" width="81" height="24">
+                  <Variant mode="AMBIENT" target="alpha" value="200" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                      <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+                <Condition>
+                  <Expressions>
+                    <Expression name="wv1_rtv_gpic_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+                  </Expressions>
+                  <Compare expression="wv1_rtv_gpic_ln">
+                    <PartText x="54" y="85" width="85" height="32">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="20" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Compare>
+                  <Default>
+                    <PartText x="54" y="85" width="85" height="32">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="26" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Default>
+                </Condition>
+              </Compare>
+              <Default>
+                <Condition>
+                  <Expressions>
+                    <Expression name="wv1_rv_gpic_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+                  </Expressions>
+                  <Compare expression="wv1_rv_gpic_ln">
+                    <PartText x="54" y="75" width="85" height="40">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="24" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Compare>
+                  <Default>
+                    <PartText x="54" y="75" width="85" height="40">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="34" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Default>
+                </Condition>
+              </Default>
+            </Condition>
             <PartImage x="83" y="124" width="27" height="27" tintColor="[CONFIGURATION.themeColor.3]">
               <Variant mode="AMBIENT" target="alpha" value="180" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
@@ -3515,50 +5178,313 @@
           </Compare>
           <Default>
             <PartDraw x="43" y="42" width="107" height="107" alpha="77">
-              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="0" endAngle="360">
+              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="180" endAngle="540">
                 <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
               </Arc>
             </PartDraw>
-            <PartDraw x="43" y="42" width="107" height="107">
-              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="0" endAngle="360">
-                <Transform target="endAngle" value="(clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)) * 360" />
-                <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
-              </Arc>
-            </PartDraw>
+            <Condition>
+              <Expressions>
+                <Expression name="wv1_rmp_gpdf">[COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
+              </Expressions>
+              <Compare expression="wv1_rmp_gpdf">
+                <PartDraw x="43" y="42" width="107" height="107">
+                  <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="180" endAngle="540">
+                    <Transform target="endAngle" value="180 + (clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)) * 360" />
+                    <WeightedStroke colors="[COMPLICATION.GOAL_PROGRESS_COLORS]" interpolate="[COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE]" thickness="11" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+              </Compare>
+              <Default>
+                <PartDraw x="43" y="42" width="107" height="107">
+                  <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="180" endAngle="540">
+                    <Transform target="endAngle" value="180 + (clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)) * 360" />
+                    <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+              </Default>
+            </Condition>
+            <Condition>
+              <Expressions>
+                <Expression name="wv1_gpov_1">[COMPLICATION.GOAL_PROGRESS_VALUE] &gt; [COMPLICATION.GOAL_PROGRESS_TARGET_VALUE]</Expression>
+              </Expressions>
+              <Compare expression="wv1_gpov_1">
+                <PartDraw x="43" y="42" width="107" height="107">
+                  <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="180" endAngle="540">
+                    <Transform target="endAngle" value="180 + (clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)) * 360" />
+                    <Stroke color="#FF000000" thickness="15" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+                <PartDraw x="43" y="42" width="107" height="107">
+                  <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="180" endAngle="540">
+                    <Transform target="endAngle" value="180 + (clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)) * 360" />
+                    <Stroke color="#FFFFFFFF" thickness="11" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+              </Compare>
+            </Condition>
+            <Group name="wv1_d_gpdf" x="40" y="39" width="113" height="113" pivotX="0.5" pivotY="0.5">
+              <Transform target="angle" value="180 + (clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)) * 360" />
+              <PartDraw x="52" y="4" width="9" height="9">
+                <Ellipse x="0" y="0" width="9" height="9">
+                  <Fill color="#FF000000" />
+                </Ellipse>
+              </PartDraw>
+            </Group>
+            <Condition>
+              <Expressions>
+                <Expression name="wv1_rt_gpdf">[COMPLICATION.TITLE] != null</Expression>
+              </Expressions>
+              <Compare expression="wv1_rt_gpdf">
+                <PartText x="56" y="61" width="81" height="24">
+                  <Variant mode="AMBIENT" target="alpha" value="200" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                      <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+                <Condition>
+                  <Expressions>
+                    <Expression name="wv1_rtv_gpdf_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+                  </Expressions>
+                  <Compare expression="wv1_rtv_gpdf_ln">
+                    <PartText x="54" y="85" width="85" height="32">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="20" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Compare>
+                  <Default>
+                    <PartText x="54" y="85" width="85" height="32">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="26" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Default>
+                </Condition>
+              </Compare>
+              <Default>
+                <Condition>
+                  <Expressions>
+                    <Expression name="wv1_rv_gpdf_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+                  </Expressions>
+                  <Compare expression="wv1_rv_gpdf_ln">
+                    <PartText x="54" y="75" width="85" height="40">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="24" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Compare>
+                  <Default>
+                    <PartText x="54" y="75" width="85" height="40">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="34" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Default>
+                </Condition>
+              </Default>
+            </Condition>
           </Default>
         </Condition>
-        <PartText x="54" y="75" width="85" height="40">
-          <Variant mode="AMBIENT" target="alpha" value="200" />
-          <Text align="CENTER">
-            <Font family="compfont" size="34" color="#FFFFFFFF">
-              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-              </Template>
-            </Font>
-          </Text>
-        </PartText>
       </Complication>
       <Complication type="WEIGHTED_ELEMENTS">
         <PartImage x="0" y="0" width="175" height="191">
           <Variant mode="AMBIENT" target="alpha" value="0" />
           <Image resource="tubes_scrim_r" />
         </PartImage>
-        <PartDraw x="43" y="42" width="107" height="107" alpha="77">
-          <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="0" endAngle="360">
-            <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
-          </Arc>
+        <PartDraw x="40" y="39" width="113" height="113">
+          <Ellipse x="0" y="0" width="113" height="113">
+            <Fill color="#FF000000" />
+          </Ellipse>
         </PartDraw>
-        <PartText x="54" y="75" width="85" height="40">
-          <Variant mode="AMBIENT" target="alpha" value="200" />
-          <Text align="CENTER">
-            <Font family="compfont" size="34" color="#FFFFFFFF">
-              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-              </Template>
-            </Font>
-          </Text>
-        </PartText>
+        <Condition>
+          <Expressions>
+            <Expression name="wv1_wi">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+          </Expressions>
+          <Compare expression="wv1_wi">
+            <PartDraw x="43" y="42" width="107" height="107">
+              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="210" endAngle="510">
+                <WeightedStroke colors="[COMPLICATION.WEIGHTED_ELEMENTS_COLORS]" weights="[COMPLICATION.WEIGHTED_ELEMENTS_WEIGHTS]" discreteGap="4" thickness="11" cap="ROUND" />
+              </Arc>
+            </PartDraw>
+            <Condition>
+              <Expressions>
+                <Expression name="wv1_rt_wei">[COMPLICATION.TITLE] != null</Expression>
+              </Expressions>
+              <Compare expression="wv1_rt_wei">
+                <PartText x="56" y="61" width="81" height="24">
+                  <Variant mode="AMBIENT" target="alpha" value="200" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                      <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+                <Condition>
+                  <Expressions>
+                    <Expression name="wv1_rtv_wei_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+                  </Expressions>
+                  <Compare expression="wv1_rtv_wei_ln">
+                    <PartText x="54" y="85" width="85" height="32">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="20" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Compare>
+                  <Default>
+                    <PartText x="54" y="85" width="85" height="32">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="26" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Default>
+                </Condition>
+              </Compare>
+              <Default>
+                <Condition>
+                  <Expressions>
+                    <Expression name="wv1_rv_wei_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+                  </Expressions>
+                  <Compare expression="wv1_rv_wei_ln">
+                    <PartText x="54" y="75" width="85" height="40">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="24" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Compare>
+                  <Default>
+                    <PartText x="54" y="75" width="85" height="40">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="34" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Default>
+                </Condition>
+              </Default>
+            </Condition>
+            <PartImage x="83" y="124" width="27" height="27" tintColor="[CONFIGURATION.themeColor.3]">
+              <Variant mode="AMBIENT" target="alpha" value="180" />
+              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+            </PartImage>
+          </Compare>
+          <Default>
+            <PartDraw x="43" y="42" width="107" height="107">
+              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="180" endAngle="540">
+                <WeightedStroke colors="[COMPLICATION.WEIGHTED_ELEMENTS_COLORS]" weights="[COMPLICATION.WEIGHTED_ELEMENTS_WEIGHTS]" discreteGap="4" thickness="11" cap="ROUND" />
+              </Arc>
+            </PartDraw>
+            <Condition>
+              <Expressions>
+                <Expression name="wv1_rt_wed">[COMPLICATION.TITLE] != null</Expression>
+              </Expressions>
+              <Compare expression="wv1_rt_wed">
+                <PartText x="56" y="61" width="81" height="24">
+                  <Variant mode="AMBIENT" target="alpha" value="200" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                      <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+                <Condition>
+                  <Expressions>
+                    <Expression name="wv1_rtv_wed_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+                  </Expressions>
+                  <Compare expression="wv1_rtv_wed_ln">
+                    <PartText x="54" y="85" width="85" height="32">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="20" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Compare>
+                  <Default>
+                    <PartText x="54" y="85" width="85" height="32">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="26" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Default>
+                </Condition>
+              </Compare>
+              <Default>
+                <Condition>
+                  <Expressions>
+                    <Expression name="wv1_rv_wed_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+                  </Expressions>
+                  <Compare expression="wv1_rv_wed_ln">
+                    <PartText x="54" y="75" width="85" height="40">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="24" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Compare>
+                  <Default>
+                    <PartText x="54" y="75" width="85" height="40">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="34" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Default>
+                </Condition>
+              </Default>
+            </Condition>
+          </Default>
+        </Condition>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="2" x="130" y="261" width="191" height="189" supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="2" x="130" y="261" width="191" height="189" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <BoundingOval x="3" y="3" width="186" height="186" />
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <Complication type="SHORT_TEXT">
@@ -3610,34 +5536,184 @@
             </PartText>
           </Compare>
           <Compare expression="wv2_t">
-            <PartText x="45" y="59" width="101" height="36">
+            <PartText x="45" y="59" width="101" height="32">
               <Variant mode="AMBIENT" target="alpha" value="200" />
               <Text align="CENTER">
-                <Font family="compfont" size="30" color="[CONFIGURATION.themeColor.2]">
+                <Font family="compfont" size="26" color="[CONFIGURATION.themeColor.2]">
                   <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
                   </Template>
                 </Font>
               </Text>
             </PartText>
-            <PartText x="45" y="95" width="101" height="36">
-              <Variant mode="AMBIENT" target="alpha" value="200" />
-              <Text align="CENTER">
-                <Font family="compfont" size="30" color="[CONFIGURATION.themeColor.2]">
-                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-                  </Template>
-                </Font>
-              </Text>
-            </PartText>
+            <Condition>
+              <Expressions>
+                <Expression name="wv2_st_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+              </Expressions>
+              <Compare expression="wv2_st_ln">
+                <PartText x="45" y="93" width="101" height="36">
+                  <Variant mode="AMBIENT" target="alpha" value="200" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                      <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+              </Compare>
+              <Default>
+                <PartText x="45" y="93" width="101" height="36">
+                  <Variant mode="AMBIENT" target="alpha" value="200" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="30" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                      <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+              </Default>
+            </Condition>
           </Compare>
           <Compare expression="wv2_i">
             <PartImage x="81" y="55" width="29" height="29" tintColor="#FFFFFFFF">
               <Variant mode="AMBIENT" target="alpha" value="180" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
-            <PartText x="45" y="89" width="101" height="40">
+            <Condition>
+              <Expressions>
+                <Expression name="wv2_si_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+              </Expressions>
+              <Compare expression="wv2_si_ln">
+                <PartText x="45" y="89" width="101" height="40">
+                  <Variant mode="AMBIENT" target="alpha" value="200" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="24" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                      <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+              </Compare>
+              <Default>
+                <PartText x="45" y="89" width="101" height="40">
+                  <Variant mode="AMBIENT" target="alpha" value="200" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="34" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                      <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+              </Default>
+            </Condition>
+          </Compare>
+          <Default>
+            <Condition>
+              <Expressions>
+                <Expression name="wv2_sd_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+              </Expressions>
+              <Compare expression="wv2_sd_ln">
+                <PartText x="45" y="75" width="101" height="42">
+                  <Variant mode="AMBIENT" target="alpha" value="200" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="24" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                      <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+              </Compare>
+              <Default>
+                <PartText x="45" y="75" width="101" height="42">
+                  <Variant mode="AMBIENT" target="alpha" value="200" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="34" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                      <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+              </Default>
+            </Condition>
+          </Default>
+        </Condition>
+      </Complication>
+      <Complication type="LONG_TEXT">
+        <PartImage x="0" y="0" width="191" height="189">
+          <Variant mode="AMBIENT" target="alpha" value="0" />
+          <Image resource="tubes_scrim_b" />
+        </PartImage>
+        <PartDraw x="39" y="39" width="113" height="113">
+          <Ellipse x="0" y="0" width="113" height="113">
+            <Fill color="#FF0B0E0A" />
+          </Ellipse>
+        </PartDraw>
+        <PartImage x="39" y="39" width="113" height="113" alpha="178" tintColor="[CONFIGURATION.themeColor.4]">
+          <Variant mode="AMBIENT" target="alpha" value="0" />
+          <Image resource="bulb_grad_top" />
+        </PartImage>
+        <PartImage x="39" y="39" width="113" height="113" alpha="178" tintColor="[CONFIGURATION.themeColor.2]">
+          <Variant mode="AMBIENT" target="alpha" value="0" />
+          <Image resource="bulb_grad_bot" />
+        </PartImage>
+        <Condition>
+          <Expressions>
+            <Expression name="wv2_lt_it">[COMPLICATION.MONOCHROMATIC_IMAGE] != null &amp;&amp; [COMPLICATION.TITLE] != null</Expression>
+            <Expression name="wv2_lt_t">[COMPLICATION.TITLE] != null</Expression>
+            <Expression name="wv2_lt_i">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+          </Expressions>
+          <Compare expression="wv2_lt_it">
+            <PartImage x="83" y="49" width="25" height="25" tintColor="#FFFFFFFF">
+              <Variant mode="AMBIENT" target="alpha" value="180" />
+              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+            </PartImage>
+            <PartText x="49" y="76" width="93" height="24">
               <Variant mode="AMBIENT" target="alpha" value="200" />
               <Text align="CENTER">
-                <Font family="compfont" size="34" color="[CONFIGURATION.themeColor.2]">
+                <Font family="compfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                  <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+                  </Template>
+                </Font>
+              </Text>
+            </PartText>
+            <PartText x="47" y="100" width="97" height="34">
+              <Variant mode="AMBIENT" target="alpha" value="200" />
+              <Text align="CENTER" maxLines="2">
+                <Font family="compfont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                  </Template>
+                </Font>
+              </Text>
+            </PartText>
+          </Compare>
+          <Compare expression="wv2_lt_t">
+            <PartText x="49" y="61" width="93" height="26">
+              <Variant mode="AMBIENT" target="alpha" value="200" />
+              <Text align="CENTER">
+                <Font family="compfont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                  <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+                  </Template>
+                </Font>
+              </Text>
+            </PartText>
+            <PartText x="47" y="88" width="97" height="40">
+              <Variant mode="AMBIENT" target="alpha" value="200" />
+              <Text align="CENTER" maxLines="2">
+                <Font family="compfont" size="24" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                  </Template>
+                </Font>
+              </Text>
+            </PartText>
+          </Compare>
+          <Compare expression="wv2_lt_i">
+            <PartImage x="83" y="55" width="25" height="25" tintColor="#FFFFFFFF">
+              <Variant mode="AMBIENT" target="alpha" value="180" />
+              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+            </PartImage>
+            <PartText x="47" y="87" width="97" height="42">
+              <Variant mode="AMBIENT" target="alpha" value="200" />
+              <Text align="CENTER" maxLines="2">
+                <Font family="compfont" size="24" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -3645,10 +5721,10 @@
             </PartText>
           </Compare>
           <Default>
-            <PartText x="45" y="75" width="101" height="42">
+            <PartText x="47" y="69" width="97" height="52">
               <Variant mode="AMBIENT" target="alpha" value="200" />
-              <Text align="CENTER">
-                <Font family="compfont" size="34" color="[CONFIGURATION.themeColor.2]">
+              <Text align="CENTER" maxLines="2">
+                <Font family="compfont" size="24" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -3698,9 +5774,32 @@
           <Variant mode="AMBIENT" target="alpha" value="0" />
           <Image resource="bulb_grad_bot" />
         </PartImage>
-        <PartImage x="66" y="66" width="58" height="58" tintColor="#FFFFFFFF">
-          <Variant mode="AMBIENT" target="alpha" value="180" />
-          <Image resource="[COMPLICATION.SMALL_IMAGE]" />
+        <Condition>
+          <Expressions>
+            <Expression name="wv2_si_ph">[COMPLICATION.SMALL_IMAGE_TYPE] == 2</Expression>
+          </Expressions>
+          <Compare expression="wv2_si_ph">
+            <PartImage x="41" y="41" width="109" height="109">
+              <Variant mode="AMBIENT" target="alpha" value="170" />
+              <Image resource="[COMPLICATION.SMALL_IMAGE]" />
+            </PartImage>
+          </Compare>
+          <Default>
+            <PartImage x="66" y="66" width="58" height="58">
+              <Variant mode="AMBIENT" target="alpha" value="180" />
+              <Image resource="[COMPLICATION.SMALL_IMAGE]" />
+            </PartImage>
+          </Default>
+        </Condition>
+      </Complication>
+      <Complication type="PHOTO_IMAGE">
+        <PartImage x="0" y="0" width="191" height="189">
+          <Variant mode="AMBIENT" target="alpha" value="0" />
+          <Image resource="tubes_scrim_b" />
+        </PartImage>
+        <PartImage x="41" y="41" width="109" height="109">
+          <Variant mode="AMBIENT" target="alpha" value="170" />
+          <Image resource="[COMPLICATION.PHOTO_IMAGE]" />
         </PartImage>
       </Complication>
       <Complication type="RANGED_VALUE">
@@ -3715,20 +5814,347 @@
         </PartDraw>
         <Condition>
           <Expressions>
-            <Expression name="wv2_ri">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+            <Expression name="wv2_rv_mm">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] == null</Expression>
+            <Expression name="wv2_rv_rt">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>
+            <Expression name="wv2_rv_ic">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
-          <Compare expression="wv2_ri">
+          <Compare expression="wv2_rv_mm">
+            <Condition>
+              <Expressions>
+                <Expression name="wv2_rmp_rvmm">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+              </Expressions>
+              <Compare expression="wv2_rmp_rvmm">
+                <PartDraw x="42" y="42" width="107" height="107">
+                  <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="254" endAngle="466">
+                    <WeightedStroke colors="[COMPLICATION.RANGED_VALUE_COLORS]" interpolate="[COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE]" thickness="11" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+              </Compare>
+              <Default>
+                <PartDraw x="42" y="42" width="107" height="107">
+                  <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="254" endAngle="466">
+                    <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+              </Default>
+            </Condition>
+            <Group name="wv2_d_rvmm" x="39" y="39" width="113" height="113" pivotX="0.5" pivotY="0.5">
+              <Transform target="angle" value="254 + (clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1)) * 212" />
+              <PartDraw x="48" y="0" width="17" height="17">
+                <Ellipse x="0" y="0" width="17" height="17">
+                  <Fill color="#FF000000" />
+                </Ellipse>
+                <Ellipse x="2.5" y="2.5" width="12" height="12">
+                  <Fill color="[CONFIGURATION.themeColor.2]" />
+                </Ellipse>
+              </PartDraw>
+            </Group>
+            <Condition>
+              <Expressions>
+                <Expression name="wv2_rt_rvmm">[COMPLICATION.TITLE] != null</Expression>
+              </Expressions>
+              <Compare expression="wv2_rt_rvmm">
+                <PartText x="55" y="61" width="81" height="24">
+                  <Variant mode="AMBIENT" target="alpha" value="200" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                      <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+                <Condition>
+                  <Expressions>
+                    <Expression name="wv2_rtv_rvmm_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+                  </Expressions>
+                  <Compare expression="wv2_rtv_rvmm_ln">
+                    <PartText x="53" y="85" width="85" height="32">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="20" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Compare>
+                  <Default>
+                    <PartText x="53" y="85" width="85" height="32">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="26" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Default>
+                </Condition>
+              </Compare>
+              <Default>
+                <Condition>
+                  <Expressions>
+                    <Expression name="wv2_rv_rvmm_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+                  </Expressions>
+                  <Compare expression="wv2_rv_rvmm_ln">
+                    <PartText x="53" y="75" width="85" height="40">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="24" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Compare>
+                  <Default>
+                    <PartText x="53" y="75" width="85" height="40">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="34" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Default>
+                </Condition>
+              </Default>
+            </Condition>
+            <PartText x="45" y="116" width="42" height="24">
+              <Variant mode="AMBIENT" target="alpha" value="200" />
+              <Text align="START">
+                <Font family="compfont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                  <Template>%d<Parameter expression="round([COMPLICATION.RANGED_VALUE_MIN])" />
+                  </Template>
+                </Font>
+              </Text>
+            </PartText>
+            <PartText x="104" y="116" width="42" height="24">
+              <Variant mode="AMBIENT" target="alpha" value="200" />
+              <Text align="END">
+                <Font family="compfont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                  <Template>%d<Parameter expression="round([COMPLICATION.RANGED_VALUE_MAX])" />
+                  </Template>
+                </Font>
+              </Text>
+            </PartText>
+          </Compare>
+          <Compare expression="wv2_rv_rt">
+            <Condition>
+              <Expressions>
+                <Expression name="wv2_rmp_rvrt">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+              </Expressions>
+              <Compare expression="wv2_rmp_rvrt">
+                <PartDraw x="42" y="42" width="107" height="107">
+                  <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="210" endAngle="510">
+                    <WeightedStroke colors="[COMPLICATION.RANGED_VALUE_COLORS]" interpolate="[COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE]" thickness="11" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+              </Compare>
+              <Default>
+                <PartDraw x="42" y="42" width="107" height="107">
+                  <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="210" endAngle="510">
+                    <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+              </Default>
+            </Condition>
+            <Group name="wv2_d_rvrt" x="39" y="39" width="113" height="113" pivotX="0.5" pivotY="0.5">
+              <Transform target="angle" value="210 + (clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1)) * 300" />
+              <PartDraw x="48" y="0" width="17" height="17">
+                <Ellipse x="0" y="0" width="17" height="17">
+                  <Fill color="#FF000000" />
+                </Ellipse>
+                <Ellipse x="2.5" y="2.5" width="12" height="12">
+                  <Fill color="[CONFIGURATION.themeColor.2]" />
+                </Ellipse>
+              </PartDraw>
+            </Group>
+            <Condition>
+              <Expressions>
+                <Expression name="wv2_rt_rvrt">[COMPLICATION.TITLE] != null</Expression>
+              </Expressions>
+              <Compare expression="wv2_rt_rvrt">
+                <PartText x="55" y="61" width="81" height="24">
+                  <Variant mode="AMBIENT" target="alpha" value="200" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                      <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+                <Condition>
+                  <Expressions>
+                    <Expression name="wv2_rtv_rvrt_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+                  </Expressions>
+                  <Compare expression="wv2_rtv_rvrt_ln">
+                    <PartText x="53" y="85" width="85" height="32">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="20" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Compare>
+                  <Default>
+                    <PartText x="53" y="85" width="85" height="32">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="26" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Default>
+                </Condition>
+              </Compare>
+              <Default>
+                <Condition>
+                  <Expressions>
+                    <Expression name="wv2_rv_rvrt_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+                  </Expressions>
+                  <Compare expression="wv2_rv_rvrt_ln">
+                    <PartText x="53" y="75" width="85" height="40">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="24" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Compare>
+                  <Default>
+                    <PartText x="53" y="75" width="85" height="40">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="34" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Default>
+                </Condition>
+              </Default>
+            </Condition>
+            <PartImage x="82" y="124" width="27" height="27" tintColor="[CONFIGURATION.themeColor.3]">
+              <Variant mode="AMBIENT" target="alpha" value="180" />
+              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+            </PartImage>
+          </Compare>
+          <Compare expression="wv2_rv_ic">
             <PartDraw x="42" y="42" width="107" height="107" alpha="77">
               <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="210" endAngle="510">
                 <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
               </Arc>
             </PartDraw>
-            <PartDraw x="42" y="42" width="107" height="107">
-              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="210" endAngle="510">
-                <Transform target="endAngle" value="210 + (clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1, 1000000), 0, 1)) * 300" />
-                <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
-              </Arc>
-            </PartDraw>
+            <Condition>
+              <Expressions>
+                <Expression name="wv2_rmp_rvic">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+              </Expressions>
+              <Compare expression="wv2_rmp_rvic">
+                <PartDraw x="42" y="42" width="107" height="107">
+                  <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="210" endAngle="510">
+                    <Transform target="endAngle" value="210 + (clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1)) * 300" />
+                    <WeightedStroke colors="[COMPLICATION.RANGED_VALUE_COLORS]" interpolate="[COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE]" thickness="11" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+              </Compare>
+              <Default>
+                <PartDraw x="42" y="42" width="107" height="107">
+                  <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="210" endAngle="510">
+                    <Transform target="endAngle" value="210 + (clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1)) * 300" />
+                    <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+              </Default>
+            </Condition>
+            <Group name="wv2_d_rvic" x="39" y="39" width="113" height="113" pivotX="0.5" pivotY="0.5">
+              <Transform target="angle" value="210 + (clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1)) * 300" />
+              <PartDraw x="52" y="4" width="9" height="9">
+                <Ellipse x="0" y="0" width="9" height="9">
+                  <Fill color="#FF000000" />
+                </Ellipse>
+              </PartDraw>
+            </Group>
+            <Condition>
+              <Expressions>
+                <Expression name="wv2_rt_rvic">[COMPLICATION.TITLE] != null</Expression>
+              </Expressions>
+              <Compare expression="wv2_rt_rvic">
+                <PartText x="55" y="61" width="81" height="24">
+                  <Variant mode="AMBIENT" target="alpha" value="200" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                      <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+                <Condition>
+                  <Expressions>
+                    <Expression name="wv2_rtv_rvic_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+                  </Expressions>
+                  <Compare expression="wv2_rtv_rvic_ln">
+                    <PartText x="53" y="85" width="85" height="32">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="20" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Compare>
+                  <Default>
+                    <PartText x="53" y="85" width="85" height="32">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="26" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Default>
+                </Condition>
+              </Compare>
+              <Default>
+                <Condition>
+                  <Expressions>
+                    <Expression name="wv2_rv_rvic_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+                  </Expressions>
+                  <Compare expression="wv2_rv_rvic_ln">
+                    <PartText x="53" y="75" width="85" height="40">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="24" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Compare>
+                  <Default>
+                    <PartText x="53" y="75" width="85" height="40">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="34" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Default>
+                </Condition>
+              </Default>
+            </Condition>
             <PartImage x="82" y="124" width="27" height="27" tintColor="[CONFIGURATION.themeColor.3]">
               <Variant mode="AMBIENT" target="alpha" value="180" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
@@ -3736,27 +6162,113 @@
           </Compare>
           <Default>
             <PartDraw x="42" y="42" width="107" height="107" alpha="77">
-              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="0" endAngle="360">
+              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="180" endAngle="540">
                 <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
               </Arc>
             </PartDraw>
-            <PartDraw x="42" y="42" width="107" height="107">
-              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="0" endAngle="360">
-                <Transform target="endAngle" value="(clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1, 1000000), 0, 1)) * 360" />
-                <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
-              </Arc>
-            </PartDraw>
+            <Condition>
+              <Expressions>
+                <Expression name="wv2_rmp_rvdf">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+              </Expressions>
+              <Compare expression="wv2_rmp_rvdf">
+                <PartDraw x="42" y="42" width="107" height="107">
+                  <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="180" endAngle="540">
+                    <Transform target="endAngle" value="180 + (clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1)) * 360" />
+                    <WeightedStroke colors="[COMPLICATION.RANGED_VALUE_COLORS]" interpolate="[COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE]" thickness="11" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+              </Compare>
+              <Default>
+                <PartDraw x="42" y="42" width="107" height="107">
+                  <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="180" endAngle="540">
+                    <Transform target="endAngle" value="180 + (clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1)) * 360" />
+                    <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+              </Default>
+            </Condition>
+            <Group name="wv2_d_rvdf" x="39" y="39" width="113" height="113" pivotX="0.5" pivotY="0.5">
+              <Transform target="angle" value="180 + (clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1)) * 360" />
+              <PartDraw x="52" y="4" width="9" height="9">
+                <Ellipse x="0" y="0" width="9" height="9">
+                  <Fill color="#FF000000" />
+                </Ellipse>
+              </PartDraw>
+            </Group>
+            <Condition>
+              <Expressions>
+                <Expression name="wv2_rt_rvdf">[COMPLICATION.TITLE] != null</Expression>
+              </Expressions>
+              <Compare expression="wv2_rt_rvdf">
+                <PartText x="55" y="61" width="81" height="24">
+                  <Variant mode="AMBIENT" target="alpha" value="200" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                      <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+                <Condition>
+                  <Expressions>
+                    <Expression name="wv2_rtv_rvdf_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+                  </Expressions>
+                  <Compare expression="wv2_rtv_rvdf_ln">
+                    <PartText x="53" y="85" width="85" height="32">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="20" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Compare>
+                  <Default>
+                    <PartText x="53" y="85" width="85" height="32">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="26" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Default>
+                </Condition>
+              </Compare>
+              <Default>
+                <Condition>
+                  <Expressions>
+                    <Expression name="wv2_rv_rvdf_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+                  </Expressions>
+                  <Compare expression="wv2_rv_rvdf_ln">
+                    <PartText x="53" y="75" width="85" height="40">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="24" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Compare>
+                  <Default>
+                    <PartText x="53" y="75" width="85" height="40">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="34" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Default>
+                </Condition>
+              </Default>
+            </Condition>
           </Default>
         </Condition>
-        <PartText x="53" y="75" width="85" height="40">
-          <Variant mode="AMBIENT" target="alpha" value="200" />
-          <Text align="CENTER">
-            <Font family="compfont" size="34" color="#FFFFFFFF">
-              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-              </Template>
-            </Font>
-          </Text>
-        </PartText>
       </Complication>
       <Complication type="GOAL_PROGRESS">
         <PartImage x="0" y="0" width="191" height="189">
@@ -3778,12 +6290,126 @@
                 <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
               </Arc>
             </PartDraw>
-            <PartDraw x="42" y="42" width="107" height="107">
-              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="210" endAngle="510">
-                <Transform target="endAngle" value="210 + (clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)) * 300" />
-                <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
-              </Arc>
-            </PartDraw>
+            <Condition>
+              <Expressions>
+                <Expression name="wv2_rmp_gpic">[COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
+              </Expressions>
+              <Compare expression="wv2_rmp_gpic">
+                <PartDraw x="42" y="42" width="107" height="107">
+                  <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="210" endAngle="510">
+                    <Transform target="endAngle" value="210 + (clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)) * 300" />
+                    <WeightedStroke colors="[COMPLICATION.GOAL_PROGRESS_COLORS]" interpolate="[COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE]" thickness="11" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+              </Compare>
+              <Default>
+                <PartDraw x="42" y="42" width="107" height="107">
+                  <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="210" endAngle="510">
+                    <Transform target="endAngle" value="210 + (clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)) * 300" />
+                    <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+              </Default>
+            </Condition>
+            <Condition>
+              <Expressions>
+                <Expression name="wv2_gpov_0">[COMPLICATION.GOAL_PROGRESS_VALUE] &gt; [COMPLICATION.GOAL_PROGRESS_TARGET_VALUE]</Expression>
+              </Expressions>
+              <Compare expression="wv2_gpov_0">
+                <PartDraw x="42" y="42" width="107" height="107">
+                  <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="210" endAngle="510">
+                    <Transform target="endAngle" value="210 + (clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)) * 300" />
+                    <Stroke color="#FF000000" thickness="15" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+                <PartDraw x="42" y="42" width="107" height="107">
+                  <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="210" endAngle="510">
+                    <Transform target="endAngle" value="210 + (clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)) * 300" />
+                    <Stroke color="#FFFFFFFF" thickness="11" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+              </Compare>
+            </Condition>
+            <Group name="wv2_d_gpic" x="39" y="39" width="113" height="113" pivotX="0.5" pivotY="0.5">
+              <Transform target="angle" value="210 + (clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)) * 300" />
+              <PartDraw x="52" y="4" width="9" height="9">
+                <Ellipse x="0" y="0" width="9" height="9">
+                  <Fill color="#FF000000" />
+                </Ellipse>
+              </PartDraw>
+            </Group>
+            <Condition>
+              <Expressions>
+                <Expression name="wv2_rt_gpic">[COMPLICATION.TITLE] != null</Expression>
+              </Expressions>
+              <Compare expression="wv2_rt_gpic">
+                <PartText x="55" y="61" width="81" height="24">
+                  <Variant mode="AMBIENT" target="alpha" value="200" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                      <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+                <Condition>
+                  <Expressions>
+                    <Expression name="wv2_rtv_gpic_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+                  </Expressions>
+                  <Compare expression="wv2_rtv_gpic_ln">
+                    <PartText x="53" y="85" width="85" height="32">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="20" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Compare>
+                  <Default>
+                    <PartText x="53" y="85" width="85" height="32">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="26" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Default>
+                </Condition>
+              </Compare>
+              <Default>
+                <Condition>
+                  <Expressions>
+                    <Expression name="wv2_rv_gpic_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+                  </Expressions>
+                  <Compare expression="wv2_rv_gpic_ln">
+                    <PartText x="53" y="75" width="85" height="40">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="24" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Compare>
+                  <Default>
+                    <PartText x="53" y="75" width="85" height="40">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="34" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Default>
+                </Condition>
+              </Default>
+            </Condition>
             <PartImage x="82" y="124" width="27" height="27" tintColor="[CONFIGURATION.themeColor.3]">
               <Variant mode="AMBIENT" target="alpha" value="180" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
@@ -3791,47 +6417,310 @@
           </Compare>
           <Default>
             <PartDraw x="42" y="42" width="107" height="107" alpha="77">
-              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="0" endAngle="360">
+              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="180" endAngle="540">
                 <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
               </Arc>
             </PartDraw>
-            <PartDraw x="42" y="42" width="107" height="107">
-              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="0" endAngle="360">
-                <Transform target="endAngle" value="(clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)) * 360" />
-                <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
-              </Arc>
-            </PartDraw>
+            <Condition>
+              <Expressions>
+                <Expression name="wv2_rmp_gpdf">[COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
+              </Expressions>
+              <Compare expression="wv2_rmp_gpdf">
+                <PartDraw x="42" y="42" width="107" height="107">
+                  <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="180" endAngle="540">
+                    <Transform target="endAngle" value="180 + (clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)) * 360" />
+                    <WeightedStroke colors="[COMPLICATION.GOAL_PROGRESS_COLORS]" interpolate="[COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE]" thickness="11" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+              </Compare>
+              <Default>
+                <PartDraw x="42" y="42" width="107" height="107">
+                  <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="180" endAngle="540">
+                    <Transform target="endAngle" value="180 + (clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)) * 360" />
+                    <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+              </Default>
+            </Condition>
+            <Condition>
+              <Expressions>
+                <Expression name="wv2_gpov_1">[COMPLICATION.GOAL_PROGRESS_VALUE] &gt; [COMPLICATION.GOAL_PROGRESS_TARGET_VALUE]</Expression>
+              </Expressions>
+              <Compare expression="wv2_gpov_1">
+                <PartDraw x="42" y="42" width="107" height="107">
+                  <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="180" endAngle="540">
+                    <Transform target="endAngle" value="180 + (clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)) * 360" />
+                    <Stroke color="#FF000000" thickness="15" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+                <PartDraw x="42" y="42" width="107" height="107">
+                  <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="180" endAngle="540">
+                    <Transform target="endAngle" value="180 + (clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)) * 360" />
+                    <Stroke color="#FFFFFFFF" thickness="11" cap="ROUND" />
+                  </Arc>
+                </PartDraw>
+              </Compare>
+            </Condition>
+            <Group name="wv2_d_gpdf" x="39" y="39" width="113" height="113" pivotX="0.5" pivotY="0.5">
+              <Transform target="angle" value="180 + (clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)) * 360" />
+              <PartDraw x="52" y="4" width="9" height="9">
+                <Ellipse x="0" y="0" width="9" height="9">
+                  <Fill color="#FF000000" />
+                </Ellipse>
+              </PartDraw>
+            </Group>
+            <Condition>
+              <Expressions>
+                <Expression name="wv2_rt_gpdf">[COMPLICATION.TITLE] != null</Expression>
+              </Expressions>
+              <Compare expression="wv2_rt_gpdf">
+                <PartText x="55" y="61" width="81" height="24">
+                  <Variant mode="AMBIENT" target="alpha" value="200" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                      <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+                <Condition>
+                  <Expressions>
+                    <Expression name="wv2_rtv_gpdf_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+                  </Expressions>
+                  <Compare expression="wv2_rtv_gpdf_ln">
+                    <PartText x="53" y="85" width="85" height="32">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="20" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Compare>
+                  <Default>
+                    <PartText x="53" y="85" width="85" height="32">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="26" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Default>
+                </Condition>
+              </Compare>
+              <Default>
+                <Condition>
+                  <Expressions>
+                    <Expression name="wv2_rv_gpdf_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+                  </Expressions>
+                  <Compare expression="wv2_rv_gpdf_ln">
+                    <PartText x="53" y="75" width="85" height="40">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="24" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Compare>
+                  <Default>
+                    <PartText x="53" y="75" width="85" height="40">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="34" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Default>
+                </Condition>
+              </Default>
+            </Condition>
           </Default>
         </Condition>
-        <PartText x="53" y="75" width="85" height="40">
-          <Variant mode="AMBIENT" target="alpha" value="200" />
-          <Text align="CENTER">
-            <Font family="compfont" size="34" color="#FFFFFFFF">
-              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-              </Template>
-            </Font>
-          </Text>
-        </PartText>
       </Complication>
       <Complication type="WEIGHTED_ELEMENTS">
         <PartImage x="0" y="0" width="191" height="189">
           <Variant mode="AMBIENT" target="alpha" value="0" />
           <Image resource="tubes_scrim_b" />
         </PartImage>
-        <PartDraw x="42" y="42" width="107" height="107" alpha="77">
-          <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="0" endAngle="360">
-            <Stroke color="[CONFIGURATION.themeColor.3]" thickness="11" cap="ROUND" />
-          </Arc>
+        <PartDraw x="39" y="39" width="113" height="113">
+          <Ellipse x="0" y="0" width="113" height="113">
+            <Fill color="#FF000000" />
+          </Ellipse>
         </PartDraw>
-        <PartText x="53" y="75" width="85" height="40">
-          <Variant mode="AMBIENT" target="alpha" value="200" />
-          <Text align="CENTER">
-            <Font family="compfont" size="34" color="#FFFFFFFF">
-              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-              </Template>
-            </Font>
-          </Text>
-        </PartText>
+        <Condition>
+          <Expressions>
+            <Expression name="wv2_wi">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+          </Expressions>
+          <Compare expression="wv2_wi">
+            <PartDraw x="42" y="42" width="107" height="107">
+              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="210" endAngle="510">
+                <WeightedStroke colors="[COMPLICATION.WEIGHTED_ELEMENTS_COLORS]" weights="[COMPLICATION.WEIGHTED_ELEMENTS_WEIGHTS]" discreteGap="4" thickness="11" cap="ROUND" />
+              </Arc>
+            </PartDraw>
+            <Condition>
+              <Expressions>
+                <Expression name="wv2_rt_wei">[COMPLICATION.TITLE] != null</Expression>
+              </Expressions>
+              <Compare expression="wv2_rt_wei">
+                <PartText x="55" y="61" width="81" height="24">
+                  <Variant mode="AMBIENT" target="alpha" value="200" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                      <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+                <Condition>
+                  <Expressions>
+                    <Expression name="wv2_rtv_wei_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+                  </Expressions>
+                  <Compare expression="wv2_rtv_wei_ln">
+                    <PartText x="53" y="85" width="85" height="32">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="20" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Compare>
+                  <Default>
+                    <PartText x="53" y="85" width="85" height="32">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="26" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Default>
+                </Condition>
+              </Compare>
+              <Default>
+                <Condition>
+                  <Expressions>
+                    <Expression name="wv2_rv_wei_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+                  </Expressions>
+                  <Compare expression="wv2_rv_wei_ln">
+                    <PartText x="53" y="75" width="85" height="40">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="24" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Compare>
+                  <Default>
+                    <PartText x="53" y="75" width="85" height="40">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="34" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Default>
+                </Condition>
+              </Default>
+            </Condition>
+            <PartImage x="82" y="124" width="27" height="27" tintColor="[CONFIGURATION.themeColor.3]">
+              <Variant mode="AMBIENT" target="alpha" value="180" />
+              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+            </PartImage>
+          </Compare>
+          <Default>
+            <PartDraw x="42" y="42" width="107" height="107">
+              <Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="180" endAngle="540">
+                <WeightedStroke colors="[COMPLICATION.WEIGHTED_ELEMENTS_COLORS]" weights="[COMPLICATION.WEIGHTED_ELEMENTS_WEIGHTS]" discreteGap="4" thickness="11" cap="ROUND" />
+              </Arc>
+            </PartDraw>
+            <Condition>
+              <Expressions>
+                <Expression name="wv2_rt_wed">[COMPLICATION.TITLE] != null</Expression>
+              </Expressions>
+              <Compare expression="wv2_rt_wed">
+                <PartText x="55" y="61" width="81" height="24">
+                  <Variant mode="AMBIENT" target="alpha" value="200" />
+                  <Text align="CENTER">
+                    <Font family="compfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                      <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+                <Condition>
+                  <Expressions>
+                    <Expression name="wv2_rtv_wed_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+                  </Expressions>
+                  <Compare expression="wv2_rtv_wed_ln">
+                    <PartText x="53" y="85" width="85" height="32">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="20" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Compare>
+                  <Default>
+                    <PartText x="53" y="85" width="85" height="32">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="26" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Default>
+                </Condition>
+              </Compare>
+              <Default>
+                <Condition>
+                  <Expressions>
+                    <Expression name="wv2_rv_wed_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression>
+                  </Expressions>
+                  <Compare expression="wv2_rv_wed_ln">
+                    <PartText x="53" y="75" width="85" height="40">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="24" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Compare>
+                  <Default>
+                    <PartText x="53" y="75" width="85" height="40">
+                      <Variant mode="AMBIENT" target="alpha" value="200" />
+                      <Text align="CENTER">
+                        <Font family="compfont" size="34" weight="BOLD" color="#FFFFFFFF">
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Font>
+                      </Text>
+                    </PartText>
+                  </Default>
+                </Condition>
+              </Default>
+            </Condition>
+          </Default>
+        </Condition>
       </Complication>
     </ComplicationSlot>
     <ListConfiguration id="layout">

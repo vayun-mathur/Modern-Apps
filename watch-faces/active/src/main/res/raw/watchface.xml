@@ -91,7 +91,7 @@
         </RoundRectangle>
       </PartDraw>
     </Group>
-    <ComplicationSlot slotId="0" x="88" y="67" width="102" height="102" supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="0" x="88" y="67" width="102" height="102" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="MONOCHROMATIC_IMAGE" />
       <BoundingOval x="0" y="0" width="102" height="102" />
       <Complication type="SHORT_TEXT">
@@ -234,6 +234,33 @@
           </Default>
         </Condition>
       </Complication>
+      <Complication type="LONG_TEXT">
+        <Group name="g_n14_active_5" x="0" y="0" width="102" height="102" alpha="51">
+          <PartDraw x="0" y="0" width="102" height="102">
+            <Ellipse x="6.0" y="6.0" width="90.0" height="90.0">
+              <Fill color="[CONFIGURATION.themeColor.1]" />
+            </Ellipse>
+          </PartDraw>
+        </Group>
+        <PartText x="17" y="22" width="68" height="23">
+          <Variant mode="AMBIENT" target="alpha" value="220" />
+          <Text align="CENTER">
+            <Font family="compfont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+              <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+              </Template>
+            </Font>
+          </Text>
+        </PartText>
+        <PartText x="13" y="46" width="76" height="34">
+          <Variant mode="AMBIENT" target="alpha" value="220" />
+          <Text align="CENTER">
+            <Font family="compfont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+              </Template>
+            </Font>
+          </Text>
+        </PartText>
+      </Complication>
       <Complication type="MONOCHROMATIC_IMAGE">
         <Group name="g_n14_active_7" x="0" y="0" width="102" height="102" alpha="51">
           <PartDraw x="0" y="0" width="102" height="102">
@@ -272,6 +299,12 @@
             </PartImage>
           </Default>
         </Condition>
+      </Complication>
+      <Complication type="PHOTO_IMAGE">
+        <PartImage x="6" y="6" width="90" height="90">
+          <Variant mode="AMBIENT" target="alpha" value="170" />
+          <Image resource="[COMPLICATION.PHOTO_IMAGE]" />
+        </PartImage>
       </Complication>
       <Complication type="RANGED_VALUE">
         <Condition>
@@ -713,7 +746,7 @@
         </Condition>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="1" x="199" y="40" width="127" height="127" supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="1" x="199" y="40" width="127" height="127" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="GOAL_PROGRESS" />
       <BoundingOval x="0" y="0" width="127" height="127" />
       <Complication type="SHORT_TEXT">
@@ -856,6 +889,33 @@
           </Default>
         </Condition>
       </Complication>
+      <Complication type="LONG_TEXT">
+        <Group name="g_n14_active_16" x="0" y="0" width="127" height="127" alpha="51">
+          <PartDraw x="0" y="0" width="127" height="127">
+            <Ellipse x="7.0" y="7.0" width="113.0" height="113.0">
+              <Fill color="[CONFIGURATION.themeColor.1]" />
+            </Ellipse>
+          </PartDraw>
+        </Group>
+        <PartText x="21" y="27" width="86" height="29">
+          <Variant mode="AMBIENT" target="alpha" value="220" />
+          <Text align="CENTER">
+            <Font family="compfont" size="23" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+              <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+              </Template>
+            </Font>
+          </Text>
+        </PartText>
+        <PartText x="16" y="57" width="95" height="43">
+          <Variant mode="AMBIENT" target="alpha" value="220" />
+          <Text align="CENTER">
+            <Font family="compfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+              </Template>
+            </Font>
+          </Text>
+        </PartText>
+      </Complication>
       <Complication type="MONOCHROMATIC_IMAGE">
         <Group name="g_n14_active_18" x="0" y="0" width="127" height="127" alpha="51">
           <PartDraw x="0" y="0" width="127" height="127">
@@ -894,6 +954,12 @@
             </PartImage>
           </Default>
         </Condition>
+      </Complication>
+      <Complication type="PHOTO_IMAGE">
+        <PartImage x="7" y="7" width="113" height="113">
+          <Variant mode="AMBIENT" target="alpha" value="170" />
+          <Image resource="[COMPLICATION.PHOTO_IMAGE]" />
+        </PartImage>
       </Complication>
       <Complication type="RANGED_VALUE">
         <Condition>
@@ -1335,7 +1401,7 @@
         </Condition>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="2" x="271" y="148" width="152" height="152" supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="2" x="271" y="148" width="152" height="152" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="RANGED_VALUE" />
       <BoundingOval x="0" y="0" width="152" height="152" />
       <Complication type="SHORT_TEXT">
@@ -1478,6 +1544,33 @@
           </Default>
         </Condition>
       </Complication>
+      <Complication type="LONG_TEXT">
+        <Group name="g_n14_active_27" x="0" y="0" width="152" height="152" alpha="51">
+          <PartDraw x="0" y="0" width="152" height="152">
+            <Ellipse x="10.5" y="10.5" width="131.0" height="131.0">
+              <Fill color="[CONFIGURATION.themeColor.1]" />
+            </Ellipse>
+          </PartDraw>
+        </Group>
+        <PartText x="26" y="34" width="100" height="34">
+          <Variant mode="AMBIENT" target="alpha" value="220" />
+          <Text align="CENTER">
+            <Font family="compfont" size="26" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+              <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+              </Template>
+            </Font>
+          </Text>
+        </PartText>
+        <PartText x="21" y="68" width="110" height="50">
+          <Variant mode="AMBIENT" target="alpha" value="220" />
+          <Text align="CENTER">
+            <Font family="compfont" size="31" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+              </Template>
+            </Font>
+          </Text>
+        </PartText>
+      </Complication>
       <Complication type="MONOCHROMATIC_IMAGE">
         <Group name="g_n14_active_29" x="0" y="0" width="152" height="152" alpha="51">
           <PartDraw x="0" y="0" width="152" height="152">
@@ -1516,6 +1609,12 @@
             </PartImage>
           </Default>
         </Condition>
+      </Complication>
+      <Complication type="PHOTO_IMAGE">
+        <PartImage x="10" y="10" width="131" height="131">
+          <Variant mode="AMBIENT" target="alpha" value="170" />
+          <Image resource="[COMPLICATION.PHOTO_IMAGE]" />
+        </PartImage>
       </Complication>
       <Complication type="RANGED_VALUE">
         <Condition>
@@ -1957,7 +2056,7 @@
         </Condition>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="3" x="88" y="281" width="102" height="102" supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="3" x="88" y="281" width="102" height="102" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="MONOCHROMATIC_IMAGE" />
       <BoundingOval x="0" y="0" width="102" height="102" />
       <Complication type="SHORT_TEXT">
@@ -2100,6 +2199,33 @@
           </Default>
         </Condition>
       </Complication>
+      <Complication type="LONG_TEXT">
+        <Group name="g_n14_active_38" x="0" y="0" width="102" height="102" alpha="51">
+          <PartDraw x="0" y="0" width="102" height="102">
+            <Ellipse x="6.0" y="6.0" width="90.0" height="90.0">
+              <Fill color="[CONFIGURATION.themeColor.1]" />
+            </Ellipse>
+          </PartDraw>
+        </Group>
+        <PartText x="17" y="22" width="68" height="23">
+          <Variant mode="AMBIENT" target="alpha" value="220" />
+          <Text align="CENTER">
+            <Font family="compfont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+              <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+              </Template>
+            </Font>
+          </Text>
+        </PartText>
+        <PartText x="13" y="46" width="76" height="34">
+          <Variant mode="AMBIENT" target="alpha" value="220" />
+          <Text align="CENTER">
+            <Font family="compfont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+              </Template>
+            </Font>
+          </Text>
+        </PartText>
+      </Complication>
       <Complication type="MONOCHROMATIC_IMAGE">
         <Group name="g_n14_active_40" x="0" y="0" width="102" height="102" alpha="51">
           <PartDraw x="0" y="0" width="102" height="102">
@@ -2138,6 +2264,12 @@
             </PartImage>
           </Default>
         </Condition>
+      </Complication>
+      <Complication type="PHOTO_IMAGE">
+        <PartImage x="6" y="6" width="90" height="90">
+          <Variant mode="AMBIENT" target="alpha" value="170" />
+          <Image resource="[COMPLICATION.PHOTO_IMAGE]" />
+        </PartImage>
       </Complication>
       <Complication type="RANGED_VALUE">
         <Condition>
@@ -2579,7 +2711,7 @@
         </Condition>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="4" x="197" y="282" width="131" height="131" supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="4" x="197" y="282" width="131" height="131" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="RANGED_VALUE" />
       <BoundingOval x="0" y="0" width="131" height="131" />
       <Complication type="SHORT_TEXT">
@@ -2722,6 +2854,33 @@
           </Default>
         </Condition>
       </Complication>
+      <Complication type="LONG_TEXT">
+        <Group name="g_n14_active_49" x="0" y="0" width="131" height="131" alpha="51">
+          <PartDraw x="0" y="0" width="131" height="131">
+            <Ellipse x="9.0" y="9.0" width="113.0" height="113.0">
+              <Fill color="[CONFIGURATION.themeColor.1]" />
+            </Ellipse>
+          </PartDraw>
+        </Group>
+        <PartText x="23" y="29" width="86" height="29">
+          <Variant mode="AMBIENT" target="alpha" value="220" />
+          <Text align="CENTER">
+            <Font family="compfont" size="23" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+              <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+              </Template>
+            </Font>
+          </Text>
+        </PartText>
+        <PartText x="18" y="59" width="95" height="43">
+          <Variant mode="AMBIENT" target="alpha" value="220" />
+          <Text align="CENTER">
+            <Font family="compfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+              </Template>
+            </Font>
+          </Text>
+        </PartText>
+      </Complication>
       <Complication type="MONOCHROMATIC_IMAGE">
         <Group name="g_n14_active_51" x="0" y="0" width="131" height="131" alpha="51">
           <PartDraw x="0" y="0" width="131" height="131">
@@ -2760,6 +2919,12 @@
             </PartImage>
           </Default>
         </Condition>
+      </Complication>
+      <Complication type="PHOTO_IMAGE">
+        <PartImage x="9" y="9" width="113" height="113">
+          <Variant mode="AMBIENT" target="alpha" value="170" />
+          <Image resource="[COMPLICATION.PHOTO_IMAGE]" />
+        </PartImage>
       </Complication>
       <Complication type="RANGED_VALUE">
         <Condition>
@@ -3201,7 +3366,7 @@
         </Condition>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="arc0" x="0" y="0" width="450" height="450" supportedTypes="RANGED_VALUE SHORT_TEXT GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="arc0" x="0" y="0" width="450" height="450" supportedTypes="RANGED_VALUE SHORT_TEXT LONG_TEXT GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="RANGED_VALUE" />
       <BoundingArc centerX="225.0" centerY="225.0" width="444.0" height="444.0" thickness="30.0" startAngle="12.0" endAngle="78.0" isRoundEdge="TRUE" />
       <Complication type="RANGED_VALUE">
@@ -6202,6 +6367,30 @@
           </TextCircular>
         </PartText>
       </Complication>
+      <Complication type="LONG_TEXT">
+        <Condition>
+          <Expressions>
+            <Expression name="hasIco">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+          </Expressions>
+          <Compare expression="hasIco">
+            <Group name="ico_arc0" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5" angle="17.0">
+              <PartImage x="214" y="7" width="22" height="22" tintColor="[CONFIGURATION.themeColor.2]">
+                <Variant mode="AMBIENT" target="alpha" value="170" />
+                <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+              </PartImage>
+            </Group>
+          </Compare>
+        </Condition>
+        <PartText x="0" y="0" width="450" height="450">
+          <Variant mode="AMBIENT" target="alpha" value="220" />
+          <TextCircular centerX="225.0" centerY="225.0" width="418.0" height="418.0" startAngle="20.50" endAngle="75.00" direction="CLOCKWISE" align="START">
+            <Font family="compfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+              </Template>
+            </Font>
+          </TextCircular>
+        </PartText>
+      </Complication>
       <Complication type="WEIGHTED_ELEMENTS">
         <PartDraw x="0" y="0" width="450" height="450">
           <Variant mode="AMBIENT" target="alpha" value="178" />
@@ -6211,7 +6400,7 @@
         </PartDraw>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="arc2" x="0" y="0" width="450" height="450" supportedTypes="RANGED_VALUE SHORT_TEXT GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="arc2" x="0" y="0" width="450" height="450" supportedTypes="RANGED_VALUE SHORT_TEXT LONG_TEXT GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="RANGED_VALUE" />
       <BoundingArc centerX="225.0" centerY="225.0" width="444.0" height="444.0" thickness="30.0" startAngle="192.0" endAngle="258.0" isRoundEdge="TRUE" />
       <Complication type="RANGED_VALUE">
@@ -9212,6 +9401,30 @@
           </TextCircular>
         </PartText>
       </Complication>
+      <Complication type="LONG_TEXT">
+        <Condition>
+          <Expressions>
+            <Expression name="hasIco">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+          </Expressions>
+          <Compare expression="hasIco">
+            <Group name="ico_arc2" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5" angle="197.0">
+              <PartImage x="214" y="7" width="22" height="22" tintColor="[CONFIGURATION.themeColor.2]" angle="180.0" pivotX="0.5" pivotY="0.5">
+                <Variant mode="AMBIENT" target="alpha" value="170" />
+                <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+              </PartImage>
+            </Group>
+          </Compare>
+        </Condition>
+        <PartText x="0" y="0" width="450" height="450">
+          <Variant mode="AMBIENT" target="alpha" value="220" />
+          <TextCircular centerX="225.0" centerY="225.0" width="414.5" height="414.5" startAngle="255.00" endAngle="200.50" direction="COUNTER_CLOCKWISE" align="END">
+            <Font family="compfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+              </Template>
+            </Font>
+          </TextCircular>
+        </PartText>
+      </Complication>
       <Complication type="WEIGHTED_ELEMENTS">
         <PartDraw x="0" y="0" width="450" height="450">
           <Variant mode="AMBIENT" target="alpha" value="178" />
@@ -9221,7 +9434,7 @@
         </PartDraw>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="arc3" x="0" y="0" width="450" height="450" supportedTypes="RANGED_VALUE SHORT_TEXT GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="arc3" x="0" y="0" width="450" height="450" supportedTypes="RANGED_VALUE SHORT_TEXT LONG_TEXT GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="RANGED_VALUE" />
       <BoundingArc centerX="225.0" centerY="225.0" width="444.0" height="444.0" thickness="30.0" startAngle="282.0" endAngle="348.0" isRoundEdge="TRUE" />
       <Complication type="RANGED_VALUE">
@@ -12199,6 +12412,30 @@
         </Condition>
       </Complication>
       <Complication type="SHORT_TEXT">
+        <Condition>
+          <Expressions>
+            <Expression name="hasIco">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+          </Expressions>
+          <Compare expression="hasIco">
+            <Group name="ico_arc3" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5" angle="287.0">
+              <PartImage x="214" y="7" width="22" height="22" tintColor="[CONFIGURATION.themeColor.2]">
+                <Variant mode="AMBIENT" target="alpha" value="170" />
+                <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+              </PartImage>
+            </Group>
+          </Compare>
+        </Condition>
+        <PartText x="0" y="0" width="450" height="450">
+          <Variant mode="AMBIENT" target="alpha" value="220" />
+          <TextCircular centerX="225.0" centerY="225.0" width="418.0" height="418.0" startAngle="290.50" endAngle="345.00" direction="CLOCKWISE" align="START">
+            <Font family="compfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+              </Template>
+            </Font>
+          </TextCircular>
+        </PartText>
+      </Complication>
+      <Complication type="LONG_TEXT">
         <Condition>
           <Expressions>
             <Expression name="hasIco">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
