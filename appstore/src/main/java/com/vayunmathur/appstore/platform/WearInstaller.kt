@@ -5,8 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
 import com.vayunmathur.appstore.data.WearStore
-import com.vayunmathur.library.wearlink.appstore.WatchAppEvent
 import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.wearlink.appstore.WatchAppEvent
 import java.io.File
 
 /**
@@ -23,12 +23,24 @@ object WearInstaller {
     private const val TAG = "WearInstaller"
 
     /**
-     * Commit [file] for [packageName]. Returns true when the session was
-     * committed (the OS verdict still arrives via [InstallResultReceiver]).
+     * Commit [file] for [packageName]. Call from an IO thread.
+     *
+     * Returns true when the session was committed (the OS verdict still arrives
+     * via [InstallResultReceiver]); returns false and transitions [store] to
+     * `INSTALL_FAILED` when the APK is missing or session creation/commit fails.
      */
-    fun install(context: Context, packageName: String, file: File): Boolean {
-        if (!file.exists() || file.length() == 0L) return false
-        val store = WearStore.get(context)
+    fun install(
+        context: Context,
+        packageName: String,
+        file: File,
+        store: WearStore = WearStore.get(context),
+    ): Boolean {
+        if (!file.isFile || file.length() == 0L) {
+            store.applyEvent(packageName, WatchAppEvent.InstallFinished(installed = false))
+            store.publishWatchState()
+            return false
+        }
+        store.applyEvent(packageName, WatchAppEvent.InstallTapped)
         return try {
             val installer = context.packageManager.packageInstaller
             installer.mySessions
@@ -42,7 +54,12 @@ object WearInstaller {
                 setAppPackageName(packageName)
             }
             val sessionId = installer.createSession(params)
-            val session = installer.openSession(sessionId)
+            val session = try {
+                installer.openSession(sessionId)
+            } catch (expected: Exception) {
+                runCatching { installer.abandonSession(sessionId) }
+                throw expected
+            }
             try {
                 session.openWrite(file.name, 0, file.length()).use { out ->
                     file.inputStream().use { it.copyTo(out) }
@@ -60,14 +77,16 @@ object WearInstaller {
                 )
                 session.commit(pending.intentSender)
                 session.close()
-                store.applyEvent(packageName, WatchAppEvent.InstallTapped)
                 true
             } catch (expected: Exception) {
                 runCatching { session.abandon() }
+                runCatching { session.close() }
                 throw expected
             }
         } catch (expected: Exception) {
             Log.error(TAG, "install $packageName failed to start", expected)
+            store.applyEvent(packageName, WatchAppEvent.InstallFinished(installed = false))
+            store.publishWatchState()
             false
         }
     }

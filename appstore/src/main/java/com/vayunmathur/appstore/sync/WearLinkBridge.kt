@@ -2,23 +2,26 @@ package com.vayunmathur.appstore.sync
 
 import android.content.Context
 import android.content.Intent
+import com.vayunmathur.appstore.R
 import com.vayunmathur.appstore.data.WearStore
+import com.vayunmathur.appstore.platform.WearInstallPrompt
+import com.vayunmathur.appstore.ui.WearMainActivity
+import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.wearlink.StreamHeader
+import com.vayunmathur.library.wearlink.StreamSink
+import com.vayunmathur.library.wearlink.WearLinkListener
+import com.vayunmathur.library.wearlink.WearLinkState
+import com.vayunmathur.library.wearlink.appstore.ApkHash
 import com.vayunmathur.library.wearlink.appstore.ApkOffer
 import com.vayunmathur.library.wearlink.appstore.InstallResult
 import com.vayunmathur.library.wearlink.appstore.WatchAppEvent
 import com.vayunmathur.library.wearlink.appstore.WearCatalog
 import com.vayunmathur.library.wearlink.appstore.WearSyncProtocol
-import com.vayunmathur.appstore.ui.WearMainActivity
-import com.vayunmathur.library.log.Log
-import com.vayunmathur.library.wearlink.StreamSink
-import com.vayunmathur.library.wearlink.StreamHeader
-import com.vayunmathur.library.wearlink.WearLinkListener
-import com.vayunmathur.library.wearlink.WearLinkState
 import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
 import com.vayunmathur.library.wearlink.conduit.WearLinkClientNode
 import java.io.File
-import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import kotlinx.coroutines.CoroutineScope
@@ -36,11 +39,12 @@ import kotlinx.serialization.encodeToString
  * a dead process), and watch state republishes on conduit Connected.
  *
  * APK bytes only land in app-private storage after the stream verifies
- * against its [ApkOffer] (size, then SHA-256, enforced by the conduit
- * stream layer against the header the phone sent from the same file).
+ * against its [ApkOffer] on disk via [ApkHash.verify] (size, then SHA-256)
+ * before PackageInstaller ever sees them.
  */
 object WearLinkBridge {
     private const val TAG = "WearLinkBridge"
+    internal const val REQUEST_NOTIFICATION_TAG = "wear-request"
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -76,14 +80,7 @@ object WearLinkBridge {
                     WearSyncProtocol.REQUEST_STATE_PATH -> publishWatchState(context)
 
                     WearSyncProtocol.REQUEST_INSTALL_PATH -> {
-                        store.noteInstallRequested(body.decodeToString())
-                        publishWatchState(context)
-                        runCatching {
-                            context.startActivity(
-                                Intent(context, WearMainActivity::class.java)
-                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                            )
-                        }
+                        handleInstallRequest(context, store, body.decodeToString())
                     }
                 }
             }
@@ -104,7 +101,13 @@ object WearLinkBridge {
                     return null
                 }
                 store.applyEvent(packageName, WatchAppEvent.ReceiveStarted)
-                return ApkStreamSink(context, store, packageName, offer)
+                return ApkStreamSink(
+                    store = store,
+                    packageName = packageName,
+                    offer = offer,
+                    onFailure = { pkg, vc, msg -> reportFailure(context, pkg, vc, msg) },
+                    onPublishState = { publishWatchState(context) },
+                )
             }
         }
         // Conduit appId = first path segment of the appstore paths (the
@@ -123,6 +126,32 @@ object WearLinkBridge {
             }
         }
         return client.also { it.start() }
+    }
+
+    internal fun handleInstallRequest(
+        context: Context,
+        store: WearStore,
+        packageName: String,
+        isForeground: () -> Boolean = { WearInstallPrompt.isAppForeground(context) },
+        onPublishState: () -> Unit = { publishWatchState(context) },
+    ) {
+        if (packageName.isBlank()) return
+        store.noteInstallRequested(packageName)
+        onPublishState()
+        val launchIntent = Intent(context, WearMainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val appName = store.catalog.value.apps
+            .firstOrNull { it.packageName == packageName }?.name
+            ?: packageName.substringAfterLast('.')
+        WearInstallPrompt.launchOrNotify(
+            context = context,
+            intent = launchIntent,
+            packageName = packageName,
+            title = context.getString(R.string.wear_install_request_title, appName),
+            body = context.getString(R.string.wear_install_request_body),
+            notificationTag = REQUEST_NOTIFICATION_TAG,
+            isForeground = isForeground,
+        )
     }
 
     /** Publish this watch's state data item through the live node, if any. */
@@ -157,55 +186,86 @@ object WearLinkBridge {
     }
 
     /**
-     * Writes a stream into `<pkg>.partial`, resuming a retained partial
-     * (its bytes are re-hashed by the WearLink receiver), and on a verified
-     * close renames it into place. Unverified bytes are deleted, never
-     * handed to PackageInstaller.
+     * Writes an inbound stream into a fresh `<pkg>.partial` (always truncating
+     * on open so retries never append to stale bytes), tracks write errors,
+     * and unconditionally verifies the on-disk file against [offer] via
+     * [ApkHash.verify] before moving it into place. Unverified or failed bytes
+     * are deleted and reported cleanly, never handed to PackageInstaller.
      */
-    private class ApkStreamSink(
-        private val context: Context,
+    internal class ApkStreamSink(
         private val store: WearStore,
         private val packageName: String,
         private val offer: ApkOffer,
+        private val onFailure: (String, Long, String) -> Unit,
+        private val onPublishState: () -> Unit,
     ) : StreamSink {
         private val target: File = store.apkFile(packageName)
-        private val partial: File = File(target.parentFile, "$packageName.partial")
+        internal val partial: File = File(target.parentFile, "$packageName.partial")
         private var output: OutputStream? = null
+        private var writeFailed = false
+        private var writeError: String? = null
 
-        override val resumeOffset: Long =
-            if (partial.exists() && partial.length() in 1 until offer.sizeBytes) {
-                partial.length()
-            } else {
-                0L
-            }
+        init {
+            // Clear any leftover partial from a prior interrupted transfer so an
+            // empty or failed stream can never verify stale bytes on disk.
+            if (partial.exists()) partial.delete()
+        }
 
-        override fun prefixStream(): InputStream? =
-            if (resumeOffset > 0) FileInputStream(partial) else null
+        override val resumeOffset: Long = 0L
+
+        override fun prefixStream(): InputStream? = null
 
         override fun write(bytes: ByteArray, offset: Long) {
-            val out = output ?: FileOutputStream(partial, resumeOffset > 0).also { output = it }
-            out.write(bytes)
+            if (writeFailed) return
+            try {
+                val out = output ?: run {
+                    partial.parentFile?.mkdirs()
+                    FileOutputStream(partial, false).also { output = it }
+                }
+                out.write(bytes)
+            } catch (expected: IOException) {
+                writeFailed = true
+                writeError = expected.message ?: "could not write APK bytes"
+                Log.error(TAG, "write failed for $packageName", expected)
+                runCatching { output?.close() }
+                output = null
+                throw expected
+            }
         }
 
         override fun close(verified: Boolean) {
-            runCatching { output?.close() }
-            output = null
-            if (verified) {
-                if (partial.renameTo(target)) {
-                    store.applyEvent(packageName, WatchAppEvent.ReceiveFinished(verified = true))
-                } else {
-                    store.applyEvent(packageName, WatchAppEvent.ReceiveFinished(verified = false))
-                }
+            try {
+                output?.flush()
+                output?.close()
+            } catch (expected: IOException) {
+                writeFailed = true
+                writeError = expected.message ?: "could not close APK stream"
+                Log.error(TAG, "close failed for $packageName", expected)
+            } finally {
+                output = null
+            }
+
+            val onDiskValid = verified && !writeFailed && ApkHash.verify(partial, offer)
+            if (onDiskValid && movePartialIntoPlace()) {
+                store.recordVerifiedDownload(packageName, offer.versionCode)
             } else {
                 partial.delete()
                 store.applyEvent(packageName, WatchAppEvent.ReceiveFinished(verified = false))
-                WearLinkBridge.reportFailure(
-                    context, packageName, offer.versionCode,
-                    "download did not match the size/hash the phone announced",
-                )
+                val reason = when {
+                    writeFailed -> writeError ?: "failed to save downloaded APK on watch"
+                    !onDiskValid -> "download did not match the size/hash the phone announced"
+                    else -> "could not store verified APK on watch"
+                }
+                onFailure(packageName, offer.versionCode, reason)
             }
             store.clearOffer(packageName)
-            WearLinkBridge.publishWatchState(context)
+            onPublishState()
+        }
+
+        private fun movePartialIntoPlace(): Boolean {
+            if (partial.renameTo(target)) return true
+            if (target.exists() && target.delete() && partial.renameTo(target)) return true
+            return false
         }
     }
 }

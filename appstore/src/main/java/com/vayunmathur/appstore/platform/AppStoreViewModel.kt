@@ -82,7 +82,7 @@ class AppStoreViewModel(
         InstallCoordinator(context, db, play, accrescent, viewModelScope) { ownSigningCertificates }
 
     /** Phone side of the Wear OS sync; degrades to "no watch" when unavailable. */
-    internal val wearSync = WearSyncManager(context, viewModelScope)
+    internal val wearSync = WearSyncManager.get(context)
 
     /** Third-party APKs are off by default: the periodic check may also download and install updates unattended. */
     val autoInstallUpdates: StateFlow<Boolean> = settings.autoInstallUpdates
@@ -244,24 +244,25 @@ class AppStoreViewModel(
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, PartitionedUpdates())
 
+    internal val recentRowsFlow: StateFlow<RecentRows> = combine(
+        modernRecentFlow,
+        proprietaryRecentFlow,
+        fdroidRecentFlow,
+        izzyRecentFlow,
+    ) { modern, proprietary, fdroid, izzy ->
+        RecentRows(modern, proprietary, fdroid, izzy)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, RecentRows())
+
     private val sections: StateFlow<List<AppSection>> = combine(
         catalog.modernApps,
-        combine(
-            modernRecentFlow,
-            proprietaryRecentFlow,
-            fdroidRecentFlow,
-            izzyRecentFlow,
-        ) { modernRecent, proprietaryRecent, fdroidRecent, izzyRecent ->
-            RecentRows(modernRecent, proprietaryRecent, fdroidRecent, izzyRecent)
-        },
+        recentRowsFlow,
         playSectionsFlow,
         combine(
             categoryAppsFlow,
             selectedCategoryFlow,
             accrescentAppsFlow,
         ) { apps, category, accrescent -> Triple(apps, category, accrescent) },
-    ) { modern, recent, playSections,
-        (categoryApps, category, accrescentApps) ->
+    ) { modern, recent, playSections, (categoryApps, category, accrescentApps) ->
         buildSections(
             modern, recent.modern, recent.proprietary, recent.fdroid, recent.izzy,
             playSections, accrescentApps, categoryApps, category,
@@ -444,14 +445,8 @@ class AppStoreViewModel(
     init {
         // Wear sync is best-effort: no watch (or no wear store on it) simply
         // leaves watchConnected false and the detail screen says so.
-        wearSync.start()
-        viewModelScope.launch {
-            sections.collect { homeSections ->
-                wearSync.syncCatalog(
-                    homeSections.flatMap { it.apps }.distinctBy { it.packageName },
-                )
-            }
-        }
+        wearSync.acquire()
+        observeWearCatalog()
         viewModelScope.launch {
             // Crash-orphaned APKs first: a dead install attempt's staged files are
             // garbage, and the 24h age gate keeps this from racing anything
@@ -516,8 +511,10 @@ class AppStoreViewModel(
     }
 
     override fun onCleared() {
-        // Release the Accrescent gRPC channel (and its okhttp connection pool).
+        // Release the Accrescent gRPC channel (and its okhttp connection pool)
+        // and our lease on the shared Wear conduit client.
         accrescent.shutdown()
+        wearSync.release()
     }
 
     /**
@@ -744,7 +741,7 @@ class AppStoreViewModel(
     )
 
     /** Newest builds per offline repo, one home row each. */
-    private data class RecentRows(
+    internal data class RecentRows(
         val modern: List<UnifiedApp> = emptyList(),
         val proprietary: List<UnifiedApp> = emptyList(),
         val fdroid: List<UnifiedApp> = emptyList(),

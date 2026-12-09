@@ -58,11 +58,11 @@ stays outside it, so the watch and TV experiences are untouched.
 **Protocol:** shared wire types live in `:library:wearlink` at `com.vayunmathur.library.wearlink.appstore.WearSyncProtocol`; the golden-JSON test in `domain/WearSyncProtocolTest` pins the shared code's wire format.
 - Catalog + watch-state sync: conduit data items (`/appstore/catalog`, `/appstore/watch-state`)
 - Offers / install requests / results: conduit messages; APK bytes: conduit stream (`/appstore/apk/<package>`), verified size+SHA-256 against the preceding offer before PackageInstaller ever sees them
-- **Transport: Watch conduit client** — phone side `sync/WearSyncManager` and watch side `sync/WearLinkBridge` both use `WearLinkClientNode` (Messenger to the Watch app's `watch_conduit` service, appId `appstore`); this app owns no RFCOMM link and holds no Bluetooth permission for this channel, so neither entry activity prompts for Bluetooth. With the Watch app absent the node reports `NotInstalled`/`Unavailable` and the sync stays idle; the catalog and watch state republish on conduit `Connected`. Catalog delivery is app-lifecycle-bound, but the watch open-on-phone request is not: `sync/OpenOnPhoneReceiver` (manifest, `CONDUIT` signature permission) launches the main activity when the conduit host broadcasts it for an app with no live registration. `FormFactor` picks the side at runtime.
+- **Transport: Watch conduit client** — phone side `sync/WearSyncManager` and watch side `sync/WearLinkBridge` both use `WearLinkClientNode` (Messenger to the Watch app's `watch_conduit` service, appId `appstore`); this app owns no RFCOMM link and holds no Bluetooth permission for this channel, so neither entry activity prompts for Bluetooth. With the Watch app absent the node reports `NotInstalled`/`Unavailable` and the sync stays idle; the catalog and watch state republish on conduit `Connected`. Scheduled push sync runs via `sync/ConduitSyncTriggerReceiver` (manifest, `CONDUIT` signature permission, inert on watches), which wakes the app to push its cached catalog snapshot; the watch open-on-phone request runs via `sync/OpenOnPhoneReceiver` (manifest, `CONDUIT` signature permission), launching the main activity when the conduit host broadcasts it for an app with no live registration. `FormFactor` picks the side at runtime.
 
 ## Watch experience (in this module)
 - `ui/WearMainActivity` (a `WearShellActivity`, `exported=false`, entered only via `MainActivity`'s watch routing) is the whole watch store: one scrolling catalog/install list reading only the watch's persisted state, so it works standalone with whatever has already been downloaded.
-- Watch state persists in `data/WearStore` (`wear-catalog.json` / `wear-phases.json`, verified APKs under `wear-apks/`); `platform/WearInstaller` hands a verified APK to PackageInstaller and `platform/InstallResultReceiver` forwards the system prompt and reports the verdict.
+- Watch state persists atomically in `data/WearStore` (`wear-catalog.json` / `wear-phases.json` / `wear-downloaded.json`, verified APKs under `wear-apks/`, deleted after successful install); `platform/WearInstaller` hands a verified APK to PackageInstaller on `Dispatchers.IO` and `platform/InstallResultReceiver` forwards the system prompt (with a notification fallback when backgrounded) and reports the verdict.
 - A normal Wear OS app **cannot silently install**: verified APKs wait in app-private storage until the wearer taps Install and confirms the system PackageInstaller prompt. No state may claim otherwise.
 - Watch listing screenshots are the `group = "wear"` previews in `src/screenshotTest/.../ui/WearMetadataPreviews.kt`, collected by `:appstore:metadata` into `metadata_data/photos/appstore/wear/`; phone shots use the `phone` bucket.
 
@@ -125,8 +125,10 @@ stays outside it, so the watch and TV experiences are untouched.
 - com/vayunmathur/appstore/domain/SearchRanking.kt
 - com/vayunmathur/appstore/domain/UnarchiveRequest.kt — archived-restore broadcast parsing + provenance decision (platform contract pinned in its doc)
 ### sync/ — wear sync (both sides)
-- com/vayunmathur/appstore/sync/WearSyncManager.kt — phone side: catalog publish, APK offer/stream, install requests
+- com/vayunmathur/appstore/sync/WearSyncManager.kt — phone side: catalog publish, InstallVerifier-checked APK staging, offer/stream, install requests
 - com/vayunmathur/appstore/sync/WearLinkBridge.kt — watch side: catalog/offer/stream receive, watch-state publish, install results
+- com/vayunmathur/appstore/sync/ConduitSyncTriggerReceiver.kt — phone-side scheduled push-sync receiver (CONDUIT permission; inert on watches)
+- com/vayunmathur/appstore/sync/OpenOnPhoneReceiver.kt — watch "Open on phone" wake receiver (CONDUIT permission)
 ### platform/ — ViewModel + per-area ops
 - com/vayunmathur/appstore/platform/AppArchiving.kt — API-35 app-archiving seam (`requestArchive`/`requestUnarchive`/status reporting, archived-state queries; gated, no-ops below API 35)
 - com/vayunmathur/appstore/platform/FormFactor.kt — watch detection (`FEATURE_WATCH`)

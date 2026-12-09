@@ -90,6 +90,27 @@ class WearSyncProtocolTest {
             PhoneWearState.ON_WATCH,
             PhoneWearMachine.reduce(PhoneWearState.ON_WATCH, PhoneWearEvent.WatchGone),
         )
+        // Missing entry clears stale ON_WATCH / INSTALL_REQUESTED / INSTALLED states.
+        assertEquals(
+            PhoneWearState.NOT_DOWNLOADED,
+            PhoneWearMachine.reduce(
+                PhoneWearState.ON_WATCH,
+                PhoneWearEvent.Reconciled(entry = null, catalogVersionCode = 7L),
+            ),
+        )
+        // Non-Home apps (catalogVersionCode == 0) stay INSTALLED when installed >= downloaded.
+        assertEquals(
+            PhoneWearState.INSTALLED,
+            PhoneWearMachine.reduce(
+                PhoneWearState.INSTALLED,
+                PhoneWearEvent.Reconciled(entry, catalogVersionCode = 0L),
+            ),
+        )
+        // Install can be re-requested after a failure.
+        assertEquals(
+            PhoneWearState.INSTALL_REQUESTED,
+            PhoneWearMachine.reduce(PhoneWearState.FAILED, PhoneWearEvent.InstallRequested),
+        )
     }
 
     @Test

@@ -5,7 +5,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -13,19 +18,20 @@ import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Chip
-import androidx.wear.compose.material.LocalContentColor
 import androidx.wear.compose.material.ChipDefaults
+import androidx.wear.compose.material.LocalContentColor
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import com.vayunmathur.appstore.R
+import com.vayunmathur.appstore.data.WearRow
 import com.vayunmathur.appstore.data.WearStore
-import com.vayunmathur.library.wearlink.appstore.WatchAppPhase
 import com.vayunmathur.appstore.platform.WearInstaller
-import com.vayunmathur.library.wearlink.WearShellActivity
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.platform.LocalContext
 import com.vayunmathur.library.ui.IconMobileArrowRight
+import com.vayunmathur.library.wearlink.WearShellActivity
+import com.vayunmathur.library.wearlink.appstore.WatchAppEvent
+import com.vayunmathur.library.wearlink.appstore.WatchAppPhase
 import com.vayunmathur.library.wearlink.wearOpenOnPhoneItem
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 /**
@@ -38,6 +44,8 @@ import kotlinx.coroutines.launch
  */
 class WearMainActivity : WearShellActivity<Unit, WearStore>(Unit) {
 
+    private var resumeTick by mutableIntStateOf(0)
+
     // No Bluetooth prompt on this app's path: the Watch app owns the
     // conduit link and its permission. With the Watch app absent the
     // bridge stays NotInstalled/Unavailable and the local store keeps
@@ -49,30 +57,57 @@ class WearMainActivity : WearShellActivity<Unit, WearStore>(Unit) {
 
     @Composable
     override fun Screen(route: Unit, navigate: (Unit) -> Unit) {
-        WearStoreScreen(store)
+        WearStoreScreen(store, resumeTick)
     }
 
     override fun onResume() {
         super.onResume()
+        val store = WearStore.get(this)
+        // Reconcile any INSTALLING rows whose PackageInstaller session is no longer active
+        // (for instance if a prompt was dismissed or blocked by BAL while away).
+        val activeSessions = runCatching {
+            packageManager.packageInstaller.mySessions
+                .mapNotNull { it.appPackageName }
+                .toSet()
+        }.getOrDefault(emptySet())
+        store.reconcileInstallingSessions(activeSessions)
+        resumeTick++
         // Catch installs the system prompt completed while we were away.
-        WearStore.get(this).publishWatchState()
+        store.publishWatchState()
     }
 }
 
 /** Stateless list body for [WearMainActivity]; state comes from [WearStore]. */
 @Composable
-fun WearStoreScreen(store: WearStore) {
+fun WearStoreScreen(store: WearStore, resumeTick: Int = 0) {
     val catalog by store.catalog.collectAsState()
     val phases by store.phases.collectAsState()
     val requested by store.requested.collectAsState()
-    // Recompute rows when any input moves; rows() also folds in PackageManager.
-    val rows = store.rows()
-    val context = androidx.compose.ui.platform.LocalContext.current
+    // Explicitly pass all observed snapshot inputs so Compose records reads and recomposes.
+    val rows = remember(catalog, phases, requested, resumeTick) {
+        store.rows(catalog, phases, requested)
+    }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     WearStoreContent(
         rows = rows,
         onInstall = { row ->
             if (row.phase == WatchAppPhase.READY_TO_INSTALL || row.phase == WatchAppPhase.INSTALL_FAILED) {
-                WearInstaller.install(context, row.app.packageName, store.apkFile(row.app.packageName))
+                scope.launch(Dispatchers.IO) {
+                    val started = WearInstaller.install(
+                        context,
+                        row.app.packageName,
+                        store.apkFile(row.app.packageName),
+                        store,
+                    )
+                    if (!started) {
+                        store.applyEvent(
+                            row.app.packageName,
+                            WatchAppEvent.InstallFinished(installed = false),
+                        )
+                        store.publishWatchState()
+                    }
+                }
             }
         },
     )
@@ -85,8 +120,8 @@ fun WearStoreScreen(store: WearStore) {
  */
 @Composable
 internal fun WearStoreContent(
-    rows: List<com.vayunmathur.appstore.data.WearRow>,
-    onInstall: (com.vayunmathur.appstore.data.WearRow) -> Unit,
+    rows: List<WearRow>,
+    onInstall: (WearRow) -> Unit,
 ) {
     val listState = rememberScalingLazyListState()
     val context = LocalContext.current
@@ -110,13 +145,33 @@ internal fun WearStoreContent(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
                 )
             }
-            return@ScalingLazyColumn
+        } else {
+            items(rows, key = { it.app.packageName }) { row ->
+                WearRowChip(row.app.name, row.phase, row.installRequested) { onInstall(row) }
+            }
         }
-        items(rows, key = { it.app.packageName }) { row ->
-            WearRowChip(row.app.name, row.phase, row.installRequested) { onInstall(row) }
-        }
-        wearOpenOnPhoneItem(onClick = { scope.launch { com.vayunmathur.appstore.sync.WearLinkBridge.get(context).sendMessage("/appstore/open-on-phone", ByteArray(0)) } }, icon = { IconMobileArrowRight(tint = LocalContentColor.current) })
+        wearOpenOnPhoneItem(
+            onClick = {
+                scope.launch {
+                    com.vayunmathur.appstore.sync.WearLinkBridge.get(context)
+                        .sendMessage("/appstore/open-on-phone", ByteArray(0))
+                }
+            },
+            icon = { IconMobileArrowRight(tint = LocalContentColor.current) },
+        )
     }
+}
+
+/** Label resource for one watch row's phase + phone-request state. */
+internal fun wearPhaseLabelRes(phase: WatchAppPhase, installRequested: Boolean): Int = when (phase) {
+    WatchAppPhase.LISTED -> R.string.wear_state_listed
+    WatchAppPhase.RECEIVING -> R.string.wear_state_receiving
+    WatchAppPhase.REJECTED -> R.string.wear_state_rejected
+    WatchAppPhase.READY_TO_INSTALL ->
+        if (installRequested) R.string.wear_state_ready_requested else R.string.wear_state_ready
+    WatchAppPhase.INSTALLING -> R.string.wear_state_installing
+    WatchAppPhase.INSTALLED -> R.string.wear_state_installed
+    WatchAppPhase.INSTALL_FAILED -> R.string.wear_state_failed
 }
 
 /** One app row: name + honest phase, tappable only when install can start. */
@@ -127,20 +182,7 @@ private fun WearRowChip(
     installRequested: Boolean,
     onClick: () -> Unit,
 ) {
-    val label = when (phase) {
-        WatchAppPhase.LISTED -> stringResource(R.string.wear_state_listed)
-        WatchAppPhase.RECEIVING -> stringResource(R.string.wear_state_receiving)
-        WatchAppPhase.REJECTED -> stringResource(R.string.wear_state_rejected)
-        WatchAppPhase.READY_TO_INSTALL ->
-            if (installRequested) {
-                stringResource(R.string.wear_state_ready)
-            } else {
-                stringResource(R.string.wear_state_ready)
-            }
-        WatchAppPhase.INSTALLING -> stringResource(R.string.wear_state_installing)
-        WatchAppPhase.INSTALLED -> stringResource(R.string.wear_state_installed)
-        WatchAppPhase.INSTALL_FAILED -> stringResource(R.string.wear_state_failed)
-    }
+    val label = stringResource(wearPhaseLabelRes(phase, installRequested))
     val tappable = phase == WatchAppPhase.READY_TO_INSTALL ||
         phase == WatchAppPhase.INSTALL_FAILED
     Chip(

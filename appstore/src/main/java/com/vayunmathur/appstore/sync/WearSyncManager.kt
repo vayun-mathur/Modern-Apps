@@ -2,6 +2,16 @@ package com.vayunmathur.appstore.sync
 
 import android.content.Context
 import com.vayunmathur.appstore.data.UnifiedApp
+import com.vayunmathur.appstore.data.installer.urlInstallRequirement
+import com.vayunmathur.appstore.data.security.ApkCertificates
+import com.vayunmathur.appstore.data.security.InstallRequirement
+import com.vayunmathur.appstore.data.security.InstallVerifier
+import com.vayunmathur.appstore.data.security.VerificationResult
+import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.network.NetworkClient
+import com.vayunmathur.library.wearlink.FileStreamSource
+import com.vayunmathur.library.wearlink.WearLinkListener
+import com.vayunmathur.library.wearlink.WearLinkState
 import com.vayunmathur.library.wearlink.appstore.ApkHash
 import com.vayunmathur.library.wearlink.appstore.ApkOffer
 import com.vayunmathur.library.wearlink.appstore.InstallResult
@@ -13,11 +23,6 @@ import com.vayunmathur.library.wearlink.appstore.WearCatalog
 import com.vayunmathur.library.wearlink.appstore.WearCatalogApp
 import com.vayunmathur.library.wearlink.appstore.WearSyncProtocol
 import com.vayunmathur.library.wearlink.appstore.watchSendEligibility
-import com.vayunmathur.library.log.Log
-import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.wearlink.FileStreamSource
-import com.vayunmathur.library.wearlink.WearLinkListener
-import com.vayunmathur.library.wearlink.WearLinkState
 import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
 import com.vayunmathur.library.wearlink.conduit.OpenOnPhoneLauncher
 import com.vayunmathur.library.wearlink.conduit.WearLinkClientNode
@@ -28,9 +33,12 @@ import java.net.URL
 import javax.net.ssl.HttpsURLConnection
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -47,22 +55,70 @@ import kotlinx.serialization.encodeToString
  * "Watch app absent / conduit unavailable / no watch / watch without the
  * wear store" is a normal state ([watchConnected] = false), never a crash:
  * with the Watch app absent the node reports `NotInstalled`/`Unavailable`
- * and sends simply return false. Delivery is app-lifecycle-bound: nothing
- * wakes this process when the watch speaks first, and the catalog
- * republishes on conduit Connected and on every catalog change.
+ * and sends simply return false. The catalog republishes on conduit
+ * Connected, on unfiltered catalog updates, and on scheduled
+ * [ConduitSyncTriggerReceiver] wakes.
  */
-class WearSyncManager(
-    private val context: Context,
+class WearSyncManager internal constructor(
+    context: Context,
     private val scope: CoroutineScope,
+    private val ownSigningCertificates: () -> Set<String> = {
+        ApkCertificates.selfSigners(context.applicationContext)
+    },
+    private val downloader: (String, File) -> Unit = { url, dest -> downloadUrl(url, dest) },
+    private val verifyApk: (File, InstallRequirement) -> VerificationResult = { file, req ->
+        InstallVerifier.verify(context.applicationContext, listOf(file), req)
+    },
 ) {
+    private val appContext = context.applicationContext
+
     companion object {
         private const val TAG = "WearSyncManager"
+        private const val CONNECT_TIMEOUT_MS = 30_000
+        private const val READ_TIMEOUT_MS = 120_000
+
+        @Volatile
+        private var instance: WearSyncManager? = null
+
+        /** Process-wide phone wear sync shared by ViewModel and ConduitSyncTriggerReceiver. */
+        fun get(context: Context): WearSyncManager = instance ?: synchronized(this) {
+            instance ?: WearSyncManager(
+                context = context.applicationContext,
+                scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+            ).also { instance = it }
+        }
+
+        private fun downloadUrl(url: String, target: File) {
+            val connection = URL(url).openConnection()
+            val sslSocketFactory = NetworkClient.defaultSslSocketFactory
+            if (sslSocketFactory != null && connection is HttpsURLConnection) {
+                connection.sslSocketFactory = sslSocketFactory
+            }
+            val conn = (connection as HttpURLConnection).apply {
+                connectTimeout = CONNECT_TIMEOUT_MS
+                readTimeout = READ_TIMEOUT_MS
+                instanceFollowRedirects = true
+            }
+            try {
+                val code = conn.responseCode
+                if (code !in 200..299) throw IOException("the server returned HTTP $code")
+                conn.inputStream.use { input ->
+                    target.outputStream().use { input.copyTo(it) }
+                }
+            } finally {
+                conn.disconnect()
+            }
+        }
     }
 
     private val listener = object : WearLinkListener {
         override fun onMessage(path: String, body: ByteArray) {
             if (path.endsWith("/open-on-phone")) {
-                OpenOnPhoneLauncher.launch(context, com.vayunmathur.appstore.MainActivity::class.java, body.decodeToString())
+                OpenOnPhoneLauncher.launch(
+                    appContext,
+                    com.vayunmathur.appstore.MainActivity::class.java,
+                    body.decodeToString(),
+                )
                 return
             }
             if (path != WearSyncProtocol.INSTALL_RESULT_PATH) return
@@ -88,17 +144,22 @@ class WearSyncManager(
     // Conduit appId = first path segment of the appstore paths (the
     // ConduitProtocol route key), not the RFCOMM handshake capability.
     private val node = WearLinkClientNode(
-        context,
+        appContext,
         ConduitProtocol.routeKey(WearSyncProtocol.CATALOG_PATH),
         listener,
     )
+
+    private val lifecycleLock = Any()
+    private var activeOwners = 0
+    private var started = false
+    private var stateJob: Job? = null
 
     private val _watchConnected = MutableStateFlow(false)
 
     /** True only when the conduit reports the peer link Connected. */
     val watchConnected: StateFlow<Boolean> = _watchConnected.asStateFlow()
 
-    /** Last catalog offered, republished when the conduit link connects. */
+    /** Last non-empty catalog offered, republished when the conduit link connects. */
     @Volatile
     private var lastCatalogApps: List<UnifiedApp> = emptyList()
 
@@ -108,12 +169,40 @@ class WearSyncManager(
     private val _messages = MutableStateFlow<Map<String, String>>(emptyMap())
     val messages: StateFlow<Map<String, String>> = _messages.asStateFlow()
 
-    private var started = false
+    private val catalogVersions = MutableStateFlow<Map<String, Long>>(emptyMap())
+
+    /** Acquire a lifecycle lease on the shared conduit client, starting it on 0 -> 1. */
+    fun acquire() {
+        synchronized(lifecycleLock) {
+            activeOwners++
+            if (!started) startLocked()
+        }
+    }
+
+    /** Release a lifecycle lease, stopping and unbinding the conduit client on 1 -> 0. */
+    fun release() {
+        synchronized(lifecycleLock) {
+            if (activeOwners > 0) activeOwners--
+            if (activeOwners == 0 && started) stopLocked()
+        }
+    }
 
     fun start() {
-        if (started) return
+        synchronized(lifecycleLock) {
+            if (!started) startLocked()
+        }
+    }
+
+    fun stop() {
+        synchronized(lifecycleLock) {
+            activeOwners = 0
+            if (started) stopLocked()
+        }
+    }
+
+    private fun startLocked() {
         started = true
-        scope.launch {
+        stateJob = scope.launch {
             node.state.collect { state ->
                 val connected = state is WearLinkState.Connected
                 val wasConnected = _watchConnected.value
@@ -121,7 +210,8 @@ class WearSyncManager(
                 if (connected && !wasConnected) {
                     // Republish on Connected so the watch never sits on a
                     // stale catalog from before the link dropped.
-                    if (lastCatalogApps.isNotEmpty()) syncCatalog(lastCatalogApps)
+                    val cached = lastCatalogApps
+                    if (cached.isNotEmpty()) syncCatalog(cached)
                 }
                 if (!connected) {
                     _states.update { current ->
@@ -135,10 +225,55 @@ class WearSyncManager(
         node.start()
     }
 
+    private fun stopLocked() {
+        started = false
+        stateJob?.cancel()
+        stateJob = null
+        node.stop()
+        _watchConnected.value = false
+    }
+
     /** Publish the watch-eligible catalog snapshot so the watch can list it standalone. */
     fun syncCatalog(apps: List<UnifiedApp>) {
+        if (apps.isEmpty()) return
         lastCatalogApps = apps
         noteCatalogVersions(apps)
+        val payload = encodeCatalog(apps)
+        scope.launch(Dispatchers.IO) {
+            val sent = node.putData(WearSyncProtocol.CATALOG_PATH, payload)
+            if (!sent) Log.status(TAG, "catalog publish not delivered (no live WearLink session)")
+        }
+    }
+
+    /**
+     * Suspend until the conduit reaches a settled state (connected or unavailable)
+     * and publish [apps] if connected. Used by [ConduitSyncTriggerReceiver] under
+     * a bounded timeout so cold wakes wait for service binding before finishing.
+     */
+    suspend fun syncCatalogNow(apps: List<UnifiedApp>): Boolean {
+        if (apps.isEmpty()) return false
+        lastCatalogApps = apps
+        noteCatalogVersions(apps)
+        val payload = encodeCatalog(apps)
+        val linkState = if (node.isConnected) {
+            node.state.value
+        } else {
+            node.state.first { state ->
+                state is WearLinkState.Connected ||
+                    state is WearLinkState.NotInstalled ||
+                    state is WearLinkState.Unavailable ||
+                    state is WearLinkState.PermissionMissing ||
+                    state is WearLinkState.BluetoothOff ||
+                    state is WearLinkState.NoBondedPeer
+            }
+        }
+        if (linkState !is WearLinkState.Connected) return false
+        return withContext(Dispatchers.IO) {
+            node.putData(WearSyncProtocol.CATALOG_PATH, payload)
+        }
+    }
+
+    private fun encodeCatalog(apps: List<UnifiedApp>): ByteArray {
         val catalog = WearCatalog(
             apps.filter { watchSendEligibility(it.apkUrl, it.splitFiles.size, it.sizeBytes) == null }
                 .map {
@@ -151,27 +286,23 @@ class WearSyncManager(
                     )
                 },
         )
-        scope.launch(Dispatchers.IO) {
-            val sent = node.putData(
-                WearSyncProtocol.CATALOG_PATH,
-                WearSyncProtocol.json.encodeToString(catalog).encodeToByteArray(),
-            )
-            if (!sent) Log.status(TAG, "catalog publish not delivered (no live WearLink session)")
-        }
+        return WearSyncProtocol.json.encodeToString(catalog).encodeToByteArray()
     }
 
     fun eligibility(app: UnifiedApp): String? =
         watchSendEligibility(app.apkUrl, app.splitFiles.size, app.sizeBytes)
 
     /**
-     * Download [app]'s APK (once, into the wear staging dir), hash it, announce
-     * the [ApkOffer], then stream the raw bytes. The watch does the verifying;
-     * this side reports SENDING -> ON_WATCH/FAILED honestly.
+     * Download and verify [app]'s APK via [InstallVerifier] (into the wear staging
+     * dir), hash it, announce the [ApkOffer], then stream the raw bytes. The watch
+     * re-verifies on disk; this side reports SENDING -> ON_WATCH/FAILED honestly.
      */
     fun sendToWatch(app: UnifiedApp) {
+        noteCatalogVersion(app.packageName, app.versionCode)
         if (!node.isConnected) {
             applyEvent(
-                app.packageName, PhoneWearEvent.WatchGone,
+                app.packageName,
+                PhoneWearEvent.WatchGone,
                 "no watch with the Wear OS App Store is connected",
             )
             return
@@ -200,7 +331,9 @@ class WearSyncManager(
                     WearSyncProtocol.apkChannelPath(app.packageName),
                     FileStreamSource(file, offer.sha256),
                 )
-                if (!streamed) throw IOException("APK transfer failed")
+                if (!streamed || !node.isConnected) {
+                    throw IOException("APK transfer failed")
+                }
                 applyEvent(app.packageName, PhoneWearEvent.SendFinished(true))
                 node.sendMessage(WearSyncProtocol.REQUEST_STATE_PATH, byteArrayOf())
             } catch (expected: Exception) {
@@ -220,77 +353,114 @@ class WearSyncManager(
         applyEvent(packageName, PhoneWearEvent.InstallRequested)
         scope.launch(Dispatchers.IO) {
             node.sendMessage(
-                WearSyncProtocol.REQUEST_INSTALL_PATH, packageName.encodeToByteArray(),
+                WearSyncProtocol.REQUEST_INSTALL_PATH,
+                packageName.encodeToByteArray(),
             )
         }
     }
 
-    private suspend fun stageApk(app: UnifiedApp): File = withContext(Dispatchers.IO) {
-        val dir = File(context.cacheDir, "wear").apply { mkdirs() }
+    /**
+     * Stage and verify [app]'s APK before offering or streaming it to the watch.
+     *
+     * Downloads into a `.tmp` file (deleted on any failure, size-checked, and
+     * atomically renamed to `target`). Cached files are reused only when an
+     * expected SHA-256 is published and matches. Every staged APK — fresh or
+     * cached — is verified through [InstallVerifier] using the same source
+     * requirement as phone installs.
+     */
+    internal suspend fun stageApk(app: UnifiedApp): File = withContext(Dispatchers.IO) {
+        val apkUrl = app.apkUrl ?: throw IOException("this source published no downloadable APK")
+        val dir = File(appContext.cacheDir, "wear").apply { mkdirs() }
         val target = File(dir, "${app.packageName}.apk")
-        val fresh = target.exists() && target.length() > 0 &&
-            (app.sizeBytes <= 0 || target.length() == app.sizeBytes) &&
-            (app.apkSha256 == null || ApkHash.sha256Hex(target) == app.apkSha256.lowercase())
-        if (!fresh) download(app.apkUrl!!, target)
-        if (app.apkSha256 != null &&
-            !ApkHash.sha256Hex(target).equals(app.apkSha256, ignoreCase = true)
-        ) {
+        val fresh = app.apkSha256 != null &&
+            target.isFile &&
+            target.length() > 0L &&
+            (app.sizeBytes <= 0L || target.length() == app.sizeBytes) &&
+            ApkHash.sha256Hex(target).equals(app.apkSha256, ignoreCase = true)
+        if (!fresh) {
+            val tmp = File(dir, "${app.packageName}.apk.tmp")
+            try {
+                tmp.delete()
+                downloader(apkUrl, tmp)
+                if (!tmp.isFile || tmp.length() <= 0L) {
+                    throw IOException("downloaded APK is empty")
+                }
+                if (app.sizeBytes > 0L && tmp.length() != app.sizeBytes) {
+                    throw IOException("downloaded ${tmp.length()} bytes, expected ${app.sizeBytes}")
+                }
+                if (tmp.length() > WearSyncProtocol.MAX_APK_BYTES) {
+                    throw IOException("downloaded APK is too large for the watch")
+                }
+                if (app.apkSha256 != null &&
+                    !ApkHash.sha256Hex(tmp).equals(app.apkSha256, ignoreCase = true)
+                ) {
+                    throw IOException("downloaded APK does not match the catalog hash")
+                }
+                if (!moveIntoPlace(tmp, target)) {
+                    throw IOException("could not stage downloaded APK")
+                }
+            } catch (expected: Exception) {
+                tmp.delete()
+                throw expected
+            }
+        }
+        val requirement = urlInstallRequirement(
+            app = app,
+            ownSigningCertificates = ownSigningCertificates(),
+            requireTvCompatible = false,
+        )
+        val verification = verifyApk(target, requirement)
+        if (verification is VerificationResult.Rejected) {
             target.delete()
-            throw IOException("downloaded APK does not match the catalog hash")
+            throw SecurityException(verification.reason)
         }
         target
     }
 
-    private fun download(url: String, target: File) {
-        val connection = URL(url).openConnection()
-        val sslSocketFactory = NetworkClient.defaultSslSocketFactory
-        if (sslSocketFactory != null && connection is HttpsURLConnection) {
-            connection.sslSocketFactory = sslSocketFactory
-        }
-        val conn = (connection as HttpURLConnection).apply {
-            connectTimeout = 30_000
-            readTimeout = 120_000
-            instanceFollowRedirects = true
-        }
-        try {
-            val code = conn.responseCode
-            if (code !in 200..299) throw IOException("the server returned HTTP $code")
-            conn.inputStream.use { input ->
-                target.outputStream().use { input.copyTo(it) }
-            }
-        } finally {
-            conn.disconnect()
-        }
+    private fun moveIntoPlace(tmp: File, target: File): Boolean {
+        if (tmp.renameTo(target)) return true
+        if (target.exists() && target.delete() && tmp.renameTo(target)) return true
+        return false
     }
 
-    private fun reconcile(watchState: WatchState) {
+    internal fun reconcile(watchState: WatchState) {
         val byPackage = watchState.apps.associateBy { it.packageName }
         _states.update { current ->
-            current.mapValues { (pkg, state) ->
-                PhoneWearMachine.reduce(
-                    state,
-                    PhoneWearEvent.Reconciled(byPackage[pkg], catalogVersionOf(pkg)),
-                )
-            }
-        }
-        _states.update { current ->
-            var next = current
-            for (entry in watchState.apps) {
-                if (entry.packageName !in next) {
-                    next = next + (entry.packageName to PhoneWearMachine.reduce(
-                        PhoneWearState.NOT_DOWNLOADED,
-                        PhoneWearEvent.Reconciled(entry, entry.downloadedVersionCode),
-                    ))
+            buildMap {
+                for ((pkg, state) in current) {
+                    put(
+                        pkg,
+                        PhoneWearMachine.reduce(
+                            state,
+                            PhoneWearEvent.Reconciled(byPackage[pkg], catalogVersionOf(pkg)),
+                        ),
+                    )
+                }
+                for (entry in watchState.apps) {
+                    if (entry.packageName !in this) {
+                        put(
+                            entry.packageName,
+                            PhoneWearMachine.reduce(
+                                PhoneWearState.NOT_DOWNLOADED,
+                                PhoneWearEvent.Reconciled(entry, catalogVersionOf(entry.packageName)),
+                            ),
+                        )
+                    }
                 }
             }
-            next
         }
     }
 
-    private val catalogVersions = MutableStateFlow<Map<String, Long>>(emptyMap())
-
-    private fun catalogVersionOf(packageName: String): Long =
+    internal fun catalogVersionOf(packageName: String): Long =
         catalogVersions.value[packageName] ?: 0L
+
+    internal fun lastSyncedCatalog(): List<UnifiedApp> = lastCatalogApps
+
+    private fun noteCatalogVersion(packageName: String, versionCode: Long) {
+        if (versionCode > 0L) {
+            catalogVersions.update { it + (packageName to versionCode) }
+        }
+    }
 
     private fun applyEvent(
         packageName: String,
@@ -307,6 +477,9 @@ class WearSyncManager(
     }
 
     fun noteCatalogVersions(apps: List<UnifiedApp>) {
-        catalogVersions.value = apps.associate { it.packageName to it.versionCode }
+        if (apps.isEmpty()) return
+        catalogVersions.update { current ->
+            current + apps.associate { it.packageName to it.versionCode }
+        }
     }
 }

@@ -160,9 +160,17 @@ object PhoneWearMachine {
     fun reduce(state: PhoneWearState, event: PhoneWearEvent): PhoneWearState = when (event) {
         PhoneWearEvent.SendStarted -> PhoneWearState.SENDING
         is PhoneWearEvent.SendFinished ->
-            if (event.success) PhoneWearState.ON_WATCH else PhoneWearState.FAILED
+            if (event.success) {
+                if (state == PhoneWearState.SENDING) PhoneWearState.ON_WATCH else state
+            } else {
+                PhoneWearState.FAILED
+            }
         PhoneWearEvent.InstallRequested ->
-            if (state == PhoneWearState.ON_WATCH) PhoneWearState.INSTALL_REQUESTED else state
+            if (state == PhoneWearState.ON_WATCH || state == PhoneWearState.FAILED) {
+                PhoneWearState.INSTALL_REQUESTED
+            } else {
+                state
+            }
         is PhoneWearEvent.ResultReceived ->
             if (event.result.installed) PhoneWearState.INSTALLED else PhoneWearState.FAILED
         is PhoneWearEvent.Reconciled -> reconcile(state, event.entry, event.catalogVersionCode)
@@ -182,16 +190,33 @@ object PhoneWearMachine {
     ): PhoneWearState {
         if (state == PhoneWearState.SENDING) return state
         if (entry == null) {
-            return if (state == PhoneWearState.INSTALLED) PhoneWearState.NOT_DOWNLOADED else state
+            return when (state) {
+                PhoneWearState.ON_WATCH,
+                PhoneWearState.INSTALL_REQUESTED,
+                PhoneWearState.INSTALLED -> PhoneWearState.NOT_DOWNLOADED
+                else -> state
+            }
+        }
+        val upToDateInstalled = if (catalogVersionCode > 0L) {
+            entry.installedVersionCode >= catalogVersionCode
+        } else {
+            entry.installedVersionCode > 0L && entry.installedVersionCode >= entry.downloadedVersionCode
+        }
+        val upToDateDownloaded = if (catalogVersionCode > 0L) {
+            entry.downloadedVersionCode >= catalogVersionCode
+        } else {
+            entry.downloadedVersionCode > 0L
         }
         return when {
-            entry.installedVersionCode >= catalogVersionCode && catalogVersionCode > 0 ->
-                PhoneWearState.INSTALLED
-            entry.installPending -> PhoneWearState.INSTALL_REQUESTED
-            entry.downloadedVersionCode >= catalogVersionCode && catalogVersionCode > 0 ->
-                PhoneWearState.ON_WATCH
-            entry.downloadedVersionCode > 0 -> PhoneWearState.ON_WATCH
-            else -> state
+            upToDateInstalled -> PhoneWearState.INSTALLED
+            entry.installPending && upToDateDownloaded -> PhoneWearState.INSTALL_REQUESTED
+            upToDateDownloaded -> PhoneWearState.ON_WATCH
+            else -> when (state) {
+                PhoneWearState.ON_WATCH,
+                PhoneWearState.INSTALL_REQUESTED,
+                PhoneWearState.INSTALLED -> PhoneWearState.NOT_DOWNLOADED
+                else -> state
+            }
         }
     }
 }
@@ -288,5 +313,7 @@ object ApkHash {
      * callers delete the file and never hand it to PackageInstaller.
      */
     fun verify(file: File, offer: ApkOffer): Boolean =
-        file.length() == offer.sizeBytes && sha256Hex(file) == offer.sha256.lowercase()
+        file.isFile && offer.sizeBytes > 0L &&
+            file.length() == offer.sizeBytes &&
+            sha256Hex(file) == offer.sha256.lowercase()
 }

@@ -7,8 +7,15 @@
     <string name="wear_state_receiving">Receiving…</string>
     <string name="wear_state_rejected">Download did not check out — send it again</string>
     <string name="wear_state_ready">Downloaded — tap Install, then confirm</string>
+    <string name="wear_state_ready_requested">Install requested from phone — tap to confirm</string>
     <string name="wear_state_installing">Waiting for your confirmation…</string>
     <string name="wear_state_installed">Installed</string>
     <string name="wear_state_failed">Install failed — you can try again</string>
     <string name="wear_downloaded_section">Downloaded on this watch</string>
+    <string name="wear_install_channel_name">Watch app installs</string>
+    <string name="wear_install_channel_description">Prompts to install apps sent from your phone.</string>
+    <string name="wear_install_confirm_title">Confirm install for %1$s</string>
+    <string name="wear_install_confirm_body">Tap to confirm installing on your watch.</string>
+    <string name="wear_install_request_title">Install %1$s on watch</string>
+    <string name="wear_install_request_body">Open App Store to install the app sent from your phone.</string>
 </resources>

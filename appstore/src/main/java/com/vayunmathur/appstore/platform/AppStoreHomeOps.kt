@@ -9,6 +9,7 @@ import com.vayunmathur.appstore.data.SyncReport
 import com.vayunmathur.appstore.data.SyncStep
 import com.vayunmathur.appstore.data.UnifiedApp
 import com.vayunmathur.library.util.AppMessages
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 // ---- Home ----
@@ -75,6 +76,46 @@ private suspend fun AppStoreViewModel.loadPlayHomeSections() {
         }
     }
 }
+
+internal fun AppStoreViewModel.observeWearCatalog() {
+    viewModelScope.launch {
+        combine(
+            catalog.modernApps,
+            recentRowsFlow,
+            playSectionsFlow,
+            accrescentAppsFlow,
+        ) { modern, recent, playSections, accrescentApps ->
+            buildWearCatalogApps(
+                modern, recent.modern, recent.proprietary, recent.fdroid, recent.izzy,
+                playSections, accrescentApps,
+            )
+        }.collect { apps ->
+            // Skip empty initial emissions before Room/home finishes loading so
+            // startup never wipes the watch's persisted catalog.
+            if (apps.isNotEmpty()) {
+                wearSync.syncCatalog(apps)
+            }
+        }
+    }
+}
+
+internal fun buildWearCatalogApps(
+    modern: List<UnifiedApp>,
+    modernRecent: List<UnifiedApp>,
+    proprietaryRecent: List<UnifiedApp>,
+    fdroidRecent: List<UnifiedApp>,
+    izzyRecent: List<UnifiedApp>,
+    playSections: List<AppSection>,
+    accrescent: List<UnifiedApp>,
+): List<UnifiedApp> = buildList {
+    addAll(modern)
+    addAll(modernRecent)
+    addAll(proprietaryRecent)
+    playSections.forEach { addAll(it.apps) }
+    addAll(accrescent)
+    addAll(fdroidRecent)
+    addAll(izzyRecent)
+}.distinctBy { it.packageName }
 
 internal fun AppStoreViewModel.buildSections(
     modern: List<UnifiedApp>,

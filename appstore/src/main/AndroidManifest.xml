@@ -226,5 +226,17 @@
                 <action android:name="com.vayunmathur.watch.action.OPEN_ON_PHONE" />
             </intent-filter>
         </receiver>
+
+        <!-- Watch conduit scheduled push sync: the phone Watch app fires
+             ConduitSync.ACTION (signature permission, package-addressed) to
+             wake this app and push its cached catalog snapshot to the watch. -->
+        <receiver
+            android:name=".sync.ConduitSyncTriggerReceiver"
+            android:exported="true"
+            android:permission="com.vayunmathur.watch.permissions.CONDUIT">
+            <intent-filter>
+                <action android:name="com.vayunmathur.watch.action.SYNC_TRIGGER" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

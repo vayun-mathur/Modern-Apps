@@ -215,40 +215,11 @@ class InstallCoordinator(
                     false, VerificationResult.Rejected("this source published no download")
                 )
 
-            val requirement = when (app.source) {
-                // The trust root: whatever certificate this store is itself signed
-                // with, read back from PackageManager rather than hardcoded.
-                AppSource.MODERN_APPS -> InstallRequirement(
-                    expectedPackage = app.packageName,
-                    requiredSigners = ownSigningCertificates(),
-                    expectedSha256 = expectedSha256ByFile(app),
-                    signerOrigin = "this store",
-                    requireTvCompatible = isTv,
-                )
-                // This store's own Play mirror: the same release key signs the index, but
-                // the APKs carry the developers' keys, so the per-version signers from
-                // the signed index are the anchor — not this store's own certificate.
-                // Split siblings are keyed by their LOCAL file names (the verifier
-                // matches on File.name): base keeps `${package}.apk`, splits land
-                // as `${package}.splitN.apk` — see the download loop below.
-                AppSource.PROPRIETARY -> InstallRequirement(
-                    expectedPackage = app.packageName,
-                    requiredSigners = app.expectedSigners.toSet(),
-                    expectedSha256 = expectedSha256ByFile(app),
-                    signerOrigin = "this store's Play mirror",
-                    requireTvCompatible = isTv,
-                )
-                else -> InstallRequirement(
-                    expectedPackage = app.packageName,
-                    requiredSigners = app.expectedSigners.toSet(),
-                    expectedSha256 = expectedSha256ByFile(app),
-                    signerOrigin = when (app.source) {
-                        AppSource.IZZY -> "IzzyOnDroid's signed app list"
-                        else -> "F-Droid's signed app list"
-                    },
-                    requireTvCompatible = isTv,
-                )
-            }
+            val requirement = urlInstallRequirement(
+                app = app,
+                ownSigningCertificates = ownSigningCertificates(),
+                requireTvCompatible = isTv,
+            )
 
             val file = File(context.cacheDir, DownloadCache.apkName(app.packageName))
 
@@ -617,4 +588,46 @@ internal fun expectedSha256ByFile(app: UnifiedApp): Map<String, String> = buildM
     app.splitFiles.forEachIndexed { index, split ->
         split.sha256?.let { put(DownloadCache.splitApkName(app.packageName, index), it) }
     }
+}
+
+/**
+ * Source-specific [InstallRequirement] for URL-backed sources (Modern Apps,
+ * proprietary mirror, F-Droid, IzzyOnDroid). Shared by [InstallCoordinator] and
+ * [com.vayunmathur.appstore.sync.WearSyncManager] so watch-staged APKs pass the
+ * exact same package, signer, hash, and target-SDK gates as phone installs.
+ */
+internal fun urlInstallRequirement(
+    app: UnifiedApp,
+    ownSigningCertificates: Set<String>,
+    requireTvCompatible: Boolean,
+): InstallRequirement = when (app.source) {
+    // The trust root: whatever certificate this store is itself signed
+    // with, read back from PackageManager rather than hardcoded.
+    AppSource.MODERN_APPS -> InstallRequirement(
+        expectedPackage = app.packageName,
+        requiredSigners = ownSigningCertificates,
+        expectedSha256 = expectedSha256ByFile(app),
+        signerOrigin = "this store",
+        requireTvCompatible = requireTvCompatible,
+    )
+    // This store's own Play mirror: the same release key signs the index, but
+    // the APKs carry the developers' keys, so the per-version signers from
+    // the signed index are the anchor — not this store's own certificate.
+    AppSource.PROPRIETARY -> InstallRequirement(
+        expectedPackage = app.packageName,
+        requiredSigners = app.expectedSigners.toSet(),
+        expectedSha256 = expectedSha256ByFile(app),
+        signerOrigin = "this store's Play mirror",
+        requireTvCompatible = requireTvCompatible,
+    )
+    else -> InstallRequirement(
+        expectedPackage = app.packageName,
+        requiredSigners = app.expectedSigners.toSet(),
+        expectedSha256 = expectedSha256ByFile(app),
+        signerOrigin = when (app.source) {
+            AppSource.IZZY -> "IzzyOnDroid's signed app list"
+            else -> "F-Droid's signed app list"
+        },
+        requireTvCompatible = requireTvCompatible,
+    )
 }
