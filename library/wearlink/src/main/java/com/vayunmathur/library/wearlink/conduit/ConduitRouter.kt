@@ -1,6 +1,12 @@
 package com.vayunmathur.library.wearlink.conduit
 
 import com.vayunmathur.library.wearlink.StreamHeader
+import com.vayunmathur.library.wearlink.WearLinkProtocol
+import java.io.BufferedOutputStream
+import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
+import java.io.OutputStream
 
 /** Local client endpoint the router delivers inbound traffic to. Pure: no Android types. */
 interface ConduitDownstream {
@@ -56,6 +62,21 @@ interface ConduitUpstream {
         header: StreamHeader,
         chunks: List<ByteArray>,
     ): Boolean
+
+    /**
+     * Forward an outbound stream already spooled to [file]. Implementations
+     * take ownership of [file] and delete it when done.
+     */
+    fun sendStreamFile(
+        path: String,
+        header: StreamHeader,
+        file: File,
+    ): Boolean =
+        try {
+            sendStream(path, header, listOf(file.readBytes()))
+        } finally {
+            file.delete()
+        }
 }
 
 /** Per-app traffic counters surfaced by the Watch status UI. */
@@ -73,21 +94,24 @@ data class ConduitCounters(
  * Pure routing core of the conduit, shared verbatim by the phone and
  * watch services and unit-tested with fake messengers (sinks).
  *
- * Holds: registrations by appId; the latest verified data item per
- * (appId, path), replayed to a client the moment it registers; a bounded
- * per-appId queue of messages that arrived for an app with no local
- * registration (flushed on register, oldest dropped past the bound);
- * inbound stream routing by stream id; and link-status fan-out to every
- * registered client. Outbound traffic whose route key does not match the
- * sending registration is refused, so one app cannot speak for another.
- * All methods are synchronized; sinks are called under the lock and must
- * not block (Messenger sends satisfy this). Iterations that call sinks run
- * over snapshots, so a sink may safely reenter (register/unregister/publish)
- * while a fan-out or replay is in flight.
+ * Holds: registrations by appId; a size-capped latest-wins data cache per
+ * (appId, path), replayed to a client when it registers; a bounded
+ * per-appId queue of messages that arrived for an app with no live
+ * delivery (flushed on register only as each delivery succeeds, oldest
+ * dropped past the bound); inbound and outbound stream routing (outbound
+ * keyed by `(appId, streamId)` and spooled to disk when [streamSpoolDir]
+ * is supplied); and link-status fan-out to every registered client.
+ * Outbound traffic whose route key does not match the sending
+ * registration is refused, so one app cannot speak for another.
+ * All methods are synchronized; iterations that call sinks run over
+ * snapshots so a sink may safely reenter.
  */
 class ConduitRouter(
     private val maxQueuedPerApp: Int = DEFAULT_MAX_QUEUED_PER_APP,
     private val upstream: ConduitUpstream,
+    private val maxDataItems: Int = ConduitDataStore.DEFAULT_MAX_ITEMS,
+    private val maxDataBytes: Long = ConduitDataStore.DEFAULT_MAX_TOTAL_BYTES,
+    private val streamSpoolDir: File? = null,
 ) {
     companion object {
         const val DEFAULT_MAX_QUEUED_PER_APP = 32
@@ -98,13 +122,59 @@ class ConduitRouter(
         val body: ByteArray,
     )
 
+    private data class StreamKey(
+        val appId: String,
+        val streamId: Long,
+    )
+
+    private class OutboundStream(
+        val path: String,
+        val header: StreamHeader,
+        val spoolFile: File?,
+        val output: OutputStream?,
+        val memoryChunks: MutableList<ByteArray>?,
+        var bytesWritten: Long = 0L,
+    ) {
+        fun write(chunk: ByteArray): Boolean {
+            if (bytesWritten + chunk.size > WearLinkProtocol.MAX_STREAM_BYTES) return false
+            if (output != null) {
+                return try {
+                    output.write(chunk)
+                    bytesWritten += chunk.size
+                    true
+                } catch (_: IOException) {
+                    false
+                }
+            }
+            memoryChunks?.add(chunk)
+            bytesWritten += chunk.size
+            return true
+        }
+
+        fun closeForSend(): Boolean =
+            try {
+                output?.flush()
+                output?.close()
+                true
+            } catch (_: IOException) {
+                abort()
+                false
+            }
+
+        fun abort() {
+            runCatching { output?.close() }
+            runCatching { spoolFile?.delete() }
+            memoryChunks?.clear()
+        }
+    }
+
     private val clients = mutableMapOf<String, ConduitDownstream>()
     private val packages = mutableMapOf<String, String>()
-    private val dataCache = mutableMapOf<Pair<String, String>, ByteArray>()
+    private val dataCache = LinkedHashMap<Pair<String, String>, ByteArray>()
+    private var dataCacheBytes: Long = 0L
     private val queues = mutableMapOf<String, ArrayDeque<QueuedMessage>>()
     private val inboundStreams = mutableMapOf<Long, String>()
-    private val outboundStreams = mutableMapOf<Long, Pair<String, MutableList<ByteArray>>>()
-    private val outboundHeaders = mutableMapOf<Long, Pair<String, StreamHeader>>()
+    private val outboundStreams = mutableMapOf<StreamKey, OutboundStream>()
     private val counters = mutableMapOf<String, ConduitCounters>()
     private var linkState: String = ConduitProtocol.STATUS_STOPPED
     private var linkPeer: String? = null
@@ -127,13 +197,23 @@ class ConduitRouter(
     /** Seed the cache from a persistent store at host start (latest-wins per key). */
     @Synchronized
     fun restoreCachedData(items: Map<Pair<String, String>, ByteArray>) {
-        dataCache.putAll(items)
+        for ((key, body) in items) {
+            putDataCache(key, body)
+        }
     }
 
     @Synchronized
     fun cachedDataCount(): Int = dataCache.size
 
-    /** Register [appId]; replays its cached data and queued messages, then current status. */
+    @Synchronized
+    internal fun activeOutboundStreamCount(): Int = outboundStreams.size
+
+    /**
+     * Register [appId]; replays its cached data and queued messages, then
+     * current status. If a replay delivery fails (returns false) or the
+     * registration is superseded mid-replay, replay aborts immediately and
+     * undelivered queued messages remain intact for the next registration.
+     */
     @Synchronized
     fun register(
         appId: String,
@@ -146,19 +226,50 @@ class ConduitRouter(
         counters.putIfAbsent(appId, ConduitCounters())
         // Replay a snapshot: delivering may reenter the router (e.g. the
         // downstream publishing its own data), which mutates dataCache.
-        for ((key, body) in dataCache.filterKeys { it.first == appId }) {
-            downstream.deliverData(key.second, body)
+        val dataSnapshot = dataCache.filterKeys { it.first == appId }.entries.toList()
+        for ((key, body) in dataSnapshot) {
+            if (clients[appId] !== downstream) return
+            if (!downstream.deliverData(key.second, body)) return
         }
-        queues.remove(appId)?.let { queued ->
-            for (message in queued) downstream.deliverMessage(message.path, message.body)
+        while (clients[appId] === downstream) {
+            val queue = queues[appId] ?: break
+            val message = queue.firstOrNull() ?: break
+            if (!downstream.deliverMessage(message.path, message.body)) return
+            if (queue.firstOrNull() === message) {
+                queue.removeFirst()
+            } else {
+                queue.remove(message)
+            }
+            if (queue.isEmpty()) queues.remove(appId)
         }
-        downstream.deliverStatus(linkState, linkPeer, linkReason)
+        if (clients[appId] === downstream) {
+            downstream.deliverStatus(linkState, linkPeer, linkReason)
+        }
     }
 
+    /**
+     * Unregister [appId]. When [expectedDownstream] is non-null, only drops
+     * the registration if the currently registered downstream is the same
+     * instance, preventing a stale binder from tearing down a newer live
+     * registration. Also aborts any in-flight outbound streams for [appId].
+     */
     @Synchronized
-    fun unregister(appId: String) {
-        clients.remove(appId)
+    fun unregister(
+        appId: String,
+        expectedDownstream: ConduitDownstream? = null,
+    ): Boolean {
+        if (expectedDownstream != null && clients[appId] !== expectedDownstream) return false
+        val removed = clients.remove(appId)
         inboundStreams.entries.removeAll { it.value == appId }
+        val iter = outboundStreams.entries.iterator()
+        while (iter.hasNext()) {
+            val entry = iter.next()
+            if (entry.key.appId == appId) {
+                entry.value.abort()
+                iter.remove()
+            }
+        }
+        return removed != null
     }
 
     @Synchronized
@@ -185,12 +296,37 @@ class ConduitRouter(
         body: ByteArray,
     ): Boolean {
         if (!ConduitProtocol.owns(appId, path)) return false
-        dataCache[appId to path] = body
+        if (body.size > WearLinkProtocol.MAX_DATA_ITEM_BYTES) return false
+        putDataCache(appId to path, body)
         bump(appId) { it.copy(dataOut = it.dataOut + 1) }
         return upstream.putData(path, body)
     }
 
-    /** Buffer an outbound stream; forwarded whole to the peer on close (Stage A). */
+    /**
+     * Forward an outbound stream already written to [file] (e.g. streamed over
+     * a `ParcelFileDescriptor` pipe). Rejects paths not owned by [appId] and
+     * deletes [file] on rejection.
+     */
+    @Synchronized
+    fun onLocalStreamFile(
+        appId: String,
+        path: String,
+        header: StreamHeader,
+        file: File,
+    ): Boolean {
+        if (!ConduitProtocol.owns(appId, path)) {
+            runCatching { file.delete() }
+            return false
+        }
+        bump(appId) { it.copy(streamsOut = it.streamsOut + 1) }
+        return upstream.sendStreamFile(path, header, file)
+    }
+
+    /**
+     * Open a chunked outbound stream keyed by `(appId, streamId)`. Spools
+     * directly to disk when [streamSpoolDir] is configured so large APKs
+     * never accumulate in RAM.
+     */
     @Synchronized
     fun onLocalStreamOpen(
         appId: String,
@@ -199,41 +335,79 @@ class ConduitRouter(
         header: StreamHeader,
     ): Boolean {
         if (!ConduitProtocol.owns(appId, path)) return false
-        outboundStreams[streamId] = appId to mutableListOf()
-        outboundHeaders[streamId] = path to header
+        if (header.totalSize < 0L || header.totalSize > WearLinkProtocol.MAX_STREAM_BYTES) return false
+        val key = StreamKey(appId, streamId)
+        outboundStreams.remove(key)?.abort()
+        val stream =
+            if (streamSpoolDir != null) {
+                try {
+                    streamSpoolDir.mkdirs()
+                    val file = File.createTempFile("conduit-out-$appId-", ".bin", streamSpoolDir)
+                    val out = BufferedOutputStream(FileOutputStream(file))
+                    OutboundStream(path, header, file, out, null)
+                } catch (_: IOException) {
+                    return false
+                }
+            } else {
+                OutboundStream(path, header, null, null, mutableListOf())
+            }
+        outboundStreams[key] = stream
         return true
     }
 
     @Synchronized
     fun onLocalStreamChunk(
+        appId: String,
         streamId: Long,
         body: ByteArray,
-    ) {
-        outboundStreams[streamId]?.second?.add(body)
+    ): Boolean {
+        val key = StreamKey(appId, streamId)
+        val stream = outboundStreams[key] ?: return false
+        if (!stream.write(body)) {
+            outboundStreams.remove(key)?.abort()
+            return false
+        }
+        return true
     }
 
     @Synchronized
-    fun onLocalStreamClose(streamId: Long): Boolean {
-        val (appId, chunks) = outboundStreams.remove(streamId) ?: return false
-        val (path, header) = outboundHeaders.remove(streamId) ?: return false
+    fun onLocalStreamClose(
+        appId: String,
+        streamId: Long,
+    ): Boolean {
+        val key = StreamKey(appId, streamId)
+        val stream = outboundStreams.remove(key) ?: return false
+        if (!stream.closeForSend()) return false
         bump(appId) { it.copy(streamsOut = it.streamsOut + 1) }
-        return upstream.sendStream(path, header, chunks)
+        val file = stream.spoolFile
+        return if (file != null) {
+            upstream.sendStreamFile(stream.path, stream.header, file)
+        } else {
+            upstream.sendStream(stream.path, stream.header, stream.memoryChunks.orEmpty())
+        }
     }
 
     // -- Peer (WearLinkNode -> local clients) --------------------------------
 
+    /**
+     * Route an inbound peer message. Returns true if delivered to a live
+     * registered client; false when no client was registered or delivery
+     * failed (non-open messages are queued for the next registration; open
+     * requests are never queued so the host can wake the app via broadcast).
+     */
     @Synchronized
     fun onPeerMessage(
         path: String,
         body: ByteArray,
-    ) {
+    ): Boolean {
         val appId = ConduitProtocol.routeKey(path)
-        if (appId.isEmpty()) return
+        if (appId.isEmpty()) return false
         bump(appId) { it.copy(messagesIn = it.messagesIn + 1) }
         val client = clients[appId]
-        if (client != null) {
-            client.deliverMessage(path, body)
-        } else if (OpenOnPhoneContract.isOpenRequest(path, body)) {
+        if (client != null && client.deliverMessage(path, body)) {
+            return true
+        }
+        if (OpenOnPhoneContract.isOpenRequest(path, body)) {
             // An open-on-phone request is a momentary ask, not sync data:
             // the conduit host wakes the target app with a manifest
             // broadcast instead (see OpenOnPhoneContract). Queueing it here
@@ -243,6 +417,7 @@ class ConduitRouter(
         } else {
             enqueue(appId, QueuedMessage(path, body))
         }
+        return false
     }
 
     @Synchronized
@@ -252,7 +427,7 @@ class ConduitRouter(
     ) {
         val appId = ConduitProtocol.routeKey(path)
         if (appId.isEmpty()) return
-        dataCache[appId to path] = body
+        putDataCache(appId to path, body)
         bump(appId) { it.copy(dataIn = it.dataIn + 1) }
         clients[appId]?.deliverData(path, body)
     }
@@ -309,6 +484,25 @@ class ConduitRouter(
 
     @Synchronized
     fun linkStatus(): Triple<String, String?, String?> = Triple(linkState, linkPeer, linkReason)
+
+    private fun putDataCache(
+        key: Pair<String, String>,
+        body: ByteArray,
+    ) {
+        if (maxDataItems <= 0 || body.size.toLong() > maxDataBytes) return
+        dataCache.remove(key)?.let { previous ->
+            dataCacheBytes -= previous.size.toLong()
+        }
+        dataCache[key] = body
+        dataCacheBytes += body.size.toLong()
+        val iter = dataCache.entries.iterator()
+        while (iter.hasNext() && (dataCache.size > maxDataItems || dataCacheBytes > maxDataBytes)) {
+            val oldest = iter.next()
+            if (oldest.key == key) break
+            dataCacheBytes -= oldest.value.size.toLong()
+            iter.remove()
+        }
+    }
 
     private fun enqueue(
         appId: String,

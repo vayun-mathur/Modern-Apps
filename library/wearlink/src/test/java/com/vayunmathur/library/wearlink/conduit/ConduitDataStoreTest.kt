@@ -50,4 +50,39 @@ class ConduitDataStoreTest {
         capped.put("b", "/b/1", ByteArray(3))
         assertTrue(ConduitDataStore(dir).load().size <= 1)
     }
+
+    @Test
+    fun `keys with double underscores and non-ascii utf8 round-trip losslessly`() {
+        val dir = Files.createTempDirectory("conduit-store-utf8").toFile()
+        val s = store(dir)
+        val specialApp = "my__app_1"
+        val specialPath = "/my__app_1/café/日本語/🚀__v2"
+        assertTrue(s.put(specialApp, specialPath, "payload".encodeToByteArray()))
+        val loaded = ConduitDataStore(dir).load()
+        assertEquals(1, loaded.size)
+        assertEquals("payload", loaded[specialApp to specialPath]?.decodeToString())
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun `rapid writes without sleep never evict the just-written target`() {
+        val dir = Files.createTempDirectory("conduit-store-rapid").toFile()
+        val capped = store(dir, maxItems = 1, maxTotalBytes = 10)
+        assertTrue(capped.put("a", "/a/1", "11111".encodeToByteArray()))
+        assertTrue(capped.put("b", "/b/1", "22222".encodeToByteArray()))
+        assertTrue(capped.put("c", "/c/1", "33333".encodeToByteArray()))
+        val loaded = ConduitDataStore(dir, maxItems = 1, maxTotalBytes = 10).load()
+        assertEquals(setOf("c" to "/c/1"), loaded.keys)
+        assertEquals("33333", loaded["c" to "/c/1"]?.decodeToString())
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun `put handles IO failure gracefully without throwing or leaving tmp files`() {
+        val blockingFile = Files.createTempFile("conduit-not-a-dir", ".txt").toFile()
+        val s = store(blockingFile)
+        val ok = s.put("notes", "/notes/snapshot", "abc".encodeToByteArray())
+        assertTrue(!ok)
+        blockingFile.delete()
+    }
 }

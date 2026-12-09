@@ -129,4 +129,32 @@ class ConduitSyncTest {
         assertEquals(emptySet(), ConduitSync.newlyRegistered(setOf("contacts"), setOf("contacts")))
         assertEquals(setOf("contacts"), ConduitSync.newlyRegistered(emptySet(), setOf("contacts")))
     }
+
+    @Test
+    fun `merge targets skips sender package in registered map and keeps multiple appIds per package`() {
+        val merged =
+            ConduitSync.mergeTargets(
+                registered =
+                    mapOf(
+                        "mediacontrols" to ConduitSync.SENDER_PACKAGE,
+                        "watchfaces" to ConduitSync.SENDER_PACKAGE,
+                        "suite_a" to "com.vayunmathur.suite",
+                        "suite_b" to "com.vayunmathur.suite",
+                    ),
+                discoveredPackages =
+                    listOf(
+                        ConduitSync.SENDER_PACKAGE,
+                        "com.vayunmathur.suite",
+                        "com.vayunmathur.notes",
+                    ),
+            )
+        assertEquals(
+            mapOf(
+                "suite_a" to "com.vayunmathur.suite",
+                "suite_b" to "com.vayunmathur.suite",
+                "notes" to "com.vayunmathur.notes",
+            ),
+            merged,
+        )
+    }
 }

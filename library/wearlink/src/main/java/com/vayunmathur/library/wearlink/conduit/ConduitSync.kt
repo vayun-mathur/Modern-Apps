@@ -68,23 +68,27 @@ object ConduitSync {
      * Merge sync targets from [registered] (appId -> package, from live
      * registrations / the persisted supplement) with packages found by
      * package-manager discovery, deduped by package. A registration
-     * names the appId for its package authoritatively; a discovered
-     * package with no registration gets its derived appId. The sender
-     * itself and packages with no derivable appId are skipped.
+     * names the appId(s) for its package authoritatively (preserving multiple
+     * appIds registered by one package); a discovered package with no
+     * registration gets its derived appId. The sender itself and packages
+     * with no derivable appId are skipped in both inputs.
      */
     fun mergeTargets(
         registered: Map<String, String>,
         discoveredPackages: Collection<String>,
     ): Map<String, String> {
-        val appIdByPackage = LinkedHashMap<String, String>()
-        for (packageName in discoveredPackages) {
-            if (packageName == SENDER_PACKAGE) continue
-            val appId = appIdForPackage(packageName) ?: continue
-            appIdByPackage.putIfAbsent(packageName, appId)
-        }
-        for ((appId, packageName) in registered) appIdByPackage[packageName] = appId
         val targets = LinkedHashMap<String, String>()
-        for ((packageName, appId) in appIdByPackage) targets.putIfAbsent(appId, packageName)
+        val registeredPackages = HashSet<String>()
+        for ((appId, packageName) in registered) {
+            if (appId.isEmpty() || packageName.isEmpty() || packageName == SENDER_PACKAGE) continue
+            targets[appId] = packageName
+            registeredPackages.add(packageName)
+        }
+        for (packageName in discoveredPackages) {
+            if (packageName == SENDER_PACKAGE || packageName in registeredPackages) continue
+            val appId = appIdForPackage(packageName) ?: continue
+            targets.putIfAbsent(appId, packageName)
+        }
         return targets
     }
 
@@ -129,5 +133,11 @@ class ConduitSyncDispatcher(
     }
 
     /** Trigger one app; false when absent or the send failed. */
-    fun dispatch(appId: String, packageName: String): Boolean = runCatching { send(appId, packageName) }.getOrDefault(false)
+    fun dispatch(
+        appId: String,
+        packageName: String,
+    ): Boolean =
+        runCatching {
+            send(appId, packageName)
+        }.getOrDefault(false)
 }

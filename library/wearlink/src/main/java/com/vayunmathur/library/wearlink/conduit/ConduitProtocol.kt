@@ -84,6 +84,9 @@ object ConduitProtocol {
     const val KEY_CALLER_PACKAGE = "callerPackage"
     const val KEY_PATH = "path"
     const val KEY_BODY = "body"
+    const val KEY_BODY_FD = "bodyFd"
+    const val KEY_BODY_SHMEM = "bodyShmem"
+    const val KEY_BODY_SIZE = "bodySize"
     const val KEY_REQUIRE_ACK = "requireAck"
     const val KEY_STREAM_ID = "streamId"
     const val KEY_TOTAL_SIZE = "totalSize"
@@ -92,6 +95,14 @@ object ConduitProtocol {
     const val KEY_REASON = "reason"
     const val KEY_PEER_LABEL = "peerLabel"
     const val KEY_VERIFIED = "verified"
+
+    /**
+     * Payloads larger than this cross process boundaries via [SharedMemory]
+     * / [android.os.ParcelFileDescriptor] instead of inline Binder byte arrays
+     * so bursts and >256 KiB snapshots never exhaust the ~508 KiB async Binder
+     * buffer.
+     */
+    const val INLINE_IPC_LIMIT_BYTES = 64 * 1024
 
     // Status values carried by KEY_STATE (mirror WearLinkState names).
     const val STATUS_STOPPED = "Stopped"

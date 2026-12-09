@@ -1,6 +1,8 @@
 package com.vayunmathur.library.wearlink.conduit
 
 import com.vayunmathur.library.wearlink.StreamHeader
+import java.io.File
+import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -137,7 +139,13 @@ class ConduitRouterTest {
         // Registered: delivered at once through the normal message path.
         router.onPeerMessage("/notes/open-on-phone", bytes("note-2"))
         assertEquals(listOf("/notes/open-on-phone"), late.messages.map { it.first })
-        assertEquals("note-2", late.messages.single().second.decodeToString())
+        assertEquals(
+            "note-2",
+            late.messages
+                .single()
+                .second
+                .decodeToString(),
+        )
         // Non-open messages for unregistered apps still queue as before.
         router.onPeerMessage("/todo/op", bytes("op"))
         val todo = FakeDownstream()
@@ -210,7 +218,13 @@ class ConduitRouterTest {
         val fake = FakeDownstream()
         router.register("clock", fake, "com.vayunmathur.clock")
         assertEquals(mapOf("clock" to "com.vayunmathur.clock"), router.registeredPackages())
-        assertEquals("persisted", fake.data.single().second.decodeToString())
+        assertEquals(
+            "persisted",
+            fake.data
+                .single()
+                .second
+                .decodeToString(),
+        )
         assertEquals(1, router.cachedDataSnapshot().size)
     }
 
@@ -349,5 +363,265 @@ class ConduitRouterTest {
         assertEquals(listOf(7L), fake.streamOpens)
         fake.acceptStreams = false
         assertFalse(router.onPeerStreamOpen(8, "/camera/stream", header))
+    }
+
+    @Test
+    fun `peer message delivery failure queues non-open message and returns false`() {
+        val router = ConduitRouter(upstream = FakeUpstream())
+        var shouldFail = true
+        val flaky =
+            object : ConduitDownstream {
+                val delivered = mutableListOf<String>()
+
+                override fun deliverMessage(
+                    path: String,
+                    body: ByteArray,
+                ): Boolean {
+                    if (shouldFail) return false
+                    delivered.add(path)
+                    return true
+                }
+
+                override fun deliverData(
+                    path: String,
+                    body: ByteArray,
+                ): Boolean = true
+
+                override fun deliverStatus(
+                    state: String,
+                    peerLabel: String?,
+                    reason: String?,
+                ): Boolean = true
+
+                override fun deliverStreamOpen(
+                    streamId: Long,
+                    path: String,
+                    header: StreamHeader,
+                ): Boolean = true
+
+                override fun deliverStreamChunk(
+                    streamId: Long,
+                    body: ByteArray,
+                ): Boolean = true
+
+                override fun deliverStreamClose(
+                    streamId: Long,
+                    verified: Boolean,
+                ): Boolean = true
+            }
+        router.register("todo", flaky)
+        assertFalse(router.onPeerMessage("/todo/op", bytes("op-1")))
+        assertFalse(router.onPeerMessage("/todo/open-on-phone", bytes("id-1")))
+
+        // Re-registering with a healthy client replays the non-open message
+        // that failed delivery, while the open-on-phone request was never queued.
+        shouldFail = false
+        val recovered = FakeDownstream()
+        router.register("todo", recovered)
+        assertEquals(listOf("/todo/op"), recovered.messages.map { it.first })
+        assertTrue(router.onPeerMessage("/todo/open-on-phone", bytes("id-2")))
+    }
+
+    @Test
+    fun `register preserves queued messages when data or message replay fails`() {
+        val router = ConduitRouter(upstream = FakeUpstream())
+        router.onPeerData("/notes/snapshot", bytes("snap"))
+        router.onPeerMessage("/notes/op", bytes("m1"))
+        router.onPeerMessage("/notes/op", bytes("m2"))
+        router.onPeerMessage("/notes/op", bytes("m3"))
+
+        // Data delivery fails: all 3 queued messages must remain intact.
+        val failData =
+            object : ConduitDownstream {
+                override fun deliverMessage(
+                    path: String,
+                    body: ByteArray,
+                ): Boolean = true
+
+                override fun deliverData(
+                    path: String,
+                    body: ByteArray,
+                ): Boolean = false
+
+                override fun deliverStatus(
+                    state: String,
+                    peerLabel: String?,
+                    reason: String?,
+                ): Boolean = true
+
+                override fun deliverStreamOpen(
+                    streamId: Long,
+                    path: String,
+                    header: StreamHeader,
+                ): Boolean = true
+
+                override fun deliverStreamChunk(
+                    streamId: Long,
+                    body: ByteArray,
+                ): Boolean = true
+
+                override fun deliverStreamClose(
+                    streamId: Long,
+                    verified: Boolean,
+                ): Boolean = true
+            }
+        router.register("notes", failData)
+
+        // Second client accepts data and message 1, then fails on message 2.
+        var deliveredCount = 0
+        val failSecondMsg =
+            object : ConduitDownstream {
+                override fun deliverMessage(
+                    path: String,
+                    body: ByteArray,
+                ): Boolean {
+                    deliveredCount++
+                    return deliveredCount == 1
+                }
+
+                override fun deliverData(
+                    path: String,
+                    body: ByteArray,
+                ): Boolean = true
+
+                override fun deliverStatus(
+                    state: String,
+                    peerLabel: String?,
+                    reason: String?,
+                ): Boolean = true
+
+                override fun deliverStreamOpen(
+                    streamId: Long,
+                    path: String,
+                    header: StreamHeader,
+                ): Boolean = true
+
+                override fun deliverStreamChunk(
+                    streamId: Long,
+                    body: ByteArray,
+                ): Boolean = true
+
+                override fun deliverStreamClose(
+                    streamId: Long,
+                    verified: Boolean,
+                ): Boolean = true
+            }
+        router.register("notes", failSecondMsg)
+
+        // Third healthy client must still receive messages 2 and 3.
+        val healthy = FakeDownstream()
+        router.register("notes", healthy)
+        assertEquals(listOf("m2", "m3"), healthy.messages.map { it.second.decodeToString() })
+    }
+
+    @Test
+    fun `identity-checked unregister does not drop a newer registration`() {
+        val router = ConduitRouter(upstream = FakeUpstream())
+        val first = FakeDownstream()
+        val second = FakeDownstream()
+        router.register("clock", first)
+        router.register("clock", second)
+        assertFalse(router.unregister("clock", expectedDownstream = first))
+        assertTrue(router.isRegistered("clock"))
+        assertTrue(router.onPeerMessage("/clock/op", bytes("still-alive")))
+        assertEquals(1, second.messages.size)
+        assertTrue(router.unregister("clock", expectedDownstream = second))
+        assertFalse(router.isRegistered("clock"))
+    }
+
+    @Test
+    fun `outbound streams isolate clients with colliding streamIds, spool to disk, and clean up on unregister`() {
+        val spoolDir = Files.createTempDirectory("conduit-spool").toFile()
+        val receivedFiles = mutableListOf<Pair<String, ByteArray>>()
+        val upstream =
+            object : ConduitUpstream {
+                override fun sendMessage(
+                    path: String,
+                    body: ByteArray,
+                    requireAck: Boolean,
+                ): Boolean = true
+
+                override fun putData(
+                    path: String,
+                    body: ByteArray,
+                ): Boolean = true
+
+                override fun sendStream(
+                    path: String,
+                    header: StreamHeader,
+                    chunks: List<ByteArray>,
+                ): Boolean = true
+
+                override fun sendStreamFile(
+                    path: String,
+                    header: StreamHeader,
+                    file: File,
+                ): Boolean {
+                    receivedFiles.add(path to file.readBytes())
+                    file.delete()
+                    return true
+                }
+            }
+        val router = ConduitRouter(upstream = upstream, streamSpoolDir = spoolDir)
+        router.register("appstore", FakeDownstream())
+        router.register("camera", FakeDownstream())
+
+        // Both apps open streamId = 1 simultaneously.
+        assertTrue(router.onLocalStreamOpen("appstore", 1L, "/appstore/apk", StreamHeader(6, "sha-a")))
+        assertTrue(router.onLocalStreamOpen("camera", 1L, "/camera/blob", StreamHeader(4, "sha-c")))
+        assertEquals(2, router.activeOutboundStreamCount())
+
+        // Cross-app hijack using another appId fails.
+        assertFalse(router.onLocalStreamChunk("notes", 1L, bytes("bad")))
+        assertFalse(router.onLocalStreamClose("notes", 1L))
+
+        // Appending chunks to each stream stays isolated.
+        assertTrue(router.onLocalStreamChunk("appstore", 1L, bytes("abc")))
+        assertTrue(router.onLocalStreamChunk("camera", 1L, bytes("1234")))
+        assertTrue(router.onLocalStreamChunk("appstore", 1L, bytes("def")))
+
+        // Unregistering camera aborts its in-flight stream and deletes its spool file.
+        router.unregister("camera")
+        assertEquals(1, router.activeOutboundStreamCount())
+        assertFalse(router.onLocalStreamClose("camera", 1L))
+
+        // Closing appstore delivers its intact disk-spooled bytes.
+        assertTrue(router.onLocalStreamClose("appstore", 1L))
+        assertEquals(0, router.activeOutboundStreamCount())
+        assertEquals(1, receivedFiles.size)
+        assertEquals("/appstore/apk", receivedFiles.single().first)
+        assertEquals(
+            "abcdef",
+            receivedFiles
+                .single()
+                .second
+                .decodeToString(),
+        )
+        assertEquals(
+            emptyList<File>(),
+            spoolDir
+                .listFiles()
+                ?.toList()
+                .orEmpty(),
+        )
+
+        // onLocalStreamFile rejects cross-app path and deletes the file.
+        val foreign = File(spoolDir, "foreign.bin").apply { writeBytes(bytes("x")) }
+        assertFalse(router.onLocalStreamFile("appstore", "/camera/x", StreamHeader(1, "s"), foreign))
+        assertFalse(foreign.exists())
+        spoolDir.deleteRecursively()
+    }
+
+    @Test
+    fun `router dataCache enforces item and byte caps matching ConduitDataStore`() {
+        val router = ConduitRouter(upstream = FakeUpstream(), maxDataItems = 2, maxDataBytes = 10)
+        router.onPeerData("/a/1", ByteArray(4))
+        router.onPeerData("/b/1", ByteArray(4))
+        router.onPeerData("/c/1", ByteArray(4))
+        assertEquals(setOf("b" to "/b/1", "c" to "/c/1"), router.cachedDataSnapshot().keys)
+
+        // Byte cap evicts oldest when inserting a larger item.
+        router.onPeerData("/d/1", ByteArray(7))
+        assertEquals(setOf("d" to "/d/1"), router.cachedDataSnapshot().keys)
     }
 }

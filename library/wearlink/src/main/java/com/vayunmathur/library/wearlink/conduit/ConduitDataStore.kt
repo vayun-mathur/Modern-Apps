@@ -1,6 +1,9 @@
 package com.vayunmathur.library.wearlink.conduit
 
+import com.vayunmathur.library.log.Log
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
 
 /**
  * Persistent latest-wins store behind each conduit host, keyed by
@@ -21,25 +24,49 @@ class ConduitDataStore(
     private val maxTotalBytes: Long = DEFAULT_MAX_TOTAL_BYTES,
 ) {
     companion object {
+        private const val TAG = "ConduitDataStore"
         const val DEFAULT_MAX_ITEMS = 256
         const val DEFAULT_MAX_TOTAL_BYTES: Long = 16L * 1024 * 1024
     }
 
-    /** Store [body] as the latest item for (appId, path), evicting oldest past the caps. */
+    private var writeSeq = 0L
+    private val writeOrder = mutableMapOf<String, Long>()
+
+    /**
+     * Store [body] as the latest item for (appId, path), evicting oldest past
+     * the caps while never evicting the item just written. Returns false if
+     * rejected or if disk I/O fails.
+     */
     @Synchronized
     fun put(
         appId: String,
         path: String,
         body: ByteArray,
-    ) {
-        if (appId.isEmpty() || body.size > maxTotalBytes) return
-        dir.mkdirs()
+    ): Boolean {
+        if (appId.isEmpty() || maxItems <= 0 || body.size.toLong() > maxTotalBytes) return false
+        if (!dir.exists() && !dir.mkdirs() && !dir.isDirectory) return false
         val target = fileFor(appId, path)
         val tmp = File(dir, target.name + ".tmp")
-        tmp.writeBytes(body)
-        tmp.renameTo(target)
-        target.setLastModified(System.currentTimeMillis())
-        evict()
+        return try {
+            tmp.writeBytes(body)
+            if (!tmp.renameTo(target)) {
+                tmp.delete()
+                safeLog("rename failed writing $appId:$path")
+                return false
+            }
+            target.setLastModified(System.currentTimeMillis())
+            writeOrder[target.name] = ++writeSeq
+            evict(protected = target)
+            true
+        } catch (e: IOException) {
+            runCatching { tmp.delete() }
+            safeLog("put failed for $appId:$path: ${e.message}")
+            false
+        }
+    }
+
+    private fun safeLog(message: String) {
+        runCatching { Log.status(TAG, message) }
     }
 
     /** Every stored item, for restoring the router cache at host start. */
@@ -47,22 +74,34 @@ class ConduitDataStore(
     fun load(): Map<Pair<String, String>, ByteArray> {
         if (!dir.isDirectory) return emptyMap()
         val result = linkedMapOf<Pair<String, String>, ByteArray>()
-        for (file in itemFiles()) {
+        // Oldest first so newer files overwrite older ones if both legacy and
+        // escaped filenames ever coexist for the same key.
+        val files = itemFiles().sortedWith(compareBy({ writeOrder[it.name] ?: 0L }, { it.lastModified() }))
+        for (file in files) {
             val key = keyOf(file) ?: continue
             runCatching { result[key] = file.readBytes() }
         }
         return result
     }
 
-    private fun evict() {
-        val files = itemFiles().sortedBy { it.lastModified() }
+    private fun evict(protected: File) {
+        val files =
+            itemFiles().sortedWith(
+                compareBy<File>(
+                    { it.name == protected.name },
+                    { writeOrder[it.name] ?: 0L },
+                    { it.lastModified() },
+                ),
+            )
         var totalBytes = files.sumOf { it.length() }
         var count = files.size
         for (file in files) {
             if (count <= maxItems && totalBytes <= maxTotalBytes) break
+            if (file.name == protected.name) continue
             totalBytes -= file.length()
             count--
             file.delete()
+            writeOrder.remove(file.name)
         }
     }
 
@@ -80,32 +119,50 @@ class ConduitDataStore(
         return decode(parts[0]) to decode(parts[1])
     }
 
-    /** Filesystem-safe one-way-safe encoding: anything outside [a-zA-Z0-9._-] is %-escaped. */
+    /**
+     * Lossless filesystem-safe UTF-8 percent-encoding: only ASCII `[A-Za-z0-9.-]`
+     * pass through verbatim. Underscore (`_`) is encoded as `%5f` so the `__`
+     * separator between appId and path is strictly unambiguous, and non-ASCII
+     * codepoints encode per UTF-8 byte so they round-trip losslessly.
+     */
     private fun encode(value: String): String =
         buildString {
-            for (ch in value) {
-                if (ch.isLetterOrDigit() || ch == '.' || ch == '_' || ch == '-') {
-                    append(ch)
+            for (byte in value.encodeToByteArray()) {
+                val u = byte.toInt() and 0xFF
+                val safe =
+                    (u in 'a'.code..'z'.code) ||
+                        (u in 'A'.code..'Z'.code) ||
+                        (u in '0'.code..'9'.code) ||
+                        u == '.'.code ||
+                        u == '-'.code
+                if (safe) {
+                    append(u.toChar())
                 } else {
-                    append('%').append(ch.code.toString(16).padStart(2, '0'))
+                    append('%')
+                    append(HEX_DIGITS[u ushr 4])
+                    append(HEX_DIGITS[u and 0x0F])
                 }
             }
         }
 
-    private fun decode(value: String): String =
-        buildString {
-            var i = 0
-            while (i < value.length) {
-                if (value[i] == '%' && i + 2 <= value.lastIndex) {
-                    val hex = value.substring(i + 1, i + 3).toIntOrNull(16)
-                    if (hex != null) {
-                        append(hex.toChar())
-                        i += 3
-                        continue
-                    }
+    private fun decode(value: String): String {
+        val out = ByteArrayOutputStream(value.length)
+        var i = 0
+        while (i < value.length) {
+            if (value[i] == '%' && i + 2 <= value.lastIndex) {
+                val hex = value.substring(i + 1, i + 3).toIntOrNull(16)
+                if (hex != null) {
+                    out.write(hex)
+                    i += 3
+                    continue
                 }
-                append(value[i])
-                i++
             }
+            val bytes = value[i].toString().encodeToByteArray()
+            out.write(bytes)
+            i++
         }
+        return out.toByteArray().decodeToString()
+    }
 }
+
+private const val HEX_DIGITS = "0123456789abcdef"

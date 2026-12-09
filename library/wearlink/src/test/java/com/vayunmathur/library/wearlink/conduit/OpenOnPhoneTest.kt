@@ -85,6 +85,17 @@ class OpenOnPhoneTest {
     }
 
     @Test
+    fun `failed launch releases dedupe claim so prompt retry is allowed`() {
+        val activity = "com.vayunmathur.notes.MainActivity"
+        assertTrue(OpenOnPhoneLauncher.claimLaunch(activity, "note-99", 20_000L))
+        OpenOnPhoneLauncher.releaseLaunch(activity, "note-99", 20_000L)
+        assertTrue(OpenOnPhoneLauncher.claimLaunch(activity, "note-99", 20_500L))
+        // Stale release with wrong timestamp does not clear the newer claim.
+        OpenOnPhoneLauncher.releaseLaunch(activity, "note-99", 20_000L)
+        assertFalse(OpenOnPhoneLauncher.claimLaunch(activity, "note-99", 21_000L))
+    }
+
+    @Test
     fun `launch spec carries new task, the component and the entity extra`() {
         val spec = OpenOnPhoneContract.launchSpec("com.vayunmathur.notes.MainActivity", "note-3")
         assertEquals("com.vayunmathur.notes.MainActivity", spec.activityClassName)

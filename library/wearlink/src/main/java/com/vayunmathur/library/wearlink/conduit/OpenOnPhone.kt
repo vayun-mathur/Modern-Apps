@@ -121,9 +121,10 @@ object OpenOnPhoneContract {
     ): LaunchSpec =
         LaunchSpec(
             activityClassName = activityClassName,
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or
-                Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                Intent.FLAG_ACTIVITY_SINGLE_TOP,
+            flags =
+                Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP,
             entityId = entityId,
         )
 
@@ -171,35 +172,41 @@ object OpenOnPhoneLauncher {
         activityClass: Class<*>,
         entityId: String,
     ): Boolean {
-        if (!claimLaunch(activityClass.name, entityId, android.os.SystemClock.elapsedRealtime())) {
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (!claimLaunch(activityClass.name, entityId, now)) {
             return true
         }
         val intent = buildIntent(context, activityClass, entityId)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            val sent =
-                runCatching {
-                    val options =
-                        ActivityOptions.makeBasic()
-                            .setPendingIntentCreatorBackgroundActivityStartMode(
-                                ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED,
+        val launched =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                val sent =
+                    runCatching {
+                        val options =
+                            ActivityOptions
+                                .makeBasic()
+                                .setPendingIntentCreatorBackgroundActivityStartMode(
+                                    ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED,
+                                ).setPendingIntentBackgroundActivityStartMode(
+                                    ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED,
+                                )
+                        val pending =
+                            PendingIntent.getActivity(
+                                context,
+                                entityId.hashCode(),
+                                intent,
+                                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                                options.toBundle(),
                             )
-                            .setPendingIntentBackgroundActivityStartMode(
-                                ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED,
-                            )
-                    val pending =
-                        PendingIntent.getActivity(
-                            context,
-                            entityId.hashCode(),
-                            intent,
-                            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-                            options.toBundle(),
-                        )
-                    pending.send(options.toBundle())
-                }.isSuccess
-            if (sent) return true
+                        pending.send(options.toBundle())
+                    }.isSuccess
+                if (sent) true else runCatching { context.startActivity(intent) }.isSuccess
+            } else {
+                runCatching { context.startActivity(intent) }.isSuccess
+            }
+        if (!launched) {
+            releaseLaunch(activityClass.name, entityId, now)
         }
-        val direct = runCatching { context.startActivity(intent) }
-        return direct.isSuccess
+        return launched
     }
 
     /** Window in which a repeat launch for the same target is a duplicate. */
@@ -222,5 +229,22 @@ object OpenOnPhoneLauncher {
         lastLaunchKey = key
         lastLaunchMillis = nowMillis
         return true
+    }
+
+    /**
+     * Undo a prior [claimLaunch] when the launch failed, so a prompt retry is
+     * not suppressed by the dedupe window.
+     */
+    @Synchronized
+    fun releaseLaunch(
+        activityClassName: String,
+        entityId: String,
+        claimedAtMillis: Long,
+    ) {
+        val key = "$activityClassName#$entityId"
+        if (lastLaunchKey == key && lastLaunchMillis == claimedAtMillis) {
+            lastLaunchKey = null
+            lastLaunchMillis = 0L
+        }
     }
 }
