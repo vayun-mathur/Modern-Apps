@@ -16,6 +16,7 @@ import com.vayunmathur.communicate.ui.FormFactor
 import com.vayunmathur.communicate.ui.WearMainActivity
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.util.OfflineAware
+import com.vayunmathur.library.xr.ui.SpatialAppHost
 
 /**
  * Sole launcher entry of the single merged Communicate APK. On a watch
@@ -56,7 +57,10 @@ class MainActivity : MaActivity() {
         // compose nothing (and touch no phone state) in the meantime.
         if (routedToWear) return
         OfflineAware {
-            Navigation(initialDeepLink = pendingDeepLink)
+            // XR: spatial panel on headsets, direct render everywhere else.
+            SpatialAppHost {
+                Navigation(initialDeepLink = pendingDeepLink)
+            }
         }
     }
 

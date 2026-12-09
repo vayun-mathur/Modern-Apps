@@ -6,7 +6,7 @@ _Install: ./install communicate (dev by default)._
 - Gradle: :communicate / dir: communicate/
 - Package roots present: ui, data, domain, intents, service, telephony, notifications, sync
 - Entry files: MainActivity.kt (sole launcher; routes watches to WearMainActivity), Route.kt, Navigation.kt, ui/WearMainActivity.kt
-- Deps: :library:network, :library:image, :library:aosp-stubs (compileOnly), :library:wearlink, :library:log, Wear Compose (material + foundation)
+- Deps: :library:network, :library:image, :library:aosp-stubs (compileOnly), :library:wearlink, :library:log, :library:xr, Wear Compose (material + foundation)
 - Metadata: metadata_data/communicate.md (present)
 - Rust: no (both crates live in `:communicate-dev`) / screenshotTest: yes
 
@@ -35,6 +35,9 @@ phone state loads; phones get the tab UI. The phone telephony
 receivers (`telephony/SmsDeliverReceiver`, `telephony/MmsDeliverReceiver`)
 early-return on a watch — a watch has no default-SMS role and receives
 its messages over the Watch conduit.
+
+## Android XR (same APK on headsets)
+The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the communicate UI renders in a spatial panel; everywhere else it renders directly, unchanged. The watch routing in `MainActivity.onCreate` runs before any of this, so the watch experience is untouched.
 
 ## Wear sync (Watch conduit client)
 **Protocol:** shared wire types live in `:library:wearlink` at `com.vayunmathur.library.wearlink.communicate.WearCommunicateProtocol`; this module's golden-JSON test pins the shared code's wire format.

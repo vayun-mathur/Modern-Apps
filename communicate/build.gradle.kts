@@ -155,6 +155,9 @@ dependencies {
     implementation(libs.androidx.wear.compose.material)
     implementation(libs.androidx.wear.compose.foundation)
     implementation(project(":library:log"))
+    // Android XR: same APK runs flat on phone/watch and as a spatial panel
+    // on headsets; SpatialAppHost decides at runtime.
+    implementation(project(":library:xr"))
     // Local Compose image loading for Google Voice MMS previews (remote https + content://).
     implementation(project(":library:image"))
     // RingRTC supplies both Signal's calling engine and the org.webrtc classes every line's calling
