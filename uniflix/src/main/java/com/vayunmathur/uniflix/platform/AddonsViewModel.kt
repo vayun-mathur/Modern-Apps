@@ -280,8 +280,13 @@ data class AddonRow(
 /** Marker a plugin's `login()` throws when Max demands an Arkose challenge. */
 internal const val ARKOSE_CHALLENGE_MARKER = "ARKOSE_CHALLENGE "
 
-/** Transient config keys carrying the one-shot Arkose proof to a retried `login()`. */
-internal val ARKOSE_CONFIG_KEYS: Set<String> = setOf("arkoseToken", "arkoseSiteKey")
+/**
+ * Transient config keys carrying the one-shot Arkose proof to a retried
+ * `login()`. Only the solved token is transient: the site key is a public
+ * identifier shipped in the labs config, so it persists like other
+ * provider config and a later sign-in need not refetch labs for it.
+ */
+internal val ARKOSE_CONFIG_KEYS: Set<String> = setOf("arkoseToken")
 
 /** One parsed Arkose challenge: the page inputs the plugin supplied. */
 data class ParsedArkoseChallenge(
@@ -313,7 +318,7 @@ internal fun parseArkoseChallenge(message: String?): ParsedArkoseChallenge? {
     return ParsedArkoseChallenge(siteKey, apiDomain, blob, language)
 }
 
-/** Returns [updates] without the one-shot Arkose keys, which are never persisted. */
+/** Returns [updates] without the one-shot Arkose token, which is never persisted. */
 internal fun withoutArkoseKeys(updates: Map<String, String>): Map<String, String> =
     updates.filterKeys { key -> ARKOSE_CONFIG_KEYS.none { it.equals(key, ignoreCase = true) } }
 
@@ -674,8 +679,9 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
 
     /**
      * Retries the pending challenge's sign-in with the one-shot solved
-     * [token] (transient provider config only; see [launchSignIn]). A blank
-     * token — a suppressed/empty completion — is surfaced, not silent.
+     * [token]. The token rides only in the transient provider config and
+     * is stripped from every persisted merge; its site key is a public
+     * identifier and persists with the returned session.
      */
     fun signInWithArkoseToken(token: String) {
         val request = arkoseChallenge ?: return
@@ -723,12 +729,22 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
                     displayName = entity.name,
                     configJson = providerConfig,
                     network = NetworkClientBridge,
-                    // Mid-call saves persist like resolve's; Arkose keys are stripped so they never persist.
+                    // A login that saves mid-call (refreshed cookie/token)
+                    // persists through the same serialized merge as resolve;
+                    // the one-shot Arkose token is stripped so a plugin save
+                    // can never persist it (the public site key may persist).
                     onSaveConfig = { updates -> saver.save(withoutArkoseKeys(updates)) },
                 )
                 val session = provider.login()
-                // mergeNow queues behind mid-login saves, so it wins for its keys; Arkose keys stripped.
-                saver.mergeNow(mapOf("username" to username, "password" to password) + withoutArkoseKeys(session))
+                // Merge — never overwrite from the stale snapshot — so a
+                // mid-login save that already landed is not clobbered, and
+                // one still queued merges on top when it runs. The one-shot
+                // Arkose token is stripped: credentials + returned session
+                // (including the public site key) only.
+                saver.mergeNow(
+                    mapOf("username" to username, "password" to password) +
+                        withoutArkoseKeys(session),
+                )
                 if (arkoseChallenge?.dbId == dbId) arkoseChallenge = null
                 repository.setAddonError(dbId, null)
                 AppMessages.show(string(R.string.signed_in_to, entity.name))

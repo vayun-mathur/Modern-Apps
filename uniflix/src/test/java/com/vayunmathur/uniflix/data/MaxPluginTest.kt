@@ -1154,6 +1154,39 @@ class MaxPluginTest {
         assertEquals("site-key-123", b.loginHeaders.single()["X-disco-arkose-sitekey"])
         assertFalse(session.containsKey("arkoseToken"), session.toString())
         assertFalse(session.values.any { it == "solved-token-1" }, session.toString())
+        // The public site key returns with the session so the host can
+        // persist it; the one-shot token never does.
+        assertEquals("site-key-123", session["arkoseSiteKey"])
+    }
+    }
+
+    @Test
+    fun login_returns_labs_arkose_site_key_with_session() { runBlocking {
+        val b = object : NetworkBridge {
+            override suspend fun fetch(
+                url: String,
+                method: String,
+                headers: Map<String, String>,
+                body: ByteArray?,
+            ): FetchResult {
+                val payload = when {
+                    "v2_token" in url && headers["Authorization"] == "Bearer gi-tok" ->
+                        """{"data":{"attributes":{"token":"access-tok"}},"included":[{"attributes":{"token":"refresh-tok"}}]}"""
+                    "v2_token" in url ->
+                        """{"data":{"attributes":{"token":"anon-tok"}}}"""
+                    "feature-flags/decisions" in url ->
+                        """{"config-hmac":{"config":{"id":"key-1","key":"c2VjcmV0"}},"arkose":{"config":{"apiDomain":"https://a4gds3vfh.hbomax.com/v2","disableArkose":false,"siteKeys":{"loginForm":"site-key-123"}}}}"""
+                    "/login" in url -> """{"data":{"attributes":{"token":"gi-tok"}}}"""
+                    "profiles/selected" in url -> """{"id":"prof-1","isDefault":true}"""
+                    else -> return FetchResult(status = 404, bytes = ByteArray(0))
+                }
+                return FetchResult(status = 200, bytes = payload.toByteArray())
+            }
+        }
+        val session = provider("""{"username":"viewer@example.com","password":"secret"}""", b).login()
+        assertEquals("site-key-123", session["arkoseSiteKey"])
+        assertEquals("https://a4gds3vfh.hbomax.com/v2", session["arkoseApiDomain"])
+        assertFalse(session.containsKey("arkoseToken"), session.toString())
     }
     }
 
