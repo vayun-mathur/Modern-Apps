@@ -10794,9 +10794,8 @@
         </PartDraw>
       </Complication>
     </ComplicationSlot>
-    <Group id="minRing" name="minRing" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+    <Group name="g_n14_concentric_1" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5" alpha="145">
       <Transform target="angle" value="[MINUTE] * 6 + [SECOND] / 10" />
-      <Group name="g_n14_concentric_1" x="0" y="0" width="450" height="450" alpha="153">
         <PartDraw x="0" y="0" width="450" height="450">
           <Variant mode="AMBIENT" target="alpha" value="140" />
           <Line startX="239.8" startY="84.1" endX="240.8" endY="74.5">
@@ -10981,6 +10980,8 @@
           </Line>
         </PartDraw>
       </Group>
+    <Group id="minRing" name="minRing" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+      <Transform target="angle" value="[MINUTE] * 6 + [SECOND] / 10" />
       <PartText x="322" y="213" width="36" height="24" pivotX="0.5" pivotY="0.5">
         <Variant mode="AMBIENT" target="alpha" value="150" />
         <Transform target="angle" value="0 - ([MINUTE] * 6 + [SECOND] / 10)" />
@@ -11066,9 +11067,8 @@
         </Text>
       </PartText>
     </Group>
-    <Group id="secRing" name="secRing" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+    <Group name="g_n14_concentric_2" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5" alpha="145">
       <Transform target="angle" value="([SECOND] + [MILLISECOND] / 1000) * 6" />
-      <Group name="g_n14_concentric_2" x="0" y="0" width="450" height="450" alpha="153">
         <PartDraw x="0" y="0" width="450" height="450">
           <Variant mode="AMBIENT" target="alpha" value="140" />
           <Line startX="247.3" startY="12.9" endX="248.4" endY="2.6">
@@ -11217,6 +11217,8 @@
           </Line>
         </PartDraw>
       </Group>
+    <Group id="secRing" name="secRing" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+      <Transform target="angle" value="([SECOND] + [MILLISECOND] / 1000) * 6" />
       <PartText x="419" y="213" width="36" height="24" pivotX="0.5" pivotY="0.5">
         <Variant mode="AMBIENT" target="alpha" value="0" />
         <Transform target="angle" value="0 - (([SECOND] + [MILLISECOND] / 1000) * 6)" />
@@ -11319,10 +11321,10 @@
         <Font family="facefont" size="36" weight="BOLD" color="[CONFIGURATION.themeColor.0]" />
       </TimeText>
     </DigitalClock>
-    <Group name="g_n14_concentric_3" x="285" y="185" width="165" height="80" alpha="128">
+    <Group name="g_n14_concentric_3" x="285" y="185" width="165" height="80" alpha="145">
       <Variant mode="AMBIENT" target="alpha" value="0" />
       <PartDraw x="0" y="0" width="165" height="80">
-        <RoundRectangle x="0" y="0" width="210" height="80" cornerRadiusX="40" cornerRadiusY="40">
+        <RoundRectangle x="0" y="0" width="210" height="79" cornerRadiusX="40" cornerRadiusY="40">
           <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4" />
         </RoundRectangle>
       </PartDraw>
