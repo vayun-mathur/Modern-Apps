@@ -170,7 +170,7 @@ fun uniflixDbConfigs(context: Context): List<Pair<String, String>> {
         TitleNote::class,
         AddonEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 abstract class UniflixDatabase : RoomDatabase() {
@@ -225,6 +225,22 @@ abstract class UniflixDatabase : RoomDatabase() {
                             "ALTER TABLE AddonEntity ADD COLUMN jsSource TEXT NOT NULL DEFAULT ''",
                         )
                     }
+                }
+            },
+            object : Migration(3, 4) {
+                override suspend fun migrate(connection: SQLiteConnection) {
+                    // One row per plugin id: drop duplicate addonId rows,
+                    // keeping the lowest dbId (the original install, with
+                    // its config/priority), then enforce it with a unique
+                    // index matching the entity declaration.
+                    connection.execSQL(
+                        "DELETE FROM AddonEntity WHERE dbId NOT IN " +
+                            "(SELECT MIN(dbId) FROM AddonEntity GROUP BY addonId)",
+                    )
+                    connection.execSQL(
+                        "CREATE UNIQUE INDEX IF NOT EXISTS `index_AddonEntity_addonId` " +
+                            "ON `AddonEntity` (`addonId`)",
+                    )
                 }
             },
         )

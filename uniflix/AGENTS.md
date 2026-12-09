@@ -31,7 +31,7 @@ Watch/Detail link to the addon manager.
 **Gotchas:**
 - Manifest `resources` accepts Stremio string-or-object forms; only `stream` for movie/series validates
 - URL addons enforce HTTPS except loopback/private (dev); remote `http://` is rejected as `InsecureUrl`; HTTPS to a non-public IP literal is rejected too (DNS names stay user-trusted), and manifest/stream fetches follow at most 5 redirects manually, re-validating every hop against the same policy (no https->http downgrade except onto the dev-exception hosts)
-- `UniflixDatabase` is v3, with `Migration(1,2)` adding `AddonEntity` and `Migration(2,3)` adding `kind`/`jsSource`; default addon id lives in DataStore, ordering in Room priority
+- `UniflixDatabase` is v4: `Migration(1,2)` creates the v2 `AddonEntity` shape, `Migration(2,3)` adds `kind`/`jsSource` only when missing (devices that crossed the shipped 1→2 already carry them), and `Migration(3,4)` deletes duplicate `addonId` rows (lowest dbId kept) and adds the unique `addonId` index; default addon id lives in DataStore, ordering in Room priority
 - No pre-fetched licence handoff exists, and none is sound to add: a plugin-obtained licence response (Netflix's `licenseResponseBase64`) is bound to the CDM session that issued the challenge, the host bridge closes that session and releases the CDM before `resolve()` returns, and the player (`rememberWatchPlayerState`, shared by phone and TV) builds only a Media3 `DrmConfiguration` (licence URI/headers) from `VideoSource.drm` over the default media-source factory — ExoPlayer then opens its own CDM session and runs its own licence exchange, and Media3 offers no injection point for a response minted for a different, closed session (carrying a live CDM session through the serializable `VideoSource` is not one either). A DRM plugin is therefore playable only when it returns a licence URL the player's own CDM session can query; Netflix's `licensedManifest` returns none, so Netflix stays unplayable from a JS plugin until its flow yields such a URL
 - Private `personal/uniflix_strem/` keeps the native Strem provider + hardcoded TMDB key — never copy those into `uniflix/`
 - Backup: `platform/AppBackupAgent` (declared in the manifest) carries the DB via `SqlCipherDbCodec` (plaintext in the payload, re-encrypted on restore) + the `uniflix_addons` DataStore; the raw `uniflix-db` file and `secure_prefs.xml` are excluded in `data_extraction_rules.xml` — the wrapped passphrase is device-bound, so a raw restored DB cannot be opened
@@ -55,7 +55,9 @@ Watch/Detail link to the addon manager.
 - com/vayunmathur/uniflix/data/JsPluginFetch.kt — plugin fetch bridge (`NetworkBridge`/`NetworkClientBridge`, no auto-redirects) plus the `__ufetch` URL guard and header merge
 - com/vayunmathur/uniflix/data/JsStreamProvider.kt — JS plugin as StreamProvider
 - com/vayunmathur/uniflix/data/AddonEntity.kt — installed-addon entity + DAO
-- com/vayunmathur/uniflix/data/UniflixDatabase.kt — Room v3 + Migration(1,2) + Migration(2,3)
+- com/vayunmathur/uniflix/data/UniflixDatabase.kt — Room v4 + Migration(1,2) + Migration(2,3) + Migration(3,4) (dedupe + unique addonId index)
+- com/vayunmathur/uniflix/platform/AddonRefreshGate.kt — refresh serialization (refresh-all mutex + per-addon mutexes)
+- com/vayunmathur/uniflix/platform/AddonConfigStore.kt — `AddonConfigSaver` (extracted from AddonsViewModel)
 - com/vayunmathur/uniflix/data/UniflixRepository.kt — singleton incl. addon flows
 - com/vayunmathur/uniflix/data/AddonPrefs.kt — default addon id (DataStore)
 - com/vayunmathur/uniflix/data/TmdbApi.kt, TmdbImageUrl.kt, UniflixTransport.kt — keyless TMDB proxy client, image URLs, NetworkClient bridge (`NetworkClientBridge`)

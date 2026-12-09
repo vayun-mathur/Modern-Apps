@@ -2,14 +2,21 @@ package com.vayunmathur.uniflix.data
 
 import androidx.room3.Dao
 import androidx.room3.Entity
+import androidx.room3.Index
+import androidx.room3.Insert
+import androidx.room3.OnConflictStrategy
 import androidx.room3.PrimaryKey
 import androidx.room3.Query
 import androidx.room3.Transaction
 import androidx.room3.Upsert
+import com.vayunmathur.uniflix.domain.AddonKind
 import kotlinx.coroutines.flow.Flow
 
-/** One installed URL addon: its manifest identity, placement, and last-known health. */
-@Entity
+/**
+ * One installed URL addon: its manifest identity, placement, and last-known
+ * health. [addonId] is unique: one plugin id installs exactly one row.
+ */
+@Entity(indices = [Index(value = ["addonId"], unique = true)])
 data class AddonEntity(
     @PrimaryKey(autoGenerate = true) val dbId: Long = 0L,
     val manifestUrl: String,
@@ -45,6 +52,47 @@ interface AddonDao {
 
     @Query("SELECT * FROM AddonEntity WHERE manifestUrl = :manifestUrl")
     suspend fun getByManifestUrl(manifestUrl: String): AddonEntity?
+
+    @Query("SELECT * FROM AddonEntity WHERE addonId = :addonId")
+    suspend fun getByAddonId(addonId: String): AddonEntity?
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertIgnore(value: AddonEntity): Long
+
+    /**
+     * Atomic install/update keyed by plugin identity: looks the addon up by
+     * [AddonEntity.addonId] (falling back to manifest URL for URL addons
+     * whose id changed) and either targeted-updates that row or inserts a
+     * new one at max(priority)+1, all in one transaction. Concurrent imports
+     * of one plugin can therefore never create duplicate rows; an insert
+     * that loses the race to the unique index falls back to updating the
+     * winner's row.
+     */
+    @Transaction
+    suspend fun installOrUpdate(value: AddonEntity): AddonInstallResult {
+        val existing = getByAddonId(value.addonId) ?: getByManifestUrl(value.manifestUrl)
+        if (existing != null) {
+            updateInstalled(existing.dbId, value)
+            return AddonInstallResult(existing.dbId, created = false)
+        }
+        val inserted = insertIgnore(value.copy(priority = (maxPriority() ?: -1) + 1))
+        if (inserted != -1L) return AddonInstallResult(inserted, created = true)
+        val raced = getByAddonId(value.addonId) ?: getByManifestUrl(value.manifestUrl)
+            ?: error("Addon insert ignored but no existing row for ${value.addonId}")
+        updateInstalled(raced.dbId, value)
+        return AddonInstallResult(raced.dbId, created = false)
+    }
+
+    private suspend fun updateInstalled(dbId: Long, value: AddonEntity) {
+        if (value.kind == AddonKind.JS) {
+            updateJsPlugin(dbId, value.addonId, value.name, value.version, value.jsSource, value.updatedAt)
+        } else {
+            updateManifestIdentity(
+                dbId, value.manifestUrl, value.baseUrl, value.addonId,
+                value.name, value.version, value.updatedAt,
+            )
+        }
+    }
 
     @Query("SELECT COUNT(*) FROM AddonEntity")
     suspend fun count(): Int
@@ -132,3 +180,6 @@ interface AddonDao {
         updatedAt: Long,
     ): Int
 }
+
+/** Outcome of [AddonDao.installOrUpdate]: the row id and whether it was new. */
+data class AddonInstallResult(val dbId: Long, val created: Boolean)

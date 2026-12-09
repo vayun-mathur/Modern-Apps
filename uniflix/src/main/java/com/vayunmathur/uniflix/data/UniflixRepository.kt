@@ -51,6 +51,9 @@ class UniflixRepository private constructor(context: Context) :
     val enabledAddons: Flow<List<AddonEntity>> get() = addonDao.observeEnabledOrdered()
 
     suspend fun upsertAddon(value: AddonEntity): Long = addonDao.upsert(value)
+
+    /** Atomic install/update keyed by plugin id; see [AddonDao.installOrUpdate]. */
+    suspend fun installAddon(value: AddonEntity): AddonInstallResult = addonDao.installOrUpdate(value)
     suspend fun addonById(dbId: Long): AddonEntity? = addonDao.getById(dbId)
     suspend fun addonByManifestUrl(manifestUrl: String): AddonEntity? =
         addonDao.getByManifestUrl(manifestUrl)

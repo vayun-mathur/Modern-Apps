@@ -355,6 +355,9 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
     var arkoseChallenge by mutableStateOf<ArkoseChallengeRequest?>(null)
         private set
 
+    /** Serializes installs so concurrent imports of one plugin never race. */
+    private val importMutex = Mutex()
+
     val addons = combine(repository.addons, prefs.defaultAddonDbId) { entities, defaultId ->
         entities.map { AddonRow(it, it.dbId == defaultId) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -363,38 +366,27 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
     fun addByUrl(url: String) {
         if (url.isBlank()) return
         viewModelScope.launch {
-            adding = true
-            runCatching {
-                val (base, manifest) = AddonStreamProvider.fetchManifest(url)
-                val manifestUrl = "$base/manifest.json"
-                val existing = repository.addonByManifestUrl(manifestUrl)
-                // Targeted identity update by dbId: a previously read entity
-                // is never upserted whole, so concurrent enable/priority/
-                // config writes survive. 0 rows = deleted mid-add: fall
-                // through to a fresh insert (the user is adding it now).
-                val updated = existing?.let {
-                    repository.updateAddonManifestIdentity(
-                        it.dbId, manifestUrl, base, manifest.id, manifest.name,
-                        manifest.version, System.currentTimeMillis(),
-                    )
-                } ?: 0
-                if (existing == null || updated == 0) {
-                    repository.upsertAddon(
+            importMutex.withLock {
+                adding = true
+                runCatching {
+                    val (base, manifest) = AddonStreamProvider.fetchManifest(url)
+                    // Atomic install/update by plugin id in one DAO
+                    // transaction; never a stale whole-entity upsert.
+                    repository.installAddon(
                         AddonEntity(
-                            manifestUrl = manifestUrl, baseUrl = base,
+                            manifestUrl = "$base/manifest.json", baseUrl = base,
                             addonId = manifest.id, name = manifest.name,
                             version = manifest.version,
-                            priority = repository.nextAddonPriority(),
                             updatedAt = System.currentTimeMillis(),
                         ),
                     )
+                    AppMessages.show(string(R.string.addon_added, manifest.name))
+                }.onFailure {
+                    Log.error(TAG, "Add addon failed: ${it.message}", it)
+                    AppMessages.show(getApplication<Application>().friendlyError(it))
                 }
-                AppMessages.show(string(R.string.addon_added, manifest.name))
-            }.onFailure {
-                Log.error(TAG, "Add addon failed: ${it.message}", it)
-                AppMessages.show(getApplication<Application>().friendlyError(it))
+                adding = false
             }
-            adding = false
         }
     }
 
@@ -402,52 +394,37 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
     fun addJsPlugin(source: String) {
         if (source.isBlank()) return
         viewModelScope.launch {
-            adding = true
-            runCatching {
-                val manifest = JsPluginManifest.parse(source)
-                val key = "js:${manifest.id}"
-                val existing = repository.addonByManifestUrl(key)
-                // Targeted re-import update by dbId (source + identity only):
-                // config, enabled state and priority are never rewritten
-                // from the stale snapshot. 0 rows = deleted mid-import:
-                // fall through to a fresh insert.
-                val updated = existing?.let {
-                    repository.updateAddonJsPlugin(
-                        it.dbId, manifest.id, manifest.name, manifest.version,
-                        source, System.currentTimeMillis(),
-                    )
-                } ?: 0
-                if (existing == null || updated == 0) {
-                    repository.upsertAddon(
+            importMutex.withLock {
+                adding = true
+                runCatching {
+                    val manifest = JsPluginManifest.parse(source)
+                    // Atomic install/update by plugin id: re-import replaces
+                    // source in place (config, enabled, priority, dbId kept).
+                    val result = repository.installAddon(
                         AddonEntity(
-                            manifestUrl = key, baseUrl = "",
+                            manifestUrl = "js:${manifest.id}", baseUrl = "",
                             addonId = manifest.id, name = manifest.name,
-                            version = manifest.version,
-                            priority = repository.nextAddonPriority(),
-                            kind = AddonKind.JS, jsSource = source,
+                            version = manifest.version, kind = AddonKind.JS,
+                            jsSource = source,
                             updatedAt = System.currentTimeMillis(),
                         ),
                     )
+                    AppMessages.show(
+                        when {
+                            !result.created && manifest.version.isNotBlank() ->
+                                string(R.string.addon_updated_versioned, manifest.name, manifest.version)
+                            !result.created -> string(R.string.addon_updated, manifest.name)
+                            manifest.version.isNotBlank() ->
+                                string(R.string.addon_added_versioned, manifest.name, manifest.version)
+                            else -> string(R.string.addon_added, manifest.name)
+                        },
+                    )
+                }.onFailure {
+                    Log.error(TAG, "Add plugin failed: ${it.message}", it)
+                    AppMessages.show(getApplication<Application>().friendlyError(it))
                 }
-                // Re-importing the same plugin id replaces its source in
-                // place (config, enabled, priority and dbId preserved), so
-                // say so instead of "Added".
-                val reimported = existing != null && updated > 0
-                AppMessages.show(
-                    when {
-                        reimported && manifest.version.isNotBlank() ->
-                            string(R.string.addon_updated_versioned, manifest.name, manifest.version)
-                        reimported -> string(R.string.addon_updated, manifest.name)
-                        manifest.version.isNotBlank() ->
-                            string(R.string.addon_added_versioned, manifest.name, manifest.version)
-                        else -> string(R.string.addon_added, manifest.name)
-                    },
-                )
-            }.onFailure {
-                Log.error(TAG, "Add plugin failed: ${it.message}", it)
-                AppMessages.show(getApplication<Application>().friendlyError(it))
+                adding = false
             }
-            adding = false
         }
     }
 
