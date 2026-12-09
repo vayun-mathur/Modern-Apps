@@ -7,14 +7,14 @@ res/raw/watchface.xml, verifies the manifest contract
 preview, and that every referenced hand drawable and the preview
 exist on disk. Exit 1 with one line per problem.
 """
-import os, sys
+import os, re, sys
 import xml.etree.ElementTree as ET
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 NS = "{http://schemas.android.com/apk/res/android}"
 problems = []
 modules = sorted(d for d in os.listdir(ROOT)
-                 if os.path.isdir(os.path.join(ROOT, d)) and d not in ("build", "apks", "fonts"))
+                 if os.path.isdir(os.path.join(ROOT, d)) and d not in ("build", "apks", "fonts", "__pycache__"))
 for slug in modules:
     mod = os.path.join(ROOT, slug)
     wf = os.path.join(mod, "src/main/res/raw/watchface.xml")
@@ -38,16 +38,47 @@ for slug in modules:
     preview = info.find("Preview")
     if preview is None or preview.get("value") != "@drawable/preview":
         problems.append(f"{slug}: watch_face_info.xml Preview must be @drawable/preview")
+    strings_path = os.path.join(mod, "src/main/res/values/strings.xml")
+    strings_map = {}
+    if os.path.exists(strings_path):
+        for s_el in ET.parse(strings_path).getroot().findall("string"):
+            strings_map[s_el.get("name", "")] = "".join(s_el.itertext())
     uc = root.find("UserConfigurations")
     valid_configs = 0
     if uc is not None:
         for cfg in uc:
-            if cfg.tag in ("ColorConfiguration", "ListConfiguration"):
-                if len(cfg) <= 1:
-                    problems.append(f"{slug}: {cfg.tag} '{cfg.get('id')}' has <=1 option (dropped by dwf-runtime)")
+            if cfg.tag in ("ColorConfiguration", "ListConfiguration", "BooleanConfiguration"):
+                cid = cfg.get("id", "")
+                cdn = cfg.get("displayName", "")
+                if not re.fullmatch(r"[a-z][a-z0-9_]*", cdn) or not strings_map.get(cdn, "").strip():
+                    problems.append(f"{slug}: {cfg.tag} '{cid}' displayName='{cdn}' must be a bare R.string name in strings.xml")
+                dv = cfg.get("defaultValue")
+                if cfg.tag in ("ColorConfiguration", "ListConfiguration"):
+                    if len(cfg) <= 1:
+                        problems.append(f"{slug}: {cfg.tag} '{cid}' has <=1 option (dropped by dwf-runtime)")
+                    else:
+                        valid_configs += 1
+                    seen_ids, seen_names = set(), set()
+                    for opt in cfg:
+                        oid = opt.get("id", "")
+                        odn = opt.get("displayName", "")
+                        if oid in seen_ids:
+                            problems.append(f"{slug}: {cfg.tag} '{cid}' duplicate option id '{oid}'")
+                        seen_ids.add(oid)
+                        if not re.fullmatch(r"[a-z][a-z0-9_]*", odn) or not strings_map.get(odn, "").strip():
+                            problems.append(f"{slug}: {cfg.tag} '{cid}' option '{oid}' displayName='{odn}' must be a bare R.string name in strings.xml")
+                        else:
+                            resolved = strings_map[odn].strip()
+                            if resolved in seen_names:
+                                problems.append(f"{slug}: {cfg.tag} '{cid}' duplicate resolved option name '{resolved}'")
+                            seen_names.add(resolved)
+                    if dv not in seen_ids:
+                        problems.append(f"{slug}: {cfg.tag} '{cid}' defaultValue='{dv}' not in option ids")
                 else:
+                    if dv not in ("TRUE", "FALSE"):
+                        problems.append(f"{slug}: BooleanConfiguration '{cid}' invalid defaultValue='{dv}'")
                     valid_configs += 1
-            elif cfg.tag in ("BooleanConfiguration", "PhotosConfiguration"):
+            elif cfg.tag == "PhotosConfiguration":
                 valid_configs += 1
     cust_slots = [s for s in root.findall(".//Scene//ComplicationSlot") if s.get("isCustomizable", "TRUE").upper() != "FALSE"]
     ed_el = info.find("Editable")

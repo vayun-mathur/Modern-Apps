@@ -18,10 +18,10 @@
     </BitmapFont>
   </BitmapFonts>
   <UserConfigurations>
-    <ListConfiguration id="scene" displayName="Select Scene" defaultValue="ocean">
-      <ListOption id="ocean" displayName="Ocean" />
-      <ListOption id="meadow" displayName="Meadow" />
-      <ListOption id="desert" displayName="Desert" />
+    <ListConfiguration id="scene" displayName="cfg_scene" defaultValue="ocean">
+      <ListOption id="ocean" displayName="opt_scene_ocean" />
+      <ListOption id="meadow" displayName="opt_scene_meadow" />
+      <ListOption id="desert" displayName="opt_scene_desert" />
     </ListConfiguration>
   </UserConfigurations>
   <Scene backgroundColor="#FF000000">

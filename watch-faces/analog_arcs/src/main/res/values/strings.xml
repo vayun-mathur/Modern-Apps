@@ -1,4 +1,44 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="watch_face_name">Watch Analog Arcs</string>
+    <string name="cfg_theme_color">Color</string>
+    <string name="opt_theme_color_graphite">Graphite</string>
+    <string name="opt_theme_color_cloud">Cloud</string>
+    <string name="opt_theme_color_almond">Almond</string>
+    <string name="opt_theme_color_watermelon">Watermelon</string>
+    <string name="opt_theme_color_coral">Coral</string>
+    <string name="opt_theme_color_pomelo">Pomelo</string>
+    <string name="opt_theme_color_guava">Guava</string>
+    <string name="opt_theme_color_peach">Peach</string>
+    <string name="opt_theme_color_champagne">Champagne</string>
+    <string name="opt_theme_color_chai">Chai</string>
+    <string name="opt_theme_color_sand">Sand</string>
+    <string name="opt_theme_color_honey">Honey</string>
+    <string name="opt_theme_color_melon">Melon</string>
+    <string name="opt_theme_color_wheat">Wheat</string>
+    <string name="opt_theme_color_dandelion">Dandelion</string>
+    <string name="opt_theme_color_limoncello">Limoncello</string>
+    <string name="opt_theme_color_lemongrass">Lemongrass</string>
+    <string name="opt_theme_color_lime">Lime</string>
+    <string name="opt_theme_color_pear">Pear</string>
+    <string name="opt_theme_color_spearmint">Spearmint</string>
+    <string name="opt_theme_color_fern">Fern</string>
+    <string name="opt_theme_color_forest">Forest</string>
+    <string name="opt_theme_color_mint">Mint</string>
+    <string name="opt_theme_color_jade">Jade</string>
+    <string name="opt_theme_color_sage">Sage</string>
+    <string name="opt_theme_color_stream">Stream</string>
+    <string name="opt_theme_color_aqua">Aqua</string>
+    <string name="opt_theme_color_sky">Sky</string>
+    <string name="opt_theme_color_ocean">Ocean</string>
+    <string name="opt_theme_color_sapphire">Sapphire</string>
+    <string name="opt_theme_color_amethyst">Amethyst</string>
+    <string name="opt_theme_color_lilac">Lilac</string>
+    <string name="opt_theme_color_lavender">Lavender</string>
+    <string name="opt_theme_color_flamingo">Flamingo</string>
+    <string name="opt_theme_color_bubble_gum">Bubble Gum</string>
+    <string name="cfg_tick_style">Ticks</string>
+    <string name="opt_tick_style_ring">Ring Indices</string>
+    <string name="opt_tick_style_simple">Simple Indices</string>
+    <string name="cfg_show_seconds">Seconds</string>
 </resources>
