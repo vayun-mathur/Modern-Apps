@@ -55,7 +55,18 @@ internal fun isPersistableConfigEntry(key: String, value: String): Boolean =
         key.none { it.code < 0x20 || it.code == 0x7F } &&
         value.length <= MAX_CONFIG_VALUE_CHARS && value.none { it.code == 0 }
 
-/** Merges [updates] into a config JSON object string; credentials/session stay device-local. */
+/**
+ * Merges [updates] into a config JSON object string; credentials/session stay
+ * device-local.
+ *
+ * Blank keys are dropped. A blank *value* deletes the key instead of storing
+ * `""`: plugins emit `""` to clear a value (e.g. a revoked token, and
+ * `saveSession` helpers pad absent fields with `""`), and every reader
+ * treats `""` as absent (`configKeys` keeps only non-blank values, plugin
+ * JS reads config fields as falsy, UI fields map missing to `""`). Storing
+ * `""` could only overwrite a real value with an inert one, so deletion is
+ * the only meaning a blank value ever carries.
+ */
 internal fun mergeConfigJson(configJson: String, updates: Map<String, String>): String {
     val base = runCatching {
         configJsonFormat.parseToJsonElement(configJson).jsonObject
@@ -63,6 +74,10 @@ internal fun mergeConfigJson(configJson: String, updates: Map<String, String>): 
     val merged = base.toMutableMap()
     for ((key, value) in updates) {
         if (!isPersistableConfigEntry(key, value)) continue
+        if (value.isBlank()) {
+            merged.remove(key)
+            continue
+        }
         if (key !in merged && merged.size >= MAX_CONFIG_ENTRIES) continue
         merged[key] = JsonPrimitive(value)
         if (JsonObject(merged).toString().length > MAX_CONFIG_JSON_CHARS) merged.remove(key)
@@ -81,8 +96,8 @@ internal fun mergeConfigJson(configJson: String, updates: Map<String, String>): 
  * stored config at write time — never a provider's captured snapshot — so a
  * provider built before this wiring existed still merges correctly, and a
  * save that lands after the addon was deleted is dropped (the load returns
- * null) instead of resurrecting its row. Blank keys are dropped. No config
- * value is ever logged.
+ * null) instead of resurrecting its row. Blank keys are dropped and blank
+ * values delete their key (see [mergeConfigJson]). No config value is ever logged.
  */
 internal class AddonConfigSaver(
     private val dbId: Long,

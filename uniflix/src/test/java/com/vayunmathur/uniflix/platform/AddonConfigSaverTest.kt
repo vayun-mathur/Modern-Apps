@@ -108,4 +108,26 @@ class AddonConfigSaverTest {
         assertTrue(merged.contains("\"b\":\"2\""), merged)
         assertTrue(!merged.contains("\"\""), merged)
     }
+
+    @Test fun mergeConfigJsonBlankValueDeletesKey() {
+        // Plugins emit "" to clear (revoked tokens; saveSession pads absent
+        // fields with ""); storing "" would only inert-overwrite a value.
+        val merged = mergeConfigJson(
+            """{"accessToken":"old","refreshToken":"keep","cookie":"c"}""",
+            mapOf("accessToken" to "", "cookie" to "  "),
+        )
+        assertTrue(!merged.contains("accessToken"), merged)
+        assertTrue(!merged.contains("cookie"), merged)
+        assertTrue(merged.contains("\"refreshToken\":\"keep\""), merged)
+    }
+
+    @Test fun blankValueSaveDeletesStoredKey() = runTest {
+        val store = Store("""{"accessToken":"old","username":"u"}""")
+        val saver = store.saver(this)
+        saver.save(mapOf("accessToken" to ""))
+        advanceUntilIdle()
+        val merged = store.config!!
+        assertTrue(!merged.contains("accessToken"), merged)
+        assertTrue(merged.contains("\"username\":\"u\""), merged)
+    }
 }
