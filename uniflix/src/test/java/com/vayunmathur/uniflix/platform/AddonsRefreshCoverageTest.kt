@@ -218,6 +218,32 @@ class AddonsRefreshCoverageTest {
         }
     }
 
+    @Test fun refreshAll_badgeWriteFailure_doesNotAbortLoop() = runBlocking {
+        repo.upsertAddon(httpAddon("https://addons.example.com/b1/manifest.json", "b1", "B1"))
+        repo.upsertAddon(httpAddon("https://addons.example.com/b2/manifest.json", "b2", "B2"))
+        uniflixTransport = { fakeHttpResponse(404, "nope") }
+        val seen = mutableListOf<String>()
+        val msgJob = collectMessages(seen)
+        val vm = AddonsViewModel(app)
+        val collectJob = kotlinx.coroutines.CoroutineScope(Dispatchers.Main).launch {
+            vm.addons.collect {}
+        }
+        try {
+            await { runBlocking { vm.addons.first() }.size == 2 }
+            // Every badge write now fails; the loop must still visit both
+            // addons, finish, and report the failures.
+            @Suppress("UNCHECKED_CAST")
+            (com.vayunmathur.library.util.databases[UniflixDatabase::class]
+                as UniflixDatabase).close()
+            vm.refreshAll()
+            await { !vm.refreshing }
+            await { "2 of 2 addons failed to refresh" in seen }
+        } finally {
+            collectJob.cancel()
+            msgJob.cancel()
+        }
+    }
+
     @Test fun refreshAllWithNoAddonsCompletes() {
         val vm = AddonsViewModel(app)
         val collectJob = kotlinx.coroutines.CoroutineScope(Dispatchers.Main).launch {
