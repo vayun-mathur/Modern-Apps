@@ -17,7 +17,8 @@ convention. Regenerate: python3 watch-faces/generate_wff.py [slug...]
 import base64, math, os, re, shutil, struct, sys, zlib
 ROOT = os.path.dirname(os.path.abspath(__file__))
 # Preview bitmaps are rendered by interpreting the face's own
-# res/raw/watchface.xml (see xml_preview.py), never hand-drawn per face.
+# res/raw/watchface.xml with stock sample complications populated
+# (see xml_preview.py), never hand-drawn per face.
 sys.dont_write_bytecode = True
 sys.path.insert(0, ROOT)
 from xml_preview import render_preview_from_xml  # noqa: E402
@@ -8651,8 +8652,9 @@ if (missingReleaseSigningProperties.isNotEmpty()) {
             if not os.path.exists(_sp): write(_sp, subdial_hand_png())
         # Bitmap preview, rendered last (after every bitmap asset the
         # XML references exists on disk) by interpreting the XML just
-        # written above: preview == live by construction.
-        _prev_img, _prev_unsupported = render_preview_from_xml(slug)
+        # written above with stock sample complications populated:
+        # preview == live (populated) by construction.
+        _prev_img, _prev_unsupported = render_preview_from_xml(slug, sample_complications=True)
         if _prev_unsupported:
             print(f"preview {slug}: unsupported {_prev_unsupported}")
         write(os.path.join(mod, "src/main/res/drawable/preview.png"), _png_bytes(_prev_img, optimize=False))

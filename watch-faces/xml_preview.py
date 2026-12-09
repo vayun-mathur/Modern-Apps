@@ -15,15 +15,18 @@ DigitalClock hands and time text, Condition/Compare on sample/time
 values, and [HOUR]/[MINUTE]/[SECOND] style expression arithmetic
 (floor/clamp/%/comparisons).
 
-OWNER RULE: complications not present render nothing.  Every
-ComplicationSlot is EMPTY by default, so the preview paints nothing
-for any slot: no sample text, icons, discs, rings or progress.
-Complication layouts are provider-rendered only; a slot with no
-provider has no layout to paint.
+ON-DEVICE vs PREVIEW: every ComplicationSlot in watchface.xml keeps
+defaultSystemProvider="EMPTY" so unassigned slots render nothing on
+device until the user assigns a provider, and bg.png never bakes slot
+art.  Shipped preview.png renders the face's own watchface.xml at
+PREVIEW_TIME (10:09:36 THU 24 MAY, default configuration) WITH stock
+sample complications (STOCK_SAMPLES) populated so the face-picker
+preview matches the populated face.  An EMPTY render (--empty /
+sample_complications=False) remains explicitly available for audits.
 
 Logged as unsupported (per face, see UNSUPPORTED_LOG): complication
-images ([COMPLICATION.*_IMAGE] have no bitmap asset to paint --
-nothing is drawn), ambient Variants (active mode only, by design),
+images when rendering EMPTY ([COMPLICATION.*_IMAGE] have no provider
+bitmap), ambient Variants (active mode only, unless --ambient),
 and any expression/tag the evaluator cannot resolve (the element
 is skipped, never invented).
 """
@@ -51,10 +54,11 @@ ARC_SAMPLE = {}
 SLOT_SAMPLE = {}
 RANGED_FRACTION = {}
 
-# Measurement-only sample payloads matching the stock Create-app previews
-# (/tmp/wff-investigate/orig/<slug>.png). Used ONLY when sample_complications
-# is explicitly enabled (--sample-complications / WFF_SAMPLE_COMPLICATIONS=1)
-# for measuring slot-zone fidelity; shipped preview.png stays EMPTY-honest.
+# Stock sample payloads matching the stock Create-app previews
+# (/tmp/wff-investigate/orig/<slug>.png). Used by default (sample_complications=True)
+# to populate shipped preview.png from each face's own watchface.xml (and by --score
+# to measure slot-zone fidelity); pass --empty / sample_complications=False for
+# EMPTY-slot audit renders.
 STOCK_SAMPLES = {
     # active (orig/active.png: active20 Plus)
     ("active", "0"): dict(type="MONOCHROMATIC_IMAGE", icon="runner"),
@@ -69,7 +73,7 @@ STOCK_SAMPLES = {
                           ranged_colors=["#FFA8647C", "#FFE8C8D4", "#FFFFFFFF"], ranged_interpolate=True),
     ("active", "arc0"): dict(type="GOAL_PROGRESS", text="500", title="2K", goal_value=500.0, goal_target=2000.0, icon="flame"),
     ("active", "arc2"): dict(type="GOAL_PROGRESS", text="3.1", title="7 mi", goal_value=3.1, goal_target=7.0, icon="pin"),
-    ("active", "arc3"): dict(type="GOAL_PROGRESS", text="77", title="30", goal_value=77.0, goal_target=30.0, icon="shoe"),
+    ("active", "arc3"): dict(type="GOAL_PROGRESS", text="77", title="30", goal_value=77.0, goal_target=30.0, icon="azm"),
     # analog (orig/analog.png)
     ("analog", "0"): dict(type="RANGED_VALUE", text="68", value=68.0, min=40.0, max=115.0, ranged_type="RATING", icon="heart"),
     # reveal (orig/reveal.png: reveal linear)
@@ -243,6 +247,12 @@ def _draw_sample_icon(name, w, h, color=(255, 255, 255, 255)):
                (cx + r * 0.55, cy + r * 0.82), (cx - r * 0.78, cy - r * 0.28)]
         d.polygon(pts, fill=c)
         d.line([(cx - r * 0.75, cy - r * 0.05), (cx + r * 0.32, cy + r * 0.85)], fill=c, width=max(2, int(r * 0.20)))
+    elif name == "azm":
+        # Fitbit Active Zone Minutes double chevron pointing up
+        lw = max(3, int(s * 0.14))
+        for dy in (-0.18, 0.16):
+            d.line([(s * 0.22, cy + s * (dy + 0.18)), (cx, cy + s * (dy - 0.12)),
+                    (s * 0.78, cy + s * (dy + 0.18))], fill=c, width=lw, joint="curve")
     elif name == "flame":
         d.ellipse([s * 0.24, s * 0.40, s * 0.76, s * 0.90], fill=c)
         d.polygon([(s * 0.26, s * 0.60), (s * 0.50, s * 0.10), (s * 0.74, s * 0.60)], fill=c)
@@ -303,8 +313,8 @@ def _draw_sample_icon(name, w, h, color=(255, 255, 255, 255)):
     return im.resize((max(1, int(round(w))), max(1, int(round(h)))), Image.LANCZOS)
 
 
-# Measurement-only per-type and per-variant sample profiles used by --audit-types
-# and --sample-type. Shipped preview.png remains EMPTY-honest.
+# Audit-only per-type and per-variant sample profiles used by --audit-types
+# and --sample-type (requires --out-dir; never overwrites shipped preview.png).
 PER_TYPE_SAMPLES = {
     "SHORT_TEXT:icon_title": dict(type="SHORT_TEXT", icon="sunrise", title="6:32", text="PM"),
     "SHORT_TEXT:icon": dict(type="SHORT_TEXT", icon="shoe", text="5,275"),
@@ -364,7 +374,7 @@ def _color(value, config, extra=None):
 
 
 class Renderer:
-    def __init__(self, slug, sample_complications=False, ambient=False, config_overrides=None,
+    def __init__(self, slug, sample_complications=True, ambient=False, config_overrides=None,
                  sample_overrides=None, clip_slots=True):
         self.slug = slug
         self.sample_complications = (
@@ -630,7 +640,7 @@ class Renderer:
                 px = x + float(el.get("pivotX", 0.5)) * w
                 py = y + float(el.get("pivotY", 0.5)) * h
                 layer = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
-                self._paste(layer, tile, x, y)
+                layer.paste(tile, (int(round(x)), int(round(y))))
                 layer = layer.rotate(-angle, resample=Image.BICUBIC, center=(px, py))
                 canvas.paste(layer, (0, 0), layer)
             else:
@@ -1233,10 +1243,10 @@ class Renderer:
 
     def tag_ComplicationSlot(self, el, canvas, ox, oy, extra):
         from PIL import Image
-        # EMPTY-default: no provider is present, so no Complication
-        # layout is provider-rendered and the slot paints nothing.
-        # Measurement-only sample rendering runs ONLY when explicitly enabled
-        # via sample_complications=True (--sample-complications / WFF_SAMPLE_COMPLICATIONS=1).
+        # When sample_complications=False (--empty), no provider is present so
+        # no Complication layout is rendered and the slot paints nothing.
+        # By default (sample_complications=True), STOCK_SAMPLES populates each
+        # slot through the face's own <Complication> XML layouts.
         if el.find("BoundingArc") is not None:
             self._arc_index += 1
         else:
@@ -1444,7 +1454,7 @@ class Renderer:
         pass
 
 
-def render_preview_from_xml(slug, sample_complications=False, ambient=False, config_overrides=None,
+def render_preview_from_xml(slug, sample_complications=True, ambient=False, config_overrides=None,
                             sample_overrides=None, clip_slots=True):
     renderer = Renderer(slug, sample_complications=sample_complications, ambient=ambient,
                         config_overrides=config_overrides, sample_overrides=sample_overrides,
@@ -1660,7 +1670,7 @@ _STOCK_CAPTURE_TIME = {
 }
 
 
-def score_slot_zones(slug, sample_complications=False, orig_dir="/tmp/wff-investigate/orig", tol=2):
+def score_slot_zones(slug, sample_complications=True, orig_dir="/tmp/wff-investigate/orig", tol=2):
     """Return (slot_pct, non_slot_pct, total_pct, per_slot_dict, slot_tol_pct, per_slot_tol_dict)."""
     from PIL import Image
     orig = Image.open(os.path.join(orig_dir, f"{slug}.png")).convert("RGB").resize((450, 450), Image.LANCZOS)
@@ -1718,24 +1728,38 @@ def main():
     ap = argparse.ArgumentParser(description="Render WFF watchface previews from watchface.xml")
     ap.add_argument("slugs", nargs="*")
     ap.add_argument("--sample-complications", "--sample", dest="sample_complications", action="store_true",
-                    help="Measurement-only sample complication rendering (never overwrites shipped preview.png)")
+                    help="Populate ComplicationSlots with STOCK_SAMPLES (default; writes shipped preview.png when no audit flag is set)")
+    ap.add_argument("--empty", action="store_true",
+                    help="Audit-only EMPTY-slot rendering (no sample payloads; refuses to overwrite shipped preview.png without --out-dir)")
     ap.add_argument("--hr-sample", dest="hr_sample", action="store_true",
-                    help="Measurement-only HR/Battery/Steps bulb sample rendering (75 BPM RATING, 99%%, 5,275 steps)")
+                    help="Audit-only HR/Battery/Steps bulb sample rendering (75 BPM RATING, 99%%, 5,275 steps; requires --out-dir)")
     ap.add_argument("--ambient", action="store_true",
-                    help="Measurement-only ambient/AOD mode rendering (applies Variant mode=AMBIENT; never overwrites shipped preview.png)")
+                    help="Audit-only ambient/AOD mode rendering (applies Variant mode=AMBIENT; requires --out-dir)")
     ap.add_argument("--score", action="store_true",
-                    help="Score slot-zone pixdiff vs stock previews in both sample-mode and EMPTY mode")
+                    help="Score slot-zone pixdiff vs stock previews in both sample-mode (shipped preview) and EMPTY mode")
     ap.add_argument("--audit-types", action="store_true",
                     help="Audit every supported complication type & variant per slot (lit pixels, BoundingShape clipping, expressions)")
     ap.add_argument("--sample-type", default=None,
-                    help="Render all slots with one PER_TYPE_SAMPLES profile (e.g. RANGED_VALUE:rating_ramp_mm; requires --out-dir)")
+                    help="Audit-only: render all slots with one PER_TYPE_SAMPLES profile (e.g. RANGED_VALUE:rating_ramp_mm; requires --out-dir)")
     ap.add_argument("--out-dir", default=None,
                     help="Write rendered PNGs to this directory instead of res/drawable/preview.png")
     ap.add_argument("--orig-dir", default="/tmp/wff-investigate/orig")
     ap.add_argument("--config", action="append", default=[],
-                    help="Override a UserConfiguration value as id=value (repeatable, requires --out-dir)")
+                    help="Audit-only: override a UserConfiguration value as id=value (repeatable, requires --out-dir)")
     args = ap.parse_args()
-    sample_mode = "hr" if args.hr_sample else (args.sample_complications or bool(args.sample_type) or os.environ.get("WFF_SAMPLE_COMPLICATIONS") == "1")
+    empty_mode = (
+        args.empty
+        or os.environ.get("WFF_EMPTY") == "1"
+        or os.environ.get("WFF_SAMPLE_COMPLICATIONS") == "0"
+    )
+    if empty_mode and (args.sample_complications or args.hr_sample or args.sample_type):
+        raise SystemExit("Cannot combine --empty with --sample-complications / --hr-sample / --sample-type")
+    if args.hr_sample:
+        sample_mode = "hr"
+    elif empty_mode:
+        sample_mode = False
+    else:
+        sample_mode = True
     ambient_mode = args.ambient or os.environ.get("WFF_AMBIENT") == "1"
     config_overrides = {}
     for item in args.config:
@@ -1771,8 +1795,12 @@ def main():
                 img, _ = render_preview_from_xml(slug, sample_complications=True)
                 img.convert("RGBA").save(os.path.join(args.out_dir, f"{slug}.png"))
         return 0
-    if (sample_mode or ambient_mode or config_overrides) and not args.out_dir:
-        raise SystemExit("Refusing to overwrite shipped preview.png in sample/ambient/config-override mode; pass --out-dir or --score")
+    audit_mode = empty_mode or args.hr_sample or bool(args.sample_type) or ambient_mode or bool(config_overrides)
+    if audit_mode and not args.out_dir:
+        raise SystemExit(
+            "Refusing to overwrite shipped preview.png in audit mode "
+            "(--empty/--hr-sample/--sample-type/--ambient/--config); pass --out-dir or --score"
+        )
     sample_overrides = None
     if args.sample_type:
         if args.sample_type not in PER_TYPE_SAMPLES:
