@@ -64,11 +64,11 @@
       </Expressions>
       <Compare expression="ls24">
         <DigitalClock x="0" y="0" width="450" height="450">
-          <TimeText format="hh:mm" hourFormat="24" align="CENTER" x="0" y="84" width="450" height="139">
+          <TimeText format="hh:mm" hourFormat="24" align="CENTER" x="0" y="86" width="450" height="139">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Font family="facefont" size="152" weight="NORMAL" color="[CONFIGURATION.themeColor.0]" />
           </TimeText>
-          <TimeText format="hh:mm" hourFormat="24" align="CENTER" x="0" y="84" width="450" height="139" alpha="0">
+          <TimeText format="hh:mm" hourFormat="24" align="CENTER" x="0" y="86" width="450" height="139" alpha="0">
             <Variant mode="AMBIENT" target="alpha" value="220" />
             <Font family="aodfont" size="152" weight="LIGHT" color="[CONFIGURATION.themeColor.0]" />
           </TimeText>
@@ -76,11 +76,11 @@
       </Compare>
       <Default>
         <DigitalClock x="0" y="0" width="450" height="450">
-          <TimeText format="h:mm" hourFormat="12" align="CENTER" x="0" y="84" width="450" height="139">
+          <TimeText format="h:mm" hourFormat="12" align="CENTER" x="0" y="86" width="450" height="139">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Font family="facefont" size="152" weight="NORMAL" color="[CONFIGURATION.themeColor.0]" />
           </TimeText>
-          <TimeText format="h:mm" hourFormat="12" align="CENTER" x="0" y="84" width="450" height="139" alpha="0">
+          <TimeText format="h:mm" hourFormat="12" align="CENTER" x="0" y="86" width="450" height="139" alpha="0">
             <Variant mode="AMBIENT" target="alpha" value="220" />
             <Font family="aodfont" size="152" weight="LIGHT" color="[CONFIGURATION.themeColor.0]" />
           </TimeText>
@@ -242,16 +242,16 @@
             </PartDraw>
             <Group name="ls0_ri" x="0" y="0" width="190" height="190" pivotX="0.5" pivotY="0.5">
               <Transform target="angle" value="212 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 296" />
-              <PartDraw x="79" y="1" width="32" height="32">
-                <Ellipse x="0" y="0" width="32" height="32">
+              <PartDraw x="78" y="0" width="34" height="34">
+                <Ellipse x="0" y="0" width="34" height="34">
                   <Fill color="#FF000000" />
                 </Ellipse>
-                <Ellipse x="6" y="6" width="20" height="20">
+                <Ellipse x="6" y="6" width="22" height="22">
                   <Fill color="#FFFFFFFF" />
                 </Ellipse>
               </PartDraw>
             </Group>
-            <PartText x="25" y="61" width="139" height="66">
+            <PartText x="25" y="62" width="139" height="66">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="compfont" size="53" weight="BOLD" color="#FFFFFFFF">
@@ -273,16 +273,16 @@
             </PartDraw>
             <Group name="ls0_rn" x="0" y="0" width="190" height="190" pivotX="0.5" pivotY="0.5">
               <Transform target="angle" value="180 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 360" />
-              <PartDraw x="79" y="1" width="32" height="32">
-                <Ellipse x="0" y="0" width="32" height="32">
+              <PartDraw x="78" y="0" width="34" height="34">
+                <Ellipse x="0" y="0" width="34" height="34">
                   <Fill color="#FF000000" />
                 </Ellipse>
-                <Ellipse x="6" y="6" width="20" height="20">
+                <Ellipse x="6" y="6" width="22" height="22">
                   <Fill color="#FFFFFFFF" />
                 </Ellipse>
               </PartDraw>
             </Group>
-            <PartText x="25" y="61" width="139" height="66">
+            <PartText x="25" y="62" width="139" height="66">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="compfont" size="53" weight="BOLD" color="#FFFFFFFF">
@@ -304,7 +304,7 @@
                 <Stroke color="[CONFIGURATION.themeColor.1]" thickness="16.2" cap="ROUND" />
               </Arc>
             </PartDraw>
-            <PartText x="25" y="61" width="139" height="66">
+            <PartText x="25" y="62" width="139" height="66">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="compfont" size="53" weight="BOLD" color="#FFFFFFFF">
@@ -330,7 +330,7 @@
                 <Stroke color="[CONFIGURATION.themeColor.1]" thickness="16.2" cap="ROUND" />
               </Arc>
             </PartDraw>
-            <PartText x="25" y="61" width="139" height="66">
+            <PartText x="25" y="62" width="139" height="66">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="compfont" size="53" weight="BOLD" color="#FFFFFFFF">
@@ -403,7 +403,7 @@
             <Stroke color="[CONFIGURATION.themeColor.1]" thickness="16.2" cap="ROUND" />
           </Arc>
         </PartDraw>
-        <PartText x="25" y="61" width="139" height="66">
+        <PartText x="25" y="62" width="139" height="66">
           <Variant mode="AMBIENT" target="alpha" value="220" />
           <Text align="CENTER">
             <Font family="compfont" size="53" weight="BOLD" color="#FFFFFFFF">

@@ -617,19 +617,19 @@
           <Expression name="cfd7">[DAY_OF_WEEK] == 7</Expression>
         </Expressions>
         <Compare expression="cfd1">
-          <PartText x="53" y="66" width="38" height="38" angle="-32">
+          <PartText x="53" y="66" width="38" height="38" angle="-47">
             <Variant mode="AMBIENT" target="alpha" value="153" />
             <Text align="CENTER">
               <Font family="facefont" size="27" weight="BOLD" color="#FFF47415">S</Font>
             </Text>
           </PartText>
-          <PartText x="69" y="54" width="38" height="38" angle="-32">
+          <PartText x="69" y="53" width="38" height="38" angle="-41">
             <Variant mode="AMBIENT" target="alpha" value="153" />
             <Text align="CENTER">
               <Font family="facefont" size="27" weight="BOLD" color="#FFE4CB16">U</Font>
             </Text>
           </PartText>
-          <PartText x="85" y="38" width="38" height="38" angle="-32">
+          <PartText x="86" y="39" width="38" height="38" angle="-35">
             <Variant mode="AMBIENT" target="alpha" value="153" />
             <Text align="CENTER">
               <Font family="facefont" size="27" weight="BOLD" color="#FFABDF1C">N</Font>
@@ -637,19 +637,19 @@
           </PartText>
         </Compare>
         <Compare expression="cfd2">
-          <PartText x="53" y="66" width="38" height="38" angle="-32">
+          <PartText x="53" y="66" width="38" height="38" angle="-47">
             <Variant mode="AMBIENT" target="alpha" value="153" />
             <Text align="CENTER">
               <Font family="facefont" size="27" weight="BOLD" color="#FFF47415">M</Font>
             </Text>
           </PartText>
-          <PartText x="69" y="54" width="38" height="38" angle="-32">
+          <PartText x="69" y="53" width="38" height="38" angle="-41">
             <Variant mode="AMBIENT" target="alpha" value="153" />
             <Text align="CENTER">
               <Font family="facefont" size="27" weight="BOLD" color="#FFE4CB16">O</Font>
             </Text>
           </PartText>
-          <PartText x="85" y="38" width="38" height="38" angle="-32">
+          <PartText x="86" y="39" width="38" height="38" angle="-35">
             <Variant mode="AMBIENT" target="alpha" value="153" />
             <Text align="CENTER">
               <Font family="facefont" size="27" weight="BOLD" color="#FFABDF1C">N</Font>
@@ -657,19 +657,19 @@
           </PartText>
         </Compare>
         <Compare expression="cfd3">
-          <PartText x="53" y="66" width="38" height="38" angle="-32">
+          <PartText x="53" y="66" width="38" height="38" angle="-47">
             <Variant mode="AMBIENT" target="alpha" value="153" />
             <Text align="CENTER">
               <Font family="facefont" size="27" weight="BOLD" color="#FFF47415">T</Font>
             </Text>
           </PartText>
-          <PartText x="69" y="54" width="38" height="38" angle="-32">
+          <PartText x="69" y="53" width="38" height="38" angle="-41">
             <Variant mode="AMBIENT" target="alpha" value="153" />
             <Text align="CENTER">
               <Font family="facefont" size="27" weight="BOLD" color="#FFE4CB16">U</Font>
             </Text>
           </PartText>
-          <PartText x="85" y="38" width="38" height="38" angle="-32">
+          <PartText x="86" y="39" width="38" height="38" angle="-35">
             <Variant mode="AMBIENT" target="alpha" value="153" />
             <Text align="CENTER">
               <Font family="facefont" size="27" weight="BOLD" color="#FFABDF1C">E</Font>
@@ -677,19 +677,19 @@
           </PartText>
         </Compare>
         <Compare expression="cfd4">
-          <PartText x="53" y="66" width="38" height="38" angle="-32">
+          <PartText x="53" y="66" width="38" height="38" angle="-47">
             <Variant mode="AMBIENT" target="alpha" value="153" />
             <Text align="CENTER">
               <Font family="facefont" size="27" weight="BOLD" color="#FFF47415">W</Font>
             </Text>
           </PartText>
-          <PartText x="69" y="54" width="38" height="38" angle="-32">
+          <PartText x="69" y="53" width="38" height="38" angle="-41">
             <Variant mode="AMBIENT" target="alpha" value="153" />
             <Text align="CENTER">
               <Font family="facefont" size="27" weight="BOLD" color="#FFE4CB16">E</Font>
             </Text>
           </PartText>
-          <PartText x="85" y="38" width="38" height="38" angle="-32">
+          <PartText x="86" y="39" width="38" height="38" angle="-35">
             <Variant mode="AMBIENT" target="alpha" value="153" />
             <Text align="CENTER">
               <Font family="facefont" size="27" weight="BOLD" color="#FFABDF1C">D</Font>
@@ -697,19 +697,19 @@
           </PartText>
         </Compare>
         <Compare expression="cfd5">
-          <PartText x="53" y="66" width="38" height="38" angle="-32">
+          <PartText x="53" y="66" width="38" height="38" angle="-47">
             <Variant mode="AMBIENT" target="alpha" value="153" />
             <Text align="CENTER">
               <Font family="facefont" size="27" weight="BOLD" color="#FFF47415">T</Font>
             </Text>
           </PartText>
-          <PartText x="69" y="54" width="38" height="38" angle="-32">
+          <PartText x="69" y="53" width="38" height="38" angle="-41">
             <Variant mode="AMBIENT" target="alpha" value="153" />
             <Text align="CENTER">
               <Font family="facefont" size="27" weight="BOLD" color="#FFE4CB16">H</Font>
             </Text>
           </PartText>
-          <PartText x="85" y="38" width="38" height="38" angle="-32">
+          <PartText x="86" y="39" width="38" height="38" angle="-35">
             <Variant mode="AMBIENT" target="alpha" value="153" />
             <Text align="CENTER">
               <Font family="facefont" size="27" weight="BOLD" color="#FFABDF1C">U</Font>
@@ -717,19 +717,19 @@
           </PartText>
         </Compare>
         <Compare expression="cfd6">
-          <PartText x="53" y="66" width="38" height="38" angle="-32">
+          <PartText x="53" y="66" width="38" height="38" angle="-47">
             <Variant mode="AMBIENT" target="alpha" value="153" />
             <Text align="CENTER">
               <Font family="facefont" size="27" weight="BOLD" color="#FFF47415">F</Font>
             </Text>
           </PartText>
-          <PartText x="69" y="54" width="38" height="38" angle="-32">
+          <PartText x="69" y="53" width="38" height="38" angle="-41">
             <Variant mode="AMBIENT" target="alpha" value="153" />
             <Text align="CENTER">
               <Font family="facefont" size="27" weight="BOLD" color="#FFE4CB16">R</Font>
             </Text>
           </PartText>
-          <PartText x="85" y="38" width="38" height="38" angle="-32">
+          <PartText x="86" y="39" width="38" height="38" angle="-35">
             <Variant mode="AMBIENT" target="alpha" value="153" />
             <Text align="CENTER">
               <Font family="facefont" size="27" weight="BOLD" color="#FFABDF1C">I</Font>
@@ -737,19 +737,19 @@
           </PartText>
         </Compare>
         <Compare expression="cfd7">
-          <PartText x="53" y="66" width="38" height="38" angle="-32">
+          <PartText x="53" y="66" width="38" height="38" angle="-47">
             <Variant mode="AMBIENT" target="alpha" value="153" />
             <Text align="CENTER">
               <Font family="facefont" size="27" weight="BOLD" color="#FFF47415">S</Font>
             </Text>
           </PartText>
-          <PartText x="69" y="54" width="38" height="38" angle="-32">
+          <PartText x="69" y="53" width="38" height="38" angle="-41">
             <Variant mode="AMBIENT" target="alpha" value="153" />
             <Text align="CENTER">
               <Font family="facefont" size="27" weight="BOLD" color="#FFE4CB16">A</Font>
             </Text>
           </PartText>
-          <PartText x="85" y="38" width="38" height="38" angle="-32">
+          <PartText x="86" y="39" width="38" height="38" angle="-35">
             <Variant mode="AMBIENT" target="alpha" value="153" />
             <Text align="CENTER">
               <Font family="facefont" size="27" weight="BOLD" color="#FFABDF1C">T</Font>
@@ -763,19 +763,19 @@
           <Fill color="#FF25253D" />
         </RoundRectangle>
       </PartDraw>
-      <PartText x="124" y="22" width="28" height="34" angle="-26">
+      <PartText x="127" y="22" width="28" height="34" angle="-24">
         <Variant mode="AMBIENT" target="alpha" value="153" />
         <Text align="CENTER">
-          <Font family="facefont" size="25" weight="BOLD" color="#FFAE92EC">
+          <Font family="facefont" size="28" weight="BOLD" color="#FFAE92EC">
             <Template>%d<Parameter expression="floor([DAY] / 10)" />
             </Template>
           </Font>
         </Text>
       </PartText>
-      <PartText x="143" y="13" width="28" height="34" angle="-26">
+      <PartText x="144" y="14" width="28" height="34" angle="-24">
         <Variant mode="AMBIENT" target="alpha" value="153" />
         <Text align="CENTER">
-          <Font family="facefont" size="25" weight="BOLD" color="#FF67CDFF">
+          <Font family="facefont" size="28" weight="BOLD" color="#FF67CDFF">
             <Template>%d<Parameter expression="[DAY] % 10" />
             </Template>
           </Font>
