@@ -11,6 +11,7 @@ import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.util.IntentHelper
 import com.vayunmathur.library.xr.ui.SpatialAppHost
 import com.vayunmathur.library.util.onFileDrop
+import com.vayunmathur.library.wearlink.conduit.OpenOnPhoneContract
 import com.vayunmathur.notes.data.NotesRepository
 import com.vayunmathur.notes.platform.FormFactor
 import com.vayunmathur.notes.platform.NoteImageStore
@@ -114,11 +115,18 @@ class MainActivity : MaActivity() {
     }
 
     /**
+     * Watch "Open on phone" deep-links carry [OpenOnPhoneContract.EXTRA_ENTITY_ID]
+     * (the note's syncId) and navigate directly to that note when present.
      * External VIEW/EDIT/SEND opens are shown on their own [ExternalNoteScreen]
      * (a standalone markdown editor) instead of being auto-added to the DB.
      */
     private fun handleIntent(intent: Intent?) {
         intent ?: return
+        val entitySyncId = intent.getStringExtra(OpenOnPhoneContract.EXTRA_ENTITY_ID)?.trim().orEmpty()
+        if (entitySyncId.isNotEmpty()) {
+            notesViewModel.openBySyncId(entitySyncId)
+            return
+        }
         val uris = IntentHelper.getUrisFromIntent(intent).ifEmpty { listOfNotNull(intent.data) }
         notesViewModel.openExternal(uris)
     }

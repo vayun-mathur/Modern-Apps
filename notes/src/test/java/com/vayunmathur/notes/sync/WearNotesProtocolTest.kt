@@ -1,10 +1,13 @@
-package com.vayunmathur.notes.domain
+package com.vayunmathur.notes.sync
 import com.vayunmathur.library.wearlink.notes.WearNote
 import com.vayunmathur.library.wearlink.notes.WearNoteOp
+import com.vayunmathur.library.wearlink.notes.WearNoteRejection
+import com.vayunmathur.library.wearlink.notes.WearNoteTombstone
 import com.vayunmathur.library.wearlink.notes.WearNotesProtocol
 import com.vayunmathur.library.wearlink.notes.WearNotesSnapshot
 import com.vayunmathur.library.wearlink.notes.WearOpKind
 import com.vayunmathur.library.wearlink.notes.buildWearSnapshot
+import com.vayunmathur.library.wearlink.notes.isEditableOnWatch
 import com.vayunmathur.library.wearlink.notes.mergeWearSnapshot
 import com.vayunmathur.library.wearlink.notes.reflectedOps
 import com.vayunmathur.library.wearlink.notes.wearNoteWins
@@ -175,5 +178,48 @@ class WearNotesProtocolTest {
         // A complete snapshot without the note does reflect the delete.
         val complete = WearNotesSnapshot(1_200L, listOf(note("b", 300L)), truncated = false)
         assertEquals(listOf(delete), reflectedOps(complete, listOf(delete)))
+        // A truncated snapshot carrying the tombstone also reflects the delete.
+        val truncatedWithTombstone = WearNotesSnapshot(
+            1_300L,
+            listOf(note("b", 300L)),
+            truncated = true,
+            tombstones = listOf(WearNoteTombstone("a", 200L)),
+        )
+        assertEquals(listOf(delete), reflectedOps(truncatedWithTombstone, listOf(delete)))
+    }
+
+    @Test
+    fun titleTruncatedFlagAndEditableCheck() {
+        val longTitle = "t".repeat(WearNotesProtocol.MAX_TITLE_CHARS + 1)
+        val snapshot = buildWearSnapshot(listOf(note("t1", 100L, title = longTitle)), 200L)
+        val wire = snapshot.notes.single()
+        assertTrue(wire.titleTruncated)
+        assertFalse(wire.bodyTruncated)
+        assertFalse(wire.isEditableOnWatch())
+    }
+
+    @Test
+    fun mergeDoesNotResurrectNoteWhenOlderUpsertFollowsDelete() {
+        val snapshot = WearNotesSnapshot(1_000L, listOf(note("a", 100L)))
+        val delete = WearNoteOp(WearOpKind.DELETE, note("a", 300L, deleted = true))
+        val olderUpsert = WearNoteOp(WearOpKind.UPSERT, note("a", 200L, title = "Resurrect?"))
+        assertEquals(emptyList(), mergeWearSnapshot(snapshot, listOf(delete, olderUpsert)))
+    }
+
+    @Test
+    fun upsertBeatenByTombstoneOrRejectionIsReflected() {
+        val snapshot = WearNotesSnapshot(
+            generatedAtMillis = 1_500L,
+            notes = emptyList(),
+            truncated = true,
+            tombstones = listOf(WearNoteTombstone("del", 500L)),
+            rejectedOps = listOf(WearNoteRejection("rej", 600L)),
+        )
+        val beatenUpsert = WearNoteOp(WearOpKind.UPSERT, note("del", 450L))
+        val rejectedUpsert = WearNoteOp(WearOpKind.UPSERT, note("rej", 600L))
+        assertEquals(
+            listOf(beatenUpsert, rejectedUpsert),
+            reflectedOps(snapshot, listOf(beatenUpsert, rejectedUpsert)),
+        )
     }
 }

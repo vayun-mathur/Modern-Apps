@@ -1,3 +1,5 @@
+@file:Suppress("MaxLineLength")
+
 package com.vayunmathur.notes
 
 import com.vayunmathur.library.util.NavKey

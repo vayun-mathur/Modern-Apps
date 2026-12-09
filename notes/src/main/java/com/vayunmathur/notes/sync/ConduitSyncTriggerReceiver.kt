@@ -6,9 +6,7 @@ import android.content.Intent
 import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
 import com.vayunmathur.library.wearlink.conduit.ConduitSync
 import com.vayunmathur.library.wearlink.notes.WearNotesProtocol
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
+import com.vayunmathur.notes.platform.FormFactor
 import kotlinx.coroutines.launch
 
 /**
@@ -39,30 +37,28 @@ object ConduitSyncTriggerHandler {
  * Receiver for the Watch conduit's scheduled push sync: the phone
  * Watch app fires [ConduitSync.ACTION] (signature permission
  * [ConduitSync.PERMISSION], package-addressed to this app) meaning
- * "push your current snapshot to your watch counterpart now". The
- * response is the existing conduit publish — the same path the
- * Connected and data-change triggers use — never a UI or a user
- * prompt. When this process was dead, the sync's Connected trigger
- * republishes as soon as the conduit bind reports the link up.
+ * "push your current snapshot to your watch counterpart now". Reuses the
+ * process-wide [WearNotesSync] singleton and awaits conduit bind + publish
+ * inside `goAsync()` before calling `pending.finish()`. Ignored on watches.
  */
 class ConduitSyncTriggerReceiver : BroadcastReceiver() {
     override fun onReceive(
         context: Context,
         intent: Intent,
     ) {
+        if (FormFactor.isWatch(context)) return
         val handled =
             ConduitSyncTriggerHandler.handle(
                 intent.action,
                 intent.getStringExtra(ConduitSync.EXTRA_APP_ID),
             ) {
                 val pending = goAsync()
-                val appContext = context.applicationContext
-                val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-                scope.launch {
+                val sync = WearNotesSync.get(context.applicationContext)
+                sync.scope.launch {
                     try {
-                        val sync = WearNotesSync.get(appContext)
-                        sync.start()
-                        sync.syncNow()
+                        sync.awaitBoundAndPublish(
+                            timeoutMs = WearNotesSync.DEFAULT_BOUND_PUBLISH_TIMEOUT_MS,
+                        )
                     } finally {
                         pending.finish()
                     }

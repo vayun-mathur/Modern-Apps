@@ -7,20 +7,22 @@ import com.vayunmathur.library.wearlink.WearLinkState
 import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
 import com.vayunmathur.library.wearlink.conduit.OpenOnPhoneLauncher
 import com.vayunmathur.library.wearlink.conduit.WearLinkClientNode
-import com.vayunmathur.notes.data.Note
-import com.vayunmathur.notes.data.NoteBlock
-import com.vayunmathur.notes.data.NoteBody
-import com.vayunmathur.notes.data.NotesRepository
-import com.vayunmathur.notes.data.body
-import com.vayunmathur.notes.data.withBody
 import com.vayunmathur.library.wearlink.notes.WearNote
 import com.vayunmathur.library.wearlink.notes.WearNoteOp
+import com.vayunmathur.library.wearlink.notes.WearNoteRejection
 import com.vayunmathur.library.wearlink.notes.WearNotesProtocol
 import com.vayunmathur.library.wearlink.notes.WearNotesSnapshot
 import com.vayunmathur.library.wearlink.notes.WearOpKind
 import com.vayunmathur.library.wearlink.notes.WearWatchState
 import com.vayunmathur.library.wearlink.notes.buildWearSnapshot
 import com.vayunmathur.library.wearlink.notes.wearNoteWins
+import com.vayunmathur.notes.MainActivity
+import com.vayunmathur.notes.data.Note
+import com.vayunmathur.notes.data.NoteBlock
+import com.vayunmathur.notes.data.NoteBody
+import com.vayunmathur.notes.data.NotesRepository
+import com.vayunmathur.notes.data.body
+import com.vayunmathur.notes.data.withBody
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -31,7 +33,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.encodeToString
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** Phone-side wear status; absence of a watch is a normal state, never an error. */
 data class WearNotesSyncState(
@@ -55,97 +60,112 @@ data class WearNotesSyncState(
  * stays idle; snapshots republish on conduit `Connected` and on note
  * changes.
  *
- * Watch ops apply under the protocol's last-writer-wins policy
- * ([wearNoteWins]) against the phone row with the same syncId, preserving
- * the op's `updatedAt` via [NotesRepository.upsertRaw] so both sides
- * compare the same stamps. An UPSERT for a note whose phone body has
- * image/ink blocks is refused (the watch never offers it; this is the
- * belt-and-braces check) — a text replacement would destroy those blocks.
- * An UPSERT is likewise refused when the watch could only have seen a
- * truncated copy of the note: the snapshot caps title/body (see
- * [com.vayunmathur.library.wearlink.notes.buildWearSnapshot]), so an edit built
- * from it carries none of the text past the cap, and applying it would
- * silently delete that unseen tail. DELETE tombstones any note, matching
- * [NotesRepository.delete] semantics so the deletion also propagates over
- * the relay sync.
+ * Watch ops and snapshot publishes are serialized behind [syncMutex] so
+ * concurrent UPSERTs never insert duplicate Room rows and a debounced
+ * pre-delete snapshot can never overtake a post-delete snapshot. Refused
+ * watch UPSERTs (rich or truncated notes) and recent tombstones are
+ * included in snapshots so the watch always evicts settled pending ops.
  */
-class WearNotesSync private constructor(context: Context) {
-
+class WearNotesSync private constructor(
+    context: Context,
+) {
+    /** Process-wide sync singleton and timing constants. */
     companion object {
         private const val TAG = "WearNotesSync"
+        private const val PUBLISH_DEBOUNCE_MS = 1_000L
+
+        /** Default timeout for awaiting conduit bind before scheduled publish. */
+        const val DEFAULT_BOUND_PUBLISH_TIMEOUT_MS = 7_000L
 
         @Volatile
         private var instance: WearNotesSync? = null
 
         /** The process-wide sync (activity/view-model must agree on one). */
-        fun get(context: Context): WearNotesSync = instance ?: synchronized(this) {
-            instance ?: WearNotesSync(context.applicationContext).also { instance = it }
-        }
+        fun get(context: Context): WearNotesSync =
+            instance ?: synchronized(this) {
+                instance ?: WearNotesSync(context.applicationContext).also { instance = it }
+            }
     }
 
     private val appContext = context.applicationContext
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    internal val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val repository get() = NotesRepository.get(appContext)
 
     private val _state = MutableStateFlow(WearNotesSyncState())
     val state: StateFlow<WearNotesSyncState> = _state.asStateFlow()
 
-    private val listener = object : WearLinkListener {
-        override fun onData(path: String, body: ByteArray) {
-            if (path != WearNotesProtocol.WATCH_STATE_PATH) return
-            val watchState = runCatching {
-                WearNotesProtocol.json.decodeFromString<WearWatchState>(body.decodeToString())
-            }.getOrNull() ?: return
-            _state.update { it.copy(lastWatchPendingOps = watchState.pendingOps) }
-        }
+    private val syncMutex = Mutex()
+    private val publishJobLock = Any()
+    private val collectorsStarted = AtomicBoolean(false)
+    private var pendingPublish: Job? = null
+    private var lastGeneratedAtMillis: Long = 0L
+    private val rejectedUpserts = LinkedHashMap<String, Long>()
+    private val ackedMissingDeletes = LinkedHashMap<String, Long>()
 
-        override fun onMessage(path: String, body: ByteArray) {
-            if (path.endsWith("/open-on-phone")) {
-                OpenOnPhoneLauncher.launch(appContext, com.vayunmathur.notes.MainActivity::class.java, body.decodeToString())
-                return
+    private val listener =
+        object : WearLinkListener {
+            override fun onData(
+                path: String,
+                body: ByteArray,
+            ) {
+                if (path != WearNotesProtocol.WATCH_STATE_PATH) return
+                val watchState =
+                    runCatching {
+                        WearNotesProtocol.json.decodeFromString<WearWatchState>(body.decodeToString())
+                    }.getOrNull() ?: return
+                _state.update { it.copy(lastWatchPendingOps = watchState.pendingOps) }
             }
-            when (path) {
-                WearNotesProtocol.REQUEST_SYNC_PATH -> scope.launch { publishSnapshot() }
-                WearNotesProtocol.OP_PATH -> {
-                    val op = runCatching {
-                        WearNotesProtocol.json.decodeFromString<WearNoteOp>(body.decodeToString())
-                    }.getOrNull()
-                    if (op == null) {
-                        Log.status(TAG, "ignoring malformed wear op")
-                        return
-                    }
-                    scope.launch {
-                        if (applyWearOp(op)) publishSnapshot()
+
+            override fun onMessage(
+                path: String,
+                body: ByteArray,
+            ) {
+                if (path.endsWith("/open-on-phone")) {
+                    OpenOnPhoneLauncher.launch(appContext, MainActivity::class.java, body.decodeToString())
+                    return
+                }
+                when (path) {
+                    WearNotesProtocol.REQUEST_SYNC_PATH -> scope.launch { publishSnapshot() }
+                    WearNotesProtocol.OP_PATH -> {
+                        val op =
+                            runCatching {
+                                WearNotesProtocol.json.decodeFromString<WearNoteOp>(body.decodeToString())
+                            }.getOrNull()
+                        if (op == null) {
+                            Log.status(TAG, "ignoring malformed wear op")
+                            return
+                        }
+                        scope.launch { handleWearOp(op) }
                     }
                 }
             }
         }
-    }
 
     // Conduit appId = first path segment of the notes paths (the
     // ConduitProtocol route key), not the RFCOMM handshake capability.
-    private val node = WearLinkClientNode(
-        appContext,
-        ConduitProtocol.routeKey(WearNotesProtocol.SNAPSHOT_PATH),
-        listener,
-    )
-    private var started = false
-    private var pendingPublish: Job? = null
+    private val node =
+        WearLinkClientNode(
+            appContext,
+            ConduitProtocol.routeKey(WearNotesProtocol.SNAPSHOT_PATH),
+            listener,
+        )
 
+    /** Starts conduit collectors once and ensures the client node is started. */
+    @Synchronized
     fun start() {
-        if (started) return
-        started = true
-        scope.launch {
-            node.state.collect { linkState ->
-                val present = linkState is WearLinkState.Connected
-                val wasPresent = _state.value.companionPresent
-                _state.update { it.copy(companionPresent = present) }
-                if (present && !wasPresent) publishSnapshot()
+        if (collectorsStarted.compareAndSet(false, true)) {
+            scope.launch {
+                node.state.collect { linkState ->
+                    val present = linkState is WearLinkState.Connected
+                    val wasPresent = _state.value.companionPresent
+                    _state.update { it.copy(companionPresent = present) }
+                    if (present && !wasPresent) publishSnapshot()
+                }
             }
-        }
-        // Phone-side edits/deletes republish (debounced) while a watch is present.
-        scope.launch {
-            repository.notes.collect { onNotesChanged() }
+            // Phone-side edits/deletes republish (debounced) while a watch is present.
+            scope.launch {
+                repository.notes.collect { onNotesChanged() }
+            }
         }
         node.start()
     }
@@ -155,25 +175,62 @@ class WearNotesSync private constructor(context: Context) {
         scope.launch { publishSnapshot() }
     }
 
+    /**
+     * Starts the conduit node, awaits service binding up to [timeoutMs], and
+     * publishes the latest snapshot once bound. Used by [ConduitSyncTriggerReceiver]
+     * inside `goAsync()` so the broadcast stays alive until the publish runs.
+     */
+    suspend fun awaitBoundAndPublish(timeoutMs: Long = DEFAULT_BOUND_PUBLISH_TIMEOUT_MS): Boolean {
+        start()
+        if (!node.awaitBound(timeoutMs)) {
+            Log.status(TAG, "conduit bind timed out after ${timeoutMs}ms; skipping scheduled publish")
+            return false
+        }
+        return publishSnapshot()
+    }
+
     private fun onNotesChanged() {
         if (!_state.value.companionPresent) return
-        pendingPublish?.cancel()
-        pendingPublish = scope.launch {
-            delay(1_000)
-            publishSnapshot()
+        synchronized(publishJobLock) {
+            pendingPublish?.cancel()
+            pendingPublish =
+                scope.launch {
+                    delay(PUBLISH_DEBOUNCE_MS)
+                    publishSnapshotInternal(cancelPendingDebounce = false)
+                }
         }
     }
 
     /** Build the bounded snapshot from Room and publish it as a data item. */
-    suspend fun publishSnapshot() {
-        val snapshot = buildWearSnapshot(
-            candidates = repository.getAll().map { it.toWearNote() },
-            generatedAtMillis = System.currentTimeMillis(),
-        )
-        val sent = node.putData(
-            WearNotesProtocol.SNAPSHOT_PATH,
-            WearNotesProtocol.json.encodeToString(snapshot).encodeToByteArray(),
-        )
+    suspend fun publishSnapshot(): Boolean = publishSnapshotInternal(cancelPendingDebounce = true)
+
+    private suspend fun publishSnapshotInternal(cancelPendingDebounce: Boolean): Boolean =
+        syncMutex.withLock { publishSnapshotLocked(cancelPendingDebounce) }
+
+    private suspend fun handleWearOp(op: WearNoteOp) {
+        if (op.note.syncId.isBlank()) return
+        syncMutex.withLock {
+            applyWearOpLocked(op)
+            // Always publish a snapshot after handling a valid watch op so
+            // applied ops, LWW losses, tombstones, and refused UPSERTs settle
+            // on the watch instead of wedging pendingOps.
+            publishSnapshotLocked(cancelPendingDebounce = true)
+        }
+    }
+
+    private suspend fun publishSnapshotLocked(cancelPendingDebounce: Boolean): Boolean {
+        if (cancelPendingDebounce) {
+            synchronized(publishJobLock) {
+                pendingPublish?.cancel()
+                pendingPublish = null
+            }
+        }
+        val snapshot = buildSnapshotLocked()
+        val sent =
+            node.putData(
+                WearNotesProtocol.SNAPSHOT_PATH,
+                WearNotesProtocol.json.encodeToString(snapshot).encodeToByteArray(),
+            )
         if (sent) {
             _state.update {
                 it.copy(
@@ -184,78 +241,152 @@ class WearNotesSync private constructor(context: Context) {
         } else {
             Log.status(TAG, "publish snapshot not delivered (conduit link not connected)")
         }
+        return sent
+    }
+
+    /** Builds the snapshot from Room + tracked rejections/missing-deletes. Internal for tests. */
+    internal suspend fun buildCurrentSnapshot(): WearNotesSnapshot = syncMutex.withLock { buildSnapshotLocked() }
+
+    /** Clears in-memory tracked rejections/missing-delete acks. Internal for tests. */
+    internal suspend fun resetTransientSyncStateForTest() {
+        syncMutex.withLock {
+            rejectedUpserts.clear()
+            ackedMissingDeletes.clear()
+            lastGeneratedAtMillis = 0L
+        }
+    }
+
+    private suspend fun buildSnapshotLocked(): WearNotesSnapshot {
+        val generatedAt = maxOf(System.currentTimeMillis(), lastGeneratedAtMillis + 1L)
+        lastGeneratedAtMillis = generatedAt
+        val allNotes = repository.getAllIncludingDeleted().map { it.toWearNote() }
+        val knownIds = allNotes.mapTo(HashSet()) { it.syncId }
+        val extraTombstones =
+            ackedMissingDeletes.entries
+                .filter { (id, _) -> id !in knownIds }
+                .map { (id, updatedAt) ->
+                    WearNote(syncId = id, title = "", updatedAt = updatedAt, deleted = true)
+                }
+        val rejections =
+            rejectedUpserts.entries.map { (id, updatedAt) ->
+                WearNoteRejection(syncId = id, updatedAt = updatedAt)
+            }
+        return buildWearSnapshot(
+            candidates = allNotes + extraTombstones,
+            generatedAtMillis = generatedAt,
+            rejectedOps = rejections,
+        )
     }
 
     /**
-     * Applies one watch op under LWW. Returns true when the phone store
-     * changed (caller republishes). Internal for unit tests.
+     * Applies one watch op under LWW (serialized behind [syncMutex]). Returns
+     * true when the phone store changed. Internal for unit tests.
      */
-    internal suspend fun applyWearOp(op: WearNoteOp): Boolean {
+    internal suspend fun applyWearOp(op: WearNoteOp): Boolean = syncMutex.withLock { applyWearOpLocked(op) }
+
+    private suspend fun applyWearOpLocked(op: WearNoteOp): Boolean {
         val incoming = op.note
         if (incoming.syncId.isBlank()) return false
         val existing = repository.getBySyncId(incoming.syncId)
         if (existing != null) {
             val incumbent = existing.toWearNote()
-            if (!wearNoteWins(incoming, incumbent)) {
+            val candidate = incoming.copy(deleted = incoming.deleted || op.kind == WearOpKind.DELETE)
+            if (!wearNoteWins(candidate, incumbent)) {
                 Log.status(TAG, "wear op for ${incoming.syncId} loses LWW, ignored")
                 return false
             }
         }
         return when (op.kind) {
-            WearOpKind.DELETE -> {
-                if (existing == null || existing.deleted) return false
-                repository.upsertRaw(
-                    existing.copy(deleted = true, updatedAt = incoming.updatedAt),
-                )
-                true
-            }
-            WearOpKind.UPSERT -> {
-                if (existing != null && !existing.isTextOnly()) {
-                    Log.status(TAG, "wear edit refused for non-text note ${incoming.syncId}")
-                    return false
-                }
-                // The watch edits only what the snapshot showed it. When
-                // that snapshot truncated this note (or the op itself says
-                // its body is truncated), the incoming title/body cannot
-                // contain the full phone text: replacing the body would
-                // delete everything past the cap that the watch never saw.
-                if (incoming.bodyTruncated ||
-                    (existing != null &&
-                        (existing.title.length > WearNotesProtocol.MAX_TITLE_CHARS ||
-                            existing.content.length > WearNotesProtocol.MAX_BODY_CHARS))
-                ) {
-                    Log.status(TAG, "wear edit refused for truncated note ${incoming.syncId}")
-                    return false
-                }
-                val base = existing ?: Note(
-                    title = incoming.title,
-                    content = incoming.body,
+            WearOpKind.DELETE -> applyDeleteLocked(incoming, existing)
+            WearOpKind.UPSERT -> applyUpsertLocked(incoming, existing)
+        }
+    }
+
+    private suspend fun applyDeleteLocked(
+        incoming: WearNote,
+        existing: Note?,
+    ): Boolean {
+        rejectedUpserts.remove(incoming.syncId)
+        if (existing == null) {
+            recordBounded(ackedMissingDeletes, incoming.syncId, incoming.updatedAt, WearNotesProtocol.MAX_TOMBSTONES)
+            return false
+        }
+        if (existing.deleted) return false
+        repository.upsertRaw(
+            existing.copy(deleted = true, updatedAt = incoming.updatedAt),
+        )
+        return true
+    }
+
+    private suspend fun applyUpsertLocked(
+        incoming: WearNote,
+        existing: Note?,
+    ): Boolean {
+        if (existing != null && !existing.isTextOnly()) {
+            Log.status(TAG, "wear edit refused for non-text note ${incoming.syncId}")
+            recordBounded(rejectedUpserts, incoming.syncId, incoming.updatedAt, WearNotesProtocol.MAX_REJECTED_OPS)
+            return false
+        }
+        if (isTruncatedForWatch(incoming, existing)) {
+            Log.status(TAG, "wear edit refused for truncated note ${incoming.syncId}")
+            recordBounded(rejectedUpserts, incoming.syncId, incoming.updatedAt, WearNotesProtocol.MAX_REJECTED_OPS)
+            return false
+        }
+        rejectedUpserts.remove(incoming.syncId)
+        ackedMissingDeletes.remove(incoming.syncId)
+        val base =
+            existing ?: Note(
+                title = incoming.title,
+                content = incoming.body,
+                syncId = incoming.syncId,
+            )
+        val edited =
+            base
+                .withBody(NoteBody(listOf(NoteBlock.Text(incoming.body))))
+                .copy(
+                    title = incoming.title.take(WearNotesProtocol.MAX_TITLE_CHARS),
                     syncId = incoming.syncId,
+                    updatedAt = incoming.updatedAt,
+                    deleted = false,
                 )
-                val edited = base
-                    .withBody(NoteBody(listOf(NoteBlock.Text(incoming.body))))
-                    .copy(
-                        title = incoming.title.take(WearNotesProtocol.MAX_TITLE_CHARS),
-                        syncId = incoming.syncId,
-                        updatedAt = incoming.updatedAt,
-                        deleted = false,
-                    )
-                repository.upsertRaw(edited)
-                true
-            }
+        repository.upsertRaw(edited)
+        return true
+    }
+
+    private fun isTruncatedForWatch(
+        incoming: WearNote,
+        existing: Note?,
+    ): Boolean {
+        if (incoming.bodyTruncated || incoming.titleTruncated) return true
+        if (existing == null) return false
+        return existing.title.length > WearNotesProtocol.MAX_TITLE_CHARS ||
+            existing.content.length > WearNotesProtocol.MAX_BODY_CHARS
+    }
+
+    private fun recordBounded(
+        target: LinkedHashMap<String, Long>,
+        syncId: String,
+        updatedAt: Long,
+        maxSize: Int,
+    ) {
+        val merged = maxOf(target.remove(syncId) ?: Long.MIN_VALUE, updatedAt)
+        target[syncId] = merged
+        while (target.size > maxSize) {
+            val eldest = target.keys.firstOrNull() ?: break
+            target.remove(eldest)
         }
     }
 
     /** Phone note -> wire note: body is the plain-text content; blocks decide editability. */
-    private fun Note.toWearNote(): WearNote = WearNote(
-        syncId = syncId,
-        title = title,
-        body = content,
-        updatedAt = updatedAt,
-        deleted = deleted,
-        textOnly = isTextOnly(),
-    )
+    private fun Note.toWearNote(): WearNote =
+        WearNote(
+            syncId = syncId,
+            title = title,
+            body = content,
+            updatedAt = updatedAt,
+            deleted = deleted,
+            textOnly = isTextOnly(),
+        )
 
-    private fun Note.isTextOnly(): Boolean =
-        body().blocks.all { it is NoteBlock.Text }
+    private fun Note.isTextOnly(): Boolean = body().blocks.all { it is NoteBlock.Text }
 }

@@ -45,6 +45,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
@@ -337,6 +338,23 @@ class NotesViewModel(
 
     private val _externalOpens = MutableStateFlow<List<String>>(emptyList())
     val externalOpens: StateFlow<List<String>> = _externalOpens.asStateFlow()
+
+    private val _noteOpens = MutableStateFlow<List<Long>>(emptyList())
+    val noteOpens: StateFlow<List<Long>> = _noteOpens.asStateFlow()
+
+    fun openBySyncId(syncId: String) {
+        if (syncId.isBlank()) return
+        viewModelScope.launch(Dispatchers.IO) {
+            val note = repository.getBySyncId(syncId)
+            if (note != null && !note.deleted) {
+                _noteOpens.update { it + note.id }
+            }
+        }
+    }
+
+    fun consumeNoteOpen(noteId: Long) {
+        _noteOpens.update { it.filterNot { id -> id == noteId } }
+    }
 
     fun openExternal(uris: List<Uri>) {
         if (uris.isEmpty()) return

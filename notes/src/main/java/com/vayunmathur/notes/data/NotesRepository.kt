@@ -17,6 +17,7 @@ class NotesRepository private constructor(context: Context) :
     fun noteByIdFlow(id: Long): Flow<Note?> = dao.getByIdFlow(id)
 
     suspend fun getAll(): List<Note> = dao.getAll()
+    suspend fun getAllIncludingDeleted(): List<Note> = dao.getAllIncludingDeleted()
     suspend fun getBySyncId(syncId: String): Note? = dao.getBySyncId(syncId)
     suspend fun getUpdatedSince(since: Long): List<Note> = dao.getUpdatedSince(since)
 

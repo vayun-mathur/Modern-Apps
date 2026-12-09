@@ -41,7 +41,7 @@ class WearMetadataPreviews {
     @Preview(name = "2-note-round", device = ROUND, group = "wear")
     @Composable
     fun Preview2NoteRound() {
-        RoundPreview { WearNoteContent(note = fixtureNotes[0], onEdit = {}, onDelete = {}, onBack = {}) }
+        RoundPreview { WearNoteContent(note = fixtureNotes[0], onEdit = {}, onDelete = {}) }
     }
 
     @PreviewTest

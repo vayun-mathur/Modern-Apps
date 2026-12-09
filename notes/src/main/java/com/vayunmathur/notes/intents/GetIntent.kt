@@ -17,6 +17,8 @@ class GetIntent: AssistantIntent<Unit, List<NoteData>>(Unit.serializer(), ListSe
 
     override suspend fun performCalculation(input: Unit): List<NoteData> {
         val repo = NotesRepository.get(this)
-        return repo.getAll().take(MAX_RESULTS).map { NoteData(it.title.take(MAX_TITLE_CHARS), it.content.take(MAX_CONTENT_CHARS)) }
+        return repo.getAll().take(MAX_RESULTS).map {
+            NoteData(it.title.take(MAX_TITLE_CHARS), it.content.take(MAX_CONTENT_CHARS))
+        }
     }
 }

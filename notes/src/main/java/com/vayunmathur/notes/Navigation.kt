@@ -11,12 +11,12 @@ import com.vayunmathur.library.util.ListPage
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.MorphPage
 import com.vayunmathur.library.util.rememberNavBackStack
+import com.vayunmathur.notes.domain.tagCounts
+import com.vayunmathur.notes.domain.tagKey
 import com.vayunmathur.notes.platform.NotesViewModel
 import com.vayunmathur.notes.ui.ExternalNoteScreen
 import com.vayunmathur.notes.ui.InkEditorPage
 import com.vayunmathur.notes.ui.NotePage
-import com.vayunmathur.notes.domain.tagCounts
-import com.vayunmathur.notes.domain.tagKey
 import com.vayunmathur.notes.ui.NotesListPage
 import com.vayunmathur.notes.ui.dialogs.DeleteTagDialog
 import com.vayunmathur.notes.ui.dialogs.RenameTagDialog
@@ -25,22 +25,21 @@ import com.vayunmathur.notes.ui.dialogs.RenameTagDialog
 fun Navigation(notesViewModel: NotesViewModel) {
     val backStack = rememberNavBackStack<Route>(Route.NotesList)
     val externalOpens by notesViewModel.externalOpens.collectAsStateWithLifecycle()
-    LaunchedEffect(externalOpens) {
+    val noteOpens by notesViewModel.noteOpens.collectAsStateWithLifecycle()
+    LaunchedEffect(externalOpens, noteOpens) {
         externalOpens.firstOrNull()?.let { uri ->
             notesViewModel.consumeExternal(uri)
             backStack.add(Route.ExternalNote(uri))
         }
+        noteOpens.firstOrNull()?.let { noteId ->
+            notesViewModel.consumeNoteOpen(noteId)
+            backStack.add(Route.Note(noteId))
+        }
     }
     MainNavigation(backStack) {
-        entry<Route.NotesList>(metadata = ListPage()) {
-            NotesListPage(backStack, notesViewModel)
-        }
-        entry<Route.Note>(metadata = ListDetailPage() + MorphPage()) {
-            NotePage(backStack, notesViewModel, it.id)
-        }
-        entry<Route.ExternalNote>(metadata = ListDetailPage()) {
-            ExternalNoteScreen(backStack, notesViewModel, it.uri)
-        }
+        entry<Route.NotesList>(metadata = ListPage()) { NotesListPage(backStack, notesViewModel) }
+        entry<Route.Note>(metadata = ListDetailPage() + MorphPage()) { NotePage(backStack, notesViewModel, it.id) }
+        entry<Route.ExternalNote>(metadata = ListDetailPage()) { ExternalNoteScreen(backStack, notesViewModel, it.uri) }
         entry<Route.InkEditor>(metadata = FullscreenPage()) {
             InkEditorPage(backStack, notesViewModel, it.noteId, it.blockId)
         }
@@ -50,7 +49,6 @@ fun Navigation(notesViewModel: NotesViewModel) {
                 tag = route.tag,
                 existingTags = tagCounts(notes.map { it.tags }).map { it.name },
                 onRename = { to ->
-                    // Keep the filter on the renamed tag, as the list screen did.
                     val selected = notesViewModel.selectedTag.value
                     if (selected != null && tagKey(selected) == tagKey(route.tag)) {
                         notesViewModel.setSelectedTag(to)
@@ -62,8 +60,10 @@ fun Navigation(notesViewModel: NotesViewModel) {
         }
         entry<Route.DeleteTagDialog>(metadata = DialogPage()) { route ->
             val notes by notesViewModel.notes.collectAsStateWithLifecycle()
-            val count = tagCounts(notes.map { it.tags })
-                .firstOrNull { tagKey(it.name) == tagKey(route.tag) }?.count ?: 0
+            val count =
+                tagCounts(notes.map { it.tags })
+                    .firstOrNull { tagKey(it.name) == tagKey(route.tag) }
+                    ?.count ?: 0
             DeleteTagDialog(
                 tag = route.tag,
                 count = count,

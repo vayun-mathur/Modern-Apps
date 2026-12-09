@@ -64,6 +64,12 @@ object WearNotesProtocol {
     const val MAX_TITLE_CHARS = 120
     const val MAX_BODY_CHARS = 4_000
 
+    /** Bound on recent tombstones carried in one snapshot so deletes settle even when truncated. */
+    const val MAX_TOMBSTONES = 100
+
+    /** Bound on phone-refused watch UPSERT records carried in one snapshot. */
+    const val MAX_REJECTED_OPS = 50
+
     /** Wire JSON: unknown keys ignored so a newer side never breaks an older one. */
     val json: Json = Json { ignoreUnknownKeys = true }
 }
@@ -82,6 +88,25 @@ data class WearNote(
     val textOnly: Boolean = true,
     /** True when [body] was cut at the cap; the full text stays on the phone. */
     val bodyTruncated: Boolean = false,
+    /** True when [title] was cut at the cap; the full text stays on the phone. */
+    val titleTruncated: Boolean = false,
+)
+
+/** True when this note can be edited on the watch without losing rich blocks or truncated text. */
+fun WearNote.isEditableOnWatch(): Boolean = textOnly && !bodyTruncated && !titleTruncated
+
+/** Minimal tombstone entry in a snapshot so watch deletes and delete-vs-upsert LWW settle when truncated. */
+@Serializable
+data class WearNoteTombstone(
+    val syncId: String,
+    val updatedAt: Long = 0L,
+)
+
+/** Phone-side refusal of a watch UPSERT (rich or truncated note) up to [updatedAt]. */
+@Serializable
+data class WearNoteRejection(
+    val syncId: String,
+    val updatedAt: Long = 0L,
 )
 
 /** The phone's bounded recent-notes snapshot for the watch ([WearNotesProtocol.SNAPSHOT_PATH]). */
@@ -92,6 +117,10 @@ data class WearNotesSnapshot(
     val notes: List<WearNote> = emptyList(),
     /** True when the count/byte caps dropped notes. */
     val truncated: Boolean = false,
+    /** Recent phone tombstones (most recent first) so watch ops settle even when [truncated]. */
+    val tombstones: List<WearNoteTombstone> = emptyList(),
+    /** Watch UPSERTs refused by the phone so the watch evicts them from pendingOps cleanly. */
+    val rejectedOps: List<WearNoteRejection> = emptyList(),
 )
 
 /** What the watch last applied, published at [WearNotesProtocol.WATCH_STATE_PATH]. */
@@ -119,7 +148,10 @@ data class WearNoteOp(
  * (see [WearNotesProtocol]): larger `updatedAt`, then tombstone, then the
  * lexicographically larger (title, body). Identical versions never win.
  */
-fun wearNoteWins(candidate: WearNote, incumbent: WearNote): Boolean {
+fun wearNoteWins(
+    candidate: WearNote,
+    incumbent: WearNote,
+): Boolean {
     if (candidate.updatedAt != incumbent.updatedAt) return candidate.updatedAt > incumbent.updatedAt
     if (candidate.deleted != incumbent.deleted) return candidate.deleted
     if (candidate.title != incumbent.title) return candidate.title > incumbent.title
@@ -128,31 +160,76 @@ fun wearNoteWins(candidate: WearNote, incumbent: WearNote): Boolean {
 
 /**
  * Builds a bounded snapshot: most-recently-updated live notes first, field
- * caps applied, then [WearNotesProtocol.MAX_NOTES] and
- * [WearNotesProtocol.MAX_JSON_BYTES] enforced by dropping the oldest kept
- * notes (recent notes — the watch's main screen — survive longest).
+ * caps applied, recent tombstones and phone rejections attached, then
+ * [WearNotesProtocol.MAX_NOTES] and [WearNotesProtocol.MAX_JSON_BYTES]
+ * enforced by dropping the oldest kept notes (recent notes — the watch's
+ * main screen — survive longest).
  */
-fun buildWearSnapshot(candidates: List<WearNote>, generatedAtMillis: Long): WearNotesSnapshot {
-    val sorted = candidates
-        .filter { !it.deleted }
-        .sortedWith(compareByDescending<WearNote> { it.updatedAt }.thenBy { it.syncId })
-        .map { note ->
-            note.copy(
-                title = note.title.take(WearNotesProtocol.MAX_TITLE_CHARS),
-                body = note.body.take(WearNotesProtocol.MAX_BODY_CHARS),
-                bodyTruncated = note.bodyTruncated || note.body.length > WearNotesProtocol.MAX_BODY_CHARS,
-            )
-        }
-    var kept = sorted.take(WearNotesProtocol.MAX_NOTES)
-    var truncated = kept.size < sorted.size
-    var snapshot = WearNotesSnapshot(generatedAtMillis, kept, truncated)
-    while (kept.isNotEmpty() &&
-        WearNotesProtocol.json.encodeToString(snapshot).encodeToByteArray().size >
-        WearNotesProtocol.MAX_JSON_BYTES
+fun buildWearSnapshot(
+    candidates: List<WearNote>,
+    generatedAtMillis: Long,
+    rejectedOps: List<WearNoteRejection> = emptyList(),
+): WearNotesSnapshot {
+    val live =
+        candidates
+            .filter { !it.deleted }
+            .sortedWith(compareByDescending<WearNote> { it.updatedAt }.thenBy { it.syncId })
+            .map { note ->
+                note.copy(
+                    title = note.title.take(WearNotesProtocol.MAX_TITLE_CHARS),
+                    body = note.body.take(WearNotesProtocol.MAX_BODY_CHARS),
+                    bodyTruncated = note.bodyTruncated || note.body.length > WearNotesProtocol.MAX_BODY_CHARS,
+                    titleTruncated = note.titleTruncated || note.title.length > WearNotesProtocol.MAX_TITLE_CHARS,
+                )
+            }
+    val liveIds = live.mapTo(HashSet()) { it.syncId }
+    val tombstones =
+        candidates
+            .asSequence()
+            .filter { it.deleted && it.syncId !in liveIds }
+            .groupBy { it.syncId }
+            .map { (syncId, entries) -> WearNoteTombstone(syncId, entries.maxOf { it.updatedAt }) }
+            .sortedWith(compareByDescending<WearNoteTombstone> { it.updatedAt }.thenBy { it.syncId })
+            .take(WearNotesProtocol.MAX_TOMBSTONES)
+    val rejections =
+        rejectedOps
+            .groupBy { it.syncId }
+            .map { (syncId, entries) -> WearNoteRejection(syncId, entries.maxOf { it.updatedAt }) }
+            .sortedWith(compareByDescending<WearNoteRejection> { it.updatedAt }.thenBy { it.syncId })
+            .take(WearNotesProtocol.MAX_REJECTED_OPS)
+    var kept = live.take(WearNotesProtocol.MAX_NOTES)
+    var truncated = kept.size < live.size
+    var keptTombstones = tombstones
+    var keptRejections = rejections
+    var snapshot =
+        WearNotesSnapshot(
+            generatedAtMillis = generatedAtMillis,
+            notes = kept,
+            truncated = truncated,
+            tombstones = keptTombstones,
+            rejectedOps = keptRejections,
+        )
+    while (WearNotesProtocol.json
+            .encodeToString(snapshot)
+            .encodeToByteArray()
+            .size > WearNotesProtocol.MAX_JSON_BYTES
     ) {
-        kept = kept.dropLast(1)
-        truncated = true
-        snapshot = snapshot.copy(notes = kept, truncated = true)
+        when {
+            kept.isNotEmpty() -> {
+                kept = kept.dropLast(1)
+                truncated = true
+            }
+            keptTombstones.isNotEmpty() -> keptTombstones = keptTombstones.dropLast(1)
+            keptRejections.isNotEmpty() -> keptRejections = keptRejections.dropLast(1)
+            else -> break
+        }
+        snapshot =
+            snapshot.copy(
+                notes = kept,
+                truncated = truncated,
+                tombstones = keptTombstones,
+                rejectedOps = keptRejections,
+            )
     }
     return snapshot
 }
@@ -161,7 +238,9 @@ fun buildWearSnapshot(candidates: List<WearNote>, generatedAtMillis: Long): Wear
  * Merges a phone [snapshot] into the watch's local view: a pending
  * watch-originated op wins over the snapshot copy of the same note when
  * [wearNoteWins] says so (the phone has not applied/reflected it yet);
- * otherwise the snapshot is truth. Pending deletes hide their note.
+ * otherwise the snapshot is truth. Pending deletes and snapshot tombstones
+ * remain in the merge map during folding so an older UPSERT cannot resurrect
+ * a deleted note, and tombstones are stripped from the returned list.
  * Result is most-recent first and contains no tombstones.
  */
 fun mergeWearSnapshot(
@@ -169,11 +248,24 @@ fun mergeWearSnapshot(
     pendingOps: List<WearNoteOp>,
 ): List<WearNote> {
     val byId = snapshot.notes.associateBy { it.syncId }.toMutableMap()
+    for (tombstone in snapshot.tombstones) {
+        if (tombstone.syncId !in byId) {
+            byId[tombstone.syncId] =
+                WearNote(
+                    syncId = tombstone.syncId,
+                    title = "",
+                    updatedAt = tombstone.updatedAt,
+                    deleted = true,
+                )
+        }
+    }
+    val rejectionById = snapshot.rejectedOps.associateBy { it.syncId }
     for (op in pendingOps) {
-        val local = op.note
+        val local = op.note.copy(deleted = op.note.deleted || op.kind == WearOpKind.DELETE)
         val remote = byId[local.syncId]
-        if (remote == null || wearNoteWins(local, remote)) {
-            if (local.deleted) byId.remove(local.syncId) else byId[local.syncId] = local
+        val refused = isUpsertRefused(op.kind, local, remote, rejectionById[local.syncId])
+        if (!refused && (remote == null || wearNoteWins(local, remote))) {
+            byId[local.syncId] = local
         }
     }
     return byId.values
@@ -181,18 +273,58 @@ fun mergeWearSnapshot(
         .sortedWith(compareByDescending<WearNote> { it.updatedAt }.thenBy { it.syncId })
 }
 
-/** Ops already reflected by [snapshot] (snapshot version is at least as new) and safe to drop. */
-fun reflectedOps(snapshot: WearNotesSnapshot, pendingOps: List<WearNoteOp>): List<WearNoteOp> =
-    pendingOps.filter { op ->
-        val remote = snapshot.notes.firstOrNull { it.syncId == op.note.syncId }
-        when {
-            // A delete is reflected when the note is gone from a complete live
-            // snapshot. Absence from a truncated snapshot proves nothing: the
-            // count/byte caps may have dropped the still-live note, so the
-            // delete stays pending (and is resent) until a complete snapshot
-            // confirms the phone no longer holds it.
-            op.kind == WearOpKind.DELETE -> remote == null && !snapshot.truncated
-            remote == null -> false
-            else -> !wearNoteWins(op.note, remote)
+/** Ops already reflected or refused by [snapshot] and safe to drop from pendingOps. */
+fun reflectedOps(
+    snapshot: WearNotesSnapshot,
+    pendingOps: List<WearNoteOp>,
+): List<WearNoteOp> {
+    val liveById = snapshot.notes.associateBy { it.syncId }
+    val tombstoneById = snapshot.tombstones.associateBy { it.syncId }
+    val rejectionById = snapshot.rejectedOps.associateBy { it.syncId }
+    return pendingOps.filter { op ->
+        val syncId = op.note.syncId
+        val remote = liveById[syncId]
+        val tombstone = tombstoneById[syncId]
+        when (op.kind) {
+            WearOpKind.DELETE -> isDeleteReflected(op.note, remote, tombstone, snapshot.truncated)
+            WearOpKind.UPSERT -> isUpsertReflected(op.note, remote, tombstone, rejectionById[syncId])
         }
+    }
+}
+
+private fun isUpsertRefused(
+    kind: WearOpKind,
+    local: WearNote,
+    remote: WearNote?,
+    rejection: WearNoteRejection?,
+): Boolean {
+    if (kind != WearOpKind.UPSERT) return false
+    if (rejection != null && rejection.updatedAt >= local.updatedAt) return true
+    return remote != null && !remote.deleted && !remote.isEditableOnWatch()
+}
+
+private fun isDeleteReflected(
+    deleteNote: WearNote,
+    remote: WearNote?,
+    tombstone: WearNoteTombstone?,
+    truncated: Boolean,
+): Boolean =
+    when {
+        remote != null -> !wearNoteWins(deleteNote.copy(deleted = true), remote)
+        tombstone != null -> true
+        else -> !truncated
+    }
+
+private fun isUpsertReflected(
+    upsertNote: WearNote,
+    remote: WearNote?,
+    tombstone: WearNoteTombstone?,
+    rejection: WearNoteRejection?,
+): Boolean =
+    when {
+        rejection != null && rejection.updatedAt >= upsertNote.updatedAt -> true
+        tombstone != null && tombstone.updatedAt >= upsertNote.updatedAt -> true
+        remote == null -> false
+        !remote.isEditableOnWatch() -> true
+        else -> !wearNoteWins(upsertNote, remote)
     }

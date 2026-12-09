@@ -6,11 +6,10 @@ import com.vayunmathur.library.wearlink.WearLinkListener
 import com.vayunmathur.library.wearlink.WearLinkState
 import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
 import com.vayunmathur.library.wearlink.conduit.WearLinkClientNode
-import com.vayunmathur.notes.data.WearNotesStore
-import com.vayunmathur.library.wearlink.notes.WearNoteOp
 import com.vayunmathur.library.wearlink.notes.WearNotesProtocol
 import com.vayunmathur.library.wearlink.notes.WearNotesSnapshot
 import com.vayunmathur.library.wearlink.notes.WearWatchState
+import com.vayunmathur.notes.data.WearNotesStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -43,26 +42,32 @@ object WearLinkBridge {
     }
 
     private fun create(context: Context): WearLinkClientNode {
-        val listener = object : WearLinkListener {
-            override fun onData(path: String, body: ByteArray) {
-                if (path != WearNotesProtocol.SNAPSHOT_PATH) return
-                val snapshot = runCatching {
-                    WearNotesProtocol.json.decodeFromString<WearNotesSnapshot>(body.decodeToString())
-                }.getOrNull()
-                if (snapshot == null) {
-                    Log.status(TAG, "ignoring malformed snapshot")
-                    return
+        val listener =
+            object : WearLinkListener {
+                override fun onData(
+                    path: String,
+                    body: ByteArray,
+                ) {
+                    if (path != WearNotesProtocol.SNAPSHOT_PATH) return
+                    val snapshot =
+                        runCatching {
+                            WearNotesProtocol.json.decodeFromString<WearNotesSnapshot>(body.decodeToString())
+                        }.getOrNull()
+                    if (snapshot == null) {
+                        Log.status(TAG, "ignoring malformed snapshot")
+                        return
+                    }
+                    WearNotesStore.get(context).setSnapshot(snapshot)
                 }
-                WearNotesStore.get(context).setSnapshot(snapshot)
             }
-        }
         // Conduit appId = first path segment of the notes paths (the
         // ConduitProtocol route key), not the RFCOMM handshake capability.
-        val created = WearLinkClientNode(
-            context,
-            ConduitProtocol.routeKey(WearNotesProtocol.SNAPSHOT_PATH),
-            listener,
-        )
+        val created =
+            WearLinkClientNode(
+                context,
+                ConduitProtocol.routeKey(WearNotesProtocol.SNAPSHOT_PATH),
+                listener,
+            )
         scope.launch {
             var wasConnected = false
             created.state.collect { linkState ->
@@ -70,6 +75,10 @@ object WearLinkBridge {
                 if (connected && !wasConnected) {
                     flushPending(context)
                     publishWatchState(context)
+                    val store = WearNotesStore.get(context)
+                    if (store.notes.value.isEmpty()) {
+                        requestSync(context)
+                    }
                 }
                 wasConnected = connected
             }
@@ -97,11 +106,12 @@ object WearLinkBridge {
 
     fun publishWatchState(context: Context) {
         val store = WearNotesStore.get(context)
-        val state = WearWatchState(
-            appliedGeneratedAtMillis = store.appliedGeneratedAtMillis,
-            noteCount = store.notes.value.size,
-            pendingOps = store.pendingOps.value.size,
-        )
+        val state =
+            WearWatchState(
+                appliedGeneratedAtMillis = store.appliedGeneratedAtMillis,
+                noteCount = store.notes.value.size,
+                pendingOps = store.pendingOps.value.size,
+            )
         scope.launch {
             get(context).putData(
                 WearNotesProtocol.WATCH_STATE_PATH,

@@ -1,37 +1,39 @@
 package com.vayunmathur.notes.ui
-import com.vayunmathur.notes.sync.WearLinkBridge
-import com.vayunmathur.library.wearlink.wearOpenOnPhoneItem
-import com.vayunmathur.library.ui.IconMobileArrowRight
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.platform.LocalContext
-import kotlinx.coroutines.launch
-import com.vayunmathur.library.ui.IconDelete
-import com.vayunmathur.library.ui.IconEdit
-import com.vayunmathur.library.wearlink.wearDeleteItem
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Chip
-import androidx.wear.compose.material.LocalContentColor
 import androidx.wear.compose.material.ChipDefaults
+import androidx.wear.compose.material.LocalContentColor
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
+import com.vayunmathur.library.ui.IconDelete
+import com.vayunmathur.library.ui.IconEdit
+import com.vayunmathur.library.ui.IconMobileArrowRight
+import com.vayunmathur.library.wearlink.notes.WearNote
+import com.vayunmathur.library.wearlink.notes.isEditableOnWatch
+import com.vayunmathur.library.wearlink.wearDeleteItem
+import com.vayunmathur.library.wearlink.wearOpenOnPhoneItem
 import com.vayunmathur.notes.R
 import com.vayunmathur.notes.data.WearNotesStore
+import com.vayunmathur.notes.sync.WearLinkBridge
+import kotlinx.coroutines.launch
 
 /**
  * One note: title plus its (bounded) full text. Edit is offered only for
- * text-only notes; delete for every note. Both queue an op for the phone —
- * this screen never claims the phone has applied anything.
+ * text-only, non-truncated notes; delete for every note. Both queue an op for
+ * the phone — this screen never claims the phone has applied anything.
  */
 @Composable
 fun WearNoteScreen(
@@ -42,7 +44,14 @@ fun WearNoteScreen(
 ) {
     val notes by store.notes.collectAsState()
     val note = notes.firstOrNull { it.syncId == syncId }
-    WearNoteContent(note = note, onEdit = onEdit, onDelete = { store.deleteNote(it); onBack() }, onBack = onBack)
+    WearNoteContent(
+        note = note,
+        onEdit = onEdit,
+        onDelete = {
+            store.deleteNote(it)
+            onBack()
+        },
+    )
 }
 
 /**
@@ -51,15 +60,12 @@ fun WearNoteScreen(
  */
 @Composable
 internal fun WearNoteContent(
-    note: com.vayunmathur.library.wearlink.notes.WearNote?,
+    note: WearNote?,
     onEdit: (String) -> Unit,
     onDelete: (String) -> Unit,
-    onBack: () -> Unit,
 ) {
     val listState = rememberScalingLazyListState()
-
     val context = LocalContext.current
-
     val scope = rememberCoroutineScope()
 
     ScalingLazyColumn(state = listState) {
@@ -90,7 +96,7 @@ internal fun WearNoteContent(
                     )
                 }
             }
-            if (note.bodyTruncated) {
+            if (note.bodyTruncated || note.titleTruncated) {
                 item {
                     Text(
                         stringResource(R.string.wear_body_truncated),
@@ -109,7 +115,7 @@ internal fun WearNoteContent(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
                     )
                 }
-            } else {
+            } else if (note.isEditableOnWatch()) {
                 item {
                     Chip(
                         onClick = { onEdit(note.syncId) },
@@ -121,9 +127,21 @@ internal fun WearNoteContent(
                 }
             }
         }
-        wearOpenOnPhoneItem(onClick = { scope.launch { WearLinkBridge.get(context).sendMessage("/notes/open-on-phone", ByteArray(0)) } }, icon = { IconMobileArrowRight(tint = LocalContentColor.current) })
+        wearOpenOnPhoneItem(
+            onClick = {
+                val payload = note?.syncId?.encodeToByteArray() ?: ByteArray(0)
+                scope.launch {
+                    WearLinkBridge.get(context).sendMessage("/notes/open-on-phone", payload)
+                }
+            },
+            icon = { IconMobileArrowRight(tint = LocalContentColor.current) },
+        )
         if (note != null) {
-            wearDeleteItem(label = "Delete note", onClick = { onDelete(note.syncId) }, icon = { IconDelete(tint = LocalContentColor.current) })
+            wearDeleteItem(
+                label = "Delete note",
+                onClick = { onDelete(note.syncId) },
+                icon = { IconDelete(tint = LocalContentColor.current) },
+            )
         }
     }
 }
