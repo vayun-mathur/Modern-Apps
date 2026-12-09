@@ -192,13 +192,15 @@ internal fun resumeDecision(
     errorBeforePlaybackStarted: Boolean,
     playbackEnded: Boolean,
 ): ResumeDecision {
+    // Guards first: a release that never really played must neither save
+    // nor clear — clearing would delete a good saved position on an
+    // error-before-start back-out that happens to report ended/past-95%.
+    if (!hasRenderedFirstFrame || errorBeforePlaybackStarted) return ResumeDecision.Skip
     if (playbackEnded) return ResumeDecision.Clear
     if (durationMs > 0 && positionMs > 0 && positionMs >= durationMs * FINISHED_FRACTION) {
         return ResumeDecision.Clear
     }
-    if (!hasRenderedFirstFrame || errorBeforePlaybackStarted || positionMs <= 0L) {
-        return ResumeDecision.Skip
-    }
+    if (positionMs <= 0L) return ResumeDecision.Skip
     return ResumeDecision.Save
 }
 

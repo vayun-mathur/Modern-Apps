@@ -34,6 +34,19 @@ class ResumeGuardTest {
         )
     }
 
+    @Test fun guardsBeatClearWhenPlaybackNeverStarted() {
+        // Ended/past-95% must not clear a good saved position when this
+        // release never rendered a frame or errored before starting.
+        assertEquals(
+            ResumeDecision.Skip,
+            resumeDecision(3_600_000L, 3_600_000L, hasRenderedFirstFrame = false, errorBeforePlaybackStarted = false, playbackEnded = true),
+        )
+        assertEquals(
+            ResumeDecision.Skip,
+            resumeDecision(3_600_000L, 3_600_000L, hasRenderedFirstFrame = true, errorBeforePlaybackStarted = true, playbackEnded = false),
+        )
+    }
+
     @Test fun endedClears() {
         assertEquals(
             ResumeDecision.Clear,

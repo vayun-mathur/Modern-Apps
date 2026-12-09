@@ -102,7 +102,7 @@ fun TvWatchPage(
     var audioTouched by remember(source?.streamUrl, state.sourceAddonId) { mutableStateOf(false) }
     var selectedHeight by remember(source?.streamUrl) { mutableStateOf<Int?>(null) }
     var retryTicket by remember { mutableIntStateOf(0) }
-    var carriedPosition by remember { mutableStateOf<Long?>(null) }
+    var carriedPosition by remember(tmdbId, season, episode) { mutableStateOf<Long?>(null) }
 
     val playerState = rememberWatchPlayerState(
         source = source,
