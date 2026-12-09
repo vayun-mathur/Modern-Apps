@@ -422,7 +422,7 @@ function mslHeaderPlain(c, handshake, userAuth) {
         renewable: true,
         handshake: !!handshake,
         capabilities: {
-            compressionalgos: ["GZIP", "LZW"],
+            compressionalgos: ["GZIP"],
             languages: ["en-US"],
             maxpayloadchunksize: -1,
             encoderformats: ["JSON"],

@@ -286,6 +286,21 @@ class NetflixPluginTest {
     }
 
     @Test
+    fun msl_capabilities_advertise_only_implemented_gzip_compression() { runBlocking {
+        val crypto = fakeCrypto()
+        val bridge = mslBridge(crypto, """{"result":[]}""")
+        val engine = JsPluginEngine(
+            manifest(), bridge,
+            widevineKeyRequest = { widevineFixture }, widevineCrypto = crypto,
+        )
+        engine.login(loginConfig)
+        val header = headerPlainOf(crypto, bridge.bodies[0]).toString()
+        assertTrue(header.contains("\"compressionalgos\":[\"GZIP\"]"), header)
+        assertTrue(!header.contains("LZW"), header)
+    }
+    }
+
+    @Test
     fun login_apphmac_matches_decompiled_serialisation() { runBlocking {
         val crypto = fakeCrypto()
         val bridge = mslBridge(crypto, """{"result":[]}""")
