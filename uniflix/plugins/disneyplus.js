@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.disneyplus name="Disney+" version=0.3.6
+// @uniflix-plugin id=com.vayunmathur.uniflix.disneyplus name="Disney+" version=0.3.7
 //
 // Disney+ for UniFlix. Sign in with only your Disney+ email + password in
 // the addon settings. Flow (reverse-engineered from com.disney.disneyplus
@@ -826,22 +826,29 @@ function resolve(args) {
     var stream = (payload.stream || ((payload.data || {}).stream) || {});
     var sources = stream.sources || [];
     // Stream URL, per the app (OnlineMediaItem.composeMediaSources +
-    // getActiveSource, UrlInfo.toCompleteUrl): only the complete
-    // variant is used for a COMPLETE playlist (slide is the SSAI
-    // variant), the active source is the one whose priority matches
-    // the CDN priority (0) or else the first complete source — not
-    // blindly sources[0] — and a split UrlInfo is rebuilt as
-    // base+path+queryParams, because dropping queryParams loses the
-    // playlist's signing query string.
+    // OnlineMediaItemPlaylist + UrlInfo.toCompleteUrl): only the
+    // complete variant is used for a COMPLETE playlist (slide is the
+    // SSAI variant), the playlist's CDN priority is the MINIMUM
+    // priority across the composed sources (a missing priority
+    // defaults to 0, per SourceInfo), and the active source is the
+    // first source at that minimum — not blindly sources[0], and not
+    // merely the first priority-0 source. A split UrlInfo is rebuilt
+    // as base+path+queryParams, because dropping queryParams loses
+    // the playlist's signing query string.
     var url = "";
-    var firstComplete = null, activeComplete = null;
+    var completes = [];
     for (var si2 = 0; si2 < sources.length; si2++) {
         var cand = sources[si2] || {};
         if (!cand.complete) continue;
-        if (!firstComplete) firstComplete = cand;
-        if (Number(cand.priority) === 0) { activeComplete = cand; break; }
+        var prio = Number(cand.priority);
+        completes.push({ src: cand, prio: isFinite(prio) ? prio : 0 });
     }
-    var chosenSource = activeComplete || firstComplete;
+    var chosenSource = null;
+    if (completes.length) {
+        var minPrio = completes[0].prio;
+        for (var ci = 1; ci < completes.length; ci++) if (completes[ci].prio < minPrio) minPrio = completes[ci].prio;
+        for (var cj = 0; cj < completes.length; cj++) if (completes[cj].prio === minPrio) { chosenSource = completes[cj].src; break; }
+    }
     if (chosenSource && chosenSource.complete) {
         var cm2 = chosenSource.complete;
         if (cm2.url) url = String(cm2.url);

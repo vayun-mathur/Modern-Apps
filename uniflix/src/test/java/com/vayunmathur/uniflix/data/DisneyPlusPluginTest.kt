@@ -313,6 +313,20 @@ class DisneyPlusPluginTest {
     }
 
     @Test
+    fun stream_url_uses_minimum_priority_source_not_first_zero() { runBlocking {
+        // OnlineMediaItemPlaylist's CDN priority is the minimum over
+        // the complete sources (missing priority defaults to 0):
+        // priorities 5 and 2 -> the 2 wins, even though neither is 0
+        // and a priority-5 source comes first.
+        val payload = """{"stream":{"sources":[{"priority":5,"complete":{"url":"https://cdn.example/p5.mpd"}},{"priority":2,"complete":{"url":"https://cdn.example/p2.mpd"}}]}}"""
+        val bridge = StubBridge(mediaPayload = payload)
+        val source = provider(bridge, """{"accessToken":"dss-tok","expiresAt":9999999999999}""")
+            .resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        assertEquals("https://cdn.example/p2.mpd", source.streamUrl)
+    }
+    }
+
+    @Test
     fun stream_url_uses_priority_source_and_preserves_split_query_params() { runBlocking {
         // Shaped like the jadx models (SourceInfo{priority, slide,
         // complete}, UrlInfo{base, path, queryParams, url}): the
