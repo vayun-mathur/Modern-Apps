@@ -163,15 +163,11 @@ fun TvWatchPage(
     BackHandler(enabled = picker == null && overlayVisible && player != null) { overlayVisible = false }
 
     val playFocus = remember { FocusRequester() }
-    val loadErrorFocus = remember { FocusRequester() }
-    val noAddonsFocus = remember { FocusRequester() }
 
     val loading = state.resolving || (source == null && state.detail == null && state.resolveError == null)
     val noAddons = source == null && !state.resolving && state.providerMissing
     val loadFailed = source == null && !state.resolving && !state.providerMissing &&
         (state.detail != null || state.resolveError != null)
-    if (loadFailed) TvInitialFocus(loadErrorFocus, key = state.resolveError)
-    if (noAddons) TvInitialFocus(noAddonsFocus, key = "no-addons")
 
     Box(
         Modifier.fillMaxSize().background(Color.Black)
@@ -226,20 +222,14 @@ fun TvWatchPage(
             )
         }
         if (loadFailed) {
-            Box(Modifier.fillMaxSize().semantics { liveRegion = LiveRegionMode.Polite }) {
-                TvEmptyState(
-                    title = state.resolveError ?: stringResource(R.string.no_results),
-                    isError = true,
-                    action = {
-                        TvButton(
-                            text = stringResource(UiR.string.retry),
-                            onClick = { vm.resolve(type, tmdbId, season, episode) },
-                            primary = true,
-                            modifier = Modifier.focusRequester(loadErrorFocus),
-                        )
-                    },
-                )
-            }
+            // The scrolling playback-error panel, not the non-scrolling
+            // empty state: a multi-provider failure must not push Retry
+            // off-screen.
+            TvPlaybackErrorPanel(
+                error = state.resolveError ?: stringResource(R.string.no_results),
+                onRetry = { vm.resolve(type, tmdbId, season, episode) },
+                retryEnabled = !state.resolving,
+            )
         }
         playerState.playerError?.let { error ->
             TvPlaybackErrorPanel(
