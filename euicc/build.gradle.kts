@@ -75,6 +75,9 @@ dependencies {
     // Rust reaches the SM-DP+ over HTTP through the flat-framed JNI bridge in
     // library:network (NativeHttpBridge), so libeuicc.so links no TLS of its own.
     implementation(project(":library:network"))
+    // Android XR: same APK runs flat on phones and as a spatial panel
+    // on headsets; SpatialAppHost decides at runtime.
+    implementation(project(":library:xr"))
     // Local per-profile nicknames / prefs.
     implementation(libs.androidx.datastore.preferences)
     // QR activation-code scanning (CameraX preview + ZXing decode).
