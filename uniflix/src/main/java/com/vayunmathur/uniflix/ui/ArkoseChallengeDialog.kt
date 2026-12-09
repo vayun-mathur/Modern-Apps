@@ -170,7 +170,7 @@ private class ArkoseBridge(
  * When no WebView can be created (or the server values are unsafe) the error
  * text is shown with a dismiss affordance instead of crashing.
  */
-@SuppressLint("SetJavaScriptEnabled")
+@SuppressLint("SetJavaScriptEnabled", "JavascriptInterface") // bridge is remember-held; lint cannot trace its type
 @Composable
 fun ArkoseChallengeDialog(
     siteKey: String,
@@ -223,6 +223,22 @@ fun ArkoseChallengeDialog(
                     // challenge (new blob) would keep showing the first
                     // challenge's already-consumed page. A new key disposes
                     // the old WebView (onRelease destroys it) and loads fresh.
+                    // Kept in composition state: a bridge created only
+                    // inside the AndroidView factory is garbage-collected
+                    // once the factory returns, after which the page's
+                    // ArkoseBridge calls silently no-op (the JS object
+                    // remains, its Java side is gone) and the dialog never
+                    // reacts to a completed challenge.
+                    val bridge: ArkoseBridge = remember(siteKey, apiDomain, blob, language) {
+                        ArkoseBridge(
+                            onToken = onToken,
+                            onError = { bridgeError ->
+                                errorText = bridgeError
+                                onError(bridgeError)
+                            },
+                            onReady = { ready = true },
+                        )
+                    }
                     key(siteKey, apiDomain, blob, language) {
                     AndroidView(
                         modifier = Modifier.fillMaxWidth().height(420.dp),
@@ -246,14 +262,6 @@ fun ArkoseChallengeDialog(
                                     settings.userAgentString = ARKOSE_USER_AGENT
                                     CookieManager.getInstance()
                                         .setAcceptThirdPartyCookies(this, true)
-                                    val bridge = ArkoseBridge(
-                                        onToken = onToken,
-                                        onError = { bridgeError ->
-                                            errorText = bridgeError
-                                            onError(bridgeError)
-                                        },
-                                        onReady = { ready = true },
-                                    )
                                     addJavascriptInterface(bridge, "ArkoseBridge")
                                     // Surface page/console failures as text
                                     // instead of a silent white screen.
