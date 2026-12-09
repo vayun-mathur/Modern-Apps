@@ -117,6 +117,18 @@ fun interface RegistryFactory {
     }
 }
 
+/** Cap for [DetailUiState.resolveError], matching the `pluginErrorText` cap. */
+private const val MAX_RESOLVE_ERROR_CHARS = 280
+
+/**
+ * Caps detail-path error text like `pluginErrorText`: verbatim up to
+ * [MAX_RESOLVE_ERROR_CHARS], truncated with an ellipsis beyond. Applied
+ * after the provider-actionable mapping in `toStateError`, so authored
+ * provider reasons keep their wording, only bounded in length.
+ */
+internal fun capDetailErrorText(text: String): String =
+    if (text.length > MAX_RESOLVE_ERROR_CHARS) text.take(277).trimEnd() + "…" else text
+
 /** Detail: TMDB detail + seasons, watchlist toggle, provider resolution, local notes. */
 data class DetailUiState(
     val loading: Boolean = false,
@@ -168,9 +180,10 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
      * never surface its raw text, map it through [friendlyError] instead.
      * (Same contract as securemail's toStateError.)
      */
-    private fun Throwable.toStateError(): String =
+    private fun Throwable.toStateError(): String = capDetailErrorText(
         (this as? IllegalStateException)?.message?.takeIf { it.isNotBlank() }
-            ?: getApplication<Application>().friendlyError(this)
+            ?: getApplication<Application>().friendlyError(this),
+    )
 
     fun notesFor(tmdbId: Int, mediaType: MediaType) =
         repository.notesFor(tmdbId, mediaType.name.lowercase())

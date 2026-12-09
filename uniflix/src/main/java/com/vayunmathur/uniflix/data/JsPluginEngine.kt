@@ -421,15 +421,19 @@ class JsPluginEngine(
             // badge: it pushes every plugin error past the 280-char
             // pluginErrorText cap, so the cap then truncates the actual
             // message (e.g. mid config-key). Keep only the thrown
-            // message's first line.
-            val detail = cause.message?.lineSequence()?.firstOrNull()?.trim()
-                .orEmpty().ifBlank { "error" }
+            // message's first meaningful line.
+            val detail = firstMeaningfulLine(cause.message) ?: "error"
             return IllegalStateException("'${manifest.name}' error: $detail")
         }
         return IllegalStateException(
-            "'${manifest.name}' error: ${cause.message?.lineSequence()?.firstOrNull()?.trim()}",
+            "'${manifest.name}' error: ${firstMeaningfulLine(cause.message) ?: "error"}",
         )
     }
+
+    /** First non-blank line of [message], trimmed; null when there is none. */
+    private fun firstMeaningfulLine(message: String?): String? =
+        message?.lineSequence()?.firstOrNull { it.isNotBlank() }?.trim()
+            ?.takeIf { it.isNotEmpty() }
 
     private fun mapError(message: String): Throwable =
         IllegalStateException("'${manifest.name}' $message")
