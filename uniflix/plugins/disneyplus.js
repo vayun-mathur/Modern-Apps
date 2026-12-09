@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.disneyplus name="Disney+" version=0.3.10
+// @uniflix-plugin id=com.vayunmathur.uniflix.disneyplus name="Disney+" version=0.3.11
 //
 // Disney+ for UniFlix. Sign in with only your Disney+ email + password in
 // the addon settings. Flow (reverse-engineered from com.disney.disneyplus
@@ -104,6 +104,21 @@ function endpoint(doc, service, key) {
     }
     return ep;
 }
+// A present endpoint with an empty href is the same configuration
+// failure as a missing key: never substitute a hardcoded URL, skip
+// the stage, or emit an empty href (an empty widevineLicense would
+// reach the host as licenseUrl:"", which it maps to NO DRM and hands
+// the encrypted stream to the player in the clear).
+function requireHref(ep, service, key) {
+    if (!ep || !ep.href) {
+        throw new Error("Disney+ bootstrap config has no " + service + "." + key +
+            " endpoint href (missing.url.from.config); sign in again");
+    }
+    return ep.href;
+}
+function isConfigError(e) {
+    return /missing\.url\.from\.config/.test(String((e && e.message) || e));
+}
 function fillTemplate(href, map) {
     var out = String(href || "");
     for (var k in map) out = out.split("{" + k + "}").join(enc(map[k]));
@@ -177,7 +192,7 @@ var DSS_EXCHANGE = "mutation exchangeDeviceGrantForAccessToken($exchangeDeviceGr
 var DSS_REFRESH = "mutation refreshToken($refreshToken: RefreshTokenInput!) { refreshToken(refreshToken: $refreshToken) { activeSession { sessionId } } }";
 function dssGraphql(c, doc, epKey, query, opName, variables) {
     var ep = endpoint(doc, "orchestration", epKey);
-    var href = ep.href || "https://disney.api.edge.bamgrid.com/graph/v1/device/graphql";
+    var href = requireHref(ep, "orchestration", epKey);
     return fetchJsonTracked(c, href, edgeHeaders(c, ep), "POST",
         JSON.stringify({ query: query, operationName: opName, variables: variables }));
 }
@@ -212,7 +227,7 @@ var SWITCH_PROFILE_MUTATION = "mutation switchProfile($input: SwitchProfileInput
 var CREATE_PROFILE_MUTATION = "mutation createProfile($input: CreateProfileInput!, $includeAccountConsentToken: Boolean!) { createProfile(createProfile: $input) { account { accountConsentToken @include(if: $includeAccountConsentToken) activeProfile { id } profiles { id } } activeSession { sessionId } } }";
 function orchGraphql(c, doc, query, opName, variables) {
     var ep = endpoint(doc, "orchestration", "query");
-    var href = ep.href || "https://disney.api.edge.bamgrid.com/v1/public/graphql";
+    var href = requireHref(ep, "orchestration", "query");
     return fetchJsonTracked(c, href, edgeHeaders(c, ep), "POST",
         JSON.stringify({ query: query, operationName: opName, variables: variables }));
 }
@@ -281,7 +296,7 @@ function formEncode(map) {
 // token-exchange path. GraphQL oidcTokenExchange is not on the login schema.
 function tokenServiceExchange(c, doc, subject, subjectType) {
     var ep = endpoint(doc, "token", "exchange");
-    var href = ep.href || "https://disney.api.edge.bamgrid.com/token";
+    var href = requireHref(ep, "token", "exchange");
     var headers = { "Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json",
         "Authorization": "Bearer " + c.apiKey };
     if (c.region) headers["x-bamtech-region"] = c.region;
@@ -575,7 +590,7 @@ function findTitle(doc, c, title, kind) {
     // search parameters); an account token with an active profile is
     // expected to accept the flat shape.
     var ep = endpoint(doc, "explore", "search");
-    if (ep.href) {
+    { requireHref(ep, "explore", "search");
         try {
             var href = fillTemplate(ep.href, { version: "v1.0" });
             var res = fetchJson(href + "?queryText=" + enc(title) + "&region=" + enc(c.region || "US") +
@@ -599,7 +614,7 @@ function findTitle(doc, c, title, kind) {
     // encodedFamilyId / contentId but no title text for anonymous tokens, so
     // fall back to the top hit and keep the requested title.
     var sep = endpoint(doc, "content", "getSiteSearch");
-    if (sep.href) {
+    { requireHref(sep, "content", "getSiteSearch");
         try {
             var shref = fillTemplate(sep.href, { partner: "Disney", apiVersion: "v2", region: c.region || "US",
                 kidsModeEnabled: "false", impliedMaturityRating: "185", appLanguage: "en-US", query: title });
@@ -643,7 +658,7 @@ function findTitle(doc, c, title, kind) {
     if (found.value) return found.value;
     // Content REST search: context selects the endpoint key; variables fill the href template.
     var cep = endpoint(doc, "content", "getSearchResults");
-    if (cep.href) {
+    { requireHref(cep, "content", "getSearchResults");
         try {
             var chref = fillTemplate(cep.href, { partner: "Disney", apiVersion: "v2", region: c.region || "US",
                 kidsModeEnabled: "false", impliedMaturityRating: "185", appLanguage: "en-US",
@@ -658,8 +673,7 @@ function findTitle(doc, c, title, kind) {
 }
 function contentGet(doc, c, key, vars) {
     var ep = endpoint(doc, "content", key);
-    if (!ep.href) return null;
-    var href = fillTemplate(ep.href, { apiVersion: "v2", region: c.region || "US",
+    var href = fillTemplate(requireHref(ep, "content", key), { apiVersion: "v2", region: c.region || "US",
         kidsModeEnabled: "false", impliedMaturityRating: "185", appLanguage: "en-US",
         pageSize: vars.pageSize || "100", page: vars.page || "1", seasonId: vars.seasonId || "", seasonNumber: vars.seasonNumber || "", encodedSeriesId: vars.encodedSeriesId || "",
         encodedFamilyId: vars.encodedFamilyId || "", contentId: vars.contentId || "" });
@@ -690,12 +704,13 @@ function pickEpisode(doc, c, series, seasonNum, episodeNum) {
                 for (var k in o) walk(o[k], d + 1);
             }
         })(byNum, 0);
-    } catch (e) { /* fall back to enumerating seasons */ }
+    } catch (e) { if (isConfigError(e)) throw e; /* fall back to enumerating seasons */ }
     if (!seasonId) {
         var seasonsRes = null;
         try {
             seasonsRes = contentGet(doc, c, "getDmcSeasons", { encodedSeriesId: series.id });
         } catch (e) {
+            if (isConfigError(e)) throw e;
             // A movie typed as a series page has no seasons: play it
             // as the movie it is instead of surfacing the 404.
             return series;
@@ -733,6 +748,7 @@ function pickEpisode(doc, c, series, seasonNum, episodeNum) {
         try {
             epsRes = contentGet(doc, c, "getDmcEpisodes", { seasonId: seasonId || series.id, encodedSeriesId: series.id, page: String(page) });
         } catch (e) {
+            if (isConfigError(e)) throw e;
             if (page === 1) return series; // movie typed as a series page
             break;
         }
@@ -808,7 +824,7 @@ function resolve(args) {
         }
     }
     var mediaEp = endpoint(doc, "media", "mediaPayload");
-    if (!mediaEp.href) throw new Error("Disney+ bootstrap config has no media endpoint; sign in again");
+    requireHref(mediaEp, "media", "mediaPayload");
     var extras = ((doc.services || {}).media || {}).extras || {};
     // Scenario pinned from the live bootstrap extras
     // (playbackEncryptionDefault=ctr, mediaQualityDefault=regular ->
@@ -896,7 +912,7 @@ function resolve(args) {
     if (c.accessToken) licenseHeaders["Authorization"] = "Bearer " + c.accessToken;
     if (c.apiKey) licenseHeaders["x-dss-client-api-key"] = c.apiKey;
     var out = { streamUrl: url, title: item.title || title,
-        licenseUrl: drmEp.href || "", drmScheme: "widevine", licenseHeaders: licenseHeaders, headers: {} };
+        licenseUrl: requireHref(drmEp, "drm", "widevineLicense"), drmScheme: "widevine", licenseHeaders: licenseHeaders, headers: {} };
     if (c._dirty) {
         out.session = { accessToken: c.accessToken || "", refreshToken: c.refreshToken || "",
             profileId: c.profileId || "",

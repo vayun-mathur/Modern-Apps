@@ -489,6 +489,36 @@ class DisneyPlusPluginTest {
     }
 
     @Test
+    fun hrefless_widevine_endpoint_throws_instead_of_empty_license_url() { runBlocking {
+        // A present-but-hrefless licence endpoint must never produce
+        // licenseUrl:"" (the host maps that to no DRM and would hand
+        // the encrypted stream to the player in the clear).
+        val bridge = StubBridge()
+        val doc = """{"services":{"explore":{"client":{"endpoints":{"search":{"href":"https://explore.example/{version}/search"}}}},"media":{"client":{"endpoints":{"mediaPayload":{"href":"https://media.example/v7/playback/{scenario}"}}}},"drm":{"client":{"endpoints":{"widevineLicense":{"href":""}}}}}}"""
+        val cfgJson = """{"accessToken":"dss-tok","expiresAt":9999999999999,"configJson":"${doc.replace("\\", "\\\\").replace("\"", "\\\"")}"}"""
+        val failure = assertFailsWith<IllegalStateException> {
+            provider(bridge, cfgJson).resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        }
+        assertTrue(failure.message!!.contains("drm.widevineLicense"), failure.message)
+        assertTrue(failure.message!!.contains("missing.url.from.config"), failure.message)
+    }
+    }
+
+    @Test
+    fun empty_explore_href_throws_instead_of_skipping_to_site_search() { runBlocking {
+        val bridge = StubBridge()
+        val doc = """{"services":{"explore":{"client":{"endpoints":{"search":{"href":""}}}},"content":{"client":{"endpoints":{"getSiteSearch":{"href":"https://content.example/sitesearch/{query}"},"getSearchResults":{"href":"https://content.example/search-results/{query}"}}}},"media":{"client":{"endpoints":{"mediaPayload":{"href":"https://media.example/v7/playback/{scenario}"}}}},"drm":{"client":{"endpoints":{"widevineLicense":{"href":"https://lic.example/wv"}}}}}}"""
+        val cfgJson = """{"accessToken":"dss-tok","expiresAt":9999999999999,"configJson":"${doc.replace("\\", "\\\\").replace("\"", "\\\"")}"}"""
+        val failure = assertFailsWith<IllegalStateException> {
+            provider(bridge, cfgJson).resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        }
+        assertTrue(failure.message!!.contains("explore.search"), failure.message)
+        assertTrue(failure.message!!.contains("missing.url.from.config"), failure.message)
+        assertTrue(bridge.urls.none { "sitesearch" in it }, bridge.urls.toString())
+    }
+    }
+
+    @Test
     fun unknown_href_placeholder_is_named_error() { runBlocking {
         val bridge = StubBridge()
         val doc = """{"services":{"explore":{"client":{"endpoints":{"search":{"href":"https://explore.example/{version}/search"}}}},"media":{"client":{"endpoints":{"mediaPayload":{"href":"https://media.example/v7/playback/{scenario}/{bogus}"}}}},"drm":{"client":{"endpoints":{"widevineLicense":{"href":"https://lic.example/wv"}}}}}}"""
