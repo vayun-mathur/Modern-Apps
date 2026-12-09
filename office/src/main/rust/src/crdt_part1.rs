@@ -305,4 +305,24 @@ mod tests {
         c.update(xml);
         assert_eq!(c.render(), xml);
     }
+
+    #[test]
+    fn cyclic_left_and_parent_refs_do_not_hang_or_overflow() {
+        let mut c = DocumentTreeCrdt::new("A".into());
+        let a = node("1:A", "", "", "e", "<p>", 1, "A");
+        // Cyclic left pointers + self-parent cycle from a corrupted/hostile peer.
+        let mut b = node("2:B", "1:A", "3:B", "c", "x", 2, "B");
+        b.name = String::new();
+        let c_node = node("3:B", "1:A", "2:B", "c", "y", 3, "B");
+        let self_left = node("4:B", "1:A", "4:B", "c", "z", 4, "B");
+        let mut parent_cycle = node("5:B", "5:B", "", "e", "<span>", 5, "B");
+        parent_cycle.name = "span".into();
+        c.apply(&[a, b, c_node, self_left, parent_cycle]);
+        assert_eq!(c.render(), "<p></p>");
+
+        // Duplicate ids in load_state must not duplicate rendered text.
+        let dup_json = r#"{"device":"A","clock":2,"nodes":[{"id":"1:A","parent":"","left":"","kind":"c","payload":"a","lamport":1,"dev":"A"},{"id":"1:A","parent":"","left":"","kind":"c","payload":"a","lamport":1,"dev":"A"}]}"#;
+        c.load_state(dup_json);
+        assert_eq!(c.render(), "a");
+    }
 }

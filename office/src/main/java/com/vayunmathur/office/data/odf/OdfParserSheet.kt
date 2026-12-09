@@ -182,7 +182,7 @@ internal fun OdfParser.parseSheetContent(
     val depth = parser.depth
     var eventType = parser.next()
 
-    while (!(eventType == XmlPullParser.END_TAG && parser.depth == depth)) {
+    while (eventType != XmlPullParser.END_DOCUMENT && !(eventType == XmlPullParser.END_TAG && parser.depth == depth)) {
         if (eventType == XmlPullParser.START_TAG) {
             val isDraw = parser.namespace?.contains("draw") == true
             applySheetContentTag(
@@ -215,7 +215,7 @@ internal fun OdfParser.parseSpreadsheetCells(
     val depth = parser.depth
     var eventType = parser.next()
 
-    while (!(eventType == XmlPullParser.END_TAG && parser.depth == depth)) {
+    while (eventType != XmlPullParser.END_DOCUMENT && !(eventType == XmlPullParser.END_TAG && parser.depth == depth)) {
         if (eventType == XmlPullParser.START_TAG) {
             when (parser.name) {
                 "table-cell" -> parseTableCell(parser, styles, numberStyles, cells)
@@ -299,7 +299,7 @@ internal fun OdfParser.parseCellContent(
     var annotation: OdfAnnotation? = null
     val depth = parser.depth
     var eventType = parser.next()
-    while (!(eventType == XmlPullParser.END_TAG && parser.depth == depth)) {
+    while (eventType != XmlPullParser.END_DOCUMENT && !(eventType == XmlPullParser.END_TAG && parser.depth == depth)) {
         if (eventType == XmlPullParser.START_TAG) when (parser.name) {
             "annotation" -> annotation = parseAnnotation(parser, styles)
             // Separate successive paragraphs within a cell with a line break.

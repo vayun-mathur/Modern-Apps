@@ -1,25 +1,27 @@
 impl<'a> Evaluator<'a> {
     fn lookup(&mut self, a: &[ArgThunk], horizontal: bool) -> R<Value> {
         let key = self.t_value(&a[0])?;
-        let (r1, c1, r2, c2) = match self.t_arg(&a[1])? {
-            Arg::RangeRef { r1, c1, r2, c2, .. } => (r1, c1, r2, c2),
+        let (r1, c1, r2, c2, sheet) = match self.t_arg(&a[1])? {
+            Arg::RangeRef { r1, c1, r2, c2, sheet } => (r1, c1, r2, c2, sheet),
             _ => return Err(ferr("#N/A")),
         };
+        let target_idx = self.resolve_sheet_idx(&sheet)?;
         let index = self.t_num(&a[2])? as i32;
-        let approx = if a.len() > 3 {
-            self.t_truthy(&a[3])?
-        } else {
-            true
-        };
+        if index < 1 {
+            return Err(ferr("#VALUE!"));
+        }
+        let approx = if a.len() > 3 { self.t_truthy(&a[3])? } else { true };
         let r0 = r1.min(r2);
         let r1e = r1.max(r2);
         let c0 = c1.min(c2);
         let c1e = c1.max(c2);
         let mut found_line = -1i32;
         if horizontal {
+            let row_len = self.wb.sheets[target_idx].rows.get(r0 as usize).map_or(0, |r| r.len()) as i32;
+            let scan_end = c1e.min(row_len.max(c0) - 1);
             let mut best = -1i32;
-            for c in c0..=c1e {
-                let cv = self.evaluate_cell_v(r0, c)?;
+            for c in c0..=scan_end {
+                let cv = self.eval_on(&sheet, r0, c)?;
                 if self.compare_op("=", &cv, &key)? {
                     found_line = c;
                     break;
@@ -32,6 +34,9 @@ impl<'a> Evaluator<'a> {
                     }
                 }
             }
+            if found_line < 0 && scan_end < c1e && self.compare_op("=", &Value::Blank, &key)? {
+                found_line = (scan_end + 1).max(c0);
+            }
             if found_line < 0 {
                 found_line = best;
             }
@@ -42,11 +47,13 @@ impl<'a> Evaluator<'a> {
             if target_row > r1e {
                 return Err(ferr("#REF!"));
             }
-            self.evaluate_cell_v(target_row, found_line)
+            self.eval_on(&sheet, target_row, found_line)
         } else {
+            let rows_len = self.wb.sheets[target_idx].rows.len() as i32;
+            let scan_end = r1e.min(rows_len.max(r0) - 1);
             let mut best = -1i32;
-            for r in r0..=r1e {
-                let cv = self.evaluate_cell_v(r, c0)?;
+            for r in r0..=scan_end {
+                let cv = self.eval_on(&sheet, r, c0)?;
                 if self.compare_op("=", &cv, &key)? {
                     found_line = r;
                     break;
@@ -59,6 +66,9 @@ impl<'a> Evaluator<'a> {
                     }
                 }
             }
+            if found_line < 0 && scan_end < r1e && self.compare_op("=", &Value::Blank, &key)? {
+                found_line = (scan_end + 1).max(r0);
+            }
             if found_line < 0 {
                 found_line = best;
             }
@@ -69,21 +79,28 @@ impl<'a> Evaluator<'a> {
             if target_col > c1e {
                 return Err(ferr("#REF!"));
             }
-            self.evaluate_cell_v(found_line, target_col)
+            self.eval_on(&sheet, found_line, target_col)
         }
     }
 
     fn match_fn(&mut self, a: &[ArgThunk]) -> R<Value> {
         let key = self.t_value(&a[0])?;
-        let (r1, c1, r2, c2) = match self.t_arg(&a[1])? {
-            Arg::RangeRef { r1, c1, r2, c2, .. } => (r1, c1, r2, c2),
+        let (r1, c1, r2, c2, sheet) = match self.t_arg(&a[1])? {
+            Arg::RangeRef { r1, c1, r2, c2, sheet } => (r1, c1, r2, c2, sheet),
             _ => return Err(ferr("#N/A")),
         };
+        let target_idx = self.resolve_sheet_idx(&sheet)?;
         let ty = if a.len() > 2 { self.t_num(&a[2])? as i32 } else { 1 };
+        let (r_lo, r_hi) = (r1.min(r2), r1.max(r2));
+        let (c_lo, c_hi) = (c1.min(c2), c1.max(c2));
+        let rows_len = self.wb.sheets[target_idx].rows.len() as i32;
+        let pop_r_hi = r_hi.min(rows_len - 1);
         let mut cells: Vec<Value> = Vec::new();
-        for r in r1.min(r2)..=r1.max(r2) {
-            for c in c1.min(c2)..=c1.max(c2) {
-                cells.push(self.evaluate_cell_v(r, c)?);
+        for r in r_lo.max(0)..=pop_r_hi {
+            let row_len = self.wb.sheets[target_idx].rows[r as usize].len() as i32;
+            let pop_c_hi = if r_lo == r_hi { c_hi.min(row_len - 1) } else { c_hi };
+            for c in c_lo..=pop_c_hi {
+                cells.push(self.eval_on(&sheet, r, c)?);
             }
         }
         match ty {
@@ -92,6 +109,10 @@ impl<'a> Evaluator<'a> {
                     if self.compare_op("=", cv, &key)? {
                         return Ok(Value::Num((i + 1) as f64));
                     }
+                }
+                let total = ((r_hi - r_lo + 1).max(0) as i64) * ((c_hi - c_lo + 1).max(0) as i64);
+                if (cells.len() as i64) < total && self.compare_op("=", &Value::Blank, &key)? {
+                    return Ok(Value::Num((cells.len() + 1) as f64));
                 }
                 Err(ferr("#N/A"))
             }
@@ -131,8 +152,8 @@ impl<'a> Evaluator<'a> {
     }
 
     fn index_fn(&mut self, a: &[ArgThunk]) -> R<Value> {
-        let (r1, c1, r2, c2) = match self.t_arg(&a[0])? {
-            Arg::RangeRef { r1, c1, r2, c2, .. } => (r1, c1, r2, c2),
+        let (r1, c1, r2, c2, sheet) = match self.t_arg(&a[0])? {
+            Arg::RangeRef { r1, c1, r2, c2, sheet } => (r1, c1, r2, c2, sheet),
             _ => return self.t_value(&a[0]),
         };
         let r0 = r1.min(r2);
@@ -144,7 +165,7 @@ impl<'a> Evaluator<'a> {
         if target_row > r1.max(r2) || target_col > c1.max(c2) {
             return Err(ferr("#REF!"));
         }
-        self.evaluate_cell_v(target_row, target_col)
+        self.eval_on(&sheet, target_row, target_col)
     }
 }
 

@@ -178,9 +178,11 @@ internal suspend fun OfficeViewModel.applyLiveActions(msg: OfficeSync.LiveMsg, d
     // A tombstoned doc ignores live ops: a peer that has not seen the
     // delete yet must not resurrect it through the live channel either.
     if (isDocTombstoned(DataStoreUtils.getInstance(getApplication()), docId)) return
+    if (state.value !is OfficeViewModel.ViewState.Loaded) return
     val tree = currentTree ?: return
     val startVersion = editVersion
     val localXml = exportFlat()
+    if (localXml.isBlank()) return
     // Fold pending local edits into the tree FIRST (and push them), so an incoming or
     // echoed op can't render a stale state and resurrect a char we just deleted.
     val opsJson = tree.updateJson(localXml)
@@ -228,8 +230,11 @@ internal suspend fun OfficeViewModel.mergeLiveTree(
         // Don't clobber a keystroke the user made while we were merging.
         if (editVersion == startVersion) {
             applyingRemote = true
-            updateDocument(doc)
-            applyingRemote = false
+            try {
+                updateDocument(doc)
+            } finally {
+                applyingRemote = false
+            }
         }
     }
 }

@@ -61,6 +61,9 @@ private inline fun <reified T> OfficeViewModel.decodeBlob(blob: String): T? = ru
     syncJson.decodeFromString<T>(Base64.decode(blob).decodeToString())
 }.getOrNull()
 
+/** Tolerant Base64 decode for untrusted relay signatures (malformed base64 rejects, never throws). */
+private fun decodeSigOrNull(sig: String): ByteArray? = runCatching { Base64.decode(sig) }.getOrNull()
+
 /** Retitle the open document when it is loaded. */
 internal fun OfficeViewModel.setLoadedTitle(title: String) {
     val loaded = state.value as? OfficeViewModel.ViewState.Loaded ?: return
@@ -105,9 +108,10 @@ internal suspend fun OfficeViewModel.fetchMembers(
         ?: run { currentMembers.clear(); return emptyList() }
     val byId = LinkedHashMap<String, OfficeMember>()
     for (item in res.items) {
-        val sm = runCatching { syncJson.decodeFromString<SignedMember>(item) }.getOrNull()
+        val sm = runCatching { syncJson.decodeFromString<SignedMember>(item) }.getOrNull() ?: continue
+        val sigBytes = decodeSigOrNull(sm.sig) ?: continue
         // Not signed by the owner -> ignore (client-enforced authority).
-        if (sm != null && OfficeSync.verify(ownerKey, memberSigningBytes(docId, sm.member), Base64.decode(sm.sig))) {
+        if (OfficeSync.verify(ownerKey, memberSigningBytes(docId, sm.member), sigBytes)) {
             byId[sm.member.id] = sm.member
         }
     }
@@ -163,15 +167,16 @@ internal suspend fun OfficeViewModel.fetchCurrentKey(
     if (ownerKey == null) return 0 to inviteKey
     var bestEpoch = 0; var bestKey = inviteKey
     for (blob in runCatching { OfficeSync.pullRaw("keys:$docId", 0) }.getOrDefault(emptyList())) {
-        val ke = decodeBlob<KeyEpoch>(blob)
-        val verified = ke != null && OfficeSync.verify(
+        val ke = decodeBlob<KeyEpoch>(blob) ?: continue
+        val sigBytes = decodeSigOrNull(ke.sig) ?: continue
+        val verified = OfficeSync.verify(
             ownerKey,
             epochSigningBytes(docId, ke.epoch, ke.wraps),
-            Base64.decode(ke.sig),
+            sigBytes,
         )
-        val myWrap = if (verified) ke?.wraps?.get(OfficeSync.deviceId) else null
+        val myWrap = if (verified) ke.wraps[OfficeSync.deviceId] else null
         val k = myWrap?.let { runCatching { OfficeSync.unseal(Base64.decode(it)) }.getOrNull() }
-        if (k != null && ke != null && ke.epoch >= bestEpoch) {
+        if (k != null && ke.epoch >= bestEpoch) {
             bestEpoch = ke.epoch
             bestKey = k
         }
@@ -231,10 +236,11 @@ internal suspend fun OfficeViewModel.fetchOwnerKey(docId: String, baseOwnerKeyB6
     while (advanced) {
         advanced = false
         for ((idx, t) in transfers.withIndex()) {
+            val sigBytes = decodeSigOrNull(t.sig) ?: continue
             if (idx !in used && OfficeSync.verify(
                 ownerKey,
                 ownerSigningBytes(docId, t.newOwnerId, t.newOwnerKey),
-                Base64.decode(t.sig))) {
+                sigBytes)) {
                 val decoded = runCatching { Base64.decode(t.newOwnerKey) }.getOrNull()
                 if (decoded != null) {
                     ownerKey = decoded
@@ -281,7 +287,8 @@ internal suspend fun OfficeViewModel.fetchTitle(docId: String, key: ByteArray, o
     var latest: String? = null
     for (item in res.items) {
         val st = runCatching { syncJson.decodeFromString<SignedTitle>(item) }.getOrNull() ?: continue
-        if (OfficeSync.verify(ownerKey, titleSigningBytes(docId, st.title), Base64.decode(st.sig))) latest = st.title
+        val sigBytes = decodeSigOrNull(st.sig) ?: continue
+        if (OfficeSync.verify(ownerKey, titleSigningBytes(docId, st.title), sigBytes)) latest = st.title
     }
     return latest
 }

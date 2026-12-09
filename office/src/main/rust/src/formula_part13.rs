@@ -196,7 +196,13 @@ fn is_let_name(name: &str) -> bool {
 /// their first element (documented scalar simplification); errors propagate.
 fn value_literal(v: &Value) -> R<String> {
     match v {
-        Value::Num(x) => Ok(format_number(*x)),
+        Value::Num(x) => {
+            if x.is_finite() {
+                Ok(x.to_string())
+            } else {
+                Err(ferr("#NUM!"))
+            }
+        }
         Value::Str(s) => Ok(format!("\"{}\"", s.replace('"', "\"\""))),
         Value::Bool(b) => Ok(if *b { "TRUE".to_string() } else { "FALSE".to_string() }),
         Value::Blank => Ok("0".to_string()),

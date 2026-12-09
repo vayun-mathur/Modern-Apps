@@ -45,13 +45,17 @@ class DocumentLaunchers(
 
 private fun writeExportText(context: android.content.Context, uri: Uri, text: String) {
     if (text.isNotEmpty()) {
-        context.contentResolver.openOutputStream(uri)?.writer()?.use { w -> w.write(text) }
+        runCatching {
+            context.contentResolver.openOutputStream(uri, "wt")?.writer()?.use { w -> w.write(text) }
+        }
     }
 }
 
 private fun writeExportBytes(context: android.content.Context, uri: Uri, bytes: ByteArray) {
     if (bytes.isNotEmpty()) {
-        context.contentResolver.openOutputStream(uri)?.use { o -> o.write(bytes) }
+        runCatching {
+            context.contentResolver.openOutputStream(uri, "wt")?.use { o -> o.write(bytes) }
+        }
     }
 }
 
@@ -129,10 +133,7 @@ private fun rememberReplaceImageLauncher(
 @Composable
 private fun rememberFlatExportLauncher(context: android.content.Context, viewModel: OfficeViewModel) =
     rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/xml")) { uri ->
-        uri?.let {
-            val xml = viewModel.exportFlat()
-            if (xml.isNotEmpty()) context.contentResolver.openOutputStream(it)?.writer()?.use { w -> w.write(xml) }
-        }
+        uri?.let { writeExportText(context, it, viewModel.exportFlat()) }
     }
 
 /** CSV/TSV sheet export launchers. */
@@ -150,7 +151,9 @@ private fun rememberSheetExportLaunchers(
     val csv = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
         uri?.let {
             val csvText = viewModel.exportCsv()
-            context.contentResolver.openOutputStream(it)?.writer()?.use { w -> w.write(csvText) }
+            runCatching {
+                context.contentResolver.openOutputStream(it, "wt")?.writer()?.use { w -> w.write(csvText) }
+            }
         }
     }
     val tsv =

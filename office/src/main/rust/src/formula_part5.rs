@@ -59,6 +59,7 @@ impl<'a> Evaluator<'a> {
     }
 
     fn apply_function(&mut self, name: &str, a: &[ArgThunk]) -> R<Value> {
+        need_args(a, min_args(name))?;
         match name {
             // ---- math / statistics ----
             "SUM" => Ok(Value::Num(self.all_nums(a)?.iter().sum())),
@@ -80,13 +81,10 @@ impl<'a> Evaluator<'a> {
             }
             "COUNT" => Ok(Value::Num(self.all_nums(a)?.len() as f64)),
             "COUNTA" => {
-                let vs = self.all_vals(a)?;
+                let vs = self.all_populated_vals(a)?;
                 Ok(Value::Num(vs.iter().filter(|v| **v != Value::Blank).count() as f64))
             }
-            "COUNTBLANK" => {
-                let vs = self.all_vals(a)?;
-                Ok(Value::Num(vs.iter().filter(|v| **v == Value::Blank).count() as f64))
-            }
+            "COUNTBLANK" => Ok(Value::Num(self.count_blank_args(a)? as f64)),
             "PRODUCT" => {
                 let ns = self.all_nums(a)?;
                 if ns.is_empty() {
@@ -200,14 +198,7 @@ impl<'a> Evaluator<'a> {
             "COUNTIF" => {
                 let rng = self.t_arg(&a[0])?;
                 let crit = self.t_value(&a[1])?;
-                let mut count = 0;
-                let cells = self.for_each_range_cell(&rng)?;
-                for cv in cells {
-                    if self.matches_criteria(&cv, &crit)? {
-                        count += 1;
-                    }
-                }
-                Ok(Value::Num(count as f64))
+                Ok(Value::Num(self.count_if_range(&rng, &crit)? as f64))
             }
 
             // ---- logical ----
@@ -336,7 +327,15 @@ impl<'a> Evaluator<'a> {
             }
             "REPT" => {
                 let s = self.t_str(&a[0])?;
-                let k = (self.t_num(&a[1])? as i32).max(0) as usize;
+                let raw_k = self.t_num(&a[1])?;
+                if raw_k < 0.0 || !raw_k.is_finite() {
+                    return Err(ferr("#VALUE!"));
+                }
+                let k = raw_k.trunc() as usize;
+                // Excel caps REPT output at 32,767 characters; prevent native OOM on hostile counts.
+                if s.chars().count().saturating_mul(k) > 32_767 {
+                    return Err(ferr("#VALUE!"));
+                }
                 Ok(Value::Str(s.repeat(k)))
             }
             "EXACT" => Ok(Value::Bool(self.t_str(&a[0])? == self.t_str(&a[1])?)),

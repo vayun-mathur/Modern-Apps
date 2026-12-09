@@ -124,7 +124,9 @@ internal fun OdfParser.parseInlineContent(
     var eventType = parser.next()
     val acc = InlineAcc()
     val ctx = InlineCtx(styles, images, footnotes, imagesOut, objectContents, chartsOut, formulasOut)
-    while (!(eventType == XmlPullParser.END_TAG && parser.depth == depth && parser.name == endTag)) {
+    while (eventType != XmlPullParser.END_DOCUMENT &&
+        !(eventType == XmlPullParser.END_TAG && parser.depth == depth && parser.name == endTag)
+    ) {
         when (eventType) {
             XmlPullParser.START_TAG -> applyInlineStartTag(parser, acc, spans, ctx)
             XmlPullParser.END_TAG -> applyInlineEndTag(parser, acc, spans, ctx)
@@ -382,7 +384,7 @@ internal fun OdfParser.parseFootnote(parser: XmlPullParser, styles: Map<String, 
     val depth = parser.depth
     var eventType = parser.next()
 
-    while (!(eventType == XmlPullParser.END_TAG && parser.depth == depth)) {
+    while (eventType != XmlPullParser.END_DOCUMENT && !(eventType == XmlPullParser.END_TAG && parser.depth == depth)) {
         if (eventType == XmlPullParser.START_TAG) {
             when (parser.name) {
                 "note-citation" -> citation = readNoteCitation(parser)
@@ -399,7 +401,7 @@ private fun OdfParser.readNoteCitation(parser: XmlPullParser): String {
     val citDepth = parser.depth
     var citEvent = parser.next()
     val sb = StringBuilder()
-    while (!(citEvent == XmlPullParser.END_TAG && parser.depth == citDepth)) {
+    while (citEvent != XmlPullParser.END_DOCUMENT && !(citEvent == XmlPullParser.END_TAG && parser.depth == citDepth)) {
         if (citEvent == XmlPullParser.TEXT) sb.append(parser.text)
         citEvent = parser.next()
     }
@@ -414,7 +416,9 @@ private fun OdfParser.readNoteBody(
 ) {
     val bodyDepth = parser.depth
     var bodyEvent = parser.next()
-    while (!(bodyEvent == XmlPullParser.END_TAG && parser.depth == bodyDepth)) {
+    while (bodyEvent != XmlPullParser.END_DOCUMENT &&
+        !(bodyEvent == XmlPullParser.END_TAG && parser.depth == bodyDepth)
+    ) {
         if (bodyEvent == XmlPullParser.START_TAG && parser.name == "p") {
             val spans = parseInlineContent(parser, "p", styles)
             if (spans.isNotEmpty()) body.add(OdfParagraph(spans))
@@ -433,7 +437,7 @@ internal fun OdfParser.parseAnnotation(parser: XmlPullParser, styles: Map<String
     var eventType = parser.next()
     var currentTag = ""
 
-    while (!(eventType == XmlPullParser.END_TAG && parser.depth == depth)) {
+    while (eventType != XmlPullParser.END_DOCUMENT && !(eventType == XmlPullParser.END_TAG && parser.depth == depth)) {
         when (eventType) {
             XmlPullParser.START_TAG -> {
                 currentTag = parser.name

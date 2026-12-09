@@ -118,6 +118,14 @@ impl<'a> Evaluator<'a> {
 
     // ---- range / arg helpers ----------------------------------------------
 
+    fn resolve_sheet_idx(&self, sheet_ref: &Option<String>) -> R<usize> {
+        match sheet_ref {
+            None => Ok(self.sheet_idx),
+            Some(n) if *n == self.sheet_name => Ok(self.sheet_idx),
+            Some(n) => self.wb.name_to_idx.get(n).copied().ok_or_else(|| ferr("#REF!")),
+        }
+    }
+
     fn range_values(
         &mut self,
         r1: i32,
@@ -127,19 +135,25 @@ impl<'a> Evaluator<'a> {
         sheet_ref: &Option<String>,
     ) -> R<Vec<Value>> {
         let mut out = Vec::new();
-        let target_idx = match sheet_ref {
-            None => self.sheet_idx,
-            Some(n) if *n == self.sheet_name => self.sheet_idx,
-            Some(n) => *self.wb.name_to_idx.get(n).unwrap_or(&self.sheet_idx),
-        };
-        for r in r1.min(r2)..=r1.max(r2) {
-            for c in c1.min(c2)..=c1.max(c2) {
-                if let Some(cell) = cell_at(&self.wb.sheets[target_idx], r, c) {
-                    if cell.is_covered {
-                        continue;
-                    }
+        let target_idx = self.resolve_sheet_idx(sheet_ref)?;
+        let rows_len = self.wb.sheets[target_idx].rows.len() as i32;
+        let (r_lo, r_hi) = (r1.min(r2), r1.max(r2));
+        let (c_lo, c_hi) = (c1.min(c2), c1.max(c2));
+        for r in r_lo..=r_hi {
+            if r < 0 || r >= rows_len {
+                let count = (c_hi - c_lo + 1).max(0) as usize;
+                out.resize(out.len() + count, Value::Blank);
+                continue;
+            }
+            let row_len = self.wb.sheets[target_idx].rows[r as usize].len() as i32;
+            for c in c_lo..=c_hi {
+                if c < 0 || c >= row_len {
+                    out.push(Value::Blank);
+                    continue;
                 }
-                // A cell whose own formula spills an array contributes its elements.
+                if self.wb.sheets[target_idx].rows[r as usize][c as usize].is_covered {
+                    continue;
+                }
                 out.extend(expand_value(self.eval_on(sheet_ref, r, c)?));
             }
         }
@@ -149,22 +163,12 @@ impl<'a> Evaluator<'a> {
     fn arg_values(&mut self, arg: &Arg) -> R<Vec<Value>> {
         match arg {
             Arg::Scalar(v) => Ok(expand_value(v.clone())),
-            Arg::RangeRef {
-                r1,
-                c1,
-                r2,
-                c2,
-                sheet,
-            } => self.range_values(*r1, *c1, *r2, *c2, sheet),
+            Arg::RangeRef { r1, c1, r2, c2, sheet } => self.range_values(*r1, *c1, *r2, *c2, sheet),
         }
     }
 
     fn cell_at_ref(&self, sheet_ref: &Option<String>, r: i32, c: i32) -> Option<Cell> {
-        let idx = match sheet_ref {
-            None => self.sheet_idx,
-            Some(n) if *n == self.sheet_name => self.sheet_idx,
-            Some(n) => *self.wb.name_to_idx.get(n).unwrap_or(&self.sheet_idx),
-        };
+        let idx = self.resolve_sheet_idx(sheet_ref).ok()?;
         cell_at(&self.wb.sheets[idx], r, c).cloned()
     }
 
@@ -230,7 +234,7 @@ impl<'a> Evaluator<'a> {
     }
 
     fn all_nums(&mut self, a: &[ArgThunk]) -> R<Vec<f64>> {
-        let vals = self.all_vals(a)?;
+        let vals = self.all_populated_vals(a)?;
         Ok(vals.iter().filter_map(|v| self.num_or_null(v)).collect())
     }
 

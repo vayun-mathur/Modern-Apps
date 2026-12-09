@@ -68,26 +68,43 @@ impl<'a> Evaluator<'a> {
             "NETWORKDAYS" => {
                 let s = self.t_num(&a[0])?.floor() as i64;
                 let e = self.t_num(&a[1])?.floor() as i64;
-                let lo = s.min(e);
-                let hi = s.max(e);
-                let mut cnt = 0;
-                for d in lo..=hi {
-                    let dow = serial_to_datetime(d as f64).dow;
-                    if dow != 7 && dow != 1 {
+                let lo = s.min(e) as i128;
+                let hi = s.max(e) as i128;
+                let span = hi - lo + 1;
+                let mut cnt = (span / 7) * 5;
+                for k in 0..(span % 7) {
+                    let r = (lo + k).rem_euclid(7);
+                    if (2..=6).contains(&r) {
                         cnt += 1;
                     }
                 }
                 Ok(Value::Num((if e < s { -cnt } else { cnt }) as f64))
             }
             "WORKDAY" => {
-                let mut d = self.t_num(&a[0])?.floor() as i64;
-                let mut remaining = self.t_num(&a[1])? as i64;
-                let step: i64 = if remaining >= 0 { 1 } else { -1 };
-                while remaining != 0 {
-                    d += step;
-                    let dow = serial_to_datetime(d as f64).dow;
-                    if dow != 7 && dow != 1 {
-                        remaining -= step;
+                let mut d = self.t_num(&a[0])?.floor() as i64 as i128;
+                let remaining = self.t_num(&a[1])? as i64 as i128;
+                if remaining != 0 {
+                    let step = if remaining > 0 { 1i128 } else { -1i128 };
+                    let mut left = remaining.abs();
+                    // First step onto a weekday (at most 3 steps).
+                    while left > 0 {
+                        d += step;
+                        let r = d.rem_euclid(7);
+                        if (2..=6).contains(&r) {
+                            left -= 1;
+                            break;
+                        }
+                    }
+                    // Every 5 weekdays from a weekday is exactly 7 calendar days.
+                    let full_weeks = left / 5;
+                    d += full_weeks * 7 * step;
+                    left %= 5;
+                    while left > 0 {
+                        d += step;
+                        let r = d.rem_euclid(7);
+                        if (2..=6).contains(&r) {
+                            left -= 1;
+                        }
                     }
                 }
                 Ok(Value::Num(d as f64))
@@ -307,12 +324,20 @@ impl<'a> Evaluator<'a> {
             "BITLSHIFT" => {
                 let x = self.t_num(&a[0])? as i64;
                 let sh = self.t_num(&a[1])? as i64;
-                Ok(Value::Num((if sh >= 0 { x << sh } else { x >> (-sh) }) as f64))
+                if sh.unsigned_abs() > 53 {
+                    return Err(ferr("#NUM!"));
+                }
+                let u = sh.unsigned_abs() as u32;
+                Ok(Value::Num((if sh >= 0 { x.wrapping_shl(u) } else { x >> u }) as f64))
             }
             "BITRSHIFT" => {
                 let x = self.t_num(&a[0])? as i64;
                 let sh = self.t_num(&a[1])? as i64;
-                Ok(Value::Num((if sh >= 0 { x >> sh } else { x << (-sh) }) as f64))
+                if sh.unsigned_abs() > 53 {
+                    return Err(ferr("#NUM!"));
+                }
+                let u = sh.unsigned_abs() as u32;
+                Ok(Value::Num((if sh >= 0 { x >> u } else { x.wrapping_shl(u) }) as f64))
             }
 
             _ => self.apply_function4(name, a),
@@ -320,19 +345,17 @@ impl<'a> Evaluator<'a> {
     }
 }
 
-fn to_radix(mut num: i64, radix: u32) -> String {
+fn to_radix(num: i64, radix: u32) -> String {
     if num == 0 {
         return "0".to_string();
     }
     let neg = num < 0;
-    if neg {
-        num = -num;
-    }
+    let mut mag = num.unsigned_abs();
     let digits = b"0123456789abcdefghijklmnopqrstuvwxyz";
     let mut out = Vec::new();
-    while num > 0 {
-        out.push(digits[(num % radix as i64) as usize]);
-        num /= radix as i64;
+    while mag > 0 {
+        out.push(digits[(mag % radix as u64) as usize]);
+        mag /= radix as u64;
     }
     if neg {
         out.push(b'-');

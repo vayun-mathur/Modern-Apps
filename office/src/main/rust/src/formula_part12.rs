@@ -263,14 +263,19 @@ impl<'a> Evaluator<'a> {
         let mut bindings: Vec<(String, String)> = Vec::new();
         let mut i = 0;
         while i + 1 < a.len() - 1 {
-        let raw_name = a[i].text.trim().to_uppercase();
-        if !is_let_name(&raw_name) {
-            return Err(ferr("#NAME?"));
-        }
-        // Eager, like Excel: a binding error propagates even if unused.
-        let v = self.t_value(&a[i + 1])?;
-        bindings.push((raw_name, value_literal(&v)?));
-        i += 2;
+            let raw_name = a[i].text.trim().to_uppercase();
+            if !is_let_name(&raw_name) {
+                return Err(ferr("#NAME?"));
+            }
+            // Substitute earlier bindings into later value expressions (Excel LET scoping).
+            let expr_text = substitute_let_names(&a[i + 1].text, &bindings);
+            let expr_thunk = ArgThunk { text: expr_text };
+            // Eager, like Excel: a binding error propagates even if unused.
+            let v = self.t_value(&expr_thunk)?;
+            // Shadow an earlier binding of the same name by keeping the latest first.
+            bindings.retain(|(n, _)| n != &raw_name);
+            bindings.push((raw_name, value_literal(&v)?));
+            i += 2;
         }
         let calc = substitute_let_names(&a[a.len() - 1].text, &bindings);
         let mut p = Parser::new(&calc);

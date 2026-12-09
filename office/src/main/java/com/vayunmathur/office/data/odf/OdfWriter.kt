@@ -31,7 +31,7 @@ import com.vayunmathur.office.platform.save
 internal fun writeDocumentBytesAtomically(context: Context, targetUri: Uri, bytes: ByteArray) {
     val targetPath = targetUri.path?.takeIf { targetUri.scheme == "file" }
     if (targetPath == null) {
-        context.contentResolver.openOutputStream(targetUri)?.use { it.write(bytes) }
+        context.contentResolver.openOutputStream(targetUri, "wt")?.use { it.write(bytes) }
             ?: throw IOException("Cannot open $targetUri for writing")
         return
     }
@@ -78,9 +78,20 @@ object OdfWriter {
         // Media types for generated package parts (embedded chart objects, inline images).
         val extraManifest = LinkedHashMap<String, String>(result.manifest)
 
+        val regenerated = buildSet {
+            addAll(result.objects.keys)
+            addAll(result.images.keys)
+            for ((path, bytes) in docImages) {
+                if (path != "inline" && path.isNotBlank() && bytes.isNotEmpty()) add(path)
+            }
+        }
+
         val buffer = ByteArrayOutputStream()
         ZipOutputStream(buffer).use { zipOut ->
-            val save = SaveAcc(contentXml, metaXml, settingsXml, docImages, written, extraManifest)
+            val save = SaveAcc(contentXml, metaXml, settingsXml, docImages, written, extraManifest, regenerated)
+            // ODF 1.2/1.3 Part 3 §3.3 requires `mimetype` to be the first entry, uncompressed (STORED).
+            writeStored(zipOut, "mimetype", documentMime(document).toByteArray(Charsets.US_ASCII))
+            save.written.add("mimetype")
             copySourceEntries(context, sourceUri, document, zipOut, save)
             writeMissingEntries(document, zipOut, save, result)
         }
@@ -97,9 +108,10 @@ object OdfWriter {
         val docImages: Map<String, ByteArray>,
         val written: MutableSet<String>,
         val extraManifest: LinkedHashMap<String, String>,
+        val regenerated: Set<String>,
     )
 
-    /** Copy source package entries (or write mimetype for new docs). */
+    /** Copy source package entries (excluding parts regenerated on save). */
     private fun copySourceEntries(
         context: Context,
         sourceUri: Uri?,
@@ -118,11 +130,6 @@ object OdfWriter {
                     }
                 }
             }
-        } else {
-            // Brand-new document with no source package: write the special mimetype entry first,
-            // uncompressed, as required by ODF. (Priority 1: enable saving new documents)
-            writeStored(zipOut, "mimetype", documentMime(document).toByteArray(Charsets.US_ASCII))
-            save.written.add("mimetype")
         }
     }
 
@@ -135,6 +142,7 @@ object OdfWriter {
         save: SaveAcc,
     ) {
         val name = entry.name
+        if (name in save.written || name == "META-INF/manifest.xml" || name in save.regenerated) return
         when {
             name == "content.xml" -> {
                 writeEntry(
@@ -159,8 +167,6 @@ object OdfWriter {
                 copyEntry(zipIn, zipOut, name)
                 save.written.add(name)
             }
-            // Regenerated below; never copy the old manifest.
-            name == "META-INF/manifest.xml" -> {}
             // Patch page geometry into the copied styles.xml so Page Setup edits persist.
             // (Priority 7)
             name == "styles.xml" -> {
@@ -278,9 +284,20 @@ object OdfWriter {
         return xml.replaceRange(m.range, tag)
     }
 
+    /** Escapes XML special characters inside attribute values. */
+    private fun escapeXmlAttr(value: String): String = buildString(value.length) {
+        for (c in value) when (c) {
+            '&' -> append("&amp;")
+            '<' -> append("&lt;")
+            '>' -> append("&gt;")
+            '"' -> append("&quot;")
+            else -> append(c)
+        }
+    }
+
     /** Rebuilds META-INF/manifest.xml from the final package contents so new images/objects are declared. (A6/A8) */
     private fun manifestEntry(path: String, type: String): String =
-        """<manifest:file-entry manifest:full-path="$path" manifest:media-type="$type"/>"""
+        """<manifest:file-entry manifest:full-path="${escapeXmlAttr(path)}" manifest:media-type="${escapeXmlAttr(type)}"/>"""
 
     private fun buildManifest(document: OdfDocument, written: Set<String>, extra: Map<String, String>): String {
         val mime = documentMime(document)

@@ -423,26 +423,6 @@ impl<'a> Evaluator<'a> {
         }
     }
 
-    fn for_each_range_cell(&mut self, arg: &Arg) -> R<Vec<Value>> {
-        let mut out = Vec::new();
-        match arg {
-            Arg::Scalar(v) => out.extend(expand_value(v.clone())),
-            Arg::RangeRef { r1, c1, r2, c2, .. } => {
-                for r in (*r1).min(*r2)..=(*r1).max(*r2) {
-                    for c in (*c1).min(*c2)..=(*c1).max(*c2) {
-                        if let Some(cell) = cell_at(self.sheet(), r, c) {
-                            if cell.is_covered {
-                                continue;
-                            }
-                        }
-                        out.extend(expand_value(self.evaluate_cell_v(r, c)?));
-                    }
-                }
-            }
-        }
-        Ok(out)
-    }
-
     fn conditional_agg(
         &mut self,
         a: &[ArgThunk],
@@ -451,29 +431,38 @@ impl<'a> Evaluator<'a> {
     ) -> R<Value> {
         let range_arg = self.t_arg(&a[0])?;
         let crit = self.t_value(&a[1])?;
-        let sum_arg = if a.len() > 2 {
-            self.t_arg(&a[2])?
-        } else {
-            range_arg.clone()
-        };
+        let sum_arg = if a.len() > 2 { self.t_arg(&a[2])? } else { range_arg.clone() };
         let mut matched: Vec<f64> = Vec::new();
-        if let Arg::RangeRef { r1, c1, r2, c2, .. } = range_arg {
+        if let Arg::RangeRef { r1, c1, r2, c2, sheet } = range_arg {
+            let crit_idx = self.resolve_sheet_idx(&sheet)?;
             let r0 = r1.min(r2);
             let c0 = c1.min(c2);
-            let (rs0, cs0) = match &sum_arg {
-                Arg::RangeRef { r1, c1, r2, c2, .. } => ((*r1).min(*r2), (*c1).min(*c2)),
-                _ => (r0, c0),
+            let (rs0, cs0, sum_sheet) = match &sum_arg {
+                Arg::RangeRef { r1, c1, r2, c2, sheet } => {
+                    ((*r1).min(*r2), (*c1).min(*c2), sheet.clone())
+                }
+                _ => (r0, c0, sheet.clone()),
             };
-            for r in r0..=r1.max(r2) {
-                for c in c0..=c1.max(c2) {
-                    if let Some(cell) = cell_at(self.sheet(), r, c) {
+            let sum_idx = self.resolve_sheet_idx(&sum_sheet)?;
+            // Only rows with populated sum-range cells can contribute numbers (Blank is skipped).
+            let sum_rows_len = self.wb.sheets[sum_idx].rows.len() as i32;
+            let max_r_by_sum = (r0 + (sum_rows_len - rs0) - 1).min(r1.max(r2));
+            for r in r0.max(0)..=max_r_by_sum {
+                let sr = rs0 + (r - r0);
+                if sr < 0 || sr >= sum_rows_len {
+                    continue;
+                }
+                let sum_cols_len = self.wb.sheets[sum_idx].rows[sr as usize].len() as i32;
+                let max_c_by_sum = (c0 + (sum_cols_len - cs0) - 1).min(c1.max(c2));
+                for c in c0.max(0)..=max_c_by_sum {
+                    if let Some(cell) = cell_at(&self.wb.sheets[crit_idx], r, c) {
                         if cell.is_covered {
                             continue;
                         }
                     }
-                    let cv = self.evaluate_cell_v(r, c)?;
+                    let cv = self.eval_on(&sheet, r, c)?;
                     if self.matches_criteria(&cv, &crit)? {
-                        let sv = self.evaluate_cell_v(rs0 + (r - r0), cs0 + (c - c0))?;
+                        let sv = self.eval_on(&sum_sheet, sr, cs0 + (c - c0))?;
                         if let Some(x) = self.num_or_null(&sv) {
                             matched.push(x);
                         }

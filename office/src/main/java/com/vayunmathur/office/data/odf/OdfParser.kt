@@ -399,7 +399,9 @@ object OdfParser {
     internal fun skipElement(parser: XmlPullParser) {
         val depth = parser.depth
         var eventType = parser.next()
-        while (!(eventType == XmlPullParser.END_TAG && parser.depth == depth)) {
+        while (eventType != XmlPullParser.END_DOCUMENT &&
+            !(eventType == XmlPullParser.END_TAG && parser.depth == depth)
+        ) {
             eventType = parser.next()
         }
     }

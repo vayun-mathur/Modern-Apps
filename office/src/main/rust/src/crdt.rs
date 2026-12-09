@@ -101,6 +101,9 @@ impl DocumentTreeCrdt {
         self.nodes.clear();
         self.children_by_parent.clear();
         for n in s.nodes {
+            if self.nodes.contains_key(&n.id) {
+                continue;
+            }
             let c = n.clone();
             self.order.push(c.id.clone());
             self.children_by_parent.entry(c.parent.clone()).or_default().push(c.id.clone());
@@ -154,19 +157,28 @@ impl DocumentTreeCrdt {
 
     pub fn render(&self) -> String {
         let mut sb = String::new();
-        self.render_children("", &mut sb);
+        let mut visited = std::collections::HashSet::new();
+        self.render_children("", &mut sb, &mut visited);
         sb
     }
 
-    fn render_children(&self, parent: &str, sb: &mut String) {
+    fn render_children(
+        &self,
+        parent: &str,
+        sb: &mut String,
+        visited: &mut std::collections::HashSet<String>,
+    ) {
         for id in self.ordered_children(parent) {
+            if !visited.insert(id.clone()) {
+                continue;
+            }
             let node = &self.nodes[&id];
             if node.deleted {
                 continue;
             }
             if node.kind == "e" {
                 sb.push_str(&node.payload);
-                self.render_children(&node.id, sb);
+                self.render_children(&node.id, sb, visited);
                 sb.push_str(&close_tag_of(&node.payload));
             } else {
                 sb.push_str(&node.payload);
@@ -195,6 +207,8 @@ impl DocumentTreeCrdt {
             });
         }
         let mut result: Vec<String> = Vec::with_capacity(kids.len());
+        let mut visited: std::collections::HashSet<String> =
+            std::collections::HashSet::with_capacity(kids.len());
         let mut stack: Vec<String> = Vec::new();
         if let Some(roots) = by_left.get("") {
             for id in roots.iter().rev() {
@@ -202,6 +216,9 @@ impl DocumentTreeCrdt {
             }
         }
         while let Some(e) = stack.pop() {
+            if !visited.insert(e.clone()) {
+                continue;
+            }
             result.push(e.clone());
             if let Some(children) = by_left.get(&e) {
                 for id in children.iter().rev() {

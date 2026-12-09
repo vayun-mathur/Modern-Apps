@@ -779,8 +779,10 @@ internal object OoxmlDocx {
             WINGDINGS_PHONE -> "\u260E"
             else -> if (v in PRINTABLE_MIN..PRINTABLE_MAX) {
                 v.toChar().toString()
-            } else {
+            } else if (Character.isValidCodePoint(v)) {
                 String(Character.toChars(v))
+            } else {
+                ""
             }
         }
     }

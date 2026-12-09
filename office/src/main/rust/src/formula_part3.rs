@@ -208,16 +208,19 @@ impl Parser {
     }
 
     fn parse_power(&mut self, ev: &mut Evaluator) -> R<Value> {
-        let base = self.parse_unary(ev)?;
-        self.skip_ws();
-        if self.peek() == '^' {
-            self.pos += 1;
-            let a = ev.num(base)?;
-            let rhs = self.parse_unary(ev)?;
-            let b = ev.num(rhs)?;
-            return Ok(Value::Num(a.powf(b)));
+        let mut base = self.parse_unary(ev)?;
+        loop {
+            self.skip_ws();
+            if self.peek() == '^' {
+                self.pos += 1;
+                let a = ev.num(base)?;
+                let rhs = self.parse_unary(ev)?;
+                let b = ev.num(rhs)?;
+                base = Value::Num(a.powf(b));
+            } else {
+                return Ok(base);
+            }
         }
-        Ok(base)
     }
 
     fn parse_unary(&mut self, ev: &mut Evaluator) -> R<Value> {

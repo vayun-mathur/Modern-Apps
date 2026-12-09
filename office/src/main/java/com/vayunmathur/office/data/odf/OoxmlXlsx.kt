@@ -27,6 +27,8 @@ internal object OoxmlXlsx {
     private const val MILLIS_PER_DAY = 86400_000L
     private const val MAX_EXCEL_SERIAL = 2958465.0 // 9999-12-31
     private const val DEFAULT_SCIENTIFIC_DECIMALS = 2
+    private const val MAX_COL_STYLE_INDEX = 1024
+    private const val MAX_ROW_INDEX = 100_000
 
     fun import(pkg: OoxmlPackage, fileName: String): OdfDocument.Spreadsheet {
         val theme = OoxmlTheme.parse(pkg.entries["xl/theme/theme1.xml"])
@@ -345,8 +347,11 @@ internal object OoxmlXlsx {
 
     /** Column width/hidden attributes. */
     private fun applyCol(parser: XmlPullParser, acc: SheetAcc) {
-        val min = OoxmlXml.attr(parser, "min")?.toIntOrNull() ?: 1
-        val max = OoxmlXml.attr(parser, "max")?.toIntOrNull() ?: min
+        val rawMin = OoxmlXml.attr(parser, "min")?.toIntOrNull() ?: 1
+        val rawMax = OoxmlXml.attr(parser, "max")?.toIntOrNull() ?: rawMin
+        if (rawMax < 1 || rawMin > MAX_COL_STYLE_INDEX) return
+        val min = rawMin.coerceAtLeast(1)
+        val max = rawMax.coerceIn(min, MAX_COL_STYLE_INDEX)
         val width = OoxmlXml.attr(parser, "width")?.toFloatOrNull()
         val hidden = OoxmlXml.attr(parser, "hidden") == "1"
         for (c in (min - 1) until max) {
@@ -358,7 +363,8 @@ internal object OoxmlXlsx {
     /** Row start: new cell list + height/hidden. */
     private fun applyRowStart(parser: XmlPullParser, acc: SheetAcc) {
         acc.curCells = mutableListOf()
-        acc.rowIndex = (OoxmlXml.attr(parser, "r")?.toIntOrNull() ?: (acc.rows.size + 1)) - 1
+        val parsedRow = OoxmlXml.attr(parser, "r")?.toIntOrNull()?.takeIf { it > 0 }
+        acc.rowIndex = ((parsedRow ?: (acc.rows.size + 1)) - 1).coerceAtMost(MAX_ROW_INDEX)
         acc.curRowHidden = OoxmlXml.attr(parser, "hidden") == "1"
         val ht = OoxmlXml.attr(parser, "ht")?.toFloatOrNull()
         while (acc.rowHeights.size <= acc.rowIndex) acc.rowHeights.add(null)

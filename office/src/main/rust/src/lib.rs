@@ -25,10 +25,14 @@ fn wb_registry() -> &'static Mutex<HashMap<i64, Workbook>> {
     REG.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
+fn lock_or_recover<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
 fn next_handle() -> i64 {
     static CTR: OnceLock<Mutex<i64>> = OnceLock::new();
     let m = CTR.get_or_init(|| Mutex::new(1));
-    let mut g = m.lock().unwrap();
+    let mut g = lock_or_recover(m);
     let h = *g;
     *g += 1;
     h
@@ -60,7 +64,7 @@ mod jni_bindings {
             None => return Ok(0),
         };
         let h = next_handle();
-        crdt_registry().lock().unwrap().insert(h, DocumentTreeCrdt::new(dev));
+        lock_or_recover(crdt_registry()).insert(h, DocumentTreeCrdt::new(dev));
         Ok(h)
     } }
 
@@ -70,7 +74,7 @@ mod jni_bindings {
             None => return Ok(()),
         };
         let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            if let Some(c) = crdt_registry().lock().unwrap().get_mut(&handle) {
+            if let Some(c) = lock_or_recover(crdt_registry()).get_mut(&handle) {
                 c.load_state(&json);
             }
         }));
@@ -79,7 +83,7 @@ mod jni_bindings {
 
     jni_fn! { Java_com_vayunmathur_office_util_OfficeNative_crdtSerialize -> jstring; (_class: JClass<'l>, handle: jlong) |env| {
         let out = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            crdt_registry().lock().unwrap().get(&handle).map(|c| c.serialize())
+            lock_or_recover(crdt_registry()).get(&handle).map(|c| c.serialize())
         }))
         .unwrap_or(None);
         match out {
@@ -98,7 +102,7 @@ mod jni_bindings {
                 Ok(v) => v,
                 Err(_) => return,
             };
-            if let Some(c) = crdt_registry().lock().unwrap().get_mut(&handle) {
+            if let Some(c) = lock_or_recover(crdt_registry()).get_mut(&handle) {
                 c.apply(&ops);
             }
         }));
@@ -111,7 +115,7 @@ mod jni_bindings {
             None => return Ok(std::ptr::null_mut()),
         };
         let out = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            crdt_registry().lock().unwrap().get_mut(&handle).map(|c| {
+            lock_or_recover(crdt_registry()).get_mut(&handle).map(|c| {
                 let ops = c.update(&xml);
                 serde_json::to_string(&ops).unwrap_or_else(|_| "[]".to_string())
             })
@@ -125,7 +129,7 @@ mod jni_bindings {
 
     jni_fn! { Java_com_vayunmathur_office_util_OfficeNative_crdtRender -> jstring; (_class: JClass<'l>, handle: jlong) |env| {
         let out = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            crdt_registry().lock().unwrap().get(&handle).map(|c| c.render())
+            lock_or_recover(crdt_registry()).get(&handle).map(|c| c.render())
         }))
         .unwrap_or(None);
         match out {
@@ -136,7 +140,7 @@ mod jni_bindings {
 
     jni_fn! { Java_com_vayunmathur_office_util_OfficeNative_crdtToStateNodesJson -> jstring; (_class: JClass<'l>, handle: jlong) |env| {
         let out = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            crdt_registry().lock().unwrap().get(&handle).map(|c| c.to_state_nodes_json())
+            lock_or_recover(crdt_registry()).get(&handle).map(|c| c.to_state_nodes_json())
         }))
         .unwrap_or(None);
         match out {
@@ -147,7 +151,7 @@ mod jni_bindings {
 
     jni_fn! { Java_com_vayunmathur_office_util_OfficeNative_crdtFree; (_class: JClass<'l>, handle: jlong) |env| {
         let _ = env;
-        crdt_registry().lock().unwrap().remove(&handle);
+        lock_or_recover(crdt_registry()).remove(&handle);
         Ok(())
     } }
 
@@ -165,7 +169,7 @@ mod jni_bindings {
         match wb {
             Some(w) => {
                 let h = next_handle();
-                wb_registry().lock().unwrap().insert(h, w);
+                lock_or_recover(wb_registry()).insert(h, w);
                 Ok(h)
             }
             None => Ok(0),
@@ -174,9 +178,7 @@ mod jni_bindings {
 
     jni_fn! { Java_com_vayunmathur_office_util_OfficeNative_nativeDisplayValue -> jstring; (_class: JClass<'l>, handle: jlong, sheet_idx: jint, row: jint, col: jint) |env| {
         let out = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            wb_registry()
-                .lock()
-                .unwrap()
+            lock_or_recover(wb_registry())
                 .get(&handle)
                 .map(|w| w.display_value(sheet_idx as usize, row, col))
         }))
@@ -190,9 +192,7 @@ mod jni_bindings {
     jni_fn! { Java_com_vayunmathur_office_util_OfficeNative_nativeIsNumeric -> jboolean; (_class: JClass<'l>, handle: jlong, sheet_idx: jint, row: jint, col: jint) |env| {
         let _ = env;
         let out = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            wb_registry()
-                .lock()
-                .unwrap()
+            lock_or_recover(wb_registry())
                 .get(&handle)
                 .map(|w| w.is_numeric(sheet_idx as usize, row, col))
         }))
@@ -205,7 +205,7 @@ mod jni_bindings {
 
     jni_fn! { Java_com_vayunmathur_office_util_OfficeNative_nativeFree; (_class: JClass<'l>, handle: jlong) |env| {
         let _ = env;
-        wb_registry().lock().unwrap().remove(&handle);
+        lock_or_recover(wb_registry()).remove(&handle);
         Ok(())
     } }
 

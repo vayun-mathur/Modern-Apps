@@ -205,13 +205,46 @@ private val OOXML_EXTENSIONS = setOf(
 internal fun uriExtension(uri: Uri?): String =
     uri?.lastPathSegment?.substringAfterLast('.', "")?.lowercase() ?: ""
 
+/**
+ * Resolves the file extension for [uri], querying [android.provider.OpenableColumns.DISPLAY_NAME]
+ * for `content://` URIs whose path segments are often extensionless opaque IDs.
+ */
+internal fun resolveUriExtension(context: Context, uri: Uri?): String {
+    if (uri == null) return ""
+    if (uri.scheme == "content") {
+        runCatching {
+            context.contentResolver.query(
+                uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null,
+            )?.use { c ->
+                if (c.moveToFirst()) {
+                    val idx = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                    if (idx >= 0) {
+                        val name = c.getString(idx)
+                        val ext = name?.substringAfterLast('.', "")?.lowercase()
+                        if (!ext.isNullOrEmpty() && ext != name.lowercase()) return ext
+                    }
+                }
+            }
+        }
+    }
+    val seg = uri.lastPathSegment ?: return ""
+    val ext = seg.substringAfterLast('.', "").lowercase()
+    return if (ext != seg.lowercase()) ext else ""
+}
+
 fun OfficeViewModel.save(targetUri: Uri? = null) {
     val doc = (stateMutable.value as? ViewState.Loaded)?.document ?: return
     // Write back to the document the user opened, not to the app-private read cache.
     val target = targetUri ?: originalUri ?: return
+    val app = getApplication<Application>()
     // An OOXML target (.docx/.xlsx/.pptx…) must be written by the OOXML exporter:
     // writing an ODF package over it (the old behaviour) destroyed the file.
-    val targetIsOoxml = uriExtension(target) in OOXML_EXTENSIONS
+    // Content URIs often have extensionless numeric IDs, so query DISPLAY_NAME first
+    // and fall back to the cached documentUri extension when saving back in place.
+    val targetExt = resolveUriExtension(app, target).ifEmpty {
+        if (target == originalUri) uriExtension(documentUri) else ""
+    }
+    val targetIsOoxml = targetExt in OOXML_EXTENSIONS
     // Source may be null for a brand-new document; the writer then builds the package from scratch.
     // Never copy an OOXML source package's parts into an ODF package.
     val source = documentUri?.takeUnless { uriExtension(it) in OOXML_EXTENSIONS }

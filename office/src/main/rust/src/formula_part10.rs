@@ -246,4 +246,77 @@ mod tests {
         // Unparseable JSON falls back to no-format plain number.
         assert_eq!(format_value_json(3.0, "not json"), "3");
     }
+
+    #[test]
+    fn missing_args_and_overflow_return_errors_not_panics() {
+        for f in [
+            "of:=ABS()",
+            "of:=IF(1)",
+            "of:=LEFT()",
+            "of:=MID(\"abc\";1)",
+            "of:=MOD(5)",
+            "of:=POWER(2)",
+            "of:=DATE(2025)",
+            "of:=VLOOKUP(1)",
+            "of:=SUMIF([.A1:.A3])",
+            "of:=REPLACE(\"a\";1;1)",
+            "of:=CUMIPMT(0.1;12;100;1;2)",
+            "of:=REPT(\"a\";100000)",
+        ] {
+            assert_eq!(eval(f), "#VALUE!", "formula {f} should return #VALUE!");
+        }
+        assert_eq!(eval("of:=BITLSHIFT(1;64)"), "#NUM!");
+        assert_eq!(eval("of:=BITRSHIFT(1;-64)"), "#NUM!");
+        // O(1) date math handles massive day spans instantaneously without hanging.
+        assert_eq!(eval("of:=NETWORKDAYS(1;70000000)"), "50000000");
+        assert_eq!(eval("of:=WORKDAY(43831;50000000)"), "70043831");
+    }
+
+    #[test]
+    fn cross_sheet_lookups_and_conditionals() {
+        let wjson = |formula: &str| {
+            format!(
+                "{{\"sheets\":[\
+                {{\"name\":\"Sheet1\",\"rows\":[\
+                {{\"cells\":[{{\"text\":\"1\",\"numberValue\":1}},{{\"text\":\"100\",\"numberValue\":100}},{{\"text\":\"\",\"formula\":\"{}\"}}]}},\
+                {{\"cells\":[{{\"text\":\"2\",\"numberValue\":2}},{{\"text\":\"200\",\"numberValue\":200}}]}}\
+                ]}},\
+                {{\"name\":\"Sheet2\",\"rows\":[\
+                {{\"cells\":[{{\"text\":\"1\",\"numberValue\":1}},{{\"text\":\"10\",\"numberValue\":10}}]}},\
+                {{\"cells\":[{{\"text\":\"2\",\"numberValue\":2}},{{\"text\":\"20\",\"numberValue\":20}}]}},\
+                {{\"cells\":[{{\"text\":\"3\",\"numberValue\":3}},{{\"text\":\"30\",\"numberValue\":30}}]}}\
+                ]}}\
+                ]}}",
+                formula.replace('"', "\\\"")
+            )
+        };
+        let eval2 = |f: &str| {
+            Workbook::from_json(&wjson(f), 1_700_000_000_000)
+                .unwrap()
+                .display_value(0, 0, 2)
+        };
+        assert_eq!(eval2("of:=VLOOKUP(2;[$Sheet2.A1:.B3];2;0)"), "20");
+        assert_eq!(eval2("of:=HLOOKUP(10;[$Sheet2.A1:.B3];2;0)"), "20");
+        assert_eq!(eval2("of:=HLOOKUP(100;[$Sheet2.A1:.B3];2;0)"), "#N/A");
+        assert_eq!(eval2("of:=HLOOKUP(1;[$Sheet2.A1:.B3];3;0)"), "3");
+        assert_eq!(eval2("of:=MATCH(3;[$Sheet2.A1:.A3];0)"), "3");
+        assert_eq!(eval2("of:=INDEX([$Sheet2.B1:.B3];3;1)"), "30");
+        assert_eq!(eval2("of:=COUNTIF([$Sheet2.A1:.A3];\">=2\")"), "2");
+        assert_eq!(eval2("of:=SUMIF([$Sheet2.A1:.A3];\">=2\";[$Sheet2.B1:.B3])"), "50");
+        assert_eq!(eval2("of:=AVERAGEIF([$Sheet2.A1:.A3];\">=2\";[$Sheet2.B1:.B3])"), "25");
+        assert_eq!(eval2("of:=SUM([$Missing.A1:.A3])"), "#REF!");
+        assert_eq!(eval2("of:=VLOOKUP(1;[$Missing.A1:.B3];2;0)"), "#REF!");
+    }
+
+    #[test]
+    fn whole_column_fast_paths_power_chaining_and_let_scoping() {
+        assert_eq!(eval("of:=SUM([.A1:.B1048576])"), "66");
+        assert_eq!(eval("of:=COUNTA([.A1:.A1048576])"), "3");
+        assert_eq!(eval("of:=COUNTBLANK([.A1:.A10])"), "7");
+        assert_eq!(eval("of:=COUNTIF([.A1:.A1048576];\">1\")"), "2");
+        assert_eq!(eval("of:=SUMIF([.A1:.A1048576];\">1\";[.B1:.B1048576])"), "50");
+        assert_eq!(eval("of:=VLOOKUP(2;[.A1:.B1048576];2;0)"), "20");
+        assert_eq!(eval("of:=2^3^2"), "64");
+        assert_eq!(eval("of:=LET(x;1/3;y;x*3;y)"), "1");
+    }
 }

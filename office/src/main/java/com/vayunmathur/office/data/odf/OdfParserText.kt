@@ -232,7 +232,7 @@ internal fun OdfParser.parseTextTable(parser: XmlPullParser, styles: Map<String,
     val depth = parser.depth
     var eventType = parser.next()
 
-    while (!(eventType == XmlPullParser.END_TAG && parser.depth == depth)) {
+    while (eventType != XmlPullParser.END_DOCUMENT && !(eventType == XmlPullParser.END_TAG && parser.depth == depth)) {
         if (eventType == XmlPullParser.START_TAG) when (parser.name) {
             "table-column" -> {
                 val repeated = getAttr(parser, "number-columns-repeated")?.toIntOrNull() ?: 1
@@ -255,7 +255,7 @@ internal fun OdfParser.parseTableCells(parser: XmlPullParser, styles: Map<String
     val depth = parser.depth
     var eventType = parser.next()
 
-    while (!(eventType == XmlPullParser.END_TAG && parser.depth == depth)) {
+    while (eventType != XmlPullParser.END_DOCUMENT && !(eventType == XmlPullParser.END_TAG && parser.depth == depth)) {
         if (eventType == XmlPullParser.START_TAG) when (parser.name) {
             "table-cell" -> {
                 val colSpan = getAttr(parser, "number-columns-spanned")?.toIntOrNull() ?: 1
@@ -294,7 +294,7 @@ internal fun OdfParser.parseTableCellContent(
     val paragraphs = mutableListOf<OdfParagraph>()
     val depth = parser.depth
     var eventType = parser.next()
-    while (!(eventType == XmlPullParser.END_TAG && parser.depth == depth)) {
+    while (eventType != XmlPullParser.END_DOCUMENT && !(eventType == XmlPullParser.END_TAG && parser.depth == depth)) {
         if (eventType == XmlPullParser.START_TAG && parser.name == "p") {
             val spans = parseInlineContent(parser, "p", styles)
             paragraphs.add(OdfParagraph(spans))
@@ -315,7 +315,7 @@ internal fun OdfParser.parseTocContent(
     val depth = parser.depth
     var eventType = parser.next()
 
-    while (!(eventType == XmlPullParser.END_TAG && parser.depth == depth)) {
+    while (eventType != XmlPullParser.END_DOCUMENT && !(eventType == XmlPullParser.END_TAG && parser.depth == depth)) {
         when {
             eventType == XmlPullParser.START_TAG && parser.name == "index-body" -> acc.inIndexBody = true
             eventType == XmlPullParser.END_TAG && parser.name == "index-body" -> acc.inIndexBody = false
@@ -362,7 +362,7 @@ internal fun OdfParser.parseTrackedChanges(parser: XmlPullParser): Pair<List<Odf
     // the element we were positioned on entry (text:tracked-changes).
     val depth = parser.depth
     var ev = parser.next()
-    while (!(ev == XmlPullParser.END_TAG && parser.depth == depth)) {
+    while (ev != XmlPullParser.END_DOCUMENT && !(ev == XmlPullParser.END_TAG && parser.depth == depth)) {
         when (ev) {
             XmlPullParser.START_TAG -> applyTrackedStart(parser, acc)
             XmlPullParser.END_TAG -> applyTrackedEnd(parser, acc)

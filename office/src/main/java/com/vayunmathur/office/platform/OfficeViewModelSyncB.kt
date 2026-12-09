@@ -260,9 +260,13 @@ internal suspend fun OfficeViewModel.syncDoc(docId: String, key: ByteArray) = sy
     // Deleted docs stay deleted: never pull (or push) for a tombstoned doc,
     // so ops from a peer that has not seen the delete cannot resurrect it.
     if (isDocTombstoned(ds, docId)) return@withLock
+    // Never diff against an unloaded/empty editor state (e.g. while openOnlineDocument is still
+    // loading asynchronously): diffing "" into the CRDT would tombstone every node and wipe the doc.
+    if (state.value !is ViewState.Loaded) return@withLock
+    val localXml = exportFlat()
+    if (localXml.isBlank()) return@withLock
     val tree = currentTree ?: (loadTree(ds, docId) ?: DocumentTreeCrdt(OfficeSync.deviceId)).also { currentTree = it }
     val cursor = ds.getLong("crdtCursor:$docId")?.toInt() ?: 0
-    val localXml = exportFlat()
     val startVersion = editVersion
     val opsJson = tree.updateJson(localXml)
     // Only push signed ops if we're allowed to edit; viewers never push.
@@ -318,7 +322,16 @@ internal suspend fun OfficeViewModel.syncDoc(docId: String, key: ByteArray) = sy
         val doc = parseFlat(mergedXml)
         // Don't overwrite the editor if the user typed while this sync was running; the next
         // sync (triggered by that edit) will fold it in and re-merge. Prevents "deletes coming back".
-        if (doc != null) withContext(Dispatchers.Main) { if (editVersion == startVersion) updateDocument(doc) }
+        if (doc != null) withContext(Dispatchers.Main) {
+            if (editVersion == startVersion) {
+                applyingRemote = true
+                try {
+                    updateDocument(doc)
+                } finally {
+                    applyingRemote = false
+                }
+            }
+        }
     }
 }
 

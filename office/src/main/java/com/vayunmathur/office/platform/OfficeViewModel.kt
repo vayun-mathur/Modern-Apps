@@ -209,7 +209,7 @@ class OfficeViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun setAutoSave(enabled: Boolean, intervalSeconds: Int = DEFAULT_AUTO_SAVE_SECONDS) {
-        autoSaveIntervalMs = intervalSeconds * MS_PER_SECOND
+        autoSaveIntervalMs = intervalSeconds.coerceAtLeast(1) * MS_PER_SECOND
         autoSaveEnabledMutable.value = enabled
         autoSaveJob?.cancel()
         if (enabled) {
@@ -312,6 +312,8 @@ class OfficeViewModel(application: Application) : AndroidViewModel(application) 
         canRedoMutable.value = redoStack.isNotEmpty()
         hasUnsavedChangesMutable.value = true
         selectionInvalidationMutable.value++
+        editVersion++
+        onLocalEdit()
     }
 
     fun redo() {
@@ -323,6 +325,8 @@ class OfficeViewModel(application: Application) : AndroidViewModel(application) 
         canRedoMutable.value = redoStack.isNotEmpty()
         hasUnsavedChangesMutable.value = true
         selectionInvalidationMutable.value++
+        editVersion++
+        onLocalEdit()
     }
 
     internal fun updateDocument(newDoc: OdfDocument) {
