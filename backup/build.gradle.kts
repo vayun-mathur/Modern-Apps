@@ -60,6 +60,9 @@ dependencies {
     implementation(project(":library:biometric"))
     // AES-256-GCM segment crypto (aesEncrypt/aesDecrypt, newContentKey).
     implementation(project(":library:e2ee-p2p"))
+    // Android XR: same APK runs flat on phone/watch and as a spatial panel
+    // on headsets; SpatialAppHost decides at runtime (Wave 0 spike).
+    implementation(project(":library:xr"))
     // Local config (backend uri/creds handle, enabled sets, last-run).
     implementation(libs.androidx.datastore.preferences)
     testImplementation(libs.androidx.work.testing)

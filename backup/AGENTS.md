@@ -6,7 +6,7 @@ _Install: ./install backup (dev by default)._
 - Gradle: :backup / dir: backup/
 - Package roots present: ui, data, domain, platform, service
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
-- Deps: :library:aosp-stubs, :library:network, :library:work, :library:biometric, :library:e2ee-p2p
+- Deps: :library:aosp-stubs, :library:network, :library:work, :library:biometric, :library:e2ee-p2p, :library:xr
 - Metadata: metadata_data/backup.md (present)
 - Rust: no / screenshotTest: yes
 
@@ -23,6 +23,9 @@ _Install: ./install backup (dev by default)._
 - Media-permission grant funnels straight into `backupFilesNow()`
 - Internet is used only for WebDAV remotes; everything else is offline
 - SAF blob writes are staged to a hidden `.tmp-` sibling and committed by rename (copy fallback when a provider cannot rename); a failed writer leaves the previous blob intact, and staging names never appear in `list()`
+
+## Android XR (same APK on headsets)
+The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the backup UI renders in a spatial panel; everywhere else it renders directly, unchanged.
 
 ## Why this is the reference (copy this, not others)
 **Copy-this checklist:**
