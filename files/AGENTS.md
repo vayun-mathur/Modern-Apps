@@ -6,7 +6,7 @@ _Install: ./install files (dev by default)._
 - Gradle: :files / dir: files/
 - Package roots present: ui, data, platform, intents
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt (no `FilesApplication` class)
-- Deps: :library:image
+- Deps: :library:image, :library:xr
 - Metadata: metadata_data/files.md (present)
 - Rust: no / screenshotTest: yes
 
@@ -20,6 +20,10 @@ _Install: ./install files (dev by default)._
 **Architecture / data-flow:** `ui/FilesShell` + directory pages → `platform/FilesViewModel` (+ `FilesUiContract`) → `platform/FilesListing` over SAF/MediaStore; long ops run in `ZipWorker`/`UnzipWorker` with `ProgressNotificationWorker` surfacing progress.
 **Dialogs / search:** every dialog is a `Route` destination with `DialogPage()` metadata (`ArchiveDialog`, `RenameDialog`, `NewFolderDialog`, `NewFileDialog`, `PropertiesDialog`, `EmptyTrashDialog`, `PermanentDeleteDialog`, `EnableNotificationsDialog` — entries in `ui/FilesDialogEntries.kt`, identity in route args, stateless content under `ui/dialogs/`, results through the shared `FilesViewModel` actions/flows). The navigation layer pushes `PermanentDeleteDialog`/`EnableNotificationsDialog` when the view model calls for them. Screen-level search goes through the scaffold's `search` slot (`ScaffoldSearch` in `DirectoryScreenCore`); `DirectoryTitle` renders only breadcrumbs/category title.
 **Entry points + reading order:** `Route` → `MainActivity.kt` → `Navigation.kt` → `ui/FilesShell.kt` → `platform/FilesViewModel.kt` → `platform/FilesListing.kt`.
+
+## Android XR (same APK on headsets)
+The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the files UI renders in a spatial panel; everywhere else it renders directly, unchanged. Secondary activities (`TextEditorActivity`, `DocumentPickerActivity`, `SearchFilesIntent`) are not wrapped.
+
 **Gotchas:**
 - File ops must survive process death — they belong in workers, never in the ViewModel
 - Persistable SAF URI permissions are required for non-owned trees; losing them silently breaks listing

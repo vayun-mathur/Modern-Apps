@@ -20,6 +20,9 @@ dependencies {
     implementation(libs.androidx.work.runtime.ktx)
     // Image thumbnails for image files in the browser (AsyncImage).
     implementation(project(":library:image"))
+    // Android XR: same APK runs flat on phones and as a spatial panel
+    // on headsets; SpatialAppHost decides at runtime.
+    implementation(project(":library:xr"))
     // collectAsStateWithLifecycle in the directory binders (as in :auto).
     implementation(libs.androidx.lifecycle.runtime.compose)
     testImplementation("androidx.work:work-testing:${libs.versions.workRuntimeKtx.get()}")

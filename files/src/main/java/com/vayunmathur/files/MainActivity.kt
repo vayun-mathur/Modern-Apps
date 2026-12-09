@@ -11,6 +11,7 @@ import com.vayunmathur.files.data.saf.DocumentPickerActivity
 import com.vayunmathur.files.platform.FilesViewModel
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.MaActivity
+import com.vayunmathur.library.xr.ui.SpatialAppHost
 
 /**
  * Entry activity for the file browser: enables the SAF picker when privileged
@@ -27,7 +28,10 @@ class MainActivity : MaActivity() {
 
     @Composable
     override fun Content() {
-        Navigation(viewModel)
+        // XR: spatial panel on headsets, direct render everywhere else.
+        SpatialAppHost {
+            Navigation(viewModel)
+        }
     }
 
     override fun onResume() {
