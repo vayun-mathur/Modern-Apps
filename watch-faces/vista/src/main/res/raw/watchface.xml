@@ -63,11 +63,26 @@
         </Group>
       </ListOption>
     </ListConfiguration>
-    <DigitalClock x="0" y="0" width="450" height="450">
-      <TimeText format="h:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="100" y="74" width="220" height="66">
-        <Variant mode="AMBIENT" target="alpha" value="190" />
-        <BitmapFont family="traced" size="62" color="#FFFFFFFF" />
-      </TimeText>
-    </DigitalClock>
+    <Condition>
+      <Expressions>
+        <Expression name="v24">[IS_24_HOUR_MODE] == 1</Expression>
+      </Expressions>
+      <Compare expression="v24">
+        <DigitalClock x="0" y="0" width="450" height="450">
+          <TimeText format="hh:mm" hourFormat="24" align="CENTER" x="96" y="75" width="220" height="66">
+            <Variant mode="AMBIENT" target="alpha" value="190" />
+            <BitmapFont family="traced" size="62" color="#FFFFFFFF" />
+          </TimeText>
+        </DigitalClock>
+      </Compare>
+      <Default>
+        <DigitalClock x="0" y="0" width="450" height="450">
+          <TimeText format="h:mm" hourFormat="12" align="CENTER" x="96" y="75" width="220" height="66">
+            <Variant mode="AMBIENT" target="alpha" value="190" />
+            <BitmapFont family="traced" size="62" color="#FFFFFFFF" />
+          </TimeText>
+        </DigitalClock>
+      </Default>
+    </Condition>
   </Scene>
 </WatchFace>

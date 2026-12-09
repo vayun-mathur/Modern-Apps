@@ -765,37 +765,30 @@
               </PartText>
             </Compare>
           </Condition>
-          <PartDraw x="120" y="14" width="56" height="40" angle="-28">
+          <PartDraw x="122" y="16" width="54" height="40" angle="-26">
             <Variant mode="AMBIENT" target="alpha" value="0" />
-            <RoundRectangle x="0" y="0" width="56" height="40" cornerRadiusX="18" cornerRadiusY="18">
+            <RoundRectangle x="0" y="0" width="54" height="40" cornerRadiusX="18" cornerRadiusY="18">
               <Fill color="#FF25253D" />
             </RoundRectangle>
           </PartDraw>
-          <PartText x="120" y="16" width="56" height="36" angle="-28">
+          <PartText x="124" y="22" width="28" height="34" angle="-26">
             <Variant mode="AMBIENT" target="alpha" value="153" />
             <Text align="CENTER">
-              <Font family="facefont" size="24" weight="BOLD" color="#FFAE92EC">
-                <Template>%s<Parameter expression="[DAY_Z]" />
+              <Font family="facefont" size="25" weight="BOLD" color="#FFAE92EC">
+                <Template>%d<Parameter expression="floor([DAY] / 10)" />
                 </Template>
               </Font>
             </Text>
           </PartText>
-          <PartImage x="173" y="50" width="30" height="30">
-            <Variant mode="AMBIENT" target="alpha" value="102" />
-            <Image resource="sparkle" />
-          </PartImage>
-          <PartImage x="148" y="230" width="28" height="28">
-            <Variant mode="AMBIENT" target="alpha" value="102" />
-            <Image resource="sparkle" />
-          </PartImage>
-          <PartImage x="384" y="278" width="32" height="32">
-            <Variant mode="AMBIENT" target="alpha" value="102" />
-            <Image resource="sparkle" />
-          </PartImage>
-          <PartImage x="340" y="240" width="24" height="24">
-            <Variant mode="AMBIENT" target="alpha" value="102" />
-            <Image resource="sparkle" />
-          </PartImage>
+          <PartText x="143" y="13" width="28" height="34" angle="-26">
+            <Variant mode="AMBIENT" target="alpha" value="153" />
+            <Text align="CENTER">
+              <Font family="facefont" size="25" weight="BOLD" color="#FF67CDFF">
+                <Template>%d<Parameter expression="[DAY] % 10" />
+                </Template>
+              </Font>
+            </Text>
+          </PartText>
           <PartImage x="0" y="0" width="450" height="450">
             <Variant mode="AMBIENT" target="alpha" value="102" />
             <Image resource="cf_drops" />

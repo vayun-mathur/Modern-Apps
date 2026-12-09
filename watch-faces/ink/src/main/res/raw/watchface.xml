@@ -714,35 +714,35 @@
       </Compare>
       <Default>
         <Group name="inkCard1" x="0" y="0" width="450" height="450">
-          <PartText x="115" y="-4" width="220" height="66">
+          <PartText x="195" y="0" width="60" height="55">
             <Variant mode="AMBIENT" target="alpha" value="220" />
             <Text align="CENTER">
-              <Font family="facefont" size="36" weight="BOLD" color="#FFC8CCD2">12</Font>
+              <Font family="facefont" size="35" weight="BOLD" color="#FFC8CCD2">12</Font>
             </Text>
           </PartText>
-          <PartText x="351" y="192" width="140" height="66">
+          <PartText x="402" y="198" width="48" height="55">
             <Variant mode="AMBIENT" target="alpha" value="220" />
             <Text align="CENTER">
-              <Font family="facefont" size="36" weight="BOLD" color="#FFC8CCD2">3</Font>
+              <Font family="facefont" size="35" weight="BOLD" color="#FFC8CCD2">3</Font>
             </Text>
           </PartText>
-          <PartText x="155" y="388" width="140" height="66">
+          <PartText x="195" y="395" width="60" height="55">
             <Variant mode="AMBIENT" target="alpha" value="220" />
             <Text align="CENTER">
-              <Font family="facefont" size="36" weight="BOLD" color="#FFC8CCD2">6</Font>
+              <Font family="facefont" size="35" weight="BOLD" color="#FFC8CCD2">6</Font>
             </Text>
           </PartText>
-          <PartText x="-41" y="192" width="140" height="66">
+          <PartText x="0" y="198" width="46" height="55">
             <Variant mode="AMBIENT" target="alpha" value="220" />
             <Text align="CENTER">
-              <Font family="facefont" size="36" weight="BOLD" color="#FFC8CCD2">9</Font>
+              <Font family="facefont" size="35" weight="BOLD" color="#FFC8CCD2">9</Font>
             </Text>
           </PartText>
         </Group>
       </Default>
     </Condition>
     <ComplicationSlot slotId="0" x="167" y="60" width="117" height="117" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
-      <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="PHOTO_IMAGE" />
+      <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingOval x="0" y="0" width="117" height="117" />
       <Complication type="SHORT_TEXT">
         <PartDraw x="0" y="0" width="117" height="117">
@@ -1102,7 +1102,7 @@
       </Complication>
     </ComplicationSlot>
     <ComplicationSlot slotId="1" x="167" y="273" width="117" height="117" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
-      <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="PHOTO_IMAGE" />
+      <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingOval x="0" y="0" width="117" height="117" />
       <Complication type="SHORT_TEXT">
         <PartDraw x="0" y="0" width="117" height="117">
@@ -1462,7 +1462,7 @@
       </Complication>
     </ComplicationSlot>
     <ComplicationSlot slotId="2" x="60" y="167" width="117" height="117" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
-      <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="PHOTO_IMAGE" />
+      <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingOval x="0" y="0" width="117" height="117" />
       <Complication type="SHORT_TEXT">
         <PartDraw x="0" y="0" width="117" height="117">
@@ -1822,7 +1822,7 @@
       </Complication>
     </ComplicationSlot>
     <ComplicationSlot slotId="3" x="273" y="167" width="117" height="117" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
-      <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="PHOTO_IMAGE" />
+      <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingOval x="0" y="0" width="117" height="117" />
       <Complication type="SHORT_TEXT">
         <PartDraw x="0" y="0" width="117" height="117">
@@ -2187,27 +2187,27 @@
       </Expressions>
       <Compare expression="inkSolidHour">
         <AnalogClock x="0" y="0" width="450" height="450">
-          <HourHand resource="hour_hand_solid" x="209" y="91" width="32" height="149" pivotX="0.5" pivotY="0.89933">
+          <HourHand resource="hour_hand_solid" x="207" y="90" width="36" height="152" pivotX="0.5" pivotY="0.88816">
             <Variant mode="AMBIENT" target="alpha" value="0" />
           </HourHand>
-          <HourHand resource="hour_hand_aod" x="209" y="91" width="32" height="149" pivotX="0.5" pivotY="0.89933" alpha="0">
+          <HourHand resource="hour_hand_aod" x="207" y="90" width="36" height="152" pivotX="0.5" pivotY="0.88816" alpha="0">
             <Variant mode="AMBIENT" target="alpha" value="255" />
           </HourHand>
         </AnalogClock>
       </Compare>
       <Default>
         <AnalogClock x="0" y="0" width="450" height="450">
-          <HourHand resource="hour_hand" x="209" y="91" width="32" height="149" pivotX="0.5" pivotY="0.89933">
+          <HourHand resource="hour_hand" x="207" y="90" width="36" height="152" pivotX="0.5" pivotY="0.88816">
             <Variant mode="AMBIENT" target="alpha" value="0" />
           </HourHand>
-          <HourHand resource="hour_hand_aod" x="209" y="91" width="32" height="149" pivotX="0.5" pivotY="0.89933" alpha="0">
+          <HourHand resource="hour_hand_aod" x="207" y="90" width="36" height="152" pivotX="0.5" pivotY="0.88816" alpha="0">
             <Variant mode="AMBIENT" target="alpha" value="255" />
           </HourHand>
         </AnalogClock>
       </Default>
     </Condition>
     <AnalogClock x="0" y="0" width="450" height="450">
-      <MinuteHand resource="minute_hand" x="220" y="27" width="10" height="218" pivotX="0.5" pivotY="0.90826">
+      <MinuteHand resource="minute_hand" x="221" y="27" width="8" height="204" pivotX="0.5" pivotY="0.97059">
         <Variant mode="AMBIENT" target="alpha" value="160" />
       </MinuteHand>
     </AnalogClock>
@@ -2218,17 +2218,14 @@
       <Compare expression="inkShowSec">
         <Group name="inkSecondsGrp" x="0" y="0" width="450" height="450">
           <AnalogClock x="0" y="0" width="450" height="450">
-            <SecondHand resource="second_hand" x="224" y="22" width="2" height="238" pivotX="0.5" pivotY="0.85294" tintColor="#FFE8EAED">
+            <SecondHand resource="second_hand" x="224" y="21" width="3" height="206" pivotX="0.5" pivotY="0.99029" tintColor="#FFB0B0B0">
               <Variant mode="AMBIENT" target="alpha" value="0" />
             </SecondHand>
           </AnalogClock>
-          <PartDraw x="217" y="217" width="16" height="16">
+          <PartDraw x="220" y="220" width="10" height="10">
             <Variant mode="AMBIENT" target="alpha" value="0" />
-            <Ellipse x="0" y="0" width="16" height="16">
-              <Fill color="#FFE8EAED" />
-            </Ellipse>
-            <Ellipse x="4" y="4" width="8" height="8">
-              <Fill color="#FF000000" />
+            <Ellipse x="0" y="0" width="10" height="10">
+              <Fill color="#FFB0B0B0" />
             </Ellipse>
           </PartDraw>
         </Group>

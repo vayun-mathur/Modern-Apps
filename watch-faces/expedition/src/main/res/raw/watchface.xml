@@ -1061,7 +1061,7 @@
     </PartText>
     <PartText x="0" y="0" width="450" height="450">
       <Variant mode="AMBIENT" target="alpha" value="0" />
-      <TextCircular centerX="225" centerY="225" width="313" height="313" startAngle="9" endAngle="21" direction="CLOCKWISE" align="CENTER">
+      <TextCircular centerX="225" centerY="225" width="313" height="313" startAngle="9" endAngle="20" direction="CLOCKWISE" align="CENTER">
         <Font family="monobold" size="17" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
           <Template>%s<Parameter expression="[SECOND_Z]" />
           </Template>
@@ -1070,7 +1070,7 @@
     </PartText>
     <PartText x="0" y="0" width="450" height="450">
       <Variant mode="AMBIENT" target="alpha" value="0" />
-      <TextCircular centerX="225" centerY="225" width="313" height="313" startAngle="20" endAngle="50" direction="CLOCKWISE" align="CENTER">
+      <TextCircular centerX="225" centerY="225" width="313" height="313" startAngle="20" endAngle="49" direction="CLOCKWISE" align="CENTER">
         <Font family="monobold" size="17" weight="BOLD" color="[CONFIGURATION.themeColor.3]">SECONDS</Font>
       </TextCircular>
     </PartText>
@@ -2123,14 +2123,14 @@
             <Expression name="e_arc0_ri">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="e_arc0_r1mm">
-            <PartImage x="273" y="35" width="19" height="19" angle="17.5" tintColor="[CONFIGURATION.themeColor.3]">
+            <PartImage x="273" y="33" width="21" height="21" angle="17.5" tintColor="[CONFIGURATION.themeColor.3]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
             <PartText x="0" y="0" width="450" height="450">
               <Variant mode="AMBIENT" target="alpha" value="220" />
-              <TextCircular centerX="225" centerY="225" width="379.0" height="379.0" startAngle="20.5" endAngle="31.5" direction="CLOCKWISE" align="CENTER">
-                <Font family="monobold" size="19" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+              <TextCircular centerX="225" centerY="225" width="386.0" height="386.0" startAngle="20.5" endAngle="32.5" direction="CLOCKWISE" align="CENTER">
+                <Font family="monobold" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -2138,8 +2138,8 @@
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
               <Variant mode="AMBIENT" target="alpha" value="220" />
-              <TextCircular centerX="225" centerY="225" width="379.0" height="379.0" startAngle="34.0" endAngle="42.5" direction="CLOCKWISE" align="CENTER">
-                <Font family="monobold" size="19" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+              <TextCircular centerX="225" centerY="225" width="386.0" height="386.0" startAngle="35.0" endAngle="44.0" direction="CLOCKWISE" align="CENTER">
+                <Font family="monobold" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Template>%d<Parameter expression="round([COMPLICATION.RANGED_VALUE_MIN])" />
                   </Template>
                 </Font>
@@ -2147,13 +2147,13 @@
             </PartText>
             <PartDraw x="0" y="0" width="450" height="450">
               <Variant mode="AMBIENT" target="alpha" value="180" />
-              <Arc centerX="225" centerY="225" width="379.0" height="379.0" startAngle="46.5" endAngle="63.5">
+              <Arc centerX="225" centerY="225" width="380.0" height="380.0" startAngle="47.0" endAngle="64.0">
                 <WeightedStroke colors="[COMPLICATION.RANGED_VALUE_COLORS]" interpolate="[COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE]" thickness="6.0" cap="ROUND" />
               </Arc>
             </PartDraw>
             <Group name="e_arc0_dmm" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
-              <Transform target="angle" value="46.5 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 17.0" />
-              <PartDraw x="219" y="30" width="12" height="12">
+              <Transform target="angle" value="47.0 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 17.0" />
+              <PartDraw x="219" y="29" width="12" height="12">
                 <Ellipse x="0" y="0" width="12" height="12">
                   <Fill color="#FF000000" />
                 </Ellipse>
@@ -2164,8 +2164,8 @@
             </Group>
             <PartText x="0" y="0" width="450" height="450">
               <Variant mode="AMBIENT" target="alpha" value="220" />
-              <TextCircular centerX="225" centerY="225" width="379.0" height="379.0" startAngle="67.0" endAngle="75.5" direction="CLOCKWISE" align="CENTER">
-                <Font family="monobold" size="19" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+              <TextCircular centerX="225" centerY="225" width="386.0" height="386.0" startAngle="67.5" endAngle="76.5" direction="CLOCKWISE" align="CENTER">
+                <Font family="monobold" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Template>%d<Parameter expression="round([COMPLICATION.RANGED_VALUE_MAX])" />
                   </Template>
                 </Font>

@@ -96,7 +96,7 @@
       <Variant mode="AMBIENT" target="alpha" value="220" />
       <Image resource="triangle_aod" />
     </PartImage>
-    <PartText x="350" y="166" width="140" height="108">
+    <PartText x="388" y="166" width="62" height="108">
       <Variant mode="AMBIENT" target="alpha" value="220" />
       <Text align="CENTER">
         <Font family="facefont" size="78" weight="BOLD" color="[CONFIGURATION.themeColor.2]">3</Font>
@@ -108,34 +108,36 @@
         <Font family="facefont" size="78" weight="BOLD" color="[CONFIGURATION.themeColor.2]">6</Font>
       </Text>
     </PartText>
-    <PartText x="-41" y="169" width="140" height="108">
+    <PartText x="0" y="169" width="58" height="108">
       <Variant mode="AMBIENT" target="alpha" value="220" />
       <Text align="CENTER">
         <Font family="facefont" size="78" weight="BOLD" color="[CONFIGURATION.themeColor.2]">9</Font>
       </Text>
     </PartText>
-    <Group name="dateStamp" x="150" y="294" width="150" height="44">
-      <PartText x="0" y="2" width="90" height="40">
+    <Group name="dateStamp" x="142" y="294" width="150" height="44">
+      <PartText x="0" y="2" width="82" height="40">
         <Variant mode="AMBIENT" target="alpha" value="180" />
         <Text align="END">
-          <Font family="facefont" size="30" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
-            <Template>%s<Parameter expression="[DAY_OF_WEEK_S]" />
-            </Template>
+          <Font family="facefont" size="30" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+            <Upper>
+              <Template>%s<Parameter expression="[DAY_OF_WEEK_S]" />
+              </Template>
+            </Upper>
           </Font>
         </Text>
       </PartText>
-      <Group name="g_n14_field_1" x="96" y="5" width="44" height="34" alpha="51">
-        <PartDraw x="0" y="0" width="44" height="34">
+      <Group name="g_n14_field_1" x="88" y="6" width="47" height="32" alpha="51">
+        <PartDraw x="0" y="0" width="47" height="32">
           <Variant mode="AMBIENT" target="alpha" value="0" />
-          <RoundRectangle x="0" y="0" width="44" height="34" cornerRadiusX="9" cornerRadiusY="9">
-            <Fill color="[CONFIGURATION.themeColor.0]" />
+          <RoundRectangle x="0" y="0" width="47" height="32" cornerRadiusX="9" cornerRadiusY="9">
+            <Fill color="[CONFIGURATION.themeColor.2]" />
           </RoundRectangle>
         </PartDraw>
       </Group>
-      <PartText x="96" y="2" width="44" height="40">
+      <PartText x="88" y="2" width="47" height="40">
         <Variant mode="AMBIENT" target="alpha" value="180" />
         <Text align="CENTER">
-          <Font family="facefont" size="28" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+          <Font family="facefont" size="28" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
             <Template>%s<Parameter expression="[DAY_Z]" />
             </Template>
           </Font>
@@ -149,13 +151,13 @@
       <HourHand resource="hour_hand_aod" x="213" y="92" width="24" height="148" pivotX="0.5" pivotY="0.89865" tintColor="[CONFIGURATION.themeColor.0]" alpha="0">
         <Variant mode="AMBIENT" target="alpha" value="255" />
       </HourHand>
-      <MinuteHand resource="minute_hand" x="213" y="33" width="24" height="212" pivotX="0.5" pivotY="0.90566" tintColor="[CONFIGURATION.themeColor.0]">
+      <MinuteHand resource="minute_hand" x="214" y="47" width="22" height="196" pivotX="0.5" pivotY="0.90816" tintColor="[CONFIGURATION.themeColor.0]">
         <Variant mode="AMBIENT" target="alpha" value="0" />
       </MinuteHand>
-      <MinuteHand resource="minute_hand_aod" x="213" y="33" width="24" height="212" pivotX="0.5" pivotY="0.90566" tintColor="[CONFIGURATION.themeColor.0]" alpha="0">
+      <MinuteHand resource="minute_hand_aod" x="214" y="47" width="22" height="196" pivotX="0.5" pivotY="0.90816" tintColor="[CONFIGURATION.themeColor.0]" alpha="0">
         <Variant mode="AMBIENT" target="alpha" value="255" />
       </MinuteHand>
-      <SecondHand resource="second_hand" x="224" y="30" width="3" height="230" pivotX="0.5" pivotY="0.84783" tintColor="[CONFIGURATION.themeColor.3]">
+      <SecondHand resource="second_hand" x="223" y="26" width="4" height="199" pivotX="0.5" pivotY="1.0" tintColor="[CONFIGURATION.themeColor.3]">
         <Variant mode="AMBIENT" target="alpha" value="0" />
       </SecondHand>
     </AnalogClock>
