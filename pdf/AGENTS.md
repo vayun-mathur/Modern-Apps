@@ -6,7 +6,7 @@ _Install: ./install pdf (dev by default)._
 - Gradle: :pdf / dir: pdf/
 - Package roots present: ui, data, platform, util
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt (Route host; see Navigation.kt)
-- Deps: :library:image, :library:ocr
+- Deps: :library:image, :library:ocr, :library:xr
 - Metadata: metadata_data/pdf.md (present)
 - Rust: yes / screenshotTest: yes
 
@@ -18,6 +18,10 @@ _Install: ./install pdf (dev by default)._
 - Native Rust PDF engine (`PdfNative`) for parsing, rendering, and export
 **Architecture / data-flow:** `MainActivity` hosts `Navigation.kt` (`Route.Home/Viewer/Capture/CapturePage/Crop/CutGlue`) over a single `platform/PdfViewModel` + `platform/PdfStateStore`, with `SafePdf*` platform wrappers around the Rust engine for document access, page rendering, and edits; capture flows through `data/CapturedImage` → `AutoFrameDetector` → `ComposePdfDocument` → `PdfExporter`. `onCreateBeforeContent` only captures the launch intent's data URI; `Content()` picks viewer vs capture vs cut-glue vs picker.
 **Entry points + reading order:** `MainActivity.kt` + `Route.kt` + `Navigation.kt` (`InitialScreen` → viewer/capture/cut-glue) → `ui/SafePdfViewerScreen.kt` → `platform/PdfViewModel.kt` → `platform/SafePdfDocument.kt` → `platform/SafePdfParser.kt`.
+
+## Android XR (same APK on headsets)
+The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the PDF UI renders in a spatial panel; everywhere else it renders directly, unchanged.
+
 **Gotchas:**
 - Started-with-intent launches `finish()` on back instead of returning to the picker; in-app launches reset to the picker
 - Document, frame, and edit code (`FrameGeometry`, `FrameImageOps`, `SafePdfDocumentEdits`, `SafePdfPrimitives`, the `SafePdf*` wrappers) is in `platform/`; `ui/` is `SafePdf*` + capture/crop/cut-glue screens; there is no `domain/` root

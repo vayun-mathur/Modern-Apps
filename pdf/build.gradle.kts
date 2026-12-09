@@ -46,6 +46,9 @@ dependencies {
     implementation(libs.androidx.camera.view)
     implementation(project(":library:image"))
     implementation(project(":library:ocr"))
+    // Android XR: same APK runs flat on phone/watch and as a spatial panel
+    // on headsets; SpatialAppHost decides at runtime (Wave 0 spike).
+    implementation(project(":library:xr"))
 
     // drawSafePage paints straight onto an android.graphics.Canvas via Typeface/Paint/Matrix,
     // none of which the unit-test stub android.jar implements — Typeface.create returns null, so

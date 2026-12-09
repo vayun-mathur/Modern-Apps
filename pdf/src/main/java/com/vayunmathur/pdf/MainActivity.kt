@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.viewModels
 import com.vayunmathur.library.ui.MaActivity
+import com.vayunmathur.library.xr.ui.SpatialAppHost
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,14 +36,17 @@ class MainActivity : MaActivity() {
 
     @Composable
     override fun Content() {
-        Navigation(
-            viewModel = pdfViewModel,
-            initialRoute = initialRoute,
-            externalRoute = pendingRoute,
-            onExternalRouteConsumed = { pendingRoute = null },
-            startedWithIntent = startedWithIntent,
-            onFinish = { finish() },
-        )
+        // XR: spatial panel on headsets, direct render everywhere else.
+        SpatialAppHost {
+            Navigation(
+                viewModel = pdfViewModel,
+                initialRoute = initialRoute,
+                externalRoute = pendingRoute,
+                onExternalRouteConsumed = { pendingRoute = null },
+                startedWithIntent = startedWithIntent,
+                onFinish = { finish() },
+            )
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
