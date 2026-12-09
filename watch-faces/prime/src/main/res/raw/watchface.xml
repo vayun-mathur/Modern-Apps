@@ -1218,6 +1218,17 @@
           </Text>
         </PartText>
       </Complication>
+      <Complication type="WEIGHTED_ELEMENTS">
+        <PartText x="34" y="0" width="178" height="33">
+          <Variant mode="AMBIENT" target="alpha" value="220" />
+          <Text align="START">
+            <Font family="facefont" size="19" weight="BOLD" color="#FFFFFFFF">
+              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+              </Template>
+            </Font>
+          </Text>
+        </PartText>
+      </Complication>
       <Complication type="GOAL_PROGRESS">
         <PartText x="0" y="0" width="220" height="33">
           <Variant mode="AMBIENT" target="alpha" value="220" />

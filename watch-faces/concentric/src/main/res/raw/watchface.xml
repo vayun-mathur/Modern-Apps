@@ -74,7 +74,7 @@
     <PartImage x="0" y="0" width="450" height="450">
       <Image resource="bg" />
     </PartImage>
-    <ComplicationSlot slotId="arc0" x="0" y="0" width="450" height="450" supportedTypes="RANGED_VALUE SHORT_TEXT LONG_TEXT GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="arc0" x="0" y="0" width="450" height="450" supportedTypes="RANGED_VALUE SHORT_TEXT GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="RANGED_VALUE" />
       <BoundingArc centerX="225.0" centerY="225.0" width="392.0" height="392.0" thickness="34.0" startAngle="12.0" endAngle="76.0" isRoundEdge="TRUE" />
       <Complication type="RANGED_VALUE">
@@ -2700,30 +2700,6 @@
           </TextCircular>
         </PartText>
       </Complication>
-      <Complication type="LONG_TEXT">
-        <Condition>
-          <Expressions>
-            <Expression name="hasIco">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
-          </Expressions>
-          <Compare expression="hasIco">
-            <Group name="ico_arc0" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5" angle="17.2">
-              <PartImage x="215" y="37" width="21" height="21" tintColor="[CONFIGURATION.themeColor.3]">
-                <Variant mode="AMBIENT" target="alpha" value="170" />
-                <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
-              </PartImage>
-            </Group>
-          </Compare>
-        </Condition>
-        <PartText x="0" y="0" width="450" height="450">
-          <Variant mode="AMBIENT" target="alpha" value="220" />
-          <TextCircular centerX="225.0" centerY="225.0" width="358.0" height="358.0" startAngle="22.20" endAngle="70.00" direction="CLOCKWISE" align="START">
-            <Font family="compfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
-              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-              </Template>
-            </Font>
-          </TextCircular>
-        </PartText>
-      </Complication>
       <Complication type="WEIGHTED_ELEMENTS">
         <Condition>
           <Expressions>
@@ -2754,7 +2730,7 @@
         </PartDraw>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="arc1" x="0" y="0" width="450" height="450" supportedTypes="RANGED_VALUE SHORT_TEXT LONG_TEXT GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="arc1" x="0" y="0" width="450" height="450" supportedTypes="RANGED_VALUE SHORT_TEXT GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="RANGED_VALUE" />
       <BoundingArc centerX="225.0" centerY="225.0" width="392.0" height="392.0" thickness="34.0" startAngle="110.0" endAngle="174.0" isRoundEdge="TRUE" />
       <Complication type="RANGED_VALUE">
@@ -5380,30 +5356,6 @@
           </TextCircular>
         </PartText>
       </Complication>
-      <Complication type="LONG_TEXT">
-        <Condition>
-          <Expressions>
-            <Expression name="hasIco">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
-          </Expressions>
-          <Compare expression="hasIco">
-            <Group name="ico_arc1" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5" angle="115.2">
-              <PartImage x="215" y="37" width="21" height="21" tintColor="[CONFIGURATION.themeColor.3]" angle="180.0" pivotX="0.5" pivotY="0.5">
-                <Variant mode="AMBIENT" target="alpha" value="170" />
-                <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
-              </PartImage>
-            </Group>
-          </Compare>
-        </Condition>
-        <PartText x="0" y="0" width="450" height="450">
-          <Variant mode="AMBIENT" target="alpha" value="220" />
-          <TextCircular centerX="225.0" centerY="225.0" width="353.0" height="353.0" startAngle="168.00" endAngle="119.80" direction="COUNTER_CLOCKWISE" align="END">
-            <Font family="compfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
-              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-              </Template>
-            </Font>
-          </TextCircular>
-        </PartText>
-      </Complication>
       <Complication type="WEIGHTED_ELEMENTS">
         <Condition>
           <Expressions>
@@ -5434,7 +5386,7 @@
         </PartDraw>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="arc2" x="0" y="0" width="450" height="450" supportedTypes="RANGED_VALUE SHORT_TEXT LONG_TEXT GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="arc2" x="0" y="0" width="450" height="450" supportedTypes="RANGED_VALUE SHORT_TEXT GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="RANGED_VALUE" />
       <BoundingArc centerX="225.0" centerY="225.0" width="392.0" height="392.0" thickness="34.0" startAngle="192.0" endAngle="261.0" isRoundEdge="TRUE" />
       <Complication type="RANGED_VALUE">
@@ -8060,30 +8012,6 @@
           </TextCircular>
         </PartText>
       </Complication>
-      <Complication type="LONG_TEXT">
-        <Condition>
-          <Expressions>
-            <Expression name="hasIco">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
-          </Expressions>
-          <Compare expression="hasIco">
-            <Group name="ico_arc2" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5" angle="197.2">
-              <PartImage x="215" y="37" width="21" height="21" tintColor="[CONFIGURATION.themeColor.3]" angle="180.0" pivotX="0.5" pivotY="0.5">
-                <Variant mode="AMBIENT" target="alpha" value="170" />
-                <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
-              </PartImage>
-            </Group>
-          </Compare>
-        </Condition>
-        <PartText x="0" y="0" width="450" height="450">
-          <Variant mode="AMBIENT" target="alpha" value="220" />
-          <TextCircular centerX="225.0" centerY="225.0" width="353.0" height="353.0" startAngle="258.00" endAngle="201.80" direction="COUNTER_CLOCKWISE" align="END">
-            <Font family="compfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
-              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-              </Template>
-            </Font>
-          </TextCircular>
-        </PartText>
-      </Complication>
       <Complication type="WEIGHTED_ELEMENTS">
         <Condition>
           <Expressions>
@@ -8114,7 +8042,7 @@
         </PartDraw>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="arc3" x="0" y="0" width="450" height="450" supportedTypes="RANGED_VALUE SHORT_TEXT LONG_TEXT GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="arc3" x="0" y="0" width="450" height="450" supportedTypes="RANGED_VALUE SHORT_TEXT GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="RANGED_VALUE" />
       <BoundingArc centerX="225.0" centerY="225.0" width="392.0" height="392.0" thickness="34.0" startAngle="282.0" endAngle="351.0" isRoundEdge="TRUE" />
       <Complication type="RANGED_VALUE">
@@ -10717,30 +10645,6 @@
         </Condition>
       </Complication>
       <Complication type="SHORT_TEXT">
-        <Condition>
-          <Expressions>
-            <Expression name="hasIco">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
-          </Expressions>
-          <Compare expression="hasIco">
-            <Group name="ico_arc3" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5" angle="287.2">
-              <PartImage x="215" y="37" width="21" height="21" tintColor="[CONFIGURATION.themeColor.3]">
-                <Variant mode="AMBIENT" target="alpha" value="170" />
-                <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
-              </PartImage>
-            </Group>
-          </Compare>
-        </Condition>
-        <PartText x="0" y="0" width="450" height="450">
-          <Variant mode="AMBIENT" target="alpha" value="220" />
-          <TextCircular centerX="225.0" centerY="225.0" width="358.0" height="358.0" startAngle="292.20" endAngle="348.00" direction="CLOCKWISE" align="START">
-            <Font family="compfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
-              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-              </Template>
-            </Font>
-          </TextCircular>
-        </PartText>
-      </Complication>
-      <Complication type="LONG_TEXT">
         <Condition>
           <Expressions>
             <Expression name="hasIco">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
