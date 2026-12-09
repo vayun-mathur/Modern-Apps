@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -283,8 +284,16 @@ private fun BodyPane(
         }
         if (detail.mediaType == MediaType.TV && detail.seasons.isNotEmpty()) {
             tvFullWidth(key = "seasons") {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    detail.seasons.forEach { season ->
+                // LazyRow, not a plain Row: with many seasons the later
+                // chips must stay reachable by DPAD, scrolling into view.
+                // All seasons incl. 0 (Specials) are listed.
+                androidx.compose.foundation.lazy.LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    items(
+                        detail.seasons,
+                        key = { "season-${it.seasonNumber}" },
+                    ) { season ->
                         TvChip(
                             label = season.name.ifBlank {
                                 stringResource(R.string.season_name, season.seasonNumber)
