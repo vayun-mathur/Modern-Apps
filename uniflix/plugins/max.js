@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.max name="Max" version=1.2.1
+// @uniflix-plugin id=com.vayunmathur.uniflix.max name="Max" version=1.2.2
 //
 // Max (HBO Max) for UniFlix. Sign in with only your Max email + password
 // in the addon settings. Flow (reverse-engineered from com.wbd.stream):
@@ -791,18 +791,45 @@ function episodeId(c, show, season, episode) {
 // The phone's Widevine level, read from the host CDM bridge: the key
 // request reports the platform MediaDrm securityLevel (which is what
 // the app reads via MediaDrm.getPropertyString in g67.d). The bridge
-// keeps the CDM session open, so close it before returning. Falls
-// back to L1 (Pixel-class) where no CDM is available.
+// keeps the CDM session open, so close it before returning. Only the
+// host-reported level is ever claimed: on any bridge failure or
+// absence this returns "" and the caller omits maxSecurityLevel
+// (nullable in the official ContentDecryptionModule) rather than
+// fabricating an L1 claim the device may not hold.
 function widevineLevel() {
     try {
-        if (typeof __udrm_widevine_keyrequest !== "function") return "L1";
+        if (typeof __udrm_widevine_keyrequest !== "function") return "";
         var wv = JSON.parse(__udrm_widevine_keyrequest());
         var level = wv.securityLevel ? String(wv.securityLevel) : "";
         try {
             if (typeof __uwv_close === "function" && wv.sessionId) __uwv_close(b64decode(wv.sessionId));
         } catch (e) { /* close is best-effort */ }
-        return level || "L1";
-    } catch (e) { return "L1"; }
+        return level || "";
+    } catch (e) { return ""; }
+}
+// Pick a playable manifest URL from a PlaybackInfoResponse manifest
+// (single Manifests object or array). The host VideoSource carries
+// no format/mime field and MIME-pins only a .mpd URL suffix, so the
+// plugin itself must choose playable-shaped entries: DASH-labelled
+// first (a .mpd DASH entry above all), then any .mpd path. Returns
+// {url, formats} — url "" when nothing playable-shaped exists, with
+// the seen formats kept so the caller can name them in its error.
+function manifestPick(manifest) {
+    var entries = [];
+    if (Array.isArray(manifest)) { for (var i=0;i<manifest.length;i++) if (isObj(manifest[i])) entries.push(manifest[i]); }
+    else if (isObj(manifest)) entries.push(manifest);
+    var formats = [];
+    function fmt(m) { return String(m.format || m.type || "").toLowerCase(); }
+    for (var j=0;j<entries.length;j++) { var f = fmt(entries[j]); if (f && formats.indexOf(f) < 0) formats.push(f); }
+    function isDash(m) { return fmt(m).indexOf("dash") >= 0; }
+    function isMpd(m) { return /\.mpd($|[?#])/.test(String(m.url || "").toLowerCase()); }
+    var tiers = [
+        entries.filter(function (m) { return m.url && isDash(m) && isMpd(m); }),
+        entries.filter(function (m) { return m.url && isDash(m); }),
+        entries.filter(function (m) { return m.url && isMpd(m); })
+    ];
+    for (var t=0;t<tiers.length;t++) if (tiers[t].length) return { url: String(tiers[t][0].url), formats: formats };
+    return { url: "", formats: formats };
 }
 function resolve(args) {
     var c = ensureSession(cfg(args));
@@ -815,6 +842,13 @@ function resolve(args) {
     var reqSeason = numOrNull(args.season); if (reqSeason === null) reqSeason = 0;
     var reqEpisode = numOrNull(args.episode); if (reqEpisode === null) reqEpisode = 0;
     if (args.type === "series") { var ep = episodeId(c, hit, reqSeason, reqEpisode); programId = ep.id; editId = ep.editId || editId; label = ep.title || label; }
+    // Mint the application session id once and keep it on c, so the
+    // resolve result's session field below persists the very id this
+    // playback used instead of a fresh id on every play.
+    if (!c.applicationSessionId) c.applicationSessionId = guid();
+    var cdm = { drmKeySystem: "widevine" };
+    var wvLevel = widevineLevel();
+    if (wvLevel) cdm.maxSecurityLevel = wvLevel;
     var payload = {
         appBundle: "com.wbd.beam", consumptionType: "streaming",
         deviceInfo: { deviceId: c.deviceId || guid(), deviceType: "phone",
@@ -824,7 +858,7 @@ function resolve(args) {
         // DeviceMediaCapabilities as the app builds it for a Pixel-class
         // phone (g67/c0l): codec ids are h264/h265/av1 + aac/eac3, profile
         // names from oh4, HDR strings hdr10/hlg/dolbyvision*, colour gamut
-        // "standard", Widevine level from MediaDrm (Pixel: L1), manifests
+        // "standard", Widevine level only as MediaDrm reports it, manifests
         // carries dash only (hls is null in ManifestsFormats).
         capabilities: {
             manifests: { formats: { dash: {} } },
@@ -839,7 +873,7 @@ function resolve(args) {
                 ], hdrFormats: ["hdr10", "hlg"] },
                 audio: { decoders: [{ codec: "aac", profiles: ["lc", "he", "hev2", "xhe"] }, { codec: "eac3", profiles: ["atmos"] }] }
             },
-            contentProtection: { contentDecryptionModules: [{ drmKeySystem: "widevine", maxSecurityLevel: widevineLevel() }] },
+            contentProtection: { contentDecryptionModules: [cdm] },
             devicePlatform: {
                 network: { capabilities: { protocols: { http: { byteRangeRequests: true } } }, lastKnownStatus: { networkTransportType: "wifi" } },
                 // Static Pixel-class sink claim: hdr10/hlg are advertised
@@ -849,7 +883,7 @@ function resolve(args) {
                 videoSink: { capabilities: { colorGamuts: ["standard"], hdrFormats: ["hdr10", "hlg"] }, lastKnownStatus: { width: 1344, height: 2992 } }
             }
         },
-        playbackSessionId: guid(), applicationSessionId: c.applicationSessionId || guid(),
+        playbackSessionId: guid(), applicationSessionId: c.applicationSessionId,
         userPreferences: { videoQuality: null, uiLanguage: "en", audio: null, text: null },
         preload: false, programId: programId, playerInitialState: null,
         contentPlaylistId: null, playbackContext: null, advertisingInfo: null
@@ -869,21 +903,28 @@ function resolve(args) {
     if (!r.ok) throw boltError("Max playback failed", softObj(r.text), r.status, r);
     var j = parseObj(r.text, "playback");
     var data = isObj(j.data) ? j.data : j;
-    var manifest = (isObj(data) ? data.manifest : null) || {};
-    // Manifest may be a single object or an array; prefer the DASH entry.
-    var streamUrl = "";
-    if (Array.isArray(manifest)) {
-        for (var i=0;i<manifest.length;i++){ var m = manifest[i] || {};
-            if (m.url && (String(m.format || m.type || "").toLowerCase().indexOf("dash") >= 0 || /\.mpd($|\?)/.test(m.url))) { streamUrl = m.url; break; } }
-        if (!streamUrl) for (var i=0;i<manifest.length;i++){ if (manifest[i] && manifest[i].url) { streamUrl = manifest[i].url; break; } }
-    } else streamUrl = manifest.url || "";
-    if (!streamUrl) throw new Error("Max returned no stream URL: " + String(r.text || "").slice(0, 300));
-    var wv = (((data.drm || {}).schemes || {}).widevine) || {};
-    var licenseUrl = (data.drm && data.drm.drmEnabled === false) ? "" : (wv.licenseUrl || "");
+    // PlaybackInfoResponse carries a nested fallback response of the
+    // same shape: an empty primary manifest reads fallback.manifest
+    // (one level) before giving up.
+    var pick = manifestPick(isObj(data) ? data.manifest : null);
+    var streamUrl = pick.url;
+    var drmData = data;
+    if (!streamUrl && isObj(data.fallback)) {
+        var fp = manifestPick(data.fallback.manifest);
+        if (fp.url) { streamUrl = fp.url; if (isObj(data.fallback.drm)) drmData = data.fallback; }
+        else if (fp.formats.length) pick = fp;
+    }
+    if (!streamUrl) {
+        if (pick.formats.length) throw new Error("Max returned no playable DASH (.mpd) manifest (manifest format: " + pick.formats.join(", ") + "); only DASH playback is supported: " + String(r.text || "").slice(0, 200));
+        throw new Error("Max returned no stream URL: " + String(r.text || "").slice(0, 300));
+    }
+    var wv = (((drmData.drm || {}).schemes || {}).widevine) || {};
+    var licenseUrl = (drmData.drm && drmData.drm.drmEnabled === false) ? "" : (wv.licenseUrl || "");
     return JSON.stringify({ streamUrl: streamUrl, title: label, licenseUrl: licenseUrl,
         drmScheme: "widevine", licenseHeaders: {}, headers: { "Authorization": "Bearer " + c.accessToken },
         session: { accessToken: c.accessToken || "", refreshToken: c.refreshToken || "",
-            sessionState: c.sessionState || "", fingerprintId: c.fingerprintId || "" } });
+            sessionState: c.sessionState || "", fingerprintId: c.fingerprintId || "",
+            applicationSessionId: c.applicationSessionId || "" } });
 }
 // Health probe (host Test button): stored session or credential sign-in,
 // then a catalog search only — no playback/manifest fetch.

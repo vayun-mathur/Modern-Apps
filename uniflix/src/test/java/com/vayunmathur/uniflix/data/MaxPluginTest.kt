@@ -365,7 +365,9 @@ class MaxPluginTest {
         assertTrue(playBody.contains("\"codec\":\"h264\""), playBody)
         assertTrue(playBody.contains("\"codec\":\"h265\""), playBody)
         assertTrue(playBody.contains("\"codec\":\"aac\""), playBody)
-        assertTrue(playBody.contains("\"maxSecurityLevel\":\"L1\""), playBody)
+        // No CDM bridge in this provider: no Widevine level is claimed
+        // at all (never a fabricated L1); see the named test below.
+        assertTrue(!playBody.contains("maxSecurityLevel"), playBody)
         assertTrue(playBody.contains("\"colorGamuts\":[\"standard\"]"), playBody)
         assertTrue(playBody.contains("\"hdrFormats\":[\"hdr10\",\"hlg\"]"), playBody)
         assertTrue(!playBody.contains("avc1") && !playBody.contains("BT709"), playBody)
@@ -398,10 +400,117 @@ class MaxPluginTest {
             widevineKeyRequest = { """{"keyRequest":"AA==","provisionRequest":"AA==","duid":"AA==","sessionId":"AQID","securityLevel":"L3"}""" },
             widevineCrypto = crypto,
         ).resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
-        // The CDM-reported level wins over the L1 fallback, and the CDM
-        // session the bridge opened is closed again.
+        // Only the CDM-reported level is claimed, and the CDM session
+        // the bridge opened is closed again.
         assertTrue(playBody.contains("\"maxSecurityLevel\":\"L3\""), playBody)
         assertEquals(listOf<Byte>(1, 2, 3), closedSession?.toList())
+    } }
+
+    @Test
+    fun playback_omits_widevine_level_when_bridge_unavailable() { runBlocking {
+        // M3 named behaviour: with no host CDM bridge the plugin omits
+        // maxSecurityLevel entirely instead of fabricating "L1".
+        var playBody = ""
+        val b = object : NetworkBridge {
+            override suspend fun fetch(url: String, method: String, headers: Map<String, String>, body: ByteArray?): FetchResult {
+                val payload = when {
+                    "search/result" in url -> """{"target":{"items":[{"id":"vid-1","name":"Space Show","videoType":"movie"}]}}"""
+                    "playbackInfo" in url -> { playBody = body?.decodeToString() ?: ""; """{"manifest":{"url":"https://cdn.example/max.mpd","format":"dash","type":"dash","bitstreamType":"dash"},"drm":{"drmEnabled":false}}""" }
+                    else -> return FetchResult(status = 404, bytes = ByteArray(0))
+                }
+                return FetchResult(status = 200, bytes = payload.toByteArray())
+            }
+        }
+        provider("""{"accessToken":"access-tok"}""", b).resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        assertTrue(playBody.contains("\"drmKeySystem\":\"widevine\""), playBody)
+        assertTrue(!playBody.contains("maxSecurityLevel"), playBody)
+        assertTrue(!playBody.contains("\"L1\""), playBody)
+    } }
+
+    @Test
+    fun playback_reads_nested_fallback_manifest_when_primary_empty() { runBlocking {
+        // GPS-shaped PlaybackInfoResponse: single Manifests object plus
+        // a nested fallback PlaybackInfoResponse of the same shape.
+        val b = object : NetworkBridge {
+            override suspend fun fetch(url: String, method: String, headers: Map<String, String>, body: ByteArray?): FetchResult {
+                val payload = when {
+                    "search/result" in url -> """{"target":{"items":[{"id":"vid-1","name":"Space Show","videoType":"movie"}]}}"""
+                    "playbackInfo" in url ->
+                        """{"manifest":{"url":"","format":"","type":"","bitstreamType":""},"cdn":{},"videos":[],"fallback":{"manifest":{"url":"https://cdn.example/fallback.mpd","format":"dash","type":"dash","bitstreamType":"dash"},"cdn":{},"videos":[]},"drm":{"drmEnabled":false}}"""
+                    else -> return FetchResult(status = 404, bytes = ByteArray(0))
+                }
+                return FetchResult(status = 200, bytes = payload.toByteArray())
+            }
+        }
+        val source = provider("""{"accessToken":"access-tok"}""", b).resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        assertEquals("https://cdn.example/fallback.mpd", source.streamUrl)
+    } }
+
+    @Test
+    fun playback_prefers_mpd_path_and_names_format_when_no_dash() { runBlocking {
+        // An unlabelled .mpd path is playable-shaped (the host MIME-pins
+        // the suffix) and wins over an extensionless HLS entry.
+        val b = object : NetworkBridge {
+            override suspend fun fetch(url: String, method: String, headers: Map<String, String>, body: ByteArray?): FetchResult {
+                val payload = when {
+                    "search/result" in url -> """{"target":{"items":[{"id":"vid-1","name":"Space Show","videoType":"movie"}]}}"""
+                    "playbackInfo" in url ->
+                        """{"manifest":[{"url":"https://cdn.example/stream","format":"hls","type":"hls"},{"url":"https://cdn.example/movie.mpd?token=1","format":"","type":""}],"drm":{"drmEnabled":false}}"""
+                    else -> return FetchResult(status = 404, bytes = ByteArray(0))
+                }
+                return FetchResult(status = 200, bytes = payload.toByteArray())
+            }
+        }
+        val source = provider("""{"accessToken":"access-tok"}""", b).resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        assertEquals("https://cdn.example/movie.mpd?token=1", source.streamUrl)
+
+        // Nothing playable-shaped: the error names the chosen format
+        // instead of silently returning an unusable URL.
+        val hlsOnly = object : NetworkBridge {
+            override suspend fun fetch(url: String, method: String, headers: Map<String, String>, body: ByteArray?): FetchResult {
+                val payload = when {
+                    "search/result" in url -> """{"target":{"items":[{"id":"vid-1","name":"Space Show","videoType":"movie"}]}}"""
+                    "playbackInfo" in url ->
+                        """{"manifest":{"url":"https://cdn.example/stream","format":"hls","type":"hls","bitstreamType":"hls"},"drm":{"drmEnabled":false}}"""
+                    else -> return FetchResult(status = 404, bytes = ByteArray(0))
+                }
+                return FetchResult(status = 200, bytes = payload.toByteArray())
+            }
+        }
+        val failure = assertFailsWith<IllegalStateException> {
+            provider("""{"accessToken":"access-tok"}""", hlsOnly).resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        }
+        assertTrue(failure.message!!.contains("no playable DASH"), failure.message)
+        assertTrue(failure.message!!.contains("hls"), failure.message)
+    } }
+
+    @Test
+    fun resolve_persists_application_session_id_in_session() { runBlocking {
+        var playBody = ""
+        val saves = mutableListOf<Map<String, String>>()
+        val b = object : NetworkBridge {
+            override suspend fun fetch(url: String, method: String, headers: Map<String, String>, body: ByteArray?): FetchResult {
+                val payload = when {
+                    "search/result" in url -> """{"target":{"items":[{"id":"vid-1","name":"Space Show","videoType":"movie"}]}}"""
+                    "playbackInfo" in url -> { playBody = body?.decodeToString() ?: ""; """{"manifest":{"url":"https://cdn.example/max.mpd","format":"dash"},"drm":{"drmEnabled":false}}""" }
+                    else -> return FetchResult(status = 404, bytes = ByteArray(0))
+                }
+                return FetchResult(status = 200, bytes = payload.toByteArray())
+            }
+        }
+        val p = JsStreamProvider(
+            manifest = JsPluginManifest.parse(pluginSource()),
+            displayName = "Max",
+            configJson = """{"accessToken":"access-tok"}""",
+            network = b,
+            titleFor = { _, _ -> "Space Show" to 2024 },
+            onSaveConfig = { saves += it },
+        )
+        p.resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        val savedId = saves.mapNotNull { it["applicationSessionId"] }.single { it.isNotEmpty() }
+        // The persisted id is the very id the playback request used, so
+        // the next resolve reuses it instead of minting a new one.
+        assertTrue(playBody.contains("\"applicationSessionId\":\"$savedId\""), playBody)
     } }
 
     @Test
