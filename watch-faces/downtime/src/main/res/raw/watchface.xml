@@ -3,8 +3,8 @@
   <Metadata key="CLOCK_TYPE" value="DIGITAL" />
   <Metadata key="PREVIEW_TIME" value="10:09:36" />
   <UserConfigurations>
-    <ColorConfiguration id="themeColor" displayName="Color" defaultValue="jade">
-      <ColorOption id="jade" displayName="Jade" colors="#FFC0CB7E" />
+    <ColorConfiguration id="themeColor" displayName="Color" defaultValue="algae">
+      <ColorOption id="algae" displayName="Algae" colors="#FFC0CB7E" />
     </ColorConfiguration>
   </UserConfigurations>
   <Scene backgroundColor="#FF000000">

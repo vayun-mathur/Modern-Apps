@@ -1,23 +1,51 @@
-<?xml version='1.0' encoding='utf-8'?>
+<?xml version="1.0" encoding="utf-8"?>
 <WatchFace width="450" height="450">
   <Metadata key="CLOCK_TYPE" value="DIGITAL" />
   <Metadata key="PREVIEW_TIME" value="10:09:36" />
   <UserConfigurations>
     <ColorConfiguration id="themeColor" displayName="Color" defaultValue="submarine">
-      <ColorOption id="submarine" displayName="Submarine" colors="#FFB0B0B0 #FFFF7572 #FFC7FF81 #FFE4E4E4" />
       <ColorOption id="radar" displayName="Radar" colors="#FF8F9953 #FF76FF46 #FFE4E4E4 #FFEDFFAA" />
+      <ColorOption id="submarine" displayName="Submarine" colors="#FFB0B0B0 #FFFF7572 #FFC7FF81 #FFE4E4E4" />
       <ColorOption id="cyborg" displayName="Cyborg" colors="#FFFFCAED #FF99F3FF #FFE4E4E4 #FFD593FE" />
       <ColorOption id="sealab" displayName="Sealab" colors="#FF5397C2 #FFDCF085 #FFE4E4E4 #FFAEDFFF" />
       <ColorOption id="thermal" displayName="Thermal" colors="#FFEB6552 #FFFFFA86 #FFFFBAAF #FFF99586" />
       <ColorOption id="voltage" displayName="Voltage" colors="#FF209857 #FFC7FF81 #FFE4E4E4 #FF73E1A5" />
-      <ColorOption id="ocean" displayName="Ocean Research" colors="#FFDBFAEE #FFFF8A00 #FFE4E4E4 #FFB0F1D9" />
-      <ColorOption id="stream" displayName="Stream" colors="#FF74989E #FF00BCD6 #FFDDFAFF #FFB0E4EC" />
-      <ColorOption id="glacier" displayName="Glacier" colors="#FF7C9CD6 #FF2E5FB0 #FFD2E3FC #FFA2C2F7" />
-      <ColorOption id="iris" displayName="Iris" colors="#FF9C7CB8 #FF9C27B0 #FFEED0FF #FFD593FE" />
-      <ColorOption id="berry" displayName="Berry" colors="#FFA279A5 #FFDD56E9 #FFFDE4FF #FFFABBFF" />
-      <ColorOption id="amber" displayName="Amber" colors="#FFC79A3B #FFF9AB78 #FFFFECB3 #FFFFD54F" />
-      <ColorOption id="meadow" displayName="Meadow" colors="#FF7EA66E #FF59B347 #FFE3FFC2 #FFC7FF81" />
+      <ColorOption id="ocean_research" displayName="Ocean Research" colors="#FFDBFAEE #FFFF8A00 #FFE4E4E4 #FFB0F1D9" />
+      <ColorOption id="graphite" displayName="Graphite" colors="#FF616161 #FF9B9B9B #FFB0B0B0 #FF949494" />
       <ColorOption id="cloud" displayName="Cloud" colors="#FFB0B0B0 #FFFFFFFF #FFC5C5C5 #FFE4E4E4" />
+      <ColorOption id="almond" displayName="Almond" colors="#FFCAC5BC #FFFFF6E2 #FFFCF7EB #FFFCF7EB" />
+      <ColorOption id="watermelon" displayName="Watermelon" colors="#FFE24A4A #FFFF7572 #FFFFA9A7 #FFFF7B78" />
+      <ColorOption id="coral" displayName="Coral" colors="#FFEB6552 #FFF99181 #FFFFBAAF #FFF99586" />
+      <ColorOption id="pomelo" displayName="Pomelo" colors="#FFD6524E #FFF8908B #FFFFCBC9 #FFFFA49F" />
+      <ColorOption id="guava" displayName="Guava" colors="#FFD06A66 #FFFFB2AD #FFFFDCDB #FFFFC1BD" />
+      <ColorOption id="peach" displayName="Peach" colors="#FFD88455 #FFFFB891 #FFFFDAC6 #FFFDB78F" />
+      <ColorOption id="champagne" displayName="Champagne" colors="#FFE78D4E #FFFFC79F #FFFFE2CC #FFFFD4B6" />
+      <ColorOption id="chai" displayName="Chai" colors="#FFBD7015 #FFD8A161 #FFDBBE9B #FFD8AB77" />
+      <ColorOption id="sand" displayName="Sand" colors="#FF9D915E #FFCBBB75 #FFDFD3A0 #FFC4B575" />
+      <ColorOption id="honey" displayName="Honey" colors="#FFBD7015 #FFFAC16E #FFFFE2A8 #FFF8C67C" />
+      <ColorOption id="melon" displayName="Melon" colors="#FFE2963D #FFFFD786 #FFFFE5B2 #FFFFD88A" />
+      <ColorOption id="wheat" displayName="Wheat" colors="#FFD1B475 #FFFFE9B9 #FFFCF7EB #FFFFE9B9" />
+      <ColorOption id="dandelion" displayName="Dandelion" colors="#FFD8BB53 #FFFFFA7A #FFFFFCB7 #FFFFFA86" />
+      <ColorOption id="limoncello" displayName="Limoncello" colors="#FFD7DB55 #FFFCFFB6 #FFFEFFE2 #FFFCFFB6" />
+      <ColorOption id="lemongrass" displayName="Lemongrass" colors="#FFB3E154 #FFE8FEBB #FFF9FFE2 #FFEBFFC3" />
+      <ColorOption id="lime" displayName="Lime" colors="#FFB8CC62 #FFE6FF7B #FFF1FFB4 #FFE6FF7B" />
+      <ColorOption id="pear" displayName="Pear" colors="#FF96C75A #FFC7FF81 #FFE5FFC5 #FFC7FF81" />
+      <ColorOption id="spearmint" displayName="Spearmint" colors="#FF44B456 #FF9DF8AB #FFCEFFD6 #FFADF7B9" />
+      <ColorOption id="fern" displayName="Fern" colors="#FF209857 #FF73E1A5 #FFACFFD2 #FF77D9A4" />
+      <ColorOption id="forest" displayName="Forest" colors="#FF37785F #FF6A9685 #FFACCFC2 #FF67887B" />
+      <ColorOption id="mint" displayName="Mint" colors="#FF50CD9D #FF80FDD5 #FFCCFFED #FFABFFDF" />
+      <ColorOption id="jade" displayName="Jade" colors="#FF859A8F #FFB0F1D9 #FFDBFAEE #FFBEECDB" />
+      <ColorOption id="sage" displayName="Sage" colors="#FF9ECEC4 #FFB2DCD3 #FFE5FFFA #FFCCE4DF" />
+      <ColorOption id="stream" displayName="Stream" colors="#FF00BCD6 #FF9FE2EC #FFDDFAFF #FFB0E4EC" />
+      <ColorOption id="aqua" displayName="Aqua" colors="#FF7ABFFF #FF99F3FF #FFC4F8FF #FF99F3FF" />
+      <ColorOption id="sky" displayName="Sky" colors="#FF8CC5EA #FFAEDFFF #FFDFF2FF #FFB6DAF1" />
+      <ColorOption id="ocean" displayName="Ocean" colors="#FF2E5FB0 #FF94BAFA #FFC0D8FF #FFA2C2F7" />
+      <ColorOption id="sapphire" displayName="Sapphire" colors="#FF0F53C6 #FF75A5F4 #FFAFCDFF #FF81ACF4" />
+      <ColorOption id="amethyst" displayName="Amethyst" colors="#FF7A52EA #FFA0A7FF #FFCACEFF #FFAEB4FF" />
+      <ColorOption id="lilac" displayName="Lilac" colors="#FF947ACC #FFD0BAFF #FFE2D4FF #FFD6C3FF" />
+      <ColorOption id="lavender" displayName="Lavender" colors="#FFB952EA #FFD593FE #FFE5B9FF #FFE4B0FD" />
+      <ColorOption id="flamingo" displayName="Flamingo" colors="#FFDD56E9 #FFF9B0FF #FFFCD1FF #FFFABBFF" />
+      <ColorOption id="bubble_gum" displayName="Bubble Gum" colors="#FFEF8FBD #FFFFBAE8 #FFFFDCF3 #FFFFCAED" />
     </ColorConfiguration>
   </UserConfigurations>
   <Scene backgroundColor="#FF000000">

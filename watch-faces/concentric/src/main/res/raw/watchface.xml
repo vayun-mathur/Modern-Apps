@@ -11067,7 +11067,7 @@
       </PartText>
     </Group>
     <Group id="secRing" name="secRing" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
-      <Transform target="angle" value="[SECOND] * 6" />
+      <Transform target="angle" value="([SECOND] + [MILLISECOND] / 1000) * 6" />
       <Group name="g_n14_concentric_2" x="0" y="0" width="450" height="450" alpha="153">
         <PartDraw x="0" y="0" width="450" height="450">
           <Variant mode="AMBIENT" target="alpha" value="140" />
@@ -11219,84 +11219,84 @@
       </Group>
       <PartText x="419" y="213" width="36" height="24" pivotX="0.5" pivotY="0.5">
         <Variant mode="AMBIENT" target="alpha" value="0" />
-        <Transform target="angle" value="0 - ([SECOND] * 6)" />
+        <Transform target="angle" value="0 - (([SECOND] + [MILLISECOND] / 1000) * 6)" />
         <Text align="CENTER">
           <Font family="facefont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">00</Font>
         </Text>
       </PartText>
       <PartText x="391" y="107" width="36" height="24" pivotX="0.5" pivotY="0.5">
         <Variant mode="AMBIENT" target="alpha" value="0" />
-        <Transform target="angle" value="0 - ([SECOND] * 6)" />
+        <Transform target="angle" value="0 - (([SECOND] + [MILLISECOND] / 1000) * 6)" />
         <Text align="CENTER">
           <Font family="facefont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">05</Font>
         </Text>
       </PartText>
       <PartText x="313" y="29" width="36" height="24" pivotX="0.5" pivotY="0.5">
         <Variant mode="AMBIENT" target="alpha" value="0" />
-        <Transform target="angle" value="0 - ([SECOND] * 6)" />
+        <Transform target="angle" value="0 - (([SECOND] + [MILLISECOND] / 1000) * 6)" />
         <Text align="CENTER">
           <Font family="facefont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">10</Font>
         </Text>
       </PartText>
       <PartText x="207" y="1" width="36" height="24" pivotX="0.5" pivotY="0.5">
         <Variant mode="AMBIENT" target="alpha" value="0" />
-        <Transform target="angle" value="0 - ([SECOND] * 6)" />
+        <Transform target="angle" value="0 - (([SECOND] + [MILLISECOND] / 1000) * 6)" />
         <Text align="CENTER">
           <Font family="facefont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">15</Font>
         </Text>
       </PartText>
       <PartText x="101" y="29" width="36" height="24" pivotX="0.5" pivotY="0.5">
         <Variant mode="AMBIENT" target="alpha" value="0" />
-        <Transform target="angle" value="0 - ([SECOND] * 6)" />
+        <Transform target="angle" value="0 - (([SECOND] + [MILLISECOND] / 1000) * 6)" />
         <Text align="CENTER">
           <Font family="facefont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">20</Font>
         </Text>
       </PartText>
       <PartText x="23" y="107" width="36" height="24" pivotX="0.5" pivotY="0.5">
         <Variant mode="AMBIENT" target="alpha" value="0" />
-        <Transform target="angle" value="0 - ([SECOND] * 6)" />
+        <Transform target="angle" value="0 - (([SECOND] + [MILLISECOND] / 1000) * 6)" />
         <Text align="CENTER">
           <Font family="facefont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">25</Font>
         </Text>
       </PartText>
       <PartText x="-5" y="213" width="36" height="24" pivotX="0.5" pivotY="0.5">
         <Variant mode="AMBIENT" target="alpha" value="0" />
-        <Transform target="angle" value="0 - ([SECOND] * 6)" />
+        <Transform target="angle" value="0 - (([SECOND] + [MILLISECOND] / 1000) * 6)" />
         <Text align="CENTER">
           <Font family="facefont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">30</Font>
         </Text>
       </PartText>
       <PartText x="23" y="319" width="36" height="24" pivotX="0.5" pivotY="0.5">
         <Variant mode="AMBIENT" target="alpha" value="0" />
-        <Transform target="angle" value="0 - ([SECOND] * 6)" />
+        <Transform target="angle" value="0 - (([SECOND] + [MILLISECOND] / 1000) * 6)" />
         <Text align="CENTER">
           <Font family="facefont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">35</Font>
         </Text>
       </PartText>
       <PartText x="101" y="397" width="36" height="24" pivotX="0.5" pivotY="0.5">
         <Variant mode="AMBIENT" target="alpha" value="0" />
-        <Transform target="angle" value="0 - ([SECOND] * 6)" />
+        <Transform target="angle" value="0 - (([SECOND] + [MILLISECOND] / 1000) * 6)" />
         <Text align="CENTER">
           <Font family="facefont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">40</Font>
         </Text>
       </PartText>
       <PartText x="207" y="425" width="36" height="24" pivotX="0.5" pivotY="0.5">
         <Variant mode="AMBIENT" target="alpha" value="0" />
-        <Transform target="angle" value="0 - ([SECOND] * 6)" />
+        <Transform target="angle" value="0 - (([SECOND] + [MILLISECOND] / 1000) * 6)" />
         <Text align="CENTER">
           <Font family="facefont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">45</Font>
         </Text>
       </PartText>
       <PartText x="313" y="397" width="36" height="24" pivotX="0.5" pivotY="0.5">
         <Variant mode="AMBIENT" target="alpha" value="0" />
-        <Transform target="angle" value="0 - ([SECOND] * 6)" />
+        <Transform target="angle" value="0 - (([SECOND] + [MILLISECOND] / 1000) * 6)" />
         <Text align="CENTER">
           <Font family="facefont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">50</Font>
         </Text>
       </PartText>
       <PartText x="391" y="319" width="36" height="24" pivotX="0.5" pivotY="0.5">
         <Variant mode="AMBIENT" target="alpha" value="0" />
-        <Transform target="angle" value="0 - ([SECOND] * 6)" />
+        <Transform target="angle" value="0 - (([SECOND] + [MILLISECOND] / 1000) * 6)" />
         <Text align="CENTER">
           <Font family="facefont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">55</Font>
         </Text>

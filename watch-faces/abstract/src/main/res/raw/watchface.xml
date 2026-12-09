@@ -3,6 +3,59 @@
   <Metadata key="CLOCK_TYPE" value="ANALOG" />
   <Metadata key="PREVIEW_TIME" value="10:09:36" />
   <UserConfigurations>
+    <ColorConfiguration id="themeColor" displayName="Color" defaultValue="graphite">
+      <ColorOption id="graphite" displayName="Graphite" colors="#FF949494 #FF9B9B9B #FF616161 #FFB0B0B0" />
+      <ColorOption id="cloud" displayName="Cloud" colors="#FFE4E4E4 #FFFFFFFF #FFB0B0B0 #FFC5C5C5" />
+      <ColorOption id="almond" displayName="Almond" colors="#FFFCF7EB #FFFFF6E2 #FFCAC5BC #FFFCF7EB" />
+      <ColorOption id="watermelon" displayName="Watermelon" colors="#FFFF7B78 #FFFF7572 #FFE24A4A #FFFFA9A7" />
+      <ColorOption id="coral" displayName="Coral" colors="#FFF99586 #FFF99181 #FFEB6552 #FFFFBAAF" />
+      <ColorOption id="pomelo" displayName="Pomelo" colors="#FFFFA49F #FFF8908B #FFD6524E #FFFFCBC9" />
+      <ColorOption id="guava" displayName="Guava" colors="#FFFFC1BD #FFFFB2AD #FFD06A66 #FFFFDCDB" />
+      <ColorOption id="peach" displayName="Peach" colors="#FFFDB78F #FFFFB891 #FFD88455 #FFFFDAC6" />
+      <ColorOption id="champagne" displayName="Champagne" colors="#FFFFD4B6 #FFFFC79F #FFE78D4E #FFFFE2CC" />
+      <ColorOption id="chai" displayName="Chai" colors="#FFD8AB77 #FFD8A161 #FFBD7015 #FFDBBE9B" />
+      <ColorOption id="sand" displayName="Sand" colors="#FFC4B575 #FFCBBB75 #FF9D915E #FFDFD3A0" />
+      <ColorOption id="honey" displayName="Honey" colors="#FFF8C67C #FFFAC16E #FFBD7015 #FFFFE2A8" />
+      <ColorOption id="melon" displayName="Melon" colors="#FFFFD88A #FFFFD786 #FFE2963D #FFFFE5B2" />
+      <ColorOption id="wheat" displayName="Wheat" colors="#FFFFE9B9 #FFFFE9B9 #FFD1B475 #FFFCF7EB" />
+      <ColorOption id="dandelion" displayName="Dandelion" colors="#FFFFFA86 #FFFFFA7A #FFD8BB53 #FFFFFCB7" />
+      <ColorOption id="limoncello" displayName="Limoncello" colors="#FFFCFFB6 #FFFCFFB6 #FFD7DB55 #FFFEFFE2" />
+      <ColorOption id="lemongrass" displayName="Lemongrass" colors="#FFEBFFC3 #FFE8FEBB #FFB3E154 #FFF9FFE2" />
+      <ColorOption id="lime" displayName="Lime" colors="#FFE6FF7B #FFE6FF7B #FFB8CC62 #FFF1FFB4" />
+      <ColorOption id="pear" displayName="Pear" colors="#FFC7FF81 #FFC7FF81 #FF96C75A #FFE5FFC5" />
+      <ColorOption id="spearmint" displayName="Spearmint" colors="#FFADF7B9 #FF9DF8AB #FF44B456 #FFCEFFD6" />
+      <ColorOption id="fern" displayName="Fern" colors="#FF77D9A4 #FF73E1A5 #FF209857 #FFACFFD2" />
+      <ColorOption id="forest" displayName="Forest" colors="#FF67887B #FF6A9685 #FF37785F #FFACCFC2" />
+      <ColorOption id="mint" displayName="Mint" colors="#FFABFFDF #FF80FDD5 #FF50CD9D #FFCCFFED" />
+      <ColorOption id="jade" displayName="Jade" colors="#FFBEECDB #FFB0F1D9 #FF859A8F #FFDBFAEE" />
+      <ColorOption id="sage" displayName="Sage" colors="#FFCCE4DF #FFB2DCD3 #FF9ECEC4 #FFE5FFFA" />
+      <ColorOption id="stream" displayName="Stream" colors="#FFB0E4EC #FF9FE2EC #FF00BCD6 #FFDDFAFF" />
+      <ColorOption id="aqua" displayName="Aqua" colors="#FF99F3FF #FF99F3FF #FF7ABFFF #FFC4F8FF" />
+      <ColorOption id="sky" displayName="Sky" colors="#FFB6DAF1 #FFAEDFFF #FF8CC5EA #FFDFF2FF" />
+      <ColorOption id="ocean" displayName="Ocean" colors="#FFA2C2F7 #FF94BAFA #FF2E5FB0 #FFC0D8FF" />
+      <ColorOption id="sapphire" displayName="Sapphire" colors="#FF81ACF4 #FF75A5F4 #FF0F53C6 #FFAFCDFF" />
+      <ColorOption id="amethyst" displayName="Amethyst" colors="#FFAEB4FF #FFA0A7FF #FF7A52EA #FFCACEFF" />
+      <ColorOption id="lilac" displayName="Lilac" colors="#FFD6C3FF #FFD0BAFF #FF947ACC #FFE2D4FF" />
+      <ColorOption id="lavender" displayName="Lavender" colors="#FFE4B0FD #FFD593FE #FFB952EA #FFE5B9FF" />
+      <ColorOption id="flamingo" displayName="Flamingo" colors="#FFFABBFF #FFF9B0FF #FFDD56E9 #FFFCD1FF" />
+      <ColorOption id="bubble_gum" displayName="Bubble Gum" colors="#FFFFCAED #FFFFBAE8 #FFEF8FBD #FFFFDCF3" />
+      <ColorOption id="milkshake" displayName="Milkshake" colors="#FFFFF6E2 #FFFFCAED #FFFFCAED #FFFFCAED" />
+      <ColorOption id="verbena" displayName="Verbena" colors="#FFFFCAED #FFE4B0FD #FFE4B0FD #FFE4B0FD" />
+      <ColorOption id="salmon" displayName="Salmon" colors="#FFFAE7D5 #FFF99586 #FFF99586 #FFF99586" />
+      <ColorOption id="amber" displayName="Amber" colors="#FFFFD88A #FFFDB78F #FFFDB78F #FFFDB78F" />
+      <ColorOption id="cantaloupe" displayName="Cantaloupe" colors="#FFF8EFCD #FFFFC8A1 #FFFFC8A1 #FFFFC8A1" />
+      <ColorOption id="mustard" displayName="Mustard" colors="#FFC4B575 #FFFFFA86 #FFFFFA86 #FFFFFA86" />
+      <ColorOption id="key_lime" displayName="Key Lime" colors="#FFE4E4E4 #FFDCF085 #FFDCF085 #FFDCF085" />
+      <ColorOption id="spring" displayName="Spring" colors="#FFC7FF81 #FF80FDD5 #FF80FDD5 #FF80FDD5" />
+      <ColorOption id="avocado" displayName="Avocado" colors="#FF67887B #FFADF7B9 #FFADF7B9 #FFADF7B9" />
+      <ColorOption id="polar" displayName="Polar" colors="#FFE4E4E4 #FF99F3FF #FF99F3FF #FF99F3FF" />
+      <ColorOption id="arctic" displayName="Arctic" colors="#FFA2C2F7 #FF99F3FF #FF99F3FF #FF99F3FF" />
+      <ColorOption id="winter" displayName="Winter" colors="#FFAEB4FF #FFB6DAF1 #FFB6DAF1 #FFB6DAF1" />
+      <ColorOption id="macaron" displayName="Macaron" colors="#FFE4B0FD #FFFFD4B6 #FFFFD4B6 #FFFFD4B6" />
+      <ColorOption id="sunset" displayName="Sunset" colors="#FFB6DAF1 #FFFFCAED #FFFFCAED #FFFFCAED" />
+      <ColorOption id="seafoam" displayName="Seafoam" colors="#FFCCE4DF #FFF4FFB4 #FFF4FFB4 #FFF4FFB4" />
+      <ColorOption id="charcoal" displayName="Charcoal" colors="#FF616161 #FFA0A3AB #FFA0A3AB #FFA0A3AB" />
+    </ColorConfiguration>
     <ListConfiguration id="tickStyle" displayName="Styles" defaultValue="none">
       <ListOption id="none" displayName="None" />
       <ListOption id="numerals" displayName="Numerals" />
@@ -19,62 +72,62 @@
           <Variant mode="AMBIENT" target="alpha" value="150" />
           <PartText x="299" y="33" width="52" height="38">
             <Text align="CENTER">
-              <Font family="facefont" size="24" weight="BOLD" color="#FF949494">1</Font>
+              <Font family="facefont" size="24" weight="BOLD" color="[CONFIGURATION.themeColor.0]">1</Font>
             </Text>
           </PartText>
           <PartText x="372" y="106" width="52" height="38">
             <Text align="CENTER">
-              <Font family="facefont" size="24" weight="BOLD" color="#FF949494">2</Font>
+              <Font family="facefont" size="24" weight="BOLD" color="[CONFIGURATION.themeColor.0]">2</Font>
             </Text>
           </PartText>
           <PartText x="399" y="206" width="52" height="38">
             <Text align="CENTER">
-              <Font family="facefont" size="24" weight="BOLD" color="#FF949494">3</Font>
+              <Font family="facefont" size="24" weight="BOLD" color="[CONFIGURATION.themeColor.0]">3</Font>
             </Text>
           </PartText>
           <PartText x="372" y="306" width="52" height="38">
             <Text align="CENTER">
-              <Font family="facefont" size="24" weight="BOLD" color="#FF949494">4</Font>
+              <Font family="facefont" size="24" weight="BOLD" color="[CONFIGURATION.themeColor.0]">4</Font>
             </Text>
           </PartText>
           <PartText x="299" y="379" width="52" height="38">
             <Text align="CENTER">
-              <Font family="facefont" size="24" weight="BOLD" color="#FF949494">5</Font>
+              <Font family="facefont" size="24" weight="BOLD" color="[CONFIGURATION.themeColor.0]">5</Font>
             </Text>
           </PartText>
           <PartText x="199" y="406" width="52" height="38">
             <Text align="CENTER">
-              <Font family="facefont" size="24" weight="BOLD" color="#FF949494">6</Font>
+              <Font family="facefont" size="24" weight="BOLD" color="[CONFIGURATION.themeColor.0]">6</Font>
             </Text>
           </PartText>
           <PartText x="99" y="379" width="52" height="38">
             <Text align="CENTER">
-              <Font family="facefont" size="24" weight="BOLD" color="#FF949494">7</Font>
+              <Font family="facefont" size="24" weight="BOLD" color="[CONFIGURATION.themeColor.0]">7</Font>
             </Text>
           </PartText>
           <PartText x="26" y="306" width="52" height="38">
             <Text align="CENTER">
-              <Font family="facefont" size="24" weight="BOLD" color="#FF949494">8</Font>
+              <Font family="facefont" size="24" weight="BOLD" color="[CONFIGURATION.themeColor.0]">8</Font>
             </Text>
           </PartText>
           <PartText x="-1" y="206" width="52" height="38">
             <Text align="CENTER">
-              <Font family="facefont" size="24" weight="BOLD" color="#FF949494">9</Font>
+              <Font family="facefont" size="24" weight="BOLD" color="[CONFIGURATION.themeColor.0]">9</Font>
             </Text>
           </PartText>
           <PartText x="26" y="106" width="52" height="38">
             <Text align="CENTER">
-              <Font family="facefont" size="24" weight="BOLD" color="#FF949494">10</Font>
+              <Font family="facefont" size="24" weight="BOLD" color="[CONFIGURATION.themeColor.0]">10</Font>
             </Text>
           </PartText>
           <PartText x="99" y="33" width="52" height="38">
             <Text align="CENTER">
-              <Font family="facefont" size="24" weight="BOLD" color="#FF949494">11</Font>
+              <Font family="facefont" size="24" weight="BOLD" color="[CONFIGURATION.themeColor.0]">11</Font>
             </Text>
           </PartText>
           <PartText x="199" y="6" width="52" height="38">
             <Text align="CENTER">
-              <Font family="facefont" size="24" weight="BOLD" color="#FF949494">12</Font>
+              <Font family="facefont" size="24" weight="BOLD" color="[CONFIGURATION.themeColor.0]">12</Font>
             </Text>
           </PartText>
         </Group>
@@ -84,9 +137,9 @@
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingOval x="0" y="0" width="111" height="111" />
       <Complication type="SHORT_TEXT">
-        <PartDraw x="0" y="0" width="111" height="111">
+        <PartDraw x="0" y="0" width="111" height="111" alpha="30">
           <Ellipse x="5" y="5" width="101" height="101">
-            <Fill color="#1E949494" />
+            <Fill color="[CONFIGURATION.themeColor.0]" />
           </Ellipse>
         </PartDraw>
         <Condition>
@@ -96,14 +149,14 @@
             <Expression name="abs0_i">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="abs0_it">
-            <PartImage x="43" y="15" width="24" height="24" tintColor="#FF949494">
+            <PartImage x="43" y="15" width="24" height="24" tintColor="[CONFIGURATION.themeColor.0]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
             <PartText x="11" y="38" width="89" height="26">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
-                <Font family="facefont" size="22" weight="BOLD" color="#FF949494">
+                <Font family="facefont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
                   </Template>
                 </Font>
@@ -123,7 +176,7 @@
             <PartText x="11" y="25" width="89" height="26">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
-                <Font family="facefont" size="22" weight="BOLD" color="#FF949494">
+                <Font family="facefont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
                   </Template>
                 </Font>
@@ -140,7 +193,7 @@
             </PartText>
           </Compare>
           <Compare expression="abs0_i">
-            <PartImage x="43" y="21" width="24" height="24" tintColor="#FF949494">
+            <PartImage x="43" y="21" width="24" height="24" tintColor="[CONFIGURATION.themeColor.0]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
@@ -193,9 +246,9 @@
         </PartText>
       </Complication>
       <Complication type="MONOCHROMATIC_IMAGE">
-        <PartDraw x="0" y="0" width="111" height="111">
+        <PartDraw x="0" y="0" width="111" height="111" alpha="30">
           <Ellipse x="5" y="5" width="101" height="101">
-            <Fill color="#1E949494" />
+            <Fill color="[CONFIGURATION.themeColor.0]" />
           </Ellipse>
         </PartDraw>
         <PartImage x="27" y="27" width="56" height="56">
@@ -204,9 +257,9 @@
         </PartImage>
       </Complication>
       <Complication type="SMALL_IMAGE">
-        <PartDraw x="0" y="0" width="111" height="111">
+        <PartDraw x="0" y="0" width="111" height="111" alpha="30">
           <Ellipse x="5" y="5" width="101" height="101">
-            <Fill color="#1E949494" />
+            <Fill color="[CONFIGURATION.themeColor.0]" />
           </Ellipse>
         </PartDraw>
         <PartImage x="27" y="27" width="56" height="56">
@@ -304,10 +357,10 @@
       </Complication>
     </ComplicationSlot>
     <AnalogClock x="0" y="0" width="450" height="450">
-      <HourHand resource="hour_hand" x="210" y="97" width="30" height="157" pivotX="0.5" pivotY="0.81529">
+      <HourHand resource="hour_hand" x="210" y="97" width="30" height="157" pivotX="0.5" pivotY="0.81529" tintColor="[CONFIGURATION.themeColor.0]">
         <Variant mode="AMBIENT" target="alpha" value="0" />
       </HourHand>
-      <HourHand resource="hour_hand_aod" x="210" y="97" width="30" height="157" pivotX="0.5" pivotY="0.81529" alpha="0">
+      <HourHand resource="hour_hand_aod" x="210" y="97" width="30" height="157" pivotX="0.5" pivotY="0.81529" tintColor="[CONFIGURATION.themeColor.0]" alpha="0">
         <Variant mode="AMBIENT" target="alpha" value="255" />
       </HourHand>
       <MinuteHand resource="minute_hand" x="218" y="47" width="15" height="198" pivotX="0.5" pivotY="0.89899">
@@ -320,7 +373,7 @@
       </Expressions>
       <Compare expression="absShowSec">
         <AnalogClock x="0" y="0" width="450" height="450">
-          <SecondHand resource="second_hand" x="213" y="6" width="24" height="242" pivotX="0.5" pivotY="0.90496" tintColor="#FFB0B0B0">
+          <SecondHand resource="second_hand" x="213" y="6" width="24" height="242" pivotX="0.5" pivotY="0.90496" tintColor="[CONFIGURATION.themeColor.3]">
             <Variant mode="AMBIENT" target="alpha" value="0" />
           </SecondHand>
         </AnalogClock>
