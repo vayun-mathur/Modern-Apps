@@ -6,7 +6,7 @@ _Install: ./install fooddelivery (dev by default)._
 - Gradle: :fooddelivery / dir: fooddelivery/
 - Package roots present: ui, data, platform, intents, notifications
 - Entry files: MainActivity.kt + FoodDeliveryApplication.kt + platform/AppInit.kt + Route.kt + Navigation.kt (tab routes + detail/dialog routes)
-- Deps: :library:image, :library:map, :library:network
+- Deps: :library:image, :library:map, :library:network, :library:xr
 - Metadata: metadata_data/fooddelivery.md (present)
 - Rust: no / screenshotTest: yes
 
@@ -65,6 +65,9 @@ _Install: ./install fooddelivery (dev by default)._
 - com/vayunmathur/fooddelivery/ui/dialogs/DeleteAccountDialog.kt
 - com/vayunmathur/fooddelivery/ui/dialogs/OrderFeedbackDialog.kt
 - com/vayunmathur.fooddelivery/ui/dialogs/PendingCartDialog.kt
+
+## Android XR (same APK on headsets)
+The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `FoodDeliveryApp` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the food-delivery UI renders in a spatial panel; everywhere else it renders directly, unchanged.
 
 ## Screenshot coverage + dialog routes
 Dialogs are `Route` destinations (`EditProfileDialog`, `DeleteAccountDialog`, `ModifierPickerDialog`, `PendingCartDialog`, `OrderFeedbackDialog` — `DialogPage()` entries in `ui/DialogEntries.kt`, identity in route args, results via `RESULT_*` keys), never `show…`/pending-target state in a screen. Each route has a capture in `src/screenshotTest` named `<n>-<route-key>`; the fatal `RouteScreenshotCoverage` lint enforces route→capture mapping. Menu search lives in the restaurant scaffold's `search` slot, not in the menu list.

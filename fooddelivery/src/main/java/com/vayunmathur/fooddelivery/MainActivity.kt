@@ -11,6 +11,7 @@ import com.vayunmathur.fooddelivery.platform.restaurantIdOrNull
 import com.vayunmathur.fooddelivery.platform.trackOrderIdOrNull
 import com.vayunmathur.fooddelivery.ui.FoodDeliveryApp
 import com.vayunmathur.library.ui.MaActivity
+import com.vayunmathur.library.xr.ui.SpatialAppHost
 
 /** Entry activity that initialises Stripe and app state and routes notification and deep-link intents into the UI. */
 class MainActivity : MaActivity() {
@@ -56,7 +57,10 @@ class MainActivity : MaActivity() {
 
     @Composable
     override fun Content() {
-        FoodDeliveryApp(trackOrderId, openRestaurantId, openCheckout, verifyEmail)
+        // XR: spatial panel on headsets, direct render everywhere else.
+        SpatialAppHost {
+            FoodDeliveryApp(trackOrderId, openRestaurantId, openCheckout, verifyEmail)
+        }
     }
 
     override fun onNewIntent(intent: Intent) {

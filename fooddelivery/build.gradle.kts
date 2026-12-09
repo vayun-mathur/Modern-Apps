@@ -20,6 +20,9 @@ dependencies {
     implementation(project(":library:image"))
     implementation(project(":library:map"))
     implementation(project(":library:network"))
+    // Android XR: same APK runs flat on phone and as a spatial panel
+    // on headsets; SpatialAppHost decides at runtime.
+    implementation(project(":library:xr"))
     implementation(libs.stripe.android)
     // stripe-android applies the kotlin-parcelize compiler plugin but never publishes
     // kotlin-parcelize-runtime in its POM, so kotlinx.parcelize.Parceler is absent from
