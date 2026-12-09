@@ -123,7 +123,7 @@
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SMALL_IMAGE" />
       <BoundingOval x="4" y="4" width="93" height="93" />
       <Complication type="SHORT_TEXT">
-        <Group name="g_n14_modular_2" x="0" y="0" width="100" height="100" alpha="77">
+        <Group name="g_n14_modular_2" x="0" y="0" width="100" height="100" alpha="51">
           <PartDraw x="0" y="0" width="100" height="100">
             <Ellipse x="3.5" y="3.10" width="93.0" height="93.0">
               <Fill color="[CONFIGURATION.themeColor.2]" />
@@ -137,7 +137,7 @@
             <Expression name="stT">[COMPLICATION.TITLE] != null</Expression>
           </Expressions>
           <Compare expression="stIT">
-            <PartImage x="38" y="9" width="24" height="24">
+            <PartImage x="38" y="9" width="24" height="24" tintColor="[CONFIGURATION.themeColor.3]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
@@ -163,7 +163,7 @@
             </Group>
           </Compare>
           <Compare expression="stI">
-            <PartImage x="38" y="17" width="24" height="24">
+            <PartImage x="38" y="17" width="24" height="24" tintColor="[CONFIGURATION.themeColor.3]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
@@ -196,7 +196,7 @@
             </Condition>
           </Compare>
           <Compare expression="stT">
-            <Group name="g_n14_modular_4" x="17" y="22" width="67" height="26" alpha="128">
+            <Group name="g_n14_modular_4" x="17" y="22" width="67" height="26">
               <PartText x="0" y="0" width="67" height="26">
                 <Variant mode="AMBIENT" target="alpha" value="220" />
                 <Text align="CENTER">
@@ -267,14 +267,14 @@
         </Condition>
       </Complication>
       <Complication type="LONG_TEXT">
-        <Group name="g_n14_modular_5" x="0" y="0" width="100" height="100" alpha="77">
+        <Group name="g_n14_modular_5" x="0" y="0" width="100" height="100" alpha="51">
           <PartDraw x="0" y="0" width="100" height="100">
             <Ellipse x="3.5" y="3.10" width="93.0" height="93.0">
               <Fill color="[CONFIGURATION.themeColor.2]" />
             </Ellipse>
           </PartDraw>
         </Group>
-        <Group name="g_n14_modular_6" x="15" y="20" width="71" height="24" alpha="128">
+        <Group name="g_n14_modular_6" x="15" y="20" width="71" height="24">
           <PartText x="0" y="0" width="71" height="24">
             <Variant mode="AMBIENT" target="alpha" value="220" />
             <Text align="CENTER">
@@ -482,7 +482,7 @@
                 </PartText>
               </Default>
             </Condition>
-            <PartImage x="39" y="77" width="22" height="22">
+            <PartImage x="39" y="77" width="22" height="22" tintColor="[CONFIGURATION.themeColor.3]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
@@ -554,7 +554,7 @@
                 </PartText>
               </Default>
             </Condition>
-            <PartImage x="39" y="77" width="22" height="22">
+            <PartImage x="39" y="77" width="22" height="22" tintColor="[CONFIGURATION.themeColor.3]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
@@ -698,7 +698,7 @@
                 </PartText>
               </Default>
             </Condition>
-            <PartImage x="39" y="77" width="22" height="22">
+            <PartImage x="39" y="77" width="22" height="22" tintColor="[CONFIGURATION.themeColor.3]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
@@ -809,7 +809,7 @@
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SMALL_IMAGE" />
       <BoundingOval x="3" y="3" width="94" height="94" />
       <Complication type="SHORT_TEXT">
-        <Group name="g_n14_modular_13" x="0" y="0" width="100" height="100" alpha="77">
+        <Group name="g_n14_modular_13" x="0" y="0" width="100" height="100" alpha="51">
           <PartDraw x="0" y="0" width="100" height="100">
             <Ellipse x="3.0" y="3.0" width="94.0" height="94.0">
               <Fill color="[CONFIGURATION.themeColor.2]" />
@@ -823,7 +823,7 @@
             <Expression name="stT">[COMPLICATION.TITLE] != null</Expression>
           </Expressions>
           <Compare expression="stIT">
-            <PartImage x="38" y="9" width="24" height="24">
+            <PartImage x="38" y="9" width="24" height="24" tintColor="[CONFIGURATION.themeColor.3]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
@@ -849,7 +849,7 @@
             </Group>
           </Compare>
           <Compare expression="stI">
-            <PartImage x="38" y="16" width="24" height="24">
+            <PartImage x="38" y="16" width="24" height="24" tintColor="[CONFIGURATION.themeColor.3]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
@@ -882,7 +882,7 @@
             </Condition>
           </Compare>
           <Compare expression="stT">
-            <Group name="g_n14_modular_15" x="16" y="22" width="68" height="26" alpha="128">
+            <Group name="g_n14_modular_15" x="16" y="22" width="68" height="26">
               <PartText x="0" y="0" width="68" height="26">
                 <Variant mode="AMBIENT" target="alpha" value="220" />
                 <Text align="CENTER">
@@ -953,14 +953,14 @@
         </Condition>
       </Complication>
       <Complication type="LONG_TEXT">
-        <Group name="g_n14_modular_16" x="0" y="0" width="100" height="100" alpha="77">
+        <Group name="g_n14_modular_16" x="0" y="0" width="100" height="100" alpha="51">
           <PartDraw x="0" y="0" width="100" height="100">
             <Ellipse x="3.0" y="3.0" width="94.0" height="94.0">
               <Fill color="[CONFIGURATION.themeColor.2]" />
             </Ellipse>
           </PartDraw>
         </Group>
-        <Group name="g_n14_modular_17" x="14" y="20" width="71" height="24" alpha="128">
+        <Group name="g_n14_modular_17" x="14" y="20" width="71" height="24">
           <PartText x="0" y="0" width="71" height="24">
             <Variant mode="AMBIENT" target="alpha" value="220" />
             <Text align="CENTER">
@@ -1168,7 +1168,7 @@
                 </PartText>
               </Default>
             </Condition>
-            <PartImage x="38" y="77" width="23" height="23">
+            <PartImage x="38" y="77" width="23" height="23" tintColor="[CONFIGURATION.themeColor.3]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
@@ -1240,7 +1240,7 @@
                 </PartText>
               </Default>
             </Condition>
-            <PartImage x="38" y="77" width="23" height="23">
+            <PartImage x="38" y="77" width="23" height="23" tintColor="[CONFIGURATION.themeColor.3]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
@@ -1384,7 +1384,7 @@
                 </PartText>
               </Default>
             </Condition>
-            <PartImage x="38" y="77" width="23" height="23">
+            <PartImage x="38" y="77" width="23" height="23" tintColor="[CONFIGURATION.themeColor.3]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
@@ -1495,7 +1495,7 @@
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SMALL_IMAGE" />
       <BoundingOval x="4" y="4" width="93" height="93" />
       <Complication type="SHORT_TEXT">
-        <Group name="g_n14_modular_24" x="0" y="0" width="100" height="100" alpha="77">
+        <Group name="g_n14_modular_24" x="0" y="0" width="100" height="100" alpha="51">
           <PartDraw x="0" y="0" width="100" height="100">
             <Ellipse x="3.5" y="3.10" width="93.0" height="93.0">
               <Fill color="[CONFIGURATION.themeColor.2]" />
@@ -1509,7 +1509,7 @@
             <Expression name="stT">[COMPLICATION.TITLE] != null</Expression>
           </Expressions>
           <Compare expression="stIT">
-            <PartImage x="38" y="9" width="24" height="24">
+            <PartImage x="38" y="9" width="24" height="24" tintColor="[CONFIGURATION.themeColor.3]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
@@ -1535,7 +1535,7 @@
             </Group>
           </Compare>
           <Compare expression="stI">
-            <PartImage x="38" y="17" width="24" height="24">
+            <PartImage x="38" y="17" width="24" height="24" tintColor="[CONFIGURATION.themeColor.3]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
@@ -1568,7 +1568,7 @@
             </Condition>
           </Compare>
           <Compare expression="stT">
-            <Group name="g_n14_modular_26" x="17" y="22" width="67" height="26" alpha="128">
+            <Group name="g_n14_modular_26" x="17" y="22" width="67" height="26">
               <PartText x="0" y="0" width="67" height="26">
                 <Variant mode="AMBIENT" target="alpha" value="220" />
                 <Text align="CENTER">
@@ -1639,14 +1639,14 @@
         </Condition>
       </Complication>
       <Complication type="LONG_TEXT">
-        <Group name="g_n14_modular_27" x="0" y="0" width="100" height="100" alpha="77">
+        <Group name="g_n14_modular_27" x="0" y="0" width="100" height="100" alpha="51">
           <PartDraw x="0" y="0" width="100" height="100">
             <Ellipse x="3.5" y="3.10" width="93.0" height="93.0">
               <Fill color="[CONFIGURATION.themeColor.2]" />
             </Ellipse>
           </PartDraw>
         </Group>
-        <Group name="g_n14_modular_28" x="15" y="20" width="71" height="24" alpha="128">
+        <Group name="g_n14_modular_28" x="15" y="20" width="71" height="24">
           <PartText x="0" y="0" width="71" height="24">
             <Variant mode="AMBIENT" target="alpha" value="220" />
             <Text align="CENTER">
@@ -1854,7 +1854,7 @@
                 </PartText>
               </Default>
             </Condition>
-            <PartImage x="39" y="77" width="22" height="22">
+            <PartImage x="39" y="77" width="22" height="22" tintColor="[CONFIGURATION.themeColor.3]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
@@ -1926,7 +1926,7 @@
                 </PartText>
               </Default>
             </Condition>
-            <PartImage x="39" y="77" width="22" height="22">
+            <PartImage x="39" y="77" width="22" height="22" tintColor="[CONFIGURATION.themeColor.3]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
@@ -2070,7 +2070,7 @@
                 </PartText>
               </Default>
             </Condition>
-            <PartImage x="39" y="77" width="22" height="22">
+            <PartImage x="39" y="77" width="22" height="22" tintColor="[CONFIGURATION.themeColor.3]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
@@ -2187,7 +2187,7 @@
           </Expressions>
           <Compare expression="hasIco">
             <Group name="ico_arc0" x="0" y="0" width="434" height="434" pivotX="0.5" pivotY="0.5" angle="17.0">
-              <PartImage x="206" y="-4" width="22" height="22">
+              <PartImage x="206" y="-4" width="22" height="22" tintColor="[CONFIGURATION.themeColor.3]">
                 <Variant mode="AMBIENT" target="alpha" value="170" />
                 <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
               </PartImage>
@@ -2956,7 +2956,7 @@
             <PartText x="0" y="0" width="434" height="434">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <TextCircular centerX="217.0" centerY="217.0" width="420.5" height="420.5" startAngle="21.00" endAngle="76.60" direction="CLOCKWISE" align="END">
-                <Font family="compfont" size="22" weight="BOLD" color="#FFC2C2C2">
+                <Font family="compfont" size="22" weight="BOLD" color="#FFB8B8B8">
                   <Template>%d<Parameter expression="round([COMPLICATION.RANGED_VALUE_MAX])" />
                   </Template>
                 </Font>
@@ -2973,7 +2973,7 @@
                 <PartText x="0" y="0" width="434" height="434">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <TextCircular centerX="217.0" centerY="217.0" width="420.5" height="420.5" startAngle="26.00" endAngle="67.20" direction="CLOCKWISE" align="START">
-                    <Font family="compfont" size="22" weight="BOLD" color="#FFC2C2C2">
+                    <Font family="compfont" size="22" weight="BOLD" color="#FFB8B8B8">
                       <Template>%d<Parameter expression="round([COMPLICATION.RANGED_VALUE_MIN])" />
                       </Template>
                     </Font>
@@ -3014,7 +3014,7 @@
                 <PartText x="0" y="0" width="434" height="434">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <TextCircular centerX="217.0" centerY="217.0" width="420.5" height="420.5" startAngle="29.50" endAngle="67.20" direction="CLOCKWISE" align="START">
-                    <Font family="compfont" size="22" weight="BOLD" color="#FFC2C2C2">
+                    <Font family="compfont" size="22" weight="BOLD" color="#FFB8B8B8">
                       <Template>%d<Parameter expression="round([COMPLICATION.RANGED_VALUE_MIN])" />
                       </Template>
                     </Font>
@@ -3055,7 +3055,7 @@
                 <PartText x="0" y="0" width="434" height="434">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <TextCircular centerX="217.0" centerY="217.0" width="420.5" height="420.5" startAngle="32.70" endAngle="67.20" direction="CLOCKWISE" align="START">
-                    <Font family="compfont" size="22" weight="BOLD" color="#FFC2C2C2">
+                    <Font family="compfont" size="22" weight="BOLD" color="#FFB8B8B8">
                       <Template>%d<Parameter expression="round([COMPLICATION.RANGED_VALUE_MIN])" />
                       </Template>
                     </Font>
@@ -3096,7 +3096,7 @@
                 <PartText x="0" y="0" width="434" height="434">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <TextCircular centerX="217.0" centerY="217.0" width="420.5" height="420.5" startAngle="34.90" endAngle="67.20" direction="CLOCKWISE" align="START">
-                    <Font family="compfont" size="22" weight="BOLD" color="#FFC2C2C2">
+                    <Font family="compfont" size="22" weight="BOLD" color="#FFB8B8B8">
                       <Template>%d<Parameter expression="round([COMPLICATION.RANGED_VALUE_MIN])" />
                       </Template>
                     </Font>
@@ -3137,7 +3137,7 @@
                 <PartText x="0" y="0" width="434" height="434">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <TextCircular centerX="217.0" centerY="217.0" width="420.5" height="420.5" startAngle="38.30" endAngle="67.20" direction="CLOCKWISE" align="START">
-                    <Font family="compfont" size="22" weight="BOLD" color="#FFC2C2C2">
+                    <Font family="compfont" size="22" weight="BOLD" color="#FFB8B8B8">
                       <Template>%d<Parameter expression="round([COMPLICATION.RANGED_VALUE_MIN])" />
                       </Template>
                     </Font>
@@ -3515,7 +3515,7 @@
           </Expressions>
           <Compare expression="hasIco">
             <Group name="ico_arc0" x="0" y="0" width="434" height="434" pivotX="0.5" pivotY="0.5" angle="17.0">
-              <PartImage x="206" y="-4" width="22" height="22">
+              <PartImage x="206" y="-4" width="22" height="22" tintColor="[CONFIGURATION.themeColor.3]">
                 <Variant mode="AMBIENT" target="alpha" value="170" />
                 <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
               </PartImage>
@@ -3564,7 +3564,7 @@
                 <PartText x="0" y="0" width="434" height="434">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <TextCircular centerX="217.0" centerY="217.0" width="420.5" height="420.5" startAngle="21.00" endAngle="76.60" direction="CLOCKWISE" align="END">
-                    <Font family="compfont" size="22" weight="BOLD" color="#FFC2C2C2">
+                    <Font family="compfont" size="22" weight="BOLD" color="#FFB8B8B8">
                       <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
                       </Template>
                     </Font>
@@ -3773,7 +3773,7 @@
                 <PartText x="0" y="0" width="434" height="434">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <TextCircular centerX="217.0" centerY="217.0" width="420.5" height="420.5" startAngle="21.00" endAngle="76.60" direction="CLOCKWISE" align="END">
-                    <Font family="compfont" size="22" weight="BOLD" color="#FFC2C2C2">
+                    <Font family="compfont" size="22" weight="BOLD" color="#FFB8B8B8">
                       <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
                       </Template>
                     </Font>
@@ -3982,7 +3982,7 @@
                 <PartText x="0" y="0" width="434" height="434">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <TextCircular centerX="217.0" centerY="217.0" width="420.5" height="420.5" startAngle="21.00" endAngle="76.60" direction="CLOCKWISE" align="END">
-                    <Font family="compfont" size="22" weight="BOLD" color="#FFC2C2C2">
+                    <Font family="compfont" size="22" weight="BOLD" color="#FFB8B8B8">
                       <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
                       </Template>
                     </Font>
@@ -4191,7 +4191,7 @@
                 <PartText x="0" y="0" width="434" height="434">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <TextCircular centerX="217.0" centerY="217.0" width="420.5" height="420.5" startAngle="21.00" endAngle="76.60" direction="CLOCKWISE" align="END">
-                    <Font family="compfont" size="22" weight="BOLD" color="#FFC2C2C2">
+                    <Font family="compfont" size="22" weight="BOLD" color="#FFB8B8B8">
                       <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
                       </Template>
                     </Font>
@@ -4614,7 +4614,7 @@
           </Expressions>
           <Compare expression="hasIco">
             <Group name="ico_arc0" x="0" y="0" width="434" height="434" pivotX="0.5" pivotY="0.5" angle="17.0">
-              <PartImage x="206" y="-4" width="22" height="22">
+              <PartImage x="206" y="-4" width="22" height="22" tintColor="[CONFIGURATION.themeColor.3]">
                 <Variant mode="AMBIENT" target="alpha" value="170" />
                 <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
               </PartImage>
@@ -4663,7 +4663,7 @@
           </Expressions>
           <Compare expression="hasIco">
             <Group name="ico_arc0" x="0" y="0" width="434" height="434" pivotX="0.5" pivotY="0.5" angle="17.0">
-              <PartImage x="206" y="-4" width="22" height="22">
+              <PartImage x="206" y="-4" width="22" height="22" tintColor="[CONFIGURATION.themeColor.3]">
                 <Variant mode="AMBIENT" target="alpha" value="170" />
                 <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
               </PartImage>
@@ -4709,7 +4709,7 @@
           </Expressions>
           <Compare expression="hasIco">
             <Group name="ico_arc1" x="0" y="0" width="434" height="434" pivotX="0.5" pivotY="0.5" angle="107.0">
-              <PartImage x="206" y="-4" width="22" height="22" angle="180.0" pivotX="0.5" pivotY="0.5">
+              <PartImage x="206" y="-4" width="22" height="22" angle="180.0" pivotX="0.5" pivotY="0.5" tintColor="[CONFIGURATION.themeColor.3]">
                 <Variant mode="AMBIENT" target="alpha" value="170" />
                 <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
               </PartImage>
@@ -5478,7 +5478,7 @@
             <PartText x="0" y="0" width="434" height="434">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <TextCircular centerX="217.0" centerY="217.0" width="421.5" height="421.5" startAngle="166.30" endAngle="110.60" direction="COUNTER_CLOCKWISE" align="START">
-                <Font family="compfont" size="22" weight="BOLD" color="#FFC2C2C2">
+                <Font family="compfont" size="22" weight="BOLD" color="#FFB8B8B8">
                   <Template>%d<Parameter expression="round([COMPLICATION.RANGED_VALUE_MAX])" />
                   </Template>
                 </Font>
@@ -5495,7 +5495,7 @@
                 <PartText x="0" y="0" width="434" height="434">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <TextCircular centerX="217.0" centerY="217.0" width="421.5" height="421.5" startAngle="156.90" endAngle="115.60" direction="COUNTER_CLOCKWISE" align="END">
-                    <Font family="compfont" size="22" weight="BOLD" color="#FFC2C2C2">
+                    <Font family="compfont" size="22" weight="BOLD" color="#FFB8B8B8">
                       <Template>%d<Parameter expression="round([COMPLICATION.RANGED_VALUE_MIN])" />
                       </Template>
                     </Font>
@@ -5536,7 +5536,7 @@
                 <PartText x="0" y="0" width="434" height="434">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <TextCircular centerX="217.0" centerY="217.0" width="421.5" height="421.5" startAngle="156.90" endAngle="119.10" direction="COUNTER_CLOCKWISE" align="END">
-                    <Font family="compfont" size="22" weight="BOLD" color="#FFC2C2C2">
+                    <Font family="compfont" size="22" weight="BOLD" color="#FFB8B8B8">
                       <Template>%d<Parameter expression="round([COMPLICATION.RANGED_VALUE_MIN])" />
                       </Template>
                     </Font>
@@ -5577,7 +5577,7 @@
                 <PartText x="0" y="0" width="434" height="434">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <TextCircular centerX="217.0" centerY="217.0" width="421.5" height="421.5" startAngle="156.90" endAngle="122.30" direction="COUNTER_CLOCKWISE" align="END">
-                    <Font family="compfont" size="22" weight="BOLD" color="#FFC2C2C2">
+                    <Font family="compfont" size="22" weight="BOLD" color="#FFB8B8B8">
                       <Template>%d<Parameter expression="round([COMPLICATION.RANGED_VALUE_MIN])" />
                       </Template>
                     </Font>
@@ -5618,7 +5618,7 @@
                 <PartText x="0" y="0" width="434" height="434">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <TextCircular centerX="217.0" centerY="217.0" width="421.5" height="421.5" startAngle="156.90" endAngle="124.50" direction="COUNTER_CLOCKWISE" align="END">
-                    <Font family="compfont" size="22" weight="BOLD" color="#FFC2C2C2">
+                    <Font family="compfont" size="22" weight="BOLD" color="#FFB8B8B8">
                       <Template>%d<Parameter expression="round([COMPLICATION.RANGED_VALUE_MIN])" />
                       </Template>
                     </Font>
@@ -5659,7 +5659,7 @@
                 <PartText x="0" y="0" width="434" height="434">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <TextCircular centerX="217.0" centerY="217.0" width="421.5" height="421.5" startAngle="156.90" endAngle="127.90" direction="COUNTER_CLOCKWISE" align="END">
-                    <Font family="compfont" size="22" weight="BOLD" color="#FFC2C2C2">
+                    <Font family="compfont" size="22" weight="BOLD" color="#FFB8B8B8">
                       <Template>%d<Parameter expression="round([COMPLICATION.RANGED_VALUE_MIN])" />
                       </Template>
                     </Font>
@@ -6037,7 +6037,7 @@
           </Expressions>
           <Compare expression="hasIco">
             <Group name="ico_arc1" x="0" y="0" width="434" height="434" pivotX="0.5" pivotY="0.5" angle="107.0">
-              <PartImage x="206" y="-4" width="22" height="22" angle="180.0" pivotX="0.5" pivotY="0.5">
+              <PartImage x="206" y="-4" width="22" height="22" angle="180.0" pivotX="0.5" pivotY="0.5" tintColor="[CONFIGURATION.themeColor.3]">
                 <Variant mode="AMBIENT" target="alpha" value="170" />
                 <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
               </PartImage>
@@ -6086,7 +6086,7 @@
                 <PartText x="0" y="0" width="434" height="434">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <TextCircular centerX="217.0" centerY="217.0" width="421.5" height="421.5" startAngle="166.30" endAngle="110.60" direction="COUNTER_CLOCKWISE" align="START">
-                    <Font family="compfont" size="22" weight="BOLD" color="#FFC2C2C2">
+                    <Font family="compfont" size="22" weight="BOLD" color="#FFB8B8B8">
                       <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
                       </Template>
                     </Font>
@@ -6295,7 +6295,7 @@
                 <PartText x="0" y="0" width="434" height="434">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <TextCircular centerX="217.0" centerY="217.0" width="421.5" height="421.5" startAngle="166.30" endAngle="110.60" direction="COUNTER_CLOCKWISE" align="START">
-                    <Font family="compfont" size="22" weight="BOLD" color="#FFC2C2C2">
+                    <Font family="compfont" size="22" weight="BOLD" color="#FFB8B8B8">
                       <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
                       </Template>
                     </Font>
@@ -6504,7 +6504,7 @@
                 <PartText x="0" y="0" width="434" height="434">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <TextCircular centerX="217.0" centerY="217.0" width="421.5" height="421.5" startAngle="166.30" endAngle="110.60" direction="COUNTER_CLOCKWISE" align="START">
-                    <Font family="compfont" size="22" weight="BOLD" color="#FFC2C2C2">
+                    <Font family="compfont" size="22" weight="BOLD" color="#FFB8B8B8">
                       <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
                       </Template>
                     </Font>
@@ -6713,7 +6713,7 @@
                 <PartText x="0" y="0" width="434" height="434">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <TextCircular centerX="217.0" centerY="217.0" width="421.5" height="421.5" startAngle="166.30" endAngle="110.60" direction="COUNTER_CLOCKWISE" align="START">
-                    <Font family="compfont" size="22" weight="BOLD" color="#FFC2C2C2">
+                    <Font family="compfont" size="22" weight="BOLD" color="#FFB8B8B8">
                       <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
                       </Template>
                     </Font>
@@ -7136,7 +7136,7 @@
           </Expressions>
           <Compare expression="hasIco">
             <Group name="ico_arc1" x="0" y="0" width="434" height="434" pivotX="0.5" pivotY="0.5" angle="107.0">
-              <PartImage x="206" y="-4" width="22" height="22" angle="180.0" pivotX="0.5" pivotY="0.5">
+              <PartImage x="206" y="-4" width="22" height="22" angle="180.0" pivotX="0.5" pivotY="0.5" tintColor="[CONFIGURATION.themeColor.3]">
                 <Variant mode="AMBIENT" target="alpha" value="170" />
                 <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
               </PartImage>
@@ -7185,7 +7185,7 @@
           </Expressions>
           <Compare expression="hasIco">
             <Group name="ico_arc1" x="0" y="0" width="434" height="434" pivotX="0.5" pivotY="0.5" angle="107.0">
-              <PartImage x="206" y="-4" width="22" height="22" angle="180.0" pivotX="0.5" pivotY="0.5">
+              <PartImage x="206" y="-4" width="22" height="22" angle="180.0" pivotX="0.5" pivotY="0.5" tintColor="[CONFIGURATION.themeColor.3]">
                 <Variant mode="AMBIENT" target="alpha" value="170" />
                 <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
               </PartImage>
@@ -7231,7 +7231,7 @@
           </Expressions>
           <Compare expression="hasIco">
             <Group name="ico_arc2" x="0" y="0" width="434" height="434" pivotX="0.5" pivotY="0.5" angle="197.0">
-              <PartImage x="206" y="-4" width="22" height="22" angle="180.0" pivotX="0.5" pivotY="0.5">
+              <PartImage x="206" y="-4" width="22" height="22" angle="180.0" pivotX="0.5" pivotY="0.5" tintColor="[CONFIGURATION.themeColor.3]">
                 <Variant mode="AMBIENT" target="alpha" value="170" />
                 <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
               </PartImage>
@@ -8000,7 +8000,7 @@
             <PartText x="0" y="0" width="434" height="434">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <TextCircular centerX="217.0" centerY="217.0" width="421.5" height="421.5" startAngle="256.30" endAngle="200.60" direction="COUNTER_CLOCKWISE" align="START">
-                <Font family="compfont" size="22" weight="BOLD" color="#FFC2C2C2">
+                <Font family="compfont" size="22" weight="BOLD" color="#FFB8B8B8">
                   <Template>%d<Parameter expression="round([COMPLICATION.RANGED_VALUE_MAX])" />
                   </Template>
                 </Font>
@@ -8017,7 +8017,7 @@
                 <PartText x="0" y="0" width="434" height="434">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <TextCircular centerX="217.0" centerY="217.0" width="421.5" height="421.5" startAngle="246.90" endAngle="205.60" direction="COUNTER_CLOCKWISE" align="END">
-                    <Font family="compfont" size="22" weight="BOLD" color="#FFC2C2C2">
+                    <Font family="compfont" size="22" weight="BOLD" color="#FFB8B8B8">
                       <Template>%d<Parameter expression="round([COMPLICATION.RANGED_VALUE_MIN])" />
                       </Template>
                     </Font>
@@ -8058,7 +8058,7 @@
                 <PartText x="0" y="0" width="434" height="434">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <TextCircular centerX="217.0" centerY="217.0" width="421.5" height="421.5" startAngle="246.90" endAngle="209.10" direction="COUNTER_CLOCKWISE" align="END">
-                    <Font family="compfont" size="22" weight="BOLD" color="#FFC2C2C2">
+                    <Font family="compfont" size="22" weight="BOLD" color="#FFB8B8B8">
                       <Template>%d<Parameter expression="round([COMPLICATION.RANGED_VALUE_MIN])" />
                       </Template>
                     </Font>
@@ -8099,7 +8099,7 @@
                 <PartText x="0" y="0" width="434" height="434">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <TextCircular centerX="217.0" centerY="217.0" width="421.5" height="421.5" startAngle="246.90" endAngle="212.30" direction="COUNTER_CLOCKWISE" align="END">
-                    <Font family="compfont" size="22" weight="BOLD" color="#FFC2C2C2">
+                    <Font family="compfont" size="22" weight="BOLD" color="#FFB8B8B8">
                       <Template>%d<Parameter expression="round([COMPLICATION.RANGED_VALUE_MIN])" />
                       </Template>
                     </Font>
@@ -8140,7 +8140,7 @@
                 <PartText x="0" y="0" width="434" height="434">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <TextCircular centerX="217.0" centerY="217.0" width="421.5" height="421.5" startAngle="246.90" endAngle="214.50" direction="COUNTER_CLOCKWISE" align="END">
-                    <Font family="compfont" size="22" weight="BOLD" color="#FFC2C2C2">
+                    <Font family="compfont" size="22" weight="BOLD" color="#FFB8B8B8">
                       <Template>%d<Parameter expression="round([COMPLICATION.RANGED_VALUE_MIN])" />
                       </Template>
                     </Font>
@@ -8181,7 +8181,7 @@
                 <PartText x="0" y="0" width="434" height="434">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <TextCircular centerX="217.0" centerY="217.0" width="421.5" height="421.5" startAngle="246.90" endAngle="217.90" direction="COUNTER_CLOCKWISE" align="END">
-                    <Font family="compfont" size="22" weight="BOLD" color="#FFC2C2C2">
+                    <Font family="compfont" size="22" weight="BOLD" color="#FFB8B8B8">
                       <Template>%d<Parameter expression="round([COMPLICATION.RANGED_VALUE_MIN])" />
                       </Template>
                     </Font>
@@ -8559,7 +8559,7 @@
           </Expressions>
           <Compare expression="hasIco">
             <Group name="ico_arc2" x="0" y="0" width="434" height="434" pivotX="0.5" pivotY="0.5" angle="197.0">
-              <PartImage x="206" y="-4" width="22" height="22" angle="180.0" pivotX="0.5" pivotY="0.5">
+              <PartImage x="206" y="-4" width="22" height="22" angle="180.0" pivotX="0.5" pivotY="0.5" tintColor="[CONFIGURATION.themeColor.3]">
                 <Variant mode="AMBIENT" target="alpha" value="170" />
                 <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
               </PartImage>
@@ -8608,7 +8608,7 @@
                 <PartText x="0" y="0" width="434" height="434">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <TextCircular centerX="217.0" centerY="217.0" width="421.5" height="421.5" startAngle="256.30" endAngle="200.60" direction="COUNTER_CLOCKWISE" align="START">
-                    <Font family="compfont" size="22" weight="BOLD" color="#FFC2C2C2">
+                    <Font family="compfont" size="22" weight="BOLD" color="#FFB8B8B8">
                       <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
                       </Template>
                     </Font>
@@ -8817,7 +8817,7 @@
                 <PartText x="0" y="0" width="434" height="434">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <TextCircular centerX="217.0" centerY="217.0" width="421.5" height="421.5" startAngle="256.30" endAngle="200.60" direction="COUNTER_CLOCKWISE" align="START">
-                    <Font family="compfont" size="22" weight="BOLD" color="#FFC2C2C2">
+                    <Font family="compfont" size="22" weight="BOLD" color="#FFB8B8B8">
                       <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
                       </Template>
                     </Font>
@@ -9026,7 +9026,7 @@
                 <PartText x="0" y="0" width="434" height="434">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <TextCircular centerX="217.0" centerY="217.0" width="421.5" height="421.5" startAngle="256.30" endAngle="200.60" direction="COUNTER_CLOCKWISE" align="START">
-                    <Font family="compfont" size="22" weight="BOLD" color="#FFC2C2C2">
+                    <Font family="compfont" size="22" weight="BOLD" color="#FFB8B8B8">
                       <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
                       </Template>
                     </Font>
@@ -9235,7 +9235,7 @@
                 <PartText x="0" y="0" width="434" height="434">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <TextCircular centerX="217.0" centerY="217.0" width="421.5" height="421.5" startAngle="256.30" endAngle="200.60" direction="COUNTER_CLOCKWISE" align="START">
-                    <Font family="compfont" size="22" weight="BOLD" color="#FFC2C2C2">
+                    <Font family="compfont" size="22" weight="BOLD" color="#FFB8B8B8">
                       <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
                       </Template>
                     </Font>
@@ -9658,7 +9658,7 @@
           </Expressions>
           <Compare expression="hasIco">
             <Group name="ico_arc2" x="0" y="0" width="434" height="434" pivotX="0.5" pivotY="0.5" angle="197.0">
-              <PartImage x="206" y="-4" width="22" height="22" angle="180.0" pivotX="0.5" pivotY="0.5">
+              <PartImage x="206" y="-4" width="22" height="22" angle="180.0" pivotX="0.5" pivotY="0.5" tintColor="[CONFIGURATION.themeColor.3]">
                 <Variant mode="AMBIENT" target="alpha" value="170" />
                 <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
               </PartImage>
@@ -9707,7 +9707,7 @@
           </Expressions>
           <Compare expression="hasIco">
             <Group name="ico_arc2" x="0" y="0" width="434" height="434" pivotX="0.5" pivotY="0.5" angle="197.0">
-              <PartImage x="206" y="-4" width="22" height="22" angle="180.0" pivotX="0.5" pivotY="0.5">
+              <PartImage x="206" y="-4" width="22" height="22" angle="180.0" pivotX="0.5" pivotY="0.5" tintColor="[CONFIGURATION.themeColor.3]">
                 <Variant mode="AMBIENT" target="alpha" value="170" />
                 <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
               </PartImage>
@@ -9753,7 +9753,7 @@
           </Expressions>
           <Compare expression="hasIco">
             <Group name="ico_arc3" x="0" y="0" width="434" height="434" pivotX="0.5" pivotY="0.5" angle="287.0">
-              <PartImage x="206" y="-4" width="22" height="22">
+              <PartImage x="206" y="-4" width="22" height="22" tintColor="[CONFIGURATION.themeColor.3]">
                 <Variant mode="AMBIENT" target="alpha" value="170" />
                 <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
               </PartImage>
@@ -10522,7 +10522,7 @@
             <PartText x="0" y="0" width="434" height="434">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <TextCircular centerX="217.0" centerY="217.0" width="420.5" height="420.5" startAngle="291.00" endAngle="346.60" direction="CLOCKWISE" align="END">
-                <Font family="compfont" size="22" weight="BOLD" color="#FFC2C2C2">
+                <Font family="compfont" size="22" weight="BOLD" color="#FFB8B8B8">
                   <Template>%d<Parameter expression="round([COMPLICATION.RANGED_VALUE_MAX])" />
                   </Template>
                 </Font>
@@ -10539,7 +10539,7 @@
                 <PartText x="0" y="0" width="434" height="434">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <TextCircular centerX="217.0" centerY="217.0" width="420.5" height="420.5" startAngle="296.00" endAngle="337.20" direction="CLOCKWISE" align="START">
-                    <Font family="compfont" size="22" weight="BOLD" color="#FFC2C2C2">
+                    <Font family="compfont" size="22" weight="BOLD" color="#FFB8B8B8">
                       <Template>%d<Parameter expression="round([COMPLICATION.RANGED_VALUE_MIN])" />
                       </Template>
                     </Font>
@@ -10580,7 +10580,7 @@
                 <PartText x="0" y="0" width="434" height="434">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <TextCircular centerX="217.0" centerY="217.0" width="420.5" height="420.5" startAngle="299.50" endAngle="337.20" direction="CLOCKWISE" align="START">
-                    <Font family="compfont" size="22" weight="BOLD" color="#FFC2C2C2">
+                    <Font family="compfont" size="22" weight="BOLD" color="#FFB8B8B8">
                       <Template>%d<Parameter expression="round([COMPLICATION.RANGED_VALUE_MIN])" />
                       </Template>
                     </Font>
@@ -10621,7 +10621,7 @@
                 <PartText x="0" y="0" width="434" height="434">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <TextCircular centerX="217.0" centerY="217.0" width="420.5" height="420.5" startAngle="302.70" endAngle="337.20" direction="CLOCKWISE" align="START">
-                    <Font family="compfont" size="22" weight="BOLD" color="#FFC2C2C2">
+                    <Font family="compfont" size="22" weight="BOLD" color="#FFB8B8B8">
                       <Template>%d<Parameter expression="round([COMPLICATION.RANGED_VALUE_MIN])" />
                       </Template>
                     </Font>
@@ -10662,7 +10662,7 @@
                 <PartText x="0" y="0" width="434" height="434">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <TextCircular centerX="217.0" centerY="217.0" width="420.5" height="420.5" startAngle="304.90" endAngle="337.20" direction="CLOCKWISE" align="START">
-                    <Font family="compfont" size="22" weight="BOLD" color="#FFC2C2C2">
+                    <Font family="compfont" size="22" weight="BOLD" color="#FFB8B8B8">
                       <Template>%d<Parameter expression="round([COMPLICATION.RANGED_VALUE_MIN])" />
                       </Template>
                     </Font>
@@ -10703,7 +10703,7 @@
                 <PartText x="0" y="0" width="434" height="434">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <TextCircular centerX="217.0" centerY="217.0" width="420.5" height="420.5" startAngle="308.30" endAngle="337.20" direction="CLOCKWISE" align="START">
-                    <Font family="compfont" size="22" weight="BOLD" color="#FFC2C2C2">
+                    <Font family="compfont" size="22" weight="BOLD" color="#FFB8B8B8">
                       <Template>%d<Parameter expression="round([COMPLICATION.RANGED_VALUE_MIN])" />
                       </Template>
                     </Font>
@@ -11081,7 +11081,7 @@
           </Expressions>
           <Compare expression="hasIco">
             <Group name="ico_arc3" x="0" y="0" width="434" height="434" pivotX="0.5" pivotY="0.5" angle="287.0">
-              <PartImage x="206" y="-4" width="22" height="22">
+              <PartImage x="206" y="-4" width="22" height="22" tintColor="[CONFIGURATION.themeColor.3]">
                 <Variant mode="AMBIENT" target="alpha" value="170" />
                 <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
               </PartImage>
@@ -11130,7 +11130,7 @@
                 <PartText x="0" y="0" width="434" height="434">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <TextCircular centerX="217.0" centerY="217.0" width="420.5" height="420.5" startAngle="291.00" endAngle="346.60" direction="CLOCKWISE" align="END">
-                    <Font family="compfont" size="22" weight="BOLD" color="#FFC2C2C2">
+                    <Font family="compfont" size="22" weight="BOLD" color="#FFB8B8B8">
                       <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
                       </Template>
                     </Font>
@@ -11339,7 +11339,7 @@
                 <PartText x="0" y="0" width="434" height="434">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <TextCircular centerX="217.0" centerY="217.0" width="420.5" height="420.5" startAngle="291.00" endAngle="346.60" direction="CLOCKWISE" align="END">
-                    <Font family="compfont" size="22" weight="BOLD" color="#FFC2C2C2">
+                    <Font family="compfont" size="22" weight="BOLD" color="#FFB8B8B8">
                       <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
                       </Template>
                     </Font>
@@ -11548,7 +11548,7 @@
                 <PartText x="0" y="0" width="434" height="434">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <TextCircular centerX="217.0" centerY="217.0" width="420.5" height="420.5" startAngle="291.00" endAngle="346.60" direction="CLOCKWISE" align="END">
-                    <Font family="compfont" size="22" weight="BOLD" color="#FFC2C2C2">
+                    <Font family="compfont" size="22" weight="BOLD" color="#FFB8B8B8">
                       <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
                       </Template>
                     </Font>
@@ -11757,7 +11757,7 @@
                 <PartText x="0" y="0" width="434" height="434">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <TextCircular centerX="217.0" centerY="217.0" width="420.5" height="420.5" startAngle="291.00" endAngle="346.60" direction="CLOCKWISE" align="END">
-                    <Font family="compfont" size="22" weight="BOLD" color="#FFC2C2C2">
+                    <Font family="compfont" size="22" weight="BOLD" color="#FFB8B8B8">
                       <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
                       </Template>
                     </Font>
@@ -12180,7 +12180,7 @@
           </Expressions>
           <Compare expression="hasIco">
             <Group name="ico_arc3" x="0" y="0" width="434" height="434" pivotX="0.5" pivotY="0.5" angle="287.0">
-              <PartImage x="206" y="-4" width="22" height="22">
+              <PartImage x="206" y="-4" width="22" height="22" tintColor="[CONFIGURATION.themeColor.3]">
                 <Variant mode="AMBIENT" target="alpha" value="170" />
                 <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
               </PartImage>
@@ -12229,7 +12229,7 @@
           </Expressions>
           <Compare expression="hasIco">
             <Group name="ico_arc3" x="0" y="0" width="434" height="434" pivotX="0.5" pivotY="0.5" angle="287.0">
-              <PartImage x="206" y="-4" width="22" height="22">
+              <PartImage x="206" y="-4" width="22" height="22" tintColor="[CONFIGURATION.themeColor.3]">
                 <Variant mode="AMBIENT" target="alpha" value="170" />
                 <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
               </PartImage>

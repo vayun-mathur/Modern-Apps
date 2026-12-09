@@ -116,7 +116,7 @@
             <PartText x="11" y="36" width="79" height="32">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
-                <Font family="compfont" size="26" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                <Font family="compfont" size="26" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                   <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
                   </Template>
                 </Font>
@@ -125,7 +125,7 @@
             <PartText x="20" y="65" width="61" height="23">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
-                <Font family="compfont" size="19" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                <Font family="compfont" size="19" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -145,7 +145,7 @@
                 <PartText x="15" y="47" width="72" height="31">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="30" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="30" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -156,7 +156,7 @@
                 <PartText x="15" y="47" width="72" height="31">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -169,7 +169,7 @@
             <PartText x="19" y="24" width="65" height="25">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
-                <Font family="compfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                <Font family="compfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                   <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
                   </Template>
                 </Font>
@@ -183,7 +183,7 @@
                 <PartText x="15" y="47" width="72" height="31">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -194,7 +194,7 @@
                 <PartText x="15" y="47" width="72" height="31">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -212,7 +212,7 @@
                 <PartText x="13" y="35" width="76" height="32">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="30" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="30" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -223,7 +223,7 @@
                 <PartText x="13" y="35" width="76" height="32">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -245,7 +245,7 @@
         <PartText x="17" y="22" width="68" height="23">
           <Variant mode="AMBIENT" target="alpha" value="220" />
           <Text align="CENTER">
-            <Font family="compfont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+            <Font family="compfont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
               <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
               </Template>
             </Font>
@@ -254,7 +254,7 @@
         <PartText x="13" y="46" width="76" height="34">
           <Variant mode="AMBIENT" target="alpha" value="220" />
           <Text align="CENTER">
-            <Font family="compfont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+            <Font family="compfont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
               <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
               </Template>
             </Font>
@@ -354,7 +354,7 @@
                 <PartText x="19" y="35" width="65" height="29">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="30" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="30" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -365,7 +365,7 @@
                 <PartText x="19" y="35" width="65" height="29">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -376,7 +376,7 @@
             <PartText x="7" y="68" width="38" height="22">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="START">
-                <Font family="compfont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                <Font family="compfont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                   <Template>%d<Parameter expression="round([COMPLICATION.RANGED_VALUE_MIN])" />
                   </Template>
                 </Font>
@@ -385,7 +385,7 @@
             <PartText x="57" y="68" width="38" height="22">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="END">
-                <Font family="compfont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                <Font family="compfont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                   <Template>%d<Parameter expression="round([COMPLICATION.RANGED_VALUE_MAX])" />
                   </Template>
                 </Font>
@@ -433,7 +433,7 @@
                 <PartText x="19" y="36" width="65" height="31">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="30" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="30" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -444,7 +444,7 @@
                 <PartText x="19" y="36" width="65" height="31">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -496,7 +496,7 @@
                 <PartText x="19" y="36" width="65" height="31">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="30" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="30" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -507,7 +507,7 @@
                 <PartText x="19" y="36" width="65" height="31">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -559,7 +559,7 @@
                 <PartText x="19" y="36" width="65" height="31">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="30" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="30" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -570,7 +570,7 @@
                 <PartText x="19" y="36" width="65" height="31">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -625,7 +625,7 @@
                 <PartText x="19" y="36" width="65" height="31">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="30" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="30" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -636,7 +636,7 @@
                 <PartText x="19" y="36" width="65" height="31">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -688,7 +688,7 @@
                 <PartText x="19" y="36" width="65" height="31">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="30" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="30" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -699,7 +699,7 @@
                 <PartText x="19" y="36" width="65" height="31">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -725,7 +725,7 @@
             <PartText x="19" y="36" width="65" height="31">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
-                <Font family="compfont" size="30" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                <Font family="compfont" size="30" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -736,7 +736,7 @@
             <PartText x="19" y="36" width="65" height="31">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
-                <Font family="compfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                <Font family="compfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -771,7 +771,7 @@
             <PartText x="14" y="44" width="99" height="41">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
-                <Font family="compfont" size="32" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                <Font family="compfont" size="32" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                   <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
                   </Template>
                 </Font>
@@ -780,7 +780,7 @@
             <PartText x="25" y="82" width="77" height="29">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
-                <Font family="compfont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                <Font family="compfont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -800,7 +800,7 @@
                 <PartText x="18" y="59" width="90" height="38">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="36" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="36" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -811,7 +811,7 @@
                 <PartText x="18" y="59" width="90" height="38">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="28" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="28" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -824,7 +824,7 @@
             <PartText x="23" y="30" width="81" height="32">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
-                <Font family="compfont" size="25" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                <Font family="compfont" size="25" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                   <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
                   </Template>
                 </Font>
@@ -838,7 +838,7 @@
                 <PartText x="18" y="59" width="90" height="38">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="34" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="34" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -849,7 +849,7 @@
                 <PartText x="18" y="59" width="90" height="38">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="25" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="25" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -867,7 +867,7 @@
                 <PartText x="16" y="43" width="95" height="41">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="36" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="36" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -878,7 +878,7 @@
                 <PartText x="16" y="43" width="95" height="41">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="28" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="28" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -900,7 +900,7 @@
         <PartText x="21" y="27" width="86" height="29">
           <Variant mode="AMBIENT" target="alpha" value="220" />
           <Text align="CENTER">
-            <Font family="compfont" size="23" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+            <Font family="compfont" size="23" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
               <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
               </Template>
             </Font>
@@ -909,7 +909,7 @@
         <PartText x="16" y="57" width="95" height="43">
           <Variant mode="AMBIENT" target="alpha" value="220" />
           <Text align="CENTER">
-            <Font family="compfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+            <Font family="compfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
               <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
               </Template>
             </Font>
@@ -1009,7 +1009,7 @@
                 <PartText x="23" y="43" width="81" height="36">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="36" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="36" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -1020,7 +1020,7 @@
                 <PartText x="23" y="43" width="81" height="36">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="28" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="28" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -1031,7 +1031,7 @@
             <PartText x="8" y="85" width="47" height="27">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="START">
-                <Font family="compfont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                <Font family="compfont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                   <Template>%d<Parameter expression="round([COMPLICATION.RANGED_VALUE_MIN])" />
                   </Template>
                 </Font>
@@ -1040,7 +1040,7 @@
             <PartText x="71" y="85" width="47" height="27">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="END">
-                <Font family="compfont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                <Font family="compfont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                   <Template>%d<Parameter expression="round([COMPLICATION.RANGED_VALUE_MAX])" />
                   </Template>
                 </Font>
@@ -1088,7 +1088,7 @@
                 <PartText x="23" y="44" width="81" height="38">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="36" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="36" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -1099,7 +1099,7 @@
                 <PartText x="23" y="44" width="81" height="38">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="28" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="28" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -1151,7 +1151,7 @@
                 <PartText x="23" y="44" width="81" height="38">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="36" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="36" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -1162,7 +1162,7 @@
                 <PartText x="23" y="44" width="81" height="38">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="28" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="28" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -1214,7 +1214,7 @@
                 <PartText x="23" y="44" width="81" height="38">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="36" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="36" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -1225,7 +1225,7 @@
                 <PartText x="23" y="44" width="81" height="38">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="28" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="28" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -1280,7 +1280,7 @@
                 <PartText x="23" y="44" width="81" height="38">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="36" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="36" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -1291,7 +1291,7 @@
                 <PartText x="23" y="44" width="81" height="38">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="28" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="28" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -1343,7 +1343,7 @@
                 <PartText x="23" y="44" width="81" height="38">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="36" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="36" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -1354,7 +1354,7 @@
                 <PartText x="23" y="44" width="81" height="38">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="28" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="28" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -1380,7 +1380,7 @@
             <PartText x="23" y="44" width="81" height="38">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
-                <Font family="compfont" size="36" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                <Font family="compfont" size="36" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -1391,7 +1391,7 @@
             <PartText x="23" y="44" width="81" height="38">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
-                <Font family="compfont" size="28" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                <Font family="compfont" size="28" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -1426,7 +1426,7 @@
             <PartText x="18" y="54" width="115" height="47">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
-                <Font family="compfont" size="38" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                <Font family="compfont" size="38" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                   <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
                   </Template>
                 </Font>
@@ -1435,7 +1435,7 @@
             <PartText x="31" y="97" width="89" height="34">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
-                <Font family="compfont" size="26" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                <Font family="compfont" size="26" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -1455,7 +1455,7 @@
                 <PartText x="24" y="72" width="105" height="45">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="33" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="33" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -1466,7 +1466,7 @@
                 <PartText x="24" y="70" width="105" height="45">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="45" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="45" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -1479,7 +1479,7 @@
             <PartText x="29" y="37" width="94" height="37">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
-                <Font family="compfont" size="29" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                <Font family="compfont" size="29" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                   <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
                   </Template>
                 </Font>
@@ -1493,7 +1493,7 @@
                 <PartText x="24" y="71" width="105" height="45">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="39" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="39" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -1504,7 +1504,7 @@
                 <PartText x="24" y="71" width="105" height="45">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="29" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="29" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -1522,7 +1522,7 @@
                 <PartText x="21" y="53" width="110" height="47">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="33" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="33" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -1533,7 +1533,7 @@
                 <PartText x="21" y="51" width="110" height="47">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="45" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="45" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -1555,7 +1555,7 @@
         <PartText x="26" y="34" width="100" height="34">
           <Variant mode="AMBIENT" target="alpha" value="220" />
           <Text align="CENTER">
-            <Font family="compfont" size="26" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+            <Font family="compfont" size="26" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
               <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
               </Template>
             </Font>
@@ -1564,7 +1564,7 @@
         <PartText x="21" y="68" width="110" height="50">
           <Variant mode="AMBIENT" target="alpha" value="220" />
           <Text align="CENTER">
-            <Font family="compfont" size="31" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+            <Font family="compfont" size="31" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
               <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
               </Template>
             </Font>
@@ -1664,7 +1664,7 @@
                 <PartText x="29" y="53" width="94" height="42">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="33" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="33" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -1675,7 +1675,7 @@
                 <PartText x="29" y="51" width="94" height="42">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="45" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="45" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -1686,7 +1686,7 @@
             <PartText x="12" y="101" width="55" height="31">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="START">
-                <Font family="compfont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                <Font family="compfont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                   <Template>%d<Parameter expression="round([COMPLICATION.RANGED_VALUE_MIN])" />
                   </Template>
                 </Font>
@@ -1695,7 +1695,7 @@
             <PartText x="85" y="101" width="55" height="31">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="END">
-                <Font family="compfont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                <Font family="compfont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                   <Template>%d<Parameter expression="round([COMPLICATION.RANGED_VALUE_MAX])" />
                   </Template>
                 </Font>
@@ -1743,7 +1743,7 @@
                 <PartText x="29" y="55" width="94" height="45">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="33" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="33" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -1754,7 +1754,7 @@
                 <PartText x="29" y="53" width="94" height="45">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="45" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="45" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -1806,7 +1806,7 @@
                 <PartText x="29" y="55" width="94" height="45">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="33" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="33" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -1817,7 +1817,7 @@
                 <PartText x="29" y="53" width="94" height="45">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="45" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="45" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -1869,7 +1869,7 @@
                 <PartText x="29" y="55" width="94" height="45">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="33" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="33" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -1880,7 +1880,7 @@
                 <PartText x="29" y="53" width="94" height="45">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="45" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="45" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -1935,7 +1935,7 @@
                 <PartText x="29" y="55" width="94" height="45">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="33" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="33" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -1946,7 +1946,7 @@
                 <PartText x="29" y="53" width="94" height="45">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="45" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="45" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -1998,7 +1998,7 @@
                 <PartText x="29" y="55" width="94" height="45">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="33" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="33" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -2009,7 +2009,7 @@
                 <PartText x="29" y="53" width="94" height="45">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="45" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="45" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -2035,7 +2035,7 @@
             <PartText x="29" y="55" width="94" height="45">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
-                <Font family="compfont" size="33" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                <Font family="compfont" size="33" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -2046,7 +2046,7 @@
             <PartText x="29" y="53" width="94" height="45">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
-                <Font family="compfont" size="45" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                <Font family="compfont" size="45" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -2081,7 +2081,7 @@
             <PartText x="11" y="36" width="79" height="32">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
-                <Font family="compfont" size="26" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                <Font family="compfont" size="26" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                   <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
                   </Template>
                 </Font>
@@ -2090,7 +2090,7 @@
             <PartText x="20" y="65" width="61" height="23">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
-                <Font family="compfont" size="19" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                <Font family="compfont" size="19" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -2110,7 +2110,7 @@
                 <PartText x="15" y="47" width="72" height="31">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="30" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="30" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -2121,7 +2121,7 @@
                 <PartText x="15" y="47" width="72" height="31">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -2134,7 +2134,7 @@
             <PartText x="19" y="24" width="65" height="25">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
-                <Font family="compfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                <Font family="compfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                   <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
                   </Template>
                 </Font>
@@ -2148,7 +2148,7 @@
                 <PartText x="15" y="47" width="72" height="31">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -2159,7 +2159,7 @@
                 <PartText x="15" y="47" width="72" height="31">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -2177,7 +2177,7 @@
                 <PartText x="13" y="35" width="76" height="32">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="30" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="30" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -2188,7 +2188,7 @@
                 <PartText x="13" y="35" width="76" height="32">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -2210,7 +2210,7 @@
         <PartText x="17" y="22" width="68" height="23">
           <Variant mode="AMBIENT" target="alpha" value="220" />
           <Text align="CENTER">
-            <Font family="compfont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+            <Font family="compfont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
               <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
               </Template>
             </Font>
@@ -2219,7 +2219,7 @@
         <PartText x="13" y="46" width="76" height="34">
           <Variant mode="AMBIENT" target="alpha" value="220" />
           <Text align="CENTER">
-            <Font family="compfont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+            <Font family="compfont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
               <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
               </Template>
             </Font>
@@ -2319,7 +2319,7 @@
                 <PartText x="19" y="35" width="65" height="29">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="30" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="30" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -2330,7 +2330,7 @@
                 <PartText x="19" y="35" width="65" height="29">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -2341,7 +2341,7 @@
             <PartText x="7" y="68" width="38" height="22">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="START">
-                <Font family="compfont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                <Font family="compfont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                   <Template>%d<Parameter expression="round([COMPLICATION.RANGED_VALUE_MIN])" />
                   </Template>
                 </Font>
@@ -2350,7 +2350,7 @@
             <PartText x="57" y="68" width="38" height="22">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="END">
-                <Font family="compfont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                <Font family="compfont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                   <Template>%d<Parameter expression="round([COMPLICATION.RANGED_VALUE_MAX])" />
                   </Template>
                 </Font>
@@ -2398,7 +2398,7 @@
                 <PartText x="19" y="36" width="65" height="31">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="30" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="30" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -2409,7 +2409,7 @@
                 <PartText x="19" y="36" width="65" height="31">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -2461,7 +2461,7 @@
                 <PartText x="19" y="36" width="65" height="31">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="30" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="30" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -2472,7 +2472,7 @@
                 <PartText x="19" y="36" width="65" height="31">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -2524,7 +2524,7 @@
                 <PartText x="19" y="36" width="65" height="31">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="30" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="30" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -2535,7 +2535,7 @@
                 <PartText x="19" y="36" width="65" height="31">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -2590,7 +2590,7 @@
                 <PartText x="19" y="36" width="65" height="31">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="30" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="30" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -2601,7 +2601,7 @@
                 <PartText x="19" y="36" width="65" height="31">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -2653,7 +2653,7 @@
                 <PartText x="19" y="36" width="65" height="31">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="30" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="30" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -2664,7 +2664,7 @@
                 <PartText x="19" y="36" width="65" height="31">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -2690,7 +2690,7 @@
             <PartText x="19" y="36" width="65" height="31">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
-                <Font family="compfont" size="30" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                <Font family="compfont" size="30" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -2701,7 +2701,7 @@
             <PartText x="19" y="36" width="65" height="31">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
-                <Font family="compfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                <Font family="compfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -2736,7 +2736,7 @@
             <PartText x="14" y="44" width="99" height="41">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
-                <Font family="compfont" size="32" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                <Font family="compfont" size="32" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                   <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
                   </Template>
                 </Font>
@@ -2745,7 +2745,7 @@
             <PartText x="25" y="82" width="77" height="29">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
-                <Font family="compfont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                <Font family="compfont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -2765,7 +2765,7 @@
                 <PartText x="18" y="59" width="90" height="38">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="36" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="36" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -2776,7 +2776,7 @@
                 <PartText x="18" y="59" width="90" height="38">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="28" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="28" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -2789,7 +2789,7 @@
             <PartText x="23" y="30" width="81" height="32">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
-                <Font family="compfont" size="25" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                <Font family="compfont" size="25" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                   <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
                   </Template>
                 </Font>
@@ -2803,7 +2803,7 @@
                 <PartText x="18" y="59" width="90" height="38">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="34" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="34" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -2814,7 +2814,7 @@
                 <PartText x="18" y="59" width="90" height="38">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="25" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="25" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -2832,7 +2832,7 @@
                 <PartText x="16" y="43" width="95" height="41">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="36" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="36" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -2843,7 +2843,7 @@
                 <PartText x="16" y="43" width="95" height="41">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="28" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="28" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -2865,7 +2865,7 @@
         <PartText x="21" y="27" width="86" height="29">
           <Variant mode="AMBIENT" target="alpha" value="220" />
           <Text align="CENTER">
-            <Font family="compfont" size="23" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+            <Font family="compfont" size="23" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
               <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
               </Template>
             </Font>
@@ -2874,7 +2874,7 @@
         <PartText x="16" y="57" width="95" height="43">
           <Variant mode="AMBIENT" target="alpha" value="220" />
           <Text align="CENTER">
-            <Font family="compfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+            <Font family="compfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
               <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
               </Template>
             </Font>
@@ -2974,7 +2974,7 @@
                 <PartText x="23" y="43" width="81" height="36">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="36" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="36" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -2985,7 +2985,7 @@
                 <PartText x="23" y="43" width="81" height="36">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="28" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="28" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -2996,7 +2996,7 @@
             <PartText x="8" y="85" width="47" height="27">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="START">
-                <Font family="compfont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                <Font family="compfont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                   <Template>%d<Parameter expression="round([COMPLICATION.RANGED_VALUE_MIN])" />
                   </Template>
                 </Font>
@@ -3005,7 +3005,7 @@
             <PartText x="71" y="85" width="47" height="27">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="END">
-                <Font family="compfont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                <Font family="compfont" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                   <Template>%d<Parameter expression="round([COMPLICATION.RANGED_VALUE_MAX])" />
                   </Template>
                 </Font>
@@ -3053,7 +3053,7 @@
                 <PartText x="23" y="44" width="81" height="38">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="36" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="36" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -3064,7 +3064,7 @@
                 <PartText x="23" y="44" width="81" height="38">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="28" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="28" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -3116,7 +3116,7 @@
                 <PartText x="23" y="44" width="81" height="38">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="36" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="36" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -3127,7 +3127,7 @@
                 <PartText x="23" y="44" width="81" height="38">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="28" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="28" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -3179,7 +3179,7 @@
                 <PartText x="23" y="44" width="81" height="38">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="36" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="36" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -3190,7 +3190,7 @@
                 <PartText x="23" y="44" width="81" height="38">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="28" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="28" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -3245,7 +3245,7 @@
                 <PartText x="23" y="44" width="81" height="38">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="36" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="36" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -3256,7 +3256,7 @@
                 <PartText x="23" y="44" width="81" height="38">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="28" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="28" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -3308,7 +3308,7 @@
                 <PartText x="23" y="44" width="81" height="38">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="36" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="36" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -3319,7 +3319,7 @@
                 <PartText x="23" y="44" width="81" height="38">
                   <Variant mode="AMBIENT" target="alpha" value="220" />
                   <Text align="CENTER">
-                    <Font family="compfont" size="28" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Font family="compfont" size="28" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Font>
@@ -3345,7 +3345,7 @@
             <PartText x="23" y="44" width="81" height="38">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
-                <Font family="compfont" size="36" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                <Font family="compfont" size="36" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -3356,7 +3356,7 @@
             <PartText x="23" y="44" width="81" height="38">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
-                <Font family="compfont" size="28" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                <Font family="compfont" size="28" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
