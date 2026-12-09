@@ -1,0 +1,150 @@
+/*
+ * MA BIA Smart Scale — nRF52840 Devicetree Overlay
+ *
+ * Pinout matches firmware/ma-scale/hardware/netlist.txt (Raytac MDBT50Q-1MV2)
+ * and builds directly on nrf52840dk/nrf52840 for bench bring-up:
+ *   SPI0   SCK P0.03, MOSI P0.04, MISO P0.05, CS P0.06 -> TI AFE4300PNR
+ *   PWM0   CH0 P0.07 -> AFE4300 CLK (1.000 MHz master clock)
+ *   GPIO   P0.30 AFE_RDY, P0.31 AFE_RSTN
+ *   GPIO   P0.11 WAKE_IRQ (TLV3691 piezo wake), P0.12 BTN_TARE (SW1)
+ *   GPIO   P0.08 DISP_PWR_EN (active low P-FET gate), P1.08 HANDLE_DET (active low)
+ *   GPIO   P0.29 VBAT_SENSE_EN, SAADC AIN4 (P0.28) VBAT_DIV_MID
+ *   I2C0   SDA P0.26, SCL P0.27 -> HT16K33 7-seg driver / optional SSD1306 OLED
+ */
+
+#include <zephyr/dt-bindings/gpio/gpio.h>
+#include <zephyr/dt-bindings/pinctrl/nrf-pinctrl.h>
+#include <zephyr/dt-bindings/pwm/pwm.h>
+
+/ {
+	aliases {
+		afe4300 = &afe4300;
+		wake-irq = &wake_irq_pin;
+		tare-btn = &tare_btn_pin;
+		handle-det = &handle_det_pin;
+		disp-pwr = &disp_pwr_pin;
+		vbat-en = &vbat_en_pin;
+		afe-clk = &afe_clk_pwm;
+	};
+
+	scale_gpios {
+		compatible = "gpio-keys";
+
+		wake_irq_pin: wake_irq {
+			gpios = <&gpio0 11 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>;
+			label = "Piezo Step-On Wake";
+		};
+
+		tare_btn_pin: tare_btn {
+			gpios = <&gpio0 12 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+			label = "Tare / Calibration Button";
+		};
+
+		handle_det_pin: handle_det {
+			gpios = <&gpio1 8 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+			label = "8-Electrode Handlebar Detect";
+		};
+	};
+
+	scale_outputs {
+		compatible = "gpio-leds";
+
+		disp_pwr_pin: disp_pwr {
+			gpios = <&gpio0 8 GPIO_ACTIVE_LOW>;
+			label = "Display Rail Gate";
+		};
+
+		vbat_en_pin: vbat_en {
+			gpios = <&gpio0 29 GPIO_ACTIVE_HIGH>;
+			label = "Battery Divider Gate";
+		};
+	};
+
+	pwmleds {
+		compatible = "pwm-leds";
+
+		afe_clk_pwm: afe_clk {
+			pwms = <&pwm0 0 PWM_NSEC(1000) PWM_POLARITY_NORMAL>;
+		};
+	};
+};
+
+&pinctrl {
+	spi0_scale_default: spi0_scale_default {
+		group1 {
+			psels = <NRF_PSEL(SPIM_SCK, 0, 3)>,
+				<NRF_PSEL(SPIM_MOSI, 0, 4)>,
+				<NRF_PSEL(SPIM_MISO, 0, 5)>;
+		};
+	};
+
+	spi0_scale_sleep: spi0_scale_sleep {
+		group1 {
+			psels = <NRF_PSEL(SPIM_SCK, 0, 3)>,
+				<NRF_PSEL(SPIM_MOSI, 0, 4)>,
+				<NRF_PSEL(SPIM_MISO, 0, 5)>;
+			low-power-enable;
+		};
+	};
+
+	pwm0_scale_default: pwm0_scale_default {
+		group1 {
+			psels = <NRF_PSEL(PWM_OUT0, 0, 7)>;
+		};
+	};
+
+	pwm0_scale_sleep: pwm0_scale_sleep {
+		group1 {
+			psels = <NRF_PSEL(PWM_OUT0, 0, 7)>;
+			low-power-enable;
+		};
+	};
+
+	i2c0_scale_default: i2c0_scale_default {
+		group1 {
+			psels = <NRF_PSEL(TWIM_SDA, 0, 26)>,
+				<NRF_PSEL(TWIM_SCL, 0, 27)>;
+		};
+	};
+
+	i2c0_scale_sleep: i2c0_scale_sleep {
+		group1 {
+			psels = <NRF_PSEL(TWIM_SDA, 0, 26)>,
+				<NRF_PSEL(TWIM_SCL, 0, 27)>;
+			low-power-enable;
+		};
+	};
+};
+
+&spi0 {
+	compatible = "nordic,nrf-spim";
+	status = "okay";
+	pinctrl-0 = <&spi0_scale_default>;
+	pinctrl-1 = <&spi0_scale_sleep>;
+	pinctrl-names = "default", "sleep";
+	cs-gpios = <&gpio0 6 GPIO_ACTIVE_LOW>;
+
+	afe4300: afe4300@0 {
+		compatible = "ti,afe4300";
+		reg = <0>;
+		spi-max-frequency = <2000000>;
+		rdy-gpios = <&gpio0 30 GPIO_ACTIVE_HIGH>;
+		reset-gpios = <&gpio0 31 GPIO_ACTIVE_LOW>;
+		status = "okay";
+	};
+};
+
+&pwm0 {
+	status = "okay";
+	pinctrl-0 = <&pwm0_scale_default>;
+	pinctrl-1 = <&pwm0_scale_sleep>;
+	pinctrl-names = "default", "sleep";
+};
+
+&i2c0 {
+	status = "okay";
+	pinctrl-0 = <&i2c0_scale_default>;
+	pinctrl-1 = <&i2c0_scale_sleep>;
+	pinctrl-names = "default", "sleep";
+	clock-frequency = <I2C_BITRATE_FAST>;
+};

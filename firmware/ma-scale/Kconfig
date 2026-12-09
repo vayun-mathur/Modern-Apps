@@ -1,0 +1,70 @@
+# Copyright (c) 2026 Vayun Mathur
+# SPDX-License-Identifier: Apache-2.0
+
+menu "MA BIA Smart Scale"
+
+config MA_SCALE_MAX_LOAD_KG
+	int "Maximum scale capacity (kg)"
+	default 180
+	range 50 250
+	help
+	  Overload threshold reported via MA_SCALE_FLAG_OVERLOAD. Four 50 kg
+	  half-bridge load cells yield 200 kg mechanical ceiling; 180 kg leaves
+	  a 10% safety margin.
+
+config MA_SCALE_SETTLE_WINDOW_SAMPLES
+	int "Stability detector window size (samples)"
+	default 8
+	range 4 32
+	help
+	  Number of consecutive weigh-scale readings that must stay within
+	  MA_SCALE_SETTLE_TOLERANCE_10G before the weight is declared stable
+	  and BIA measurement begins.
+
+config MA_SCALE_SETTLE_TOLERANCE_10G
+	int "Stability detector max peak-to-peak spread (0.01 kg units)"
+	default 5
+	range 1 50
+	help
+	  Peak-to-peak spread (5 = 0.05 kg = 50 g) allowed across the stability
+	  window to lock the settled weight.
+
+config MA_SCALE_MIN_STEP_ON_10G
+	int "Minimum load to stay awake (0.01 kg units)"
+	default 300
+	range 50 2000
+	help
+	  Weight threshold (300 = 3.00 kg) above which the scale treats the
+	  platform as occupied. Below this for MA_SCALE_IDLE_SLEEP_S seconds,
+	  the scale enters System OFF deep sleep.
+
+config MA_SCALE_IDLE_SLEEP_S
+	int "Idle timeout before System OFF deep sleep (seconds)"
+	default 15
+	range 5 120
+	help
+	  Seconds after a completed weigh-in (or step-off with no active BLE
+	  sync) before powering down the AFE4300 and entering nRF52840 System OFF.
+
+config MA_SCALE_HIGH_FREQ_250K
+	bool "Cap high-frequency BIA channel at 250 kHz (in-spec 1 MHz AFE4300 CLK)"
+	default y
+	help
+	  TI AFE4300 specifies a 1 MHz nominal CLK input (useful DDS ceiling
+	  250 kHz). Keep enabled to stay strictly inside the datasheet clock
+	  limit while populating the protocol's r500_deci_ohm high-frequency
+	  slot. Disable only on boards validated with a 2 MHz PWM clock for
+	  500 kHz excitation.
+
+config MA_SCALE_SIMULATE_AFE
+	bool "Simulate AFE4300 measurements when no AFE hardware is attached"
+	default n
+	help
+	  Bench-test mode for nRF52840-DK without an AFE4300 wired up:
+	  synthesizes a realistic weigh-in ramp and 50/500 kHz BIA impedance
+	  so BLE discovery, live weight, settled reading, and offline history
+	  drain can be verified directly against the :things Android app.
+
+endmenu
+
+source "Kconfig.zephyr"

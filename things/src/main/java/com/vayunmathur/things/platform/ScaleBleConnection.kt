@@ -2,86 +2,111 @@ package com.vayunmathur.things.platform
 
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothGatt
+import android.bluetooth.BluetoothGattDescriptor
+import android.bluetooth.BluetoothGattService
 import android.bluetooth.le.ScanCallback
 import android.bluetooth.le.ScanFilter
 import android.bluetooth.le.ScanResult
 import android.bluetooth.le.ScanSettings
+import android.os.ParcelUuid
 import androidx.core.util.isNotEmpty
 import com.vayunmathur.library.log.Log
+import java.util.UUID
 
 /**
  * The connection half of [ScaleBleManager]: scan, passive watch, GATT open,
- * disconnect and close, as `internal` members of the manager so
- * ScaleBleManager.kt stays under the FileLength limit. Packet handling and
- * measurement decoding stay on the manager.
+ * disconnect and close, plus MA-Scale GATT service setup and dispatch, as
+ * `internal` members of the manager so ScaleBleManager.kt stays under the
+ * FileLength and complexity limits.
  */
 
-private fun ScaleBleManager.isScaleName(name: String?): Boolean {
+private val MA_SCALE_PARCEL_UUID = ParcelUuid(MaScaleProtocol.SERVICE_UUID)
+
+private fun isScaleName(name: String?): Boolean {
     if (name == null) return false
     return ScaleBleManager.SCALE_NAME_PREFIXES.any { name.startsWith(it, ignoreCase = true) }
 }
 
-internal fun ScaleBleManager.makeScanCallback(): ScanCallback = object : ScanCallback() {
-    override fun onScanResult(callbackType: Int, result: ScanResult) {
-        val name = try {
-            result.device.name
-        } catch (_: SecurityException) {
-            return
-        }
-        if (!isScaleName(name)) return
-        val addr = result.device.address
-        result.scanRecord?.manufacturerSpecificData?.let { data ->
-            if (data.isNotEmpty()) data.valueAt(0)?.let {
-                manufacturerData[addr] = it
-                Log.dev(
-                    ScaleBleManager.TAG,
-                    "scan $name company=0x${data.keyAt(0).toString(HEX_RADIX)} mfg=${it.toHex()} " +
-                        "category=${qnScaleCategory(it)} " +
-                        "encryptRes=${qnUsesResistanceEncrypt(qnScaleCategory(it), it)}",
-                )
+private fun hasMaScaleServiceUuid(result: ScanResult): Boolean =
+    result.scanRecord?.serviceUuids?.contains(MA_SCALE_PARCEL_UUID) == true
+
+internal fun ScaleBleManager.makeScanCallback(): ScanCallback =
+    object : ScanCallback() {
+        override fun onScanResult(
+            callbackType: Int,
+            result: ScanResult,
+        ) {
+            val name =
+                try {
+                    result.device.name
+                } catch (_: SecurityException) {
+                    return
+                }
+            val maService = hasMaScaleServiceUuid(result)
+            if (!isScaleName(name) && !maService) return
+            val addr = result.device.address
+            result.scanRecord?.manufacturerSpecificData?.let { data ->
+                if (data.isNotEmpty()) {
+                    data.valueAt(0)?.let {
+                        manufacturerData[addr] = it
+                        Log.dev(
+                            ScaleBleManager.TAG,
+                            "scan $name company=0x${data.keyAt(0).toString(HEX_RADIX)} mfg=${it.toHex()} " +
+                                "category=${qnScaleCategory(it)} " +
+                                "encryptRes=${qnUsesResistanceEncrypt(qnScaleCategory(it), it)}",
+                        )
+                    }
+                }
+            } ?: Log.dev(ScaleBleManager.TAG, "scan $name (no manufacturer data)")
+            if (DeviceController.scaleDevices.none { it.address == addr }) {
+                val displayName = name ?: if (maService) MaScaleProtocol.NAME_PREFIX else "Scale"
+                DeviceController.scaleDevices.add(ScaleBleManager.ScaleBleDevice(displayName, addr))
             }
-        } ?: Log.dev(ScaleBleManager.TAG, "scan $name (no manufacturer data)")
-        if (DeviceController.scaleDevices.none { it.address == addr }) {
-            DeviceController.scaleDevices.add(ScaleBleManager.ScaleBleDevice(name ?: "Scale", addr))
+        }
+
+        override fun onScanFailed(errorCode: Int) {
+            DeviceController.runOnMain {
+                stopScan()
+                DeviceController.scaleConnectionState.value = "Scan failed ($errorCode)"
+            }
         }
     }
 
-    override fun onScanFailed(errorCode: Int) {
-        DeviceController.runOnMain {
-            stopScan()
-            DeviceController.scaleConnectionState.value = "Scan failed ($errorCode)"
+internal fun ScaleBleManager.makeWatchCallback(): ScanCallback =
+    object : ScanCallback() {
+        override fun onScanResult(
+            callbackType: Int,
+            result: ScanResult,
+        ) {
+            if (!result.device.address.equals(watchAddress, ignoreCase = true)) return
+            result.scanRecord?.manufacturerSpecificData?.let { data ->
+                if (data.isNotEmpty()) data.valueAt(0)?.let { manufacturerData[result.device.address] = it }
+            }
+            Log.dev(ScaleBleManager.TAG, "scale woke up; connecting")
+            stopWatch()
+            openGattFor(result.device)
         }
-    }
-}
 
-internal fun ScaleBleManager.makeWatchCallback(): ScanCallback = object : ScanCallback() {
-    override fun onScanResult(callbackType: Int, result: ScanResult) {
-        if (!result.device.address.equals(watchAddress, ignoreCase = true)) return
-        result.scanRecord?.manufacturerSpecificData?.let { data ->
-            if (data.isNotEmpty()) data.valueAt(0)?.let { manufacturerData[result.device.address] = it }
-        }
-        Log.dev(ScaleBleManager.TAG, "scale woke up; connecting")
-        stopWatch()
-        openGattFor(result.device)
-    }
-
-    override fun onScanFailed(errorCode: Int) {
-        Log.error(ScaleBleManager.TAG, "watch scan failed error=$errorCode")
-        watchAddress = null
-        DeviceController.runOnMain {
-            DeviceController.scaleConnectionState.value = "Scan failed ($errorCode)"
+        override fun onScanFailed(errorCode: Int) {
+            Log.error(ScaleBleManager.TAG, "watch scan failed error=$errorCode")
+            watchAddress = null
+            DeviceController.runOnMain {
+                DeviceController.scaleConnectionState.value = "Scan failed ($errorCode)"
+            }
         }
     }
-}
 
 @SuppressLint("MissingPermission")
 internal fun ScaleBleManager.startScanNow(scanCallback: ScanCallback) {
     DeviceController.scaleDevices.clear()
     manufacturerData.clear()
     DeviceController.scaleScanning.value = true
-    val settings = ScanSettings.Builder()
-        .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
-        .build()
+    val settings =
+        ScanSettings
+            .Builder()
+            .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
+            .build()
     try {
         scanner?.startScan(null, settings, scanCallback)
     } catch (e: SecurityException) {
@@ -112,21 +137,27 @@ internal fun ScaleBleManager.stopScanNow(scanCallback: ScanCallback) {
  * [ScanResult]'s own device carries the correct address type.
  */
 @SuppressLint("MissingPermission")
-internal fun ScaleBleManager.startWatchNow(address: String, watchCallback: ScanCallback) {
+internal fun ScaleBleManager.startWatchNow(
+    address: String,
+    watchCallback: ScanCallback,
+) {
     if (watchAddress == address) return
     stopWatch()
     watchAddress = address
     // setDeviceAddress throws on a corrupt persisted address; drop the watch instead.
-    val filters = try {
-        listOf(ScanFilter.Builder().setDeviceAddress(address).build())
-    } catch (e: IllegalArgumentException) {
-        Log.error(ScaleBleManager.TAG, "invalid bluetooth address", e)
-        watchAddress = null
-        return
-    }
-    val settings = ScanSettings.Builder()
-        .setScanMode(ScanSettings.SCAN_MODE_LOW_POWER)
-        .build()
+    val filters =
+        try {
+            listOf(ScanFilter.Builder().setDeviceAddress(address).build())
+        } catch (e: IllegalArgumentException) {
+            Log.error(ScaleBleManager.TAG, "invalid bluetooth address", e)
+            watchAddress = null
+            return
+        }
+    val settings =
+        ScanSettings
+            .Builder()
+            .setScanMode(ScanSettings.SCAN_MODE_LOW_POWER)
+            .build()
     runCatching { scanner?.startScan(filters, settings, watchCallback) }
         .onFailure { Log.error(ScaleBleManager.TAG, "watch scan failed to start", it) }
     Log.dev(ScaleBleManager.TAG, "watching for $address to wake up")
@@ -180,4 +211,109 @@ internal fun ScaleBleManager.closeGattNow() {
         refreshCache(it)
     }
     gatt = null
+}
+
+/** Configures GATT characteristics and notification descriptors for an open-hardware MA-Scale. */
+@SuppressLint("MissingPermission")
+internal fun ScaleBleManager.setupMaScaleService(
+    g: BluetoothGatt,
+    svc: BluetoothGattService,
+) {
+    val measChar = svc.getCharacteristic(MaScaleProtocol.CHAR_MEASUREMENT)
+    if (measChar == null) {
+        DeviceController.scaleConnectionState.value = "Scale notifying char not found"
+        return
+    }
+    serviceUuid = svc.uuid
+    isMaScale = true
+    isHoltek = false
+    notifyChar = measChar.uuid
+    indicateChar = null
+    configChar = MaScaleProtocol.CHAR_CONTROL
+    bleWriteChar = MaScaleProtocol.CHAR_CONTROL
+
+    descriptorQueue.clear()
+    g.setCharacteristicNotification(measChar, true)
+    val measCccd = measChar.getDescriptor(ScaleBleManager.CCCD_UUID)
+    if (measCccd == null) {
+        Log.status(ScaleBleManager.TAG, "MA-Scale measurement char has no CCCD")
+        DeviceController.scaleConnectionState.value = "Scale CCCD not found"
+    } else {
+        descriptorQueue.addLast(measCccd to BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE)
+    }
+
+    historyChar =
+        svc.getCharacteristic(MaScaleProtocol.CHAR_HISTORY)?.let { hist ->
+            g.setCharacteristicNotification(hist, true)
+            hist.getDescriptor(ScaleBleManager.CCCD_UUID)?.let {
+                descriptorQueue.addLast(it to BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE)
+            }
+            hist.uuid
+        }
+    Log.dev(ScaleBleManager.TAG, "MA-Scale service ready notify=$notifyChar history=$historyChar")
+    writeNextDescriptor(g)
+}
+
+/** Syncs wall clock and requests any buffered offline weigh-ins once subscribed. */
+internal fun ScaleBleManager.onMaScaleReady(nowMillis: Long = System.currentTimeMillis()) {
+    enqueue(MaScaleProtocol.CHAR_CONTROL, MaScaleProtocol.buildTimeSync(nowMillis))
+    enqueue(MaScaleProtocol.CHAR_CONTROL, MaScaleProtocol.buildHistoryDrain())
+    DeviceController.scaleConnectionState.value = "Connected — step on scale"
+}
+
+/** Routes MA-Scale measurement (1002) and offline history (1003) notifications. */
+internal fun ScaleBleManager.dispatchMaScale(
+    charUuid: UUID,
+    value: ByteArray,
+    nowMillis: Long = System.currentTimeMillis(),
+) {
+    when (charUuid) {
+        MaScaleProtocol.CHAR_MEASUREMENT -> handleMaScaleMeasurement(value)
+        MaScaleProtocol.CHAR_HISTORY -> handleMaScaleHistory(value, nowMillis)
+    }
+}
+
+private fun handleMaScaleMeasurement(value: ByteArray) {
+    val reading = MaScaleProtocol.decodeMeasurement(value) ?: return
+    if (reading.isOverload) {
+        DeviceController.scaleConnectionState.value = "Scale overloaded"
+        return
+    }
+    if (reading.weightKg <= 0.0) return
+    if (!reading.isStable) {
+        DeviceController.onScaleRealtimeWeight(reading.weightKg)
+    } else {
+        DeviceController.onScaleMeasurement(
+            weightKg = reading.weightKg,
+            r50 = reading.r50Ohms,
+            r500 = reading.r500Ohms,
+            segmental = reading.segmental,
+        )
+    }
+}
+
+private fun ScaleBleManager.handleMaScaleHistory(
+    value: ByteArray,
+    nowMillis: Long,
+) {
+    val record = MaScaleProtocol.decodeHistory(value) ?: return
+    if (record.isEmptySentinel) {
+        Log.dev(ScaleBleManager.TAG, "MA-Scale has no buffered offline records")
+        return
+    }
+    val tsValid =
+        record.timestampSec > 0L &&
+            nowMillis >= record.measuredAtMillis &&
+            nowMillis - record.measuredAtMillis <= MAX_STORED_AGE_MILLIS
+    if (tsValid && record.weightKg > 0.0) {
+        DeviceController.onScaleHistory(
+            weightKg = record.weightKg,
+            r50 = record.r50Ohms,
+            r500 = record.r500Ohms,
+            measuredAtMillis = record.measuredAtMillis,
+        )
+    }
+    if (record.recordIndex + 1 >= record.recordTotal) {
+        enqueue(MaScaleProtocol.CHAR_CONTROL, MaScaleProtocol.buildHistoryAck(record.recordId))
+    }
 }
