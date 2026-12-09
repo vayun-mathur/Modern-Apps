@@ -146,6 +146,54 @@ class AddonConfigSaverTest {
         assertTrue(!merged.contains("stale-queued"), merged)
     }
 
+    @Test fun saveQueuedBeforeSignOutIsDropped() = runTest {
+        val store = Store("""{"username":"u","password":"p","accessToken":"old"}""")
+        val saver = store.saver(this, dbId = 11L)
+        saver.save(mapOf("accessToken" to "resurrected"))
+        // Sign-out happens before the queued save executes.
+        saver.signOutNow(ADDON_SESSION_KEYS)
+        advanceUntilIdle()
+        // Only the sign-out removal wrote; the queued save was dropped.
+        assertEquals(1, store.saves)
+        assertTrue(!store.config!!.contains("resurrected"), store.config!!)
+        assertTrue(!store.config!!.contains("accessToken"), store.config!!)
+    }
+
+    @Test fun signOutNowClearsSessionKeysAndDropsQueuedSave() = runTest {
+        val store = Store("""{"username":"u","password":"p","accessToken":"old","viewableId":"42"}""")
+        val saver = store.saver(this, dbId = 12L)
+        saver.save(mapOf("accessToken" to "resurrected"))
+        saver.signOutNow(ADDON_SESSION_KEYS)
+        advanceUntilIdle()
+        val merged = store.config!!
+        assertTrue(!merged.contains("accessToken"), merged)
+        assertTrue(!merged.contains("resurrected"), merged)
+        // Credentials and user-set options survive sign-out.
+        assertTrue(merged.contains("\"username\":\"u\""), merged)
+        assertTrue(merged.contains("\"password\":\"p\""), merged)
+        assertTrue(merged.contains("\"viewableId\":\"42\""), merged)
+    }
+
+    @Test fun mergeNowAfterSignOutDuringFlightStillLands() = runTest {
+        // The sign-in action postdates the sign-out: its final merge is
+        // called after the bump, so it is not epoch-filtered.
+        val store = Store("""{"username":"u","password":"p"}""")
+        val saver = store.saver(this, dbId = 13L)
+        saver.signOutNow(ADDON_SESSION_KEYS)
+        saver.mergeNow(mapOf("accessToken" to "fresh"))
+        val merged = store.config!!
+        assertTrue(merged.contains("\"accessToken\":\"fresh\""), merged)
+    }
+
+    @Test fun saveQueuedAfterSignOutStillLands() = runTest {
+        val store = Store("""{"username":"u"}""")
+        val saver = store.saver(this, dbId = 14L)
+        saver.signOutNow(ADDON_SESSION_KEYS)
+        saver.save(mapOf("accessToken" to "new-session"))
+        advanceUntilIdle()
+        assertTrue(store.config!!.contains("\"accessToken\":\"new-session\""), store.config!!)
+    }
+
     @Test fun blankValueSaveDeletesStoredKey() = runTest {
         val store = Store("""{"accessToken":"old","username":"u"}""")
         val saver = store.saver(this)
