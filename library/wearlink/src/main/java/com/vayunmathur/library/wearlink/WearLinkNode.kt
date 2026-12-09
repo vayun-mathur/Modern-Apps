@@ -94,6 +94,8 @@ class WearLinkNode internal constructor(
         parentScope: CoroutineScope? = null,
         peerCache: PeerAddressCache? = null,
         timings: WearLinkTimings = WearLinkTimings(),
+        pingIntervalMillis: Long? = null,
+        staleSessionMillis: Long? = null,
     ) : this(
         appId = appId,
         listener = listener,
@@ -104,6 +106,8 @@ class WearLinkNode internal constructor(
         parentScope = parentScope,
         peerCache = peerCache,
         timings = timings,
+        pingIntervalMillis = pingIntervalMillis,
+        staleSessionMillis = staleSessionMillis,
     )
 
     companion object {
@@ -728,11 +732,6 @@ class WearLinkNode internal constructor(
             delay(effectiveTimings.keepaliveIntervalMillis)
             if (!running || !session.open) break
             val idleMillis = nowMillis() - session.lastActivityMillis
-            if (idleMillis >= effectiveStaleSessionMillis) {
-                logStatus("session silent for ${idleMillis}ms; closing as dead")
-                session.close()
-                break
-            }
             if (idleMillis < effectiveTimings.keepaliveIntervalMillis) continue
             val seqBeforePing = session.activityCount.get()
             try {
