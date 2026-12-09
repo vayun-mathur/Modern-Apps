@@ -1,6 +1,10 @@
 package com.vayunmathur.photos.util
 import com.vayunmathur.photos.platform.SecureFolderViewModel
 import com.vayunmathur.photos.platform.SecureFolderManager
+import com.vayunmathur.photos.platform.shouldRelock
+import com.vayunmathur.photos.Route
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
 
 import android.app.Application
 import android.content.ContentProvider
@@ -215,6 +219,65 @@ class SecureFolderRestoreRealTest {
         assertEquals(modifiedSec, values?.getAsLong(android.provider.MediaStore.MediaColumns.DATE_MODIFIED))
         assertEquals(4032, values?.getAsInteger(android.provider.MediaStore.MediaColumns.WIDTH))
         assertEquals(3024, values?.getAsInteger(android.provider.MediaStore.MediaColumns.HEIGHT))
+        Unit
+    }
+
+    @Test fun relockKeepsVaultOpenForRelockSettingsDialogAndLockClearsViewerCache() = runBlocking {
+        val vault = TestPhotosRepository.installVault(app, "pw123")
+        val dao = vaultDao(vault)
+        assertFalse(shouldRelock(true, Route.SecureFolder, dao))
+        assertFalse(shouldRelock(true, Route.VaultViewer(1L), dao))
+        assertFalse(shouldRelock(true, Route.SecureFolderRelockDialog, dao))
+        assertTrue(shouldRelock(true, Route.Gallery, dao))
+
+        val manager = SecureFolderManager(app)
+        val key = SecureFolderManager::class.java.getDeclaredMethod("getSecretKey", String::class.java)
+            .apply { isAccessible = true }.invoke(manager, "pw123") as SecretKey
+        val encrypt = SecureFolderManager::class.java.getDeclaredMethod(
+            "encryptStreamChunked", java.io.InputStream::class.java, java.io.OutputStream::class.java, SecretKey::class.java,
+        ).apply { isAccessible = true }
+        val encFile = File(app.cacheDir, "vault-cancel.enc")
+        FileOutputStream(encFile).use {
+            encrypt.invoke(manager, ByteArrayInputStream(ByteArray(2048) { 42 }), it, key)
+        }
+
+        // Cancelled decrypt leaves no plaintext file in cacheDir/vault_view.
+        manager.clearViewerCache(app.cacheDir)
+        assertNull(manager.decryptToCacheFile(encFile.absolutePath, "pw123", app.cacheDir) { true })
+        val viewerDir = File(app.cacheDir, "vault_view")
+        assertTrue(viewerDir.listFiles().isNullOrEmpty(), "cancelled decrypt leaked plaintext")
+
+        // Normal decrypt creates a cache file; lock() removes it.
+        val decrypted = manager.decryptToCacheFile(encFile.absolutePath, "pw123", app.cacheDir)
+        assertTrue(decrypted != null && decrypted.exists())
+        val secure = SecureFolderViewModel(app)
+        secure.setVault(dao, "pw123")
+        secure.lock()
+        assertTrue(viewerDir.listFiles().isNullOrEmpty(), "lock() must clear decrypted viewer cache")
+        Unit
+    }
+
+    @Test fun restoreAvifCarriesAvifMimeType() = runBlocking {
+        val manager = SecureFolderManager(app)
+        val key = SecureFolderManager::class.java.getDeclaredMethod("getSecretKey", String::class.java)
+            .apply { isAccessible = true }.invoke(manager, "pw123") as SecretKey
+        val encrypt = SecureFolderManager::class.java.getDeclaredMethod(
+            "encryptStreamChunked", java.io.InputStream::class.java, java.io.OutputStream::class.java, SecretKey::class.java,
+        ).apply { isAccessible = true }
+        val encFile = File(app.cacheDir, "vault-avif.enc")
+        FileOutputStream(encFile).use { encrypt.invoke(manager, ByteArrayInputStream(byteArrayOf(1, 2, 3, 4)), it, key) }
+        val thumbFile = File(app.cacheDir, "vault-avif_thumb.enc")
+        FileOutputStream(thumbFile).use { encrypt.invoke(manager, ByteArrayInputStream(byteArrayOf(1)), it, key) }
+
+        val restored = manager.decryptAndRestore(
+            VaultPhoto(
+                name = "sunset.avif", path = encFile.absolutePath, thumbnailPath = thumbFile.absolutePath,
+                date = 1_700_000_000_000L, width = 100, height = 100, dateModified = 1_700_000_000L,
+            ),
+            "pw123",
+        )
+        assertTrue(restored != null)
+        assertEquals("image/avif", lastInsertValues?.getAsString(android.provider.MediaStore.MediaColumns.MIME_TYPE))
         Unit
     }
 }

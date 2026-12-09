@@ -138,6 +138,7 @@ class SecureFolderViewModel(application: Application) : AndroidViewModel(applica
             thumbStates.values.forEach { it.value = null }
             thumbCache.clear()
         }
+        sfm.clearViewerCache(getApplication<Application>().cacheDir)
         _selectedIds.value = emptySet()
         _vaultPhotoDao.value = null
         _vaultPassword.value = null

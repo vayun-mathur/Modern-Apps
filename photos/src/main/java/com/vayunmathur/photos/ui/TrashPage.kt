@@ -55,8 +55,9 @@ fun TrashPage(backStack: NavBackStack<Route>, galleryViewModel: GalleryViewModel
     }
 
     fun launchTrashRequest(photos: List<com.vayunmathur.photos.data.Photo>, trash: Boolean) {
-        ensureManageMedia {
+        ensureManageMedia gate@{
             val uris = photos.map { it.uri.toUri() }
+            if (uris.isEmpty()) return@gate
             val pendingIntent = if (trash) {
                 MediaStore.createTrashRequest(context.contentResolver, uris, false)
             } else {
@@ -78,15 +79,17 @@ fun TrashPage(backStack: NavBackStack<Route>, galleryViewModel: GalleryViewModel
             launchTrashRequest(trashedPhotos.filter { it.id in selectedIds }, trash = true)
         },
         onDeleteSelected = {
-            ensureManageMedia {
+            ensureManageMedia gate@{
                 val uris = trashedPhotos.filter { it.id in selectedIds }.map { it.uri.toUri() }
+                if (uris.isEmpty()) return@gate
                 val pendingIntent = MediaStore.createDeleteRequest(context.contentResolver, uris)
                 trashLauncher.launch(IntentSenderRequest.Builder(pendingIntent.intentSender).build())
             }
         },
         onDeleteAll = {
-            ensureManageMedia {
+            ensureManageMedia gate@{
                 val uris = trashedPhotos.map { it.uri.toUri() }
+                if (uris.isEmpty()) return@gate
                 val pendingIntent = MediaStore.createDeleteRequest(context.contentResolver, uris)
                 trashLauncher.launch(IntentSenderRequest.Builder(pendingIntent.intentSender).build())
             }

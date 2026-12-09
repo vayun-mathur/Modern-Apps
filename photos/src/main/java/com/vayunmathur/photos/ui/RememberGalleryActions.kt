@@ -121,8 +121,9 @@ fun rememberGalleryActions(
                 )
             }
 
-            override fun trashSelection() = ensureManageMedia {
+            override fun trashSelection() = ensureManageMedia gate@{
                 val uris = currentPhotos.filter { it.id in currentSelectedIds }.map { it.uri.toUri() }
+                if (uris.isEmpty()) return@gate
                 val pendingIntent = MediaStore.createTrashRequest(context.contentResolver, uris, true)
                 mediaResultLauncher.launch(IntentSenderRequest.Builder(pendingIntent.intentSender).build())
             }

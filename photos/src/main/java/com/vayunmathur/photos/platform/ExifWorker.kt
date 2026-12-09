@@ -14,6 +14,7 @@ import androidx.work.ListenableWorker.Result as WorkResult
 import com.vayunmathur.photos.data.ExifResult
 import com.vayunmathur.photos.data.PhotoScanRepository
 import com.vayunmathur.photos.domain.PanoXmpParser
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -33,7 +34,7 @@ import kotlinx.coroutines.withContext
 class ExifWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): WorkResult = withContext(Dispatchers.IO) {
-        setForeground(createForegroundInfo())
+        trySetForeground(createForegroundInfo(), "ExifWorker")
         val scanRepository = PhotoScanRepository.get(applicationContext)
         setExifData(scanRepository, applicationContext)
         WorkResult.success()
@@ -94,6 +95,8 @@ suspend fun setExifData(scanRepository: PhotoScanRepository, context: Context) =
                         long = latLong?.getOrNull(1),
                         pano = panoData,
                     )
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (_: Exception) {
                     // Mark as set even on error to avoid retry every time.
                     ExifResult(id = target.id, lat = null, long = null, pano = null)

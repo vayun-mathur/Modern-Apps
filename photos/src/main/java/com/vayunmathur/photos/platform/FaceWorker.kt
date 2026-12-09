@@ -66,7 +66,7 @@ class FaceWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
 
     override suspend fun doWork(): WorkResult = withContext(Dispatchers.IO) {
         faceMutex.withLock {
-            setForeground(createForegroundInfo())
+            trySetForeground(createForegroundInfo(), "FaceWorker")
             val faceRepository = FaceRepository.get(applicationContext)
             val scanRepository = PhotoScanRepository.get(applicationContext)
             runFaceIndexing(faceRepository, scanRepository, applicationContext)

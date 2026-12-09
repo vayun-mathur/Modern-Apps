@@ -24,8 +24,10 @@ internal fun shouldRelock(
     vaultPhotoDao: com.vayunmathur.photos.data.VaultPhotoDao?,
 ): Boolean {
     if (!relockOnExit || topRoute == null || vaultPhotoDao == null) return false
-    // The vault viewer counts as inside the folder.
-    return topRoute !is Route.SecureFolder && topRoute !is Route.VaultViewer
+    // The vault viewer and the folder's own relock-settings dialog count as inside the folder.
+    return topRoute !is Route.SecureFolder &&
+        topRoute !is Route.VaultViewer &&
+        topRoute !is Route.SecureFolderRelockDialog
 }
 
 /** The viewer root for an ACTION_VIEW launch, or null for the normal gallery root. */

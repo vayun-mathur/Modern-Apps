@@ -341,9 +341,9 @@ class VideoEditViewModel(
             withContext(Dispatchers.IO) {
                 try {
                     val resolver = ctx.contentResolver
-                    resolver.openOutputStream(uri, "w")?.use { out ->
+                    resolver.openOutputStream(uri, "wt")?.use { out ->
                         tempFile.inputStream().use { it.copyTo(out) }
-                    } ?: throw IllegalStateException("openOutputStream returned null after permission grant")
+                    } ?: throw IOException("openOutputStream returned null after permission grant")
                     val values = ContentValues().apply {
                         put(MediaStore.Video.Media.DATE_MODIFIED, System.currentTimeMillis() / 1000)
                         put(MediaStore.Video.Media.SIZE, tempFile.length())
@@ -424,21 +424,26 @@ class VideoEditViewModel(
                 put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES)
                 put(MediaStore.Video.Media.IS_PENDING, 1)
             }
+            var insertedUri: Uri? = null
             return try {
                 val uri = resolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values)
                     ?: return WriteResult.Error(IllegalStateException("MediaStore insert returned null"))
+                insertedUri = uri
                 resolver.openOutputStream(uri)?.use { out ->
                     tempFile.inputStream().use { it.copyTo(out) }
-                }
+                } ?: throw IOException("openOutputStream returned null for $uri")
                 val done = ContentValues().apply { put(MediaStore.Video.Media.IS_PENDING, 0) }
                 resolver.update(uri, done, null, null)
                 tempFile.delete()
                 WriteResult.Success
             } catch (e: IOException) {
+                insertedUri?.let { runCatching { resolver.delete(it, null, null) } }
                 WriteResult.Error(e)
             } catch (e: SecurityException) {
+                insertedUri?.let { runCatching { resolver.delete(it, null, null) } }
                 WriteResult.Error(e)
             } catch (e: IllegalArgumentException) {
+                insertedUri?.let { runCatching { resolver.delete(it, null, null) } }
                 WriteResult.Error(e)
             }
         }
@@ -448,9 +453,9 @@ class VideoEditViewModel(
             val nowSeconds = System.currentTimeMillis() / 1000
             val uri = photo.uri.toUri()
             try {
-                resolver.openOutputStream(uri, "w")?.use { out ->
+                resolver.openOutputStream(uri, "wt")?.use { out ->
                     tempFile.inputStream().use { it.copyTo(out) }
-                }
+                } ?: throw IOException("openOutputStream returned null for $uri")
                 val values = ContentValues().apply {
                     put(MediaStore.Video.Media.DATE_MODIFIED, nowSeconds)
                     put(MediaStore.Video.Media.SIZE, tempFile.length())
@@ -463,8 +468,14 @@ class VideoEditViewModel(
             } catch (e: SecurityException) {
                 Log.debug(TAG, "Direct write failed, falling back to createWriteRequest", e)
             }
-            val pendingIntent = MediaStore.createWriteRequest(resolver, listOf(uri))
-            return WriteResult.NeedsPermission(pendingIntent.intentSender, tempFile, uri)
+            return try {
+                val pendingIntent = MediaStore.createWriteRequest(resolver, listOf(uri))
+                WriteResult.NeedsPermission(pendingIntent.intentSender, tempFile, uri)
+            } catch (e: IllegalArgumentException) {
+                WriteResult.Error(e)
+            } catch (e: SecurityException) {
+                WriteResult.Error(e)
+            }
         }
     }
 }

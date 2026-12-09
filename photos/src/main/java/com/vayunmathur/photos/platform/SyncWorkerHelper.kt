@@ -1,6 +1,11 @@
 package com.vayunmathur.photos.platform
 
+import android.app.ForegroundServiceStartNotAllowedException
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.content.Context
+import android.content.pm.ServiceInfo
+import androidx.core.app.NotificationCompat
 import com.vayunmathur.library.log.Log
 import androidx.core.net.toUri
 import androidx.work.CoroutineWorker
@@ -30,7 +35,7 @@ class ClipWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
 
     override suspend fun doWork(): WorkResult = withContext(Dispatchers.IO) {
         clipMutex.withLock {
-            setForeground(createForegroundInfo())
+            trySetForeground(createForegroundInfo(), "ClipWorker")
             val scanRepository = PhotoScanRepository.get(applicationContext)
             runClipIndexing(scanRepository, applicationContext)
             WorkResult.success()
@@ -184,3 +189,70 @@ private fun pauseIndexing(e: Exception): Nothing {
 private class StopIndexing : CancellationException("CLIP indexing paused")
 
 private const val CLIP_INTER_ITEM_DELAY_MS = 250L
+
+/**
+ * Promote a worker to a foreground service when the OS allows it; fall back to
+ * standard background WorkManager execution when started from the background on
+ * Android 12+ (content URI triggers, chained indexing workers) where starting a
+ * `dataSync` FGS throws [ForegroundServiceStartNotAllowedException].
+ */
+internal suspend fun CoroutineWorker.trySetForeground(info: ForegroundInfo, tag: String): Boolean =
+    try {
+        setForeground(info)
+        true
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: ForegroundServiceStartNotAllowedException) {
+        Log.status(tag, "Foreground service start disallowed in background; continuing in background", e)
+        false
+    } catch (e: SecurityException) {
+        Log.status(tag, "Foreground service start denied; continuing in background", e)
+        false
+    }
+
+internal fun Context.syncForegroundInfo(
+    notificationId: Int,
+    channelId: String,
+    channelName: String,
+    title: String,
+    text: String,
+): ForegroundInfo {
+    val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    manager.createNotificationChannel(
+        NotificationChannel(channelId, channelName, NotificationManager.IMPORTANCE_LOW)
+    )
+    // Tap opens the app: the ongoing foreground notification was a dead tap before.
+    val contentIntent = android.app.PendingIntent.getActivity(
+        this,
+        notificationId,
+        android.content.Intent(this, com.vayunmathur.photos.MainActivity::class.java).apply {
+            flags = android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP
+        },
+        android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE,
+    )
+    val notification = NotificationCompat.Builder(this, channelId)
+        .setContentTitle(title)
+        .setContentText(text)
+        .setContentIntent(contentIntent)
+        .setSmallIcon(android.R.drawable.stat_notify_sync)
+        .setOngoing(true)
+        .build()
+    return ForegroundInfo(notificationId, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+}
+
+/**
+ * Sustained on-device AI indexing (OCR, CLIP, face models) heats the phone.
+ * On top of the short per-item pauses, each indexing loop takes a longer
+ * "cooling break" every [BATCH_COOLDOWN_EVERY] items it actually ran inference
+ * on, idling for [BATCH_COOLDOWN_MS] so the device can shed heat before the next
+ * batch. [processed] is the running count of AI-processed items in this run.
+ */
+internal suspend fun coolDownBetweenBatches(processed: Int, tag: String) {
+    if (processed > 0 && processed % BATCH_COOLDOWN_EVERY == 0) {
+        Log.status(tag, "Cooling break after $processed items: pausing ${BATCH_COOLDOWN_MS}ms to let the device cool")
+        delay(BATCH_COOLDOWN_MS)
+    }
+}
+
+private const val BATCH_COOLDOWN_EVERY = 20
+private const val BATCH_COOLDOWN_MS = 5_000L

@@ -111,19 +111,31 @@ class SecureFolderManager(val context: Context) {
      * Decrypts both new chunked format (SEC2) and legacy single-IV format.
      * Returns false on malformed / auth failure.
      */
-    private fun decryptToOutputStream(input: InputStream, output: OutputStream, key: SecretKey): Boolean {
+    private fun decryptToOutputStream(
+        input: InputStream,
+        output: OutputStream,
+        key: SecretKey,
+        isCancelled: () -> Boolean = { false },
+    ): Boolean {
+        if (isCancelled()) return false
         val first4 = ByteArray(MAGIC_LENGTH)
         if (!input.readFully(first4)) return false
         return if (first4.contentEquals(MAGIC_SEC2)) {
-            decryptChunkedStream(input, output, key)
+            decryptChunkedStream(input, output, key, isCancelled)
         } else {
             decryptLegacyStream(first4, input, output, key)
         }
     }
 
-    private fun decryptChunkedStream(input: InputStream, output: OutputStream, key: SecretKey): Boolean {
+    private fun decryptChunkedStream(
+        input: InputStream,
+        output: OutputStream,
+        key: SecretKey,
+        isCancelled: () -> Boolean = { false },
+    ): Boolean {
         val lenBytes = ByteArray(LENGTH_PREFIX_BYTES)
         while (true) {
+            if (isCancelled()) return false
             // Detect clean EOF
             val firstIvByte = input.read()
             if (firstIvByte == -1) break // done
@@ -260,7 +272,13 @@ class SecureFolderManager(val context: Context) {
      * it when the viewer closes (see [clearViewerCache]).
      * Returns null when the file is missing or decryption fails.
      */
-    fun decryptToCacheFile(path: String, password: String, cacheDir: File): File? {
+    fun decryptToCacheFile(
+        path: String,
+        password: String,
+        cacheDir: File,
+        isCancelled: () -> Boolean = { false },
+    ): File? {
+        if (isCancelled()) return null
         val inputFile = File(path)
         if (!inputFile.exists()) return null
         val viewerDir = File(cacheDir, "vault_view")
@@ -270,11 +288,15 @@ class SecureFolderManager(val context: Context) {
             val key = getSecretKey(password)
             FileInputStream(inputFile).use { fis ->
                 FileOutputStream(outputFile).use { fos ->
-                    if (!decryptToOutputStream(fis, fos, key)) {
+                    if (!decryptToOutputStream(fis, fos, key, isCancelled)) {
                         outputFile.delete()
                         return null
                     }
                 }
+            }
+            if (isCancelled()) {
+                outputFile.delete()
+                return null
             }
             outputFile
         } catch (_: IOException) {
@@ -375,6 +397,10 @@ class SecureFolderManager(val context: Context) {
             "webp" -> "image/webp"
             "heic" -> "image/heic"
             "heif" -> "image/heif"
+            "avif" -> "image/avif"
+            "bmp" -> "image/bmp"
+            "tif", "tiff" -> "image/tiff"
+            "dng" -> "image/x-adobe-dng"
             else -> "image/jpeg"
         }
     }

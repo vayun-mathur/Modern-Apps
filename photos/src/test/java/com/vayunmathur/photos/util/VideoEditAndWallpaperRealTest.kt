@@ -113,4 +113,40 @@ class VideoEditAndWallpaperRealTest {
         assertEquals(WallpaperUtil.SetResult.Success, result)
         Unit
     }
+
+    @Test fun setWallpaperNeverRecyclesImmutableFullFrameSource() = runBlocking {
+        // ImageDecoder produces immutable ARGB_8888 bitmaps by default.
+        // Bitmap.createBitmap(source, 0, 0, w, h) returns `source` itself for
+        // immutable bitmaps, and scale() returns its input on 1:1 dimensions.
+        for ((targetW, targetH, hasAlpha) in listOf(
+            Triple(32, 16, true),
+            Triple(64, 32, true),
+            Triple(64, 32, false),
+        )) {
+            val mutable = Bitmap.createBitmap(64, 32, Bitmap.Config.ARGB_8888).apply {
+                setHasAlpha(hasAlpha)
+            }
+            val immutableSource = mutable.copy(Bitmap.Config.ARGB_8888, false)
+            mutable.recycle()
+            immutableSource.setHasAlpha(hasAlpha)
+            val result = WallpaperUtil.setWallpaper(
+                context = app,
+                source = immutableSource,
+                viewport = Rect(0, 0, 64, 32),
+                targetWidth = targetW,
+                targetHeight = targetH,
+                which = WallpaperManager.FLAG_SYSTEM,
+                isScrollable = false,
+                screenW = targetW,
+                screenH = targetH,
+            )
+            assertEquals(WallpaperUtil.SetResult.Success, result)
+            assertFalse(
+                immutableSource.isRecycled,
+                "source must never be recycled (target=${targetW}x$targetH, hasAlpha=$hasAlpha)",
+            )
+            immutableSource.recycle()
+        }
+        Unit
+    }
 }

@@ -51,6 +51,9 @@ class EditSaverAndVideoWriteTest {
     private val app: Application get() = ApplicationProvider.getApplicationContext()
     private lateinit var installed: TestPhotosRepository.Installed
     private lateinit var sink: File
+    private var lastOpenMode: String? = null
+    private var returnNullOnOpen: Boolean = false
+    private val deletedUris = mutableListOf<Uri>()
 
     private inner class MediaProvider : ContentProvider() {
         override fun onCreate() = true
@@ -61,18 +64,26 @@ class EditSaverAndVideoWriteTest {
         override fun getType(uri: Uri): String? = null
         override fun insert(uri: Uri, values: ContentValues?): Uri =
             Uri.parse("content://media/external/images/media/9001")
-        override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?) = 1
+        override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int {
+            deletedUris += uri
+            return 1
+        }
         override fun update(
             uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?,
         ) = 1
-        override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
+        override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor? {
+            lastOpenMode = mode
+            if (returnNullOnOpen) return null
             sink.parentFile?.mkdirs()
             if (!sink.exists()) sink.createNewFile()
-            return ParcelFileDescriptor.open(
-                sink,
-                if ("w" in mode) ParcelFileDescriptor.MODE_WRITE_ONLY or ParcelFileDescriptor.MODE_TRUNCATE
-                else ParcelFileDescriptor.MODE_READ_ONLY,
-            )
+            // Mirror Android 10+ MediaProvider: "w" alone does NOT truncate;
+            // only "wt" (containing 't') truncates existing content.
+            val flags = when {
+                "w" in mode && "t" in mode -> ParcelFileDescriptor.MODE_WRITE_ONLY or ParcelFileDescriptor.MODE_TRUNCATE
+                "w" in mode -> ParcelFileDescriptor.MODE_WRITE_ONLY
+                else -> ParcelFileDescriptor.MODE_READ_ONLY
+            }
+            return ParcelFileDescriptor.open(sink, flags)
         }
     }
 
@@ -81,6 +92,9 @@ class EditSaverAndVideoWriteTest {
         Dispatchers.setMain(Dispatchers.Unconfined)
         workInfosOverride = { _, _ -> flowOf(emptyList()) }
         installed = TestPhotosRepository.install(app)
+        lastOpenMode = null
+        returnNullOnOpen = false
+        deletedUris.clear()
         sink = File(app.cacheDir, "media-sink.bin")
         sink.delete()
         val provider = MediaProvider()
@@ -202,5 +216,75 @@ class EditSaverAndVideoWriteTest {
         val overwriteResult = writeVideo.invoke(companion, app, photo("clip.mp4", video = true), temp2, false)
         assertEquals("Success", overwriteResult.javaClass.simpleName)
         assertNotNull(sink)
+    }
+
+    @Test fun photoAndVideoOverwriteTruncateSmallerOutputs() = runBlocking {
+        // Pre-populate sink with 10 KB of old bytes (simulating a larger
+        // original photo/video). Overwriting with a smaller output must open
+        // with "wt" and leave zero stale trailing bytes.
+        sink.writeBytes(ByteArray(10_000) { 0x5A })
+        val vm = PhotoEditViewModel(app, installed.photos)
+        val bmp = Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888).apply {
+            eraseColor(android.graphics.Color.WHITE)
+        }
+        vm.updateDocument {
+            EditDocument(
+                canvasWidth = 16, canvasHeight = 16,
+                layers = listOf(PixelLayer(BitmapReference(bmp), name = "base")),
+            )
+        }
+        var completed = 0
+        vm.saver.savePhoto(
+            photo("base.jpg"), asCopy = false,
+            strokes = emptyList(), texts = emptyList(),
+            viewportWidth = 16f, viewportHeight = 16f,
+        ) { completed++ }
+        assertTrue(awaitPhotosCondition { completed == 1 })
+        assertEquals("wt", lastOpenMode)
+        assertTrue(sink.length() in 1L until 10_000L, "photo overwrite must truncate old tail: ${sink.length()}")
+
+        // Same check for video overwrite (e.g. trimmed video shorter than original).
+        sink.writeBytes(ByteArray(10_000) { 0x5B })
+        val trimmed = File(app.cacheDir, "trimmed.mp4").apply {
+            FileOutputStream(this).use { it.write(ByteArray(256) { 9 }) }
+        }
+        val companion = VideoEditViewModel::class.java.getDeclaredField("Companion")
+            .apply { isAccessible = true }.get(null)
+        val writeVideo = companion.javaClass.getDeclaredMethod(
+            "writeVideo", Context::class.java, Photo::class.java, File::class.java, Boolean::class.javaPrimitiveType,
+        ).apply { isAccessible = true }
+        val result = writeVideo.invoke(companion, app, photo("clip.mp4", video = true), trimmed, false)
+        assertEquals("Success", result.javaClass.simpleName)
+        assertEquals("wt", lastOpenMode)
+        assertEquals(256L, sink.length())
+        Unit
+    }
+
+    @Test fun copyWriteCleansUpPendingRowWhenOutputStreamIsNull() = runBlocking {
+        returnNullOnOpen = true
+        val temp = File(app.cacheDir, "null-stream.mp4").apply {
+            FileOutputStream(this).use { it.write(ByteArray(128) { 1 }) }
+        }
+        val companion = VideoEditViewModel::class.java.getDeclaredField("Companion")
+            .apply { isAccessible = true }.get(null)
+        val writeVideo = companion.javaClass.getDeclaredMethod(
+            "writeVideo", Context::class.java, Photo::class.java, File::class.java, Boolean::class.javaPrimitiveType,
+        ).apply { isAccessible = true }
+        val videoResult = writeVideo.invoke(companion, app, photo("clip.mp4", video = true), temp, true)
+        assertEquals("Error", videoResult.javaClass.simpleName)
+        assertEquals(1, deletedUris.size, "failed video copy must delete its IS_PENDING row")
+
+        val vm = PhotoEditViewModel(app, installed.photos)
+        val bmp = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888)
+        val writeBitmap = PhotoEditSaver::class.java.getDeclaredMethod(
+            "writeBitmap", Context::class.java, Photo::class.java, Bitmap::class.java,
+            Boolean::class.javaPrimitiveType, com.vayunmathur.photos.platform.ExportFormat::class.java,
+        ).apply { isAccessible = true }
+        val photoResult = writeBitmap.invoke(
+            vm.saver, app, photo("base.jpg"), bmp, true, com.vayunmathur.photos.platform.ExportFormat.Jpeg,
+        )
+        assertEquals("Error", photoResult.javaClass.simpleName)
+        assertEquals(2, deletedUris.size, "failed photo copy must delete its IS_PENDING row")
+        Unit
     }
 }

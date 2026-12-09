@@ -50,8 +50,12 @@ class PhotoEditSaver(private val vm: PhotoEditViewModel) {
         vm.editScope.launch {
             val result = withContext(Dispatchers.Default) {
                 val composite = vm.compositor.composite(doc, Int.MAX_VALUE)
-                bakeOverlays(composite, strokes, texts, viewportWidth, viewportHeight)
-                writeBitmap(ctx, photo, composite, asCopy, format)
+                try {
+                    bakeOverlays(composite, strokes, texts, viewportWidth, viewportHeight)
+                    writeBitmap(ctx, photo, composite, asCopy, format)
+                } finally {
+                    composite.recycle()
+                }
             }
             when (result) {
                 is WriteResult.Success -> onComplete()
@@ -95,8 +99,8 @@ class PhotoEditSaver(private val vm: PhotoEditViewModel) {
             withContext(Dispatchers.Default) {
                 try {
                     val resolver = ctx.contentResolver
-                    resolver.openOutputStream(uri, "w")?.use { it.write(bytes) }
-                        ?: throw IllegalStateException("openOutputStream returned null after permission grant")
+                    resolver.openOutputStream(uri, "wt")?.use { it.write(bytes) }
+                        ?: throw IOException("openOutputStream returned null after permission grant")
                     val values = ContentValues().apply {
                         put(MediaStore.Images.Media.DATE_MODIFIED, System.currentTimeMillis() / 1000)
                         put(MediaStore.Images.Media.SIZE, bytes.size.toLong())
@@ -143,14 +147,30 @@ class PhotoEditSaver(private val vm: PhotoEditViewModel) {
                 put(MediaStore.Images.Media.MIME_TYPE, format.mime)
                 put(MediaStore.Images.Media.DATE_MODIFIED, nowSeconds)
                 put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES)
+                put(MediaStore.Images.Media.IS_PENDING, 1)
             }
-            val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, contentValues)
-            uri?.let {
-                resolver.openOutputStream(it)?.use { out ->
+            var insertedUri: Uri? = null
+            return try {
+                val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, contentValues)
+                    ?: return WriteResult.Error(IOException("MediaStore insert returned null"))
+                insertedUri = uri
+                val ok = resolver.openOutputStream(uri)?.use { out ->
                     bitmap.compress(format.compress, format.quality, out)
-                }
+                } ?: throw IOException("openOutputStream returned null for $uri")
+                if (!ok) throw IOException("Bitmap compression failed for $uri")
+                val done = ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }
+                resolver.update(uri, done, null, null)
+                WriteResult.Success
+            } catch (e: IOException) {
+                insertedUri?.let { runCatching { resolver.delete(it, null, null) } }
+                WriteResult.Error(e)
+            } catch (e: SecurityException) {
+                insertedUri?.let { runCatching { resolver.delete(it, null, null) } }
+                WriteResult.Error(e)
+            } catch (e: IllegalArgumentException) {
+                insertedUri?.let { runCatching { resolver.delete(it, null, null) } }
+                WriteResult.Error(e)
             }
-            return WriteResult.Success
         }
 
         val uri = photo.uri.toUri()
@@ -158,7 +178,8 @@ class PhotoEditSaver(private val vm: PhotoEditViewModel) {
             bitmap.compress(format.compress, format.quality, it)
         }.toByteArray()
         try {
-            resolver.openOutputStream(uri, "w")?.use { it.write(bytes) }
+            resolver.openOutputStream(uri, "wt")?.use { it.write(bytes) }
+                ?: throw IOException("openOutputStream returned null for $uri")
             val values = ContentValues().apply {
                 put(MediaStore.Images.Media.DATE_MODIFIED, nowSeconds)
                 put(MediaStore.Images.Media.SIZE, bytes.size.toLong())
@@ -170,8 +191,14 @@ class PhotoEditSaver(private val vm: PhotoEditViewModel) {
         } catch (e: SecurityException) {
             Log.debug(TAG, "Direct write failed, falling back to createWriteRequest", e)
         }
-        val pendingIntent = MediaStore.createWriteRequest(resolver, listOf(uri))
-        return WriteResult.NeedsPermission(pendingIntent.intentSender, bytes, uri)
+        return try {
+            val pendingIntent = MediaStore.createWriteRequest(resolver, listOf(uri))
+            WriteResult.NeedsPermission(pendingIntent.intentSender, bytes, uri)
+        } catch (e: IllegalArgumentException) {
+            WriteResult.Error(e)
+        } catch (e: SecurityException) {
+            WriteResult.Error(e)
+        }
     }
 
     /** Shared constants and helpers for PhotoEditSaver. */

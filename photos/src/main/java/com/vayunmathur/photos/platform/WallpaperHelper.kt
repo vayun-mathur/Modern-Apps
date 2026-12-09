@@ -65,7 +65,8 @@ class WallpaperViewModel(application: Application) : AndroidViewModel(applicatio
                 else bmp.copy(Bitmap.Config.ARGB_8888, true).also {
                     if (bmp !== it) runCatching { bmp.recycle() }
                 }
-                prev?.recycle()
+                // Drop reference without synchronously recycling prev: Compose
+                // may still be drawing prev on the main thread during this swap.
                 _bitmap.value = argb
                 _loadState.value = WallpaperLoadState.Loaded
             } catch (e: IOException) {
@@ -81,8 +82,9 @@ class WallpaperViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     override fun onCleared() {
-        _bitmap.value?.recycle()
+        val current = _bitmap.value
         _bitmap.value = null
+        current?.recycle()
     }
 
     /** Shared constants and helpers for WallpaperViewModel. */
@@ -171,18 +173,32 @@ object WallpaperUtil {
                 } else safeRect
             }.getOrElse { Rect(0, 0, source.width, source.height) }
 
+            // Bitmap.createBitmap(source, 0, 0, w, h) returns `source` itself for an
+            // immutable source, and scale() returns its input when dimensions match.
+            // Guard every recycle with `!== source` so the caller's live preview
+            // bitmap is never recycled while UI is drawing it.
             val cropBmp = Bitmap.createBitmap(source, cropped.left, cropped.top, cropped.width(), cropped.height())
-            val finalBmp = cropBmp.scale(targetWidth, targetHeight)
-            if (cropBmp !== finalBmp) cropBmp.recycle()
+            val finalBmp = try {
+                cropBmp.scale(targetWidth, targetHeight)
+            } catch (t: Throwable) {
+                if (cropBmp !== source) cropBmp.recycle()
+                throw t
+            }
+            if (cropBmp !== finalBmp && cropBmp !== source) cropBmp.recycle()
 
             // PNG alpha → black background (wallpaper does not support alpha)
             val opaqueBmp = if (finalBmp.hasAlpha()) {
-                val opaque = createBitmap(finalBmp.width, finalBmp.height)
+                val opaque = try {
+                    createBitmap(finalBmp.width, finalBmp.height)
+                } catch (t: Throwable) {
+                    if (finalBmp !== source) finalBmp.recycle()
+                    throw t
+                }
                 Canvas(opaque).apply {
                     drawColor(0xFF000000.toInt())
                     drawBitmap(finalBmp, 0f, 0f, null)
                 }
-                finalBmp.recycle()
+                if (finalBmp !== source) finalBmp.recycle()
                 opaque
             } else finalBmp
 
@@ -191,7 +207,7 @@ object WallpaperUtil {
                 wm.setBitmap(opaqueBmp, null, true, which)
                 SetResult.Success
             } finally {
-                opaqueBmp.recycle()
+                if (opaqueBmp !== source) opaqueBmp.recycle()
             }
         } catch (e: IOException) {
             Log.error(TAG, "setWallpaper failed", e)

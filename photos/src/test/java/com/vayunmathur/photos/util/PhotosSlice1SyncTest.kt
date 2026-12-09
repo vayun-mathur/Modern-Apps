@@ -1,9 +1,23 @@
 package com.vayunmathur.photos.util
+import com.vayunmathur.photos.platform.OneTimeFlag
 import com.vayunmathur.photos.platform.runClipIndexing
 import com.vayunmathur.photos.platform.runFaceIndexing
 import com.vayunmathur.photos.platform.runOCR
 import com.vayunmathur.photos.platform.setExifData
+import com.vayunmathur.photos.platform.syncLibrary
 import com.vayunmathur.photos.platform.syncPhotos
+import com.vayunmathur.photos.platform.trySetForeground
+import android.app.ForegroundServiceStartNotAllowedException
+import androidx.work.CoroutineWorker
+import androidx.work.ForegroundInfo
+import androidx.work.ListenableWorker
+import androidx.work.WorkerParameters
+import androidx.work.testing.TestListenableWorkerBuilder
+import com.google.common.util.concurrent.ListenableFuture
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.Executor
+import java.util.concurrent.TimeUnit
+import kotlin.test.assertFalse
 
 import android.content.ContentProvider
 import android.content.ContentValues
@@ -145,7 +159,7 @@ class PhotosSlice1SyncTest {
     }
 
     private fun row(
-        id: Long, name: String, dateModified: Long = 100L, duration: Long? = null,
+        id: Long, name: String?, dateModified: Long = 100L, duration: Long? = null,
     ): Array<Any?> = arrayOf(
         id, name, 1_000L, 1L, dateModified, 100, 100, 0, "image/jpeg", "Camera", duration,
     )
@@ -246,5 +260,104 @@ class PhotosSlice1SyncTest {
         val scanRepository = FakeScanRepository(context)
         setExifData(scanRepository, context)
         assertTrue(scanRepository.exifWrites.isEmpty())
+    }
+
+    private class FailingMediaProvider(private val throwSecurity: Boolean) : ContentProvider() {
+        override fun onCreate(): Boolean = true
+        override fun query(
+            uri: Uri, projection: Array<out String>?, selection: String?,
+            selectionArgs: Array<out String>?, sortOrder: String?,
+        ): Cursor? = if (throwSecurity) throw SecurityException("media denied") else null
+        override fun query(
+            uri: Uri, projection: Array<out String>?, queryArgs: Bundle?,
+            cancellationSignal: android.os.CancellationSignal?,
+        ): Cursor? = if (throwSecurity) throw SecurityException("media denied") else null
+        override fun getType(uri: Uri): String? = null
+        override fun insert(uri: Uri, values: ContentValues?): Uri? = null
+        override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int = 0
+        override fun update(
+            uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?,
+        ): Int = 0
+    }
+
+    private class RecordingFlag : OneTimeFlag {
+        var setCount = 0
+        override suspend fun isSet(): Boolean = setCount > 0
+        override suspend fun set() { setCount++ }
+    }
+
+    @Test
+    fun fullSyncDoesNotWipeDatabaseWhenMediaStoreThrowsOrReturnsNull() = runBlocking<Unit> {
+        for (throwSecurity in listOf(true, false)) {
+            ShadowContentResolver.registerProviderInternal(
+                MediaStore.AUTHORITY, FailingMediaProvider(throwSecurity),
+            )
+            val repository = FakePhotosRepository(context).apply {
+                all = listOf(photo(1), photo(2))
+            }
+            val favoritesFlag = RecordingFlag()
+            val recoveryFlag = RecordingFlag()
+            val ok = syncLibrary(
+                context, repository, lastGeneration = 0L, needsMimeBackfill = false,
+                favoritesRescan = favoritesFlag, generationRecovery = recoveryFlag,
+            )
+            assertFalse(ok, "failed provider query must report sync failure (throwSecurity=$throwSecurity)")
+            assertTrue(repository.deletedBatches.isEmpty(), "must not wipe DB on provider failure")
+            assertEquals(0, favoritesFlag.setCount, "must not mark one-time flags done on failure")
+            assertEquals(0, recoveryFlag.setCount, "must not mark recovery flag done on failure")
+        }
+    }
+
+    @Test
+    fun triggeredSyncDoesNotDeleteRowsWhenMediaStoreQueryFails() = runBlocking<Unit> {
+        ShadowContentResolver.registerProviderInternal(
+            MediaStore.AUTHORITY, FailingMediaProvider(throwSecurity = true),
+        )
+        val repository = FakePhotosRepository(context).apply { all = listOf(photo(1), photo(2)) }
+        val triggered = listOf(Uri.parse("content://media/external/images/media/1"))
+        val ok = syncPhotos(context, repository, triggered, 0L)
+        assertFalse(ok)
+        assertTrue(repository.deletedBatches.isEmpty())
+    }
+
+    @Test
+    fun fullSyncAppliesInPlaceRenameAndToleratesNullDisplayName() = runBlocking<Unit> {
+        registerProvider(listOf(row(1, "renamed.jpg", dateModified = 100L), row(2, null, dateModified = 100L)))
+        val repository = FakePhotosRepository(context).apply { all = listOf(photo(1, name = "p1", dateModified = 100L)) }
+        val ok = syncPhotos(context, repository, null, 0L)
+        assertTrue(ok)
+        val written = repository.upsertedBatches.flatten().associateBy { it.id }
+        assertEquals("renamed.jpg", written[1L]?.name)
+        assertEquals("", written[2L]?.name)
+    }
+
+    class DisallowedFgsWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
+        var foregroundAllowed: Boolean = true
+        override suspend fun doWork(): ListenableWorker.Result {
+            val info = ForegroundInfo(999, android.app.Notification())
+            foregroundAllowed = trySetForeground(info, "TestWorker")
+            return ListenableWorker.Result.success()
+        }
+    }
+
+    @Test
+    fun trySetForegroundFallsBackCleanlyWhenBackgroundFgsDisallowed() = runBlocking<Unit> {
+        val failedFuture = object : ListenableFuture<Void> {
+            override fun cancel(mayInterruptIfRunning: Boolean) = false
+            override fun isCancelled() = false
+            override fun isDone() = true
+            override fun get(): Void = throw ExecutionException(
+                ForegroundServiceStartNotAllowedException("bg start blocked"),
+            )
+            override fun get(timeout: Long, unit: TimeUnit): Void = get()
+            override fun addListener(listener: Runnable, executor: Executor) {
+                executor.execute(listener)
+            }
+        }
+        val worker = TestListenableWorkerBuilder<DisallowedFgsWorker>(context)
+            .setForegroundUpdater { _, _, _ -> failedFuture }
+            .build()
+        assertEquals(ListenableWorker.Result.success(), worker.doWork())
+        assertFalse(worker.foregroundAllowed)
     }
 }

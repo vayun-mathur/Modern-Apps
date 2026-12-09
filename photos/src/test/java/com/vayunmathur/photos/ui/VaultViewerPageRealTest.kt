@@ -109,7 +109,10 @@ class VaultViewerPageRealTest {
         // waitForIdle does not track: poll for the decrypted viewer file.
         val viewerDir = File(app.cacheDir, "vault_view")
         var attempts = 0
-        while (attempts++ < 200 && viewerDir.listFiles()?.isNotEmpty() != true) Thread.sleep(50)
+        while (attempts++ < 200 && viewerDir.listFiles()?.isNotEmpty() != true) {
+            rule.waitForIdle()
+            Thread.sleep(50)
+        }
         assertTrue(viewerDir.listFiles()?.isNotEmpty() == true)
         val count = rule.onAllNodes(hasClickAction()).fetchSemanticsNodes().size
         for (i in 0 until minOf(count, 6)) {

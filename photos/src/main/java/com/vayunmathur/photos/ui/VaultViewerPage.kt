@@ -19,7 +19,10 @@ import com.vayunmathur.photos.Route
 import com.vayunmathur.photos.platform.SecureFolderManager
 import com.vayunmathur.photos.platform.SecureFolderViewModel
 import java.io.File
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 
 /**
@@ -43,18 +46,30 @@ fun VaultViewerPage(
 
     // Null = still decrypting; non-null but file missing/failed handled below.
     val decryptedFile by produceState<File?>(initialValue = null, photo, password) {
-        value = if (photo == null) {
-            null
-        } else {
+        if (photo == null) {
+            value = null
+            return@produceState
+        }
+        val manager = SecureFolderManager(context)
+        val file = try {
             withContext(Dispatchers.IO) {
-                SecureFolderManager(context).decryptToCacheFile(
+                manager.decryptToCacheFile(
                     photo.path,
                     password,
                     context.cacheDir,
+                    isCancelled = { !coroutineContext.isActive },
                 )
             }
+        } catch (e: CancellationException) {
+            // Viewer left composition mid-decrypt: ensure no plaintext file
+            // written concurrently outlives onDispose.
+            withContext(NonCancellable + Dispatchers.IO) {
+                manager.clearViewerCache(context.cacheDir)
+            }
+            throw e
         }
-        if (photo != null && value == null) {
+        value = file
+        if (file == null) {
             AppMessages.show(decryptFailedMessage)
         }
     }

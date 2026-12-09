@@ -1,17 +1,13 @@
 package com.vayunmathur.photos.platform
 
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.content.ContentResolver
 import android.content.ContentUris
 import android.content.Context
-import android.content.pm.ServiceInfo
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
 import com.vayunmathur.library.log.Log
-import androidx.core.app.NotificationCompat
 import androidx.core.database.getLongOrNull
 import androidx.core.net.toUri
 import androidx.work.Constraints
@@ -57,7 +53,7 @@ import java.util.concurrent.TimeUnit
 /** Sync Worker: a context implementation for sync worker. */
 class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): WorkResult = withContext(Dispatchers.IO) {
-        setForeground(createForegroundInfo())
+        trySetForeground(createForegroundInfo(), "SyncWorker")
         val repository = PhotosRepository.get(applicationContext)
         val scanRepository = PhotoScanRepository.get(applicationContext)
         val dataStore = DataStoreUtils.getInstance(applicationContext)
@@ -66,7 +62,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         val lastGeneration = dataStore.getLong("last_photos_generation") ?: 0L
         val currentGeneration = MediaStore.getGeneration(applicationContext, MediaStore.VOLUME_EXTERNAL)
 
-        if (triggeredUris.isNotEmpty()) {
+        val syncOk = if (triggeredUris.isNotEmpty()) {
             syncPhotos(applicationContext, repository, triggeredUris.toList())
         } else {
             // Rows predating the mimeType column are invisible to an incremental
@@ -99,20 +95,15 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         FaceWorker.enqueue(applicationContext)
         ClipWorker.enqueue(applicationContext)
 
-        // Generation watermark, written LAST and only by a generation-complete
-        // sync (see generationWatermarkAfter): a triggered sync imports only
-        // its own URIs, so advancing the watermark from one permanently skips
-        // every other change at or below the current generation — the
-        // incremental selection is GENERATION_MODIFIED > watermark, and an
-        // unchanged file never moves again. afeaa45a6 also moved this write
-        // ahead of the EXIF pass, which removed the one recovery window the
-        // old placement had: a worker stopped during that long pass used to
-        // leave the watermark untouched, so the next sync re-walked the
-        // generation. If this worker is stopped before this line, the next
-        // sync simply re-walks from the old watermark (idempotent upserts),
-        // which is the safe failure direction.
-        generationWatermarkAfter(triggeredUris.isNotEmpty(), currentGeneration)?.let {
-            dataStore.setLong("last_photos_generation", it)
+        // Generation watermark, written LAST and only after a successful
+        // generation-complete sync (see generationWatermarkAfter): a triggered
+        // sync imports only its own URIs, and a failed MediaStore query proves
+        // nothing about changes at or below currentGeneration. Leaving the old
+        // watermark intact on failure makes the next sync re-walk safely.
+        if (syncOk) {
+            generationWatermarkAfter(triggeredUris.isNotEmpty(), currentGeneration)?.let {
+                dataStore.setLong("last_photos_generation", it)
+            }
         }
 
         // Enqueue next observation
@@ -168,7 +159,7 @@ class OCRWorker(context: Context, params: WorkerParameters) : CoroutineWorker(co
 
     override suspend fun doWork(): WorkResult = withContext(Dispatchers.IO) {
         ocrMutex.withLock {
-            setForeground(createForegroundInfo())
+            trySetForeground(createForegroundInfo(), "OCRWorker")
             val scanRepository = PhotoScanRepository.get(applicationContext)
             runOCR(scanRepository, applicationContext)
             WorkResult.success()
@@ -317,13 +308,16 @@ internal suspend fun syncLibrary(
     needsMimeBackfill: Boolean,
     favoritesRescan: OneTimeFlag,
     generationRecovery: OneTimeFlag = AlreadySetFlag,
-) {
+): Boolean {
     val needsFavoritesRescan = !favoritesRescan.isSet()
     val needsGenerationRecovery = !generationRecovery.isSet()
     val fullScan = needsMimeBackfill || needsFavoritesRescan || needsGenerationRecovery
-    syncPhotos(context, repository, null, if (fullScan) 0L else lastGeneration)
-    if (needsFavoritesRescan) favoritesRescan.set()
-    if (needsGenerationRecovery) generationRecovery.set()
+    val ok = syncPhotos(context, repository, null, if (fullScan) 0L else lastGeneration)
+    if (ok) {
+        if (needsFavoritesRescan) favoritesRescan.set()
+        if (needsGenerationRecovery) generationRecovery.set()
+    }
+    return ok
 }
 
 suspend fun syncPhotos(
@@ -331,7 +325,7 @@ suspend fun syncPhotos(
     repository: PhotosRepository,
     uris: List<Uri>? = null,
     lastGeneration: Long = 0L,
-) {
+): Boolean {
     // Single read of the local DB reused for both deletion detection and update diffing.
     val existing = repository.getAllForSync()
     // Deletion detection is scoped to what this sync already knows about.
@@ -343,14 +337,39 @@ suspend fun syncPhotos(
     // provider, and full scans still happen on a fresh install, while
     // legacy rows are being backfilled, and for the one-time favourites
     // rescan described by the library sync above.
+    //
+    // If MediaStore rejects or returns null for either collection query (e.g.
+    // revoked permissions or provider restart), abort deletion reconciliation
+    // rather than treating missing IDs as deleted — otherwise a transient query
+    // failure wipes every Photo, PhotoFace, and named Person cluster in Room.
     val triggeredIds = uris?.mapNotNull {
         runCatching { ContentUris.parseId(it) }.getOrNull()
     }?.toSet()
+    var mediaStoreOk = true
     val toDelete = when {
-        triggeredIds != null ->
-            triggeredIds - collectMediaStoreIds(context, triggeredIds)
+        triggeredIds != null -> {
+            if (triggeredIds.isEmpty()) {
+                emptySet()
+            } else {
+                val live = collectMediaStoreIds(context, triggeredIds)
+                if (live == null) {
+                    mediaStoreOk = false
+                    emptySet()
+                } else {
+                    triggeredIds - live
+                }
+            }
+        }
         lastGeneration > 0L -> emptySet()
-        else -> existing.map { it.id }.toSet() - collectMediaStoreIds(context)
+        else -> {
+            val live = collectMediaStoreIds(context)
+            if (live == null) {
+                mediaStoreOk = false
+                emptySet()
+            } else {
+                existing.map { it.id }.toSet() - live
+            }
+        }
     }
 
     // Handle deletions
@@ -371,7 +390,7 @@ suspend fun syncPhotos(
     val newOrUpdatedPhotos = mutableListOf<Photo>()
     val cursorScope = CursorScope(existingPhotos, newOrUpdatedPhotos)
 
-    queryMediaStore(
+    val imagesOk = queryMediaStore(
         context,
         MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
         IMAGE_PROJECTION,
@@ -379,7 +398,7 @@ suspend fun syncPhotos(
         false,
         cursorScope,
     )
-    queryMediaStore(
+    val videosOk = queryMediaStore(
         context,
         MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
         VIDEO_PROJECTION,
@@ -387,6 +406,7 @@ suspend fun syncPhotos(
         true,
         cursorScope,
     )
+    mediaStoreOk = mediaStoreOk && imagesOk && videosOk
 
     if (newOrUpdatedPhotos.isNotEmpty()) {
         // New rows are inserted whole. Already-known rows are written by
@@ -404,6 +424,7 @@ suspend fun syncPhotos(
     for ((value, ids) in cursorScope.favoriteChanges.entries.groupBy({ it.value }, { it.key })) {
         ids.chunked(DELETE_ID_CHUNK_SIZE).forEach { chunk -> repository.setFavorite(chunk, value) }
     }
+    return mediaStoreOk
 }
 
 private const val MILLIS_PER_SECOND = 1000L
@@ -413,6 +434,7 @@ private const val DELETE_ID_CHUNK_SIZE = 900
 
 private fun isPhotoChanged(
     existing: Photo?,
+    name: String,
     date: Long,
     contentUri: String,
     videoData: VideoData?,
@@ -424,7 +446,8 @@ private fun isPhotoChanged(
     album: String?,
 ): Boolean {
     if (existing == null) return true
-    return existing.date != date ||
+    return existing.name != name ||
+        existing.date != date ||
         existing.uri != contentUri ||
         existing.videoData != videoData ||
         existing.width != width ||
@@ -491,7 +514,7 @@ private fun readCursorRow(
     resolver: ContentResolver? = null,
 ) {
     val id = cursor.getLong(cols.id)
-    val name = cursor.getString(cols.name)
+    val name = cursor.getString(cols.name).orEmpty()
     val dateTaken = cursor.getLongOrNull(cols.dateTaken)
     val date = if (dateTaken != null && dateTaken > 0) {
         dateTaken
@@ -526,7 +549,7 @@ private fun readCursorRow(
 
     val existing = scope.existingPhotos[id]
     val changed = isPhotoChanged(
-        existing, date, contentUri, videoData, width, height,
+        existing, name, date, contentUri, videoData, width, height,
         dateModified, isTrashed, mimeType, album,
     )
     if (changed) {
@@ -550,34 +573,42 @@ private fun queryMediaStore(
     selection: String?,
     isVideo: Boolean,
     scope: CursorScope,
-) {
+): Boolean {
     val kind = if (isVideo) "videos" else "images"
-    try {
+    return try {
         val bundle = Bundle().apply {
             putString(ContentResolver.QUERY_ARG_SQL_SELECTION, selection)
             putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, MediaStore.MATCH_INCLUDE)
         }
-        context.contentResolver.query(uri, projection, bundle, null)
-            ?.use { processCursor(it, isVideo, scope, context.contentResolver) }
+        val cursor = context.contentResolver.query(uri, projection, bundle, null) ?: return false
+        cursor.use { processCursor(it, isVideo, scope, context.contentResolver) }
+        true
     } catch (e: SecurityException) {
         Log.error("SyncWorker", "Error querying MediaStore for $kind", e)
+        false
     } catch (e: IllegalArgumentException) {
         Log.error("SyncWorker", "Error querying MediaStore for $kind", e)
+        false
     }
 }
 
 private fun collectMediaStoreIds(
     context: Context,
     onlyIds: Set<Long>? = null,
-): MutableSet<Long> {
+): Set<Long>? {
     val ids = mutableSetOf<Long>()
-    collectIdsInto(context, MediaStore.Images.Media.EXTERNAL_CONTENT_URI, ids, onlyIds)
-    collectIdsInto(context, MediaStore.Video.Media.EXTERNAL_CONTENT_URI, ids, onlyIds)
-    return ids
+    val imagesOk = collectIdsInto(context, MediaStore.Images.Media.EXTERNAL_CONTENT_URI, ids, onlyIds)
+    val videosOk = collectIdsInto(context, MediaStore.Video.Media.EXTERNAL_CONTENT_URI, ids, onlyIds)
+    return if (imagesOk && videosOk) ids else null
 }
 
-private fun collectIdsInto(context: Context, baseUri: Uri, ids: MutableSet<Long>, onlyIds: Set<Long>? = null) {
-    try {
+private fun collectIdsInto(
+    context: Context,
+    baseUri: Uri,
+    ids: MutableSet<Long>,
+    onlyIds: Set<Long>? = null,
+): Boolean {
+    return try {
         val bundle = Bundle().apply {
             putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, MediaStore.MATCH_INCLUDE)
             if (!onlyIds.isNullOrEmpty()) {
@@ -587,11 +618,13 @@ private fun collectIdsInto(context: Context, baseUri: Uri, ids: MutableSet<Long>
                 )
             }
         }
-        context.contentResolver.query(baseUri, arrayOf(MediaStore.MediaColumns._ID), bundle, null)?.use { cursor ->
-            val idCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns._ID)
-            while (cursor.moveToNext()) {
+        val cursor = context.contentResolver.query(baseUri, arrayOf(MediaStore.MediaColumns._ID), bundle, null)
+            ?: return false
+        cursor.use { c ->
+            val idCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns._ID)
+            while (c.moveToNext()) {
                 try {
-                    ids.add(cursor.getLong(idCol))
+                    ids.add(c.getLong(idCol))
                 } catch (e: CursorIndexOutOfBoundsException) {
                     Log.error("SyncWorker", "Error reading ID from MediaStore cursor", e)
                 } catch (e: IllegalStateException) {
@@ -599,10 +632,13 @@ private fun collectIdsInto(context: Context, baseUri: Uri, ids: MutableSet<Long>
                 }
             }
         }
+        true
     } catch (e: SecurityException) {
         Log.error("SyncWorker", "Error querying MediaStore for IDs: $baseUri", e)
+        false
     } catch (e: IllegalArgumentException) {
         Log.error("SyncWorker", "Error querying MediaStore for IDs: $baseUri", e)
+        false
     }
 }
 
@@ -645,55 +681,6 @@ private val VIDEO_PROJECTION = arrayOf(
     MediaStore.Video.Media.BUCKET_DISPLAY_NAME,
     MediaStore.Video.Media.IS_FAVORITE,
 )
-
-internal fun Context.syncForegroundInfo(
-    notificationId: Int,
-    channelId: String,
-    channelName: String,
-    title: String,
-    text: String,
-): ForegroundInfo {
-    val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-    manager.createNotificationChannel(
-        NotificationChannel(channelId, channelName, NotificationManager.IMPORTANCE_LOW)
-    )
-    // Tap opens the app: the ongoing foreground notification was a dead tap before.
-    val contentIntent = android.app.PendingIntent.getActivity(
-        this,
-        notificationId,
-        android.content.Intent(this, com.vayunmathur.photos.MainActivity::class.java).apply {
-            flags = android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP
-        },
-        android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE,
-    )
-    val notification = NotificationCompat.Builder(this, channelId)
-        .setContentTitle(title)
-        .setContentText(text)
-        .setContentIntent(contentIntent)
-        .setSmallIcon(android.R.drawable.stat_notify_sync)
-        .setOngoing(true)
-        .build()
-    return ForegroundInfo(notificationId, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
-}
-
-/**
- * Sustained on-device AI indexing (OCR, CLIP, face models) heats the phone.
- * On top of the short per-item pauses, each indexing loop takes a longer
- * "cooling break" every [BATCH_COOLDOWN_EVERY] items it actually ran inference
- * on, idling for [BATCH_COOLDOWN_MS] so the device can shed heat before the next
- * batch. [processed] is the running count of AI-processed items in this run.
- */
-internal suspend fun coolDownBetweenBatches(processed: Int, tag: String) {
-    if (processed > 0 && processed % BATCH_COOLDOWN_EVERY == 0) {
-        Log.status(tag, "Cooling break after $processed items: pausing ${BATCH_COOLDOWN_MS}ms to let the device cool")
-        delay(BATCH_COOLDOWN_MS)
-    }
-}
-
-// Number of AI-processed items between cooling breaks, and how long each break
-// lasts. Kept modest so indexing still makes steady progress in the background.
-private const val BATCH_COOLDOWN_EVERY = 20
-private const val BATCH_COOLDOWN_MS = 5_000L
 
 suspend fun runOCR(scanRepository: PhotoScanRepository, context: Context) = coroutineScope {
     val photos = scanRepository.getUnscannedForOCR()
@@ -751,6 +738,9 @@ suspend fun runOCR(scanRepository: PhotoScanRepository, context: Context) = coro
                     null
                 }
             } catch (e: IOException) {
+                Log.error("OCRWorker", "Error running OCR for photo ${photo.id}", e)
+                null
+            } catch (e: SecurityException) {
                 Log.error("OCRWorker", "Error running OCR for photo ${photo.id}", e)
                 null
             } catch (e: IllegalStateException) {
