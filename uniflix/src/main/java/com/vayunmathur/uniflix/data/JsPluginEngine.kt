@@ -46,7 +46,7 @@ private const val JS_MEMORY_LIMIT_BYTES = 128L * 1024 * 1024
 private const val JS_MAX_STACK_BYTES = 1024L * 1024
 private const val NANOS_PER_MS = 1_000_000L
 
-private val bridgeJson = Json { ignoreUnknownKeys = true }
+internal val bridgeJson = Json { ignoreUnknownKeys = true }
 
 private const val MAX_WASM_INSTANCES = 8
 private const val MAX_WASM_BYTES = 8 * 1024 * 1024
@@ -78,6 +78,15 @@ private const val MAX_WASM_INSTRUCTIONS = 10_000_000L
 
 /** Max CDM sessions one plugin call may hold open at once (prevents CDM exhaustion). */
 private const val MAX_WIDEVINE_SESSIONS_PER_CALL = 4
+private const val JS_ENGINE_THREADS = 4
+internal val JsEngineDispatcher: kotlinx.coroutines.CoroutineDispatcher =
+    java.util.concurrent.Executors.newFixedThreadPool(JS_ENGINE_THREADS) { runnable ->
+        Thread(runnable, "uniflix-js").apply { isDaemon = true }
+    }.asCoroutineDispatcher()
+
+/** Max CDM sessions open across all calls; the per-call cap alone left the global map unbounded. */
+internal const val MAX_WIDEVINE_SESSIONS_GLOBAL = 8
+private val SESSION_ID_PATTERN = Regex(""""sessionId"\s*:\s*"([^"]*)"""")
 private const val MAX_SAVE_CONFIG_ENTRIES = 64
 private const val MAX_SAVE_CONFIG_KEY_CHARS = 128
 private const val MAX_SAVE_CONFIG_VALUE_CHARS = 262_144
