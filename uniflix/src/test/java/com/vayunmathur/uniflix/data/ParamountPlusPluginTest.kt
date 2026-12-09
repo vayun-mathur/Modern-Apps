@@ -267,6 +267,30 @@ class ParamountPlusPluginTest {
     }
     }
 
+    @Test
+    fun re_login_cookie_is_saved_even_when_retried_playback_fails() { runBlocking {
+        val (net, cap) = capturing { call ->
+            if (call in 1..2) FetchResult(
+                status = 200,
+                bytes = """{"success":false,"isLoggedIn":false,"message":"session expired"}""".toByteArray(),
+            ) else null
+        }
+        val saved = mutableListOf<Map<String, String>>()
+        val failure = assertFailsWith<IllegalStateException> {
+            providerWith(
+                net,
+                """{"cookie":"sess=stale","username":"viewer@example.com","password":"secret"}""",
+            ) { saved += it }.resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        }
+        assertTrue(failure.message!!.contains("session expired"), failure.message)
+        assertEquals(1, cap.logins)
+        assertEquals(2, cap.topazBodies.size)
+        // The fresh cookie was persisted before the retry, so the
+        // retry's failure cannot discard the successful re-login.
+        assertTrue(saved.any { it["cookie"] == "sess=abc123; uid=7" }, saved.toString())
+    }
+    }
+
     /** Wraps the base bridge, counting logins and capturing Topaz calls. */
     private fun capturing(
         topaz: (call: Int) -> FetchResult?,

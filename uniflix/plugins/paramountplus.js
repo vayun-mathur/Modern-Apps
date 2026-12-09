@@ -694,10 +694,16 @@ function streamingUrl(c, contentId, canRelogin) {
          j.isLoggedIn === false || typeof j.errors === "string" ||
          r.status === 401 || r.status === 403);
     if (failed && authShaped && canRelogin && c.username && c.password) {
+        var previousCookie = c.cookie;
         var fresh = doLogin({ username: c.username, password: c.password,
             deviceType: c.deviceType, appVersion: c.appVersion, deviceId: c.deviceId });
         c.cookie = fresh.cookie;
         if (fresh.deviceId) c.deviceId = fresh.deviceId;
+        // Persist the fresh cookie now, before the retry: if the
+        // retried playback still fails, the throw below must not
+        // discard a good sign-in. saveSession keeps the existing
+        // guards (never blank, never unchanged vs previousCookie).
+        saveSession(c, previousCookie);
         headers["Cookie"] = c.cookie;
         url = topazUrl();
         r = fetchRaw(url, "POST", headers, buildBody());
