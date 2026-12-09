@@ -1,6 +1,7 @@
 // MA BIA Smart Scale — Parametric 3D-Printable Mechanical Parts
 // Designed for a standard 300 x 300 x 6 mm tempered-glass scale platform
-// with 4x 50 kg (34 x 34 x 8 mm) half-bridge load cells and a 60 x 45 mm PCB.
+// with 4x 50 kg (34 x 34 x 8 mm) half-bridge load cells, 3x AAA battery sled,
+// native 3.0V 0.96"/1.3" white SSD1306/SH1106 I2C OLED, and a 60 x 45 mm PCB.
 // Print in PETG or ABS (40% gyroid infill, 4 perimeters for load-bearing feet;
 // RF-transparent filament — NO carbon-filled or metallic filament for main housing).
 
@@ -29,13 +30,13 @@ pcb_d = 45.0;
 pcb_clear = 0.6;
 box_wall = 2.4;
 box_h = 18.0;
-standoff_h = 6.0;       // clears DS1 7-seg LED facing up toward glass window
+standoff_h = 6.0;       // clears 0.96"/1.3" white I2C OLED facing up toward glass window
 hole_inset = 3.5;
 insert_d = 3.2;         // M2.5 brass heat-set insert bore
 
-// Hidden-until-lit display aperture (matches 50.3 x 19.0 mm 4-digit 0.56" 7-seg)
-disp_w = 51.0;
-disp_h = 19.5;
+// Hidden-until-lit OLED aperture (matches 1.3" SH1106 35.4 x 20.0 mm or 0.96" SSD1306 27.3 x 14.5 mm)
+disp_w = 36.0;
+disp_h = 20.5;
 
 // Single corner load-cell foot mount (print qty 4; 1 includes piezo wake recess)
 module load_cell_foot(with_piezo = false) {
@@ -101,11 +102,11 @@ module mainboard_housing() {
             cube([pcb_w + 2 * pcb_clear, pcb_d + 2 * pcb_clear, box_h]);
 
         // Bottom access hole for SW1 (tare / calibration / BLE pairing button)
-        translate([14.2, -15.3, -0.1])
+        translate([16.0, -17.5, -0.1])
             cylinder(d = 5.5, h = box_wall + 0.2);
 
         // Optional USB-C port cutout on -Y wall (south-west power island)
-        translate([-12.0, -outer_d / 2 - 0.5, box_wall + 4.0])
+        translate([-15.0, -outer_d / 2 - 0.5, box_wall + 4.0])
             cube([10.0, box_wall + 1.5, 4.5], center = true);
 
         // Wire pass-through notches for load cells (-X), electrodes (+Y), handlebar (+Y), battery (-Y)
@@ -126,7 +127,7 @@ module mainboard_housing() {
     }
 }
 
-// Display light-baffle bezel (prevents 7-seg bleed under glass)
+// OLED light-baffle bezel (prevents white OLED bleed under smoked glass)
 module display_baffle() {
     difference() {
         translate([-(disp_w + 4.0) / 2, -(disp_h + 4.0) / 2, 0])
@@ -136,7 +137,7 @@ module display_baffle() {
     }
 }
 
-// Print-bed layout: 1x mainboard housing + 1x display baffle + 4x corner load-cell feet
+// Print-bed layout: 1x mainboard housing + 1x OLED baffle + 4x corner load-cell feet
 translate([0, 0, 0]) mainboard_housing();
 translate([0, 46, 0]) display_baffle();
 translate([-62, -26, 0]) load_cell_foot(with_piezo = true);

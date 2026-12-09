@@ -1,41 +1,47 @@
 Comment,Designator,Footprint,Manufacturer,MPN,LCSC,Qty,UnitCostUSD,Notes
-Nordic nRF52840 BLE 5.3 Module (FCC ID SH6MDBT50Q),U1,Raytac_MDBT50Q_15.5x10.5mm,Raytac,MDBT50Q-1MV2,C5118825,1,6.80,Pre-certified FCC/IC/CE module with PCB antenna; alt: u-blox NINA-B306
-Weigh Scale & BIA Analog Front-End (16-bit ADC + I/Q),U2,TQFP-80_12x12mm_P0.5mm,Texas Instruments,AFE4300PNR,C2656649,1,7.95,4-load-cell WS + 4/8-electrode BCM over SPI; order via DigiKey/TI/LCSC
-60nA Iq Step-Down Buck Converter (1.8-6.5V -> 3.0V 750mA),U3,DSBGA-6_1.0x1.5mm,Texas Instruments,TPS62840YBGR,C2891664,1,1.35,Ultra-low Iq for 4x AAA or 1S LiPo; alt WSON-8 TPS62840DLCR (C2687733)
-I2C 16x8 LED Matrix / 7-Seg Driver,U4,SOP-24_7.5x15.4mm_P1.27mm,Holtek,HT16K33,C392393,1,0.85,Drives 4-digit white 7-seg hidden-until-lit display over I2C0
-500mA Linear 1S LiPo Battery Charger (Optional USB-C),U5,SOT-23-5,Microchip,MCP73831T-2ACI/OT,C424093,1,0.58,DNP if using 4x AAA alkaline; populate for USB-C LiPo variant
-Low-Capacitance 4-Ch ESD Protection Diode Array (<1pF),U6 U7,SOT-23-6,Semtech,SRV05-4.TCT,C85364,2,0.18,Protects 4 foot + 4 handlebar BIA electrode leads against +/-15kV ESD
-75nA Nanopower Comparator (Step-On Wake),U8,SC-70-5,Texas Instruments,TLV3691IDCKR,C2688996,1,0.92,Wakes nRF52840 from System OFF on piezo foot impact (<100nA standby)
-P-Channel MOSFET -30V -4A (Reverse Polarity + Display Gate),Q1 Q3,SOT-23,Alpha & Omega,AO3401A,C15127,2,0.06,Q1 battery reverse-polarity protection; Q3 gates display rail (0uA sleep)
-N-Channel MOSFET 50V 200mA (VBAT Sense Gate),Q2,SOT-323,ON Semi,BSS138W,C2150,1,0.05,Gates VBAT resistor divider so standby leakage is 0 nA
-4-Digit 0.56in Common-Cathode White 7-Segment LED,DS1,Display_7Seg_4Dig_0.56in,Luckylight,KW4-561CWB,C2689412,1,1.15,High-brightness white digits visible through smoked tempered glass
-2.2uH Shielded Power Inductor 1.8A (TPS62840),L1,L_2016,Murata,DFE201612E-2R2M,C409339,1,0.28,Buck converter inductor
-Ferrite Bead 600R @ 100MHz 500mA (AVDD Filter),FB1,L_0603,Murata,BLM18AG601SN1D,C1017,1,0.03,Isolates +3V0_ANA from +3V0_DIG noise
-100nF 50V X7R 0603 MLCC (BIA DC-Blocking Caps),C1 C2 C3 C4 C5 C6 C7 C8,C_0603,Samsung,CL10B104KB8NNNC,C1591,8,0.01,IEC 60601 DC patient auxiliary current blocking on all 8 electrode leads
-10uF 10V X5R 0603 MLCC,C9 C10 C11 C12,C_0603,Samsung,CL10A106KP8NNNC,C19702,4,0.02,TPS62840 VIN/VOUT + MCP73831 + AVDD bulk decoupling
-100nF 16V X7R 0402 MLCC,C13 C15 C17 C18 C19 C20 C21 C22 C23 C24 C25,C_0402,Samsung,CL05B104KO5NNNC,C1525,11,0.01,Local decoupling (AFE4300 AVDD/DVDD/VREF, WS RC filter, MDBT50Q, HT16K33)
-1uF 10V X5R 0402 MLCC,C14 C16 C26,C_0402,Samsung,CL05A105KA5NQNC,C52923,3,0.01,AFE4300 VREF/VLDO stability + piezo wake RC envelope
-2.49k 1% 0603 Resistor (IEC 60601 IOUT Current Limit),R1 R2 R5 R6,R_0603,Yageo,RC0603FR-072K49L,C22959,4,0.01,Caps BIA current at 49.6uA RMS normal / 99.2uA RMS single-fault short!
-10k 1% 0603 Resistor (BIA VSENSE Protection),R3 R4 R7 R8,R_0603,Yageo,RC0603FR-0710KL,C25804,4,0.01,Series protection on VSENSE0..3 electrode sense lines
-100R 0.1% 0603 Thin-Film Resistor (BCM Cal Ref Low),R9,R_0603,Susumu,RG1608P-101-B-T5,C114957,1,0.12,On-board 100.0 ohm precision calibration reference across AFE4300 RP0/RN0
-750R 0.1% 0603 Thin-Film Resistor (BCM Cal Ref High),R12,R_0603,Susumu,RG1608P-751-B-T5,C428312,1,0.12,On-board 750.0 ohm precision calibration reference across AFE4300 RP1/RN1
-1k 1% 0402 Resistor (WS Anti-Alias Filter),R10 R11,R_0402,Yageo,RC0402FR-071KL,C11702,2,0.01,Differential RC filter for Wheatstone bridge INP1/INM1
-4.7k 1% 0402 Resistor (I2C Pull-Ups),R13 R17,R_0402,Yageo,RC0402FR-074K7L,C25900,2,0.01,I2C0 SDA/SCL pull-ups
-5.1k 1% 0402 Resistor (USB-C CC1/CC2),R14 R15,R_0402,Yageo,RC0402FR-075K1L,C25905,2,0.01,USB-C 5V sink identification (DNP on 4x AAA-only build)
-2.0k 1% 0402 Resistor (MCP73831 PROG 500mA),R16,R_0402,Yageo,RC0402FR-072KL,C4109,1,0.01,Sets 500mA LiPo charge current (DNP on 4x AAA-only build)
-100k 1% 0402 Resistor (VBAT Divider + Pull-Ups),R18 R19 R20 R21,R_0402,Yageo,RC0402FR-07100KL,C25741,4,0.01,Gated VBAT divider (R18/R19) + TLV3691 bias/hysteresis (R20/R21)
-1M 1% 0402 Resistor (Piezo Wake Bias + Reference),R22 R23 R24,R_0402,Yageo,RC0402FR-071ML,C26083,3,0.01,TLV3691 50mV threshold divider + piezo discharge bias
-100R 1% 0402 Resistor (TPS62840 VSET = 3.0V),R25,R_0402,Yageo,RC0402FR-07100RL,C25076,1,0.01,Selects 3.0V VOUT per TPS62840 Table 8-1 (verify exact code for rev)
-Tactile Switch 4.5x4.5mm SMD (Tare / Cal / Pair),SW1,SW_SPST_4.5x4.5mm,Alps,SKRPACE010,C318884,1,0.08,Bottom-accessible tare/calibration/BLE pairing button on P0.12
-JST-PH 2-Pin Right-Angle Header (Battery Input),J1,JST_PH_S2B-PH-SM4-TB,JST,S2B-PH-SM4-TB,C295747,1,0.12,4x AAA holder or 1S LiPo input
-USB Type-C 16-Pin Receptacle SMD (Optional),J2,USB_C_Receptacle_16P,Korean Hroparts,TYPE-C-31-M-12,C165948,1,0.32,Optional LiPo charging + USB CDC console/DFU (DNP on 4x AAA-only)
-JST-XH 4-Pin Header (Wheatstone Bridge In),J3,JST_XH_B4B-XH-A,JST,B4B-XH-A,C15801,1,0.08,EXC+ / EXC- / SIG+ / SIG- from 4-cell load-cell combiner
-4-Pin 2.54mm Header (Optional SSD1306 White OLED),J4,PinHeader_1x04_P2.54mm,Generic,HDR-1x4,C2883695,1,0.05,DNP when HT16K33 + DS1 populated; shares I2C0 + gated +3V0_DISP
-JST-GH 6-Pin SMD Header (Optional 8-Electrode Handlebar),J5,JST_GH_SM06B-GHS-TB,JST,SM06B-GHS-TB,C160402,1,0.18,LH_I / LH_V / RH_I / RH_V / HANDLE_DET / GND
+Nordic nRF52840 BLE 5.3 Module (Ceramic Chip Antenna FCC SH6MDBT50Q),U1,Raytac_MDBT50Q_15.5x10.5mm,Raytac,MDBT50Q-1MV2,,1,6.80,Pre-certified FCC/IC/CE module with ceramic chip antenna (Ver. J); order via DigiKey/Mouser or verify LCSC stock
+Weigh Scale & BIA Analog Front-End (16-bit ADC + I/Q),U2,LQFP-80_12x12mm_P0.5mm,Texas Instruments,AFE4300PNR,,1,7.95,SBAS586C LQFP-80 4-load-cell WS + 4/8-electrode BCM over SPI; order via DigiKey/TI/Mouser or verify LCSC stock
+60nA Iq Step-Down Buck Converter (1.8-6.5V -> 3.0V 750mA),U3,WSON-8_1.5x2.0mm_P0.5mm,Texas Instruments,TPS62840DLCR,C2071859,1,1.35,SON-8 easier assembly than WCSP; 3x AAA (3.0-4.95V) or 1S LiPo; LCSC C2071859 verified live
+500mA Linear 1S LiPo Battery Charger (Open-Drain STAT Optional),U5,SOT-23-5,Microchip,MCP73832T-2ACI/OT,,1,0.58,DNP for 3x AAA-only; open-drain STAT safe for 3.0V GPIO; verify LCSC stock or DigiKey/Mouser
+Low-Capacitance 4-Ch ESD Protection Diode Array (<1pF),U6 U7,SOT-23-6,Semtech,SRV05-4.TCT,C85364,2,0.18,AFE-side ESD protection behind C1..C8 DC-blocking caps; LCSC C85364 verified live
+75nA Nanopower Comparator (Step-On Wake 17mV Hysteresis),U8,SC-70-5,Texas Instruments,TLV3691IDCKR,,1,0.92,SBOS694A 1=IN+ 2=GND 3=IN- 4=OUT 5=VCC; order via DigiKey/TI/Mouser or verify LCSC stock
+P-Channel MOSFET -30V -4A (Rev-Pol + Disp Gate + High-Side VBAT),Q1 Q3 Q4,SOT-23,Alpha & Omega,AO3401A,C15127,3,0.06,Q1 rev-polarity Q3 +3V0_DISP gate Q4 high-side VBAT divider gate; JLC Basic C15127 verified live
+N-Channel MOSFET 50V 200mA (VBAT High-Side Driver),Q2,SOT-323,YTL,BSS138W,C52976691,1,0.05,Drives Q4.G for high-side VBAT sense (alt SOT-23 BSS138-7-F C40912); LCSC C52976691 verified live
+Dual Series Schottky Diode Clamp (Piezo Input Protection),D1,SOT-23,Goodwork,BAT54S,C22374724,1,0.04,Clamps piezo transient to GND/+3V0_DIG after R35 100k (alt C596242); LCSC C22374724 verified live
+2.2uH Shielded Power Inductor 1.8A (TPS62840),L1,L_2016,Murata,DFE201612E-2R2M=P2,C337893,1,0.28,Buck converter inductor; LCSC C337893 verified live
+Ferrite Bead 600R @ 100MHz 200mA (AVDD Filter),FB1,L_0603,Sunlord,GZ1608D601TF,C1002,1,0.02,Isolates +3V0_ANA from +3V0_DIG noise; JLC Basic C1002 verified live
+1uF 50V X7R 1206 MLCC (BIA DC-Blocking + DACOUT AC Coupling),C1 C2 C3 C4 C5 C6 C7 C8 C27,C_1206,Samsung,CL31B105KBHNNNE,C1848,9,0.03,IEC 60601 DC blocking (>1.6mm pad creepage) on 8 electrodes + DACOUT coupling; JLC Basic C1848 verified live
+10uF 10V X5R 0603 MLCC (Bulk Power Decoupling),C9 C10 C11 C12,C_0603,Samsung,CL10A106KP8NNNC,C19702,4,0.02,TPS62840 VIN/VOUT + MCP73832 VIN (opt) + +3V0_ANA bulk; JLC Basic C19702 verified live
+100nF 16V X7R 0402 MLCC (Local Decoupling + WS RC Filter),C13 C17 C18 C19 C21 C22 C23 C24 C25,C_0402,Samsung,CL05B104KO5NNNC,C1525,9,0.01,AFE4300 AVDD(18/46/80) WS RC filter MDBT50Q +3V0_DISP TLV3691; JLC Basic C1525 verified live
+470nF 25V X7R 0603 MLCC (AFE4300 VLDO & VREF),C14 C16,C_0603,Samsung,CL10B474KA8NNNC,C1623,2,0.02,SBAS586C mandatory 470nF on VLDO(16) and VREF(17); JLC Basic C1623 verified live
+1nF 50V X7R 0402 MLCC (OPAMP1 C_CM + Piezo Filter),C26 C30,C_0402,FH,0402B102K500NT,C1523,2,0.01,C30=1nF Fig.13 compensation on IOUT4; C26=1nF max piezo filter; JLC Basic C1523 verified live
+4.7uF 16V X7R 0805 MLCC (AFE4300 I/Q Demodulator LPF),C28 C29,C_0805,Samsung,CL21B475KOFNNNE,,2,0.05,Across OUTM_I_FILT/OUTP_I_FILT (47-48) and OUTM_Q_FILT/OUTP_Q_FILT (49-50); verify LCSC stock
+4.7uF 16V X5R 0603 MLCC (MCP73832 VBAT Decoupling Optional),C31,C_0603,Samsung,CL10A475KO8NNNC,C19666,1,0.02,Required 4.7uF VBAT stability cap for optional MCP73832; JLC Basic C19666 verified live
+10nF 50V X7R 0402 MLCC (SAADC AIN4 VBAT Sampling Cap),C32,C_0402,Samsung,CL05B103KB5NNNC,C15195,1,0.01,Low-impedance sampling cap on VBAT_DIV_MID (P0.28/AIN4); JLC Basic C15195 verified live
+10k 1% 0603 Resistor (BIA DC Feedback + VSENSE + Cal Replication),R1 R2 R3 R4 R5 R6 R7 R8 R29 R30 R31 R32,R_0603,UNI-ROYAL,0603WAF1002T5E,C25804,12,0.01,Fig.12 DC feedback (R1/2/5/6) + VSENSE protection (R3/4/7/8) + cal replication (R29..32); JLC Basic C25804 verified live
+100R 0.1% 0603 Thin-Film Resistor (BCM Cal Ref Low),R9,R_0603,Susumu,RG1608P-101-B-T5,,1,0.12,On-board 100.0 ohm 0.1% Kelvin cal reference across RP0(29)/RN0(31); verify LCSC/DigiKey
+750R 0.1% 0603 Thin-Film Resistor (BCM Cal Ref High),R12,R_0603,Susumu,RG1608P-751-B-T5,,1,0.12,On-board 750.0 ohm 0.1% Kelvin cal reference across RP1(28)/RN1(30); verify LCSC/DigiKey
+1.10k 0.1% 0603 Thin-Film Resistor (AFE4300 WS INA R_G),R26,R_0603,Susumu,RG1608P-112-B-T5,,1,0.12,Mandatory R_G across INP_R(7)/INM_R(8) for A1=183 (alt ERA-3APB112V); verify LCSC/DigiKey
+2.49k 1% 0603 Resistor (AFE4300 R_DAC Current Limit),R27,R_0603,Yageo,RC0603FR-072K49L,,1,0.01,Series between DACOUT(19)+1uF and DAC_FILT_IN(20) -> ~93-100uA RMS IEC 60601-1; verify LCSC/DigiKey
+1k 1% 0402 Resistor (WS Anti-Alias + Fig.13 R_CM),R10 R11 R28,R_0402,UNI-ROYAL,0402WGF1001TCE,C11702,3,0.01,R10/R11 Wheatstone RC filter; R28=1k Fig.13 OPAMP1 compensation; JLC Basic C11702 verified live
+4.7k 1% 0402 Resistor (I2C Pull-Ups on Gated +3V0_DISP),R13 R17,R_0402,UNI-ROYAL,0402WGF4701TCE,C25900,2,0.01,I2C0 SDA/SCL pull-ups on +3V0_DISP (zero sleep back-powering); JLC Basic C25900 verified live
+5.1k 1% 0402 Resistor (USB-C CC1/CC2 Optional),R14 R15,R_0402,UNI-ROYAL,0402WGF5101TCE,C25905,2,0.01,USB-C 5V sink ID (DNP on 3x AAA-only); JLC Basic C25905 verified live
+2.0k 1% 0402 Resistor (MCP73832 PROG 500mA Optional),R16,R_0402,UNI-ROYAL,0402WGF2001TCE,C4109,1,0.01,Sets 500mA LiPo charge current (DNP on 3x AAA-only); JLC Basic C4109 verified live
+200k 1% 0402 Resistor (High-Side Gated VBAT Divider Top),R18,R_0402,UNI-ROYAL,0402WGF2003TCE,C25764,1,0.01,3:1 VBAT divider (200k/100k) safe for 3x AAA (4.95V) & 1S LiPo; JLC Basic C25764 verified live
+100k 1% 0402 Resistor (VBAT Bot + Bleed + Pull-Ups + Piezo Prot),R19 R21 R33 R34 R35,R_0402,UNI-ROYAL,0402WGF1003TCE,C25741,5,0.01,R19 VBAT bot R21 Q2 PD R33 +3V0_DISP bleed R34 Q3.G PU R35 piezo prot; JLC Basic C25741 verified live
+10M 1% 0603 Resistor (TLV3691 V_REF Divider Top),R22,R_0603,UNI-ROYAL,0603WAF1005T5E,C7250,1,0.01,Sets V_REF=49.9mV at 295nA with R24=169k; 0603 reduces surface leakage; JLC Basic C7250 verified live
+169k 1% 0402 Resistor (TLV3691 V_REF Divider Bottom),R24,R_0402,Yageo,RC0402FR-07169KL,,1,0.01,Sets TLV3691 V_REF=49.9mV (3.0V * 169k / 10.169M); verify LCSC/DigiKey
+1M 1% 0402 Resistor (Piezo Bias + Q4 High-Side Gate Pull-Up),R23 R36,R_0402,UNI-ROYAL,0402WGF1004TCE,C26083,2,0.01,R23 piezo discharge bias; R36 Q4.G pull-up to VBAT_PROT; JLC Basic C26083 verified live
+52.3k 1% 0402 Resistor (TPS62840 VSET = 3.0V),R25,R_0402,Yageo,RC0402FR-0752K3L,,1,0.01,SLVSEC6D Table 1 E96 VSET=52.3k selects 3.00V VOUT; verify LCSC/DigiKey
+Tactile Switch 5.1x5.1mm SMD (Tare / Cal / Pair),SW1,SW_SPST_5.1x5.1mm,XKB Connection,TS-1187A-B-A-B,C318884,1,0.05,Bottom-accessible tare/calibration/BLE pairing button on P0.12; LCSC C318884 verified live
+JST-PH 2-Pin Right-Angle SMD Header (Battery + Piezo),J1 J8,JST_PH_S2B-PH-SM4-TB,JST,S2B-PH-SM4-TB(LF)(SN),C295747,2,0.12,J1 3x AAA or 1S LiPo input; J8 12mm piezo disc wake input; LCSC C295747 verified live
+USB Type-C 16-Pin Receptacle SMD (Optional),J2,USB_C_Receptacle_16P,Korean Hroparts,TYPE-C-31-M-12,C165948,1,0.32,Optional LiPo charging + USB CDC console/DFU (DNP on 3x AAA-only); LCSC C165948 verified live
+JST-XH 4-Pin Header (Wheatstone Bridge + Foot Electrodes),J3 J7,JST_XH_B4B-XH-A,JST,B4B-XH-A(LF)(SN),,2,0.08,J3 EXC+/EXC-/SIG+/SIG- bridge; J7 LF_I/RF_I/LF_V/RF_V foot electrodes; verify LCSC/DigiKey
+4-Pin 2.54mm Header (Native 3.0V SSD1306/SH1106 White OLED),J4,PinHeader_1x04_P2.54mm,Generic,HDR-1x4-2.54mm,,1,0.05,GND / +3V0_DISP / I2C_SCL / I2C_SDA for 0.96in or 1.3in white I2C OLED module
+JST-GH 6-Pin SMD Header (Optional 8-Electrode Handlebar),J5,JST_GH_SM06B-GHS-TB,JST,SM06B-GHS-TB(LF)(SN),,1,0.18,LH_I / LH_V / RH_I / RH_V / HANDLE_DET / GND; verify LCSC/DigiKey
 SWD Programming Pads (5-Pin 1.27mm Pogo),J6,Pogo_5x1.27mm,PCB Pads,NO-PART,,0,0.00,SWDIO SWDCLK nRESET +3V0_DIG GND
-4-Pad Foot Electrode Solder Header (LF_I/RF_I/LF_V/RF_V),J7,JST_XH_B4B-XH-A,JST,B4B-XH-A,C15801,1,0.08,Connects to 4 ITO / stainless foot quadrant pads on tempered glass
-2-Pin Piezo Wake Header (12mm Piezo Disc),J8,JST_PH_S2B-PH-SM4-TB,JST,S2B-PH-SM4-TB,C295747,1,0.12,Connects 12mm piezo disc under corner foot for zero-polling step-on wake
-50kg 3-Wire Half-Bridge Load Cell (34x34x8mm),LC1 LC2 LC3 LC4,Off-Board_34x34mm,Generic,HX711-50KG-CELL,,4,1.25,4x cells wired as full Wheatstone bridge (200kg capacity)
+0.96in/1.3in White I2C OLED Display Module (3.0V Native),DS1,Off-Board_OLED_0.96_I2C,Generic,SSD1306-128x64-I2C-W,,1,2.20,Native 3.0V I2C OLED (internal charge pump; bright white through smoked glass; replaces HT16K33+KW4-561CWB)
+50kg 3-Wire Half-Bridge Load Cell (34x34x8mm),LC1 LC2 LC3 LC4,Off-Board_34x34mm,Generic,HX711-50KG-CELL,,4,1.25,4x cells wired as full 4-corner Wheatstone ring (200kg capacity)
 12mm Brass Piezoelectric Disc (Step-On Wake Sensor),PZ1,Off-Board_12mm,Murata,7BB-12-9,,1,0.45,Bonded inside one 3D-printed foot mount for step-on impact detection
-4x AAA Battery Holder with JST-PH Lead,BT1,Off-Board_4xAAA,Keystone,2479,,1,1.10,Primary power source (~18-24 month battery life)
+3x AAA Battery Holder with JST-PH Lead,BT1,Off-Board_3xAAA,Keystone,2474,,1,1.05,Primary 3x AAA power source (3.0-4.95V safely under TPS62840 6.5V abs max)
 300x300x6mm Tempered Glass Platform w/ 4 ITO Pads,MECH1,Off-Board_300x300mm,Custom/Salvaged,GLASS-300x300-ITO,,1,6.50,Standard scale glass top (or reuse donor glass with 304 SS foil pads)

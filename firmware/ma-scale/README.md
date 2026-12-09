@@ -4,20 +4,21 @@ Open-source Zephyr RTOS firmware for the **MA BIA Smart Scale**, designed to pai
 
 ## Hardware
 
-See [`docs/SCALE_HARDWARE.md`](docs/SCALE_HARDWARE.md) for the complete electrical, safety (IEC 60601-1 < 100 µA RMS), and mechanical design, and `hardware/` for:
+See [`docs/SCALE_HARDWARE.md`](docs/SCALE_HARDWARE.md) for the complete electrical, safety (IEC 60601-1 ~93–100 µA RMS), and mechanical design, and `hardware/` for:
 
-- `hardware/bom_jlcpcb.csv` — JLCPCB-ready BOM with LCSC/DigiKey MPNs
-- `hardware/netlist.txt` — Pin-to-pin verified netlist (Raytac MDBT50Q-1MV2 ↔ TI AFE4300PNR)
+- `hardware/bom_jlcpcb.csv` — JLCPCB-ready BOM with live-verified LCSC codes and manufacturer MPNs
+- `hardware/cpl_jlcpcb.csv` — JLCPCB Pick-and-Place component placement list (60 × 45 mm board)
+- `hardware/netlist.txt` — Datasheet-audited pin-to-pin netlist (Raytac MDBT50Q-1MV2 Ver. J ↔ TI AFE4300PNR SBAS586C)
 - `hardware/ma_scale.kicad_pcb` — KiCad 8 4-layer `60 × 45 mm` mainboard outline & placement
 - `hardware/enclosure.scad` — Parametric OpenSCAD 3D-printable load-cell foot mounts & mainboard housing
 
 ## Features
 
 - **TI AFE4300 SPI Driver (`src/afe4300.c`):**
-  - 16-bit Weigh Scale (WS) mode over 4× 50 kg load cells in a full Wheatstone bridge with 1.7 V VLDO excitation, 2-point zero/slope calibration, and sliding-window stability detector.
-  - Body Composition Meter (BCM) I/Q synchronous demodulation at 50 kHz + high-frequency BIA band (250 kHz in-spec / 500 kHz optional), self-calibrated against on-board `100.0 Ω 0.1%` and `750.0 Ω 0.1%` reference resistors (`RP0/RN0`, `RP1/RN1`).
-  - Automatic 8-electrode segmental sweep when the optional handlebar connector (`HANDLE_DET`) is plugged in.
-  - USB VBUS safety interlock: refuses BIA excitation if mains USB charging is connected.
+  - 16-bit Weigh Scale (WS) mode over 4× 50 kg load cells in a 4-corner Wheatstone ring with 1.7 V VLDO excitation, `R_G = 1.10 kΩ 0.1%` (`A1 = 183`), 2-point zero/slope calibration, GPIO rising-edge `RDY` interrupt (with single-shot fallback), and sliding-window stability detector.
+  - Body Composition Meter (BCM) synchronous I/Q demodulation using datasheet-valid `IQ_DEMOD_CLK_DIV_FAC` dividers and `ADC_CONTROL_REGISTER2` (`0x0063` I / `0x0065` Q): `50.0 kHz` I/Q (`f_CLK = 800 kHz, DIV = 4`) + `125.0 kHz` I/Q high-frequency band (`f_CLK = 1.000 MHz, DIV = 2`, strictly within the 1 MHz CLK and 150 kHz LPF specs), self-calibrated against on-board 4-wire Kelvin `100.0 Ω 0.1%` and `750.0 Ω 0.1%` references (`RP0/RN0`, `RP1/RN1`, with replicated `10 kΩ` `VSENSE` protection).
+  - Automatic 8-electrode segmental sweep (`20 kHz` FWR + `100 kHz` I/Q) when the optional handlebar connector (`HANDLE_DET`) is plugged in.
+  - USB VBUS safety interlock (`NRF_POWER->USBREGSTATUS`): refuses BIA excitation whenever mains USB charging is connected.
 - **Persistent NVS Storage (`src/scale_store.c`):**
   - Stores zero-point ADC offset and slope calibration factor (`counts / 0.01 kg`).
   - 64-entry offline timestamped weigh-in ring buffer surviving deep sleep and power loss.
@@ -28,7 +29,7 @@ See [`docs/SCALE_HARDWARE.md`](docs/SCALE_HARDWARE.md) for the complete electric
   - `1004` Control Write (time sync, history drain/ack, tare, 2-point known-weight calibration, clear history).
   - `1005` Device Info Read (protocol version, firmware version, capabilities, battery %, pending history count).
 - **Deep Sleep Lifecycle (`src/main.c`):**
-  - Step-on piezo wake (`WAKE_IRQ`) or tare button (`BTN_TARE`) wakes nRF52840 from System OFF → weigh → lock stability → dual-frequency BIA → notify phone (or persist to NVS ring buffer if disconnected) → power down AFE4300 & display → return to System OFF (~0.8 µA standby).
+  - Step-on piezo wake (`WAKE_IRQ` from `TLV3691`) or tare button (`BTN_TARE`) wakes nRF52840 from System OFF (using calibrated internal 32.768 kHz RC oscillator — no external XTAL required) → weigh → lock stability → dual-frequency BIA → notify phone (or persist to NVS ring buffer if disconnected) → power down AFE4300 (`0x6000`) & gated 3.0 V I2C OLED (`+3V0_DISP`) → return to System OFF (~1.0 µA standby on 3× AAA).
 
 ## Building & Flashing
 

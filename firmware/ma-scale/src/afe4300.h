@@ -2,7 +2,7 @@
  * Copyright (c) 2026 Vayun Mathur
  * SPDX-License-Identifier: Apache-2.0
  *
- * TI AFE4300 Weigh Scale + Dual-Frequency I/Q BIA Front-End Driver.
+ * TI AFE4300 Weigh Scale + Dual-Frequency I/Q BIA Front-End Driver (TI SBAS586C).
  */
 
 #ifndef MA_SCALE_AFE4300_H_
@@ -17,7 +17,7 @@
 extern "C" {
 #endif
 
-/* TI AFE4300 SPI Register Map (TI SBAS586B Table 11). */
+/* TI AFE4300 SPI Register Map (TI SBAS586C Table 2). */
 #define AFE4300_REG_ADC_DATA_RESULT      0x00U
 #define AFE4300_REG_ADC_CTRL1            0x01U
 #define AFE4300_REG_MISC1                0x02U
@@ -32,14 +32,14 @@ extern "C" {
 #define AFE4300_REG_ADC_CTRL2            0x10U
 #define AFE4300_REG_MISC3                0x1AU
 
-/* On-board 0.1% thin-film BCM self-calibration resistors (RP0/RN0, RP1/RN1). */
+/* On-board 0.1% thin-film 4-wire Kelvin BCM calibration resistors (RP0/RN0, RP1/RN1). */
 #define AFE4300_CAL_RES0_DECI_OHM 1000U /* 100.0 ohm */
 #define AFE4300_CAL_RES1_DECI_OHM 7500U /* 750.0 ohm */
 
 /* Weight calibration persisted in NVS: weight_10g = (adc - zero) / slope. */
 struct afe4300_weight_cal {
 	int32_t zero_counts;
-	/* Fixed-point counts per 0.01 kg, scaled by 1000 (e.g. 16400 = 16.4 counts/10g). */
+	/* Fixed-point counts per 0.01 kg, scaled by 1000 (e.g. 30000 = 30.0 counts/10g at A1=183). */
 	int32_t counts_per_10g_x1000;
 	bool valid;
 };
@@ -87,7 +87,7 @@ void afe4300_stability_reset(struct afe4300_stability *st, uint8_t window_len, u
 bool afe4300_stability_push(struct afe4300_stability *st, uint16_t weight_10g,
 			    uint16_t *settled_out_10g);
 
-/* Body Composition Meter (BCM) mode: 50 kHz I/Q + high-freq (250/500 kHz) + optional segmental. */
+/* Body Composition Meter (BCM) mode: 50 kHz I/Q + 125 kHz I/Q + optional 20/100 kHz segmental. */
 int afe4300_measure_bia(bool eight_electrode, struct afe4300_bia_result *out);
 
 #ifdef __cplusplus

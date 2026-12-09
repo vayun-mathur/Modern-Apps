@@ -1,15 +1,17 @@
 /*
  * MA BIA Smart Scale — nRF52840 Devicetree Overlay
  *
- * Pinout matches firmware/ma-scale/hardware/netlist.txt (Raytac MDBT50Q-1MV2)
+ * Pinout matches firmware/ma-scale/hardware/netlist.txt (Raytac MDBT50Q-1MV2 Ver. J)
  * and builds directly on nrf52840dk/nrf52840 for bench bring-up:
- *   SPI0   SCK P0.03, MOSI P0.04, MISO P0.05, CS P0.06 -> TI AFE4300PNR
- *   PWM0   CH0 P0.07 -> AFE4300 CLK (1.000 MHz master clock)
- *   GPIO   P0.30 AFE_RDY, P0.31 AFE_RSTN
- *   GPIO   P0.11 WAKE_IRQ (TLV3691 piezo wake), P0.12 BTN_TARE (SW1)
- *   GPIO   P0.08 DISP_PWR_EN (active low P-FET gate), P1.08 HANDLE_DET (active low)
- *   GPIO   P0.29 VBAT_SENSE_EN, SAADC AIN4 (P0.28) VBAT_DIV_MID
- *   I2C0   SDA P0.26, SCL P0.27 -> HT16K33 7-seg driver / optional SSD1306 OLED
+ *   SPI0   SCK P0.13 (pin 37, off RF-sensitive P0.03), MOSI P0.04 (20),
+ *          MISO P0.05 (21), CS P0.06 (22) -> TI AFE4300PNR (SBAS586C §5)
+ *   PWM0   CH0 P0.07 (pin 23) -> AFE4300 CLK (pin 79; 800 kHz / 1.000 MHz)
+ *   GPIO   P0.30 (14) AFE_RDY (pin 59), P0.31 (12) AFE_RSTN (pin 53)
+ *   GPIO   P0.11 (27) WAKE_IRQ (TLV3691 push-pull OUT, NO pull-down),
+ *          P0.12 (29) BTN_TARE (SW1), P1.08 (25) HANDLE_DET, P1.09 (26) CHG_STAT (MCP73832 OD)
+ *   GPIO   P0.08 (24) DISP_PWR_EN (active low Q3 P-FET gate w/ 100k PU),
+ *          P0.29 (10) VBAT_SENSE_EN (Q2/Q4 high-side gate), SAADC AIN4 P0.28 (13) VBAT_DIV_MID
+ *   I2C0   SDA P0.26 (19), SCL P0.27 (16) -> Native 3.0V SSD1306/SH1106 White OLED (J4)
  */
 
 #include <zephyr/dt-bindings/gpio/gpio.h>
@@ -22,6 +24,7 @@
 		wake-irq = &wake_irq_pin;
 		tare-btn = &tare_btn_pin;
 		handle-det = &handle_det_pin;
+		chg-stat = &chg_stat_pin;
 		disp-pwr = &disp_pwr_pin;
 		vbat-en = &vbat_en_pin;
 		afe-clk = &afe_clk_pwm;
@@ -31,7 +34,8 @@
 		compatible = "gpio-keys";
 
 		wake_irq_pin: wake_irq {
-			gpios = <&gpio0 11 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>;
+			/* TLV3691 has push-pull output + 17 mV internal hysteresis; no pull-down. */
+			gpios = <&gpio0 11 GPIO_ACTIVE_HIGH>;
 			label = "Piezo Step-On Wake";
 		};
 
@@ -43,6 +47,12 @@
 		handle_det_pin: handle_det {
 			gpios = <&gpio1 8 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
 			label = "8-Electrode Handlebar Detect";
+		};
+
+		chg_stat_pin: chg_stat {
+			/* MCP73832 open-drain STAT output (active low while charging). */
+			gpios = <&gpio1 9 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+			label = "Optional LiPo Charger Status";
 		};
 	};
 
@@ -56,7 +66,7 @@
 
 		vbat_en_pin: vbat_en {
 			gpios = <&gpio0 29 GPIO_ACTIVE_HIGH>;
-			label = "Battery Divider Gate";
+			label = "High-Side Battery Divider Gate";
 		};
 	};
 
@@ -72,7 +82,7 @@
 &pinctrl {
 	spi0_scale_default: spi0_scale_default {
 		group1 {
-			psels = <NRF_PSEL(SPIM_SCK, 0, 3)>,
+			psels = <NRF_PSEL(SPIM_SCK, 0, 13)>,
 				<NRF_PSEL(SPIM_MOSI, 0, 4)>,
 				<NRF_PSEL(SPIM_MISO, 0, 5)>;
 		};
@@ -80,7 +90,7 @@
 
 	spi0_scale_sleep: spi0_scale_sleep {
 		group1 {
-			psels = <NRF_PSEL(SPIM_SCK, 0, 3)>,
+			psels = <NRF_PSEL(SPIM_SCK, 0, 13)>,
 				<NRF_PSEL(SPIM_MOSI, 0, 4)>,
 				<NRF_PSEL(SPIM_MISO, 0, 5)>;
 			low-power-enable;

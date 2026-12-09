@@ -1,110 +1,125 @@
-# MA BIA Smart Scale — Pin-to-Pin Verified Netlist
-# MCU/BLE : U1 = Raytac MDBT50Q-1MV2 (Nordic nRF52840, FCC ID SH6MDBT50Q)
-# AFE     : U2 = TI AFE4300PNR (TQFP-80, Weigh Scale + 4/8-Electrode I/Q BIA)
-# Power   : U3 = TI TPS62840YBGR (60 nA Iq -> +3V0_DIG), U5 = MCP73831 (opt LiPo)
-# Display : U4 = Holtek HT16K33 + DS1 (4-dig white 7-seg) / opt J4 (SSD1306 OLED)
-# Wake    : U8 = TI TLV3691IDCKR (75 nA comparator) + J8 (12mm piezo disc)
+# MA BIA Smart Scale — Datasheet-Audited Pin-to-Pin Netlist (Rev 2)
+# MCU/BLE : U1 = Raytac MDBT50Q-1MV2 (nRF52840, Ver. J §2.5, ceramic chip antenna, FCC ID SH6MDBT50Q)
+# AFE     : U2 = TI AFE4300PNR (LQFP-80, SBAS586C §5, Weigh Scale + 4/8-Electrode I/Q BIA)
+# Power   : U3 = TI TPS62840DLCR (SON-8, SLVSEC6D, 60 nA Iq -> +3V0_DIG, 3x AAA 3.0-4.95V or 1S LiPo)
+#           U5 = Microchip MCP73832T-2ACI/OT (SOT-23-5, open-drain STAT, opt USB-C 1S LiPo charger)
+# Display : J4 = Native 3.0V 0.96"/1.3" White SSD1306/SH1106 I2C OLED Module (gated via Q3 AO3401A)
+# Wake    : U8 = TI TLV3691IDCKR (SC-70-5, SBOS694A, 75 nA comparator) + D1 (BAT54S) + J8 (12mm piezo)
 # PCB     : 60.0 x 45.0 mm, 4-layer FR-4, 1.6 mm, ENIG.
 
-# --- Power Tree ---
-VBAT_RAW         : J1.1(BAT+), Q1.D(AO3401A rev-pol), U5.3(VBAT opt), R18.1(100k VBAT div)
-VBAT_PROT        : Q1.S(AO3401A), U3.VIN, U3.EN, C9.1(10uF)
-BUCK_SW          : U3.SW, L1.1(2.2uH)
-+3V0_DIG         : L1.2(2.2uH), U3.VOS, C10.1(10uF), FB1.1(600R), U1.11(VDD), U1.26(VDDH), C22.1(100nF), U2.55(DVDD), C23.1(100nF), Q3.S(AO3401A disp gate), U8.5(VCC), R22.1(1M), R13.1(4.7k), R17.1(4.7k), J6.4(SWD_VDD)
-+3V0_ANA         : FB1.2(600R), C12.1(10uF), U2.2(AVDD), U2.16(AVDD), U2.47(AVDD), U2.65(AVDD), C13.1(100nF), C24.1(100nF), U6.5(VDD), U7.5(VDD)
-+3V0_DISP        : Q3.D(AO3401A), U4.1(VDD), C25.1(100nF), J4.2(OLED_VDD)
-USB_VBUS         : J2.A4/B9/B4/A9(VBUS), U5.4(VDD), C11.1(10uF), U1.28(VBUS)
-USB_DP           : J2.A6/B6(D+), U1.30(D+)
-USB_DM           : J2.A7/B7(D-), U1.29(D-)
-USB_CC1          : J2.A5(CC1), R14.1(5.1k -> GND)
-USB_CC2          : J2.B5(CC2), R15.1(5.1k -> GND)
-CHG_PROG         : U5.5(PROG), R16.1(2.0k -> GND)
-CHG_STAT         : U5.1(STAT), U1.23(P1.09)
-BUCK_VSET        : U3.VSET, R25.1(100R -> GND)
+# --- Power Tree (3x AAA 3.0-4.95V Primary OR Optional USB-C + 1S LiPo) ---
+VBAT_RAW         : J1.1(BAT+), Q1.D(AO3401A rev-pol), U5.3(MCP73832 VBAT opt), C31.1(4.7uF -> GND opt)
+VBAT_PROT        : Q1.S(AO3401A), U3.2(VIN), U3.4(EN), C9.1(10uF -> GND), Q4.S(AO3401A VBAT gate), R36.1(1M)
+BUCK_SW          : U3.7(SW), L1.1(2.2uH)
+BUCK_VSET        : U3.5(VSET), R25.1(52.3k 1% -> GND, VOUT=3.0V per SLVSEC6D Table 1)
++3V0_DIG         : L1.2(2.2uH), U3.8(VOS), C10.1(10uF -> GND), FB1.1(600R 0603), U1.28(VDD), U1.30(VDDH), C22.1(100nF -> GND), Q3.S(AO3401A disp gate), R34.1(100k Q3 gate pull-up), U8.5(VCC), C25.1(100nF -> GND), R22.1(10M), D1.2(BAT54S K2), J6.4(SWD_VDD)
++3V0_ANA         : FB1.2(600R 0603), C12.1(10uF -> GND), U2.18(AVDD), U2.46(AVDD), U2.80(AVDD), C13.1(100nF -> GND), C23.1(100nF -> GND), C24.1(100nF -> GND), U6.5(VDD), U7.5(VDD)
++3V0_DISP        : Q3.D(AO3401A), R33.1(100k bleed -> GND), R13.1(4.7k I2C_SDA pull-up), R17.1(4.7k I2C_SCL pull-up), C21.1(100nF -> GND), J4.2(OLED_VDD)
+USB_VBUS         : J2.A4/B9/B4/A9(VBUS), U5.4(VDD opt), C11.1(10uF -> GND opt), U1.32(VBUS 5V)
+USB_DP           : J2.A6/B6(D+), U1.35(D+)
+USB_DM           : J2.A7/B7(D-), U1.34(D-)
+USB_CC1          : J2.A5(CC1), R14.1(5.1k -> GND opt)
+USB_CC2          : J2.B5(CC2), R15.1(5.1k -> GND opt)
+CHG_PROG         : U5.5(PROG opt), R16.1(2.0k -> GND opt, 500mA)
+CHG_STAT         : U5.1(STAT open-drain opt), U1.26(P1.09 internal pull-up)
 
-# --- nRF52840 (U1) <-> AFE4300 (U2) Digital Interface ---
-AFE_SPI_SCK      : U1.16(P0.03), U2.50(SCLK)
-AFE_SPI_MOSI     : U1.17(P0.04), U2.51(SDI)
-AFE_SPI_MISO     : U1.18(P0.05), U2.52(SDO)
-AFE_SPI_CSN      : U1.19(P0.06), U2.53(STE)
-AFE_RDY          : U1.7(P0.30),  U2.54(RDY)
-AFE_RSTN         : U1.8(P0.31),  U2.57(RESET)
-AFE_CLK_1M       : U1.20(P0.07), U2.58(CLK)
+# --- nRF52840 (U1, MDBT50Q-1MV2 Ver. J) <-> AFE4300 (U2, SBAS586C §5) Digital Interface ---
+# Note: SPI_SCK moved OFF low-freq RF-sensitive P0.03 to high-freq P0.13 (pin 37).
+AFE_SPI_SCK      : U1.37(P0.13), U2.58(SCLK)
+AFE_SPI_MOSI     : U1.20(P0.04), U2.57(SDIN)
+AFE_SPI_MISO     : U1.21(P0.05), U2.56(SDOUT)
+AFE_SPI_CSN      : U1.22(P0.06), U2.54(STE)
+AFE_RDY          : U1.14(P0.30), U2.59(RDY)
+AFE_RSTN         : U1.12(P0.31), U2.53(RST)
+AFE_CLK          : U1.23(P0.07), U2.79(CLK 800kHz/1MHz PWM)
 
-# --- AFE4300 (U2) Reference, Filters & On-Board Precision Cal Resistors ---
-AFE_VREF         : U2.17(VREF), C14.1(1uF -> GND), C15.1(100nF -> GND)
-AFE_WS_FILT      : U2.25(WS_FILT), C21.1(100nF -> GND)
-AFE_BCM_FILT     : U2.35(BCM_FILT), C20.1(100nF -> GND)
-AFE_CAL0_P       : U2.69(RP0), R9.1(100.0R 0.1%)
-AFE_CAL0_N       : U2.70(RN0), R9.2(100.0R 0.1%)
-AFE_CAL1_P       : U2.67(RP1), R12.1(750.0R 0.1%)
-AFE_CAL1_N       : U2.68(RN1), R12.2(750.0R 0.1%)
+# --- AFE4300 (U2) References, Gain, DAC Current Limit, Demod Filters & Calibration ---
+AFE_VREF         : U2.17(VREF), C14.1(470nF X7R -> GND)
+AFE_INA_INP_R    : U2.7(INP_R), R26.1(1.10k 0.1% R_G, A1=183)
+AFE_INA_INM_R    : U2.8(INM_R), R26.2(1.10k 0.1% R_G)
+AFE_DACOUT       : U2.19(DACOUT), C27.1(1uF 50V X7R)
+AFE_DAC_MID      : C27.2(1uF 50V X7R), R27.1(2.49k 1% R_DAC -> ~93-100uA RMS IEC 60601-1 limit)
+AFE_DAC_FILT_IN  : R27.2(2.49k 1% R_DAC), U2.20(DAC_FILT_IN)
+AFE_OUTM_I_FILT  : U2.47(OUTM_I_FILT), C28.1(4.7uF X7R)
+AFE_OUTP_I_FILT  : U2.48(OUTP_I_FILT), C28.2(4.7uF X7R)
+AFE_OUTM_Q_FILT  : U2.49(OUTM_Q_FILT), C29.1(4.7uF X7R)
+AFE_OUTP_Q_FILT  : U2.50(OUTP_Q_FILT), C29.2(4.7uF X7R)
+# OPAMP1 Oscillation Compensation per SBAS586C Fig. 13 Method 2 (IOUTP4 closed during BCM)
+AFE_IOUT4_COMP   : U2.23(IOUT4), R28.1(1.0k 1% R_CM)
+AFE_COMP_MID     : R28.2(1.0k 1% R_CM), C30.1(1nF X7R -> GND C_CM)
+# 4-Wire Kelvin Calibration References (VSENSE 10k series protection replicated -> 0% systematic error)
+AFE_CAL0_P       : U2.29(RP0), R9.1(100.0R 0.1%), R29.1(10k 1%)
+AFE_CAL0_N       : U2.31(RN0), R9.2(100.0R 0.1%), R30.1(10k 1%)
+AFE_CAL0_VP      : R29.2(10k 1%), U2.40(VSENSEP_R0)
+AFE_CAL0_VN      : R30.2(10k 1%), U2.42(VSENSEM_R0)
+AFE_CAL1_P       : U2.28(RP1), R12.1(750.0R 0.1%), R31.1(10k 1%)
+AFE_CAL1_N       : U2.30(RN1), R12.2(750.0R 0.1%), R32.1(10k 1%)
+AFE_CAL1_VP      : R31.2(10k 1%), U2.39(VSENSEP_R1)
+AFE_CAL1_VN      : R32.2(10k 1%), U2.41(VSENSEM_R1)
 
 # --- 4-Cell Load-Cell Wheatstone Bridge (J3 -> U2 WS Front-End) ---
-BRIDGE_EXC       : U2.18(VLDO 1.7V), C16.1(1uF -> GND), J3.1(EXC+)
-BRIDGE_SIG_P_RAW : J3.3(SIG+), R10.1(1.0k)
-BRIDGE_SIG_N_RAW : J3.4(SIG-), R11.1(1.0k)
-BRIDGE_SIG_P     : R10.2(1.0k), C17.1(100nF -> GND), C19.1(100nF), U2.20(INP1)
-BRIDGE_SIG_N     : R11.2(1.0k), C18.1(100nF -> GND), C19.2(100nF), U2.21(INM1)
+BRIDGE_EXC       : U2.16(VLDO 1.7V), C16.1(470nF X7R -> GND), J3.1(EXC+)
+BRIDGE_SIG_P_RAW : J3.3(SIG+), R10.1(1.0k 1%)
+BRIDGE_SIG_N_RAW : J3.4(SIG-), R11.1(1.0k 1%)
+BRIDGE_SIG_P     : R10.2(1.0k 1%), C17.1(100nF -> GND), C19.1(100nF), U2.2(INP1)
+BRIDGE_SIG_N     : R11.2(1.0k 1%), C18.1(100nF -> GND), C19.2(100nF), U2.3(INM1)
 
-# --- Foot Electrodes (J7) with IEC 60601 DC-Blocking Caps + Current-Limiting Resistors + ESD ---
-BIA_LF_I_AFE     : U2.71(IOUT0), C1.1(100nF 50V)
-BIA_LF_I_MID     : C1.2(100nF 50V), R1.1(2.49k 1%)
-EL_LF_I          : R1.2(2.49k 1%), U6.1(IO1), J7.1(LF_I)
-
-BIA_RF_I_AFE     : U2.72(IOUT1), C2.1(100nF 50V)
-BIA_RF_I_MID     : C2.2(100nF 50V), R2.1(2.49k 1%)
-EL_RF_I          : R2.2(2.49k 1%), U6.3(IO2), J7.2(RF_I)
-
-BIA_LF_V_AFE     : U2.75(VSENSE0), C3.1(100nF 50V)
-BIA_LF_V_MID     : C3.2(100nF 50V), R3.1(10k 1%)
-EL_LF_V          : R3.2(10k 1%), U6.4(IO3), J7.3(LF_V)
-
-BIA_RF_V_AFE     : U2.76(VSENSE1), C4.1(100nF 50V)
-BIA_RF_V_MID     : C4.2(100nF 50V), R4.1(10k 1%)
-EL_RF_V          : R4.2(10k 1%), U6.6(IO4), J7.4(RF_V)
+# --- Foot Electrodes (J7): 1uF 50V X7R DC-Blocking + AFE-Side ESD + Fig. 12 DC Feedback/VSENSE ---
+# Note: NO 2.49k in IOUT feedback path (current limited by R_DAC=2.49k so OPAMP1 never clips).
+# U6 (SRV05-4) sits on the AFE side of C1..C4 so DC patient auxiliary current stays <0.1 uA even under ESD diode fault.
+BIA_DC_MID       : R1.2(10k 1%), R2.2(10k 1%), R5.2(10k 1%), R6.2(10k 1%)
+BIA_LF_I_AFE     : U2.27(IOUT0), R1.1(10k DC fb), U6.1(IO1), C1.1(1uF 50V X7R)
+EL_LF_I          : C1.2(1uF 50V X7R), J7.1(LF_I)
+BIA_RF_I_AFE     : U2.26(IOUT1), R2.1(10k DC fb), U6.3(IO2), C2.1(1uF 50V X7R)
+EL_RF_I          : C2.2(1uF 50V X7R), J7.2(RF_I)
+BIA_LF_V_ESD     : C3.1(1uF 50V X7R), U6.4(IO3), R3.1(10k 1%)
+BIA_LF_V_AFE     : R3.2(10k 1%), U2.38(VSENSE0)
+EL_LF_V          : C3.2(1uF 50V X7R), J7.3(LF_V)
+BIA_RF_V_ESD     : C4.1(1uF 50V X7R), U6.6(IO4), R4.1(10k 1%)
+BIA_RF_V_AFE     : R4.2(10k 1%), U2.37(VSENSE1)
+EL_RF_V          : C4.2(1uF 50V X7R), J7.4(RF_V)
 
 # --- Optional 8-Electrode Handlebar Header (J5) with Identical IEC 60601 Protection ---
-BIA_LH_I_AFE     : U2.73(IOUT2), C5.1(100nF 50V)
-BIA_LH_I_MID     : C5.2(100nF 50V), R5.1(2.49k 1%)
-EL_LH_I          : R5.2(2.49k 1%), U7.1(IO1), J5.1(LH_I)
+BIA_LH_I_AFE     : U2.25(IOUT2), R5.1(10k DC fb), U7.1(IO1), C5.1(1uF 50V X7R)
+EL_LH_I          : C5.2(1uF 50V X7R), J5.1(LH_I)
+BIA_RH_I_AFE     : U2.24(IOUT3), R6.1(10k DC fb), U7.3(IO2), C6.1(1uF 50V X7R)
+EL_RH_I          : C6.2(1uF 50V X7R), J5.3(RH_I)
+BIA_LH_V_ESD     : C7.1(1uF 50V X7R), U7.4(IO3), R7.1(10k 1%)
+BIA_LH_V_AFE     : R7.2(10k 1%), U2.36(VSENSE2)
+EL_LH_V          : C7.2(1uF 50V X7R), J5.2(LH_V)
+BIA_RH_V_ESD     : C8.1(1uF 50V X7R), U7.6(IO4), R8.1(10k 1%)
+BIA_RH_V_AFE     : R8.2(10k 1%), U2.35(VSENSE3)
+EL_RH_V          : C8.2(1uF 50V X7R), J5.4(RH_V)
+HANDLE_DET       : U1.25(P1.08 internal pull-up), J5.5(HANDLE_DET)
 
-BIA_RH_I_AFE     : U2.74(IOUT3), C6.1(100nF 50V)
-BIA_RH_I_MID     : C6.2(100nF 50V), R6.1(2.49k 1%)
-EL_RH_I          : R6.2(2.49k 1%), U7.3(IO2), J5.3(RH_I)
+# --- Display (I2C0 -> Native 3.0V SSD1306/SH1106 White OLED via J4, Gated by Q3) ---
+# Pull-ups R13/R17 tied to gated +3V0_DISP (zero back-powering when Q3 OFF).
+I2C_SDA          : U1.19(P0.26), R13.2(4.7k -> +3V0_DISP), J4.4(SDA)
+I2C_SCL          : U1.16(P0.27), R17.2(4.7k -> +3V0_DISP), J4.3(SCL)
+DISP_PWR_EN      : U1.24(P0.08), R34.2(100k -> +3V0_DIG), Q3.G(AO3401A active-low gate)
 
-BIA_LH_V_AFE     : U2.77(VSENSE2), C7.1(100nF 50V)
-BIA_LH_V_MID     : C7.2(100nF 50V), R7.1(10k 1%)
-EL_LH_V          : R7.2(10k 1%), U7.4(IO3), J5.2(LH_V)
+# --- Step-On Wake (Piezo J8 -> R35 + D1 BAT54S -> TLV3691 U8 SC-70-5 -> U1 WAKE_IRQ) ---
+# TLV3691IDCKR SC-70-5 (SBOS694A): 1=IN+, 2=GND, 3=IN-, 4=OUT, 5=VCC (17mV internal hysteresis, no R20).
+PIEZO_RAW        : J8.1(PZ+), R23.1(1M -> GND), R35.1(100k series protection)
+PIEZO_CLAMP      : R35.2(100k), D1.3(BAT54S common), C26.1(1nF -> GND), U8.1(IN+)
+WAKE_VREF        : R22.2(10M from +3V0_DIG), R24.1(169k -> GND, 49.9mV @ 295nA), U8.3(IN-)
+WAKE_IRQ         : U8.4(OUT push-pull), U1.27(P0.11 no pull-down)
+BTN_TARE         : SW1.1, U1.29(P0.12 internal pull-up)
 
-BIA_RH_V_AFE     : U2.78(VSENSE3), C8.1(100nF 50V)
-BIA_RH_V_MID     : C8.2(100nF 50V), R8.1(10k 1%)
-EL_RH_V          : R8.2(10k 1%), U7.6(IO4), J5.4(RH_V)
-
-HANDLE_DET       : U1.22(P1.08), J5.5(HANDLE_DET)
-
-# --- Display (I2C0 -> HT16K33 U4 + DS1 / Optional OLED J4) ---
-I2C_SDA          : U1.3(P0.26), R13.2(4.7k), U4.23(SDA), J4.4(SDA)
-I2C_SCL          : U1.4(P0.27), R17.2(4.7k), U4.22(SCL), J4.3(SCL)
-DISP_PWR_EN      : U1.21(P0.08), Q3.G(AO3401A active-low gate)
-SEG_A..SEG_DP    : U4.4..11(ROW0..ROW7), DS1.SEG_A..SEG_DP
-DIG_0..DIG_3     : U4.16..19(COM0..COM3), DS1.DIG0..DIG3
-
-# --- Step-On Wake (Piezo J8 -> TLV3691 U8 -> U1 WAKE_IRQ) ---
-PIEZO_SIG        : J8.1(PZ+), R23.1(1M -> GND), C26.1(1uF -> GND), U8.3(IN+)
-WAKE_VREF        : R22.2(1M), R24.1(1M -> GND), U8.4(IN-)
-WAKE_IRQ         : U8.1(OUT), R20.1(100k hysteresis -> IN+), U1.24(P0.11)
-BTN_TARE         : SW1.1, U1.25(P0.12)
-
-# --- Gated Battery Voltage Divider (0 nA Standby) ---
-VBAT_SENSE_EN    : U1.6(P0.29), Q2.G(BSS138W)
-VBAT_DIV_MID     : R18.2(100k), R19.1(100k), U1.5(P0.28/AIN4)
-VBAT_DIV_BOT     : R19.2(100k), Q2.D (Q2.S=GND)
+# --- High-Side Gated Battery Voltage Divider (0 nA Standby, Safe for 3x AAA & 1S LiPo) ---
+VBAT_SENSE_EN    : U1.10(P0.29), R21.1(100k -> GND), Q2.G(BSS138W)
+VBAT_HS_GATE     : Q2.D(BSS138W), R36.2(1M -> VBAT_PROT), Q4.G(AO3401A)
+VBAT_SENSE_SW    : Q4.D(AO3401A), R18.1(200k 1%)
+VBAT_DIV_MID     : R18.2(200k 1%), R19.1(100k 1% -> GND), C32.1(10nF -> GND), U1.13(P0.28/AIN4)
 
 # --- SWD Debug / Programming Header (J6) ---
-SWD_DIO          : U1.32(SWDIO), J6.1(SWDIO)
-SWD_CLK          : U1.33(SWDCLK), J6.2(SWDCLK)
-N_RESET          : U1.31(P0.18/nRESET), J6.3(nRST)
+SWD_DIO          : U1.51(SWDIO), J6.1(SWDIO)
+SWD_CLK          : U1.53(SWDCLK), J6.2(SWDCLK)
+N_RESET          : U1.40(P0.18/nRESET), J6.3(nRST)
 
-# --- Ground (Star-Joined AGND/DGND on In1.Cu) ---
-GND              : J1.2(BAT-), J2.GND/SHIELD, J3.2(EXC-), J4.1(GND), J5.6(SHIELD), J6.5(GND), J8.2(PZ-), Q1.G, Q2.S, SW1.2, U1.GND(1,12,34,39,41), U2.AVSS(3,15,48,66), U2.DVSS(56), U3.GND, U4.24(VSS), U5.2(VSS), U6.2(GND), U7.2(GND), U8.2(GND), C9..C26.2, R14..R16.2, R23..R25.2
+# --- Strictly NC Pins ---
+# U1 (MDBT50Q-1MV2): 31(DCCH), 17(XL1/P0.00), 18(XL2/P0.01), unused GPIOs
+# U2 (AFE4300PNR)  : 15(AAUX1), 22(IOUT5), 33(VSENSE5), 34(VSENSE4), 43, 44, 51(AAUX2), 52, 55, 61..76, 78
+
+# --- Ground (Star-Joined AGND/DGND on In1.Cu beneath U2) ---
+GND              : J1.2(BAT-), J2.GND/SHIELD, J3.2(EXC-), J4.1(GND), J5.6(SHIELD), J6.5(GND), J8.2(PZ-), Q1.G, Q2.S, D1.1(BAT54S A1), SW1.2, U1.GND(1,2,15,33,55), U2.AVSS(1,6,9,14,21,32,45,60,77), U2.UNUSED_IN(4,5,10,11,12,13), U3.1(GND), U3.3(MODE), U3.6(STOP), U5.2(VSS), U6.2(GND), U7.2(GND), U8.2(GND), C9..C18.2, C21..C26.2, C30..C32.2, R14..R16.2, R19.2, R21.2, R23..R25.2, R33.2

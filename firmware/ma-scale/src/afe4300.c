@@ -2,7 +2,8 @@
  * Copyright (c) 2026 Vayun Mathur
  * SPDX-License-Identifier: Apache-2.0
  *
- * TI AFE4300 SPI Register Driver — Weigh Scale & Dual-Frequency I/Q BIA.
+ * TI AFE4300 SPI Register Driver — Weigh Scale & Multi-Frequency I/Q / FWR BIA.
+ * Audited against TI SBAS586C (Rev. C, September 2017).
  */
 
 #include "afe4300.h"
@@ -23,72 +24,111 @@ LOG_MODULE_REGISTER(afe4300, LOG_LEVEL_INF);
 /* SPI frame bits: bit 21 = 1 (read) / 0 (write), bits 20:16 = 5-bit addr, bits 15:0 = data. */
 #define AFE4300_SPI_READ_BIT BIT(5)
 
-/* ADC_CTRL1 presets: continuous differential conversion at 128 SPS / 32 SPS. */
-#define AFE4300_ADC_CTRL1_WS_128SPS  0x4140U
-#define AFE4300_ADC_CTRL1_BCM_32SPS  0x4120U
-#define AFE4300_ADC_CTRL1_PDN        0x4180U
-
-/* DEVICE_CTRL1 presets: enable WS chain + 1.7V VLDO, or BCM chain, or full power-down. */
-#define AFE4300_DEV_CTRL1_WS_EN      0x6005U
-#define AFE4300_DEV_CTRL1_BCM_EN     0x6006U
-#define AFE4300_DEV_CTRL1_PDN        0x0000U
-
-/* ADC_CTRL2 output mux selection. */
-#define AFE4300_ADC_CTRL2_WS_OUT     0x0000U
-#define AFE4300_ADC_CTRL2_BCM_OUT    0x0063U
-
-/* IQ_MODE_ENABLE values. */
-#define AFE4300_IQ_ENABLE            0x0800U
-#define AFE4300_FWR_ENABLE           0x0000U
-
-/* DEVICE_CTRL2 IQ demodulator phase select (bit 12: 0 = I 0 deg, 1 = Q 90 deg). */
-#define AFE4300_DEV_CTRL2_IQ_I       0x0000U
-#define AFE4300_DEV_CTRL2_IQ_Q       0x1000U
+/*
+ * ADC_CONTROL_REGISTER1 (0x01, SBAS586C §7.6.1.2):
+ *   Bit 15: ADC_CONV_MODE (1 = start single-shot when ADC_PD=1; reads 1 when idle)
+ *   Bit 14: always write 1
+ *   Bits 13:11: ADC_MEAS_MODE (000 = differential)
+ *   Bits 10:8: always write 001
+ *   Bit 7: ADC_PD (0 = continuous conversion, 1 = power-down / single-shot)
+ *   Bits 6:4: ADC_DATA_RATE (010 = 32 SPS, 100 = 128 SPS)
+ *   Bits 3:0: always write 0000
+ */
+#define AFE4300_ADC_CTRL1_CONV_BUSY_BIT BIT(15)
+#define AFE4300_ADC_CTRL1_WS_128SPS     0x4140U
+#define AFE4300_ADC_CTRL1_BCM_32SPS     0x4120U
+#define AFE4300_ADC_CTRL1_SS_128SPS     0xC1C0U /* Single-shot 128 SPS (bit15=1, bit7=1) */
+#define AFE4300_ADC_CTRL1_SS_32SPS      0xC1A0U /* Single-shot 32 SPS  (bit15=1, bit7=1) */
+#define AFE4300_ADC_CTRL1_PDN           0x4180U
 
 /*
- * ISW_MUX / VSENSE_MUX channel routing (TI SBAS586B Tables 14 & 15):
- *   RN0/RP0 (R_CAL0 = 100R): 0x0101
- *   RN1/RP1 (R_CAL1 = 750R): 0x0202
- *   IOUT0/IOUT1 (Foot LF/RF) -> VSENSE0/VSENSE1: 0x0408
- *   Segmental mux masks (IOUT0..3 = LF,RF,LH,RH; VSENSE0..3 = LF,RF,LH,RH):
+ * DEVICE_CONTROL1 (0x09, SBAS586C §7.6.1.5):
+ *   Bits 14:13 MUST ALWAYS be written '11' (0x6000) after power-up/reset,
+ *   including during full power-down!
  */
-#define AFE4300_MUX_CAL0             0x0101U
-#define AFE4300_MUX_CAL1             0x0202U
-#define AFE4300_MUX_FOOT_TO_FOOT     0x0408U /* IOUT0/1, VSENSE0/1 */
-#define AFE4300_MUX_SEG_RH_I         0x0820U /* RF -> RH current */
-#define AFE4300_MUX_SEG_RH_V         0x1020U /* LH -> RH voltage (right arm) */
-#define AFE4300_MUX_SEG_LH_I         0x0410U /* LF -> LH current */
-#define AFE4300_MUX_SEG_LH_V         0x2010U /* RH -> LH voltage (left arm) */
-#define AFE4300_MUX_SEG_TRUNK_I      0x0420U /* LF -> RH current */
-#define AFE4300_MUX_SEG_TRUNK_V      0x0810U /* RF -> LH voltage (trunk) */
-#define AFE4300_MUX_SEG_RF_I         0x0820U /* RF -> RH current */
-#define AFE4300_MUX_SEG_RF_V         0x0408U /* LF -> RF voltage (right leg) */
-#define AFE4300_MUX_SEG_LF_I         0x0410U /* LF -> LH current */
-#define AFE4300_MUX_SEG_LF_V         0x0804U /* RF -> LF voltage (left leg) */
+#define AFE4300_DEV_CTRL1_WS_EN  0x6005U /* PDB=1, WS_PDB=1, DAC_PD=0 */
+#define AFE4300_DEV_CTRL1_BCM_EN 0x6006U /* PDB=1, BCM_PDB=1, DAC_PD=0 */
+#define AFE4300_DEV_CTRL1_PDN    0x6000U /* Full chip power-down keeping bits 14:13='11' */
 
 /*
- * DDS frequency tuning words for 1.000 MHz PWM master clock:
- *   f_out = (code * 1,000,000) / 1024
- *   20 kHz  -> 20  (19.53 kHz)
- *   50 kHz  -> 51  (49.80 kHz)
- *   100 kHz -> 102 (99.61 kHz)
- *   250 kHz -> 256 (250.00 kHz, in-spec 1 MHz CLK max)
- *   500 kHz -> 256 at 2.000 MHz PWM CLK (when CONFIG_MA_SCALE_HIGH_FREQ_250K=n)
+ * ADC_CONTROL_REGISTER2 (0x10, SBAS586C §7.6.1.12):
+ *   Bits 6:5: ADC_REF_SEL (00 = VLDO for WS, 11 = VREF for BCM)
+ *   Bits 4:0: PERIPHERAL_SEL:
+ *     00000 = Weight scale output (0x0000)
+ *     00011 = BCM I / FWR output OUTP_I_FILT/OUTM_I_FILT (0x0063)
+ *     00101 = BCM Q output OUTP_Q_FILT/OUTM_Q_FILT       (0x0065)
  */
-#define AFE4300_DDS_20KHZ            0x0014U
-#define AFE4300_DDS_50KHZ            0x0033U
-#define AFE4300_DDS_100KHZ           0x0066U
-#define AFE4300_DDS_HIGH_FREQ        0x0100U
+#define AFE4300_ADC_CTRL2_WS_OUT 0x0000U
+#define AFE4300_ADC_CTRL2_BCM_I  0x0063U
+#define AFE4300_ADC_CTRL2_BCM_Q  0x0065U
 
-#define AFE4300_CLK_1MHZ_NS          1000U
-#define AFE4300_CLK_2MHZ_NS          500U
+/* IQ_MODE_ENABLE (0x0C, SBAS586C §7.6.1.8). */
+#define AFE4300_IQ_ENABLE  0x0800U
+#define AFE4300_FWR_ENABLE 0x0000U
+
+/*
+ * DEVICE_CONTROL2 (0x0F, SBAS586C §7.6.1.11) IQ_DEMOD_CLK_DIV_FAC bits [13:11]:
+ *   IQ_DEMOD_CLK = f_CLK / DIV_FAC = 4 * f_DAC
+ */
+#define AFE4300_IQ_DIV_1  (0U << 11) /* 0x0000: f_DAC = f_CLK / 4   (DAC=256) */
+#define AFE4300_IQ_DIV_2  (1U << 11) /* 0x0800: f_DAC = f_CLK / 8   (DAC=128) */
+#define AFE4300_IQ_DIV_4  (2U << 11) /* 0x1000: f_DAC = f_CLK / 16  (DAC=64)  */
+#define AFE4300_IQ_DIV_8  (3U << 11) /* 0x1800: f_DAC = f_CLK / 32  (DAC=32)  */
+#define AFE4300_IQ_DIV_16 (4U << 11) /* 0x2000: f_DAC = f_CLK / 64  (DAC=16)  */
+#define AFE4300_IQ_DIV_32 (5U << 11) /* 0x2800: f_DAC = f_CLK / 128 (DAC=8)   */
+
+/*
+ * ISW_MUX (0x0A) / VSENSE_MUX (0x0B) channel routing (TI SBAS586C §7.6.1.6–7):
+ *   Bit 14 (0x4000) in ISW_MUX closes IOUTP4 (pin 23), connecting the board's
+ *   R_CM=1 kOhm + C_CM=1 nF compensation network to OPAMP1 output during every
+ *   BCM measurement per SBAS586C Fig. 13 Method 2.
+ */
+#define AFE4300_ISW_COMP_IOUTP4  0x4000U
+#define AFE4300_MUX_CAL0         0x0101U /* RP0/RN0, VSENSEP_R0/VSENSEM_R0 (100.0 ohm) */
+#define AFE4300_MUX_CAL1         0x0202U /* RP1/RN1, VSENSEP_R1/VSENSEM_R1 (750.0 ohm) */
+#define AFE4300_MUX_FOOT_TO_FOOT 0x0408U /* IOUT0/1, VSENSE0/1 */
+#define AFE4300_MUX_SEG_RH_I     0x0820U /* RF -> RH current */
+#define AFE4300_MUX_SEG_RH_V     0x1020U /* LH -> RH voltage (right arm) */
+#define AFE4300_MUX_SEG_LH_I     0x0410U /* LF -> LH current */
+#define AFE4300_MUX_SEG_LH_V     0x2010U /* RH -> LH voltage (left arm) */
+#define AFE4300_MUX_SEG_TRUNK_I  0x0420U /* LF -> RH current */
+#define AFE4300_MUX_SEG_TRUNK_V  0x0810U /* RF -> LH voltage (trunk) */
+#define AFE4300_MUX_SEG_RF_I     0x0820U /* RF -> RH current */
+#define AFE4300_MUX_SEG_RF_V     0x0408U /* LF -> RF voltage (right leg) */
+#define AFE4300_MUX_SEG_LF_I     0x0410U /* LF -> LH current */
+#define AFE4300_MUX_SEG_LF_V     0x0804U /* RF -> LF voltage (left leg) */
+
+/*
+ * Valid in-spec master clock periods (nRF52840 16 MHz PWM0 exact integer dividers):
+ *   f_CLK = 1.000 MHz -> period = 1000 ns (16 MHz / 16):
+ *     I/Q valid f_DAC: 15.625 / 31.25 / 62.5 / 125.0 kHz (or 16/32/64/128 kHz at 1.024 MHz)
+ *     FWR valid f_DAC: any code (20 kHz -> DAC=20, 50 kHz -> DAC=51, 100 kHz -> DAC=102)
+ *   f_CLK = 800.0 kHz -> period = 1250 ns (16 MHz / 20):
+ *     I/Q valid f_DAC: 50.000 kHz (DIV=4, DAC=64), 100.000 kHz (DIV=2, DAC=128)
+ */
+#define AFE4300_CLK_1MHZ_NS   1000U
+#define AFE4300_CLK_800KHZ_NS 1250U
+
+#define AFE4300_DDS_IQ_DIV2   0x0080U /* 128 -> f_CLK / 8  (100 kHz @ 800k, 125 kHz @ 1M) */
+#define AFE4300_DDS_IQ_DIV4   0x0040U /*  64 -> f_CLK / 16 (50 kHz @ 800k) */
+#define AFE4300_DDS_FWR_20K   0x0014U /*  20 -> 19.53 kHz @ 1 MHz */
+#define AFE4300_DDS_FWR_50K   0x0033U /*  51 -> 49.80 kHz @ 1 MHz */
+#define AFE4300_DDS_FWR_100K  0x0066U /* 102 -> 99.61 kHz @ 1 MHz */
+#define AFE4300_DDS_FWR_125K  0x0080U /* 128 -> 125.00 kHz @ 1 MHz */
 
 /* Plausible human impedance window (100.0 .. 1500.0 ohm in 0.1 ohm units). */
-#define AFE4300_MIN_VALID_DECI_OHM   1000U
-#define AFE4300_MAX_VALID_DECI_OHM   15000U
+#define AFE4300_MIN_VALID_DECI_OHM 1000U
+#define AFE4300_MAX_VALID_DECI_OHM 15000U
 
-/* Default factory slope (~16.4 counts per 0.01 kg at 1.7V VLDO, 100x INA gain). */
-#define AFE4300_DEFAULT_SLOPE_X1000  16400
+/* Default factory slope (~30.0 counts per 0.01 kg at 1.7V VLDO, R_G=1.10k -> A1=183). */
+#define AFE4300_DEFAULT_SLOPE_X1000 30000
+
+struct afe4300_bia_band_cfg {
+	uint32_t clk_period_ns;
+	uint16_t dds_word;
+	uint16_t iq_div_reg;
+	bool iq_mode;
+};
 
 #if !IS_ENABLED(CONFIG_MA_SCALE_SIMULATE_AFE)
 #define AFE_NODE DT_ALIAS(afe4300)
@@ -98,6 +138,19 @@ static const struct spi_dt_spec afe_spi =
 static const struct gpio_dt_spec afe_rdy = GPIO_DT_SPEC_GET(AFE_NODE, rdy_gpios);
 static const struct gpio_dt_spec afe_rst = GPIO_DT_SPEC_GET(AFE_NODE, reset_gpios);
 static const struct pwm_dt_spec afe_clk = PWM_DT_SPEC_GET(DT_ALIAS(afe_clk));
+
+static struct gpio_callback afe_rdy_cb;
+static K_SEM_DEFINE(afe_rdy_sem, 0, 1);
+static bool afe_rdy_irq_ready;
+static bool afe_in_bcm_mode;
+
+static void afe4300_rdy_isr(const struct device *dev, struct gpio_callback *cb, uint32_t pins)
+{
+	ARG_UNUSED(dev);
+	ARG_UNUSED(cb);
+	ARG_UNUSED(pins);
+	k_sem_give(&afe_rdy_sem);
+}
 #endif
 
 static int afe4300_set_clock_ns(uint32_t period_ns)
@@ -167,16 +220,44 @@ static int afe4300_wait_rdy_and_read_signed(int16_t *sample)
 	*sample = 12340;
 	return 0;
 #else
-	int64_t deadline = k_uptime_get() + 100;
-
-	while (gpio_pin_get_dt(&afe_rdy) == 0) {
-		if (k_uptime_get() >= deadline) {
+	int err;
+	if (afe_rdy_irq_ready) {
+		/*
+		 * Continuous mode RDY pulse is only 8 us wide (SBAS586C Fig. 11).
+		 * Hardware GPIOTE rising-edge interrupt latches it without missing pulses.
+		 */
+		k_sem_reset(&afe_rdy_sem);
+		err = k_sem_take(&afe_rdy_sem, K_MSEC(150));
+		if (err != 0) {
 			return -ETIMEDOUT;
 		}
-		k_sleep(K_USEC(500));
+	} else {
+		/*
+		 * Fallback when RDY interrupt is unavailable: trigger Single-Shot
+		 * conversion (SBAS586C §7.6.1.2 & Fig. 10) and poll ADC_CTRL1 bit 15.
+		 */
+		uint16_t ss_cmd = afe_in_bcm_mode ? AFE4300_ADC_CTRL1_SS_32SPS
+						  : AFE4300_ADC_CTRL1_SS_128SPS;
+		err = afe4300_write_reg(AFE4300_REG_ADC_CTRL1, ss_cmd);
+		if (err != 0) {
+			return err;
+		}
+		int64_t deadline = k_uptime_get() + 150;
+		uint16_t ctrl = 0U;
+		do {
+			k_sleep(K_MSEC(2));
+			err = afe4300_read_reg(AFE4300_REG_ADC_CTRL1, &ctrl);
+			if (err != 0) {
+				return err;
+			}
+			if (k_uptime_get() >= deadline) {
+				return -ETIMEDOUT;
+			}
+		} while ((ctrl & AFE4300_ADC_CTRL1_CONV_BUSY_BIT) == 0U);
 	}
+
 	uint16_t raw = 0;
-	int err = afe4300_read_reg(AFE4300_REG_ADC_DATA_RESULT, &raw);
+	err = afe4300_read_reg(AFE4300_REG_ADC_DATA_RESULT, &raw);
 	if (err == 0) {
 		*sample = (int16_t)raw;
 	}
@@ -199,25 +280,40 @@ int afe4300_init(void)
 	if (err != 0) {
 		return err;
 	}
-	err = gpio_pin_configure_dt(&afe_rst, GPIO_OUTPUT_ACTIVE);
+	/* Hold RST inactive (high) during power stabilization (SBAS586C Fig. 16). */
+	err = gpio_pin_configure_dt(&afe_rst, GPIO_OUTPUT_INACTIVE);
 	if (err != 0) {
 		return err;
 	}
 
-	/* Start 1.000 MHz master clock before releasing hardware reset. */
+	/* Start 1.000 MHz master clock, wait t1 > 10 ms after supplies stabilize. */
 	err = afe4300_set_clock_ns(AFE4300_CLK_1MHZ_NS);
 	if (err != 0) {
 		return err;
 	}
+	k_sleep(K_MSEC(15));
 
-	k_sleep(K_MSEC(5));
-	gpio_pin_set_dt(&afe_rst, 0); /* release active-low reset */
-	k_sleep(K_MSEC(10));
+	/* Assert active-low RST pulse for t2 > 50 us (100 us), then wait t3 > 1 ms (2 ms). */
+	gpio_pin_set_dt(&afe_rst, 1);
+	k_busy_wait(100U);
+	gpio_pin_set_dt(&afe_rst, 0);
+	k_sleep(K_MSEC(2));
 
-	/* Datasheet mandatory initialization constants (TI SBAS586B Section 8.5.1). */
+	/* Register rising-edge interrupt on RDY to catch 8 us pulses reliably. */
+	gpio_init_callback(&afe_rdy_cb, afe4300_rdy_isr, BIT(afe_rdy.pin));
+	if (gpio_add_callback(afe_rdy.port, &afe_rdy_cb) == 0 &&
+	    gpio_pin_interrupt_configure_dt(&afe_rdy, GPIO_INT_EDGE_TO_ACTIVE) == 0) {
+		afe_rdy_irq_ready = true;
+	} else {
+		afe_rdy_irq_ready = false;
+		LOG_WRN("AFE4300 RDY IRQ unavailable; using single-shot ADC fallback");
+	}
+
+	/* Datasheet mandatory initialization constants (TI SBAS586C Table 2 & §7.6.1). */
 	err = afe4300_write_reg(AFE4300_REG_MISC1, 0x0000U);
 	err |= afe4300_write_reg(AFE4300_REG_MISC2, 0xFFFFU);
-	err |= afe4300_write_reg(AFE4300_REG_MISC3, 0x00C0U);
+	err |= afe4300_write_reg(AFE4300_REG_MISC3, 0x0030U);
+	err |= afe4300_write_reg(AFE4300_REG_DEVICE_CTRL1, AFE4300_DEV_CTRL1_PDN);
 	err |= afe4300_write_reg(AFE4300_REG_WEIGHT_SCALE_CTRL, 0x0000U);
 	err |= afe4300_write_reg(AFE4300_REG_IQ_MODE_ENABLE, AFE4300_FWR_ENABLE);
 	if (err != 0) {
@@ -225,19 +321,27 @@ int afe4300_init(void)
 		return err;
 	}
 
-	LOG_INF("AFE4300 initialized (1.000 MHz CLK)");
+	LOG_INF("AFE4300 initialized (SBAS586C, RDY %s)",
+		afe_rdy_irq_ready ? "IRQ" : "single-shot");
 	return 0;
 #endif
 }
 
 int afe4300_power_down(void)
 {
-	int err = afe4300_write_reg(AFE4300_REG_DEVICE_CTRL1, AFE4300_DEV_CTRL1_PDN);
+	int err = afe4300_write_reg(AFE4300_REG_ISW_MUX, 0x0000U);
+	err |= afe4300_write_reg(AFE4300_REG_VSENSE_MUX, 0x0000U);
+	/* Keep bits 14:13='11' (0x6000) in DEVICE_CONTROL1 per SBAS586C §7.6.1.5. */
+	err |= afe4300_write_reg(AFE4300_REG_DEVICE_CTRL1, AFE4300_DEV_CTRL1_PDN);
 	err |= afe4300_write_reg(AFE4300_REG_ADC_CTRL1, AFE4300_ADC_CTRL1_PDN);
 	err |= afe4300_set_clock_ns(0U);
 #if !IS_ENABLED(CONFIG_MA_SCALE_SIMULATE_AFE)
+	if (afe_rdy_irq_ready) {
+		(void)gpio_pin_interrupt_configure_dt(&afe_rdy, GPIO_INT_DISABLE);
+		afe_rdy_irq_ready = false;
+	}
 	if (gpio_is_ready_dt(&afe_rst)) {
-		gpio_pin_set_dt(&afe_rst, 1); /* hold reset low in sleep */
+		gpio_pin_set_dt(&afe_rst, 1); /* hold active-low RST asserted in sleep */
 	}
 #endif
 	return err;
@@ -245,12 +349,22 @@ int afe4300_power_down(void)
 
 int afe4300_enter_weigh_mode(void)
 {
+#if !IS_ENABLED(CONFIG_MA_SCALE_SIMULATE_AFE)
+	afe_in_bcm_mode = false;
+#endif
 	int err = afe4300_set_clock_ns(AFE4300_CLK_1MHZ_NS);
+	err |= afe4300_write_reg(AFE4300_REG_ISW_MUX, 0x0000U);
+	err |= afe4300_write_reg(AFE4300_REG_VSENSE_MUX, 0x0000U);
 	err |= afe4300_write_reg(AFE4300_REG_IQ_MODE_ENABLE, AFE4300_FWR_ENABLE);
+	err |= afe4300_write_reg(AFE4300_REG_DEVICE_CTRL2, 0x0000U); /* Bridge 1 (INP1/INM1) */
 	err |= afe4300_write_reg(AFE4300_REG_DEVICE_CTRL1, AFE4300_DEV_CTRL1_WS_EN);
 	err |= afe4300_write_reg(AFE4300_REG_ADC_CTRL2, AFE4300_ADC_CTRL2_WS_OUT);
 	err |= afe4300_write_reg(AFE4300_REG_WEIGHT_SCALE_CTRL, 0x0000U);
-	err |= afe4300_write_reg(AFE4300_REG_ADC_CTRL1, AFE4300_ADC_CTRL1_WS_128SPS);
+#if !IS_ENABLED(CONFIG_MA_SCALE_SIMULATE_AFE)
+	err |= afe4300_write_reg(AFE4300_REG_ADC_CTRL1,
+				 afe_rdy_irq_ready ? AFE4300_ADC_CTRL1_WS_128SPS
+						   : AFE4300_ADC_CTRL1_PDN);
+#endif
 	k_sleep(K_MSEC(40)); /* allow 1.7V VLDO bridge excitation to settle */
 	return err;
 }
@@ -401,26 +515,36 @@ bool afe4300_stability_push(struct afe4300_stability *st, uint16_t weight_10g,
 	return false;
 }
 
-static int afe4300_read_iq_magnitude(uint16_t isw_mux, uint16_t vsense_mux, float *out_mag)
+static int afe4300_read_bcm_magnitude(uint16_t isw_mux, uint16_t vsense_mux, bool iq_mode,
+				      float *out_mag)
 {
-	int err = afe4300_write_reg(AFE4300_REG_ISW_MUX, isw_mux);
+	/* Close IOUTP4 (pin 23) for Fig. 13 Method 2 OPAMP1 oscillation compensation. */
+	int err = afe4300_write_reg(AFE4300_REG_ISW_MUX,
+				    (uint16_t)(isw_mux | AFE4300_ISW_COMP_IOUTP4));
 	err |= afe4300_write_reg(AFE4300_REG_VSENSE_MUX, vsense_mux);
-	err |= afe4300_write_reg(AFE4300_REG_DEVICE_CTRL2, AFE4300_DEV_CTRL2_IQ_I);
+	err |= afe4300_write_reg(AFE4300_REG_ADC_CTRL2, AFE4300_ADC_CTRL2_BCM_I);
 	if (err != 0) {
 		return err;
 	}
-	k_sleep(K_MSEC(45));
+	/* Allow 4.7 uF demodulator low-pass filter (f_c ~ 3.4 Hz, tau ~ 47 ms) to settle. */
+	k_sleep(K_MSEC(180));
 	int32_t i_val = 0;
 	err = afe4300_read_adc_averaged(4U, &i_val);
 	if (err != 0) {
 		return err;
 	}
 
-	err = afe4300_write_reg(AFE4300_REG_DEVICE_CTRL2, AFE4300_DEV_CTRL2_IQ_Q);
+	if (!iq_mode) {
+		*out_mag = fabsf((float)i_val);
+		return 0;
+	}
+
+	/* Switch ADC input mux to Q channel via ADC_CONTROL_REGISTER2 (0x0065). */
+	err = afe4300_write_reg(AFE4300_REG_ADC_CTRL2, AFE4300_ADC_CTRL2_BCM_Q);
 	if (err != 0) {
 		return err;
 	}
-	k_sleep(K_MSEC(45));
+	k_sleep(K_MSEC(45)); /* Q filter already settled concurrently; only ADC mux settles. */
 	int32_t q_val = 0;
 	err = afe4300_read_adc_averaged(4U, &q_val);
 	if (err != 0) {
@@ -433,23 +557,36 @@ static int afe4300_read_iq_magnitude(uint16_t isw_mux, uint16_t vsense_mux, floa
 	return 0;
 }
 
-static int afe4300_calibrate_bia_band(uint16_t dds_word, uint32_t clk_period_ns,
+static int afe4300_calibrate_bia_band(const struct afe4300_bia_band_cfg *cfg,
 				      struct afe4300_bia_cal *cal)
 {
-	int err = afe4300_set_clock_ns(clk_period_ns);
+#if !IS_ENABLED(CONFIG_MA_SCALE_SIMULATE_AFE)
+	afe_in_bcm_mode = true;
+#endif
+	int err = afe4300_set_clock_ns(cfg->clk_period_ns);
 	err |= afe4300_write_reg(AFE4300_REG_DEVICE_CTRL1, AFE4300_DEV_CTRL1_BCM_EN);
-	err |= afe4300_write_reg(AFE4300_REG_ADC_CTRL2, AFE4300_ADC_CTRL2_BCM_OUT);
-	err |= afe4300_write_reg(AFE4300_REG_IQ_MODE_ENABLE, AFE4300_IQ_ENABLE);
-	err |= afe4300_write_reg(AFE4300_REG_BCM_DAC_FREQ, dds_word);
-	err |= afe4300_write_reg(AFE4300_REG_ADC_CTRL1, AFE4300_ADC_CTRL1_BCM_32SPS);
+	err |= afe4300_write_reg(AFE4300_REG_ADC_CTRL2, AFE4300_ADC_CTRL2_BCM_I);
+	err |= afe4300_write_reg(AFE4300_REG_IQ_MODE_ENABLE,
+				 cfg->iq_mode ? AFE4300_IQ_ENABLE : AFE4300_FWR_ENABLE);
+
+	/* Deterministic I/Q frequency reprogram sequence per SBAS586C §8.1.3. */
+	err |= afe4300_write_reg(AFE4300_REG_DEVICE_CTRL2, 0x0000U);
+	err |= afe4300_write_reg(AFE4300_REG_BCM_DAC_FREQ, 0x0000U);
+	err |= afe4300_write_reg(AFE4300_REG_BCM_DAC_FREQ, cfg->dds_word);
+	err |= afe4300_write_reg(AFE4300_REG_DEVICE_CTRL2, cfg->iq_mode ? cfg->iq_div_reg : 0x0000U);
+#if !IS_ENABLED(CONFIG_MA_SCALE_SIMULATE_AFE)
+	err |= afe4300_write_reg(AFE4300_REG_ADC_CTRL1,
+				 afe_rdy_irq_ready ? AFE4300_ADC_CTRL1_BCM_32SPS
+						   : AFE4300_ADC_CTRL1_PDN);
+#endif
 	if (err != 0) {
 		return err;
 	}
 
 	float mag0 = 0.0f;
 	float mag1 = 0.0f;
-	err = afe4300_read_iq_magnitude(AFE4300_MUX_CAL0, AFE4300_MUX_CAL0, &mag0);
-	err |= afe4300_read_iq_magnitude(AFE4300_MUX_CAL1, AFE4300_MUX_CAL1, &mag1);
+	err = afe4300_read_bcm_magnitude(AFE4300_MUX_CAL0, AFE4300_MUX_CAL0, cfg->iq_mode, &mag0);
+	err |= afe4300_read_bcm_magnitude(AFE4300_MUX_CAL1, AFE4300_MUX_CAL1, cfg->iq_mode, &mag1);
 	if (err != 0) {
 		return err;
 	}
@@ -467,13 +604,13 @@ static int afe4300_calibrate_bia_band(uint16_t dds_word, uint32_t clk_period_ns,
 }
 
 static uint16_t afe4300_measure_channel_deci_ohm(uint16_t isw_mux, uint16_t vsense_mux,
-						 const struct afe4300_bia_cal *cal)
+						 bool iq_mode, const struct afe4300_bia_cal *cal)
 {
 	if (cal == NULL || !cal->valid) {
 		return 0U;
 	}
 	float mag = 0.0f;
-	if (afe4300_read_iq_magnitude(isw_mux, vsense_mux, &mag) != 0) {
+	if (afe4300_read_bcm_magnitude(isw_mux, vsense_mux, iq_mode, &mag) != 0) {
 		return 0U;
 	}
 	float deci = cal->slope_deci_ohm_per_lsb * mag + cal->offset_deci_ohm;
@@ -510,64 +647,96 @@ int afe4300_measure_bia(bool eight_electrode, struct afe4300_bia_result *out)
 	}
 	return 0;
 #else
+	const bool use_iq = !IS_ENABLED(CONFIG_MA_SCALE_BIA_FWR_ONLY);
+
+	/* 50.0 kHz: I/Q at f_CLK=800 kHz DIV=4 DAC=64 (or FWR at f_CLK=1 MHz DAC=51). */
+	const struct afe4300_bia_band_cfg band50 = {
+		.clk_period_ns = use_iq ? AFE4300_CLK_800KHZ_NS : AFE4300_CLK_1MHZ_NS,
+		.dds_word = use_iq ? AFE4300_DDS_IQ_DIV4 : AFE4300_DDS_FWR_50K,
+		.iq_div_reg = AFE4300_IQ_DIV_4,
+		.iq_mode = use_iq,
+	};
 	struct afe4300_bia_cal cal50 = { 0 };
-	int err = afe4300_calibrate_bia_band(AFE4300_DDS_50KHZ, AFE4300_CLK_1MHZ_NS, &cal50);
+	int err = afe4300_calibrate_bia_band(&band50, &cal50);
 	if (err != 0) {
 		LOG_WRN("50 kHz BCM self-cal failed (%d)", err);
-		return err;
+		goto cleanup;
 	}
-	out->r50_deci_ohm =
-		afe4300_measure_channel_deci_ohm(AFE4300_MUX_FOOT_TO_FOOT,
-						 AFE4300_MUX_FOOT_TO_FOOT, &cal50);
+	out->r50_deci_ohm = afe4300_measure_channel_deci_ohm(AFE4300_MUX_FOOT_TO_FOOT,
+							     AFE4300_MUX_FOOT_TO_FOOT,
+							     band50.iq_mode, &cal50);
 
-	/* High-frequency BIA slot (250 kHz in-spec at 1 MHz CLK, or 500 kHz at 2 MHz CLK). */
-	uint32_t hi_clk_ns = IS_ENABLED(CONFIG_MA_SCALE_HIGH_FREQ_250K) ? AFE4300_CLK_1MHZ_NS
-								       : AFE4300_CLK_2MHZ_NS;
+	/* High-freq BIA slot: 125.0 kHz I/Q (or FWR) at f_CLK=1.000 MHz DIV=2 (in-spec!). */
+	const struct afe4300_bia_band_cfg band_hi = {
+		.clk_period_ns = AFE4300_CLK_1MHZ_NS,
+		.dds_word = use_iq ? AFE4300_DDS_IQ_DIV2 : AFE4300_DDS_FWR_125K,
+		.iq_div_reg = AFE4300_IQ_DIV_2,
+		.iq_mode = use_iq,
+	};
 	struct afe4300_bia_cal cal_hi = { 0 };
-	err = afe4300_calibrate_bia_band(AFE4300_DDS_HIGH_FREQ, hi_clk_ns, &cal_hi);
-	if (err == 0) {
-		out->r500_deci_ohm =
-			afe4300_measure_channel_deci_ohm(AFE4300_MUX_FOOT_TO_FOOT,
-							 AFE4300_MUX_FOOT_TO_FOOT, &cal_hi);
+	if (afe4300_calibrate_bia_band(&band_hi, &cal_hi) == 0) {
+		out->r500_deci_ohm = afe4300_measure_channel_deci_ohm(AFE4300_MUX_FOOT_TO_FOOT,
+								      AFE4300_MUX_FOOT_TO_FOOT,
+								      band_hi.iq_mode, &cal_hi);
 	}
 
 	if (eight_electrode) {
+		/* 20 kHz uses FWR at f_CLK=1.000 MHz (not an exact f_CLK/(4*DIV) I/Q bin). */
+		const struct afe4300_bia_band_cfg band20 = {
+			.clk_period_ns = AFE4300_CLK_1MHZ_NS,
+			.dds_word = AFE4300_DDS_FWR_20K,
+			.iq_div_reg = 0x0000U,
+			.iq_mode = false,
+		};
+		/* 100.0 kHz: exact I/Q at f_CLK=800 kHz DIV=2 DAC=128 (or FWR @ 1 MHz). */
+		const struct afe4300_bia_band_cfg band100 = {
+			.clk_period_ns = use_iq ? AFE4300_CLK_800KHZ_NS : AFE4300_CLK_1MHZ_NS,
+			.dds_word = use_iq ? AFE4300_DDS_IQ_DIV2 : AFE4300_DDS_FWR_100K,
+			.iq_div_reg = AFE4300_IQ_DIV_2,
+			.iq_mode = use_iq,
+		};
 		struct afe4300_bia_cal cal20 = { 0 };
 		struct afe4300_bia_cal cal100 = { 0 };
 
-		if (afe4300_calibrate_bia_band(AFE4300_DDS_20KHZ, AFE4300_CLK_1MHZ_NS, &cal20) ==
-			    0 &&
-		    afe4300_calibrate_bia_band(AFE4300_DDS_100KHZ, AFE4300_CLK_1MHZ_NS, &cal100) ==
-			    0) {
+		if (afe4300_calibrate_bia_band(&band20, &cal20) == 0) {
 			out->seg.rh_20_deci_ohm = afe4300_measure_channel_deci_ohm(
-				AFE4300_MUX_SEG_RH_I, AFE4300_MUX_SEG_RH_V, &cal20);
+				AFE4300_MUX_SEG_RH_I, AFE4300_MUX_SEG_RH_V, band20.iq_mode, &cal20);
 			out->seg.lh_20_deci_ohm = afe4300_measure_channel_deci_ohm(
-				AFE4300_MUX_SEG_LH_I, AFE4300_MUX_SEG_LH_V, &cal20);
+				AFE4300_MUX_SEG_LH_I, AFE4300_MUX_SEG_LH_V, band20.iq_mode, &cal20);
 			out->seg.t_20_deci_ohm = afe4300_measure_channel_deci_ohm(
-				AFE4300_MUX_SEG_TRUNK_I, AFE4300_MUX_SEG_TRUNK_V, &cal20);
+				AFE4300_MUX_SEG_TRUNK_I, AFE4300_MUX_SEG_TRUNK_V, band20.iq_mode,
+				&cal20);
 			out->seg.rf_20_deci_ohm = afe4300_measure_channel_deci_ohm(
-				AFE4300_MUX_SEG_RF_I, AFE4300_MUX_SEG_RF_V, &cal20);
+				AFE4300_MUX_SEG_RF_I, AFE4300_MUX_SEG_RF_V, band20.iq_mode, &cal20);
 			out->seg.lf_20_deci_ohm = afe4300_measure_channel_deci_ohm(
-				AFE4300_MUX_SEG_LF_I, AFE4300_MUX_SEG_LF_V, &cal20);
+				AFE4300_MUX_SEG_LF_I, AFE4300_MUX_SEG_LF_V, band20.iq_mode, &cal20);
 
-			out->seg.rh_100_deci_ohm = afe4300_measure_channel_deci_ohm(
-				AFE4300_MUX_SEG_RH_I, AFE4300_MUX_SEG_RH_V, &cal100);
-			out->seg.lh_100_deci_ohm = afe4300_measure_channel_deci_ohm(
-				AFE4300_MUX_SEG_LH_I, AFE4300_MUX_SEG_LH_V, &cal100);
-			out->seg.t_100_deci_ohm = afe4300_measure_channel_deci_ohm(
-				AFE4300_MUX_SEG_TRUNK_I, AFE4300_MUX_SEG_TRUNK_V, &cal100);
-			out->seg.rf_100_deci_ohm = afe4300_measure_channel_deci_ohm(
-				AFE4300_MUX_SEG_RF_I, AFE4300_MUX_SEG_RF_V, &cal100);
-			out->seg.lf_100_deci_ohm = afe4300_measure_channel_deci_ohm(
-				AFE4300_MUX_SEG_LF_I, AFE4300_MUX_SEG_LF_V, &cal100);
-			out->has_segmental = true;
+			if (afe4300_calibrate_bia_band(&band100, &cal100) == 0) {
+				out->seg.rh_100_deci_ohm = afe4300_measure_channel_deci_ohm(
+					AFE4300_MUX_SEG_RH_I, AFE4300_MUX_SEG_RH_V, band100.iq_mode,
+					&cal100);
+				out->seg.lh_100_deci_ohm = afe4300_measure_channel_deci_ohm(
+					AFE4300_MUX_SEG_LH_I, AFE4300_MUX_SEG_LH_V, band100.iq_mode,
+					&cal100);
+				out->seg.t_100_deci_ohm = afe4300_measure_channel_deci_ohm(
+					AFE4300_MUX_SEG_TRUNK_I, AFE4300_MUX_SEG_TRUNK_V,
+					band100.iq_mode, &cal100);
+				out->seg.rf_100_deci_ohm = afe4300_measure_channel_deci_ohm(
+					AFE4300_MUX_SEG_RF_I, AFE4300_MUX_SEG_RF_V, band100.iq_mode,
+					&cal100);
+				out->seg.lf_100_deci_ohm = afe4300_measure_channel_deci_ohm(
+					AFE4300_MUX_SEG_LF_I, AFE4300_MUX_SEG_LF_V, band100.iq_mode,
+					&cal100);
+				out->has_segmental = true;
+			}
 		}
 	}
 
+cleanup:
 	/* Disconnect electrode switches immediately after sweep. */
 	(void)afe4300_write_reg(AFE4300_REG_ISW_MUX, 0x0000U);
 	(void)afe4300_write_reg(AFE4300_REG_VSENSE_MUX, 0x0000U);
 	(void)afe4300_set_clock_ns(AFE4300_CLK_1MHZ_NS);
-	return 0;
+	return err;
 #endif
 }

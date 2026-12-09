@@ -46,22 +46,22 @@ config MA_SCALE_IDLE_SLEEP_S
 	  Seconds after a completed weigh-in (or step-off with no active BLE
 	  sync) before powering down the AFE4300 and entering nRF52840 System OFF.
 
-config MA_SCALE_HIGH_FREQ_250K
-	bool "Cap high-frequency BIA channel at 250 kHz (in-spec 1 MHz AFE4300 CLK)"
-	default y
+config MA_SCALE_BIA_FWR_ONLY
+	bool "Use Full-Wave Rectifier (FWR) mode instead of I/Q demodulation for BIA"
+	default n
 	help
-	  TI AFE4300 specifies a 1 MHz nominal CLK input (useful DDS ceiling
-	  250 kHz). Keep enabled to stay strictly inside the datasheet clock
-	  limit while populating the protocol's r500_deci_ohm high-frequency
-	  slot. Disable only on boards validated with a 2 MHz PWM clock for
-	  500 kHz excitation.
+	  By default, the AFE4300 driver uses datasheet-valid synchronous I/Q
+	  demodulation (50.0 kHz at f_CLK=800 kHz DIV=4, 125.0 kHz at f_CLK=1 MHz
+	  DIV=2, and 100.0 kHz at f_CLK=800 kHz DIV=2 for segmental; 20 kHz uses
+	  FWR). Enable this to force FWR magnitude-only mode across all frequencies
+	  (20/50/100/125 kHz at f_CLK=1.000 MHz).
 
 config MA_SCALE_SIMULATE_AFE
 	bool "Simulate AFE4300 measurements when no AFE hardware is attached"
 	default n
 	help
 	  Bench-test mode for nRF52840-DK without an AFE4300 wired up:
-	  synthesizes a realistic weigh-in ramp and 50/500 kHz BIA impedance
+	  synthesizes a realistic weigh-in ramp and dual-frequency BIA impedance
 	  so BLE discovery, live weight, settled reading, and offline history
 	  drain can be verified directly against the :things Android app.
 
