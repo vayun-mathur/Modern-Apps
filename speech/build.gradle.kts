@@ -65,6 +65,9 @@ dependencies {
     // Both bundles ship in `assets/` and are streamed from a file descriptor, which is what
     // `noCompress += "maml"` above is for.
     implementation(project(":library:ml"))
+    // Android XR: same APK runs flat on phones and as a spatial panel
+    // on headsets; SpatialAppHost decides at runtime.
+    implementation(project(":library:xr"))
     // No `:library:downloadservice` and no DataStore: both models ship in the APK, so this app
     // downloads nothing and stores no preferences. They went when Piper's 1,834 MB of voices did.
 }

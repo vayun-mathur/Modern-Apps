@@ -6,7 +6,7 @@ _Install: ./install speech (dev by default)._
 - Gradle: :speech / dir: speech/
 - Package roots present: domain, platform, service
 - Entry files: MainActivity.kt (demo/settings UI) + service/WhisperRecognitionService.kt + service/SupertonicTtsService.kt (system service entries)
-- Deps: :library:ml, :library:downloadservice
+- Deps: :library:ml, :library:downloadservice, :library:xr
 - Metadata: metadata_data/speech.md (present)
 - Rust: no / screenshotTest: yes
 
@@ -18,6 +18,10 @@ _Install: ./install speech (dev by default)._
 - `MainActivity` is only a demo/settings surface — the services are the product
 **Architecture / data-flow:** System binds `service/` endpoints → `util/WhisperEngine` (+ features/tokenizer/model) or `platform/SupertonicEngine` (+ `SupertonicModel`) → `:library:ml` GPU runtime; large assets ship bundled (`:library:downloadservice` only for updates/verification paths).
 **Entry points + reading order:** `service/WhisperRecognitionService.kt` / `service/SupertonicTtsService.kt` → `util/WhisperEngine.kt` / `platform/SupertonicEngine.kt` → `domain/SupertonicVoices.kt` → `MainActivity.kt` (demo UI).
+
+## Android XR (same APK on headsets)
+The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `AppPermissionsGate`/`SetupScreen` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the speech UI renders in a spatial panel; everywhere else it renders directly, unchanged. The system recognition/TTS services and `CheckVoiceDataActivity` are untouched.
+
 **Gotchas:**
 - `tts/` and `util/` are NOT closed package roots — don't add more files there
 - Model files are large — asset/download changes need size + first-install testing, not just unit tests
