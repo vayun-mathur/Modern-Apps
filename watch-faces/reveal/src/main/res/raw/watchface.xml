@@ -241,7 +241,7 @@
         </Condition>
       </Default>
     </Condition>
-    <ComplicationSlot slotId="bulb0" x="0" y="167" width="108" height="108" supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="bulb0" x="0" y="167" width="108" height="108" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="GOAL_PROGRESS" />
       <BoundingOval x="0" y="0" width="108" height="108" />
       <Complication type="SHORT_TEXT">
@@ -460,6 +460,35 @@
           </Default>
         </Condition>
       </Complication>
+      <Complication type="LONG_TEXT">
+        <Group name="g_n14_reveal_8" x="0" y="0" width="108" height="108" alpha="51">
+          <PartDraw x="0" y="0" width="108" height="108">
+            <Ellipse x="11.0" y="11.0" width="86.0" height="86.0">
+              <Fill color="[CONFIGURATION.themeColor.2]" />
+            </Ellipse>
+          </PartDraw>
+        </Group>
+        <Group name="g_n14_reveal_9" x="21" y="26" width="65" height="22" alpha="128">
+          <PartText x="0" y="0" width="65" height="22">
+            <Variant mode="AMBIENT" target="alpha" value="220" />
+            <Text align="CENTER">
+              <Font family="compfont" size="17" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+                <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+                </Template>
+              </Font>
+            </Text>
+          </PartText>
+        </Group>
+        <PartText x="18" y="49" width="72" height="33">
+          <Variant mode="AMBIENT" target="alpha" value="220" />
+          <Text align="CENTER">
+            <Font family="compfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+              </Template>
+            </Font>
+          </Text>
+        </PartText>
+      </Complication>
       <Complication type="MONOCHROMATIC_IMAGE">
         <Group name="g_n14_reveal_10" x="0" y="0" width="108" height="108" alpha="77">
           <PartDraw x="0" y="0" width="108" height="108">
@@ -498,6 +527,12 @@
             </PartImage>
           </Default>
         </Condition>
+      </Complication>
+      <Complication type="PHOTO_IMAGE">
+        <PartImage x="11" y="11" width="86" height="86">
+          <Variant mode="AMBIENT" target="alpha" value="170" />
+          <Image resource="[COMPLICATION.PHOTO_IMAGE]" />
+        </PartImage>
       </Complication>
       <Complication type="RANGED_VALUE">
         <Condition>
@@ -1126,7 +1161,7 @@
         </Condition>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="bulb1" x="90" y="315" width="108" height="108" supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="bulb1" x="90" y="315" width="108" height="108" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="RANGED_VALUE" />
       <BoundingOval x="0" y="0" width="108" height="108" />
       <Complication type="SHORT_TEXT">
@@ -1345,6 +1380,35 @@
           </Default>
         </Condition>
       </Complication>
+      <Complication type="LONG_TEXT">
+        <Group name="g_n14_reveal_19" x="0" y="0" width="108" height="108" alpha="51">
+          <PartDraw x="0" y="0" width="108" height="108">
+            <Ellipse x="11.0" y="11.0" width="86.0" height="86.0">
+              <Fill color="[CONFIGURATION.themeColor.2]" />
+            </Ellipse>
+          </PartDraw>
+        </Group>
+        <Group name="g_n14_reveal_20" x="21" y="26" width="65" height="22" alpha="128">
+          <PartText x="0" y="0" width="65" height="22">
+            <Variant mode="AMBIENT" target="alpha" value="220" />
+            <Text align="CENTER">
+              <Font family="compfont" size="17" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+                <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+                </Template>
+              </Font>
+            </Text>
+          </PartText>
+        </Group>
+        <PartText x="18" y="49" width="72" height="33">
+          <Variant mode="AMBIENT" target="alpha" value="220" />
+          <Text align="CENTER">
+            <Font family="compfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+              </Template>
+            </Font>
+          </Text>
+        </PartText>
+      </Complication>
       <Complication type="MONOCHROMATIC_IMAGE">
         <Group name="g_n14_reveal_21" x="0" y="0" width="108" height="108" alpha="77">
           <PartDraw x="0" y="0" width="108" height="108">
@@ -1383,6 +1447,12 @@
             </PartImage>
           </Default>
         </Condition>
+      </Complication>
+      <Complication type="PHOTO_IMAGE">
+        <PartImage x="11" y="11" width="86" height="86">
+          <Variant mode="AMBIENT" target="alpha" value="170" />
+          <Image resource="[COMPLICATION.PHOTO_IMAGE]" />
+        </PartImage>
       </Complication>
       <Complication type="RANGED_VALUE">
         <Condition>
@@ -2011,7 +2081,7 @@
         </Condition>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="bulb2" x="248" y="315" width="108" height="108" supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="bulb2" x="248" y="315" width="108" height="108" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SMALL_IMAGE" />
       <BoundingOval x="0" y="0" width="108" height="108" />
       <Complication type="SHORT_TEXT">
@@ -2230,6 +2300,35 @@
           </Default>
         </Condition>
       </Complication>
+      <Complication type="LONG_TEXT">
+        <Group name="g_n14_reveal_30" x="0" y="0" width="108" height="108" alpha="51">
+          <PartDraw x="0" y="0" width="108" height="108">
+            <Ellipse x="11.0" y="11.0" width="86.0" height="86.0">
+              <Fill color="[CONFIGURATION.themeColor.2]" />
+            </Ellipse>
+          </PartDraw>
+        </Group>
+        <Group name="g_n14_reveal_31" x="21" y="26" width="65" height="22" alpha="128">
+          <PartText x="0" y="0" width="65" height="22">
+            <Variant mode="AMBIENT" target="alpha" value="220" />
+            <Text align="CENTER">
+              <Font family="compfont" size="17" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+                <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+                </Template>
+              </Font>
+            </Text>
+          </PartText>
+        </Group>
+        <PartText x="18" y="49" width="72" height="33">
+          <Variant mode="AMBIENT" target="alpha" value="220" />
+          <Text align="CENTER">
+            <Font family="compfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+              </Template>
+            </Font>
+          </Text>
+        </PartText>
+      </Complication>
       <Complication type="MONOCHROMATIC_IMAGE">
         <Group name="g_n14_reveal_32" x="0" y="0" width="108" height="108" alpha="77">
           <PartDraw x="0" y="0" width="108" height="108">
@@ -2268,6 +2367,12 @@
             </PartImage>
           </Default>
         </Condition>
+      </Complication>
+      <Complication type="PHOTO_IMAGE">
+        <PartImage x="11" y="11" width="86" height="86">
+          <Variant mode="AMBIENT" target="alpha" value="170" />
+          <Image resource="[COMPLICATION.PHOTO_IMAGE]" />
+        </PartImage>
       </Complication>
       <Complication type="RANGED_VALUE">
         <Condition>
@@ -2896,7 +3001,7 @@
         </Condition>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="bulb3" x="334" y="167" width="108" height="108" supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="bulb3" x="334" y="167" width="108" height="108" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="RANGED_VALUE" />
       <BoundingOval x="0" y="0" width="108" height="108" />
       <Complication type="SHORT_TEXT">
@@ -3115,6 +3220,35 @@
           </Default>
         </Condition>
       </Complication>
+      <Complication type="LONG_TEXT">
+        <Group name="g_n14_reveal_41" x="0" y="0" width="108" height="108" alpha="51">
+          <PartDraw x="0" y="0" width="108" height="108">
+            <Ellipse x="11.0" y="11.0" width="86.0" height="86.0">
+              <Fill color="[CONFIGURATION.themeColor.2]" />
+            </Ellipse>
+          </PartDraw>
+        </Group>
+        <Group name="g_n14_reveal_42" x="21" y="26" width="65" height="22" alpha="128">
+          <PartText x="0" y="0" width="65" height="22">
+            <Variant mode="AMBIENT" target="alpha" value="220" />
+            <Text align="CENTER">
+              <Font family="compfont" size="17" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+                <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+                </Template>
+              </Font>
+            </Text>
+          </PartText>
+        </Group>
+        <PartText x="18" y="49" width="72" height="33">
+          <Variant mode="AMBIENT" target="alpha" value="220" />
+          <Text align="CENTER">
+            <Font family="compfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+              </Template>
+            </Font>
+          </Text>
+        </PartText>
+      </Complication>
       <Complication type="MONOCHROMATIC_IMAGE">
         <Group name="g_n14_reveal_43" x="0" y="0" width="108" height="108" alpha="77">
           <PartDraw x="0" y="0" width="108" height="108">
@@ -3153,6 +3287,12 @@
             </PartImage>
           </Default>
         </Condition>
+      </Complication>
+      <Complication type="PHOTO_IMAGE">
+        <PartImage x="11" y="11" width="86" height="86">
+          <Variant mode="AMBIENT" target="alpha" value="170" />
+          <Image resource="[COMPLICATION.PHOTO_IMAGE]" />
+        </PartImage>
       </Complication>
       <Complication type="RANGED_VALUE">
         <Condition>
@@ -3781,7 +3921,7 @@
         </Condition>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="bulb4" x="248" y="19" width="108" height="108" supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="bulb4" x="248" y="19" width="108" height="108" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingOval x="0" y="0" width="108" height="108" />
       <Complication type="SHORT_TEXT">
@@ -4000,6 +4140,35 @@
           </Default>
         </Condition>
       </Complication>
+      <Complication type="LONG_TEXT">
+        <Group name="g_n14_reveal_52" x="0" y="0" width="108" height="108" alpha="51">
+          <PartDraw x="0" y="0" width="108" height="108">
+            <Ellipse x="11.0" y="11.0" width="86.0" height="86.0">
+              <Fill color="[CONFIGURATION.themeColor.2]" />
+            </Ellipse>
+          </PartDraw>
+        </Group>
+        <Group name="g_n14_reveal_53" x="21" y="26" width="65" height="22" alpha="128">
+          <PartText x="0" y="0" width="65" height="22">
+            <Variant mode="AMBIENT" target="alpha" value="220" />
+            <Text align="CENTER">
+              <Font family="compfont" size="17" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+                <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+                </Template>
+              </Font>
+            </Text>
+          </PartText>
+        </Group>
+        <PartText x="18" y="49" width="72" height="33">
+          <Variant mode="AMBIENT" target="alpha" value="220" />
+          <Text align="CENTER">
+            <Font family="compfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+              </Template>
+            </Font>
+          </Text>
+        </PartText>
+      </Complication>
       <Complication type="MONOCHROMATIC_IMAGE">
         <Group name="g_n14_reveal_54" x="0" y="0" width="108" height="108" alpha="77">
           <PartDraw x="0" y="0" width="108" height="108">
@@ -4038,6 +4207,12 @@
             </PartImage>
           </Default>
         </Condition>
+      </Complication>
+      <Complication type="PHOTO_IMAGE">
+        <PartImage x="11" y="11" width="86" height="86">
+          <Variant mode="AMBIENT" target="alpha" value="170" />
+          <Image resource="[COMPLICATION.PHOTO_IMAGE]" />
+        </PartImage>
       </Complication>
       <Complication type="RANGED_VALUE">
         <Condition>
@@ -4666,7 +4841,7 @@
         </Condition>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="bulb5" x="90" y="19" width="108" height="108" supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="bulb5" x="90" y="19" width="108" height="108" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="GOAL_PROGRESS" />
       <BoundingOval x="0" y="0" width="108" height="108" />
       <Complication type="SHORT_TEXT">
@@ -4885,6 +5060,35 @@
           </Default>
         </Condition>
       </Complication>
+      <Complication type="LONG_TEXT">
+        <Group name="g_n14_reveal_63" x="0" y="0" width="108" height="108" alpha="51">
+          <PartDraw x="0" y="0" width="108" height="108">
+            <Ellipse x="11.0" y="11.0" width="86.0" height="86.0">
+              <Fill color="[CONFIGURATION.themeColor.2]" />
+            </Ellipse>
+          </PartDraw>
+        </Group>
+        <Group name="g_n14_reveal_64" x="21" y="26" width="65" height="22" alpha="128">
+          <PartText x="0" y="0" width="65" height="22">
+            <Variant mode="AMBIENT" target="alpha" value="220" />
+            <Text align="CENTER">
+              <Font family="compfont" size="17" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+                <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+                </Template>
+              </Font>
+            </Text>
+          </PartText>
+        </Group>
+        <PartText x="18" y="49" width="72" height="33">
+          <Variant mode="AMBIENT" target="alpha" value="220" />
+          <Text align="CENTER">
+            <Font family="compfont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+              </Template>
+            </Font>
+          </Text>
+        </PartText>
+      </Complication>
       <Complication type="MONOCHROMATIC_IMAGE">
         <Group name="g_n14_reveal_65" x="0" y="0" width="108" height="108" alpha="77">
           <PartDraw x="0" y="0" width="108" height="108">
@@ -4923,6 +5127,12 @@
             </PartImage>
           </Default>
         </Condition>
+      </Complication>
+      <Complication type="PHOTO_IMAGE">
+        <PartImage x="11" y="11" width="86" height="86">
+          <Variant mode="AMBIENT" target="alpha" value="170" />
+          <Image resource="[COMPLICATION.PHOTO_IMAGE]" />
+        </PartImage>
       </Complication>
       <Complication type="RANGED_VALUE">
         <Condition>

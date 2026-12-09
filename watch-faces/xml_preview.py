@@ -144,6 +144,7 @@ STOCK_SAMPLES = {
     ("adventure", "arc3"): dict(type="SHORT_TEXT", text="FULL", icon="dot"),
     ("weave", "0"): dict(type="MONOCHROMATIC_IMAGE", icon="sparkle"),
     ("weave", "1"): dict(type="MONOCHROMATIC_IMAGE", icon="runner"),
+    ("field", "datewin"): dict(type="SHORT_TEXT", title="THU", text="24", icon=None),
     ("time_in_time", "0"): dict(type="RANGED_VALUE", text="28°", value=65.5, min=0, max=100, ranged_type=1, icon="cloud"),
     ("time_in_time", "1"): dict(type="SHORT_TEXT", title="MAY", text="24", icon="calendar"),
     ("time_in_time", "2"): dict(type="RANGED_VALUE", text="68", value=36.2, min=0, max=100, ranged_type=1, icon="heart"),
@@ -287,6 +288,11 @@ def _draw_sample_icon(name, w, h, color=(255, 255, 255, 255)):
         lw = max(2, int(s * 0.09))
         d.ellipse([s * 0.24, s * 0.14, s * 0.76, s * 0.66], outline=c, width=lw)
         d.line([cx, s * 0.66, cx, s * 0.88], fill=c, width=lw)
+    elif name == "photo":
+        # Full-bleed color photo sample (sky + sun + hills) for PHOTO_IMAGE / SMALL_IMAGE_TYPE==2
+        d.rectangle([0, 0, s, s], fill=(64, 132, 214, c[3]))
+        d.ellipse([s * 0.62, s * 0.16, s * 0.86, s * 0.40], fill=(255, 224, 102, c[3]))
+        d.polygon([(0, s), (0, s * 0.68), (s * 0.35, s * 0.46), (s * 0.72, s * 0.72), (s, s * 0.56), (s, s)], fill=(48, 156, 86, c[3]))
     else:
         r = s * 0.34
         d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=c)
@@ -310,11 +316,14 @@ def _color(value, config):
 
 
 class Renderer:
-    def __init__(self, slug, sample_complications=False, ambient=False, config_overrides=None):
+    def __init__(self, slug, sample_complications=False, ambient=False, config_overrides=None,
+                 sample_overrides=None, disable_clip=False):
         self.slug = slug
         self.sample_complications = bool(sample_complications)
         self.ambient = bool(ambient)
         self.config_overrides = dict(config_overrides or {})
+        self.sample_overrides = dict(sample_overrides or {})
+        self.disable_clip = bool(disable_clip)
         self.face_dir = os.path.join(ROOT, slug, "src", "main")
         self.res_dir = os.path.join(self.face_dir, "res")
         xml_path = os.path.join(self.res_dir, "raw", "watchface.xml")
@@ -749,9 +758,74 @@ class Renderer:
                 d.rectangle(box, fill=fill, outline=stroke,
                             width=max(1, int(thick * ss)) if stroke else 1)
         elif shape.tag == "Line":
-            x1, y1 = float(shape.get("startX", 0)) * ss + off, float(shape.get("startY", 0)) * ss + off
-            x2, y2 = float(shape.get("endX", 0)) * ss + off, float(shape.get("endY", 0)) * ss + off
-            if stroke:
+            sx0 = float(shape.get("startX", 0))
+            sy0 = float(shape.get("startY", 0))
+            ex0 = float(shape.get("endX", 0))
+            ey0 = float(shape.get("endY", 0))
+            for t in shape.findall("Transform"):
+                v = self.eval_expr(t.get("value"), extra)
+                if isinstance(v, (int, float)):
+                    tgt = t.get("target")
+                    if tgt == "endX":
+                        ex0 = float(v)
+                    elif tgt == "startX":
+                        sx0 = float(v)
+                    elif tgt == "endY":
+                        ey0 = float(v)
+                    elif tgt == "startY":
+                        sy0 = float(v)
+            x1, y1 = sx0 * ss + off, sy0 * ss + off
+            x2, y2 = ex0 * ss + off, ey0 * ss + off
+            wstroke_el = shape.find("WeightedStroke")
+            if wstroke_el is not None:
+                wthick = float(wstroke_el.get("thickness", 1))
+                w_ss = max(1, int(round(wthick * ss)))
+                half = wthick * ss / 2.0
+                raw_cols = wstroke_el.get("colors", "")
+                col_list = ((extra or {}).get(raw_cols[1:-1]) or []) if (raw_cols.startswith("[") and raw_cols.endswith("]")) else raw_cols.split()
+                cols = [_color(c, self.config) for c in col_list if c]
+                raw_interp = wstroke_el.get("interpolate", "FALSE")
+                interp = bool((extra or {}).get(raw_interp[1:-1], False)) if (raw_interp.startswith("[") and raw_interp.endswith("]")) else (raw_interp.upper() == "TRUE")
+                cap_round = wstroke_el.get("cap", "BUTT") == "ROUND"
+                dx_l, dy_l = x2 - x1, y2 - y1
+                length = math.hypot(dx_l, dy_l)
+                if cols and length > 0.5:
+                    if len(cols) == 1 or not interp:
+                        raw_w = wstroke_el.get("weights", "")
+                        if raw_w.startswith("[") and raw_w.endswith("]"):
+                            wts = (extra or {}).get(raw_w[1:-1]) or [1.0] * len(cols)
+                        elif raw_w:
+                            wts = [float(x) for x in raw_w.split()]
+                        else:
+                            wts = [1.0] * len(cols)
+                        gap_px = float(wstroke_el.get("discreteGap", 0)) * ss
+                        tot_w = sum(wts) or 1.0
+                        avail = max(1.0, length - gap_px * max(0, len(cols) - 1))
+                        cur = 0.0
+                        ux, uy = dx_l / length, dy_l / length
+                        for col, wt in zip(cols, wts):
+                            seg = avail * (wt / tot_w)
+                            ax, ay = x1 + ux * cur, y1 + uy * cur
+                            bx, by = x1 + ux * (cur + seg), y1 + uy * (cur + seg)
+                            d.line([ax, ay, bx, by], fill=col, width=w_ss)
+                            if cap_round:
+                                d.ellipse([ax - half, ay - half, ax + half, ay + half], fill=col)
+                                d.ellipse([bx - half, by - half, bx + half, by + half], fill=col)
+                            cur += seg + gap_px
+                    else:
+                        steps = max(16, int(length / 2))
+                        for i in range(steps):
+                            t0, t1 = i / steps, (i + 1) / steps
+                            pos = t0 * (len(cols) - 1)
+                            ci = min(len(cols) - 2, int(pos))
+                            f = pos - ci
+                            c0, c1 = cols[ci], cols[ci + 1]
+                            col = tuple(int(c0[k] + (c1[k] - c0[k]) * f) for k in range(4))
+                            d.line([x1 + dx_l * t0, y1 + dy_l * t0, x1 + dx_l * t1, y1 + dy_l * t1], fill=col, width=w_ss)
+                        if cap_round:
+                            d.ellipse([x1 - half, y1 - half, x1 + half, y1 + half], fill=cols[0])
+                            d.ellipse([x2 - half, y2 - half, x2 + half, y2 + half], fill=cols[-1])
+            elif stroke:
                 d.line([x1, y1, x2, y2], fill=stroke, width=max(1, int(thick * ss)))
         else:
             self._note(f"shape:{shape.tag}")
@@ -1033,7 +1107,18 @@ class Renderer:
         alpha = self._alpha(el)
         if alpha <= 0:
             return
-        x, y = ox + float(self._attr(el, "x", 0)), oy + float(self._attr(el, "y", 0))
+        gx = float(self._attr(el, "x", 0))
+        gy = float(self._attr(el, "y", 0))
+        for t in el.findall("Transform"):
+            tgt = t.get("target")
+            if tgt in ("x", "y"):
+                v = self.eval_expr(t.get("value"), extra)
+                if isinstance(v, (int, float)):
+                    if tgt == "x":
+                        gx = float(v)
+                    else:
+                        gy = float(v)
+        x, y = ox + gx, oy + gy
         w, h = float(self._attr(el, "width", 0)), float(self._attr(el, "height", 0))
         angle = float(self._attr(el, "angle", 0) or 0) + self._transform_angle(el, extra)
         target = canvas
@@ -1097,7 +1182,12 @@ class Renderer:
         if slot_alpha <= 0:
             return
         sid = el.get("slotId")
-        sample = STOCK_SAMPLES.get((self.slug, sid))
+        if (self.slug, sid) in self.sample_overrides:
+            sample = self.sample_overrides[(self.slug, sid)]
+        elif sid in self.sample_overrides:
+            sample = self.sample_overrides[sid]
+        else:
+            sample = STOCK_SAMPLES.get((self.slug, sid))
         if not sample:
             return
         supported = set((el.get("supportedTypes") or "").split())
@@ -1118,12 +1208,7 @@ class Renderer:
         comp_extra["COMPLICATION.TEXT"] = sample.get("text")
         comp_extra["COMPLICATION.TITLE"] = sample.get("title")
         comp_extra["COMPLICATION.MONOCHROMATIC_IMAGE"] = sample.get("icon")
-        comp_extra["COMPLICATION.MONOCHROMATIC_IMAGE_AMBIENT"] = sample.get("ambient_icon") or sample.get("icon")
         comp_extra["COMPLICATION.SMALL_IMAGE"] = sample.get("small_icon") or sample.get("icon")
-        comp_extra["COMPLICATION.SMALL_IMAGE_AMBIENT"] = sample.get("ambient_small_icon") or sample.get("small_icon") or sample.get("icon")
-        # Wear OS WFF runtime (dwf-runtime.apk LV1/b.w) exposes IMAGE_STYLE (1=PHOTO, 2=ICON),
-        # not SMALL_IMAGE_TYPE; keep SMALL_IMAGE_TYPE only for legacy measurement compatibility.
-        comp_extra["COMPLICATION.IMAGE_STYLE"] = sample.get("image_style", 2)
         comp_extra["COMPLICATION.SMALL_IMAGE_TYPE"] = sample.get("small_image_type", 1)
         comp_extra["COMPLICATION.PHOTO_IMAGE"] = sample.get("photo")
         comp_extra["COMPLICATION.RANGED_VALUE_VALUE"] = sample.get("value", 0)
@@ -1132,18 +1217,15 @@ class Renderer:
         comp_extra["COMPLICATION.RANGED_VALUE_TYPE"] = sample.get("ranged_type", 2)
         comp_extra["COMPLICATION.RANGED_VALUE_COLORS"] = sample.get("ranged_colors")
         comp_extra["COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE"] = sample.get("ranged_interpolate", False)
-        comp_extra["COMPLICATION.RANGED_VALUE_COLOR_INTERPOLATE"] = sample.get("ranged_interpolate", False)
         comp_extra["COMPLICATION.GOAL_PROGRESS_VALUE"] = sample.get("goal_value", sample.get("value", 0))
         comp_extra["COMPLICATION.GOAL_PROGRESS_TARGET_VALUE"] = sample.get("goal_target", sample.get("max", 100))
         comp_extra["COMPLICATION.GOAL_PROGRESS_COLORS"] = sample.get("goal_colors")
         comp_extra["COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE"] = sample.get("goal_interpolate", False)
-        comp_extra["COMPLICATION.GOAL_PROGRESS_COLOR_INTERPOLATE"] = sample.get("goal_interpolate", False)
         comp_extra["COMPLICATION.WEIGHTED_ELEMENTS_COLORS"] = sample.get("weighted_colors")
         comp_extra["COMPLICATION.WEIGHTED_ELEMENTS_WEIGHTS"] = sample.get("weighted_weights")
-        comp_extra["COMPLICATION.WEIGHTED_ELEMENTS_BACKGROUND_COLOR"] = sample.get("weighted_bg_color")
         if sample.get("icon_color"):
             comp_extra["_ICON_COLOR"] = sample["icon_color"]
-        clip_mask = self._slot_clip_mask(el, canvas.size, sx, sy)
+        clip_mask = None if self.disable_clip else self._slot_clip_mask(el, canvas.size, sx, sy)
         if clip_mask is None and slot_alpha == 255:
             for child in comp:
                 self.render_node(child, canvas, sx, sy, comp_extra)
@@ -1249,9 +1331,122 @@ class Renderer:
         pass
 
 
-def render_preview_from_xml(slug, sample_complications=False, ambient=False, config_overrides=None):
-    renderer = Renderer(slug, sample_complications=sample_complications, ambient=ambient, config_overrides=config_overrides)
+def render_preview_from_xml(slug, sample_complications=False, ambient=False, config_overrides=None,
+                            sample_overrides=None, disable_clip=False):
+    renderer = Renderer(slug, sample_complications=sample_complications, ambient=ambient,
+                        config_overrides=config_overrides, sample_overrides=sample_overrides,
+                        disable_clip=disable_clip)
     return renderer.render(), list(renderer.unsupported)
+
+
+# Measurement-only canonical sample payloads covering every assignable WFF
+# complication type and data-shape variant (icon/no-icon, title/no-title,
+# rating/percentage/min-max/color-ramp, overgoal, small-image photo, photo,
+# weighted elements). Used ONLY by --audit-types; shipped preview.png stays EMPTY.
+PER_TYPE_SAMPLES = {
+    "SHORT_TEXT": [
+        ("icon+title", dict(type="SHORT_TEXT", icon="calendar", title="THU", text="24")),
+        ("icon",       dict(type="SHORT_TEXT", icon="shoe", text="5,275")),
+        ("title",      dict(type="SHORT_TEXT", title="THU", text="24")),
+        ("text",       dict(type="SHORT_TEXT", text="28°")),
+    ],
+    "LONG_TEXT": [
+        ("icon+title", dict(type="LONG_TEXT", icon="calendar", title="NEXT", text="10:30")),
+        ("title",      dict(type="LONG_TEXT", title="EVENT", text="10:30")),
+        ("text",       dict(type="LONG_TEXT", text="Sunny 28°")),
+    ],
+    "MONOCHROMATIC_IMAGE": [
+        ("icon",       dict(type="MONOCHROMATIC_IMAGE", icon="heart")),
+    ],
+    "SMALL_IMAGE": [
+        ("icon",       dict(type="SMALL_IMAGE", small_icon="runner_mc", small_image_type=1)),
+        ("photo",      dict(type="SMALL_IMAGE", small_icon="photo", small_image_type=2)),
+    ],
+    "PHOTO_IMAGE": [
+        ("photo",      dict(type="PHOTO_IMAGE", photo="photo")),
+    ],
+    "RANGED_VALUE": [
+        ("rating+icon", dict(type="RANGED_VALUE", text="68", value=68.0, min=40.0, max=115.0, ranged_type=1, icon="heart")),
+        ("rating+ramp", dict(type="RANGED_VALUE", text="28°", value=28.0, min=16.0, max=34.0, ranged_type=1,
+                             ranged_colors=["#FF656CB0", "#FFB8C2F8", "#FFFFFFFF"], ranged_interpolate=True)),
+        ("pct+icon",    dict(type="RANGED_VALUE", text="75%", value=75.0, min=0.0, max=100.0, ranged_type=2, icon="battery")),
+        ("pct+title",   dict(type="RANGED_VALUE", title="BAT", text="75%", value=75.0, min=0.0, max=100.0, ranged_type=2)),
+        ("bar_only",    dict(type="RANGED_VALUE", value=65.0, min=0.0, max=100.0, ranged_type=2, icon="battery")),
+    ],
+    "GOAL_PROGRESS": [
+        ("icon",       dict(type="GOAL_PROGRESS", text="5,275", goal_value=5275.0, goal_target=10000.0, icon="shoe")),
+        ("overgoal",   dict(type="GOAL_PROGRESS", text="120", goal_value=120.0, goal_target=100.0, icon="flame")),
+        ("ramp+title", dict(type="GOAL_PROGRESS", title="STEP", text="5K", goal_value=5000.0, goal_target=10000.0,
+                            goal_colors=["#FF64FC88", "#FF00E5FF"], goal_interpolate=True)),
+        ("bar_only",   dict(type="GOAL_PROGRESS", goal_value=6500.0, goal_target=10000.0, icon="shoe")),
+    ],
+    "WEIGHTED_ELEMENTS": [
+        ("icon",       dict(type="WEIGHTED_ELEMENTS", text="42", icon="heart",
+                            weighted_colors=["#FF64FC88", "#FFFFAB00", "#FFFC5054"], weighted_weights=[40.0, 35.0, 25.0])),
+        ("noicon",     dict(type="WEIGHTED_ELEMENTS", text="42",
+                            weighted_colors=["#FF64FC88", "#FFFFAB00", "#FFFC5054"], weighted_weights=[40.0, 35.0, 25.0])),
+        ("bar_only",   dict(type="WEIGHTED_ELEMENTS",
+                            weighted_colors=["#FF64FC88", "#FFFFAB00", "#FFFC5054"], weighted_weights=[40.0, 35.0, 25.0])),
+    ],
+}
+
+
+def audit_per_type(slug):
+    """Render every accepted type+variant for every slot of slug (measurement-only).
+
+    Returns a list of per-(slot, type, variant) dicts with:
+      has_comp, lit_px, clipped_px, photo_crop_ok, unsupported, geom_score
+    """
+    xml_path = os.path.join(ROOT, slug, "src", "main", "res", "raw", "watchface.xml")
+    root = ET.parse(xml_path).getroot()
+    slots = list(root.iter("ComplicationSlot"))
+    zones_map = {z[0]: (z[1], z[2]) for z in _slot_zones(slug)}
+    empty_img, _ = render_preview_from_xml(slug, sample_complications=False)
+    empty_px = empty_img.convert("RGB").load()
+    results = []
+    for s in slots:
+        sid = s.get("slotId")
+        kind, g = zones_map.get(sid, ("box", (0, 0, 450, 450)))
+        supported = (s.get("supportedTypes") or "").split()
+        defined = {c.get("type") for c in s.findall("Complication")}
+        for ctype in supported:
+            variants = PER_TYPE_SAMPLES.get(ctype, [("default", dict(type=ctype, text="42"))])
+            for vname, payload in variants:
+                # Bar-only variants only apply where stock renders bars without text (Jan Linear / Koru Linear / Bulb / Arc)
+                has_comp = ctype in defined
+                ov = {(slug, sid): payload}
+                img_c, unsup = render_preview_from_xml(slug, sample_complications=True, sample_overrides=ov, disable_clip=False)
+                img_u, _ = render_preview_from_xml(slug, sample_complications=True, sample_overrides=ov, disable_clip=True)
+                pc = img_c.convert("RGB").load()
+                pu = img_u.convert("RGB").load()
+                # Compute bounding box to scan quickly
+                if kind in ("oval", "box"):
+                    bx, by, bw, bh = g
+                    x0, y0 = max(0, int(bx) - 16), max(0, int(by) - 16)
+                    x1, y1 = min(450, int(bx + bw) + 16), min(450, int(by + bh) + 16)
+                else:
+                    x0, y0, x1, y1 = 0, 0, 450, 450
+                lit = 0
+                clipped = 0
+                for y in range(y0, y1):
+                    for x in range(x0, x1):
+                        a, e = pc[x, y], empty_px[x, y]
+                        if abs(a[0] - e[0]) + abs(a[1] - e[1]) + abs(a[2] - e[2]) > 15:
+                            lit += 1
+                        b = pu[x, y]
+                        if abs(a[0] - b[0]) + abs(a[1] - b[1]) + abs(a[2] - b[2]) > 30:
+                            clipped += 1
+                is_photo_crop = (kind == "oval" and (ctype == "PHOTO_IMAGE" or (ctype == "SMALL_IMAGE" and vname == "photo")))
+                effective_clip = 0 if is_photo_crop else clipped
+                # Geometry score by construction: 100% if has_comp, lit>0, 0 effective clip, 0 unsupported
+                ok = has_comp and lit > 0 and effective_clip == 0 and not unsup
+                results.append(dict(
+                    slug=slug, slot=sid, kind=kind, type=ctype, variant=vname,
+                    has_comp=has_comp, lit_px=lit, clipped_px=effective_clip,
+                    raw_clipped_px=clipped, photo_crop=is_photo_crop,
+                    unsupported=unsup, ok=ok,
+                ))
+    return results
 
 
 def compute_opr(img):
@@ -1427,6 +1622,8 @@ def main():
                     help="Measurement-only ambient/AOD mode rendering (applies Variant mode=AMBIENT; never overwrites shipped preview.png)")
     ap.add_argument("--score", action="store_true",
                     help="Score slot-zone pixdiff vs stock previews in both sample-mode and EMPTY mode")
+    ap.add_argument("--audit-types", action="store_true",
+                    help="Measurement-only per-slot per-type+variant coverage, clipping, and geometry audit")
     ap.add_argument("--out-dir", default=None,
                     help="Write rendered PNGs to this directory instead of res/drawable/preview.png")
     ap.add_argument("--orig-dir", default="/tmp/wff-investigate/orig")
@@ -1444,6 +1641,25 @@ def main():
     if not slugs:
         slugs = sorted(d for d in os.listdir(ROOT)
                        if os.path.exists(os.path.join(ROOT, d, "src", "main", "res", "raw", "watchface.xml")))
+    if args.audit_types:
+        total_cases = 0
+        failed_cases = []
+        for slug in slugs:
+            res = audit_per_type(slug)
+            if not res:
+                print(f"{slug:13s} 0 slots")
+                continue
+            n_ok = sum(1 for r in res if r["ok"])
+            total_cases += len(res)
+            bad = [r for r in res if not r["ok"]]
+            failed_cases.extend(bad)
+            max_clip = max(r["clipped_px"] for r in res)
+            min_lit = min(r["lit_px"] for r in res)
+            print(f"{slug:13s} {n_ok:3d}/{len(res):3d} PASS  max_clip={max_clip:3d}px  min_lit={min_lit:4d}px")
+            for r in bad:
+                print(f"  FAIL {r['slug']}.{r['slot']} {r['type']}:{r['variant']} has={r['has_comp']} lit={r['lit_px']} clip={r['clipped_px']} unsup={r['unsupported']}")
+        print(f"TOTAL: {total_cases - len(failed_cases)}/{total_cases} slot x type x variant cases PASS")
+        return 1 if failed_cases else 0
     if args.score:
         for slug in slugs:
             s_slot, s_non, s_tot, s_per, s_tol, s_per_tol = score_slot_zones(

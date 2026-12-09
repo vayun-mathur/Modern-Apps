@@ -2757,9 +2757,10 @@
           <Variant mode="AMBIENT" target="alpha" value="0" />
           <Condition>
             <Expressions>
-              <Expression name="wx_st_i">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+              <Expression name="wx_st_i_i">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+              <Expression name="wx_st_i_t">[COMPLICATION.TITLE] != null</Expression>
             </Expressions>
-            <Compare expression="wx_st_i">
+            <Compare expression="wx_st_i_i">
               <PartImage x="24" y="4" width="30" height="27" tintColor="[CONFIGURATION.themeColor.2]">
                 <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
               </PartImage>
@@ -2768,6 +2769,19 @@
                   <Font family="compfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
                     <Upper>
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                      </Template>
+                    </Upper>
+                  </Font>
+                </Text>
+              </PartText>
+            </Compare>
+            <Compare expression="wx_st_i_t">
+              <PartText x="0" y="3" width="111" height="27">
+                <Text align="CENTER">
+                  <Font family="compfont" size="24" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                    <Upper>
+                      <Template>%s %s<Parameter expression="[COMPLICATION.TITLE]" />
+                        <Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Upper>
                   </Font>
@@ -2792,9 +2806,10 @@
           <Variant mode="AMBIENT" target="alpha" value="220" />
           <Condition>
             <Expressions>
-              <Expression name="wx_st_a">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+              <Expression name="wx_st_a_i">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+              <Expression name="wx_st_a_t">[COMPLICATION.TITLE] != null</Expression>
             </Expressions>
-            <Compare expression="wx_st_a">
+            <Compare expression="wx_st_a_i">
               <PartImage x="24" y="4" width="30" height="27" tintColor="[CONFIGURATION.themeColor.1]">
                 <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
               </PartImage>
@@ -2803,6 +2818,19 @@
                   <Font family="compfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
                     <Upper>
                       <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                      </Template>
+                    </Upper>
+                  </Font>
+                </Text>
+              </PartText>
+            </Compare>
+            <Compare expression="wx_st_a_t">
+              <PartText x="0" y="3" width="111" height="27">
+                <Text align="CENTER">
+                  <Font family="compfont" size="24" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
+                    <Upper>
+                      <Template>%s %s<Parameter expression="[COMPLICATION.TITLE]" />
+                        <Parameter expression="[COMPLICATION.TEXT]" />
                       </Template>
                     </Upper>
                   </Font>
@@ -2829,34 +2857,68 @@
           <Variant mode="AMBIENT" target="alpha" value="0" />
           <Condition>
             <Expressions>
-              <Expression name="wx_rv_i">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+              <Expression name="wx_rv_i_tx">[COMPLICATION.TEXT] != null || [COMPLICATION.TITLE] != null</Expression>
             </Expressions>
-            <Compare expression="wx_rv_i">
-              <PartImage x="24" y="4" width="30" height="27" tintColor="[CONFIGURATION.themeColor.2]">
-                <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
-              </PartImage>
-              <PartText x="51" y="3" width="58" height="27">
-                <Text align="START">
-                  <Font family="compfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
-                    <Upper>
-                      <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-                      </Template>
-                    </Upper>
-                  </Font>
-                </Text>
-              </PartText>
+            <Compare expression="wx_rv_i_tx">
+              <Condition>
+                <Expressions>
+                  <Expression name="wx_rv_i_i">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+                  <Expression name="wx_rv_i_t">[COMPLICATION.TITLE] != null</Expression>
+                </Expressions>
+                <Compare expression="wx_rv_i_i">
+                  <PartImage x="24" y="4" width="30" height="27" tintColor="[CONFIGURATION.themeColor.2]">
+                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                  </PartImage>
+                  <PartText x="51" y="3" width="58" height="27">
+                    <Text align="START">
+                      <Font family="compfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                        <Upper>
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Upper>
+                      </Font>
+                    </Text>
+                  </PartText>
+                </Compare>
+                <Compare expression="wx_rv_i_t">
+                  <PartText x="0" y="3" width="111" height="27">
+                    <Text align="CENTER">
+                      <Font family="compfont" size="24" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                        <Upper>
+                          <Template>%s %s<Parameter expression="[COMPLICATION.TITLE]" />
+                            <Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Upper>
+                      </Font>
+                    </Text>
+                  </PartText>
+                </Compare>
+                <Default>
+                  <PartText x="0" y="3" width="111" height="27">
+                    <Text align="CENTER">
+                      <Font family="compfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                        <Upper>
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Upper>
+                      </Font>
+                    </Text>
+                  </PartText>
+                </Default>
+              </Condition>
             </Compare>
             <Default>
-              <PartText x="0" y="3" width="111" height="27">
-                <Text align="CENTER">
-                  <Font family="compfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
-                    <Upper>
-                      <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-                      </Template>
-                    </Upper>
-                  </Font>
-                </Text>
-              </PartText>
+              <PartDraw x="0" y="0" width="111" height="34" alpha="77">
+                <Line startX="8" startY="17" endX="103" endY="17">
+                  <Stroke color="[CONFIGURATION.themeColor.2]" thickness="6" cap="ROUND" />
+                </Line>
+              </PartDraw>
+              <PartDraw x="0" y="0" width="111" height="34">
+                <Line startX="8" startY="17" endX="103" endY="17">
+                  <Transform target="endX" value="8 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 95" />
+                  <Stroke color="[CONFIGURATION.themeColor.2]" thickness="6" cap="ROUND" />
+                </Line>
+              </PartDraw>
             </Default>
           </Condition>
         </Group>
@@ -2864,34 +2926,68 @@
           <Variant mode="AMBIENT" target="alpha" value="220" />
           <Condition>
             <Expressions>
-              <Expression name="wx_rv_a">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+              <Expression name="wx_rv_a_tx">[COMPLICATION.TEXT] != null || [COMPLICATION.TITLE] != null</Expression>
             </Expressions>
-            <Compare expression="wx_rv_a">
-              <PartImage x="24" y="4" width="30" height="27" tintColor="[CONFIGURATION.themeColor.1]">
-                <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
-              </PartImage>
-              <PartText x="51" y="3" width="58" height="27">
-                <Text align="START">
-                  <Font family="compfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
-                    <Upper>
-                      <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-                      </Template>
-                    </Upper>
-                  </Font>
-                </Text>
-              </PartText>
+            <Compare expression="wx_rv_a_tx">
+              <Condition>
+                <Expressions>
+                  <Expression name="wx_rv_a_i">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+                  <Expression name="wx_rv_a_t">[COMPLICATION.TITLE] != null</Expression>
+                </Expressions>
+                <Compare expression="wx_rv_a_i">
+                  <PartImage x="24" y="4" width="30" height="27" tintColor="[CONFIGURATION.themeColor.1]">
+                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                  </PartImage>
+                  <PartText x="51" y="3" width="58" height="27">
+                    <Text align="START">
+                      <Font family="compfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
+                        <Upper>
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Upper>
+                      </Font>
+                    </Text>
+                  </PartText>
+                </Compare>
+                <Compare expression="wx_rv_a_t">
+                  <PartText x="0" y="3" width="111" height="27">
+                    <Text align="CENTER">
+                      <Font family="compfont" size="24" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
+                        <Upper>
+                          <Template>%s %s<Parameter expression="[COMPLICATION.TITLE]" />
+                            <Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Upper>
+                      </Font>
+                    </Text>
+                  </PartText>
+                </Compare>
+                <Default>
+                  <PartText x="0" y="3" width="111" height="27">
+                    <Text align="CENTER">
+                      <Font family="compfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
+                        <Upper>
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Upper>
+                      </Font>
+                    </Text>
+                  </PartText>
+                </Default>
+              </Condition>
             </Compare>
             <Default>
-              <PartText x="0" y="3" width="111" height="27">
-                <Text align="CENTER">
-                  <Font family="compfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
-                    <Upper>
-                      <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-                      </Template>
-                    </Upper>
-                  </Font>
-                </Text>
-              </PartText>
+              <PartDraw x="0" y="0" width="111" height="34" alpha="77">
+                <Line startX="8" startY="17" endX="103" endY="17">
+                  <Stroke color="[CONFIGURATION.themeColor.1]" thickness="6" cap="ROUND" />
+                </Line>
+              </PartDraw>
+              <PartDraw x="0" y="0" width="111" height="34">
+                <Line startX="8" startY="17" endX="103" endY="17">
+                  <Transform target="endX" value="8 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 95" />
+                  <Stroke color="[CONFIGURATION.themeColor.1]" thickness="6" cap="ROUND" />
+                </Line>
+              </PartDraw>
             </Default>
           </Condition>
         </Group>
@@ -2901,34 +2997,68 @@
           <Variant mode="AMBIENT" target="alpha" value="0" />
           <Condition>
             <Expressions>
-              <Expression name="wx_gp_i">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+              <Expression name="wx_gp_i_tx">[COMPLICATION.TEXT] != null || [COMPLICATION.TITLE] != null</Expression>
             </Expressions>
-            <Compare expression="wx_gp_i">
-              <PartImage x="24" y="4" width="30" height="27" tintColor="[CONFIGURATION.themeColor.2]">
-                <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
-              </PartImage>
-              <PartText x="51" y="3" width="58" height="27">
-                <Text align="START">
-                  <Font family="compfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
-                    <Upper>
-                      <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-                      </Template>
-                    </Upper>
-                  </Font>
-                </Text>
-              </PartText>
+            <Compare expression="wx_gp_i_tx">
+              <Condition>
+                <Expressions>
+                  <Expression name="wx_gp_i_i">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+                  <Expression name="wx_gp_i_t">[COMPLICATION.TITLE] != null</Expression>
+                </Expressions>
+                <Compare expression="wx_gp_i_i">
+                  <PartImage x="24" y="4" width="30" height="27" tintColor="[CONFIGURATION.themeColor.2]">
+                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                  </PartImage>
+                  <PartText x="51" y="3" width="58" height="27">
+                    <Text align="START">
+                      <Font family="compfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                        <Upper>
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Upper>
+                      </Font>
+                    </Text>
+                  </PartText>
+                </Compare>
+                <Compare expression="wx_gp_i_t">
+                  <PartText x="0" y="3" width="111" height="27">
+                    <Text align="CENTER">
+                      <Font family="compfont" size="24" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                        <Upper>
+                          <Template>%s %s<Parameter expression="[COMPLICATION.TITLE]" />
+                            <Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Upper>
+                      </Font>
+                    </Text>
+                  </PartText>
+                </Compare>
+                <Default>
+                  <PartText x="0" y="3" width="111" height="27">
+                    <Text align="CENTER">
+                      <Font family="compfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                        <Upper>
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Upper>
+                      </Font>
+                    </Text>
+                  </PartText>
+                </Default>
+              </Condition>
             </Compare>
             <Default>
-              <PartText x="0" y="3" width="111" height="27">
-                <Text align="CENTER">
-                  <Font family="compfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
-                    <Upper>
-                      <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-                      </Template>
-                    </Upper>
-                  </Font>
-                </Text>
-              </PartText>
+              <PartDraw x="0" y="0" width="111" height="34" alpha="77">
+                <Line startX="8" startY="17" endX="103" endY="17">
+                  <Stroke color="[CONFIGURATION.themeColor.2]" thickness="6" cap="ROUND" />
+                </Line>
+              </PartDraw>
+              <PartDraw x="0" y="0" width="111" height="34">
+                <Line startX="8" startY="17" endX="103" endY="17">
+                  <Transform target="endX" value="8 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1) * 95" />
+                  <Stroke color="[CONFIGURATION.themeColor.2]" thickness="6" cap="ROUND" />
+                </Line>
+              </PartDraw>
             </Default>
           </Condition>
         </Group>
@@ -2936,34 +3066,68 @@
           <Variant mode="AMBIENT" target="alpha" value="220" />
           <Condition>
             <Expressions>
-              <Expression name="wx_gp_a">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+              <Expression name="wx_gp_a_tx">[COMPLICATION.TEXT] != null || [COMPLICATION.TITLE] != null</Expression>
             </Expressions>
-            <Compare expression="wx_gp_a">
-              <PartImage x="24" y="4" width="30" height="27" tintColor="[CONFIGURATION.themeColor.1]">
-                <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
-              </PartImage>
-              <PartText x="51" y="3" width="58" height="27">
-                <Text align="START">
-                  <Font family="compfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
-                    <Upper>
-                      <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-                      </Template>
-                    </Upper>
-                  </Font>
-                </Text>
-              </PartText>
+            <Compare expression="wx_gp_a_tx">
+              <Condition>
+                <Expressions>
+                  <Expression name="wx_gp_a_i">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+                  <Expression name="wx_gp_a_t">[COMPLICATION.TITLE] != null</Expression>
+                </Expressions>
+                <Compare expression="wx_gp_a_i">
+                  <PartImage x="24" y="4" width="30" height="27" tintColor="[CONFIGURATION.themeColor.1]">
+                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                  </PartImage>
+                  <PartText x="51" y="3" width="58" height="27">
+                    <Text align="START">
+                      <Font family="compfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
+                        <Upper>
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Upper>
+                      </Font>
+                    </Text>
+                  </PartText>
+                </Compare>
+                <Compare expression="wx_gp_a_t">
+                  <PartText x="0" y="3" width="111" height="27">
+                    <Text align="CENTER">
+                      <Font family="compfont" size="24" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
+                        <Upper>
+                          <Template>%s %s<Parameter expression="[COMPLICATION.TITLE]" />
+                            <Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Upper>
+                      </Font>
+                    </Text>
+                  </PartText>
+                </Compare>
+                <Default>
+                  <PartText x="0" y="3" width="111" height="27">
+                    <Text align="CENTER">
+                      <Font family="compfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
+                        <Upper>
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Upper>
+                      </Font>
+                    </Text>
+                  </PartText>
+                </Default>
+              </Condition>
             </Compare>
             <Default>
-              <PartText x="0" y="3" width="111" height="27">
-                <Text align="CENTER">
-                  <Font family="compfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
-                    <Upper>
-                      <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-                      </Template>
-                    </Upper>
-                  </Font>
-                </Text>
-              </PartText>
+              <PartDraw x="0" y="0" width="111" height="34" alpha="77">
+                <Line startX="8" startY="17" endX="103" endY="17">
+                  <Stroke color="[CONFIGURATION.themeColor.1]" thickness="6" cap="ROUND" />
+                </Line>
+              </PartDraw>
+              <PartDraw x="0" y="0" width="111" height="34">
+                <Line startX="8" startY="17" endX="103" endY="17">
+                  <Transform target="endX" value="8 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1) * 95" />
+                  <Stroke color="[CONFIGURATION.themeColor.1]" thickness="6" cap="ROUND" />
+                </Line>
+              </PartDraw>
             </Default>
           </Condition>
         </Group>
@@ -2973,34 +3137,62 @@
           <Variant mode="AMBIENT" target="alpha" value="0" />
           <Condition>
             <Expressions>
-              <Expression name="wx_we_i">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+              <Expression name="wx_we_i_tx">[COMPLICATION.TEXT] != null || [COMPLICATION.TITLE] != null</Expression>
             </Expressions>
-            <Compare expression="wx_we_i">
-              <PartImage x="24" y="4" width="30" height="27" tintColor="[CONFIGURATION.themeColor.2]">
-                <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
-              </PartImage>
-              <PartText x="51" y="3" width="58" height="27">
-                <Text align="START">
-                  <Font family="compfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
-                    <Upper>
-                      <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-                      </Template>
-                    </Upper>
-                  </Font>
-                </Text>
-              </PartText>
+            <Compare expression="wx_we_i_tx">
+              <Condition>
+                <Expressions>
+                  <Expression name="wx_we_i_i">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+                  <Expression name="wx_we_i_t">[COMPLICATION.TITLE] != null</Expression>
+                </Expressions>
+                <Compare expression="wx_we_i_i">
+                  <PartImage x="24" y="4" width="30" height="27" tintColor="[CONFIGURATION.themeColor.2]">
+                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                  </PartImage>
+                  <PartText x="51" y="3" width="58" height="27">
+                    <Text align="START">
+                      <Font family="compfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                        <Upper>
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Upper>
+                      </Font>
+                    </Text>
+                  </PartText>
+                </Compare>
+                <Compare expression="wx_we_i_t">
+                  <PartText x="0" y="3" width="111" height="27">
+                    <Text align="CENTER">
+                      <Font family="compfont" size="24" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                        <Upper>
+                          <Template>%s %s<Parameter expression="[COMPLICATION.TITLE]" />
+                            <Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Upper>
+                      </Font>
+                    </Text>
+                  </PartText>
+                </Compare>
+                <Default>
+                  <PartText x="0" y="3" width="111" height="27">
+                    <Text align="CENTER">
+                      <Font family="compfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
+                        <Upper>
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Upper>
+                      </Font>
+                    </Text>
+                  </PartText>
+                </Default>
+              </Condition>
             </Compare>
             <Default>
-              <PartText x="0" y="3" width="111" height="27">
-                <Text align="CENTER">
-                  <Font family="compfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.2]">
-                    <Upper>
-                      <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-                      </Template>
-                    </Upper>
-                  </Font>
-                </Text>
-              </PartText>
+              <PartDraw x="0" y="0" width="111" height="34">
+                <Line startX="8" startY="17" endX="103" endY="17">
+                  <WeightedStroke colors="[COMPLICATION.WEIGHTED_ELEMENTS_COLORS]" weights="[COMPLICATION.WEIGHTED_ELEMENTS_WEIGHTS]" discreteGap="4" thickness="6" cap="ROUND" />
+                </Line>
+              </PartDraw>
             </Default>
           </Condition>
         </Group>
@@ -3008,34 +3200,62 @@
           <Variant mode="AMBIENT" target="alpha" value="220" />
           <Condition>
             <Expressions>
-              <Expression name="wx_we_a">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+              <Expression name="wx_we_a_tx">[COMPLICATION.TEXT] != null || [COMPLICATION.TITLE] != null</Expression>
             </Expressions>
-            <Compare expression="wx_we_a">
-              <PartImage x="24" y="4" width="30" height="27" tintColor="[CONFIGURATION.themeColor.1]">
-                <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
-              </PartImage>
-              <PartText x="51" y="3" width="58" height="27">
-                <Text align="START">
-                  <Font family="compfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
-                    <Upper>
-                      <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-                      </Template>
-                    </Upper>
-                  </Font>
-                </Text>
-              </PartText>
+            <Compare expression="wx_we_a_tx">
+              <Condition>
+                <Expressions>
+                  <Expression name="wx_we_a_i">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+                  <Expression name="wx_we_a_t">[COMPLICATION.TITLE] != null</Expression>
+                </Expressions>
+                <Compare expression="wx_we_a_i">
+                  <PartImage x="24" y="4" width="30" height="27" tintColor="[CONFIGURATION.themeColor.1]">
+                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                  </PartImage>
+                  <PartText x="51" y="3" width="58" height="27">
+                    <Text align="START">
+                      <Font family="compfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
+                        <Upper>
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Upper>
+                      </Font>
+                    </Text>
+                  </PartText>
+                </Compare>
+                <Compare expression="wx_we_a_t">
+                  <PartText x="0" y="3" width="111" height="27">
+                    <Text align="CENTER">
+                      <Font family="compfont" size="24" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
+                        <Upper>
+                          <Template>%s %s<Parameter expression="[COMPLICATION.TITLE]" />
+                            <Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Upper>
+                      </Font>
+                    </Text>
+                  </PartText>
+                </Compare>
+                <Default>
+                  <PartText x="0" y="3" width="111" height="27">
+                    <Text align="CENTER">
+                      <Font family="compfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
+                        <Upper>
+                          <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                          </Template>
+                        </Upper>
+                      </Font>
+                    </Text>
+                  </PartText>
+                </Default>
+              </Condition>
             </Compare>
             <Default>
-              <PartText x="0" y="3" width="111" height="27">
-                <Text align="CENTER">
-                  <Font family="compfont" size="27" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
-                    <Upper>
-                      <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-                      </Template>
-                    </Upper>
-                  </Font>
-                </Text>
-              </PartText>
+              <PartDraw x="0" y="0" width="111" height="34">
+                <Line startX="8" startY="17" endX="103" endY="17">
+                  <WeightedStroke colors="[COMPLICATION.WEIGHTED_ELEMENTS_COLORS]" weights="[COMPLICATION.WEIGHTED_ELEMENTS_WEIGHTS]" discreteGap="4" thickness="6" cap="ROUND" />
+                </Line>
+              </PartDraw>
             </Default>
           </Condition>
         </Group>
