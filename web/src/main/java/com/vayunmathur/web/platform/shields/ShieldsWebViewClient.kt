@@ -82,6 +82,11 @@ open class ShieldsWebViewClient(
     private var farbleHandle: ScriptHandler? = null
     private var installedFarbling: String? = null
 
+    /** Drops the memoized shields entry so the next request re-resolves live settings. */
+    fun invalidateShieldsCache() {
+        shieldsCache.invalidate()
+    }
+
     /**
      * Installs the fingerprinting defence on [view].
      *
@@ -91,6 +96,7 @@ open class ShieldsWebViewClient(
      * — the previous script handle is removed first.
      */
     fun installFarbling(view: WebView, config: FarblingConfig) {
+        shieldsCache.invalidate()
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return
         val script = ShieldsInjection.farbling(context, config, sessionSalt)
         if (script == installedFarbling) return
@@ -106,6 +112,9 @@ open class ShieldsWebViewClient(
     override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
         if (request.isForMainFrame) {
             pageUrl = request.url.toString()
+            // Re-resolve once per top-level navigation/reload so toggling Shields for the
+            // current host takes effect immediately instead of reusing a stale cached decision.
+            shieldsCache.invalidate()
             blockedByContentFilter(request)?.let { return it }
         }
         return ShieldsRequestFilter.intercept(context, request, pageUrl, shieldsCache::forHost, onBlocked)

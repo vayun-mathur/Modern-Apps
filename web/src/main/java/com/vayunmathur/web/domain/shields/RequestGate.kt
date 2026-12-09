@@ -47,20 +47,20 @@ object RequestGate {
 class HostShieldsCache(
     private val resolve: (host: String) -> EffectiveShields,
 ) {
-    private var cachedHost: String? = null
-    private var cached: EffectiveShields? = null
+    // Single volatile pair so concurrent WebView IO threads never observe one host paired
+    // with another host's EffectiveShields.
+    @Volatile
+    private var entry: Pair<String, EffectiveShields>? = null
 
     fun forHost(host: String): EffectiveShields {
-        cached?.let { if (cachedHost == host) return it }
+        entry?.let { (cachedHost, cached) -> if (cachedHost == host) return cached }
         val resolved = resolve(host)
-        cachedHost = host
-        cached = resolved
+        entry = host to resolved
         return resolved
     }
 
     fun invalidate() {
-        cachedHost = null
-        cached = null
+        entry = null
     }
 }
 

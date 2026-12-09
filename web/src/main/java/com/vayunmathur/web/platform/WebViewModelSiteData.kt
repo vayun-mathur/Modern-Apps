@@ -13,6 +13,9 @@ fun WebViewModel.requestFileChooser(
     callback: android.webkit.ValueCallback<Array<Uri>>,
     params: android.webkit.WebChromeClient.FileChooserParams
 ) {
+    // Settle any previous pending callback first: leaving a WebView filePathCallback
+    // uninvoked permanently deadlocks <input type="file"> for that WebView.
+    pendingFileChooser?.first?.onReceiveValue(null)
     pendingFileChooser = callback to params
 }
 
@@ -88,6 +91,9 @@ fun WebViewModel.clearSiteData(origin: String) {
 /** Public only because [WebViewModel]'s public constructor takes one; prefer the default. */
 fun interface OriginStateClearer {
     fun clear(origin: String)
+
+    /** Clears cookies and DOM storage for every origin in the WebView profile. */
+    fun clearAll() {}
 }
 
 /** Default [OriginStateClearer]: expires the origin's cookies and drops its DOM storage quota. */
@@ -101,12 +107,22 @@ object WebViewCookieClearer : OriginStateClearer {
         cm.flush()
         WebStorage.getInstance().deleteOrigin(origin)
     }
+
+    override fun clearAll() {
+        val cm = CookieManager.getInstance()
+        cm.removeAllCookies(null)
+        cm.flush()
+        WebStorage.getInstance().deleteAllData()
+    }
 }
 
 fun WebViewModel.clearAllSiteData() {
     scope.launch {
         repository.storage.clearAll()
         repository.permissions.clearAll()
+        // Same as clearSiteData(origin): wipe the live WebView cookies and DOM storage
+        // too, otherwise every site stays logged in and repopulates on the next visit.
+        runCatching { originStateClearer.clearAll() }
     }
 }
 

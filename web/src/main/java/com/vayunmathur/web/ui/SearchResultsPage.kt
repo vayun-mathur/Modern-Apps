@@ -244,15 +244,19 @@ private fun SearchErrorState(
     }
 }
 
-/** Appends page 2+ results onto the accumulated [previous] response. */
-private fun appendPage(
+/** Appends page 2+ results onto the accumulated [previous] response, dropping duplicates. */
+internal fun appendPage(
     previous: WebSearchResponse?,
     next: WebSearchResponse,
 ): WebSearchResponse {
     if (previous == null) return next
     return previous.copy(
-        text = (previous.text.orEmpty() + next.text.orEmpty()).ifEmpty { null },
-        news = (previous.news.orEmpty() + next.news.orEmpty()).ifEmpty { null },
+        text = (previous.text.orEmpty() + next.text.orEmpty())
+            .distinctBy { it.url to it.title }
+            .ifEmpty { null },
+        news = (previous.news.orEmpty() + next.news.orEmpty())
+            .distinctBy { it.url to it.title }
+            .ifEmpty { null },
         error = next.error,
     )
 }

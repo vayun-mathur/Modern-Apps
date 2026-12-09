@@ -130,7 +130,7 @@ private fun ClearBrowsingDataDialogHost(
         onConfirm = {
             try { CookieManager.getInstance().removeAllCookies(null); CookieManager.getInstance().flush() } catch (_: Exception) {}
             try { WebStorage.getInstance().deleteAllData() } catch (_: Exception) {}
-            try { WebView(context).clearCache(true) } catch (_: Exception) {}
+            try { WebView(context).apply { clearCache(true); destroy() } } catch (_: Exception) {}
             viewModel.clearHistory()
             viewModel.clearAllDownloads()
             viewModel.clearAllSiteData()

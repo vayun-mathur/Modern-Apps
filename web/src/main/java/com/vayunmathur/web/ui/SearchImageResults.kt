@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -82,7 +82,7 @@ fun SearchImageResults(
                     // Degraded server reply: empty list + upstream error set.
                     degraded = if (fetched.isEmpty() && it.error != null) it else null
                 } else {
-                    items = items + fetched
+                    items = (items + fetched).distinctBy { it.imageUrl to it.title }
                 }
                 imgPage = requestedPage
                 loading = false
@@ -117,7 +117,7 @@ fun SearchImageResults(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            items(items, key = { it.imageUrl + it.title }) { item ->
+            itemsIndexed(items, key = { index, item -> "$index:${item.imageUrl}:${item.title}" }) { _, item ->
                 AsyncImage(
                     model = item.thumbnail.ifBlank { item.imageUrl },
                     contentDescription = item.title,

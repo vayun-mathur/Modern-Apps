@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -40,7 +40,7 @@ fun SearchNewsResults(
         contentPadding = PaddingValues(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        items(items, key = { it.url + it.title }) { item ->
+        itemsIndexed(items, key = { index, item -> "$index:${item.url}:${item.title}" }) { _, item ->
             ListItem(
                 headlineContent = {
                     Text(item.title.ifBlank { item.url }, maxLines = 2, overflow = TextOverflow.Ellipsis)

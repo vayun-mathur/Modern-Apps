@@ -39,6 +39,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 
 private const val TAG = "WebViewModel"
 internal const val P_SAVED_TABS = "web_saved_tabs"
@@ -225,6 +226,13 @@ class WebViewModel(
      */
     internal val restoredTabIds = mutableSetOf<String>()
 
+    /** True once [restorePersistedState] (or its fallback) has populated [tabs] on Main. */
+    @Volatile
+    internal var restoreCompleted = false
+
+    /** Monotonic counter so stale background tab writes never overwrite newer snapshots. */
+    internal val persistSeq = AtomicLong(0L)
+
     // PWA / installed site detection per tab
     val pwaInfos = mutableStateMapOf<String, PwaInfo>()
 
@@ -244,7 +252,10 @@ class WebViewModel(
             runCatching { restorePersistedState() }
                 .onFailure { e ->
                     Log.error(TAG, "Failed to load prefs", e)
-                    withContext(Dispatchers.Main) { ensureBlankTab() }
+                    withContext(Dispatchers.Main) {
+                        ensureBlankTab()
+                        restoreCompleted = true
+                    }
                 }
         }
         observeRepository()
@@ -331,6 +342,8 @@ class WebViewModel(
             omniboxText = if (it.url.isBlank() || it.url == "about:blank") "" else it.url
             searchDraft = omniboxText
         }
+        restoreCompleted = true
+        if (preExisting.isNotEmpty()) persistTabs()
     }
 
     private fun mergeRestoredTabs(

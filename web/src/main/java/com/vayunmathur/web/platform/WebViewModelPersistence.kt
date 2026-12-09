@@ -14,14 +14,31 @@ private const val TAG = "WebViewModel"
 fun WebViewModel.onClearedPersist() { persistTabsSync() }
 
 internal fun WebViewModel.persistTabs() {
-    scope.launch(Dispatchers.IO) { persistTabsSync() }
+    // Incognito windows leave no trace on disk, and pre-restore mutations (e.g. a cold-start
+    // external intent) must not overwrite saved tabs before restorePersistedState finishes.
+    if (incognito || !restoreCompleted) return
+    // Snapshot Compose SnapshotStateList on the calling (main) thread to avoid concurrent
+    // iteration races on Dispatchers.IO.
+    val toSave = tabs.filter { !it.isPrivate }
+    val savedActiveId = activeTabId?.takeIf { id -> toSave.any { it.id == id } }
+        ?: toSave.lastOrNull()?.id
+    val seq = persistSeq.incrementAndGet()
+    scope.launch(Dispatchers.IO) {
+        if (persistSeq.get() != seq) return@launch
+        runCatching {
+            val sp = context.getSharedPreferences("web_prefs", Context.MODE_PRIVATE)
+            writePersistedTabs(sp, toSave, savedActiveId)
+        }.onFailure { e -> Log.error(TAG, "persistTabs failed", e) }
+    }
 }
 
 internal fun WebViewModel.persistTabsSync() {
     // Incognito windows leave no trace on disk.
     if (incognito) return
+    persistSeq.incrementAndGet()
     runCatching {
         val sp = context.getSharedPreferences("web_prefs", Context.MODE_PRIVATE)
+        if (!restoreCompleted && sp.contains(savedTabsKey)) return
         val toSave = tabs.filter { !it.isPrivate }
         // Private tabs are not saved, so their id must not be saved as the
         // active id either: restore would point at a tab that is not in the
@@ -29,11 +46,19 @@ internal fun WebViewModel.persistTabsSync() {
         // the last saved tab, which is the most recent non-private one.
         val savedActiveId = activeTabId?.takeIf { id -> toSave.any { it.id == id } }
             ?: toSave.lastOrNull()?.id
-        sp.edit {
-            putString(savedTabsKey, json.encodeToString(toSave))
-            putString(activeTabKey, savedActiveId)
-        }
+        writePersistedTabs(sp, toSave, savedActiveId)
     }.onFailure { e -> Log.error(TAG, "persistTabs failed", e) }
+}
+
+private fun WebViewModel.writePersistedTabs(
+    sp: android.content.SharedPreferences,
+    toSave: List<BrowserTab>,
+    savedActiveId: String?,
+) {
+    sp.edit {
+        putString(savedTabsKey, json.encodeToString(toSave))
+        putString(activeTabKey, savedActiveId)
+    }
 }
 
 internal fun WebViewModel.persistPrefs() {

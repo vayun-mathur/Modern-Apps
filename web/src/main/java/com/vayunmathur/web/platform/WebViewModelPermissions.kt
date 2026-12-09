@@ -41,6 +41,7 @@ fun WebViewModel.requestWebPermission(
         }
 
         withContext(Dispatchers.Main) {
+            pendingPermissionPrompt?.onCancel?.invoke()
             pendingPermissionPrompt = PermissionPrompt(
                 origin = origin,
                 types = toAsk,
@@ -51,7 +52,8 @@ fun WebViewModel.requestWebPermission(
                 onDeny = {
                     persistPermission(origin, emptyList(), toAsk)
                     if (preGranted.isNotEmpty()) grant(preGranted) else deny()
-                }
+                },
+                onCancel = deny,
             )
         }
     }
@@ -89,6 +91,7 @@ fun WebViewModel.requestGeolocation(origin: String, onAllow: () -> Unit, onDeny:
             null -> {}
         }
         withContext(Dispatchers.Main) {
+            pendingGeolocationPrompt?.third?.invoke()
             pendingGeolocationPrompt = Triple(origin, onAllow, onDeny)
         }
     }

@@ -21,6 +21,7 @@ import com.vayunmathur.web.data.FaviconStore
 import com.vayunmathur.web.platform.BrowserUtils
 import com.vayunmathur.web.platform.PwaHelper
 import com.vayunmathur.web.platform.SitePermissionType
+import com.vayunmathur.web.platform.WebPermissions
 import com.vayunmathur.web.platform.WebViewModel
 import com.vayunmathur.web.platform.allowExternalRedirect
 import com.vayunmathur.web.platform.noteNavigation
@@ -183,8 +184,8 @@ internal fun createBrowserWebChromeClient(
         origin: String,
         callback: GeolocationPermissions.Callback
     ) {
-        // Private tabs: deny location without persisting
-        if (viewModel.tabs.find { it.id == tabId }?.isPrivate == true) {
+        // Private tabs and incognito windows: deny location without persisting
+        if (isPrivateTab || viewModel.tabs.find { it.id == tabId }?.isPrivate == true) {
             callback.invoke(origin, false, false)
             return
         }
@@ -215,7 +216,7 @@ internal fun createBrowserWebChromeClient(
 
     override fun onPermissionRequest(request: PermissionRequest) {
         val origin = request.origin.toString()
-        if (viewModel.tabs.find { it.id == tabId }?.isPrivate == true) {
+        if (isPrivateTab || viewModel.tabs.find { it.id == tabId }?.isPrivate == true) {
             request.deny()
             return
         }
@@ -251,14 +252,12 @@ internal fun createBrowserWebChromeClient(
                     return@requestWebPermission
                 }
 
-                val toGrant = mutableListOf<String>()
-                if (SitePermissionType.CAMERA in grantedTypes && resources.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE)) {
-                    toGrant.add(PermissionRequest.RESOURCE_VIDEO_CAPTURE)
-                }
-                if (SitePermissionType.MICROPHONE in grantedTypes && resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) {
-                    toGrant.add(PermissionRequest.RESOURCE_AUDIO_CAPTURE)
-                }
-                if (toGrant.isNotEmpty()) request.grant(toGrant.toTypedArray()) else request.deny()
+                val toGrant = WebPermissions.grantedMediaResources(
+                    resources,
+                    allowCamera = needsCamera,
+                    allowMic = needsMic,
+                )
+                if (toGrant.isNotEmpty()) request.grant(toGrant) else request.deny()
             },
             deny = { request.deny() }
         )
@@ -286,22 +285,37 @@ internal fun createBrowserWebChromeClient(
         val newWebView = WebView(view.context).apply {
             settings.javaScriptEnabled = viewModel.jsEnabled
             settings.domStorageEnabled = true
-            // Android 18 (target 38) flips the default to false; popup windows must match the main WebView (WebViewSettings).
+            // Match WebViewSettings: block local file/content access on popup handoff views.
+            settings.allowFileAccess = false
             settings.allowContentAccess = false
             settings.applySystemDarkMode()
         }
         newWebView.webViewClient = object : WebViewClient() {
+            private var handled = false
+
+            private fun forwardAndDestroy(v: WebView, url: String?) {
+                if (handled) return
+                handled = true
+                url?.takeIf { it.isNotBlank() }?.let { onRequestNewTab(it) }
+                v.stopLoading()
+                // Destroy via mainHandler (not v.post): popup WebView is never attached to a window,
+                // so View.post() queues into AttachInfo's pending run-queue and would never run.
+                viewModel.mainHandler.post { v.destroy() }
+            }
+
             override fun shouldOverrideUrlLoading(v: WebView, req: WebResourceRequest): Boolean {
-                onRequestNewTab(req.url.toString())
+                forwardAndDestroy(v, req.url.toString())
                 return true
             }
+
             override fun onPageStarted(v: WebView, url: String?, favicon: Bitmap?) {
-                url?.let { onRequestNewTab(it) }
-                v.stopLoading()
+                forwardAndDestroy(v, url)
             }
+
             override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
                 // This popup view only forwards its URL to a new tab; returning
                 // true keeps a dead renderer from killing the app process.
+                viewModel.mainHandler.post { view.destroy() }
                 return true
             }
         }

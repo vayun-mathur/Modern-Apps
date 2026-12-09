@@ -161,12 +161,15 @@ internal object ShieldsInjection {
         append("if(el.id&&!seenI[el.id])seenI[el.id]=1;")
         append("var cl=el.classList;if(cl)for(var c=0;c<cl.length;c++){if(!seenC[cl[c]])seenC[cl[c]]=1;}}")
         append("schedule();}")
-        append("function schedule(){if(pending)return;pending=true;")
-        // Batch a frame's worth of mutations into one JNI round trip.
-        append("(window.requestIdleCallback||window.setTimeout)(function(){pending=false;")
+        append("function flush(){pending=false;")
         append("var c=Object.keys(seenC),i=Object.keys(seenI);seenC={};seenI={};")
-        append("if(c.length||i.length)ch.postMessage(JSON.stringify({classes:c,ids:i,exceptions:exc}));")
-        append("},1);}")
+        append("if(c.length||i.length)ch.postMessage(JSON.stringify({classes:c,ids:i,exceptions:exc}));}")
+        // Batch a frame's worth of mutations into one JNI round trip. requestIdleCallback requires
+        // an IdleRequestOptions dictionary ({timeout:1}), not a raw number (which throws TypeError
+        // in Chromium and aborts the IIFE before MutationObserver is ever attached).
+        append("function schedule(){if(pending)return;pending=true;")
+        append("if(window.requestIdleCallback){window.requestIdleCallback(flush,{timeout:1});}")
+        append("else{window.setTimeout(flush,1);}}")
         append("ch.onmessage=function(e){try{var sel=JSON.parse(e.data);")
         append("if(sel.length)applyHide(sel);}catch(err){}};")
         append("function applyHide(sel){var s=document.getElementById('__shields_css2__');")

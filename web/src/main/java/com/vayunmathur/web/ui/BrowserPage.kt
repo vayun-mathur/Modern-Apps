@@ -55,7 +55,16 @@ fun BrowserPage(
     // by the longer-lived view model.
     DisposableEffect(Unit) {
         viewModel.setWebViewLookup { tabId -> webViewPool[tabId] }
-        onDispose { viewModel.setWebViewLookup(null) }
+        onDispose {
+            viewModel.setWebViewLookup(null)
+            webViewPool.values.toList().forEach { wv ->
+                (wv.parent as? android.view.ViewGroup)?.removeView(wv)
+                wv.stopLoading()
+                wv.onPause()
+                wv.destroy()
+            }
+            webViewPool.clear()
+        }
     }
 
     LaunchedEffect(viewModel.tabs.size) {

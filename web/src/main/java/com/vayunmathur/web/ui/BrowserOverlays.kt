@@ -17,6 +17,7 @@ import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.ExternalIntents
 import com.vayunmathur.web.R
+import com.vayunmathur.web.domain.ShieldsSettings
 import com.vayunmathur.web.platform.BrowserTab
 import com.vayunmathur.web.platform.WebViewModel
 import com.vayunmathur.web.platform.blockedCount
@@ -39,6 +40,7 @@ import com.vayunmathur.web.platform.newTab
 import com.vayunmathur.web.platform.safeAcceptTypes
 import com.vayunmathur.web.platform.switchToTab
 import com.vayunmathur.web.platform.toLaunchArray
+import com.vayunmathur.web.platform.shields.FarblingConfig
 import com.vayunmathur.web.platform.shields.ShieldsWebViewClient
 
 /**
@@ -70,8 +72,15 @@ internal fun BrowserOverlays(
             tabs = viewModel.tabs,
             activeTabId = viewModel.activeTabId,
             onSwitch = { viewModel.switchToTab(it) },
-            onClose = { viewModel.closeTab(it) },
-            onClearAll = { viewModel.clearAllTabs() },
+            onClose = { tabId ->
+                webViewPool.remove(tabId)?.let(::destroyPooledWebView)
+                viewModel.closeTab(tabId)
+            },
+            onClearAll = {
+                webViewPool.values.toList().forEach(::destroyPooledWebView)
+                webViewPool.clear()
+                viewModel.clearAllTabs()
+            },
             onReorder = { from, to -> viewModel.moveTab(from, to) },
             onNewTab = { viewModel.newTab(isPrivate = viewModel.incognito || viewModel.activeTab?.isPrivate == true) },
             onNewIncognitoTab = { viewModel.newTab(isPrivate = true) },
@@ -99,10 +108,15 @@ internal fun BrowserOverlays(
             onReload = {
                 activeTab?.let { tab ->
                     webViewPool[tab.id]?.let { webView ->
+                        val config = if (viewModel.incognito || tab.isPrivate) {
+                            FarblingConfig.of(ShieldsSettings.AGGRESSIVE_DEFAULTS, emptyMap())
+                        } else {
+                            viewModel.farblingConfig()
+                        }
                         // Re-register before reloading, not after: document-start scripts
                         // only apply to documents that start loading after the call.
                         (webView.webViewClient as? ShieldsWebViewClient)
-                            ?.installFarbling(webView, viewModel.farblingConfig())
+                            ?.installFarbling(webView, config)
                         viewModel.markFreshNavigation(tab.id)
                         webView.reload()
                     }
@@ -261,4 +275,11 @@ internal fun BrowserContent(
             }
         }
     }
+}
+
+private fun destroyPooledWebView(webView: WebView) {
+    (webView.parent as? android.view.ViewGroup)?.removeView(webView)
+    webView.stopLoading()
+    webView.onPause()
+    webView.destroy()
 }

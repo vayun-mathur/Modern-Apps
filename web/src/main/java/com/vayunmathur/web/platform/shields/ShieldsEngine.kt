@@ -10,6 +10,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.brotli.dec.BrotliInputStream
 import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
 
 private const val TAG = "ShieldsEngine"
 private const val ASSET_DIR = "shields"
@@ -54,42 +55,43 @@ object ShieldsEngine {
     @Volatile
     private var handle: Long = 0
 
-    @Volatile
-    private var loading = false
+    private val loading = AtomicBoolean(false)
 
     val ready: Boolean get() = handle != 0L
 
     private val json = Json { ignoreUnknownKeys = true }
 
     suspend fun load(context: Context) {
-        if (ready || loading || !ShieldsNative.isAvailable) return
-        loading = true
-        runCatching {
-            withContext(Dispatchers.IO) {
-                val app = context.applicationContext
-                val version = app.assets.open("$ASSET_DIR/version.txt").use {
-                    it.readBytes().decodeToString().trim()
-                }
-                val resources = readBrotliAsset(app, "resources.json")
-                val cacheDir = File(app.filesDir, CACHE_DIR)
-                val cache = File(cacheDir, CACHE_FILE)
-                val cachedVersion = File(cacheDir, CACHE_VERSION_FILE)
+        if (ready || !ShieldsNative.isAvailable || !loading.compareAndSet(false, true)) return
+        try {
+            runCatching {
+                withContext(Dispatchers.IO) {
+                    val app = context.applicationContext
+                    val version = app.assets.open("$ASSET_DIR/version.txt").use {
+                        it.readBytes().decodeToString().trim()
+                    }
+                    val resources = readBrotliAsset(app, "resources.json")
+                    val cacheDir = File(app.filesDir, CACHE_DIR)
+                    val cache = File(cacheDir, CACHE_FILE)
+                    val cachedVersion = File(cacheDir, CACHE_VERSION_FILE)
 
-                var built = 0L
-                if (cache.isFile && cachedVersion.isFile && cachedVersion.readText().trim() == version) {
-                    built = ShieldsNative.nativeCreateFromCache(cache.readBytes(), resources)
-                    if (built == 0L) Log.status(TAG, "engine cache rejected, reparsing lists")
+                    var built = 0L
+                    if (cache.isFile && cachedVersion.isFile && cachedVersion.readText().trim() == version) {
+                        built = ShieldsNative.nativeCreateFromCache(cache.readBytes(), resources)
+                        if (built == 0L) Log.status(TAG, "engine cache rejected, reparsing lists")
+                    }
+                    if (built == 0L) {
+                        built = ShieldsNative.nativeCreate(readBrotliAsset(app, "filters.txt"), resources)
+                        if (built != 0L) writeCache(cacheDir, cache, cachedVersion, built, version)
+                    }
+                    handle = built
                 }
-                if (built == 0L) {
-                    built = ShieldsNative.nativeCreate(readBrotliAsset(app, "filters.txt"), resources)
-                    if (built != 0L) writeCache(cacheDir, cache, cachedVersion, built, version)
-                }
-                handle = built
+            }.onFailure { e ->
+                Log.error(TAG, "load failed — shields stay open", e)
             }
-        }.onFailure { e ->
-            Log.error(TAG, "load failed — shields stay open", e)
+        } finally {
+            loading.set(false)
         }
-        loading = false
     }
 
     private fun writeCache(dir: File, cache: File, versionFile: File, handle: Long, version: String) {

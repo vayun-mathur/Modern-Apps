@@ -28,9 +28,11 @@ import com.vayunmathur.library.ui.findActivity
 import com.vayunmathur.library.ui.openAppSettings
 import com.vayunmathur.library.ui.rememberMultiplePermissionRequest
 import com.vayunmathur.library.ui.rememberPermissionRequest
+import com.vayunmathur.web.domain.ShieldsSettings
 import com.vayunmathur.web.platform.shields.FarblingConfig
 import com.vayunmathur.web.platform.shields.ShieldsWebViewClient
 import com.vayunmathur.web.platform.BrowserUtils
+import com.vayunmathur.web.platform.WebPermissions
 import com.vayunmathur.web.platform.WebViewModel
 import com.vayunmathur.web.platform.addDownload
 import com.vayunmathur.web.platform.denyGeolocation
@@ -61,42 +63,55 @@ fun WebViewBrowser(
     val context = LocalContext.current
     val holder = remember(tabId) { WebViewHolder() }
 
-    // Observed so a shields change recomposes and re-registers the document-start script;
-    // the view model's own mirror is a plain map and would not trigger anything.
-    val siteShields by viewModel.shieldSettings.collectAsStateWithLifecycle()
-    val farblingConfig = remember(siteShields, viewModel.shields) {
-        FarblingConfig.of(viewModel.shields, siteShields.associate { it.host to it.toSettings() })
+    // The tab a WebView belongs to never changes, so capture privacy once instead
+    // of reading the Compose tab list from the render thread.
+    val isPrivateTab = remember(tabId, viewModel.incognito) {
+        viewModel.incognito || viewModel.tabs.find { it.id == tabId }?.isPrivate == true
     }
 
-    var pendingSysPermissionRequest by remember { mutableStateOf<PermissionRequest?>(null) }
-
-    fun resolveSysPermission(request: PermissionRequest?, granted: Boolean) {
-        if (granted) {
-            request?.grant(request.resources ?: emptyArray())
+    // Observed so a shields change recomposes and re-registers the document-start script;
+    // the view model's own mirror is a plain map and would not trigger anything.
+    // Private tabs always use the aggressive preset with no per-site exceptions, so normal-mode
+    // overrides never weaken private farbling or embed normal-browsing hostnames into private JS.
+    val siteShields by viewModel.shieldSettings.collectAsStateWithLifecycle()
+    val farblingConfig = remember(isPrivateTab, siteShields, viewModel.shields) {
+        if (isPrivateTab) {
+            FarblingConfig.of(ShieldsSettings.AGGRESSIVE_DEFAULTS, emptyMap())
         } else {
-            request?.deny()
+            FarblingConfig.of(viewModel.shields, siteShields.associate { it.host to it.toSettings() })
+        }
+    }
+
+    var pendingSysPermission by remember { mutableStateOf<Pair<PermissionRequest, Array<String>>?>(null) }
+
+    fun resolveSysPermission(pending: Pair<PermissionRequest, Array<String>>?, granted: Boolean) {
+        val (request, resourcesToGrant) = pending ?: return
+        if (granted && resourcesToGrant.isNotEmpty()) {
+            request.grant(resourcesToGrant)
+        } else {
+            request.deny()
         }
     }
 
     val cameraPermissionRequest = rememberPermissionRequest(
         Manifest.permission.CAMERA
     ) { granted ->
-        resolveSysPermission(pendingSysPermissionRequest, granted)
-        pendingSysPermissionRequest = null
+        resolveSysPermission(pendingSysPermission, granted)
+        pendingSysPermission = null
     }
 
     val micPermissionRequest = rememberPermissionRequest(
         Manifest.permission.RECORD_AUDIO
     ) { granted ->
-        resolveSysPermission(pendingSysPermissionRequest, granted)
-        pendingSysPermissionRequest = null
+        resolveSysPermission(pendingSysPermission, granted)
+        pendingSysPermission = null
     }
 
     val cameraMicPermissionRequest = rememberMultiplePermissionRequest(
         arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)
     ) { allGranted ->
-        resolveSysPermission(pendingSysPermissionRequest, allGranted)
-        pendingSysPermissionRequest = null
+        resolveSysPermission(pendingSysPermission, allGranted)
+        pendingSysPermission = null
     }
 
     // Geolocation grants on EITHER fine OR coarse, so this keeps the raw multi-permission
@@ -124,17 +139,18 @@ fun WebViewBrowser(
         }
     }
 
-    // The tab a WebView belongs to never changes, so capture privacy once instead
-    // of reading the Compose tab list from the render thread.
-    val isPrivateTab = remember(tabId, viewModel.incognito) {
-        viewModel.incognito || viewModel.tabs.find { it.id == tabId }?.isPrivate == true
-    }
     val clientDeps = remember(context, locationPermissionLauncher) {
         WebViewClientDeps(
             context = context,
             locationPermissionLauncher = locationPermissionLauncher,
             requestSystemPermission = { request, needsCamera, needsMic ->
-                pendingSysPermissionRequest = request
+                pendingSysPermission?.first?.deny()
+                val toGrant = WebPermissions.grantedMediaResources(
+                    request.resources ?: emptyArray(),
+                    allowCamera = needsCamera,
+                    allowMic = needsMic,
+                )
+                pendingSysPermission = request to toGrant
                 when {
                     needsCamera && needsMic -> cameraMicPermissionRequest()
                     needsCamera -> cameraPermissionRequest()
@@ -196,6 +212,7 @@ fun WebViewBrowser(
                 }
 
                 setDownloadListener(DownloadListener { url, userAgent, contentDisposition, mimeType, contentLength ->
+                    if (!BrowserUtils.isWebUrl(url)) return@DownloadListener
                     val fileName = android.webkit.URLUtil.guessFileName(url, contentDisposition, mimeType)
                     Log.dev(WEB_VIEW_BROWSER_TAG, "Download: $fileName $url")
                     viewModel.addDownload(url, fileName, mimeType, contentLength, isPrivateTab)
@@ -222,6 +239,7 @@ fun WebViewBrowser(
                                 android.content.Intent.ACTION_VIEW,
                                 Uri.parse(url),
                             ).apply {
+                                addCategory(android.content.Intent.CATEGORY_BROWSABLE)
                                 addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
                             }
                             ctx.startActivity(fallback)

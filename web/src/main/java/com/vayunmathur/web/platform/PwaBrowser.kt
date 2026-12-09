@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -64,7 +65,7 @@ private class PwaChromeDeps(
 ) {
     var onTitle: (String) -> Unit = {}
     var webViewRef: WebView? = null
-    var pendingSysPermissionRequest: PermissionRequest? = null
+    var pendingSysPermissionRequest: Pair<PermissionRequest, Array<String>>? = null
     var pendingGeoCallback: Pair<String, GeolocationPermissions.Callback>? = null
     var cameraPermissionRequest: () -> Unit = {}
     var micPermissionRequest: () -> Unit = {}
@@ -137,8 +138,16 @@ internal fun PwaBrowser(
                 context = context,
                 linkUrl = linkUrl,
                 onDismiss = { linkMenuUrl = null },
-                onOpenLink = { webViewRef?.loadUrl(linkUrl) },
+                onOpenLink = { if (BrowserUtils.canLoadInWebView(linkUrl)) webViewRef?.loadUrl(linkUrl) },
             )
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            deliverFileResult(deps.webViewRef, null)
+            deps.webViewRef?.apply { stopLoading(); onPause(); destroy() }
+            deps.webViewRef = null
         }
     }
 }
@@ -195,12 +204,12 @@ private fun rememberSysPermissionLaunchers(onResult: (Boolean) -> Unit): SysPerm
     return SysPermissionLaunchers(camera, mic, cameraMic)
 }
 
-private fun resolveSysPermissionRequest(request: PermissionRequest?, granted: Boolean) {
-    if (granted) {
-        request?.grant(request.resources ?: emptyArray())
-    } else {
-        request?.deny()
-    }
+private fun resolveSysPermissionRequest(
+    pending: Pair<PermissionRequest, Array<String>>?,
+    granted: Boolean,
+) {
+    val (request, toGrant) = pending ?: return
+    if (granted && toGrant.isNotEmpty()) request.grant(toGrant) else request.deny()
 }
 
 // Geolocation grants on EITHER fine OR coarse, so this keeps the raw multi-permission
@@ -364,6 +373,7 @@ private fun enqueuePwaDownload(
     contentDisposition: String?,
     mimeType: String,
 ) {
+    if (!BrowserUtils.isWebUrl(url)) return
     val fileName = URLUtil.guessFileName(url, contentDisposition, mimeType)
     runCatching {
         val dm = ctx.getSystemService(DownloadManager::class.java)
@@ -379,6 +389,7 @@ private fun enqueuePwaDownload(
     }.onFailure {
         runCatching {
             ctx.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()).apply {
+                addCategory(Intent.CATEGORY_BROWSABLE)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             })
         }
@@ -439,6 +450,7 @@ private fun createPwaWebChromeClient(deps: PwaChromeDeps): WebChromeClient = obj
         filePathCallback: ValueCallback<Array<Uri>>,
         fileChooserParams: FileChooserParams,
     ): Boolean {
+        deliverFileResult(deps.webViewRef, null)
         deps.webViewRef?.tag = filePathCallback
         val mimeTypes = fileChooserParams.safeAcceptTypes()
         runCatching {
@@ -478,17 +490,19 @@ private fun handlePwaPermissionRequest(deps: PwaChromeDeps, request: PermissionR
     val resources = request.resources
     val needsCamera = resources.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE)
     val needsMic = resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)
-    if (!needsCamera && !needsMic) {
+    val toGrant = WebPermissions.grantedMediaResources(resources, needsCamera, needsMic)
+    if (toGrant.isEmpty()) {
         // No per-site sheet exists for these resources (MIDI, DRM device id, ...):
         // fail closed rather than silently granting, mirroring the browser tab.
         request.deny()
         return
     }
     if (hasMediaPermissions(deps.context, needsCamera, needsMic)) {
-        request.grant(resources)
+        request.grant(toGrant)
         return
     }
-    deps.pendingSysPermissionRequest = request
+    deps.pendingSysPermissionRequest?.first?.deny()
+    deps.pendingSysPermissionRequest = request to toGrant
     when {
         needsCamera && needsMic -> deps.cameraMicPermissionRequest()
         needsCamera -> deps.cameraPermissionRequest()

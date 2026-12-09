@@ -11,4 +11,5 @@ data class PermissionPrompt(
     val types: List<SitePermissionType>,
     val onGrant: (List<SitePermissionType>) -> Unit,
     val onDeny: () -> Unit,
+    val onCancel: () -> Unit = {},
 )
