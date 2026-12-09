@@ -38,7 +38,11 @@ class TmdbApi {
 
     private fun decodeItems(resp: RawResponse): List<MediaItem> {
         if (!resp.isSuccess) error("HTTP ${resp.status}: TMDB request failed")
-        return json.decodeFromString(TmdbList.serializer(), resp.text).results.map { it.toMediaItem() }
+        // Multi-search can return people: a person id is not a movie, so
+        // dropping it here means no caller can ever open one as a title.
+        return json.decodeFromString(TmdbList.serializer(), resp.text).results
+            .filter { it.mediaType != "person" }
+            .map { it.toMediaItem() }
     }
 
     private suspend fun getList(path: String): List<MediaItem> = decodeItems(catalogGet(path, LIST_MAX_AGE_MS))
