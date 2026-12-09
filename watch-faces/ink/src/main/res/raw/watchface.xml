@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <WatchFace width="450" height="450">
   <Metadata key="CLOCK_TYPE" value="ANALOG" />
   <Metadata key="PREVIEW_TIME" value="10:09:36" />
@@ -754,25 +754,25 @@
           <PartText x="195" y="0" width="60" height="55">
             <Variant mode="AMBIENT" target="alpha" value="220" />
             <Text align="CENTER">
-              <Font family="facefont" size="35" weight="BOLD" color="[CONFIGURATION.themeColor.3]">12</Font>
+              <Font family="facefont" size="36" weight="BOLD" color="[CONFIGURATION.themeColor.3]">12</Font>
             </Text>
           </PartText>
-          <PartText x="402" y="198" width="48" height="55">
+          <PartText x="402" y="199" width="48" height="55">
             <Variant mode="AMBIENT" target="alpha" value="220" />
             <Text align="CENTER">
-              <Font family="facefont" size="35" weight="BOLD" color="[CONFIGURATION.themeColor.3]">3</Font>
+              <Font family="facefont" size="36" weight="BOLD" color="[CONFIGURATION.themeColor.3]">3</Font>
             </Text>
           </PartText>
-          <PartText x="195" y="395" width="60" height="55">
+          <PartText x="195" y="397" width="60" height="55">
             <Variant mode="AMBIENT" target="alpha" value="220" />
             <Text align="CENTER">
-              <Font family="facefont" size="35" weight="BOLD" color="[CONFIGURATION.themeColor.3]">6</Font>
+              <Font family="facefont" size="36" weight="BOLD" color="[CONFIGURATION.themeColor.3]">6</Font>
             </Text>
           </PartText>
-          <PartText x="0" y="198" width="46" height="55">
+          <PartText x="0" y="199" width="46" height="55">
             <Variant mode="AMBIENT" target="alpha" value="220" />
             <Text align="CENTER">
-              <Font family="facefont" size="35" weight="BOLD" color="[CONFIGURATION.themeColor.3]">9</Font>
+              <Font family="facefont" size="36" weight="BOLD" color="[CONFIGURATION.themeColor.3]">9</Font>
             </Text>
           </PartText>
         </Group>

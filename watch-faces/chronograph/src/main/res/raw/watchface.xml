@@ -160,7 +160,7 @@
               </Ellipse>
             </PartDraw>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="5" endAngle="40" direction="CLOCKWISE" align="CENTER">
+              <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="6" endAngle="42" direction="CLOCKWISE" align="CENTER">
                 <Font family="compfont" size="19" weight="BOLD" color="[CONFIGURATION.themeColor.2]">TACHYMETER</Font>
               </TextCircular>
             </PartText>
@@ -1486,7 +1486,7 @@
               </Ellipse>
             </PartDraw>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="5" endAngle="40" direction="CLOCKWISE" align="CENTER">
+              <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="6" endAngle="42" direction="CLOCKWISE" align="CENTER">
                 <Font family="compfont" size="19" weight="BOLD" color="[CONFIGURATION.themeColor.1]">TACHYMETER</Font>
               </TextCircular>
             </PartText>
