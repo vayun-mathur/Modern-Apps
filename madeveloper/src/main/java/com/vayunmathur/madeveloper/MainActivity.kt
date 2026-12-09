@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.MaActivity
+import com.vayunmathur.library.xr.ui.SpatialAppHost
 import com.vayunmathur.madeveloper.platform.MaDevViewModel
 
 /** Entry activity for Developer. */
@@ -17,6 +18,9 @@ class MainActivity : MaActivity() {
 
     @Composable
     override fun Content() {
-        Navigation(viewModel)
+        // XR: spatial panel on headsets, direct render everywhere else.
+        SpatialAppHost {
+            Navigation(viewModel)
+        }
     }
 }

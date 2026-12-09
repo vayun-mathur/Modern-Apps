@@ -6,7 +6,7 @@ _Install: ./install madeveloper (dev by default)._
 - Gradle: :madeveloper / dir: madeveloper/
 - Package roots present: ui, data, domain, platform
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
-- Deps: :library:network, :library:work
+- Deps: :library:network, :library:work, :library:xr
 - Metadata: metadata_data/madeveloper.md (present)
 - Rust: no / screenshotTest: yes
 
@@ -22,6 +22,9 @@ _Install: ./install madeveloper (dev by default)._
 - The JSON API has no diff endpoint — commit detail shows metadata (subject/body/author/time) plus a link-out to the git host; do not invent a diff view. The API may 404 until deployed server-side
 - Android forbids silent installs here by design: a push only downloads and verifies, the Install button and system prompt do the rest
 - The `/dev/ws` server endpoint is built in parallel; the client is coded to the agreed JSON contract behind `DevSocketTransport`
+
+## Android XR (same APK on headsets)
+The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the developer UI renders in a spatial panel; everywhere else it renders directly, unchanged.
 
 ## Key files
 ### Root — entry + navigation
