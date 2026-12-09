@@ -8,7 +8,6 @@ import com.vayunmathur.globalesim.network.EsimApi
 import com.vayunmathur.globalesim.network.ProfileDto
 import com.vayunmathur.testsupport.awaitWithMainIdle
 import com.vayunmathur.testsupport.idleMainLooper
-import java.util.UUID
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -36,7 +35,7 @@ import kotlinx.coroutines.runBlocking
  * for the same account id and never settled inside the old wall-clock
  * await. The store below restores the production lifecycle (clearing it in
  * tearDown cancels the scope, credit watch included), each method seeds a
- * unique account id before its ViewModel reads one, and all waits go
+ * fixed account id before its ViewModel reads one, and all waits go
  * through the shared [awaitWithMainIdle] instead of sleeping.
  */
 @org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class)
@@ -51,10 +50,10 @@ class EsimViewModelTest {
         // Hermetic offline: dead loopback, so the API fails on any box
         // (CI has internet and the real API answered these tests before).
         EsimApi.baseUrlOverride = "https://127.0.0.1:9"
-        // Unique account id per method, seeded before the ViewModel's init
+        // Fixed seeded account id, seeded before the ViewModel's init
         // reads it: the DataStore file itself is process-wide (see class
         // doc), so value-level isolation is what a method can own.
-        runBlocking { AnonymousIdStore(app).replace(UUID.randomUUID().toString()) }
+        runBlocking { AnonymousIdStore(app).replace(SEEDED_ACCOUNT_ID) }
         viewModelStore = ViewModelStore()
         vm = EsimViewModel(app)
         viewModelStore.put(VM_KEY, vm)
@@ -86,6 +85,7 @@ class EsimViewModelTest {
     private companion object {
         const val VM_KEY = "esim"
         const val AWAIT_MAX_STEPS = 200_000
+        const val SEEDED_ACCOUNT_ID = "00000000-0000-4000-8000-000000000002"
     }
 
     @Test fun initMintsSimIdAndSettlesOffline() {

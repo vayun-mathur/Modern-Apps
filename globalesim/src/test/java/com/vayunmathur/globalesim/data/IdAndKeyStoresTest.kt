@@ -18,7 +18,7 @@ class IdAndKeyStoresTest {
     @Test fun anonymousIdMintsOnceAndPersists() = runTest {
         val store = AnonymousIdStore(ctx)
         // Reset any state a sibling test left in the shared store file.
-        store.replace(java.util.UUID.randomUUID().toString())
+        store.replace(SEEDED_ACCOUNT_ID)
         val first = store.getOrCreate()
         assertTrue(first.isNotBlank())
         // UUIDv4 shape: 8-4-4-4-12 hex with the version nibble.
@@ -65,5 +65,9 @@ class IdAndKeyStoresTest {
         assertEquals("pk_test_123", StripeKeyStore(ctx).getCached())
         store.save("pk_live_456")
         assertEquals("pk_live_456", store.getCached())
+    }
+
+    private companion object {
+        const val SEEDED_ACCOUNT_ID = "00000000-0000-4000-8000-000000000001"
     }
 }
