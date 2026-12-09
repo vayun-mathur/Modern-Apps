@@ -716,7 +716,12 @@ class JsPluginEngine(
             val sessionId = args.bytes(0, "__uwv_close")
             requireOwnSession(sessionId, "__uwv_close")
             widevineCrypto.closeSession(sessionId)
-            openWidevineSessions.removeAll { it.contentEquals(sessionId) }
+            // One entry per open: a call may open the same session id
+            // twice (the host tracks opens, not unique ids), and each
+            // plugin close retires exactly one of them; any left over
+            // are closed by the call's finally block.
+            val index = openWidevineSessions.indexOfFirst { it.contentEquals(sessionId) }
+            if (index >= 0) openWidevineSessions.removeAt(index)
             true
         }
     }
