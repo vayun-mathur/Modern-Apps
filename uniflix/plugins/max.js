@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.max name="Max" version=1.2.2
+// @uniflix-plugin id=com.vayunmathur.uniflix.max name="Max" version=1.3.0
 //
 // Max (HBO Max) for UniFlix. Sign in with only your Max email + password
 // in the addon settings. Flow (reverse-engineered from com.wbd.stream):

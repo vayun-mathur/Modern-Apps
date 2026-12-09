@@ -48,7 +48,7 @@ encrypted on-device database. No plugin file in this directory holds
 a viewer's credentials, a session token, or a private API key, and no
 plugin logs credentials.
 
-### Max — `max.js` (version 1.2.2)
+### Max — `max.js` (version 1.3.0)
 
 1. Import `max.js`, open its detail screen, type the Max email and
    password, and tap **Sign in**.
