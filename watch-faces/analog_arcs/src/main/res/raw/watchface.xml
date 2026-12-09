@@ -44,7 +44,6 @@
       <ListOption id="ring" displayName="Ring Indices" />
       <ListOption id="simple" displayName="Simple Indices" />
     </ListConfiguration>
-    <BooleanConfiguration id="showSeconds" displayName="Seconds" defaultValue="TRUE" />
   </UserConfigurations>
   <Scene backgroundColor="#FF000000">
     <PartImage x="0" y="0" width="450" height="450">
@@ -2850,26 +2849,15 @@
       <MinuteHand resource="minute_hand" x="220" y="21" width="10" height="210" pivotX="0.5" pivotY="0.97143">
         <Variant mode="AMBIENT" target="alpha" value="160" />
       </MinuteHand>
+      <SecondHand resource="second_hand" x="223" y="21" width="4" height="210" pivotX="0.5" pivotY="0.97143" tintColor="[CONFIGURATION.themeColor.2]">
+        <Variant mode="AMBIENT" target="alpha" value="0" />
+      </SecondHand>
     </AnalogClock>
-    <Condition>
-      <Expressions>
-        <Expression name="aaShowSec">[CONFIGURATION.showSeconds] == "TRUE"</Expression>
-      </Expressions>
-      <Compare expression="aaShowSec">
-        <Group name="aaSecondsGrp" x="0" y="0" width="450" height="450">
-          <AnalogClock x="0" y="0" width="450" height="450">
-            <SecondHand resource="second_hand" x="223" y="21" width="4" height="210" pivotX="0.5" pivotY="0.97143" tintColor="[CONFIGURATION.themeColor.2]">
-              <Variant mode="AMBIENT" target="alpha" value="0" />
-            </SecondHand>
-          </AnalogClock>
-          <PartDraw x="220" y="220" width="9" height="9">
-            <Variant mode="AMBIENT" target="alpha" value="0" />
-            <Ellipse x="0" y="0" width="9.4" height="9.4">
-              <Fill color="[CONFIGURATION.themeColor.2]" />
-            </Ellipse>
-          </PartDraw>
-        </Group>
-      </Compare>
-    </Condition>
+    <PartDraw x="220" y="220" width="9" height="9">
+      <Variant mode="AMBIENT" target="alpha" value="0" />
+      <Ellipse x="0" y="0" width="9.4" height="9.4">
+        <Fill color="[CONFIGURATION.themeColor.2]" />
+      </Ellipse>
+    </PartDraw>
   </Scene>
 </WatchFace>

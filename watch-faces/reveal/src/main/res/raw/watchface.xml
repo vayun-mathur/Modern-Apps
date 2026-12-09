@@ -74,8 +74,6 @@
       <ListOption id="linear" displayName="Linear" />
       <ListOption id="stacked" displayName="Stacked" />
     </ListConfiguration>
-    <BooleanConfiguration id="showSeconds" displayName="Seconds" defaultValue="TRUE" />
-    <BooleanConfiguration id="showDate" displayName="Date" defaultValue="TRUE" />
   </UserConfigurations>
   <Scene backgroundColor="#FF000000">
     <PartImage x="0" y="0" width="450" height="450">
@@ -89,231 +87,111 @@
         </RoundRectangle>
       </PartDraw>
     </Group>
+    <Group name="g_n14_reveal_2" x="232" y="145" width="41" height="30" alpha="77">
+      <PartDraw x="0" y="0" width="41" height="30">
+        <Variant mode="AMBIENT" target="alpha" value="0" />
+        <RoundRectangle x="0" y="0" width="41" height="30" cornerRadiusX="8" cornerRadiusY="8">
+          <Fill color="[CONFIGURATION.themeColor.1]" />
+        </RoundRectangle>
+      </PartDraw>
+    </Group>
+    <Group name="revealDateAod" x="232" y="145" width="41" height="30" alpha="0">
+      <Variant mode="AMBIENT" target="alpha" value="220" />
+      <PartDraw x="0" y="0" width="41" height="30">
+        <RoundRectangle x="1.5" y="1.5" width="38" height="27" cornerRadiusX="8" cornerRadiusY="8">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3" />
+        </RoundRectangle>
+      </PartDraw>
+    </Group>
+    <PartText x="160" y="144" width="66" height="30">
+      <Variant mode="AMBIENT" target="alpha" value="220" />
+      <Text align="END">
+        <Font family="facefont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
+          <Template>%s<Parameter expression="[DAY_OF_WEEK_S]" />
+          </Template>
+        </Font>
+      </Text>
+    </PartText>
+    <PartText x="232" y="144" width="41" height="30">
+      <Variant mode="AMBIENT" target="alpha" value="220" />
+      <Text align="CENTER">
+        <Font family="facefont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
+          <Template>%s<Parameter expression="[DAY_Z]" />
+          </Template>
+        </Font>
+      </Text>
+    </PartText>
     <Condition>
       <Expressions>
-        <Expression name="revShowDate">[CONFIGURATION.showDate] == "TRUE"</Expression>
+        <Expression name="isStacked">[CONFIGURATION.layout.0] == 'stacked'</Expression>
       </Expressions>
-      <Compare expression="revShowDate">
-        <Group name="revealDateGrp" x="0" y="0" width="450" height="450">
-          <Group name="g_n14_reveal_2" x="232" y="145" width="41" height="30" alpha="77">
-            <PartDraw x="0" y="0" width="41" height="30">
-              <Variant mode="AMBIENT" target="alpha" value="0" />
-              <RoundRectangle x="0" y="0" width="41" height="30" cornerRadiusX="8" cornerRadiusY="8">
-                <Fill color="[CONFIGURATION.themeColor.1]" />
-              </RoundRectangle>
-            </PartDraw>
-          </Group>
-          <Group name="revealDateAod" x="232" y="145" width="41" height="30" alpha="0">
-            <Variant mode="AMBIENT" target="alpha" value="220" />
-            <PartDraw x="0" y="0" width="41" height="30">
-              <RoundRectangle x="1.5" y="1.5" width="38" height="27" cornerRadiusX="8" cornerRadiusY="8">
-                <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3" />
-              </RoundRectangle>
-            </PartDraw>
-          </Group>
-          <PartText x="160" y="144" width="66" height="30">
-            <Variant mode="AMBIENT" target="alpha" value="220" />
-            <Text align="END">
-              <Font family="facefont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
-                <Template>%s<Parameter expression="[DAY_OF_WEEK_S]" />
-                </Template>
-              </Font>
-            </Text>
-          </PartText>
-          <PartText x="232" y="144" width="41" height="30">
-            <Variant mode="AMBIENT" target="alpha" value="220" />
-            <Text align="CENTER">
-              <Font family="facefont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
-                <Template>%s<Parameter expression="[DAY_Z]" />
-                </Template>
-              </Font>
-            </Text>
-          </PartText>
-        </Group>
-      </Compare>
-    </Condition>
-    <Condition>
-      <Expressions>
-        <Expression name="stkNoDateNoSec">[CONFIGURATION.layout] == "stacked" &amp;&amp; [CONFIGURATION.showDate] != "TRUE" &amp;&amp; [CONFIGURATION.showSeconds] != "TRUE"</Expression>
-        <Expression name="stkNoDateSec">[CONFIGURATION.layout] == "stacked" &amp;&amp; [CONFIGURATION.showDate] != "TRUE" &amp;&amp; [CONFIGURATION.showSeconds] == "TRUE"</Expression>
-        <Expression name="stkDateNoSec">[CONFIGURATION.layout] == "stacked" &amp;&amp; [CONFIGURATION.showDate] == "TRUE" &amp;&amp; [CONFIGURATION.showSeconds] != "TRUE"</Expression>
-        <Expression name="stkDefault">[CONFIGURATION.layout] == "stacked"</Expression>
-        <Expression name="linNoSec">[CONFIGURATION.showSeconds] != "TRUE"</Expression>
-      </Expressions>
-      <Compare expression="stkNoDateNoSec">
-        <Group name="revStkBig" x="0" y="0" width="450" height="450">
-          <DigitalClock x="0" y="0" width="450" height="450">
-            <TimeText format="hh" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="130" y="148" width="190" height="82">
-              <Variant mode="AMBIENT" target="alpha" value="0" />
-              <Font family="facefont" size="82" weight="BOLD" color="[CONFIGURATION.themeColor.0]" />
-            </TimeText>
-            <TimeText format="hh" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="130" y="148" width="190" height="82" alpha="0">
-              <Variant mode="AMBIENT" target="alpha" value="220" />
-              <Font family="aodfont" size="82" weight="LIGHT" color="[CONFIGURATION.themeColor.0]" />
-            </TimeText>
-          </DigitalClock>
-          <DigitalClock x="0" y="0" width="450" height="450">
-            <TimeText format="mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="130" y="226" width="190" height="82">
-              <Variant mode="AMBIENT" target="alpha" value="0" />
-              <Font family="facefont" size="82" weight="BOLD" color="[CONFIGURATION.themeColor.0]" />
-            </TimeText>
-            <TimeText format="mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="130" y="226" width="190" height="82" alpha="0">
-              <Variant mode="AMBIENT" target="alpha" value="220" />
-              <Font family="aodfont" size="82" weight="LIGHT" color="[CONFIGURATION.themeColor.0]" />
-            </TimeText>
-          </DigitalClock>
-        </Group>
-      </Compare>
-      <Compare expression="stkNoDateSec">
-        <Group name="revStkNoDate" x="0" y="0" width="450" height="450">
-          <DigitalClock x="0" y="0" width="450" height="450">
-            <TimeText format="hh" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="144" y="172" width="84" height="62">
-              <Variant mode="AMBIENT" target="alpha" value="0" />
-              <Font family="facefont" size="48" weight="BOLD" color="[CONFIGURATION.themeColor.0]" />
-            </TimeText>
-            <TimeText format="hh" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="144" y="172" width="84" height="62" alpha="0">
-              <Variant mode="AMBIENT" target="alpha" value="220" />
-              <Font family="aodfont" size="48" weight="LIGHT" color="[CONFIGURATION.themeColor.0]" />
-            </TimeText>
-          </DigitalClock>
-          <DigitalClock x="0" y="0" width="450" height="450">
-            <TimeText format="mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="144" y="228" width="84" height="62">
-              <Variant mode="AMBIENT" target="alpha" value="0" />
-              <Font family="facefont" size="48" weight="BOLD" color="[CONFIGURATION.themeColor.0]" />
-            </TimeText>
-            <TimeText format="mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="144" y="228" width="84" height="62" alpha="0">
-              <Variant mode="AMBIENT" target="alpha" value="220" />
-              <Font family="aodfont" size="48" weight="LIGHT" color="[CONFIGURATION.themeColor.0]" />
-            </TimeText>
-          </DigitalClock>
-          <Group name="g_n14_reveal_3" x="240" y="177" width="64" height="105" alpha="77">
-            <PartDraw x="0" y="0" width="64" height="105">
-              <Variant mode="AMBIENT" target="alpha" value="0" />
-              <RoundRectangle x="0" y="0" width="64" height="105" cornerRadiusX="32" cornerRadiusY="32">
-                <Fill color="[CONFIGURATION.themeColor.3]" />
-              </RoundRectangle>
-            </PartDraw>
-          </Group>
-          <PartText x="240" y="210" width="64" height="40">
+      <Compare expression="isStacked">
+        <DigitalClock x="0" y="0" width="450" height="450">
+          <TimeText format="hh" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="144" y="184" width="84" height="62">
             <Variant mode="AMBIENT" target="alpha" value="0" />
-            <Text align="CENTER">
-              <Font family="facefont" size="30" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
-                <Template>%s<Parameter expression="[SECOND_Z]" />
-                </Template>
-              </Font>
-            </Text>
-          </PartText>
-        </Group>
-      </Compare>
-      <Compare expression="stkDateNoSec">
-        <Group name="revStkNoSec" x="0" y="0" width="450" height="450">
-          <DigitalClock x="0" y="0" width="450" height="450">
-            <TimeText format="hh" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="183" y="184" width="84" height="62">
-              <Variant mode="AMBIENT" target="alpha" value="0" />
-              <Font family="facefont" size="48" weight="BOLD" color="[CONFIGURATION.themeColor.0]" />
-            </TimeText>
-            <TimeText format="hh" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="183" y="184" width="84" height="62" alpha="0">
-              <Variant mode="AMBIENT" target="alpha" value="220" />
-              <Font family="aodfont" size="48" weight="LIGHT" color="[CONFIGURATION.themeColor.0]" />
-            </TimeText>
-          </DigitalClock>
-          <DigitalClock x="0" y="0" width="450" height="450">
-            <TimeText format="mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="183" y="240" width="84" height="62">
-              <Variant mode="AMBIENT" target="alpha" value="0" />
-              <Font family="facefont" size="48" weight="BOLD" color="[CONFIGURATION.themeColor.0]" />
-            </TimeText>
-            <TimeText format="mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="183" y="240" width="84" height="62" alpha="0">
-              <Variant mode="AMBIENT" target="alpha" value="220" />
-              <Font family="aodfont" size="48" weight="LIGHT" color="[CONFIGURATION.themeColor.0]" />
-            </TimeText>
-          </DigitalClock>
-        </Group>
-      </Compare>
-      <Compare expression="stkDefault">
-        <Group name="revStkDef" x="0" y="0" width="450" height="450">
-          <DigitalClock x="0" y="0" width="450" height="450">
-            <TimeText format="hh" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="144" y="184" width="84" height="62">
-              <Variant mode="AMBIENT" target="alpha" value="0" />
-              <Font family="facefont" size="48" weight="BOLD" color="[CONFIGURATION.themeColor.0]" />
-            </TimeText>
-            <TimeText format="hh" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="144" y="184" width="84" height="62" alpha="0">
-              <Variant mode="AMBIENT" target="alpha" value="220" />
-              <Font family="aodfont" size="48" weight="LIGHT" color="[CONFIGURATION.themeColor.0]" />
-            </TimeText>
-          </DigitalClock>
-          <DigitalClock x="0" y="0" width="450" height="450">
-            <TimeText format="mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="144" y="240" width="84" height="62">
-              <Variant mode="AMBIENT" target="alpha" value="0" />
-              <Font family="facefont" size="48" weight="BOLD" color="[CONFIGURATION.themeColor.0]" />
-            </TimeText>
-            <TimeText format="mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="144" y="240" width="84" height="62" alpha="0">
-              <Variant mode="AMBIENT" target="alpha" value="220" />
-              <Font family="aodfont" size="48" weight="LIGHT" color="[CONFIGURATION.themeColor.0]" />
-            </TimeText>
-          </DigitalClock>
-          <Group name="g_n14_reveal_3" x="240" y="189" width="64" height="105" alpha="77">
-            <PartDraw x="0" y="0" width="64" height="105">
-              <Variant mode="AMBIENT" target="alpha" value="0" />
-              <RoundRectangle x="0" y="0" width="64" height="105" cornerRadiusX="32" cornerRadiusY="32">
-                <Fill color="[CONFIGURATION.themeColor.3]" />
-              </RoundRectangle>
-            </PartDraw>
-          </Group>
-          <PartText x="240" y="222" width="64" height="40">
+            <Font family="facefont" size="48" weight="BOLD" color="[CONFIGURATION.themeColor.0]" />
+          </TimeText>
+          <TimeText format="hh" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="144" y="184" width="84" height="62" alpha="0">
+            <Variant mode="AMBIENT" target="alpha" value="220" />
+            <Font family="aodfont" size="48" weight="LIGHT" color="[CONFIGURATION.themeColor.0]" />
+          </TimeText>
+        </DigitalClock>
+        <DigitalClock x="0" y="0" width="450" height="450">
+          <TimeText format="mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="144" y="240" width="84" height="62">
             <Variant mode="AMBIENT" target="alpha" value="0" />
-            <Text align="CENTER">
-              <Font family="facefont" size="30" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
-                <Template>%s<Parameter expression="[SECOND_Z]" />
-                </Template>
-              </Font>
-            </Text>
-          </PartText>
+            <Font family="facefont" size="48" weight="BOLD" color="[CONFIGURATION.themeColor.0]" />
+          </TimeText>
+          <TimeText format="mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="144" y="240" width="84" height="62" alpha="0">
+            <Variant mode="AMBIENT" target="alpha" value="220" />
+            <Font family="aodfont" size="48" weight="LIGHT" color="[CONFIGURATION.themeColor.0]" />
+          </TimeText>
+        </DigitalClock>
+        <Group name="g_n14_reveal_3" x="240" y="189" width="64" height="105" alpha="77">
+          <PartDraw x="0" y="0" width="64" height="105">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <RoundRectangle x="0" y="0" width="64" height="105" cornerRadiusX="32" cornerRadiusY="32">
+              <Fill color="[CONFIGURATION.themeColor.3]" />
+            </RoundRectangle>
+          </PartDraw>
         </Group>
-      </Compare>
-      <Compare expression="linNoSec">
-        <Group name="revLinNoSec" x="0" y="0" width="450" height="450">
-          <DigitalClock x="0" y="0" width="450" height="450">
-            <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="25" y="177" width="400" height="86">
-              <Variant mode="AMBIENT" target="alpha" value="0" />
-              <Font family="facefont" size="75" weight="MEDIUM" color="[CONFIGURATION.themeColor.0]" />
-            </TimeText>
-            <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="25" y="177" width="400" height="86" alpha="0">
-              <Variant mode="AMBIENT" target="alpha" value="220" />
-              <Font family="aodfont" size="75" weight="LIGHT" color="[CONFIGURATION.themeColor.0]" />
-            </TimeText>
-          </DigitalClock>
-        </Group>
+        <PartText x="240" y="222" width="64" height="40">
+          <Variant mode="AMBIENT" target="alpha" value="0" />
+          <Text align="CENTER">
+            <Font family="facefont" size="30" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+              <Template>%s<Parameter expression="[SECOND_Z]" />
+              </Template>
+            </Font>
+          </Text>
+        </PartText>
       </Compare>
       <Default>
-        <Group name="revLinDef" x="0" y="0" width="450" height="450">
-          <DigitalClock x="0" y="0" width="450" height="450">
-            <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="25" y="177" width="400" height="86">
-              <Variant mode="AMBIENT" target="alpha" value="0" />
-              <Font family="facefont" size="75" weight="MEDIUM" color="[CONFIGURATION.themeColor.0]" />
-            </TimeText>
-            <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="25" y="177" width="400" height="86" alpha="0">
-              <Variant mode="AMBIENT" target="alpha" value="220" />
-              <Font family="aodfont" size="75" weight="LIGHT" color="[CONFIGURATION.themeColor.0]" />
-            </TimeText>
-          </DigitalClock>
-          <Group name="g_n14_reveal_4" x="191" y="271" width="64" height="34" alpha="77">
-            <PartDraw x="0" y="0" width="64" height="34">
-              <Variant mode="AMBIENT" target="alpha" value="0" />
-              <RoundRectangle x="0" y="0" width="64" height="34" cornerRadiusX="17" cornerRadiusY="17">
-                <Fill color="[CONFIGURATION.themeColor.3]" />
-              </RoundRectangle>
-            </PartDraw>
-          </Group>
-          <PartText x="191" y="271" width="64" height="34">
+        <DigitalClock x="0" y="0" width="450" height="450">
+          <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="25" y="177" width="400" height="86">
             <Variant mode="AMBIENT" target="alpha" value="0" />
-            <Text align="CENTER">
-              <Font family="facefont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
-                <Template>%s<Parameter expression="[SECOND_Z]" />
-                </Template>
-              </Font>
-            </Text>
-          </PartText>
+            <Font family="facefont" size="75" weight="MEDIUM" color="[CONFIGURATION.themeColor.0]" />
+          </TimeText>
+          <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="25" y="177" width="400" height="86" alpha="0">
+            <Variant mode="AMBIENT" target="alpha" value="220" />
+            <Font family="aodfont" size="75" weight="LIGHT" color="[CONFIGURATION.themeColor.0]" />
+          </TimeText>
+        </DigitalClock>
+        <Group name="g_n14_reveal_4" x="191" y="271" width="64" height="34" alpha="77">
+          <PartDraw x="0" y="0" width="64" height="34">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <RoundRectangle x="0" y="0" width="64" height="34" cornerRadiusX="17" cornerRadiusY="17">
+              <Fill color="[CONFIGURATION.themeColor.3]" />
+            </RoundRectangle>
+          </PartDraw>
         </Group>
+        <PartText x="191" y="271" width="64" height="34">
+          <Variant mode="AMBIENT" target="alpha" value="0" />
+          <Text align="CENTER">
+            <Font family="facefont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+              <Template>%s<Parameter expression="[SECOND_Z]" />
+              </Template>
+            </Font>
+          </Text>
+        </PartText>
       </Default>
     </Condition>
     <ComplicationSlot slotId="bulb0" x="8" y="175" width="92" height="92" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
