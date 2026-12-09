@@ -52,14 +52,14 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** One row's outcome: items on success, the failure on error. */
-    private data class RowResult(val items: List<MediaItem>?, val error: Exception?)
+    private data class RowResult(val items: List<MediaItem>?, val error: Throwable?)
 
     private suspend fun fetchRow(call: suspend () -> List<MediaItem>): RowResult =
         try {
             RowResult(call(), null)
         } catch (e: CancellationException) {
             throw e
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             RowResult(null, e)
         }
 

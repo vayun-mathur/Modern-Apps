@@ -98,4 +98,18 @@ class DetailCatalogFixTest {
         assertTrue(await { vm.state.selectedSeason == 0 && vm.state.episodes.size == 1 }, "state=${vm.state}")
         assertEquals("Special One", vm.state.episodes.single().name)
     }
+
+    @Test fun resolveTitle_usesLastLoadedDetailWhenRefetchFails() {
+        val vm = DetailViewModel(app)
+        vm.load(MediaType.TV, 20)
+        assertTrue(await { vm.state.detail?.title == "Detail Show" }, "state=${vm.state}")
+        assertEquals("Detail Show" to 2022, vm.cachedCatalogTitle(20, MediaType.TV))
+        // The catalog now fails: a fresh fetch would give a plugin an
+        // empty title, but the loaded detail is already known.
+        uniflixTransport = { throw java.io.IOException("offline") }
+        val resolved = kotlinx.coroutines.runBlocking { vm.catalogTitleForResolve(20, MediaType.TV) }
+        assertEquals("Detail Show" to 2022, resolved)
+        val uncached = kotlinx.coroutines.runBlocking { vm.catalogTitleForResolve(99, MediaType.TV) }
+        assertEquals(null, uncached)
+    }
 }

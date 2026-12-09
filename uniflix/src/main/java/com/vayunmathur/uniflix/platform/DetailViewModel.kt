@@ -70,7 +70,25 @@ fun interface RegistryFactory {
         }
 
         /** Installed addons of both kinds: HTTP URL addons + JS plugins. */
-        val AllInstalled = RegistryFactory { repository, prefs ->
+        val AllInstalled: RegistryFactory = allInstalled()
+
+        /**
+         * [AllInstalled] with a caller-supplied catalog title lookup, so a
+         * caller that already has the detail on screen can serve the
+         * plugin's title/year from it instead of re-fetching (and silently
+         * losing the title when that re-fetch fails).
+         */
+        fun allInstalled(
+            titleFor: suspend (tmdbId: Int, mediaType: MediaType) -> Pair<String, Int?>? =
+                { tmdbId, mediaType ->
+                    val api = TmdbApi()
+                    val detail = when (mediaType) {
+                        MediaType.MOVIE -> api.movieDetail(tmdbId)
+                        MediaType.TV -> api.tvDetail(tmdbId)
+                    }
+                    detail.title to detail.year
+                },
+        ): RegistryFactory = RegistryFactory { repository, prefs ->
             val entities = repository.enabledAddons.first()
             val defaultId = prefs.defaultAddonDbId.first()
             PluginRegistry.ordered(
@@ -104,14 +122,7 @@ fun interface RegistryFactory {
                                 onSaveConfig = addonConfigSaver(repository, installed.dbId)::save,
                                 // Keyless catalog: the TMDB key stays on the
                                 // server proxy; plugins only ever see titles.
-                                titleFor = { tmdbId, mediaType ->
-                                    val api = TmdbApi()
-                                    val detail = when (mediaType) {
-                                        MediaType.MOVIE -> api.movieDetail(tmdbId)
-                                        MediaType.TV -> api.tvDetail(tmdbId)
-                                    }
-                                    detail.title to detail.year
-                                },
+                                titleFor = titleFor,
                             )
                         }.getOrNull()
                     } else {
@@ -175,6 +186,35 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
     private var loadJob: Job? = null
     private var seasonJob: Job? = null
 
+    /** Last detail this ViewModel loaded, kept for plugin resolution. */
+    private var lastLoadedDetail: MediaDetail? = null
+
+    /** Title/year of the loaded detail for [tmdbId], or null when not loaded. */
+    fun cachedCatalogTitle(tmdbId: Int, mediaType: MediaType): Pair<String, Int?>? =
+        lastLoadedDetail
+            ?.takeIf { it.tmdbId == tmdbId && it.mediaType == mediaType }
+            ?.let { it.title to it.year }
+
+    /**
+     * Catalog title/year for a plugin resolve: the detail already on
+     * screen when there is one, otherwise a fresh catalog fetch.
+     * Null when neither is available (the plugin then gets no title).
+     */
+    suspend fun catalogTitleForResolve(tmdbId: Int, mediaType: MediaType): Pair<String, Int?>? {
+        cachedCatalogTitle(tmdbId, mediaType)?.let { return it }
+        return try {
+            val detail = when (mediaType) {
+                MediaType.MOVIE -> api.movieDetail(tmdbId)
+                MediaType.TV -> api.tvDetail(tmdbId)
+            }
+            detail.title to detail.year
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            null
+        }
+    }
+
     var state by mutableStateOf(DetailUiState())
         private set
 
@@ -211,7 +251,7 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
                 )
                 // Episodes are isolated from the detail itself: one
                 // season's fetch failing must not kill the whole page.
-                var seasonError: Exception? = null
+                var seasonError: Throwable? = null
                 var selectedSeason = 1
                 val episodes = if (mediaType == MediaType.TV) {
                     selectedSeason = detail.seasons.firstOrNull { it.seasonNumber > 0 }?.seasonNumber
@@ -220,7 +260,7 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
                         api.seasonEpisodes(tmdbId, selectedSeason)
                     } catch (e: CancellationException) {
                         throw e
-                    } catch (e: Exception) {
+                    } catch (e: Throwable) {
                         seasonError = e
                         emptyList()
                     }
@@ -228,6 +268,7 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
                     emptyList()
                 }
                 currentCoroutineContext().ensureActive()
+                lastLoadedDetail = detail
                 state = state.copy(
                     loading = false,
                     detail = detail,
@@ -243,7 +284,7 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
                 }
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 state = state.copy(loading = false)
                 Log.error(TAG, "Detail failed to load: ${e.message}", e)
                 AppMessages.show("Detail failed to load: ${getApplication<Application>().friendlyError(e)}")
@@ -260,7 +301,7 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
                 state = state.copy(selectedSeason = season, episodes = episodes)
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 AppMessages.show("Season failed to load: ${getApplication<Application>().friendlyError(e)}")
                 Log.error(TAG, "Season failed to load: ${e.message}", e)
             }
@@ -323,7 +364,7 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
                 state = state.copy(servers = servers)
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 Log.error(TAG, "Servers failed to load: ${e.message}", e)
             }
         }
@@ -334,7 +375,15 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
         if (override != null) {
             return PluginRegistry(override.mapIndexed { index, provider -> "test-$index" to provider })
         }
-        return registryFactory.current(repository, addonPrefs)
+        // The default factory would re-fetch the catalog title for every
+        // plugin resolve and silently pass an empty title when that fetch
+        // fails; serve it from the detail already loaded here instead.
+        val factory = if (registryFactory === RegistryFactory.AllInstalled) {
+            RegistryFactory.allInstalled(titleFor = { id, type -> catalogTitleForResolve(id, type) })
+        } else {
+            registryFactory
+        }
+        return factory.current(repository, addonPrefs)
     }
 
     /** Saved resume position for this title/episode, for the player to start from. */
@@ -343,7 +392,7 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
             repository.positionFor(watchKey(tmdbId, mediaType.name.lowercase(), season, episode))
         } catch (e: CancellationException) {
             throw e
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             0L
         }
     }

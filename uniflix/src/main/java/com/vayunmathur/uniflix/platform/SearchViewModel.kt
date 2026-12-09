@@ -63,7 +63,7 @@ class SearchViewModel(app: Application) : AndroidViewModel(app) {
                 )
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 state = state.copy(loading = false)
                 AppMessages.show("Search failed: ${getApplication<Application>().friendlyError(e)}")
             }
@@ -89,7 +89,7 @@ class SearchViewModel(app: Application) : AndroidViewModel(app) {
                 )
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 state = state.copy(loadingMore = false)
                 AppMessages.show("Search failed: ${getApplication<Application>().friendlyError(e)}")
             }

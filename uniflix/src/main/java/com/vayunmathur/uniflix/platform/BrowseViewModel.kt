@@ -58,7 +58,7 @@ class BrowseViewModel(app: Application) : AndroidViewModel(app) {
                 )
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 movies = movies.copy(loading = false)
                 AppMessages.show("Movies failed to load: ${getApplication<Application>().friendlyError(e)}")
             }
@@ -82,7 +82,7 @@ class BrowseViewModel(app: Application) : AndroidViewModel(app) {
                 )
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 movies = movies.copy(loadingMore = false)
                 AppMessages.show("Movies failed to load: ${getApplication<Application>().friendlyError(e)}")
             }
@@ -103,7 +103,7 @@ class BrowseViewModel(app: Application) : AndroidViewModel(app) {
                 )
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 series = series.copy(loading = false)
                 AppMessages.show("Series failed to load: ${getApplication<Application>().friendlyError(e)}")
             }
@@ -127,7 +127,7 @@ class BrowseViewModel(app: Application) : AndroidViewModel(app) {
                 )
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 series = series.copy(loadingMore = false)
                 AppMessages.show("Series failed to load: ${getApplication<Application>().friendlyError(e)}")
             }
