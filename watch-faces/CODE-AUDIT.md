@@ -25,7 +25,7 @@
 ### Key Parity Outcomes
 
 - **Element parity**: All 34 faces reproduce their stock default layout via WFF elements (`PartDraw`, `PartText`, `PartImage`, `AnalogClock`, `DigitalClock`, `BitmapFont`, `ComplicationSlot`). Only `arts_culture` (painting), `vista` (3 scene artworks + 3 AOD line-art bitmaps), `ink` (`ink_anim_0..9.png`), `colorform` (goo digit tiles), and `create` (`fur0..3` `BitmapFont` tiles) use non-solid raster artwork. All 531 findings from the initial pre-N13 audit have been resolved (every expressible defect fixed across N13–N28) or formally verified as a WFF v4 spec limitation.
-- **Configuration parity**: **34 / 34** faces match stock `UserStyleSchema` option-for-option across every WFF v4–expressible setting: 100% of stock `ColorConfiguration` palettes & defaults (31 colored faces + 1 scene selector `vista` + 2 unconfigured `arts_culture`/`colorform`), 100% of stock `TICK_STYLE`/`BEZEL_STYLE`/`TYPEFACE`/same-slot `ListConfiguration`s, and 100% of stock visual `BooleanConfiguration`s (`showSeconds`, `solidHourHand`, `showDate`, `showSecondBezel`, `showTimestamp`). The only unimplemented stock settings are slot-count/repositioning layouts (**L1**), compass dial (**L2**), and tap-to-hide dynamic mode (**L3**).
+- **Configuration parity**: **34 / 34** faces match stock `UserStyleSchema` option-for-option across every WFF v4–expressible setting: 100% of stock multi-option `ColorConfiguration` palettes & defaults (28 multi-color faces; 3 fixed single-color mode faces `bedtime`/`downtime`/`school` inline their hex since `dwf-runtime` drops `<=1`-option configs; 1 scene selector `vista`; 2 unconfigured `arts_culture`/`colorform` with `Editable=false`), 100% of stock `TICK_STYLE`/`BEZEL_STYLE`/`TYPEFACE`/same-slot `ListConfiguration`s, and 100% of stock visual `BooleanConfiguration`s (`showSeconds`, `solidHourHand`, `showDate`, `showSecondBezel`, `showTimestamp`). The only unimplemented stock settings are slot-count/repositioning layouts (**L1**), compass dial (**L2**), and tap-to-hide dynamic mode (**L3**).
 - **EMPTY default provider policy**: Per owner rule, every `ComplicationSlot` defaults to `defaultSystemProvider="EMPTY"` so unassigned slots render nothing in shipped `preview.png` and on-device until a user assigns a provider. Measurement-only `--sample-complications` populates slots solely to score geometry/color/clipping against stock captures.
 - **Remaining differences**: **Zero** expressible WFF v4 bugs remain. Every remaining pixel or behavioral delta falls cleanly into **(a)** renderer/font-AA measurement floor, **(b)** stock-capture artefact, or **(c)** verified WFF v4 XSD spec limitation (catalogued `L1`–`L12` below).
 
@@ -63,7 +63,7 @@ Generated from `python3 watch-faces/xml_preview.py --sample-complications --scor
 | `analog_arcs` | Jan | 8 | `12.47%` / **`3.27%`** | `24.03%` | `12.45%` / **`1.05%`** | `2.2%` / `6.9%` | `6.5%` / `15.9%` | 35c / 1l / 1b | (a), (c) |
 | `analog_bold` | Jan | 0 | `0.00%` / **`0.00%`** | `0.00%` | `4.96%` / **`1.96%`** | `3.9%` / `3.9%` | `7.8%` / `7.8%` | 35c / 3l / 0b | (a), (c) |
 | `arts_culture` | Koru | 0 | `0.00%` / **`0.00%`** | `0.00%` | `3.60%` / **`0.93%`** | `8.9%` / `8.9%` | `12.2%` / `12.2%` | 0c / 0l / 0b | (a), (c) |
-| `bedtime` | Koru | 1 | `10.75%` / **`1.79%`** | `17.45%` | `2.52%` / **`0.60%`** | `3.6%` / `3.8%` | `13.0%` / `13.9%` | 1c / 0l / 0b | (a), (c) |
+| `bedtime` | Koru | 1 | `10.75%` / **`1.79%`** | `17.45%` | `2.52%` / **`0.60%`** | `3.6%` / `3.8%` | `13.0%` / `13.9%` | 0c / 0l / 0b | (a), (c) |
 | `bold_utility` | Koru | 4 | `9.99%` / **`1.76%`** | `43.24%` | `6.02%` / **`3.19%`** | `4.5%` / `8.2%` | `6.9%` / `14.7%` | 65c / 1l / 0b | (a), (c) |
 | `chronograph` | Koru | 1 | `13.70%` / **`4.92%`** | `22.96%` | `8.80%` / **`1.22%`** | `11.1%` / `11.3%` | `32.7%` / `33.0%` | 68c / 1l / 0b | (a), (c) |
 | `colorform` | Jan | 0 | `0.00%` / **`0.00%`** | `0.00%` | `6.83%` / **`1.29%`** | `10.7%` / `10.7%` | `39.9%` / `39.9%` | 0c / 0l / 0b | (a) |
@@ -72,7 +72,7 @@ Generated from `python3 watch-faces/xml_preview.py --sample-complications --scor
 | `create` | Koru | 4 | `0.00%` / **`0.00%`** | `0.00%` | `13.88%` / **`6.55%`** | `6.2%` / `6.2%` | `8.9%` / `8.9%` | 66c / 1l / 0b | (b), (c) |
 | `curry` | Koru | 5 | `12.92%` / **`2.02%`** | `43.28%` | `6.32%` / **`0.83%`** | `3.8%` / `7.2%` | `7.2%` / `13.9%` | 41c / 0l / 0b | (a), (c) |
 | `digital_bold` | Jan | 0 | `0.00%` / **`0.00%`** | `0.00%` | `5.71%` / **`4.35%`** | `4.8%` / `4.8%` | `6.9%` / `6.9%` | 6c / 0l / 0b | (a), (c) |
-| `downtime` | Koru | 2 | `13.66%` / **`3.50%`** | `16.85%` | `6.10%` / **`4.58%`** | `4.2%` / `4.8%` | `8.6%` / `10.0%` | 1c / 0l / 0b | (a), (c) |
+| `downtime` | Koru | 2 | `13.66%` / **`3.50%`** | `16.85%` | `6.10%` / **`4.58%`** | `4.2%` / `4.8%` | `8.6%` / `10.0%` | 0c / 0l / 0b | (a), (c) |
 | `expedition` | Koru | 7 | `11.52%` / **`1.77%`** | `25.63%` | `10.57%` / **`1.16%`** | `4.7%` / `7.3%` | `24.9%` / `31.2%` | 64c / 0l / 0b | (a), (c) |
 | `field` | Jan | 0 | `0.00%` / **`0.00%`** | `0.00%` | `5.07%` / **`2.20%`** | `3.3%` / `3.3%` | `6.1%` / `6.1%` | 54c / 0l / 0b | (a), (c) |
 | `ink` | Jan | 4 | `0.77%` / **`0.38%`** | `0.77%` | `5.54%` / **`2.94%`** | `1.3%` / `1.3%` | `2.7%` / `2.7%` | 35c / 1l / 2b | (a), (b), (c) |
@@ -84,7 +84,7 @@ Generated from `python3 watch-faces/xml_preview.py --sample-complications --scor
 | `prime` | Jan | 1 | `0.00%` / **`0.00%`** | `0.00%` | `2.87%` / **`1.67%`** | `5.5%` / `5.5%` | `6.3%` / `6.3%` | 35c / 0l / 0b | (a), (c) |
 | `reveal` | Koru | 6 | `7.71%` / **`1.77%`** | `45.48%` | `2.28%` / **`0.51%`** | `1.7%` / `7.3%` | `2.5%` / `17.9%` | 65c / 1l / 2b | (a), (c) |
 | `rotation` | Jan | 4 | `3.59%` / **`0.62%`** | `3.59%` | `3.42%` / **`0.84%`** | `2.8%` / `2.8%` | `6.7%` / `6.7%` | 41c / 1l / 0b | (a), (c) |
-| `school` | Koru | 2 | `12.50%` / **`2.19%`** | `15.45%` | `5.33%` / **`3.46%`** | `8.9%` / `9.6%` | `15.5%` / `16.9%` | 1c / 0l / 0b | (a), (c) |
+| `school` | Koru | 2 | `12.50%` / **`2.19%`** | `15.45%` | `5.33%` / **`3.46%`** | `8.9%` / `9.6%` | `15.5%` / `16.9%` | 0c / 0l / 0b | (a), (c) |
 | `shapes` | Jan | 1 | `4.19%` / **`0.16%`** | `6.09%` | `2.38%` / **`0.49%`** | `1.5%` / `1.9%` | `4.9%` / `10.0%` | 7c / 1l / 0b | (a), (c) |
 | `time_in_time` | Jan | 3 | `15.05%` / **`5.01%`** | `33.15%` | `0.84%` / **`0.14%`** | `0.7%` / `4.8%` | `3.9%` / `13.0%` | 35c / 1l / 1b | (a), (c) |
 | `track` | Jan | 4 | `2.10%` / **`0.58%`** | `77.46%` | `1.94%` / **`0.45%`** | `2.0%` / `7.0%` | `3.1%` / `16.6%` | 54c / 1l / 0b | (a), (c) |
@@ -216,7 +216,7 @@ Generated from `python3 watch-faces/xml_preview.py --sample-complications --scor
 - **Element Inventory Parity vs Stock**: Matches default `Standard` portrait layout: framed painting bitmap (`bg.png`), upper-right curved `DigitalClock` (`10 09`), left `MAY 24`, right `THU`, bottom `&` glyph, and centered vertical AOD clock (`artsAmbient`). **Remaining missing/extra**: `Arcs` layout (4 corner slots), daily artwork network feed, dynamic palette extraction, landscape orientation, and tap More Info overlay omitted (L1/L3/L6); `watch_face_info.xml` still sets `Editable="true"` despite 0 configs/slots; 3 unused hand PNGs.
 - **Configuration Parity**:
   - *Stock*: Colors: none (dynamic palette extracted from painting); Lists: `COMPLICATIONS_LAYOUT_STYLES` 2 (`Standard` [def, 0 slots], `Arcs` [4 corner slots]); Booleans: none.
-  - *WFF* (`CLOCK_TYPE=DIGITAL`, `Editable=true`): Colors: none; Lists: none; Booleans: none.
+  - *WFF* (`CLOCK_TYPE=DIGITAL`, `Editable=false`): Colors: none; Lists: none; Booleans: none.
   - *Verdict*: Colors 0/0 exact; `Arcs` slot-enabling layout omitted due to **L1**.
 - **Ambient Parity**: Matches stock: painting (`bg.png`) and interactive `artsInteractive` hide (`alpha=0`), centered stacked vertical `artsAmbient` clock (`aodfont.ttf`) appears (`alpha=255`). OPR `8.9%` < 15%.
 - **Remaining Differences**:
@@ -236,7 +236,7 @@ Generated from `python3 watch-faces/xml_preview.py --sample-complications --scor
 - **Element Inventory Parity vs Stock**: 100% element parity: Vermillion `#FA3D5F` `10:09` digital clock (`facefont.ttf` 120px, 12h/24h conditions), top curved `BEDTIME` (`arcfont.ttf`), bottom `BoundingArc` slot `bedtimeArc`. **Remaining missing/extra**: `bedtimeArc` is user-customizable `EMPTY` instead of fixed `NextAlarmProviderService` (L5 + owner policy); 15 unused PNGs (`bg`, hands, `bf_*`).
 - **Configuration Parity**:
   - *Stock*: Colors: 1 (`Vermillion` [def]); Lists: `COMPLICATIONS_LAYOUT_STYLES` 1 (`Default`); Booleans: none.
-  - *WFF* (`CLOCK_TYPE=DIGITAL`, `Editable=true`): Colors: `themeColor`: 1 opts (1ch, def `Vermillion`); Lists: none; Booleans: none.
+  - *WFF* (`CLOCK_TYPE=DIGITAL`, `Editable=true`): Colors: none (fixed `#FFFA3D5F` Vermillion inlined; `dwf-runtime` drops `<=1`-option configs); Lists: none; Booleans: none.
   - *Verdict*: Full parity (1/1 color `Vermillion` def, single default layout).
 - **Ambient Parity**: Matches stock dimming for OLED protection: digits dim (`alpha=140`), top `BEDTIME` arc & bottom slot dim (`alpha=125`). OPR `3.6%` (EMPTY) / `3.8%` (sample) < 15%.
 - **Remaining Differences**:
@@ -405,7 +405,7 @@ Generated from `python3 watch-faces/xml_preview.py --sample-complications --scor
 - **Element Inventory Parity vs Stock**: Matches stock layout: top curved `DOWNTIME` (`arcfont.ttf`), upper-center linear `downtime` `BoundingBox` slot, large `10:09` digital clock (12h zero-padded `%02d`), and bottom curved `downtimeArc` `BoundingArc` slot. **Remaining missing/extra**: bottom `downtimeArc` slot is an extra WFF `ComplicationSlot` (`EMPTY` default) replacing stock's runtime `#username-text-arc` (`MAGGIE`, L6); default provider `EMPTY` per owner policy (stock: Steps); 15 unused PNGs (`bg`, hands, `bf_*`).
 - **Configuration Parity**:
   - *Stock*: Colors: 1 (`Algae` [def], fixed in N28); Lists: `COMPLICATIONS_LAYOUT_STYLES` 1 (`Default`); Booleans: none.
-  - *WFF* (`CLOCK_TYPE=DIGITAL`, `Editable=true`): Colors: `themeColor`: 1 opts (1ch, def `Algae`); Lists: none; Booleans: none.
+  - *WFF* (`CLOCK_TYPE=DIGITAL`, `Editable=true`): Colors: none (fixed `#FFC0CB7E` Algae inlined; `dwf-runtime` drops `<=1`-option configs); Lists: none; Booleans: none.
   - *Verdict*: Full parity (1/1 color `Algae` def, single default layout).
 - **Ambient Parity**: Consistent OLED dimming: digits (`190`), `DOWNTIME` (`220`), `downtime` slot (`128`/`128`), `downtimeArc` (`180`). OPR `4.2%` (EMPTY) / `4.8%` (sample) < 15%.
 - **Remaining Differences**:
@@ -627,7 +627,7 @@ Generated from `python3 watch-faces/xml_preview.py --sample-complications --scor
 - **Element Inventory Parity vs Stock**: Matches stock layout: top curved `SCHOOL` (`arcfont.ttf`), upper-center linear `school` `BoundingBox` slot, large `10:09` digital clock (12h zero-padded `%02d`, Melon `#FFD786`), and bottom curved `nameArc` `BoundingArc` slot. **Remaining missing/extra**: bottom `nameArc` slot is an extra WFF `ComplicationSlot` (`EMPTY` default) replacing stock's runtime `#username-text-arc` (`MAGGIE`, L6); default provider `EMPTY` per owner policy (stock: Steps); 15 unused PNGs (`bg`, hands, `bf_*`).
 - **Configuration Parity**:
   - *Stock*: Colors: 1 (`Melon` [def], fixed in N28); Lists: `COMPLICATIONS_LAYOUT_STYLES` 1 (`Default`); Booleans: none.
-  - *WFF* (`CLOCK_TYPE=DIGITAL`, `Editable=true`): Colors: `themeColor`: 1 opts (1ch, def `Melon`); Lists: none; Booleans: none.
+  - *WFF* (`CLOCK_TYPE=DIGITAL`, `Editable=true`): Colors: none (fixed `#FFFFD786` Melon inlined; `dwf-runtime` drops `<=1`-option configs); Lists: none; Booleans: none.
   - *Verdict*: Full parity (1/1 color `Melon` def, single default layout).
 - **Ambient Parity**: Consistent OLED dimming: digits (`190`), `SCHOOL` (`220`), `school` slot (`170`/`220`), `nameArc` (`180`). OPR `8.9%` (EMPTY) / `9.6%` (sample) < 15%.
 - **Remaining Differences**:
@@ -730,3 +730,135 @@ Generated from `python3 watch-faces/xml_preview.py --sample-complications --scor
   | Dynamic IMU tilt/momentum 317-pill wave physics (`IMUDataHandler` + `DistanceColorAndScale`) | (c) WFF v4 spec limitation | **L9**: `documents/4/common/transform/gyroElements.xsd:21-37` maps instantaneous `ACCELEROMETER_*` scalars only — no stateful momentum/wave physics over 317 pills. |
   | Dynamic per-layout slot enablement (`1,2` in Vertical vs `0` in Horizontal/Analog) | (c) WFF v4 spec limitation | **L1**: `documents/4/sceneElement.xsd:45`, `listConfigurationElement.xsd:23-39`, `common/conditionElement.xsd:25-33` (visuals gated by `<Condition>`). |
   | Vertical `10`/`09` edge AA (`ns_2px=0.92%`) & slot `1` running-person sample icon (`s_2px=1.54%`, slot 0 `0.3%`) | (a) Renderer/font-AA floor | PIL FreeType digit edge AA + `xml_preview.py` running-person glyph vs Fitbit Exercise icon. |
+
+---
+
+## Complication Provider-Data & Policy Audit
+
+- **Audit date**: 2026-12-09
+- **Authoritative sources inspected**:
+  - All 34 stock face XML definitions (`xml/watch_face_*.xml`) extracted from `/tmp/wff-investigate/rwf.apk` + `/tmp/deobf-b-resources.txt` (`154` stock `ComplicationSlot` declarations across all layouts; `82` enabled in default layouts).
+  - Wear OS 6 WFF v4 runtime bytecode `/tmp/wff-investigate/dwf-runtime.apk` (`Lk1/b` complication property enum, `LV1/b` `DWF:WearComplicationProvider` data mapper, `Lc1/f` `DefaultProviderPolicy` parser, `LX/v` `SmallImageType`).
+  - Official WFF v4 XSDs (`/tmp/xsd4/4/complication/*.xsd`) and WFF documentation (`/tmp/wff-docs/complications.html`).
+  - All 34 generated faces (`92` `ComplicationSlot`s) in `watch-faces/*/src/main/res/raw/watchface.xml`, `watch-faces/generate_wff.py`, and `watch-faces/xml_preview.py`.
+
+### 1. Wear OS System & Stock Provider Payload Enumeration
+
+#### A. All 14 WFF v4 `defaultProviderType` System Providers (`defaultProviderPolicyElement.xsd`)
+
+| System Provider (`defaultSystemProvider`) | Stock `rwf.apk` Fallback Count | Emitted `ComplicationType`(s) | Emitted `[COMPLICATION.*]` Fields |
+|---|---:|---|---|
+| `WATCH_BATTERY` | 100 (`98` RV, `2` MI) | `RANGED_VALUE`, `SHORT_TEXT`, `MONOCHROMATIC_IMAGE` | `VALUE` (0–100), `MIN` (0), `MAX` (100), `RANGED_VALUE_TYPE` (`"PERCENTAGE"`), `TEXT` (`"100%"`), `MONOCHROMATIC_IMAGE` (+ `_AMBIENT`) |
+| `DATE` | 23 (`22` ST, `1` RV*) | `SHORT_TEXT` | `TITLE` (month/day label, e.g. `"MAY"`), `TEXT` (`"24"`), optional `MONOCHROMATIC_IMAGE` (+ `_AMBIENT`) |
+| `SUNRISE_SUNSET` | 13 (`13` ST) | `SHORT_TEXT`, `LONG_TEXT` | `TEXT` (next event time, e.g. `"6:32"`), `TITLE` (`"PM"` / label), `MONOCHROMATIC_IMAGE` (+ `_AMBIENT`) |
+| `DAY_AND_DATE` | 6 (`6` ST) | `SHORT_TEXT` | `TITLE` (short weekday, e.g. `"THU"`), `TEXT` (`"24"` or `"MAY 24"`) |
+| `EMPTY` (`NO_DATA_SOURCE`) | 6 (`2` ST, `4` NC) | `EMPTY` | None (renders nothing) |
+| `DAY_OF_WEEK` | 5 (`5` ST) | `SHORT_TEXT` | `TEXT` (short weekday, e.g. `"THU"`) |
+| `UNREAD_NOTIFICATION_COUNT` | 4 (`4` ST) | `SHORT_TEXT`, `MONOCHROMATIC_IMAGE` | `TEXT` (count), `MONOCHROMATIC_IMAGE` (+ `_AMBIENT`) |
+| `WORLD_CLOCK` | 2 (`2` ST) | `SHORT_TEXT`, `LONG_TEXT` | `TEXT` (city time, e.g. `"10:10"`), `TITLE` (city/tz abbr, e.g. `"NYC"`), `MONOCHROMATIC_IMAGE` (+ `_AMBIENT`) |
+| `STEP_COUNT` | 0 (stock uses Fitbit primary) | `GOAL_PROGRESS`, `RANGED_VALUE`, `SHORT_TEXT` | `GOAL_PROGRESS_VALUE` / `TARGET_VALUE` (or `RANGED_VALUE_*`), `TEXT` (step count), `MONOCHROMATIC_IMAGE` (+ `_AMBIENT`) |
+| `HEART_RATE` | 0 (stock uses Fitbit primary) | `SHORT_TEXT`, `RANGED_VALUE` | `TEXT` (BPM), optional `RANGED_VALUE_*` (`"RATING"`), `MONOCHROMATIC_IMAGE` (+ `_AMBIENT`) |
+| `TIME_AND_DATE` | 0 | `SHORT_TEXT`, `LONG_TEXT` | `TEXT` (time), `TITLE` (date) |
+| `NEXT_EVENT` | 0 | `SHORT_TEXT`, `LONG_TEXT` | `TEXT` (event time/title), `TITLE` (event summary/location), `MONOCHROMATIC_IMAGE` (+ `_AMBIENT`) |
+| `APP_SHORTCUT` | 0 | `SHORT_TEXT`, `MONOCHROMATIC_IMAGE`, `SMALL_IMAGE` | `MONOCHROMATIC_IMAGE` or `SMALL_IMAGE` (+ `_AMBIENT`, `IMAGE_STYLE`), optional `TEXT` |
+| `FAVORITE_CONTACT` | 0 | `SMALL_IMAGE`, `SHORT_TEXT`, `LONG_TEXT` | `SMALL_IMAGE` (+ `_AMBIENT`, `IMAGE_STYLE=1` PHOTO), `TEXT` (contact name) |
+
+> \*`watch_face_analog_arc` disabled slot 10 (`bottom_arc`) declares `DATE` with fallback type `RANGED_VALUE` in stock XML.
+
+#### B. Stock `rwf.apk` `primaryDataSource` / `secondaryDataSource` Providers
+
+Stock Pixel Watch faces rely primarily on proprietary Pixel/Fitbit/Weather/Assistant/DeskClock/SysUI providers (`115/154` stock slots set `primaryDataSource`) and fall back to system providers (`WATCH_BATTERY` on `100/154` slots) only when those apps are absent:
+
+| Provider Family (Stock `primaryDataSource` / `secondaryDataSource`) | Emitted Type(s) in Stock | Fields Delivered |
+|---|---|---|
+| Fitbit Steps / Calories / Cardio Load / Distance / Floors / AZM (`com.fitbit.FitbitMobile/...offloadable...`) | `GOAL_PROGRESS` (primary), `RANGED_VALUE` (secondary) | `GOAL_PROGRESS_VALUE`, `GOAL_PROGRESS_TARGET_VALUE`, `GOAL_PROGRESS_COLORS` (+ `_INTERPOLATE`), `TEXT`, optional `TITLE` (goal), `MONOCHROMATIC_IMAGE` (+ `_AMBIENT`) |
+| Fitbit Heart Rate (`OffloadableHeartRate...` / `HeartRate...`) | `RANGED_VALUE` (`"RATING"`), `SHORT_TEXT` (secondary) | `RANGED_VALUE_VALUE`/`MIN`/`MAX`, `RANGED_VALUE_TYPE="RATING"`, `RANGED_VALUE_COLORS`, `TEXT` (`"68"`), optional `TITLE` (`"52-137"`), `MONOCHROMATIC_IMAGE` (+ `_AMBIENT`) |
+| Fitbit Today / Exercise Quick Launch (`Today...` / `ExerciseQuickLaunch...`) | `SHORT_TEXT`, `MONOCHROMATIC_IMAGE` | `MONOCHROMATIC_IMAGE` (+ `_AMBIENT`), optional `TEXT` / `SMALL_IMAGE` (`IMAGE_STYLE=2` ICON) |
+| Pixel Weather Current / AQI (`com.google.android.apps.weather/...CWComplicationService`, `Aqi...`) | `RANGED_VALUE` (`"RATING"`) | `RANGED_VALUE_VALUE`/`MIN`/`MAX`, `RANGED_VALUE_TYPE="RATING"`, `RANGED_VALUE_COLORS` (multi-stop gradient), `RANGED_VALUE_COLORS_INTERPOLATE=true`, `TEXT` (`"28°"`), `MONOCHROMATIC_IMAGE` (+ `_AMBIENT`) |
+| Pixel Solar / UV (`SolarComplicationService`, `UvComplicationService`) | `SHORT_TEXT` | `TEXT` (`"6:32"` / `"UV 3"`), optional `TITLE` (`"PM"`), `MONOCHROMATIC_IMAGE` (+ `_AMBIENT`) |
+| Google Assistant (`AssistantComplicationService`) | `SMALL_IMAGE`, `MONOCHROMATIC_IMAGE` | `SMALL_IMAGE` (`IMAGE_STYLE=2` ICON) or `MONOCHROMATIC_IMAGE` (+ `_AMBIENT`) |
+| SysUI Battery / DayAndDate / DowDom / WorldClock (`com.google.android.wearable.sysui/...`) | `RANGED_VALUE` (Battery), `SHORT_TEXT` (Date/WorldClock) | Same fields as `WATCH_BATTERY`, `DAY_AND_DATE`, `WORLD_CLOCK` above |
+| DeskClock Next Alarm / Moon Phase (`com.google.android.deskclock/...`) | `SHORT_TEXT` | `TEXT` (`"7:30AM"` / `"FULL"`), `MONOCHROMATIC_IMAGE` (+ `_AMBIENT`) |
+
+#### C. Authoritative Wear OS 6 WFF Runtime `[COMPLICATION.*]` Surface (`dwf-runtime.apk` `Lk1/b` + `LV1/b`)
+
+Verified directly from `DWF:WearComplicationProvider` (`LV1/b`) and `Lk1/b.<clinit>`:
+
+- **Images**: `MONOCHROMATIC_IMAGE`, `MONOCHROMATIC_IMAGE_AMBIENT`, `SMALL_IMAGE`, `SMALL_IMAGE_AMBIENT`, `PHOTO_IMAGE` (plus legacy aliases `ICON`, `ICON_AMBIENT`, `LARGE_IMAGE`).
+- **Image style**: `COMPLICATION.IMAGE_STYLE` — **int** (`1` = `PHOTO` when `SmallImageType.PHOTO`, `2` = `ICON` otherwise; `LV1/b.w`). **`COMPLICATION.SMALL_IMAGE_TYPE` does not exist in WFF.**
+- **Text**: `TEXT`, `TITLE`.
+- **Ranged value**: `RANGED_VALUE_VALUE`, `RANGED_VALUE_MIN`, `RANGED_VALUE_MAX`, **`RANGED_VALUE_TYPE` — String** (`"RATING"`, `"PERCENTAGE"`, `"UNDEFINED"`; `LV1/b.u` lines `0c5e22..0c5e50`), `RANGED_VALUE_COLORS`, `RANGED_VALUE_COLORS_INTERPOLATE` (aliased to `RANGED_VALUE_COLOR_INTERPOLATE`).
+- **Goal progress**: `GOAL_PROGRESS_VALUE`, `GOAL_PROGRESS_TARGET_VALUE`, `GOAL_PROGRESS_COLORS`, `GOAL_PROGRESS_COLORS_INTERPOLATE` (aliased to `GOAL_PROGRESS_COLOR_INTERPOLATE`).
+- **Weighted elements**: `WEIGHTED_ELEMENTS_COLORS`, `WEIGHTED_ELEMENTS_WEIGHTS`, `WEIGHTED_ELEMENTS_BACKGROUND_COLOR`.
+- **Meta**: `TYPE`, `TAP_ACTION`, `ENABLED`.
+
+---
+
+### 2. Comparison Findings & Fixes Applied
+
+1. **`DefaultProviderPolicy` vs Stock**:
+   - **Stock**: Only 3 faces (`abstract`, `ink`, `prime`) default to `EMPTY`; the remaining 23 slotted faces default to Pixel/Fitbit/Weather/Assistant/DeskClock/SysUI `primaryDataSource`s with `systemDataSourceFallback = WATCH_BATTERY` on `100/154` stock slots (e.g., all 7 enabled slots on `modular`, all 6 on `reveal`, all 4 on `bold_utility`/`concentric`/`curry`/`create`, all 3 on `weave`/`track`).
+   - **Ours**: All **92/92** slots intentionally retain `defaultSystemProvider="EMPTY"` per the explicit owner policy (`a1258d35e`: *"no face pre-populates heart rate, steps, date, sunrise or battery, so each complication is a real user-chosen complication"*). Copying stock's `systemDataSourceFallback` without Fitbit/Weather installed would render 4–7 duplicate battery gauges per face out of the box; keeping `EMPTY` ensures unassigned slots render nothing on-device and keeps all shipped `preview.png` files EMPTY-honest. Every slot's `defaultSystemProviderType` is verified to lie inside its `supportedTypes`.
+   - Stock `fixedComplicationDataSource="true"` slots (`bedtime` NextAlarm, `chronograph` `wx` Weather, `curry` `wx` Weather) remain customizable + `EMPTY` per **L5**.
+
+2. **`supportedTypes` vs Stock — Fixed across 20 Faces (59 Slots)**:
+   - Stock uses exactly 4 resource sets across all 34 faces:
+     - `bulb_supported_types` (6): `SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS`
+     - `arc_supported_types` (4): `SHORT_TEXT RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS`
+     - `linear_supported_types` (5): `SHORT_TEXT WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE MONOCHROMATIC_IMAGE`
+     - `track_supported_types` (2): `RANGED_VALUE GOAL_PROGRESS`
+   - **Fixed in `generate_wff.py` + regenerated XMLs (20 faces / 59 slots)**:
+     - **12 faces (31 bulb slots)**: removed extra `LONG_TEXT` and `PHOTO_IMAGE` (`abstract`, `active`, `analog`, `ink`, `large_scale`, `modular`, `pacific`, `reveal`, `shapes`, `time_in_time`, `track`, `weave`).
+     - **7 faces (24 arc slots)**: removed extra `LONG_TEXT` (`active`, `bold_utility`, `concentric`, `create`, `curry`, `modular`), removed extra `LONG_TEXT`/`MONOCHROMATIC_IMAGE`/`SMALL_IMAGE` on `bedtime` (`bedtimeArc`), and **added missing `WEIGHTED_ELEMENTS`** (`<WeightedStroke>` layout) to `bold_utility` (`arc0..3`) and `modular` (`arc0..3`).
+     - **4 faces (4 linear slots)**: removed extra `LONG_TEXT`/`SMALL_IMAGE`/`PHOTO_IMAGE` and **added missing `WEIGHTED_ELEMENTS`** on `curry` (`wx`), `downtime` (`downtime`), `school` (`school`), and **added the missing `<Complication type="WEIGHTED_ELEMENTS">`** block on `prime` (`0`, which previously declared `WEIGHTED_ELEMENTS` in `supportedTypes` with no matching `<Complication>` layout).
+   - **Result**: **90/90** stock-backed slots now match stock `supportedTypes` 100% exactly (the 2 synthetic mode-name arc slots `downtime.downtimeArc` and `school.nameArc` keep `SHORT_TEXT LONG_TEXT` for L6 user-entered name text), and **92/92** slots have exact 1-to-1 `<Complication>` coverage (`0` mismatches).
+   - **`xml_preview.py`**: removed dead `("field", "datewin")` sample entry (0-slot face) and populated the full runtime `COMPLICATION.*` key surface (`MONOCHROMATIC_IMAGE_AMBIENT`, `SMALL_IMAGE_AMBIENT`, `IMAGE_STYLE`, `WEIGHTED_ELEMENTS_*`, `*_COLOR_INTERPOLATE`) for measurement-only `--sample-complications` runs; shipped `preview.png` stays EMPTY-honest (`0` byte changes across all 34 previews).
+
+3. **`[COMPLICATION.*]` Field Usage — Dead Branches & Ignored Provider Fields (Reported for Follow-Up)**:
+   - **Dead branch #1 (`RANGED_VALUE_TYPE == 1`, 16 faces / 158 expressions)**: `active`, `adventure`, `analog`, `analog_arcs`, `bold_utility`, `concentric`, `create`, `curry`, `expedition`, `ink`, `large_scale`, `modular`, `pacific`, `reveal`, `shapes`, `time_in_time` compare `[COMPLICATION.RANGED_VALUE_TYPE] == 1`. Per `dwf-runtime.apk` (`LV1/b.u`), the runtime emits the **String** `"RATING"` / `"PERCENTAGE"` / `"UNDEFINED"`, so `== 1` never matches on device (masked in `xml_preview.py`, which passed integer `1`/`2`). Rating-dot / min-max layouts fall through to the percentage progress-bar branch on hardware until expressions compare against `"RATING"`.
+   - **Dead branch #2 (`SMALL_IMAGE_TYPE == 2`, 3 faces / 14 slots)**: `active` (`0..4`), `modular` (`bulb7..9`), `reveal` (`bulb0..5`) evaluate `[COMPLICATION.SMALL_IMAGE_TYPE] == 2`. `SMALL_IMAGE_TYPE` does not exist in WFF (`dwf-runtime.apk` exposes `COMPLICATION.IMAGE_STYLE`), and in `LV1/b.w` `1 = PHOTO` while `2 = ICON` — so both the key name and integer value are wrong, leaving the full-bleed photo branch permanently dead.
+   - **Ignored ambient burn-in icons (26/26 slotted faces, 92/92 slots)**: No face references `[COMPLICATION.MONOCHROMATIC_IMAGE_AMBIENT]` or `[COMPLICATION.SMALL_IMAGE_AMBIENT]`, even though `dwf-runtime.apk` populates both for AOD burn-in protection.
+   - **Ignored color ramps**: `[COMPLICATION.RANGED_VALUE_COLORS]` is ignored on 18 faces (handled on 8: `active`, `analog_arcs` arcs, `bold_utility`, `concentric`, `create`, `expedition` bulbs+`arc0`, `modular`, `reveal`); `[COMPLICATION.GOAL_PROGRESS_COLORS]` is ignored on 21 faces (handled on 5: `active`, `bold_utility`, `concentric`, `modular`, `reveal`).
+   - **Ignored `WEIGHTED_ELEMENTS` fields**: `[COMPLICATION.WEIGHTED_ELEMENTS_BACKGROUND_COLOR]` is ignored on 26/26 slotted faces; `WEIGHTED_ELEMENTS_COLORS`/`WEIGHTS` are ignored (text-only fallback, no `<WeightedStroke>`) on 16 faces (`abstract`, `analog`, `bedtime`, `chronograph`, `curry`, `downtime`, `expedition` `arc8`, `ink`, `large_scale`, `pacific`, `prime`, `rotation`, `school`, `shapes`, `time_in_time`, `weave`).
+   - **Ignored `TITLE` & optional `SMALL_IMAGE`**: `SHORT_TEXT` `COMPLICATION.TITLE` is ignored on all arc and linear slots across 14 faces (so `DAY_AND_DATE`, `DATE`, and `WORLD_CLOCK` lose their title when placed in an arc/linear slot); `RANGED_VALUE`/`GOAL_PROGRESS` `TITLE` is ignored on all bulb slots and non-CFV arcs; optional `SMALL_IMAGE` on `SHORT_TEXT`/`RANGED_VALUE`/`GOAL_PROGRESS`/`WEIGHTED_ELEMENTS` is ignored on all 26 slotted faces.
+
+---
+
+### 3. Per-Face Provider Policy, `supportedTypes` & Field Audit Table (All 34 Faces)
+
+| Face | Stock Default Providers (`rwf.apk`: `[en/tot]` `primary`; `systemFallback`) | Our `DefaultProviderPolicy` (Owner `EMPTY` Rule) | `supportedTypes` Parity (Post-Fix) | `[COMPLICATION.*]` Field Gaps (Dead Branches & Ignored Fields) |
+|---|---|---|---|---|
+| `abstract` | [en=1/1] prim: none; sys: EMPTY | 1× `EMPTY` (SHORT_TEXT) | Fixed: bulb 8→6 (`-LONG_TEXT,-PHOTO_IMAGE`) | Ignores: `*_AMBIENT`, `RV_COLORS`(1), `GP_COLORS`(1), `WE_COLORS`(1) |
+| `active` | [en=9/9] prim: Fitbit Cal, Fitbit Floors, Fitbit Dist, Fitbit AZM, Fitbit Exercise, Fitbit Steps, Fitbit HR, Pixel Weather, Fitbit Today; sys: WATCH_BATTERY, DATE | 8× `EMPTY` (GOAL_PROGRESS/MONOCHROMATIC_IMAGE/RANGED_VALUE) | Fixed: 5 bulbs 8→6 (`-LT,-PI`); 3 arcs 5→4 (`-LT`) | Dead: `RANGED_VALUE_TYPE==1` (19×), `SMALL_IMAGE_TYPE==2` (5×); Ignores: `*_AMBIENT`, `ST:TITLE`(3) |
+| `adventure` | [en=6/8] prim: Fitbit HR, Fitbit Steps, Pixel Solar, Pixel UV, Fitbit Cal, DeskClock Moon; sys: DATE, WATCH_BATTERY, SUNRISE_SUNSET | 6× `EMPTY` (SHORT_TEXT) | Exact (6 slots) | Dead: `RANGED_VALUE_TYPE==1` (12×); Ignores: `*_AMBIENT`, `RV_COLORS`(6), `GP_COLORS`(6), `ST:TITLE`(4) |
+| `analog` | [en=1/1] prim: Fitbit HR; sys: UNREAD_NOTIFICATION_COUNT | 1× `EMPTY` (RANGED_VALUE) | Fixed: bulb 8→6 (`-LONG_TEXT,-PHOTO_IMAGE`) | Dead: `RANGED_VALUE_TYPE==1` (2×); Ignores: `*_AMBIENT`, `RV_COLORS`(1), `GP_COLORS`(1), `WE_COLORS`(1) |
+| `analog_arcs` | [en=8/11] prim: Fitbit HR, Fitbit Today, SysUI DayDate, Fitbit Steps, Pixel Solar, Pixel UV, Fitbit Cal, Pixel Weather; sys: SUNRISE_SUNSET, WATCH_BATTERY, DATE | 8× `EMPTY` (MONOCHROMATIC_IMAGE/SHORT_TEXT) | Exact (8 slots) | Dead: `RANGED_VALUE_TYPE==1` (16×); Ignores: `*_AMBIENT`, `RV_COLORS`(4), `GP_COLORS`(8), `ST:TITLE`(4) |
+| `analog_bold` | [en=0/7] prim: Pixel Weather, SysUI DayDate, Fitbit Steps, Fitbit HR; sys: SUNRISE_SUNSET, DATE, WATCH_BATTERY | 0 slots | N/A (0 slots; L1) | — |
+| `arts_culture` | [en=0/4] prim: WATCH_BATTERY, Fitbit HR, Pixel Weather, Fitbit Steps; sys: WATCH_BATTERY | 0 slots | N/A (0 slots; L1) | — |
+| `bedtime` | [en=1/1, 1 fixed] prim: DeskClock Alarm; sys: WATCH_BATTERY | 1× `EMPTY` (SHORT_TEXT) | Fixed: arc 7→4 (`-LT,-MONO,-SMALL`) | Ignores: `*_AMBIENT`, `RV_COLORS`(1), `GP_COLORS`(1), `WE_COLORS`(1), `ST:TITLE`(1) |
+| `bold_utility` | [en=4/7] prim: SysUI Battery, Fitbit Steps, Fitbit HR, Pixel Weather; sys: WATCH_BATTERY | 4× `EMPTY` (RANGED_VALUE) | Fixed: 4 arcs (`-LONG_TEXT,+WEIGHTED_ELEMENTS`) | Dead: `RANGED_VALUE_TYPE==1` (12×); Ignores: `*_AMBIENT`, `ST:TITLE`(4) |
+| `chronograph` | [en=1/6, 1 fixed] prim: Pixel Weather; sys: DAY_OF_WEEK | 1× `EMPTY` (SHORT_TEXT) | Exact (1 slot) | Ignores: `*_AMBIENT`, `RV_COLORS`(1), `GP_COLORS`(1), `WE_COLORS`(1), `ST:TITLE`(1) |
+| `colorform` | None (0 stock slots) | 0 slots | Exact (0 slots) | — |
+| `concentric` | [en=4/7] prim: Pixel Weather, Fitbit HR, Fitbit Dist, Fitbit Cardio; sys: WATCH_BATTERY | 4× `EMPTY` (RANGED_VALUE) | Fixed: 4 arcs 5→4 (`-LONG_TEXT`) | Dead: `RANGED_VALUE_TYPE==1` (12×); Ignores: `*_AMBIENT`, `ST:TITLE`(4) |
+| `corsa` | [en=2/6] prim: Assistant, Fitbit HR; sys: WATCH_BATTERY | 2× `EMPTY` (MONOCHROMATIC_IMAGE/RANGED_VALUE) | Exact (2 slots) | Ignores: `*_AMBIENT`, `RV_COLORS`(2), `GP_COLORS`(2) |
+| `create` | [en=0/5] prim: Assistant, WATCH_BATTERY, Fitbit HR, Pixel Weather, Fitbit Steps; sys: WATCH_BATTERY | 4× `EMPTY` (SHORT_TEXT) | Fixed: 4 arcs 5→4 (`-LONG_TEXT`) | Dead: `RANGED_VALUE_TYPE==1` (8×); Ignores: `*_AMBIENT`, `GP_COLORS`(4), `ST:TITLE`(4) |
+| `curry` | [en=5/5, 1 fixed] prim: Pixel Weather, Fitbit Cardio, Fitbit Steps, Fitbit HR, Fitbit Cal; sys: DAY_OF_WEEK, WATCH_BATTERY | 5× `EMPTY` (SHORT_TEXT) | Fixed: `wx` 7→5 (`-LT,-SI,-PI,+WE`); 4 rims 5→4 (`-LT`) | Dead: `RANGED_VALUE_TYPE==1` (8×); Ignores: `*_AMBIENT`, `RV_COLORS`(5), `GP_COLORS`(5), `WE_COLORS`(5), `ST:TITLE`(5) |
+| `digital_bold` | [en=0/3] prim: Pixel Weather, Fitbit HR; sys: SUNRISE_SUNSET, DATE, UNREAD_NOTIFICATION_COUNT | 0 slots | N/A (0 slots; L1) | — |
+| `downtime` | [en=1/1] prim: Fitbit Steps; sys: DAY_AND_DATE | 2× `EMPTY` (SHORT_TEXT) | Fixed: `downtime` 7→5 (`-LT,-SI,-PI,+WE`); `downtimeArc` synthetic `ST,LT` | Ignores: `*_AMBIENT`, `RV_COLORS`(1), `GP_COLORS`(1), `WE_COLORS`(1), `ST:TITLE`(2) |
+| `expedition` | [en=7/9] prim: Fitbit Steps, Pixel AQI, Pixel Weather, SysUI Battery, Fitbit Dist, Fitbit Cardio, SysUI WorldClk; sys: WORLD_CLOCK, WATCH_BATTERY, DAY_AND_DATE | 7× `EMPTY` (SHORT_TEXT) | Exact (7 slots) | Dead: `RANGED_VALUE_TYPE==1` (17×); Ignores: `*_AMBIENT`, `RV_COLORS`(4), `GP_COLORS`(7), `WE_COLORS`(1), `ST:TITLE`(5) |
+| `field` | [en=0/8] prim: Pixel Weather, Fitbit Today, SysUI DayDate, Fitbit HR, Fitbit Cal, Fitbit Dist, Fitbit Steps, Fitbit Floors; sys: DAY_OF_WEEK, DAY_AND_DATE, DATE, WORLD_CLOCK, WATCH_BATTERY | 0 slots | N/A (0 slots; L1) | — |
+| `ink` | [en=4/4] prim: none; sys: EMPTY | 4× `EMPTY` (SHORT_TEXT) | Fixed: 4 bulbs 8→6 (`-LONG_TEXT,-PHOTO_IMAGE`) | Dead: `RANGED_VALUE_TYPE==1` (8×); Ignores: `*_AMBIENT`, `RV_COLORS`(4), `GP_COLORS`(4), `WE_COLORS`(4) |
+| `large_scale` | [en=1/2] prim: Fitbit HR; sys: UNREAD_NOTIFICATION_COUNT | 1× `EMPTY` (SHORT_TEXT) | Fixed: bulb 8→6 (`-LONG_TEXT,-PHOTO_IMAGE`) | Dead: `RANGED_VALUE_TYPE==1` (2×); Ignores: `*_AMBIENT`, `RV_COLORS`(1), `GP_COLORS`(1), `WE_COLORS`(1) |
+| `modular` | [en=7/22] prim: Fitbit Today, Assistant, Fitbit Exercise, Fitbit Cardio, Fitbit HR, Fitbit Steps, Pixel Weather; sys: WATCH_BATTERY | 7× `EMPTY` (RANGED_VALUE/SMALL_IMAGE) | Fixed: 3 bulbs 8→6 (`-LT,-PI`); 4 arcs (`-LT,+WE`) | Dead: `RANGED_VALUE_TYPE==1` (18×), `SMALL_IMAGE_TYPE==2` (3×); Ignores: `*_AMBIENT`, `ST:TITLE`(4) |
+| `pacific` | [en=0/2] prim: Pixel Weather; sys: SUNRISE_SUNSET, DATE | 2× `EMPTY` (SHORT_TEXT) | Fixed: 2 bulbs 8→6 (`-LONG_TEXT,-PHOTO_IMAGE`) | Dead: `RANGED_VALUE_TYPE==1` (4×); Ignores: `*_AMBIENT`, `RV_COLORS`(2), `GP_COLORS`(2), `WE_COLORS`(2) |
+| `pilot` | [en=0/4] prim: Pixel Weather, Fitbit Today, Fitbit Steps; sys: SUNRISE_SUNSET, WATCH_BATTERY, DATE | 0 slots | N/A (0 slots; L1) | — |
+| `pilot_bold` | [en=0/3] prim: Pixel Weather; sys: SUNRISE_SUNSET, DATE | 0 slots | N/A (0 slots; L1) | — |
+| `prime` | [en=1/1] prim: none; sys: EMPTY | 1× `EMPTY` (SHORT_TEXT) | Fixed: added missing `<Complication type="WEIGHTED_ELEMENTS">` (5/5) | Ignores: `*_AMBIENT`, `RV_COLORS`(1), `GP_COLORS`(1), `WE_COLORS`(1), `ST:TITLE`(1) |
+| `reveal` | [en=6/6] prim: Fitbit Steps, Pixel Weather, Fitbit Exercise, Fitbit HR, Pixel Solar, Fitbit Cal; sys: WATCH_BATTERY | 6× `EMPTY` (GOAL_PROGRESS/RANGED_VALUE/SHORT_TEXT/SMALL_IMAGE) | Fixed: 6 bulbs 8→6 (`-LONG_TEXT,-PHOTO_IMAGE`) | Dead: `RANGED_VALUE_TYPE==1` (12×), `SMALL_IMAGE_TYPE==2` (6×); Ignores: `*_AMBIENT` |
+| `rotation` | [en=0/4] prim: Fitbit HR, Pixel Weather, Fitbit Steps, Fitbit Today; sys: SUNRISE_SUNSET, DATE, WATCH_BATTERY | 4× `EMPTY` (SHORT_TEXT) | Exact (4 slots) | Ignores: `*_AMBIENT`, `RV_COLORS`(4), `GP_COLORS`(4), `WE_COLORS`(4) |
+| `school` | [en=1/1] prim: Fitbit Steps; sys: DAY_AND_DATE | 2× `EMPTY` (SHORT_TEXT) | Fixed: `school` 7→5 (`-LT,-SI,-PI,+WE`); `nameArc` synthetic `ST,LT` | Ignores: `*_AMBIENT`, `RV_COLORS`(1), `GP_COLORS`(1), `WE_COLORS`(1), `ST:TITLE`(2) |
+| `shapes` | [en=1/1] prim: Fitbit Today; sys: WATCH_BATTERY | 1× `EMPTY` (SHORT_TEXT) | Fixed: bulb 8→6 (`-LONG_TEXT,-PHOTO_IMAGE`) | Dead: `RANGED_VALUE_TYPE==1` (2×); Ignores: `*_AMBIENT`, `RV_COLORS`(1), `GP_COLORS`(1), `WE_COLORS`(1) |
+| `time_in_time` | [en=3/3] prim: Pixel Weather, Fitbit HR; sys: SUNRISE_SUNSET, DATE, UNREAD_NOTIFICATION_COUNT | 3× `EMPTY` (SHORT_TEXT) | Fixed: 3 bulbs 8→6 (`-LONG_TEXT,-PHOTO_IMAGE`) | Dead: `RANGED_VALUE_TYPE==1` (6×); Ignores: `*_AMBIENT`, `RV_COLORS`(3), `GP_COLORS`(3), `WE_COLORS`(3) |
+| `track` | [en=1/4] prim: Fitbit Steps; sys: WATCH_BATTERY | 4× `EMPTY` (RANGED_VALUE/SHORT_TEXT) | Fixed: bulb `0` 8→6 (`-LT,-PI`); 3 track arcs already exact (2) | Ignores: `*_AMBIENT`, `RV_COLORS`(4), `GP_COLORS`(4) |
+| `vista` | None (0 stock slots) | 0 slots | Exact (0 slots) | — |
+| `weave` | [en=2/3] prim: Assistant, Fitbit Exercise; sys: WATCH_BATTERY | 3× `EMPTY` (SHORT_TEXT) | Fixed: 3 bulbs 8→6 (`-LONG_TEXT,-PHOTO_IMAGE`) | Ignores: `*_AMBIENT`, `RV_COLORS`(3), `GP_COLORS`(3), `WE_COLORS`(3) |

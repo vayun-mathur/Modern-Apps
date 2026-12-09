@@ -567,7 +567,7 @@
         </Font>
       </Text>
     </PartText>
-    <ComplicationSlot slotId="0" x="90" y="245" width="120" height="120" supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="0" x="90" y="245" width="120" height="120" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingOval x="0" y="0" width="120" height="120" />
       <Complication type="SHORT_TEXT">
@@ -701,8 +701,8 @@
       <Complication type="RANGED_VALUE">
         <Condition>
           <Expressions>
-            <Expression name="adv0_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
-            <Expression name="adv0_r1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>
+            <Expression name="adv0_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+            <Expression name="adv0_r1">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>
             <Expression name="adv0_ri">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="adv0_r1i">
@@ -1186,7 +1186,7 @@
         </Condition>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="1" x="240" y="245" width="120" height="120" supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="1" x="240" y="245" width="120" height="120" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingOval x="0" y="0" width="120" height="120" />
       <Complication type="SHORT_TEXT">
@@ -1320,8 +1320,8 @@
       <Complication type="RANGED_VALUE">
         <Condition>
           <Expressions>
-            <Expression name="adv1_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
-            <Expression name="adv1_r1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>
+            <Expression name="adv1_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+            <Expression name="adv1_r1">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>
             <Expression name="adv1_ri">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="adv1_r1i">
@@ -1805,7 +1805,7 @@
         </Condition>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="arc0" x="0" y="0" width="450" height="450" supportedTypes="SHORT_TEXT RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="arc0" x="0" y="0" width="450" height="450" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingArc centerX="225" centerY="225" width="414" height="414" thickness="34" startAngle="285" endAngle="345" isRoundEdge="TRUE" />
       <Complication type="SHORT_TEXT">
@@ -1874,8 +1874,8 @@
       <Complication type="RANGED_VALUE">
         <Condition>
           <Expressions>
-            <Expression name="arc0_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
-            <Expression name="arc0_r1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>
+            <Expression name="arc0_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+            <Expression name="arc0_r1">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>
             <Expression name="arc0_ri">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="arc0_r1i">
@@ -2359,7 +2359,7 @@
         </Condition>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="arc1" x="0" y="0" width="450" height="450" supportedTypes="SHORT_TEXT RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="arc1" x="0" y="0" width="450" height="450" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingArc centerX="225" centerY="225" width="414" height="414" thickness="34" startAngle="15" endAngle="75" isRoundEdge="TRUE" />
       <Complication type="SHORT_TEXT">
@@ -2428,8 +2428,8 @@
       <Complication type="RANGED_VALUE">
         <Condition>
           <Expressions>
-            <Expression name="arc1_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
-            <Expression name="arc1_r1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>
+            <Expression name="arc1_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+            <Expression name="arc1_r1">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>
             <Expression name="arc1_ri">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="arc1_r1i">
@@ -2913,7 +2913,7 @@
         </Condition>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="arc2" x="0" y="0" width="450" height="450" supportedTypes="SHORT_TEXT RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="arc2" x="0" y="0" width="450" height="450" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingArc centerX="225" centerY="225" width="414" height="414" thickness="34" startAngle="195" endAngle="255" isRoundEdge="TRUE" />
       <Complication type="SHORT_TEXT">
@@ -2982,8 +2982,8 @@
       <Complication type="RANGED_VALUE">
         <Condition>
           <Expressions>
-            <Expression name="arc2_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
-            <Expression name="arc2_r1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>
+            <Expression name="arc2_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+            <Expression name="arc2_r1">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>
             <Expression name="arc2_ri">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="arc2_r1i">
@@ -3467,7 +3467,7 @@
         </Condition>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="arc3" x="0" y="0" width="450" height="450" supportedTypes="SHORT_TEXT RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="arc3" x="0" y="0" width="450" height="450" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingArc centerX="225" centerY="225" width="414" height="414" thickness="34" startAngle="105" endAngle="165" isRoundEdge="TRUE" />
       <Complication type="SHORT_TEXT">
@@ -3536,8 +3536,8 @@
       <Complication type="RANGED_VALUE">
         <Condition>
           <Expressions>
-            <Expression name="arc3_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
-            <Expression name="arc3_r1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>
+            <Expression name="arc3_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+            <Expression name="arc3_r1">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>
             <Expression name="arc3_ri">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="arc3_r1i">

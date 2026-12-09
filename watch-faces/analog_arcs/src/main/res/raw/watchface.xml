@@ -432,7 +432,7 @@
         </Group>
       </ListOption>
     </ListConfiguration>
-    <ComplicationSlot slotId="top" x="170" y="79" width="111" height="111" supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="top" x="170" y="79" width="111" height="111" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="MONOCHROMATIC_IMAGE" />
       <BoundingOval x="0" y="0" width="111" height="111" />
       <Complication type="SHORT_TEXT">
@@ -566,14 +566,14 @@
       <Complication type="RANGED_VALUE">
         <Condition>
           <Expressions>
-            <Expression name="aa_top_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
-            <Expression name="aa_top_r1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>
+            <Expression name="aa_top_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+            <Expression name="aa_top_r1">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>
             <Expression name="aa_top_ri">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="aa_top_r1i">
             <Condition>
               <Expressions>
-                <Expression name="aa_top_rc1i">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="aa_top_rc1i">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="aa_top_rc1i">
                 <PartDraw x="0" y="0" width="111" height="111">
@@ -647,7 +647,7 @@
           <Compare expression="aa_top_r1">
             <Condition>
               <Expressions>
-                <Expression name="aa_top_rc1">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="aa_top_rc1">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="aa_top_rc1">
                 <PartDraw x="0" y="0" width="111" height="111">
@@ -1081,7 +1081,7 @@
         </Condition>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="right" x="262" y="170" width="111" height="111" supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="right" x="262" y="170" width="111" height="111" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingOval x="0" y="0" width="111" height="111" />
       <Complication type="SHORT_TEXT">
@@ -1215,14 +1215,14 @@
       <Complication type="RANGED_VALUE">
         <Condition>
           <Expressions>
-            <Expression name="aa_right_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
-            <Expression name="aa_right_r1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>
+            <Expression name="aa_right_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+            <Expression name="aa_right_r1">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>
             <Expression name="aa_right_ri">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="aa_right_r1i">
             <Condition>
               <Expressions>
-                <Expression name="aa_right_rc1i">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="aa_right_rc1i">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="aa_right_rc1i">
                 <PartDraw x="0" y="0" width="111" height="111">
@@ -1296,7 +1296,7 @@
           <Compare expression="aa_right_r1">
             <Condition>
               <Expressions>
-                <Expression name="aa_right_rc1">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="aa_right_rc1">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="aa_right_rc1">
                 <PartDraw x="0" y="0" width="111" height="111">
@@ -1730,7 +1730,7 @@
         </Condition>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="left" x="79" y="170" width="111" height="111" supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="left" x="79" y="170" width="111" height="111" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingOval x="0" y="0" width="111" height="111" />
       <Complication type="SHORT_TEXT">
@@ -1864,14 +1864,14 @@
       <Complication type="RANGED_VALUE">
         <Condition>
           <Expressions>
-            <Expression name="aa_left_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
-            <Expression name="aa_left_r1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>
+            <Expression name="aa_left_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+            <Expression name="aa_left_r1">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>
             <Expression name="aa_left_ri">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="aa_left_r1i">
             <Condition>
               <Expressions>
-                <Expression name="aa_left_rc1i">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="aa_left_rc1i">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="aa_left_rc1i">
                 <PartDraw x="0" y="0" width="111" height="111">
@@ -1945,7 +1945,7 @@
           <Compare expression="aa_left_r1">
             <Condition>
               <Expressions>
-                <Expression name="aa_left_rc1">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="aa_left_rc1">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="aa_left_rc1">
                 <PartDraw x="0" y="0" width="111" height="111">
@@ -2379,7 +2379,7 @@
         </Condition>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="bottom" x="171" y="257" width="111" height="111" supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="bottom" x="171" y="257" width="111" height="111" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingOval x="0" y="0" width="111" height="111" />
       <Complication type="SHORT_TEXT">
@@ -2513,14 +2513,14 @@
       <Complication type="RANGED_VALUE">
         <Condition>
           <Expressions>
-            <Expression name="aa_bottom_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
-            <Expression name="aa_bottom_r1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>
+            <Expression name="aa_bottom_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+            <Expression name="aa_bottom_r1">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>
             <Expression name="aa_bottom_ri">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="aa_bottom_r1i">
             <Condition>
               <Expressions>
-                <Expression name="aa_bottom_rc1i">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="aa_bottom_rc1i">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="aa_bottom_rc1i">
                 <PartDraw x="0" y="0" width="111" height="111">
@@ -2594,7 +2594,7 @@
           <Compare expression="aa_bottom_r1">
             <Condition>
               <Expressions>
-                <Expression name="aa_bottom_rc1">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="aa_bottom_rc1">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="aa_bottom_rc1">
                 <PartDraw x="0" y="0" width="111" height="111">
@@ -3028,7 +3028,7 @@
         </Condition>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="arc_nw" x="0" y="0" width="450" height="450" supportedTypes="SHORT_TEXT RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="arc_nw" x="0" y="0" width="450" height="450" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingArc centerX="225" centerY="225" width="448" height="448" thickness="38" startAngle="282.0" endAngle="348.0" isRoundEdge="TRUE" />
       <Complication type="SHORT_TEXT">
@@ -3097,8 +3097,8 @@
       <Complication type="RANGED_VALUE">
         <Condition>
           <Expressions>
-            <Expression name="aa_arc_nw_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
-            <Expression name="aa_arc_nw_r1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>
+            <Expression name="aa_arc_nw_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+            <Expression name="aa_arc_nw_r1">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>
             <Expression name="aa_arc_nw_ri">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="aa_arc_nw_r1i">
@@ -3136,7 +3136,7 @@
             </Condition>
             <Condition>
               <Expressions>
-                <Expression name="aa_arc_nw_di_rc">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="aa_arc_nw_di_rc">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="aa_arc_nw_di_rc">
                 <PartDraw x="0" y="0" width="450" height="450">
@@ -3198,7 +3198,7 @@
             </Condition>
             <Condition>
               <Expressions>
-                <Expression name="aa_arc_nw_d_rc">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="aa_arc_nw_d_rc">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="aa_arc_nw_d_rc">
                 <PartDraw x="0" y="0" width="450" height="450">
@@ -3548,7 +3548,7 @@
         </Condition>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="arc_ne" x="0" y="0" width="450" height="450" supportedTypes="SHORT_TEXT RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="arc_ne" x="0" y="0" width="450" height="450" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingArc centerX="225" centerY="225" width="448" height="448" thickness="38" startAngle="12.0" endAngle="78.0" isRoundEdge="TRUE" />
       <Complication type="SHORT_TEXT">
@@ -3617,8 +3617,8 @@
       <Complication type="RANGED_VALUE">
         <Condition>
           <Expressions>
-            <Expression name="aa_arc_ne_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
-            <Expression name="aa_arc_ne_r1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>
+            <Expression name="aa_arc_ne_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+            <Expression name="aa_arc_ne_r1">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>
             <Expression name="aa_arc_ne_ri">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="aa_arc_ne_r1i">
@@ -3656,7 +3656,7 @@
             </Condition>
             <Condition>
               <Expressions>
-                <Expression name="aa_arc_ne_di_rc">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="aa_arc_ne_di_rc">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="aa_arc_ne_di_rc">
                 <PartDraw x="0" y="0" width="450" height="450">
@@ -3718,7 +3718,7 @@
             </Condition>
             <Condition>
               <Expressions>
-                <Expression name="aa_arc_ne_d_rc">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="aa_arc_ne_d_rc">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="aa_arc_ne_d_rc">
                 <PartDraw x="0" y="0" width="450" height="450">
@@ -4068,7 +4068,7 @@
         </Condition>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="arc_sw" x="0" y="0" width="450" height="450" supportedTypes="SHORT_TEXT RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="arc_sw" x="0" y="0" width="450" height="450" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingArc centerX="225" centerY="225" width="448" height="448" thickness="38" startAngle="192.0" endAngle="258.0" isRoundEdge="TRUE" />
       <Complication type="SHORT_TEXT">
@@ -4137,8 +4137,8 @@
       <Complication type="RANGED_VALUE">
         <Condition>
           <Expressions>
-            <Expression name="aa_arc_sw_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
-            <Expression name="aa_arc_sw_r1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>
+            <Expression name="aa_arc_sw_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+            <Expression name="aa_arc_sw_r1">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>
             <Expression name="aa_arc_sw_ri">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="aa_arc_sw_r1i">
@@ -4176,7 +4176,7 @@
             </Condition>
             <Condition>
               <Expressions>
-                <Expression name="aa_arc_sw_di_rc">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="aa_arc_sw_di_rc">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="aa_arc_sw_di_rc">
                 <PartDraw x="0" y="0" width="450" height="450">
@@ -4238,7 +4238,7 @@
             </Condition>
             <Condition>
               <Expressions>
-                <Expression name="aa_arc_sw_d_rc">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="aa_arc_sw_d_rc">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="aa_arc_sw_d_rc">
                 <PartDraw x="0" y="0" width="450" height="450">
@@ -4588,7 +4588,7 @@
         </Condition>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="arc_se" x="0" y="0" width="450" height="450" supportedTypes="SHORT_TEXT RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="arc_se" x="0" y="0" width="450" height="450" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingArc centerX="225" centerY="225" width="448" height="448" thickness="38" startAngle="102.0" endAngle="168.0" isRoundEdge="TRUE" />
       <Complication type="SHORT_TEXT">
@@ -4657,8 +4657,8 @@
       <Complication type="RANGED_VALUE">
         <Condition>
           <Expressions>
-            <Expression name="aa_arc_se_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
-            <Expression name="aa_arc_se_r1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>
+            <Expression name="aa_arc_se_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+            <Expression name="aa_arc_se_r1">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>
             <Expression name="aa_arc_se_ri">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="aa_arc_se_r1i">
@@ -4696,7 +4696,7 @@
             </Condition>
             <Condition>
               <Expressions>
-                <Expression name="aa_arc_se_di_rc">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="aa_arc_se_di_rc">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="aa_arc_se_di_rc">
                 <PartDraw x="0" y="0" width="450" height="450">
@@ -4758,7 +4758,7 @@
             </Condition>
             <Condition>
               <Expressions>
-                <Expression name="aa_arc_se_d_rc">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="aa_arc_se_d_rc">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="aa_arc_se_d_rc">
                 <PartDraw x="0" y="0" width="450" height="450">

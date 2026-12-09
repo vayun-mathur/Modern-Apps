@@ -558,7 +558,7 @@
         </Group>
       </Compare>
     </Condition>
-    <ComplicationSlot slotId="0" x="21" y="176" width="98" height="98" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="0" x="21" y="176" width="98" height="98" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingOval x="0" y="0" width="98" height="98" />
       <Complication type="SHORT_TEXT">
@@ -652,63 +652,13 @@
           </Default>
         </Condition>
       </Complication>
-      <Complication type="LONG_TEXT">
-        <PartDraw x="0" y="0" width="98" height="98">
-          <Ellipse x="7" y="7" width="84" height="84">
-            <Fill color="#FF000000" />
-          </Ellipse>
-        </PartDraw>
-        <Group name="g_n14_pacific_22" x="0" y="0" width="98" height="98" alpha="30">
-          <PartDraw x="0" y="0" width="98" height="98">
-            <Arc centerX="49.0" centerY="49.0" width="76.0" height="76.0" startAngle="180" endAngle="540">
-              <Stroke color="[CONFIGURATION.themeColor.0]" thickness="8" cap="ROUND" />
-            </Arc>
-          </PartDraw>
-        </Group>
-        <Condition>
-          <Expressions>
-            <Expression name="pac0_lt_t">[COMPLICATION.TITLE] != null</Expression>
-          </Expressions>
-          <Compare expression="pac0_lt_t">
-            <PartText x="17" y="24" width="64" height="20">
-              <Variant mode="AMBIENT" target="alpha" value="220" />
-              <Text align="CENTER">
-                <Font family="compfont" size="17" weight="BOLD" color="#FFFFFFFF">
-                  <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
-                  </Template>
-                </Font>
-              </Text>
-            </PartText>
-            <PartText x="17" y="45" width="64" height="29">
-              <Variant mode="AMBIENT" target="alpha" value="220" />
-              <Text align="CENTER">
-                <Font family="compfont" size="20" weight="BOLD" color="#FFFFFFFF">
-                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-                  </Template>
-                </Font>
-              </Text>
-            </PartText>
-          </Compare>
-          <Default>
-            <PartText x="17" y="32" width="64" height="34">
-              <Variant mode="AMBIENT" target="alpha" value="220" />
-              <Text align="CENTER">
-                <Font family="compfont" size="20" weight="BOLD" color="#FFFFFFFF">
-                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-                  </Template>
-                </Font>
-              </Text>
-            </PartText>
-          </Default>
-        </Condition>
-      </Complication>
       <Complication type="MONOCHROMATIC_IMAGE">
         <PartDraw x="0" y="0" width="98" height="98">
           <Ellipse x="7" y="7" width="84" height="84">
             <Fill color="#FF000000" />
           </Ellipse>
         </PartDraw>
-        <Group name="g_n14_pacific_23" x="0" y="0" width="98" height="98" alpha="30">
+        <Group name="g_n14_pacific_22" x="0" y="0" width="98" height="98" alpha="30">
           <PartDraw x="0" y="0" width="98" height="98">
             <Ellipse x="7" y="7" width="84" height="84">
               <Fill color="[CONFIGURATION.themeColor.0]" />
@@ -726,7 +676,7 @@
             <Fill color="#FF000000" />
           </Ellipse>
         </PartDraw>
-        <Group name="g_n14_pacific_24" x="0" y="0" width="98" height="98" alpha="30">
+        <Group name="g_n14_pacific_23" x="0" y="0" width="98" height="98" alpha="30">
           <PartDraw x="0" y="0" width="98" height="98">
             <Ellipse x="7" y="7" width="84" height="84">
               <Fill color="[CONFIGURATION.themeColor.0]" />
@@ -751,12 +701,6 @@
           </Default>
         </Condition>
       </Complication>
-      <Complication type="PHOTO_IMAGE">
-        <PartImage x="19" y="19" width="59" height="59">
-          <Variant mode="AMBIENT" target="alpha" value="170" />
-          <Image resource="[COMPLICATION.PHOTO_IMAGE]" />
-        </PartImage>
-      </Complication>
       <Complication type="RANGED_VALUE">
         <PartDraw x="0" y="0" width="98" height="98">
           <Ellipse x="7" y="7" width="84" height="84">
@@ -765,14 +709,14 @@
         </PartDraw>
         <Condition>
           <Expressions>
-            <Expression name="pac0_rv_0">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
-            <Expression name="pac0_rv_1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>
+            <Expression name="pac0_rv_0">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+            <Expression name="pac0_rv_1">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>
             <Expression name="pac0_rv_2">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="pac0_rv_0">
             <Condition>
               <Expressions>
-                <Expression name="pac0_rv0_rc">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="pac0_rv0_rc">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="pac0_rv0_rc">
                 <PartDraw x="0" y="0" width="98" height="98">
@@ -844,7 +788,7 @@
           <Compare expression="pac0_rv_1">
             <Condition>
               <Expressions>
-                <Expression name="pac0_rv1_rc">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="pac0_rv1_rc">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="pac0_rv1_rc">
                 <PartDraw x="0" y="0" width="98" height="98">
@@ -910,7 +854,7 @@
             </Condition>
           </Compare>
           <Compare expression="pac0_rv_2">
-            <Group name="g_n14_pacific_25" x="0" y="0" width="98" height="98" alpha="30">
+            <Group name="g_n14_pacific_24" x="0" y="0" width="98" height="98" alpha="30">
               <PartDraw x="0" y="0" width="98" height="98">
                 <Arc centerX="49.0" centerY="49.0" width="76.0" height="76.0" startAngle="210" endAngle="510">
                   <Stroke color="[CONFIGURATION.themeColor.0]" thickness="8" cap="ROUND" />
@@ -919,7 +863,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="pac0_rv2_rc">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="pac0_rv2_rc">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="pac0_rv2_rc">
                 <PartDraw x="0" y="0" width="98" height="98">
@@ -980,7 +924,7 @@
             </PartImage>
           </Compare>
           <Default>
-            <Group name="g_n14_pacific_26" x="0" y="0" width="98" height="98" alpha="30">
+            <Group name="g_n14_pacific_25" x="0" y="0" width="98" height="98" alpha="30">
               <PartDraw x="0" y="0" width="98" height="98">
                 <Arc centerX="49.0" centerY="49.0" width="76.0" height="76.0" startAngle="180" endAngle="540">
                   <Stroke color="[CONFIGURATION.themeColor.0]" thickness="8" cap="ROUND" />
@@ -989,7 +933,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="pac0_rv3_rc">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="pac0_rv3_rc">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="pac0_rv3_rc">
                 <PartDraw x="0" y="0" width="98" height="98">
@@ -1058,7 +1002,7 @@
             <Expression name="pac0_gp_0">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="pac0_gp_0">
-            <Group name="g_n14_pacific_27" x="0" y="0" width="98" height="98" alpha="30">
+            <Group name="g_n14_pacific_26" x="0" y="0" width="98" height="98" alpha="30">
               <PartDraw x="0" y="0" width="98" height="98">
                 <Arc centerX="49.0" centerY="49.0" width="76.0" height="76.0" startAngle="210" endAngle="510">
                   <Stroke color="[CONFIGURATION.themeColor.0]" thickness="8" cap="ROUND" />
@@ -1067,7 +1011,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="pac0_gp0_rc">[COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
+                <Expression name="pac0_gp0_rc">[COMPLICATION.GOAL_PROGRESS_COLORS] != null &amp;&amp; [COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.GOAL_PROGRESS_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="pac0_gp0_rc">
                 <PartDraw x="0" y="0" width="98" height="98">
@@ -1147,7 +1091,7 @@
             </PartImage>
           </Compare>
           <Default>
-            <Group name="g_n14_pacific_28" x="0" y="0" width="98" height="98" alpha="30">
+            <Group name="g_n14_pacific_27" x="0" y="0" width="98" height="98" alpha="30">
               <PartDraw x="0" y="0" width="98" height="98">
                 <Arc centerX="49.0" centerY="49.0" width="76.0" height="76.0" startAngle="180" endAngle="540">
                   <Stroke color="[CONFIGURATION.themeColor.0]" thickness="8" cap="ROUND" />
@@ -1156,7 +1100,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="pac0_gp1_rc">[COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
+                <Expression name="pac0_gp1_rc">[COMPLICATION.GOAL_PROGRESS_COLORS] != null &amp;&amp; [COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.GOAL_PROGRESS_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="pac0_gp1_rc">
                 <PartDraw x="0" y="0" width="98" height="98">
@@ -1336,7 +1280,7 @@
         </Condition>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="1" x="331" y="176" width="98" height="98" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="1" x="331" y="176" width="98" height="98" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingOval x="0" y="0" width="98" height="98" />
       <Complication type="SHORT_TEXT">
@@ -1345,7 +1289,7 @@
             <Fill color="#FF000000" />
           </Ellipse>
         </PartDraw>
-        <Group name="g_n14_pacific_29" x="0" y="0" width="98" height="98" alpha="30">
+        <Group name="g_n14_pacific_28" x="0" y="0" width="98" height="98" alpha="30">
           <PartDraw x="0" y="0" width="98" height="98">
             <Ellipse x="7" y="7" width="84" height="84">
               <Fill color="[CONFIGURATION.themeColor.0]" />
@@ -1430,63 +1374,13 @@
           </Default>
         </Condition>
       </Complication>
-      <Complication type="LONG_TEXT">
-        <PartDraw x="0" y="0" width="98" height="98">
-          <Ellipse x="7" y="7" width="84" height="84">
-            <Fill color="#FF000000" />
-          </Ellipse>
-        </PartDraw>
-        <Group name="g_n14_pacific_30" x="0" y="0" width="98" height="98" alpha="30">
-          <PartDraw x="0" y="0" width="98" height="98">
-            <Arc centerX="49.0" centerY="49.0" width="76.0" height="76.0" startAngle="180" endAngle="540">
-              <Stroke color="[CONFIGURATION.themeColor.0]" thickness="8" cap="ROUND" />
-            </Arc>
-          </PartDraw>
-        </Group>
-        <Condition>
-          <Expressions>
-            <Expression name="pac1_lt_t">[COMPLICATION.TITLE] != null</Expression>
-          </Expressions>
-          <Compare expression="pac1_lt_t">
-            <PartText x="17" y="24" width="64" height="20">
-              <Variant mode="AMBIENT" target="alpha" value="220" />
-              <Text align="CENTER">
-                <Font family="compfont" size="17" weight="BOLD" color="#FFFFFFFF">
-                  <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
-                  </Template>
-                </Font>
-              </Text>
-            </PartText>
-            <PartText x="17" y="45" width="64" height="29">
-              <Variant mode="AMBIENT" target="alpha" value="220" />
-              <Text align="CENTER">
-                <Font family="compfont" size="20" weight="BOLD" color="#FFFFFFFF">
-                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-                  </Template>
-                </Font>
-              </Text>
-            </PartText>
-          </Compare>
-          <Default>
-            <PartText x="17" y="32" width="64" height="34">
-              <Variant mode="AMBIENT" target="alpha" value="220" />
-              <Text align="CENTER">
-                <Font family="compfont" size="20" weight="BOLD" color="#FFFFFFFF">
-                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-                  </Template>
-                </Font>
-              </Text>
-            </PartText>
-          </Default>
-        </Condition>
-      </Complication>
       <Complication type="MONOCHROMATIC_IMAGE">
         <PartDraw x="0" y="0" width="98" height="98">
           <Ellipse x="7" y="7" width="84" height="84">
             <Fill color="#FF000000" />
           </Ellipse>
         </PartDraw>
-        <Group name="g_n14_pacific_31" x="0" y="0" width="98" height="98" alpha="30">
+        <Group name="g_n14_pacific_29" x="0" y="0" width="98" height="98" alpha="30">
           <PartDraw x="0" y="0" width="98" height="98">
             <Ellipse x="7" y="7" width="84" height="84">
               <Fill color="[CONFIGURATION.themeColor.0]" />
@@ -1504,7 +1398,7 @@
             <Fill color="#FF000000" />
           </Ellipse>
         </PartDraw>
-        <Group name="g_n14_pacific_32" x="0" y="0" width="98" height="98" alpha="30">
+        <Group name="g_n14_pacific_30" x="0" y="0" width="98" height="98" alpha="30">
           <PartDraw x="0" y="0" width="98" height="98">
             <Ellipse x="7" y="7" width="84" height="84">
               <Fill color="[CONFIGURATION.themeColor.0]" />
@@ -1529,12 +1423,6 @@
           </Default>
         </Condition>
       </Complication>
-      <Complication type="PHOTO_IMAGE">
-        <PartImage x="19" y="19" width="59" height="59">
-          <Variant mode="AMBIENT" target="alpha" value="170" />
-          <Image resource="[COMPLICATION.PHOTO_IMAGE]" />
-        </PartImage>
-      </Complication>
       <Complication type="RANGED_VALUE">
         <PartDraw x="0" y="0" width="98" height="98">
           <Ellipse x="7" y="7" width="84" height="84">
@@ -1543,14 +1431,14 @@
         </PartDraw>
         <Condition>
           <Expressions>
-            <Expression name="pac1_rv_0">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
-            <Expression name="pac1_rv_1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>
+            <Expression name="pac1_rv_0">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+            <Expression name="pac1_rv_1">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>
             <Expression name="pac1_rv_2">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="pac1_rv_0">
             <Condition>
               <Expressions>
-                <Expression name="pac1_rv0_rc">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="pac1_rv0_rc">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="pac1_rv0_rc">
                 <PartDraw x="0" y="0" width="98" height="98">
@@ -1622,7 +1510,7 @@
           <Compare expression="pac1_rv_1">
             <Condition>
               <Expressions>
-                <Expression name="pac1_rv1_rc">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="pac1_rv1_rc">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="pac1_rv1_rc">
                 <PartDraw x="0" y="0" width="98" height="98">
@@ -1688,7 +1576,7 @@
             </Condition>
           </Compare>
           <Compare expression="pac1_rv_2">
-            <Group name="g_n14_pacific_33" x="0" y="0" width="98" height="98" alpha="30">
+            <Group name="g_n14_pacific_31" x="0" y="0" width="98" height="98" alpha="30">
               <PartDraw x="0" y="0" width="98" height="98">
                 <Arc centerX="49.0" centerY="49.0" width="76.0" height="76.0" startAngle="210" endAngle="510">
                   <Stroke color="[CONFIGURATION.themeColor.0]" thickness="8" cap="ROUND" />
@@ -1697,7 +1585,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="pac1_rv2_rc">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="pac1_rv2_rc">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="pac1_rv2_rc">
                 <PartDraw x="0" y="0" width="98" height="98">
@@ -1758,7 +1646,7 @@
             </PartImage>
           </Compare>
           <Default>
-            <Group name="g_n14_pacific_34" x="0" y="0" width="98" height="98" alpha="30">
+            <Group name="g_n14_pacific_32" x="0" y="0" width="98" height="98" alpha="30">
               <PartDraw x="0" y="0" width="98" height="98">
                 <Arc centerX="49.0" centerY="49.0" width="76.0" height="76.0" startAngle="180" endAngle="540">
                   <Stroke color="[CONFIGURATION.themeColor.0]" thickness="8" cap="ROUND" />
@@ -1767,7 +1655,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="pac1_rv3_rc">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="pac1_rv3_rc">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="pac1_rv3_rc">
                 <PartDraw x="0" y="0" width="98" height="98">
@@ -1836,7 +1724,7 @@
             <Expression name="pac1_gp_0">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="pac1_gp_0">
-            <Group name="g_n14_pacific_35" x="0" y="0" width="98" height="98" alpha="30">
+            <Group name="g_n14_pacific_33" x="0" y="0" width="98" height="98" alpha="30">
               <PartDraw x="0" y="0" width="98" height="98">
                 <Arc centerX="49.0" centerY="49.0" width="76.0" height="76.0" startAngle="210" endAngle="510">
                   <Stroke color="[CONFIGURATION.themeColor.0]" thickness="8" cap="ROUND" />
@@ -1845,7 +1733,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="pac1_gp0_rc">[COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
+                <Expression name="pac1_gp0_rc">[COMPLICATION.GOAL_PROGRESS_COLORS] != null &amp;&amp; [COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.GOAL_PROGRESS_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="pac1_gp0_rc">
                 <PartDraw x="0" y="0" width="98" height="98">
@@ -1925,7 +1813,7 @@
             </PartImage>
           </Compare>
           <Default>
-            <Group name="g_n14_pacific_36" x="0" y="0" width="98" height="98" alpha="30">
+            <Group name="g_n14_pacific_34" x="0" y="0" width="98" height="98" alpha="30">
               <PartDraw x="0" y="0" width="98" height="98">
                 <Arc centerX="49.0" centerY="49.0" width="76.0" height="76.0" startAngle="180" endAngle="540">
                   <Stroke color="[CONFIGURATION.themeColor.0]" thickness="8" cap="ROUND" />
@@ -1934,7 +1822,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="pac1_gp1_rc">[COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
+                <Expression name="pac1_gp1_rc">[COMPLICATION.GOAL_PROGRESS_COLORS] != null &amp;&amp; [COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.GOAL_PROGRESS_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="pac1_gp1_rc">
                 <PartDraw x="0" y="0" width="98" height="98">

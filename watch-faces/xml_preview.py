@@ -58,8 +58,12 @@ RANGED_FRACTION = {}
 STOCK_SAMPLES = {
     # active (orig/active.png: active20 Plus)
     ("active", "0"): dict(type="MONOCHROMATIC_IMAGE", icon="runner"),
-    ("active", "1"): dict(type="GOAL_PROGRESS", text="5,275", goal_value=5275.0, goal_target=10000.0, icon="shoe"),
-    ("active", "2"): dict(type="RANGED_VALUE", text="68", value=68.0, min=40.0, max=115.0, ranged_type=1, icon="heart"),
+    ("active", "1"): dict(type="GOAL_PROGRESS", provider_types=["GOAL_PROGRESS", "RANGED_VALUE", "SHORT_TEXT"],
+                          text="5,275", goal_value=5275.0, goal_target=10000.0,
+                          goal_colors=["#FF64FC88"], goal_interpolate=False, icon="shoe"),
+    ("active", "2"): dict(type="RANGED_VALUE", provider_types=["RANGED_VALUE", "SHORT_TEXT"],
+                          text="68", value=68.0, min=40.0, max=115.0, ranged_type="RATING",
+                          ranged_colors=["#FFFC5054"], ranged_interpolate=False, icon="heart"),
     ("active", "3"): dict(type="MONOCHROMATIC_IMAGE", icon="fitbit_heart"),
     ("active", "4"): dict(type="RANGED_VALUE", text="28°", value=28.0, min=16.0, max=34.0, ranged_type=1,
                           ranged_colors=["#FFA8647C", "#FFE8C8D4", "#FFFFFFFF"], ranged_interpolate=True),
@@ -144,7 +148,6 @@ STOCK_SAMPLES = {
     ("adventure", "arc3"): dict(type="SHORT_TEXT", text="FULL", icon="dot"),
     ("weave", "0"): dict(type="MONOCHROMATIC_IMAGE", icon="sparkle"),
     ("weave", "1"): dict(type="MONOCHROMATIC_IMAGE", icon="runner"),
-    ("field", "datewin"): dict(type="SHORT_TEXT", title="THU", text="24", icon=None),
     ("time_in_time", "0"): dict(type="RANGED_VALUE", text="28°", value=65.5, min=0, max=100, ranged_type=1, icon="cloud"),
     ("time_in_time", "1"): dict(type="SHORT_TEXT", title="MAY", text="24", icon="calendar"),
     ("time_in_time", "2"): dict(type="RANGED_VALUE", text="68", value=36.2, min=0, max=100, ranged_type=1, icon="heart"),
@@ -288,7 +291,7 @@ def _draw_sample_icon(name, w, h, color=(255, 255, 255, 255)):
         lw = max(2, int(s * 0.09))
         d.ellipse([s * 0.24, s * 0.14, s * 0.76, s * 0.66], outline=c, width=lw)
         d.line([cx, s * 0.66, cx, s * 0.88], fill=c, width=lw)
-    elif name == "photo_sample":
+    elif name in ("photo_sample", "photo"):
         # Colorful test image for PHOTO_IMAGE / SMALL_IMAGE(PHOTO) measurement rendering
         d.rectangle([0, 0, W, H], fill=(42, 92, 168, 255))
         d.ellipse([s * 0.62, s * 0.12, s * 0.86, s * 0.36], fill=(255, 214, 74, 255))
@@ -355,7 +358,10 @@ class Renderer:
     def __init__(self, slug, sample_complications=False, ambient=False, config_overrides=None,
                  sample_overrides=None, clip_slots=True):
         self.slug = slug
-        self.sample_complications = bool(sample_complications) or bool(sample_overrides)
+        self.sample_complications = (
+            sample_complications if isinstance(sample_complications, str)
+            else (bool(sample_complications) or bool(sample_overrides))
+        )
         self.sample_overrides = sample_overrides or {}
         self.clip_slots = bool(clip_slots)
         self.ambient = bool(ambient)
@@ -440,6 +446,9 @@ class Renderer:
         s = re.sub(r"\[CONFIGURATION\.([\w]+)\.(\d+)\]", cfg_sub, expr)
         s = re.sub(r"\[CONFIGURATION\.([\w]+)\]", cfg_bare_sub, s)
         s = re.sub(r"\[([A-Z_0-9.]+)\]", val_sub, s)
+        # Quote bare WFF hex color literals (#RRGGBB / #AARRGGBB) outside string quotes.
+        s = re.sub(r"('[^']*'|\"[^\"]*\")|(#[0-9A-Fa-f]{6,8})\b",
+                   lambda m: m.group(1) if m.group(1) else repr(m.group(2)), s)
         s = s.replace("&&", " and ").replace("||", " or ")
         s = re.sub(r"\bnull\b", "None", s)
         s = re.sub(r"\btrue\b", "True", s, flags=re.IGNORECASE)
@@ -708,6 +717,8 @@ class Renderer:
                 raw_cols = wstroke_el.get("colors", "")
                 if raw_cols.startswith("[") and raw_cols.endswith("]"):
                     col_list = (extra or {}).get(raw_cols[1:-1]) or []
+                    if isinstance(col_list, str):
+                        col_list = col_list.split()
                 else:
                     col_list = raw_cols.split()
                 cols = [_color(c, self.config) for c in col_list if c]
@@ -794,9 +805,79 @@ class Renderer:
                 d.rectangle(box, fill=fill, outline=stroke,
                             width=max(1, int(thick * ss)) if stroke else 1)
         elif shape.tag == "Line":
-            x1, y1 = float(shape.get("startX", 0)) * ss + off, float(shape.get("startY", 0)) * ss + off
-            x2, y2 = float(shape.get("endX", 0)) * ss + off, float(shape.get("endY", 0)) * ss + off
-            if stroke:
+            sx0 = float(shape.get("startX", 0))
+            sy0 = float(shape.get("startY", 0))
+            ex0 = float(shape.get("endX", 0))
+            ey0 = float(shape.get("endY", 0))
+            for t in shape.findall("Transform"):
+                v = self.eval_expr(t.get("value"), extra)
+                if isinstance(v, (int, float)):
+                    tgt = t.get("target")
+                    if tgt == "endX":
+                        ex0 = float(v)
+                    elif tgt == "startX":
+                        sx0 = float(v)
+                    elif tgt == "endY":
+                        ey0 = float(v)
+                    elif tgt == "startY":
+                        sy0 = float(v)
+            x1, y1 = sx0 * ss + off, sy0 * ss + off
+            x2, y2 = ex0 * ss + off, ey0 * ss + off
+            wstroke_el = shape.find("WeightedStroke")
+            if wstroke_el is not None:
+                wthick = float(wstroke_el.get("thickness", 1))
+                w_ss = max(1, int(round(wthick * ss)))
+                half = wthick * ss / 2.0
+                raw_cols = wstroke_el.get("colors", "")
+                if raw_cols.startswith("[") and raw_cols.endswith("]"):
+                    col_list = (extra or {}).get(raw_cols[1:-1]) or []
+                    if isinstance(col_list, str):
+                        col_list = col_list.split()
+                else:
+                    col_list = raw_cols.split()
+                cols = [_color(c, self.config) for c in col_list if c]
+                raw_interp = wstroke_el.get("interpolate", "FALSE")
+                interp = bool((extra or {}).get(raw_interp[1:-1], False)) if (raw_interp.startswith("[") and raw_interp.endswith("]")) else (raw_interp.upper() == "TRUE")
+                cap_round = wstroke_el.get("cap", "BUTT") == "ROUND"
+                dx_l, dy_l = x2 - x1, y2 - y1
+                length = math.hypot(dx_l, dy_l)
+                if cols and length > 0.5:
+                    if len(cols) == 1 or not interp:
+                        raw_w = wstroke_el.get("weights", "")
+                        if raw_w.startswith("[") and raw_w.endswith("]"):
+                            wts = (extra or {}).get(raw_w[1:-1]) or [1.0] * len(cols)
+                        elif raw_w:
+                            wts = [float(x) for x in raw_w.split()]
+                        else:
+                            wts = [1.0] * len(cols)
+                        gap_px = float(wstroke_el.get("discreteGap", 0)) * ss
+                        tot_w = sum(wts) or 1.0
+                        avail = max(1.0, length - gap_px * max(0, len(cols) - 1))
+                        cur = 0.0
+                        ux, uy = dx_l / length, dy_l / length
+                        for col, wt in zip(cols, wts):
+                            seg = avail * (wt / tot_w)
+                            ax, ay = x1 + ux * cur, y1 + uy * cur
+                            bx, by = x1 + ux * (cur + seg), y1 + uy * (cur + seg)
+                            d.line([ax, ay, bx, by], fill=col, width=w_ss)
+                            if cap_round:
+                                d.ellipse([ax - half, ay - half, ax + half, ay + half], fill=col)
+                                d.ellipse([bx - half, by - half, bx + half, by + half], fill=col)
+                            cur += seg + gap_px
+                    else:
+                        steps = max(16, int(length / 2))
+                        for i in range(steps):
+                            t0, t1 = i / steps, (i + 1) / steps
+                            pos = t0 * (len(cols) - 1)
+                            ci = min(len(cols) - 2, int(pos))
+                            f = pos - ci
+                            c0, c1 = cols[ci], cols[ci + 1]
+                            col = tuple(int(c0[k] + (c1[k] - c0[k]) * f) for k in range(4))
+                            d.line([x1 + dx_l * t0, y1 + dy_l * t0, x1 + dx_l * t1, y1 + dy_l * t1], fill=col, width=w_ss)
+                        if cap_round:
+                            d.ellipse([x1 - half, y1 - half, x1 + half, y1 + half], fill=cols[0])
+                            d.ellipse([x2 - half, y2 - half, x2 + half, y2 + half], fill=cols[-1])
+            elif stroke:
                 d.line([x1, y1, x2, y2], fill=stroke, width=max(1, int(thick * ss)))
         else:
             self._note(f"shape:{shape.tag}")
@@ -1078,7 +1159,18 @@ class Renderer:
         alpha = self._alpha(el)
         if alpha <= 0:
             return
-        x, y = ox + float(self._attr(el, "x", 0)), oy + float(self._attr(el, "y", 0))
+        gx = float(self._attr(el, "x", 0))
+        gy = float(self._attr(el, "y", 0))
+        for t in el.findall("Transform"):
+            tgt = t.get("target")
+            if tgt in ("x", "y"):
+                v = self.eval_expr(t.get("value"), extra)
+                if isinstance(v, (int, float)):
+                    if tgt == "x":
+                        gx = float(v)
+                    else:
+                        gy = float(v)
+        x, y = ox + gx, oy + gy
         w, h = float(self._attr(el, "width", 0)), float(self._attr(el, "height", 0))
         angle = float(self._attr(el, "angle", 0) or 0) + self._transform_angle(el, extra)
         target = canvas
@@ -1142,22 +1234,51 @@ class Renderer:
         if slot_alpha <= 0:
             return
         sid = el.get("slotId")
-        if sid in self.sample_overrides:
+        if (self.slug, sid) in self.sample_overrides:
+            sample = self.sample_overrides[(self.slug, sid)]
+        elif sid in self.sample_overrides:
             sample = self.sample_overrides[sid]
         elif "*" in self.sample_overrides:
             sample = self.sample_overrides["*"]
+        elif self.sample_complications == "hr":
+            if el.find("BoundingOval") is not None:
+                # Cycle realistic Fitbit HR (75 BPM, 40..115, RATING + red 1-color ramp),
+                # Battery (99%, 0..100, PERCENTAGE), and Steps (5,275 / 10,000, GOAL_PROGRESS)
+                # across bulbs; slot 0 / single-bulb faces always get Heart Rate 75.
+                _hr_cycle = [
+                    dict(type="RANGED_VALUE", provider_types=["RANGED_VALUE", "SHORT_TEXT"],
+                         text="75", value=75.0, min=40.0, max=115.0, ranged_type="RATING",
+                         ranged_colors=["#FFFC5054"], ranged_interpolate=False, icon="heart"),
+                    dict(type="RANGED_VALUE", provider_types=["RANGED_VALUE", "SHORT_TEXT"],
+                         text="99", value=99.0, min=0.0, max=100.0, ranged_type="PERCENTAGE",
+                         icon="battery"),
+                    dict(type="GOAL_PROGRESS", provider_types=["GOAL_PROGRESS", "RANGED_VALUE", "SHORT_TEXT"],
+                         text="5,275", goal_value=5275.0, goal_target=10000.0, value=5275.0, min=0.0, max=10000.0,
+                         goal_colors=["#FF64FC88"], goal_interpolate=False, icon="shoe"),
+                ]
+                # Active's large right bulb is slotId "2" — pin HR 75 there too.
+                idx = 0 if (self.slug == "active" and sid == "2") else (self._slot_index - 1) % len(_hr_cycle)
+                sample = _hr_cycle[idx]
+            else:
+                sample = STOCK_SAMPLES.get((self.slug, sid))
         else:
             sample = STOCK_SAMPLES.get((self.slug, sid))
         if not sample:
             return
-        supported = set((el.get("supportedTypes") or "").split())
+        supported_list = (el.get("supportedTypes") or "").split()
+        supported = set(supported_list)
         dp = el.find("DefaultProviderPolicy")
         default_type = dp.get("defaultSystemProviderType") if dp is not None else "SHORT_TEXT"
-        want_type = sample.get("type") or default_type
+        prov_types = sample.get("provider_types")
+        if prov_types and supported_list:
+            # Mirror Wear OS slot type negotiation: first slot-supported type the provider offers.
+            want_type = next((t for t in supported_list if t in prov_types), sample.get("type") or default_type)
+        else:
+            want_type = sample.get("type") or default_type
         if supported and want_type not in supported:
-            if sid in self.sample_overrides or "*" in self.sample_overrides:
+            if (self.slug, sid) in self.sample_overrides or sid in self.sample_overrides or "*" in self.sample_overrides:
                 return
-            want_type = default_type if default_type in supported else next(iter(supported))
+            want_type = default_type if default_type in supported else supported_list[0]
         comp = None
         for c in el.findall("Complication"):
             if c.get("type") == want_type:
@@ -1170,21 +1291,33 @@ class Renderer:
         comp_extra["COMPLICATION.TEXT"] = sample.get("text")
         comp_extra["COMPLICATION.TITLE"] = sample.get("title")
         comp_extra["COMPLICATION.MONOCHROMATIC_IMAGE"] = sample.get("icon")
+        comp_extra["COMPLICATION.MONOCHROMATIC_IMAGE_AMBIENT"] = sample.get("ambient_icon") or sample.get("icon")
         comp_extra["COMPLICATION.SMALL_IMAGE"] = sample.get("small_icon") or sample.get("icon")
+        comp_extra["COMPLICATION.SMALL_IMAGE_AMBIENT"] = sample.get("ambient_small_icon") or sample.get("small_icon") or sample.get("icon")
+        # Wear OS WFF runtime (dwf-runtime.apk LV1/b.w) exposes IMAGE_STYLE (1=PHOTO, 2=ICON),
+        # not SMALL_IMAGE_TYPE; keep SMALL_IMAGE_TYPE only for legacy measurement compatibility.
+        comp_extra["COMPLICATION.IMAGE_STYLE"] = sample.get("image_style", 2)
         comp_extra["COMPLICATION.SMALL_IMAGE_TYPE"] = sample.get("small_image_type", 1)
         comp_extra["COMPLICATION.PHOTO_IMAGE"] = sample.get("photo")
         comp_extra["COMPLICATION.RANGED_VALUE_VALUE"] = sample.get("value", 0)
         comp_extra["COMPLICATION.RANGED_VALUE_MIN"] = sample.get("min", 0)
         comp_extra["COMPLICATION.RANGED_VALUE_MAX"] = sample.get("max", 100)
-        comp_extra["COMPLICATION.RANGED_VALUE_TYPE"] = sample.get("ranged_type", 2)
-        comp_extra["COMPLICATION.RANGED_VALUE_COLORS"] = sample.get("ranged_colors")
+        _rt_raw = sample.get("ranged_type", 2)
+        _rt_map = {0: "UNDEFINED", 1: "RATING", 2: "PERCENTAGE"}
+        comp_extra["COMPLICATION.RANGED_VALUE_TYPE"] = _rt_map.get(_rt_raw, str(_rt_raw))
+        _rc = sample.get("ranged_colors")
+        comp_extra["COMPLICATION.RANGED_VALUE_COLORS"] = " ".join(_rc) if isinstance(_rc, (list, tuple)) else _rc
         comp_extra["COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE"] = sample.get("ranged_interpolate", False)
+        comp_extra["COMPLICATION.RANGED_VALUE_COLOR_INTERPOLATE"] = sample.get("ranged_interpolate", False)
         comp_extra["COMPLICATION.GOAL_PROGRESS_VALUE"] = sample.get("goal_value", sample.get("value", 0))
         comp_extra["COMPLICATION.GOAL_PROGRESS_TARGET_VALUE"] = sample.get("goal_target", sample.get("max", 100))
-        comp_extra["COMPLICATION.GOAL_PROGRESS_COLORS"] = sample.get("goal_colors")
+        _gc = sample.get("goal_colors")
+        comp_extra["COMPLICATION.GOAL_PROGRESS_COLORS"] = " ".join(_gc) if isinstance(_gc, (list, tuple)) else _gc
         comp_extra["COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE"] = sample.get("goal_interpolate", False)
+        comp_extra["COMPLICATION.GOAL_PROGRESS_COLOR_INTERPOLATE"] = sample.get("goal_interpolate", False)
         comp_extra["COMPLICATION.WEIGHTED_ELEMENTS_COLORS"] = sample.get("weighted_colors")
         comp_extra["COMPLICATION.WEIGHTED_ELEMENTS_WEIGHTS"] = sample.get("weighted_weights")
+        comp_extra["COMPLICATION.WEIGHTED_ELEMENTS_BACKGROUND_COLOR"] = sample.get("weighted_bg_color")
         if sample.get("icon_color"):
             comp_extra["_ICON_COLOR"] = sample["icon_color"]
         clip_mask = self._slot_clip_mask(el, canvas.size, sx, sy) if self.clip_slots else None
@@ -1560,6 +1693,8 @@ def main():
     ap.add_argument("slugs", nargs="*")
     ap.add_argument("--sample-complications", "--sample", dest="sample_complications", action="store_true",
                     help="Measurement-only sample complication rendering (never overwrites shipped preview.png)")
+    ap.add_argument("--hr-sample", dest="hr_sample", action="store_true",
+                    help="Measurement-only HR/Battery/Steps bulb sample rendering (75 BPM RATING, 99%%, 5,275 steps)")
     ap.add_argument("--ambient", action="store_true",
                     help="Measurement-only ambient/AOD mode rendering (applies Variant mode=AMBIENT; never overwrites shipped preview.png)")
     ap.add_argument("--score", action="store_true",
@@ -1574,7 +1709,7 @@ def main():
     ap.add_argument("--config", action="append", default=[],
                     help="Override a UserConfiguration value as id=value (repeatable, requires --out-dir)")
     args = ap.parse_args()
-    sample_mode = args.sample_complications or bool(args.sample_type) or os.environ.get("WFF_SAMPLE_COMPLICATIONS") == "1"
+    sample_mode = "hr" if args.hr_sample else (args.sample_complications or bool(args.sample_type) or os.environ.get("WFF_SAMPLE_COMPLICATIONS") == "1")
     ambient_mode = args.ambient or os.environ.get("WFF_AMBIENT") == "1"
     config_overrides = {}
     for item in args.config:
