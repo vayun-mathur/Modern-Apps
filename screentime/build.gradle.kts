@@ -17,4 +17,7 @@ dependencies {
     implementRoom(libs)
     implementation(project(":library:room"))
     implementation(project(":library:widgets"))
+    // Android XR: same APK runs flat on phone and as a spatial panel
+    // on headsets; SpatialAppHost decides at runtime.
+    implementation(project(":library:xr"))
 }

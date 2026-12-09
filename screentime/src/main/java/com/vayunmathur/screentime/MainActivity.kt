@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.vayunmathur.library.ui.MaActivity
+import com.vayunmathur.library.xr.ui.SpatialAppHost
 import com.vayunmathur.screentime.platform.ScreenTimeViewModel
 
 /**
@@ -33,12 +34,15 @@ class MainActivity : MaActivity() {
 
     @Composable
     override fun Content() {
-        Navigation(
-            viewModel = viewModel,
-            initialRoute = initialRoute,
-            externalRoute = pendingRoute,
-            onExternalRouteConsumed = { pendingRoute = null },
-        )
+        // XR: spatial panel on headsets, direct render everywhere else.
+        SpatialAppHost {
+            Navigation(
+                viewModel = viewModel,
+                initialRoute = initialRoute,
+                externalRoute = pendingRoute,
+                onExternalRouteConsumed = { pendingRoute = null },
+            )
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
