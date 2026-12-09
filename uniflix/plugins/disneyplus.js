@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.disneyplus name="Disney+" version=0.3.8
+// @uniflix-plugin id=com.vayunmathur.uniflix.disneyplus name="Disney+" version=0.3.9
 //
 // Disney+ for UniFlix. Sign in with only your Disney+ email + password in
 // the addon settings. Flow (reverse-engineered from com.disney.disneyplus
@@ -584,8 +584,12 @@ function findTitle(doc, c, title, kind) {
             if (!found.value) {
                 // Second shape kept for account tokens: nested-JSON
                 // variables (the pre-loop4 guess), in case a deployment
-                // still negotiates it.
-                var res2 = fetchJson(href + "?variables=" + enc(JSON.stringify({ queryText: title })), edgeHeaders(c, ep));
+                // still negotiates it. It carries the same session
+                // region/locale/contentClass as the flat shape — this
+                // was the one search stage that dropped the region and
+                // silently searched the US catalog.
+                var res2 = fetchJson(href + "?variables=" + enc(JSON.stringify({
+                    queryText: title, region: c.region || "US", locale: "en-US", contentClass: "full" })), edgeHeaders(c, ep));
                 walkFind(res2, want, 0, found, kind); if (!found.value && found.fallback) found.value = found.fallback;
             }
         } catch (e) { if (!isSearchFallthroughError(e, "explore")) throw e; /* try content search below */ }

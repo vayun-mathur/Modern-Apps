@@ -391,6 +391,21 @@ class DisneyPlusPluginTest {
     }
 
     @Test
+    fun second_explore_shape_carries_session_region() { runBlocking {
+        // Both explore shapes are attempted on a miss; the nested-
+        // variables shape must carry the session region too (it was
+        // the one stage that silently searched the US catalog).
+        val bridge = StubBridge(exploreMiss = true)
+        provider(bridge, """{"accessToken":"dss-tok","expiresAt":9999999999999,"region":"CA"}""")
+            .resolve(tmdbId = 44, mediaType = MediaType.MOVIE)
+        val flat = bridge.urls.first { "explore.example" in it && "queryText=" in it }
+        assertTrue("region=CA" in flat, flat)
+        val nested = bridge.urls.first { "explore.example" in it && "variables=" in it }
+        assertTrue("%22region%22%3A%22CA%22" in nested, nested)
+    }
+    }
+
+    @Test
     fun site_search_fallback_uses_top_hit_ids() { runBlocking {
         val bridge = StubBridge(exploreMiss = true)
         val source = provider(bridge, """{"accessToken":"dss-tok","expiresAt":9999999999999}""")
