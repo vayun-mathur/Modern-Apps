@@ -1,27 +1,1413 @@
-<?xml version="1.0"?>
-<!-- Original WFF redraw mirroring stock bananafonts (Create) WCF element structure; own fonts/artwork. -->
+<?xml version='1.0' encoding='utf-8'?>
 <WatchFace width="450" height="450">
   <Metadata key="CLOCK_TYPE" value="DIGITAL" />
   <Metadata key="PREVIEW_TIME" value="10:09:36" />
   <UserConfigurations>
+    <ColorConfiguration id="themeColor" displayName="Color" defaultValue="dynamic">
+      <ColorOption id="multicolor" displayName="Multicolor" colors="#FFEBF1FF #FFC2C6D2 #FF919EB5 #FFA8C7FA" />
+      <ColorOption id="dynamic" displayName="Dynamic" colors="#FFDEB3D5 #FFFCEC96 #FF5A636B #FF6E869C" />
+      <ColorOption id="fog" displayName="Fog" colors="#FFE7F9FB #FFC9D7DE #FF829EA6 #FF98E6E3" />
+      <ColorOption id="canyon" displayName="Canyon" colors="#FFFFE8E1 #FFFFB5A3 #FFC37F71 #FFFF493F" />
+      <ColorOption id="olive" displayName="Olive" colors="#FFEAF5D9 #FFB1C1A9 #FF868F8A #FFA0D47D" />
+      <ColorOption id="obsidian" displayName="Obsidian" colors="#FFDAE2FE #FFB2C8FB #FF7780B1 #FF9DB2FF" />
+      <ColorOption id="flare" displayName="Flare" colors="#FFFFDAF7 #FFFFA6C1 #FFC95D7C #FFFF297C" />
+      <ColorOption id="pistachio" displayName="Pistachio" colors="#FFFDFBC1 #FFDFEE8E #FF7B9357 #FFCDEE17" />
+      <ColorOption id="linen" displayName="Linen" colors="#FFF6EFDF #FFCAC6B7 #FF7A756C #FFEEC8A0" />
+      <ColorOption id="grapefruit" displayName="Grapefruit" colors="#FFEED1CB #FFFF7888 #FF703839 #FFFF6B42" />
+      <ColorOption id="pigeon" displayName="Pigeon" colors="#FFD0D5D5 #FFA7B7C7 #FF626C74 #FFE79182" />
+      <ColorOption id="dusk" displayName="Dusk" colors="#FFE0E1F9 #FFB7BEF4 #FF3C4371 #FFFD9D80" />
+      <ColorOption id="moonstone" displayName="Moonstone" colors="#FFD9DFF7 #FFB8C4FF #FF565E77 #FFB1A3EF" />
+      <ColorOption id="ivy" displayName="Ivy" colors="#FFE3EAE4 #FFC6D5CF #FF627770 #FFD5EEAE" />
+      <ColorOption id="porcelain" displayName="Porcelain" colors="#FFE8E2D9 #FFC2BEB9 #FF73665E #FFEFD0BA" />
+      <ColorOption id="iris" displayName="Iris" colors="#FFB8C5FF #FF7286E4 #FF6067A7 #FFE3FBA1" />
+      <ColorOption id="lemongrass" displayName="Lemongrass" colors="#FFF9FFE9 #FFE7EF9B #FF7D8F6B #FFA6A5FF" />
+      <ColorOption id="jade" displayName="Jade" colors="#FFEFF3E1 #FFCADBA2 #FF818B6D #FFFDECA0" />
+      <ColorOption id="indigo" displayName="Indigo" colors="#FFF0EFFE #FF9AB2F9 #FF5B67A2 #FFFFAEFA" />
+      <ColorOption id="peony" displayName="Peony" colors="#FFFFF9FA #FFFF7E9C #FFA8677C #FFC0A5FF" />
+      <ColorOption id="terra" displayName="Terra" colors="#FFFFF6E2 #FFEAD2C1 #FFA18E81 #FFE1BDA4" />
+      <ColorOption id="pebble" displayName="Pebble" colors="#FFDCD7CA #FFB2AB97 #FF9A9A8B #FFC6BAB2" />
+      <ColorOption id="moss" displayName="Moss" colors="#FFD3D7D3 #FF889288 #FF91AE83 #FFADC3AD" />
+      <ColorOption id="meadow" displayName="Meadow" colors="#FFB5E4C2 #FF93CC85 #FFFCFFB6 #FFE3FF8E" />
+      <ColorOption id="glacier" displayName="Glacier" colors="#FF7CB3E5 #FF4B5EA3 #FFA3BDFF #FF2295FF" />
+      <ColorOption id="atlantic" displayName="Atlantic" colors="#FFC6DFFB #FFA3CCFB #FF708FDF #FF7584B9" />
+      <ColorOption id="azalea" displayName="Azalea" colors="#FFFFBDF8 #FFD99CD5 #FFD1ABE3 #FFFF79FA" />
+      <ColorOption id="hibiscus" displayName="Hibiscus" colors="#FFEF80F5 #FFFF3232 #FFE57F7D #FFD11F49" />
+      <ColorOption id="sunflower" displayName="Sunflower" colors="#FFDCD7CA #FF7A7A7A #FFA18E81 #FFFCFF7A" />
+      <ColorOption id="redeye" displayName="Redeye" colors="#FFDCD7CA #FF7A7A7A #FFD0D0D0 #FFFF3E32" />
+      <ColorOption id="bloom" displayName="Bloom" colors="#FFCFE7D9 #FFACC4B5 #FF7BA38B #FFF472FF" />
+      <ColorOption id="autumn" displayName="Autumn" colors="#FFDFE0CE #FFFCFFB6 #FFB99982 #FFFF7253" />
+      <ColorOption id="sonic" displayName="Sonic" colors="#FFE4EDF8 #FFCADAEB #FF6F8194 #FFEDFC92" />
+      <ColorOption id="cottoncandy" displayName="Cottoncandy" colors="#FFBED3EC #FFA3CCFB #FF7CC8F3 #FFFF61D3" />
+      <ColorOption id="rosebush" displayName="Rosebush" colors="#FFFFBACF #FFDA7DB5 #FFFC64AD #FF9DF89B" />
+      <ColorOption id="icecream" displayName="Icecream" colors="#FFFFBDF8 #FFDA7DD1 #FFFF79FA #FF4DC9FF" />
+      <ColorOption id="cedar" displayName="Cedar" colors="#FFCDFFF3 #FF84A479 #FFEBD7C9 #FFFFB891" />
+      <ColorOption id="jester" displayName="Jester" colors="#FFC4C6C1 #FF7092EA #FFFFE454 #FFCE7FB3" />
+      <ColorOption id="beachball" displayName="Beachball" colors="#FFD1FF87 #FF52FF95 #FF3BAFF0 #FFFF5EEF" />
+      <ColorOption id="ooze" displayName="Ooze" colors="#FFC5FF97 #FF72F95C #FF84D5C1 #FFFF774D" />
+      <ColorOption id="system" displayName="System" colors="#FFC8E2FF #FFFF5942 #FF6AC6FA #FFC5FE4B" />
+      <ColorOption id="nocturnal" displayName="Nocturnal" colors="#FF72B8F8 #FF6DFFA8 #FF83AFC7 #FFC273FF" />
+      <ColorOption id="petal" displayName="Petal" colors="#FFFFA6DB #FFB98DFF #FF99F3FF #FFAFFA8B" />
+      <ColorOption id="carnival" displayName="Carnival" colors="#FFD6FA8B #FF2BB2FF #FFF94BEC #FFF94968" />
+      <ColorOption id="paradise" displayName="Paradise" colors="#FFFFB053 #FF0CC5FF #FF8FFFF8 #FFF767FA" />
+      <ColorOption id="nightcrawler" displayName="Nightcrawler" colors="#FFFFA8FC #FFFF8A00 #FF199AE2 #FF5FFF26" />
+      <ColorOption id="cosmic" displayName="Cosmic" colors="#FF00FF6A #FF007EF2 #FFFF41F7 #FFE4FF41" />
+      <ColorOption id="unicorn" displayName="Unicorn" colors="#FFFFF6E2 #FFD5BEAD #FF3BAFF0 #FFFF5EEF" />
+      <ColorOption id="campari" displayName="Campari" colors="#FFFF96A9 #FFFF3C6B #FFFF8469 #FFFF5E3B" />
+      <ColorOption id="terminus" displayName="Terminus" colors="#FFD9D9D9 #FF95B5A9 #FFADD63C #FFBBFC02" />
+      <ColorOption id="freeze" displayName="Freeze" colors="#FF9DADC0 #FFD8E2E2 #FF889AA7 #FFFFFFFF" />
+      <ColorOption id="aquifer" displayName="Aquifer" colors="#FFAFD4FF #FFD8E2E2 #FF32A9FF #FFFFFFFF" />
+      <ColorOption id="sterling" displayName="Sterling" colors="#FFF4F6FF #FFA2A8C0 #FF616479 #FFB1BEF9" />
+      <ColorOption id="parakeet" displayName="Parakeet" colors="#FF8C9DB0 #FF6F8194 #FFCADAEB #FF0BC35F" />
+      <ColorOption id="chlorophyll" displayName="Chlorophyll" colors="#FF51FF77 #FF8DEF75 #FFA4EDB4 #FF00C22B" />
+      <ColorOption id="celadon" displayName="Celadon" colors="#FFC5E0B1 #FFC2FD93 #FFA2C984 #FFD9F9C0" />
+      <ColorOption id="vermillion" displayName="Vermillion" colors="#FFE22B41 #FFCE3C5F #FFDE3D5A #FFFA3D5F" />
+      <ColorOption id="sunbeam" displayName="Sunbeam" colors="#FFD2E4FF #FF9FAFC7 #FF616479 #FFFFDDC9" />
+      <ColorOption id="montauk" displayName="Montauk" colors="#FFC6DFFB #FF95B5A9 #FF708FDF #FF7584B9" />
+      <ColorOption id="algae" displayName="Algae" colors="#FFF9FFEA #FFC5F9C7 #FF699156 #FFF1FF9E" />
+      <ColorOption id="kiwi" displayName="Kiwi" colors="#FFD4EBBD #FFBBE096 #FF90A07F #FFFFABC9" />
+      <ColorOption id="icy" displayName="Icy" colors="#FFBDBDC5 #FFFF3767 #FFDEFFCE #FF7FF0FF" />
+      <ColorOption id="beetle" displayName="Beetle" colors="#FFB0B7FF #FFC378D5 #FF80BCDE #FFB7FF9E" />
+      <ColorOption id="tourmaline" displayName="Tourmaline" colors="#FFB0B7FF #FFFF197A #FF80DECD #FFFFAED0" />
+      <ColorOption id="peacock" displayName="Peacock" colors="#FFA3DEFF #FF7CB3E5 #FF2D81FF #FFB6FF3E" />
+      <ColorOption id="mariner" displayName="Mariner" colors="#FF96CDFF #FF778FB3 #FF006BE9 #FF23CAFF" />
+    </ColorConfiguration>
     <ListConfiguration id="layout" displayName="Layout" defaultValue="stacked">
       <ListOption id="stacked" displayName="Stacked" />
       <ListOption id="horizontal" displayName="Horizontal" />
     </ListConfiguration>
   </UserConfigurations>
-  <BitmapFonts><BitmapFont name="fur0"><Character name="0" resource="cd_0_0" width="149" height="188" /><Character name="1" resource="cd_0_1" width="149" height="188" /><Character name="2" resource="cd_0_2" width="149" height="188" /><Character name="3" resource="cd_0_3" width="149" height="188" /><Character name="4" resource="cd_0_4" width="149" height="188" /><Character name="5" resource="cd_0_5" width="149" height="188" /><Character name="6" resource="cd_0_6" width="149" height="188" /><Character name="7" resource="cd_0_7" width="149" height="188" /><Character name="8" resource="cd_0_8" width="149" height="188" /><Character name="9" resource="cd_0_9" width="149" height="188" /></BitmapFont><BitmapFont name="fur1"><Character name="0" resource="cd_1_0" width="149" height="188" /><Character name="1" resource="cd_1_1" width="149" height="188" /><Character name="2" resource="cd_1_2" width="149" height="188" /><Character name="3" resource="cd_1_3" width="149" height="188" /><Character name="4" resource="cd_1_4" width="149" height="188" /><Character name="5" resource="cd_1_5" width="149" height="188" /><Character name="6" resource="cd_1_6" width="149" height="188" /><Character name="7" resource="cd_1_7" width="149" height="188" /><Character name="8" resource="cd_1_8" width="149" height="188" /><Character name="9" resource="cd_1_9" width="149" height="188" /></BitmapFont><BitmapFont name="fur2"><Character name="0" resource="cd_2_0" width="149" height="188" /><Character name="1" resource="cd_2_1" width="149" height="188" /><Character name="2" resource="cd_2_2" width="149" height="188" /><Character name="3" resource="cd_2_3" width="149" height="188" /><Character name="4" resource="cd_2_4" width="149" height="188" /><Character name="5" resource="cd_2_5" width="149" height="188" /><Character name="6" resource="cd_2_6" width="149" height="188" /><Character name="7" resource="cd_2_7" width="149" height="188" /><Character name="8" resource="cd_2_8" width="149" height="188" /><Character name="9" resource="cd_2_9" width="149" height="188" /></BitmapFont><BitmapFont name="fur3"><Character name="0" resource="cd_3_0" width="149" height="188" /><Character name="1" resource="cd_3_1" width="149" height="188" /><Character name="2" resource="cd_3_2" width="149" height="188" /><Character name="3" resource="cd_3_3" width="149" height="188" /><Character name="4" resource="cd_3_4" width="149" height="188" /><Character name="5" resource="cd_3_5" width="149" height="188" /><Character name="6" resource="cd_3_6" width="149" height="188" /><Character name="7" resource="cd_3_7" width="149" height="188" /><Character name="8" resource="cd_3_8" width="149" height="188" /><Character name="9" resource="cd_3_9" width="149" height="188" /></BitmapFont><BitmapFont name="furcolon"><Character name=":" resource="bf_colon" width="60" height="192" /></BitmapFont></BitmapFonts>
+  <BitmapFonts>
+    <BitmapFont name="fur0">
+      <Character name="0" resource="cd_0_0" width="118" height="148" />
+      <Character name="1" resource="cd_0_1" width="118" height="148" />
+      <Character name="2" resource="cd_0_2" width="118" height="148" />
+      <Character name="3" resource="cd_0_3" width="118" height="148" />
+      <Character name="4" resource="cd_0_4" width="118" height="148" />
+      <Character name="5" resource="cd_0_5" width="118" height="148" />
+      <Character name="6" resource="cd_0_6" width="118" height="148" />
+      <Character name="7" resource="cd_0_7" width="118" height="148" />
+      <Character name="8" resource="cd_0_8" width="118" height="148" />
+      <Character name="9" resource="cd_0_9" width="118" height="148" />
+    </BitmapFont>
+    <BitmapFont name="fur1">
+      <Character name="0" resource="cd_1_0" width="118" height="148" />
+      <Character name="1" resource="cd_1_1" width="118" height="148" />
+      <Character name="2" resource="cd_1_2" width="118" height="148" />
+      <Character name="3" resource="cd_1_3" width="118" height="148" />
+      <Character name="4" resource="cd_1_4" width="118" height="148" />
+      <Character name="5" resource="cd_1_5" width="118" height="148" />
+      <Character name="6" resource="cd_1_6" width="118" height="148" />
+      <Character name="7" resource="cd_1_7" width="118" height="148" />
+      <Character name="8" resource="cd_1_8" width="118" height="148" />
+      <Character name="9" resource="cd_1_9" width="118" height="148" />
+    </BitmapFont>
+    <BitmapFont name="fur2">
+      <Character name="0" resource="cd_2_0" width="118" height="148" />
+      <Character name="1" resource="cd_2_1" width="118" height="148" />
+      <Character name="2" resource="cd_2_2" width="118" height="148" />
+      <Character name="3" resource="cd_2_3" width="118" height="148" />
+      <Character name="4" resource="cd_2_4" width="118" height="148" />
+      <Character name="5" resource="cd_2_5" width="118" height="148" />
+      <Character name="6" resource="cd_2_6" width="118" height="148" />
+      <Character name="7" resource="cd_2_7" width="118" height="148" />
+      <Character name="8" resource="cd_2_8" width="118" height="148" />
+      <Character name="9" resource="cd_2_9" width="118" height="148" />
+    </BitmapFont>
+    <BitmapFont name="fur3">
+      <Character name="0" resource="cd_3_0" width="118" height="148" />
+      <Character name="1" resource="cd_3_1" width="118" height="148" />
+      <Character name="2" resource="cd_3_2" width="118" height="148" />
+      <Character name="3" resource="cd_3_3" width="118" height="148" />
+      <Character name="4" resource="cd_3_4" width="118" height="148" />
+      <Character name="5" resource="cd_3_5" width="118" height="148" />
+      <Character name="6" resource="cd_3_6" width="118" height="148" />
+      <Character name="7" resource="cd_3_7" width="118" height="148" />
+      <Character name="8" resource="cd_3_8" width="118" height="148" />
+      <Character name="9" resource="cd_3_9" width="118" height="148" />
+    </BitmapFont>
+    <BitmapFont name="furcolon">
+      <Character name=":" resource="bf_colon" width="60" height="192" />
+    </BitmapFont>
+  </BitmapFonts>
   <Scene backgroundColor="#FF000000">
-    <PartImage x="0" y="0" width="450" height="450"><Image resource="bg" /></PartImage>
-    
+    <PartImage x="0" y="0" width="450" height="450">
+      <Image resource="bg" />
+    </PartImage>
     <ListConfiguration id="layout">
-      <ListOption id="stacked"><Group name="createStacked" x="0" y="0" width="450" height="450"><Group x="0" y="0" width="450" height="450" name="createGrp1"><Variant mode="AMBIENT" target="alpha" value="0" /><Condition><Expressions><Expression name="q12">[IS_24_HOUR_MODE] == 0</Expression><Expression name="q24">[IS_24_HOUR_MODE] == 1</Expression></Expressions><Compare expression="q12"><PartText x="76" y="48" width="149" height="188"><Text align="CENTER"><BitmapFont family="fur0" size="188" color="#FFFFFFFF"><Template>%d<Parameter expression="floor([HOUR_1_12]/10)" /></Template></BitmapFont></Text></PartText><PartText x="225" y="48" width="149" height="188"><Text align="CENTER"><BitmapFont family="fur1" size="188" color="#FFFFFFFF"><Template>%d<Parameter expression="[HOUR_1_12]%10" /></Template></BitmapFont></Text></PartText><PartText x="76" y="236" width="149" height="188"><Text align="CENTER"><BitmapFont family="fur2" size="188" color="#FFFFFFFF"><Template>%d<Parameter expression="floor([MINUTE]/10)" /></Template></BitmapFont></Text></PartText><PartText x="225" y="236" width="149" height="188"><Text align="CENTER"><BitmapFont family="fur3" size="188" color="#FFFFFFFF"><Template>%d<Parameter expression="[MINUTE]%10" /></Template></BitmapFont></Text></PartText></Compare><Compare expression="q24"><PartText x="76" y="48" width="149" height="188"><Text align="CENTER"><BitmapFont family="fur0" size="188" color="#FFFFFFFF"><Template>%d<Parameter expression="floor([HOUR_0_23]/10)" /></Template></BitmapFont></Text></PartText><PartText x="225" y="48" width="149" height="188"><Text align="CENTER"><BitmapFont family="fur1" size="188" color="#FFFFFFFF"><Template>%d<Parameter expression="[HOUR_0_23]%10" /></Template></BitmapFont></Text></PartText><PartText x="76" y="236" width="149" height="188"><Text align="CENTER"><BitmapFont family="fur2" size="188" color="#FFFFFFFF"><Template>%d<Parameter expression="floor([MINUTE]/10)" /></Template></BitmapFont></Text></PartText><PartText x="225" y="236" width="149" height="188"><Text align="CENTER"><BitmapFont family="fur3" size="188" color="#FFFFFFFF"><Template>%d<Parameter expression="[MINUTE]%10" /></Template></BitmapFont></Text></PartText></Compare></Condition></Group><Group x="0" y="0" width="450" height="450" alpha="0" name="createGrp2"><Variant mode="AMBIENT" target="alpha" value="190" /><Condition><Expressions><Expression name="a12">[IS_24_HOUR_MODE] == 0</Expression><Expression name="a24">[IS_24_HOUR_MODE] == 1</Expression></Expressions><Compare expression="a12"><PartText x="100" y="55" width="250" height="175"><Text align="CENTER"><Font family="facefont" size="160" weight="BOLD" color="#FFFFFFFF"><Template>%d%d<Parameter expression="floor([HOUR_1_12]/10)" /><Parameter expression="[HOUR_1_12]%10" /></Template></Font></Text></PartText></Compare><Compare expression="a24"><PartText x="100" y="55" width="250" height="175"><Text align="CENTER"><Font family="facefont" size="160" weight="BOLD" color="#FFFFFFFF"><Template>%d%d<Parameter expression="floor([HOUR_0_23]/10)" /><Parameter expression="[HOUR_0_23]%10" /></Template></Font></Text></PartText></Compare></Condition><PartText x="100" y="220" width="250" height="175"><Text align="CENTER"><Font family="facefont" size="160" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[MINUTE_Z]" /></Template></Font></Text></PartText></Group><PartText x="22" y="198" width="76" height="26"><Variant mode="AMBIENT" target="alpha" value="180" /><Text align="END"><Font family="facefont" size="22" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[MONTH_S]" /></Template></Font></Text></PartText><PartText x="22" y="224" width="76" height="26"><Variant mode="AMBIENT" target="alpha" value="180" /><Text align="END"><Font family="facefont" size="22" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[DAY_Z]" /></Template></Font></Text></PartText><PartText x="352" y="211" width="76" height="26"><Variant mode="AMBIENT" target="alpha" value="180" /><Text align="START"><Font family="facefont" size="22" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[DAY_OF_WEEK_S]" /></Template></Font></Text></PartText></Group></ListOption>
-      <ListOption id="horizontal"><Group name="createHorizontal" x="0" y="0" width="450" height="450"><PartText x="125" y="75" width="200" height="30"><Variant mode="AMBIENT" target="alpha" value="180" /><Text align="CENTER"><Font family="facefont" size="24" weight="BOLD" color="#FFFFFFFF"><Template>%s %s<Parameter expression="[MONTH_S]" /><Parameter expression="[DAY_Z]" /></Template></Font></Text></PartText><Group x="0" y="0" width="450" height="450" name="createGrp3"><Variant mode="AMBIENT" target="alpha" value="0" /><Condition><Expressions><Expression name="hq12">[IS_24_HOUR_MODE] == 0</Expression><Expression name="hq24">[IS_24_HOUR_MODE] == 1</Expression></Expressions><Compare expression="hq12"><PartText x="20" y="140" width="94" height="169"><Text align="CENTER"><BitmapFont family="fur0" size="118" color="#FFFFFFFF"><Template>%d<Parameter expression="floor([HOUR_1_12]/10)" /></Template></BitmapFont></Text></PartText><PartText x="114" y="140" width="94" height="169"><Text align="CENTER"><BitmapFont family="fur1" size="118" color="#FFFFFFFF"><Template>%d<Parameter expression="[HOUR_1_12]%10" /></Template></BitmapFont></Text></PartText><PartText x="207" y="168" width="36" height="112"><Text align="CENTER"><BitmapFont family="furcolon" size="112" color="#FFFFFFFF">:</BitmapFont></Text></PartText><PartText x="242" y="140" width="94" height="169"><Text align="CENTER"><BitmapFont family="fur2" size="118" color="#FFFFFFFF"><Template>%d<Parameter expression="floor([MINUTE]/10)" /></Template></BitmapFont></Text></PartText><PartText x="336" y="140" width="94" height="169"><Text align="CENTER"><BitmapFont family="fur3" size="118" color="#FFFFFFFF"><Template>%d<Parameter expression="[MINUTE]%10" /></Template></BitmapFont></Text></PartText></Compare><Compare expression="hq24"><PartText x="20" y="140" width="94" height="169"><Text align="CENTER"><BitmapFont family="fur0" size="118" color="#FFFFFFFF"><Template>%d<Parameter expression="floor([HOUR_0_23]/10)" /></Template></BitmapFont></Text></PartText><PartText x="114" y="140" width="94" height="169"><Text align="CENTER"><BitmapFont family="fur1" size="118" color="#FFFFFFFF"><Template>%d<Parameter expression="[HOUR_0_23]%10" /></Template></BitmapFont></Text></PartText><PartText x="207" y="168" width="36" height="112"><Text align="CENTER"><BitmapFont family="furcolon" size="112" color="#FFFFFFFF">:</BitmapFont></Text></PartText><PartText x="242" y="140" width="94" height="169"><Text align="CENTER"><BitmapFont family="fur2" size="118" color="#FFFFFFFF"><Template>%d<Parameter expression="floor([MINUTE]/10)" /></Template></BitmapFont></Text></PartText><PartText x="336" y="140" width="94" height="169"><Text align="CENTER"><BitmapFont family="fur3" size="118" color="#FFFFFFFF"><Template>%d<Parameter expression="[MINUTE]%10" /></Template></BitmapFont></Text></PartText></Compare></Condition></Group><Group x="0" y="0" width="450" height="450" alpha="0" name="createGrp4"><Variant mode="AMBIENT" target="alpha" value="190" /><DigitalClock x="0" y="0" width="450" height="450"><TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="20" y="140" width="410" height="169"><Font family="facefont" size="118" weight="BOLD" color="#FFFFFFFF" /></TimeText></DigitalClock></Group></Group></ListOption>
+      <ListOption id="stacked">
+        <Group name="createStacked" x="0" y="0" width="450" height="450">
+          <Group x="0" y="0" width="450" height="450" name="createGrp1">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Condition>
+              <Expressions>
+                <Expression name="q12">[IS_24_HOUR_MODE] == 0</Expression>
+                <Expression name="q24">[IS_24_HOUR_MODE] == 1</Expression>
+              </Expressions>
+              <Compare expression="q12">
+                <PartText x="117" y="101" width="118" height="148">
+                  <Text align="CENTER">
+                    <BitmapFont family="fur0" size="148" color="#FFFFFFFF">
+                      <Template>%d<Parameter expression="floor([HOUR_1_12]/10)" />
+                      </Template>
+                    </BitmapFont>
+                  </Text>
+                </PartText>
+                <PartText x="220" y="101" width="118" height="148">
+                  <Text align="CENTER">
+                    <BitmapFont family="fur1" size="148" color="#FFFFFFFF">
+                      <Template>%d<Parameter expression="[HOUR_1_12]%10" />
+                      </Template>
+                    </BitmapFont>
+                  </Text>
+                </PartText>
+                <PartText x="118" y="230" width="118" height="148">
+                  <Text align="CENTER">
+                    <BitmapFont family="fur2" size="148" color="#FFFFFFFF">
+                      <Template>%d<Parameter expression="floor([MINUTE]/10)" />
+                      </Template>
+                    </BitmapFont>
+                  </Text>
+                </PartText>
+                <PartText x="219" y="230" width="118" height="148">
+                  <Text align="CENTER">
+                    <BitmapFont family="fur3" size="148" color="#FFFFFFFF">
+                      <Template>%d<Parameter expression="[MINUTE]%10" />
+                      </Template>
+                    </BitmapFont>
+                  </Text>
+                </PartText>
+              </Compare>
+              <Compare expression="q24">
+                <PartText x="117" y="101" width="118" height="148">
+                  <Text align="CENTER">
+                    <BitmapFont family="fur0" size="148" color="#FFFFFFFF">
+                      <Template>%d<Parameter expression="floor([HOUR_0_23]/10)" />
+                      </Template>
+                    </BitmapFont>
+                  </Text>
+                </PartText>
+                <PartText x="220" y="101" width="118" height="148">
+                  <Text align="CENTER">
+                    <BitmapFont family="fur1" size="148" color="#FFFFFFFF">
+                      <Template>%d<Parameter expression="[HOUR_0_23]%10" />
+                      </Template>
+                    </BitmapFont>
+                  </Text>
+                </PartText>
+                <PartText x="118" y="230" width="118" height="148">
+                  <Text align="CENTER">
+                    <BitmapFont family="fur2" size="148" color="#FFFFFFFF">
+                      <Template>%d<Parameter expression="floor([MINUTE]/10)" />
+                      </Template>
+                    </BitmapFont>
+                  </Text>
+                </PartText>
+                <PartText x="219" y="230" width="118" height="148">
+                  <Text align="CENTER">
+                    <BitmapFont family="fur3" size="148" color="#FFFFFFFF">
+                      <Template>%d<Parameter expression="[MINUTE]%10" />
+                      </Template>
+                    </BitmapFont>
+                  </Text>
+                </PartText>
+              </Compare>
+            </Condition>
+          </Group>
+          <Group x="0" y="0" width="450" height="450" alpha="0" name="createGrp2">
+            <Variant mode="AMBIENT" target="alpha" value="190" />
+            <Condition>
+              <Expressions>
+                <Expression name="a12">[IS_24_HOUR_MODE] == 0</Expression>
+                <Expression name="a24">[IS_24_HOUR_MODE] == 1</Expression>
+              </Expressions>
+              <Compare expression="a12">
+                <PartText x="100" y="88" width="250" height="145">
+                  <Text align="CENTER">
+                    <Font family="facefont" size="132" weight="BOLD" color="#FFFFFFFF">
+                      <Template>%d%d<Parameter expression="floor([HOUR_1_12]/10)" />
+                        <Parameter expression="[HOUR_1_12]%10" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+              </Compare>
+              <Compare expression="a24">
+                <PartText x="100" y="88" width="250" height="145">
+                  <Text align="CENTER">
+                    <Font family="facefont" size="132" weight="BOLD" color="#FFFFFFFF">
+                      <Template>%d%d<Parameter expression="floor([HOUR_0_23]/10)" />
+                        <Parameter expression="[HOUR_0_23]%10" />
+                      </Template>
+                    </Font>
+                  </Text>
+                </PartText>
+              </Compare>
+            </Condition>
+            <PartText x="100" y="224" width="250" height="145">
+              <Text align="CENTER">
+                <Font family="facefont" size="132" weight="BOLD" color="#FFFFFFFF">
+                  <Template>%s<Parameter expression="[MINUTE_Z]" />
+                  </Template>
+                </Font>
+              </Text>
+            </PartText>
+          </Group>
+          <PartText x="22" y="197" width="76" height="28">
+            <Variant mode="AMBIENT" target="alpha" value="180" />
+            <Text align="END">
+              <Font family="facefont" size="26" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
+                <Upper>
+                  <Template>%s<Parameter expression="[MONTH_S]" />
+                  </Template>
+                </Upper>
+              </Font>
+            </Text>
+          </PartText>
+          <PartText x="22" y="224" width="76" height="28">
+            <Variant mode="AMBIENT" target="alpha" value="180" />
+            <Text align="END">
+              <Font family="facefont" size="26" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
+                <Template>%s<Parameter expression="[DAY]" />
+                </Template>
+              </Font>
+            </Text>
+          </PartText>
+          <PartText x="363" y="211" width="76" height="28">
+            <Variant mode="AMBIENT" target="alpha" value="180" />
+            <Text align="END">
+              <Font family="facefont" size="26" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
+                <Upper>
+                  <Template>%s<Parameter expression="[DAY_OF_WEEK_S]" />
+                  </Template>
+                </Upper>
+              </Font>
+            </Text>
+          </PartText>
+        </Group>
+      </ListOption>
+      <ListOption id="horizontal">
+        <Group name="createHorizontal" x="0" y="0" width="450" height="450">
+          <PartText x="125" y="82" width="200" height="38">
+            <Variant mode="AMBIENT" target="alpha" value="180" />
+            <Text align="CENTER">
+              <Font family="facefont" size="34" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+                <Upper>
+                  <Template>%s %s<Parameter expression="[MONTH_S]" />
+                    <Parameter expression="[DAY]" />
+                  </Template>
+                </Upper>
+              </Font>
+            </Text>
+          </PartText>
+          <Group x="0" y="0" width="450" height="450" name="createGrp3">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Condition>
+              <Expressions>
+                <Expression name="hq12">[IS_24_HOUR_MODE] == 0</Expression>
+                <Expression name="hq24">[IS_24_HOUR_MODE] == 1</Expression>
+              </Expressions>
+              <Compare expression="hq12">
+                <PartText x="20" y="151" width="94" height="148">
+                  <Text align="CENTER">
+                    <BitmapFont family="fur0" size="140" color="#FFFFFFFF">
+                      <Template>%d<Parameter expression="floor([HOUR_1_12]/10)" />
+                      </Template>
+                    </BitmapFont>
+                  </Text>
+                </PartText>
+                <PartText x="114" y="151" width="94" height="148">
+                  <Text align="CENTER">
+                    <BitmapFont family="fur1" size="140" color="#FFFFFFFF">
+                      <Template>%d<Parameter expression="[HOUR_1_12]%10" />
+                      </Template>
+                    </BitmapFont>
+                  </Text>
+                </PartText>
+                <PartText x="207" y="168" width="36" height="112">
+                  <Text align="CENTER">
+                    <BitmapFont family="furcolon" size="112" color="#FFFFFFFF">:</BitmapFont>
+                  </Text>
+                </PartText>
+                <PartText x="242" y="151" width="94" height="148">
+                  <Text align="CENTER">
+                    <BitmapFont family="fur2" size="140" color="#FFFFFFFF">
+                      <Template>%d<Parameter expression="floor([MINUTE]/10)" />
+                      </Template>
+                    </BitmapFont>
+                  </Text>
+                </PartText>
+                <PartText x="336" y="151" width="94" height="148">
+                  <Text align="CENTER">
+                    <BitmapFont family="fur3" size="140" color="#FFFFFFFF">
+                      <Template>%d<Parameter expression="[MINUTE]%10" />
+                      </Template>
+                    </BitmapFont>
+                  </Text>
+                </PartText>
+              </Compare>
+              <Compare expression="hq24">
+                <PartText x="20" y="151" width="94" height="148">
+                  <Text align="CENTER">
+                    <BitmapFont family="fur0" size="140" color="#FFFFFFFF">
+                      <Template>%d<Parameter expression="floor([HOUR_0_23]/10)" />
+                      </Template>
+                    </BitmapFont>
+                  </Text>
+                </PartText>
+                <PartText x="114" y="151" width="94" height="148">
+                  <Text align="CENTER">
+                    <BitmapFont family="fur1" size="140" color="#FFFFFFFF">
+                      <Template>%d<Parameter expression="[HOUR_0_23]%10" />
+                      </Template>
+                    </BitmapFont>
+                  </Text>
+                </PartText>
+                <PartText x="207" y="168" width="36" height="112">
+                  <Text align="CENTER">
+                    <BitmapFont family="furcolon" size="112" color="#FFFFFFFF">:</BitmapFont>
+                  </Text>
+                </PartText>
+                <PartText x="242" y="151" width="94" height="148">
+                  <Text align="CENTER">
+                    <BitmapFont family="fur2" size="140" color="#FFFFFFFF">
+                      <Template>%d<Parameter expression="floor([MINUTE]/10)" />
+                      </Template>
+                    </BitmapFont>
+                  </Text>
+                </PartText>
+                <PartText x="336" y="151" width="94" height="148">
+                  <Text align="CENTER">
+                    <BitmapFont family="fur3" size="140" color="#FFFFFFFF">
+                      <Template>%d<Parameter expression="[MINUTE]%10" />
+                      </Template>
+                    </BitmapFont>
+                  </Text>
+                </PartText>
+              </Compare>
+            </Condition>
+          </Group>
+          <Group x="0" y="0" width="450" height="450" alpha="0" name="createGrp4">
+            <Variant mode="AMBIENT" target="alpha" value="190" />
+            <DigitalClock x="0" y="0" width="450" height="450">
+              <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="20" y="140" width="410" height="169">
+                <Font family="facefont" size="118" weight="BOLD" color="#FFFFFFFF" />
+              </TimeText>
+            </DigitalClock>
+          </Group>
+        </Group>
+      </ListOption>
     </ListConfiguration>
-  
-  
-  
-  
-  
-  <ComplicationSlot slotId="createArc0" x="0" y="0" width="450" height="450" supportedTypes="SHORT_TEXT LONG_TEXT RANGED_VALUE"><DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" /><BoundingArc centerX="225" centerY="225" width="414" height="414" thickness="22" startAngle="15" endAngle="75" /><Complication type="SHORT_TEXT"><Condition><Expressions><Expression name="createArc0_st_0">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions><Compare expression="createArc0_st_0"><PartImage x="315" y="34" width="20" height="20" tintColor="#FFFCEC96" angle="29.0"><Variant mode="AMBIENT" target="alpha" value="170" /><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" /></PartImage><PartText x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="220" /><TextCircular centerX="225" centerY="225" width="414" height="414" startAngle="23.0" endAngle="71.0" direction="CLOCKWISE" align="CENTER"><Font family="compfont" size="22" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></TextCircular></PartText></Compare><Default><PartText x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="220" /><TextCircular centerX="225" centerY="225" width="414" height="414" startAngle="15.0" endAngle="75.0" direction="CLOCKWISE" align="CENTER"><Font family="compfont" size="22" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></TextCircular></PartText></Default></Condition></Complication><Complication type="LONG_TEXT"><PartText x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="220" /><TextCircular centerX="225" centerY="225" width="414" height="414" startAngle="15.0" endAngle="75.0" direction="CLOCKWISE" align="CENTER"><Font family="compfont" size="22" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></TextCircular></PartText></Complication><Complication type="RANGED_VALUE"><Condition><Expressions><Expression name="createArc0_rv_0">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression><Expression name="createArc0_rv_1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression><Expression name="createArc0_rv_2">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions><Compare expression="createArc0_rv_0"><PartImage x="277" y="18" width="20" height="20" tintColor="#FFFCEC96" angle="17.5"><Variant mode="AMBIENT" target="alpha" value="170" /><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" /></PartImage><PartText x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="220" /><TextCircular centerX="225" centerY="225" width="414" height="414" startAngle="22.0" endAngle="33.0" direction="CLOCKWISE" align="CENTER"><Font family="compfont" size="22" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></TextCircular></PartText><PartDraw x="0" y="0" width="450" height="450"><Arc centerX="225" centerY="225" width="414" height="414" startAngle="37.0" endAngle="75.0"><Stroke color="#FFDEB3D5" thickness="10" cap="ROUND" /></Arc></PartDraw><Group name="createArc0_rd" x="0" y="0" width="450" height="450" pivotX="0.50000" pivotY="0.50000"><Transform target="angle" value="37.0 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 38.0" /><PartDraw x="216" y="9" width="18" height="18"><Ellipse x="0" y="0" width="18" height="18"><Fill color="#FF000000" /></Ellipse><Ellipse x="3" y="3" width="12" height="12"><Fill color="#FFFCEC96" /></Ellipse></PartDraw></Group></Compare><Compare expression="createArc0_rv_1"><PartText x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="220" /><TextCircular centerX="225" centerY="225" width="414" height="414" startAngle="18.0" endAngle="33.0" direction="CLOCKWISE" align="CENTER"><Font family="compfont" size="22" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></TextCircular></PartText><PartDraw x="0" y="0" width="450" height="450"><Arc centerX="225" centerY="225" width="414" height="414" startAngle="37.0" endAngle="75.0"><Stroke color="#FFDEB3D5" thickness="10" cap="ROUND" /></Arc></PartDraw><Group name="createArc0_rdn" x="0" y="0" width="450" height="450" pivotX="0.50000" pivotY="0.50000"><Transform target="angle" value="37.0 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 38.0" /><PartDraw x="216" y="9" width="18" height="18"><Ellipse x="0" y="0" width="18" height="18"><Fill color="#FF000000" /></Ellipse><Ellipse x="3" y="3" width="12" height="12"><Fill color="#FFFCEC96" /></Ellipse></PartDraw></Group></Compare><Compare expression="createArc0_rv_2"><PartImage x="277" y="18" width="20" height="20" tintColor="#FFFCEC96" angle="17.5"><Variant mode="AMBIENT" target="alpha" value="170" /><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" /></PartImage><PartText x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="220" /><TextCircular centerX="225" centerY="225" width="414" height="414" startAngle="22.0" endAngle="33.0" direction="CLOCKWISE" align="CENTER"><Font family="compfont" size="22" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></TextCircular></PartText><PartDraw x="0" y="0" width="450" height="450"><Arc centerX="225" centerY="225" width="414" height="414" startAngle="37.0" endAngle="75.0"><Stroke color="#33DEB3D5" thickness="10" cap="ROUND" /></Arc></PartDraw><PartDraw x="0" y="0" width="450" height="450"><Arc centerX="225" centerY="225" width="414" height="414" startAngle="37.0" endAngle="75.0"><Transform target="endAngle" value="37.0 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 38.0" /><Stroke color="#FFDEB3D5" thickness="10" cap="ROUND" /></Arc></PartDraw></Compare><Default><PartText x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="220" /><TextCircular centerX="225" centerY="225" width="414" height="414" startAngle="18.0" endAngle="33.0" direction="CLOCKWISE" align="CENTER"><Font family="compfont" size="22" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></TextCircular></PartText><PartDraw x="0" y="0" width="450" height="450"><Arc centerX="225" centerY="225" width="414" height="414" startAngle="37.0" endAngle="75.0"><Stroke color="#33DEB3D5" thickness="10" cap="ROUND" /></Arc></PartDraw><PartDraw x="0" y="0" width="450" height="450"><Arc centerX="225" centerY="225" width="414" height="414" startAngle="37.0" endAngle="75.0"><Transform target="endAngle" value="37.0 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 38.0" /><Stroke color="#FFDEB3D5" thickness="10" cap="ROUND" /></Arc></PartDraw></Default></Condition></Complication></ComplicationSlot><ComplicationSlot slotId="createArc1" x="0" y="0" width="450" height="450" supportedTypes="SHORT_TEXT LONG_TEXT RANGED_VALUE"><DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" /><BoundingArc centerX="225" centerY="225" width="414" height="414" thickness="22" startAngle="105" endAngle="165" /><Complication type="SHORT_TEXT"><Condition><Expressions><Expression name="createArc1_st_0">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions><Compare expression="createArc1_st_0"><PartImage x="315" y="396" width="20" height="20" tintColor="#FFFCEC96" angle="-29.0"><Variant mode="AMBIENT" target="alpha" value="170" /><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" /></PartImage><PartText x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="220" /><TextCircular centerX="225" centerY="225" width="414" height="414" startAngle="161.0" endAngle="113.0" direction="COUNTER_CLOCKWISE" align="CENTER"><Font family="compfont" size="22" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></TextCircular></PartText></Compare><Default><PartText x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="220" /><TextCircular centerX="225" centerY="225" width="414" height="414" startAngle="165.0" endAngle="105.0" direction="COUNTER_CLOCKWISE" align="CENTER"><Font family="compfont" size="22" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></TextCircular></PartText></Default></Condition></Complication><Complication type="LONG_TEXT"><PartText x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="220" /><TextCircular centerX="225" centerY="225" width="414" height="414" startAngle="165.0" endAngle="105.0" direction="COUNTER_CLOCKWISE" align="CENTER"><Font family="compfont" size="22" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></TextCircular></PartText></Complication><Complication type="RANGED_VALUE"><Condition><Expressions><Expression name="createArc1_rv_0">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression><Expression name="createArc1_rv_1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression><Expression name="createArc1_rv_2">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions><Compare expression="createArc1_rv_0"><PartImage x="412" y="277" width="20" height="20" tintColor="#FFFCEC96" angle="-72.5"><Variant mode="AMBIENT" target="alpha" value="170" /><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" /></PartImage><PartText x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="220" /><TextCircular centerX="225" centerY="225" width="414" height="414" startAngle="123.0" endAngle="112.0" direction="COUNTER_CLOCKWISE" align="CENTER"><Font family="compfont" size="22" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></TextCircular></PartText><PartDraw x="0" y="0" width="450" height="450"><Arc centerX="225" centerY="225" width="414" height="414" startAngle="127.0" endAngle="165.0"><Stroke color="#FFDEB3D5" thickness="10" cap="ROUND" /></Arc></PartDraw><Group name="createArc1_rd" x="0" y="0" width="450" height="450" pivotX="0.50000" pivotY="0.50000"><Transform target="angle" value="127.0 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 38.0" /><PartDraw x="216" y="9" width="18" height="18"><Ellipse x="0" y="0" width="18" height="18"><Fill color="#FF000000" /></Ellipse><Ellipse x="3" y="3" width="12" height="12"><Fill color="#FFFCEC96" /></Ellipse></PartDraw></Group></Compare><Compare expression="createArc1_rv_1"><PartText x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="220" /><TextCircular centerX="225" centerY="225" width="414" height="414" startAngle="123.0" endAngle="108.0" direction="COUNTER_CLOCKWISE" align="CENTER"><Font family="compfont" size="22" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></TextCircular></PartText><PartDraw x="0" y="0" width="450" height="450"><Arc centerX="225" centerY="225" width="414" height="414" startAngle="127.0" endAngle="165.0"><Stroke color="#FFDEB3D5" thickness="10" cap="ROUND" /></Arc></PartDraw><Group name="createArc1_rdn" x="0" y="0" width="450" height="450" pivotX="0.50000" pivotY="0.50000"><Transform target="angle" value="127.0 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 38.0" /><PartDraw x="216" y="9" width="18" height="18"><Ellipse x="0" y="0" width="18" height="18"><Fill color="#FF000000" /></Ellipse><Ellipse x="3" y="3" width="12" height="12"><Fill color="#FFFCEC96" /></Ellipse></PartDraw></Group></Compare><Compare expression="createArc1_rv_2"><PartImage x="412" y="277" width="20" height="20" tintColor="#FFFCEC96" angle="-72.5"><Variant mode="AMBIENT" target="alpha" value="170" /><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" /></PartImage><PartText x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="220" /><TextCircular centerX="225" centerY="225" width="414" height="414" startAngle="123.0" endAngle="112.0" direction="COUNTER_CLOCKWISE" align="CENTER"><Font family="compfont" size="22" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></TextCircular></PartText><PartDraw x="0" y="0" width="450" height="450"><Arc centerX="225" centerY="225" width="414" height="414" startAngle="127.0" endAngle="165.0"><Stroke color="#33DEB3D5" thickness="10" cap="ROUND" /></Arc></PartDraw><PartDraw x="0" y="0" width="450" height="450"><Arc centerX="225" centerY="225" width="414" height="414" startAngle="127.0" endAngle="165.0"><Transform target="endAngle" value="127.0 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 38.0" /><Stroke color="#FFDEB3D5" thickness="10" cap="ROUND" /></Arc></PartDraw></Compare><Default><PartText x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="220" /><TextCircular centerX="225" centerY="225" width="414" height="414" startAngle="123.0" endAngle="108.0" direction="COUNTER_CLOCKWISE" align="CENTER"><Font family="compfont" size="22" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></TextCircular></PartText><PartDraw x="0" y="0" width="450" height="450"><Arc centerX="225" centerY="225" width="414" height="414" startAngle="127.0" endAngle="165.0"><Stroke color="#33DEB3D5" thickness="10" cap="ROUND" /></Arc></PartDraw><PartDraw x="0" y="0" width="450" height="450"><Arc centerX="225" centerY="225" width="414" height="414" startAngle="127.0" endAngle="165.0"><Transform target="endAngle" value="127.0 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 38.0" /><Stroke color="#FFDEB3D5" thickness="10" cap="ROUND" /></Arc></PartDraw></Default></Condition></Complication></ComplicationSlot><ComplicationSlot slotId="createArc2" x="0" y="0" width="450" height="450" supportedTypes="SHORT_TEXT LONG_TEXT RANGED_VALUE"><DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" /><BoundingArc centerX="225" centerY="225" width="414" height="414" thickness="22" startAngle="195" endAngle="255" /><Complication type="SHORT_TEXT"><Condition><Expressions><Expression name="createArc2_st_0">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions><Compare expression="createArc2_st_0"><PartImage x="34" y="315" width="20" height="20" tintColor="#FFFCEC96" angle="61.0"><Variant mode="AMBIENT" target="alpha" value="170" /><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" /></PartImage><PartText x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="220" /><TextCircular centerX="225" centerY="225" width="414" height="414" startAngle="251.0" endAngle="203.0" direction="COUNTER_CLOCKWISE" align="CENTER"><Font family="compfont" size="22" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></TextCircular></PartText></Compare><Default><PartText x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="220" /><TextCircular centerX="225" centerY="225" width="414" height="414" startAngle="255.0" endAngle="195.0" direction="COUNTER_CLOCKWISE" align="CENTER"><Font family="compfont" size="22" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></TextCircular></PartText></Default></Condition></Complication><Complication type="LONG_TEXT"><PartText x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="220" /><TextCircular centerX="225" centerY="225" width="414" height="414" startAngle="255.0" endAngle="195.0" direction="COUNTER_CLOCKWISE" align="CENTER"><Font family="compfont" size="22" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></TextCircular></PartText></Complication><Complication type="RANGED_VALUE"><Condition><Expressions><Expression name="createArc2_rv_0">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression><Expression name="createArc2_rv_1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression><Expression name="createArc2_rv_2">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions><Compare expression="createArc2_rv_0"><PartImage x="153" y="412" width="20" height="20" tintColor="#FFFCEC96" angle="17.5"><Variant mode="AMBIENT" target="alpha" value="170" /><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" /></PartImage><PartText x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="220" /><TextCircular centerX="225" centerY="225" width="414" height="414" startAngle="213.0" endAngle="202.0" direction="COUNTER_CLOCKWISE" align="CENTER"><Font family="compfont" size="22" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></TextCircular></PartText><PartDraw x="0" y="0" width="450" height="450"><Arc centerX="225" centerY="225" width="414" height="414" startAngle="217.0" endAngle="255.0"><Stroke color="#FFDEB3D5" thickness="10" cap="ROUND" /></Arc></PartDraw><Group name="createArc2_rd" x="0" y="0" width="450" height="450" pivotX="0.50000" pivotY="0.50000"><Transform target="angle" value="217.0 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 38.0" /><PartDraw x="216" y="9" width="18" height="18"><Ellipse x="0" y="0" width="18" height="18"><Fill color="#FF000000" /></Ellipse><Ellipse x="3" y="3" width="12" height="12"><Fill color="#FFFCEC96" /></Ellipse></PartDraw></Group></Compare><Compare expression="createArc2_rv_1"><PartText x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="220" /><TextCircular centerX="225" centerY="225" width="414" height="414" startAngle="213.0" endAngle="198.0" direction="COUNTER_CLOCKWISE" align="CENTER"><Font family="compfont" size="22" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></TextCircular></PartText><PartDraw x="0" y="0" width="450" height="450"><Arc centerX="225" centerY="225" width="414" height="414" startAngle="217.0" endAngle="255.0"><Stroke color="#FFDEB3D5" thickness="10" cap="ROUND" /></Arc></PartDraw><Group name="createArc2_rdn" x="0" y="0" width="450" height="450" pivotX="0.50000" pivotY="0.50000"><Transform target="angle" value="217.0 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 38.0" /><PartDraw x="216" y="9" width="18" height="18"><Ellipse x="0" y="0" width="18" height="18"><Fill color="#FF000000" /></Ellipse><Ellipse x="3" y="3" width="12" height="12"><Fill color="#FFFCEC96" /></Ellipse></PartDraw></Group></Compare><Compare expression="createArc2_rv_2"><PartImage x="153" y="412" width="20" height="20" tintColor="#FFFCEC96" angle="17.5"><Variant mode="AMBIENT" target="alpha" value="170" /><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" /></PartImage><PartText x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="220" /><TextCircular centerX="225" centerY="225" width="414" height="414" startAngle="213.0" endAngle="202.0" direction="COUNTER_CLOCKWISE" align="CENTER"><Font family="compfont" size="22" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></TextCircular></PartText><PartDraw x="0" y="0" width="450" height="450"><Arc centerX="225" centerY="225" width="414" height="414" startAngle="217.0" endAngle="255.0"><Stroke color="#33DEB3D5" thickness="10" cap="ROUND" /></Arc></PartDraw><PartDraw x="0" y="0" width="450" height="450"><Arc centerX="225" centerY="225" width="414" height="414" startAngle="217.0" endAngle="255.0"><Transform target="endAngle" value="217.0 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 38.0" /><Stroke color="#FFDEB3D5" thickness="10" cap="ROUND" /></Arc></PartDraw></Compare><Default><PartText x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="220" /><TextCircular centerX="225" centerY="225" width="414" height="414" startAngle="213.0" endAngle="198.0" direction="COUNTER_CLOCKWISE" align="CENTER"><Font family="compfont" size="22" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></TextCircular></PartText><PartDraw x="0" y="0" width="450" height="450"><Arc centerX="225" centerY="225" width="414" height="414" startAngle="217.0" endAngle="255.0"><Stroke color="#33DEB3D5" thickness="10" cap="ROUND" /></Arc></PartDraw><PartDraw x="0" y="0" width="450" height="450"><Arc centerX="225" centerY="225" width="414" height="414" startAngle="217.0" endAngle="255.0"><Transform target="endAngle" value="217.0 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 38.0" /><Stroke color="#FFDEB3D5" thickness="10" cap="ROUND" /></Arc></PartDraw></Default></Condition></Complication></ComplicationSlot><ComplicationSlot slotId="createArc3" x="0" y="0" width="450" height="450" supportedTypes="SHORT_TEXT LONG_TEXT RANGED_VALUE"><DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" /><BoundingArc centerX="225" centerY="225" width="414" height="414" thickness="22" startAngle="285" endAngle="345" /><Complication type="SHORT_TEXT"><Condition><Expressions><Expression name="createArc3_st_0">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions><Compare expression="createArc3_st_0"><PartImage x="34" y="115" width="20" height="20" tintColor="#FFFCEC96" angle="299.0"><Variant mode="AMBIENT" target="alpha" value="170" /><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" /></PartImage><PartText x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="220" /><TextCircular centerX="225" centerY="225" width="414" height="414" startAngle="293.0" endAngle="341.0" direction="CLOCKWISE" align="CENTER"><Font family="compfont" size="22" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></TextCircular></PartText></Compare><Default><PartText x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="220" /><TextCircular centerX="225" centerY="225" width="414" height="414" startAngle="285.0" endAngle="345.0" direction="CLOCKWISE" align="CENTER"><Font family="compfont" size="22" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></TextCircular></PartText></Default></Condition></Complication><Complication type="LONG_TEXT"><PartText x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="220" /><TextCircular centerX="225" centerY="225" width="414" height="414" startAngle="285.0" endAngle="345.0" direction="CLOCKWISE" align="CENTER"><Font family="compfont" size="22" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></TextCircular></PartText></Complication><Complication type="RANGED_VALUE"><Condition><Expressions><Expression name="createArc3_rv_0">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression><Expression name="createArc3_rv_1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression><Expression name="createArc3_rv_2">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions><Compare expression="createArc3_rv_0"><PartImage x="18" y="153" width="20" height="20" tintColor="#FFFCEC96" angle="287.5"><Variant mode="AMBIENT" target="alpha" value="170" /><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" /></PartImage><PartText x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="220" /><TextCircular centerX="225" centerY="225" width="414" height="414" startAngle="292.0" endAngle="303.0" direction="CLOCKWISE" align="CENTER"><Font family="compfont" size="22" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></TextCircular></PartText><PartDraw x="0" y="0" width="450" height="450"><Arc centerX="225" centerY="225" width="414" height="414" startAngle="307.0" endAngle="345.0"><Stroke color="#FFDEB3D5" thickness="10" cap="ROUND" /></Arc></PartDraw><Group name="createArc3_rd" x="0" y="0" width="450" height="450" pivotX="0.50000" pivotY="0.50000"><Transform target="angle" value="307.0 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 38.0" /><PartDraw x="216" y="9" width="18" height="18"><Ellipse x="0" y="0" width="18" height="18"><Fill color="#FF000000" /></Ellipse><Ellipse x="3" y="3" width="12" height="12"><Fill color="#FFFCEC96" /></Ellipse></PartDraw></Group></Compare><Compare expression="createArc3_rv_1"><PartText x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="220" /><TextCircular centerX="225" centerY="225" width="414" height="414" startAngle="288.0" endAngle="303.0" direction="CLOCKWISE" align="CENTER"><Font family="compfont" size="22" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></TextCircular></PartText><PartDraw x="0" y="0" width="450" height="450"><Arc centerX="225" centerY="225" width="414" height="414" startAngle="307.0" endAngle="345.0"><Stroke color="#FFDEB3D5" thickness="10" cap="ROUND" /></Arc></PartDraw><Group name="createArc3_rdn" x="0" y="0" width="450" height="450" pivotX="0.50000" pivotY="0.50000"><Transform target="angle" value="307.0 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 38.0" /><PartDraw x="216" y="9" width="18" height="18"><Ellipse x="0" y="0" width="18" height="18"><Fill color="#FF000000" /></Ellipse><Ellipse x="3" y="3" width="12" height="12"><Fill color="#FFFCEC96" /></Ellipse></PartDraw></Group></Compare><Compare expression="createArc3_rv_2"><PartImage x="18" y="153" width="20" height="20" tintColor="#FFFCEC96" angle="287.5"><Variant mode="AMBIENT" target="alpha" value="170" /><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" /></PartImage><PartText x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="220" /><TextCircular centerX="225" centerY="225" width="414" height="414" startAngle="292.0" endAngle="303.0" direction="CLOCKWISE" align="CENTER"><Font family="compfont" size="22" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></TextCircular></PartText><PartDraw x="0" y="0" width="450" height="450"><Arc centerX="225" centerY="225" width="414" height="414" startAngle="307.0" endAngle="345.0"><Stroke color="#33DEB3D5" thickness="10" cap="ROUND" /></Arc></PartDraw><PartDraw x="0" y="0" width="450" height="450"><Arc centerX="225" centerY="225" width="414" height="414" startAngle="307.0" endAngle="345.0"><Transform target="endAngle" value="307.0 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 38.0" /><Stroke color="#FFDEB3D5" thickness="10" cap="ROUND" /></Arc></PartDraw></Compare><Default><PartText x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="220" /><TextCircular centerX="225" centerY="225" width="414" height="414" startAngle="288.0" endAngle="303.0" direction="CLOCKWISE" align="CENTER"><Font family="compfont" size="22" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></TextCircular></PartText><PartDraw x="0" y="0" width="450" height="450"><Arc centerX="225" centerY="225" width="414" height="414" startAngle="307.0" endAngle="345.0"><Stroke color="#33DEB3D5" thickness="10" cap="ROUND" /></Arc></PartDraw><PartDraw x="0" y="0" width="450" height="450"><Arc centerX="225" centerY="225" width="414" height="414" startAngle="307.0" endAngle="345.0"><Transform target="endAngle" value="307.0 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 38.0" /><Stroke color="#FFDEB3D5" thickness="10" cap="ROUND" /></Arc></PartDraw></Default></Condition></Complication></ComplicationSlot>
+    <ComplicationSlot slotId="createArc0" x="0" y="0" width="450" height="450" supportedTypes="SHORT_TEXT LONG_TEXT RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+      <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
+      <BoundingArc centerX="225" centerY="225" width="416" height="416" thickness="22" startAngle="15" endAngle="75" />
+      <Complication type="SHORT_TEXT">
+        <Condition>
+          <Expressions>
+            <Expression name="createArc0_st_0">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+          </Expressions>
+          <Compare expression="createArc0_st_0">
+            <PartImage x="316" y="33" width="20" height="20" tintColor="[CONFIGURATION.themeColor.1]" angle="29.0">
+              <Variant mode="AMBIENT" target="alpha" value="170" />
+              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+            </PartImage>
+            <PartText x="0" y="0" width="450" height="450">
+              <Variant mode="AMBIENT" target="alpha" value="220" />
+              <TextCircular centerX="225" centerY="225" width="416" height="416" startAngle="23.0" endAngle="71.0" direction="CLOCKWISE" align="CENTER">
+                <Font family="compfont" size="23" weight="BOLD" color="#FFFFFFFF">
+                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                  </Template>
+                </Font>
+              </TextCircular>
+            </PartText>
+          </Compare>
+          <Default>
+            <PartText x="0" y="0" width="450" height="450">
+              <Variant mode="AMBIENT" target="alpha" value="220" />
+              <TextCircular centerX="225" centerY="225" width="416" height="416" startAngle="15.0" endAngle="75.0" direction="CLOCKWISE" align="CENTER">
+                <Font family="compfont" size="23" weight="BOLD" color="#FFFFFFFF">
+                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                  </Template>
+                </Font>
+              </TextCircular>
+            </PartText>
+          </Default>
+        </Condition>
+      </Complication>
+      <Complication type="LONG_TEXT">
+        <PartText x="0" y="0" width="450" height="450">
+          <Variant mode="AMBIENT" target="alpha" value="220" />
+          <TextCircular centerX="225" centerY="225" width="416" height="416" startAngle="15.0" endAngle="75.0" direction="CLOCKWISE" align="CENTER">
+            <Font family="compfont" size="23" weight="BOLD" color="#FFFFFFFF">
+              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+              </Template>
+            </Font>
+          </TextCircular>
+        </PartText>
+      </Complication>
+      <Complication type="RANGED_VALUE">
+        <Condition>
+          <Expressions>
+            <Expression name="createArc0_rv_0">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+            <Expression name="createArc0_rv_1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>
+            <Expression name="createArc0_rv_2">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+          </Expressions>
+          <Compare expression="createArc0_rv_0">
+            <PartImage x="278" y="17" width="20" height="20" tintColor="[CONFIGURATION.themeColor.1]" angle="17.5">
+              <Variant mode="AMBIENT" target="alpha" value="170" />
+              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+            </PartImage>
+            <PartText x="0" y="0" width="450" height="450">
+              <Variant mode="AMBIENT" target="alpha" value="220" />
+              <TextCircular centerX="225" centerY="225" width="416" height="416" startAngle="22.0" endAngle="33.0" direction="CLOCKWISE" align="CENTER">
+                <Font family="compfont" size="23" weight="BOLD" color="#FFFFFFFF">
+                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                  </Template>
+                </Font>
+              </TextCircular>
+            </PartText>
+            <PartDraw x="0" y="0" width="450" height="450">
+              <Arc centerX="225" centerY="225" width="416" height="416" startAngle="37.0" endAngle="75.0">
+                <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.4" cap="ROUND" />
+              </Arc>
+            </PartDraw>
+            <Group name="createArc0_rd" x="0" y="0" width="450" height="450" pivotX="0.50000" pivotY="0.50000">
+              <Transform target="angle" value="37.0 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 38.0" />
+              <PartDraw x="216" y="8" width="18" height="18">
+                <Ellipse x="0" y="0" width="18" height="18">
+                  <Fill color="#FF000000" />
+                </Ellipse>
+                <Ellipse x="3" y="3" width="12" height="12">
+                  <Fill color="[CONFIGURATION.themeColor.1]" />
+                </Ellipse>
+              </PartDraw>
+            </Group>
+          </Compare>
+          <Compare expression="createArc0_rv_1">
+            <PartText x="0" y="0" width="450" height="450">
+              <Variant mode="AMBIENT" target="alpha" value="220" />
+              <TextCircular centerX="225" centerY="225" width="416" height="416" startAngle="18.0" endAngle="33.0" direction="CLOCKWISE" align="CENTER">
+                <Font family="compfont" size="23" weight="BOLD" color="#FFFFFFFF">
+                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                  </Template>
+                </Font>
+              </TextCircular>
+            </PartText>
+            <PartDraw x="0" y="0" width="450" height="450">
+              <Arc centerX="225" centerY="225" width="416" height="416" startAngle="37.0" endAngle="75.0">
+                <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.4" cap="ROUND" />
+              </Arc>
+            </PartDraw>
+            <Group name="createArc0_rdn" x="0" y="0" width="450" height="450" pivotX="0.50000" pivotY="0.50000">
+              <Transform target="angle" value="37.0 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 38.0" />
+              <PartDraw x="216" y="8" width="18" height="18">
+                <Ellipse x="0" y="0" width="18" height="18">
+                  <Fill color="#FF000000" />
+                </Ellipse>
+                <Ellipse x="3" y="3" width="12" height="12">
+                  <Fill color="[CONFIGURATION.themeColor.1]" />
+                </Ellipse>
+              </PartDraw>
+            </Group>
+          </Compare>
+          <Compare expression="createArc0_rv_2">
+            <PartImage x="278" y="17" width="20" height="20" tintColor="[CONFIGURATION.themeColor.1]" angle="17.5">
+              <Variant mode="AMBIENT" target="alpha" value="170" />
+              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+            </PartImage>
+            <PartText x="0" y="0" width="450" height="450">
+              <Variant mode="AMBIENT" target="alpha" value="220" />
+              <TextCircular centerX="225" centerY="225" width="416" height="416" startAngle="22.0" endAngle="33.0" direction="CLOCKWISE" align="CENTER">
+                <Font family="compfont" size="23" weight="BOLD" color="#FFFFFFFF">
+                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                  </Template>
+                </Font>
+              </TextCircular>
+            </PartText>
+            <Group name="g_create_tr_1" x="0" y="0" width="450" height="450" alpha="51">
+              <Variant mode="AMBIENT" target="alpha" value="40" />
+              <PartDraw x="0" y="0" width="450" height="450">
+                <Arc centerX="225" centerY="225" width="416" height="416" startAngle="37.0" endAngle="75.0">
+                  <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.4" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+            </Group>
+            <PartDraw x="0" y="0" width="450" height="450">
+              <Arc centerX="225" centerY="225" width="416" height="416" startAngle="37.0" endAngle="75.0">
+                <Transform target="endAngle" value="37.0 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 38.0" />
+                <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.4" cap="ROUND" />
+              </Arc>
+            </PartDraw>
+          </Compare>
+          <Default>
+            <PartText x="0" y="0" width="450" height="450">
+              <Variant mode="AMBIENT" target="alpha" value="220" />
+              <TextCircular centerX="225" centerY="225" width="416" height="416" startAngle="18.0" endAngle="33.0" direction="CLOCKWISE" align="CENTER">
+                <Font family="compfont" size="23" weight="BOLD" color="#FFFFFFFF">
+                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                  </Template>
+                </Font>
+              </TextCircular>
+            </PartText>
+            <Group name="g_create_tr_2" x="0" y="0" width="450" height="450" alpha="51">
+              <Variant mode="AMBIENT" target="alpha" value="40" />
+              <PartDraw x="0" y="0" width="450" height="450">
+                <Arc centerX="225" centerY="225" width="416" height="416" startAngle="37.0" endAngle="75.0">
+                  <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.4" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+            </Group>
+            <PartDraw x="0" y="0" width="450" height="450">
+              <Arc centerX="225" centerY="225" width="416" height="416" startAngle="37.0" endAngle="75.0">
+                <Transform target="endAngle" value="37.0 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 38.0" />
+                <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.4" cap="ROUND" />
+              </Arc>
+            </PartDraw>
+          </Default>
+        </Condition>
+      </Complication>
+      <Complication type="GOAL_PROGRESS">
+        <Condition>
+          <Expressions>
+            <Expression name="createArc0_gp_0">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+          </Expressions>
+          <Compare expression="createArc0_gp_0">
+            <PartImage x="278" y="17" width="20" height="20" tintColor="[CONFIGURATION.themeColor.1]" angle="17.5">
+              <Variant mode="AMBIENT" target="alpha" value="170" />
+              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+            </PartImage>
+            <PartText x="0" y="0" width="450" height="450">
+              <Variant mode="AMBIENT" target="alpha" value="220" />
+              <TextCircular centerX="225" centerY="225" width="416" height="416" startAngle="22.0" endAngle="33.0" direction="CLOCKWISE" align="CENTER">
+                <Font family="compfont" size="23" weight="BOLD" color="#FFFFFFFF">
+                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                  </Template>
+                </Font>
+              </TextCircular>
+            </PartText>
+            <Group name="g_create_tr_3" x="0" y="0" width="450" height="450" alpha="51">
+              <Variant mode="AMBIENT" target="alpha" value="40" />
+              <PartDraw x="0" y="0" width="450" height="450">
+                <Arc centerX="225" centerY="225" width="416" height="416" startAngle="37.0" endAngle="75.0">
+                  <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.4" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+            </Group>
+            <PartDraw x="0" y="0" width="450" height="450">
+              <Arc centerX="225" centerY="225" width="416" height="416" startAngle="37.0" endAngle="75.0">
+                <Transform target="endAngle" value="37.0 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1) * 38.0" />
+                <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.4" cap="ROUND" />
+              </Arc>
+            </PartDraw>
+          </Compare>
+          <Default>
+            <PartText x="0" y="0" width="450" height="450">
+              <Variant mode="AMBIENT" target="alpha" value="220" />
+              <TextCircular centerX="225" centerY="225" width="416" height="416" startAngle="18.0" endAngle="33.0" direction="CLOCKWISE" align="CENTER">
+                <Font family="compfont" size="23" weight="BOLD" color="#FFFFFFFF">
+                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                  </Template>
+                </Font>
+              </TextCircular>
+            </PartText>
+            <Group name="g_create_tr_4" x="0" y="0" width="450" height="450" alpha="51">
+              <Variant mode="AMBIENT" target="alpha" value="40" />
+              <PartDraw x="0" y="0" width="450" height="450">
+                <Arc centerX="225" centerY="225" width="416" height="416" startAngle="37.0" endAngle="75.0">
+                  <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.4" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+            </Group>
+            <PartDraw x="0" y="0" width="450" height="450">
+              <Arc centerX="225" centerY="225" width="416" height="416" startAngle="37.0" endAngle="75.0">
+                <Transform target="endAngle" value="37.0 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1) * 38.0" />
+                <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.4" cap="ROUND" />
+              </Arc>
+            </PartDraw>
+          </Default>
+        </Condition>
+      </Complication>
+      <Complication type="WEIGHTED_ELEMENTS">
+        <PartImage x="278" y="17" width="20" height="20" tintColor="[CONFIGURATION.themeColor.1]" angle="17.5">
+          <Variant mode="AMBIENT" target="alpha" value="170" />
+          <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+        </PartImage>
+        <PartText x="0" y="0" width="450" height="450">
+          <Variant mode="AMBIENT" target="alpha" value="220" />
+          <TextCircular centerX="225" centerY="225" width="416" height="416" startAngle="22.0" endAngle="33.0" direction="CLOCKWISE" align="CENTER">
+            <Font family="compfont" size="23" weight="BOLD" color="#FFFFFFFF">
+              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+              </Template>
+            </Font>
+          </TextCircular>
+        </PartText>
+        <Group name="g_create_tr_5" x="0" y="0" width="450" height="450" alpha="51">
+          <Variant mode="AMBIENT" target="alpha" value="40" />
+          <PartDraw x="0" y="0" width="450" height="450">
+            <Arc centerX="225" centerY="225" width="416" height="416" startAngle="37.0" endAngle="75.0">
+              <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.4" cap="ROUND" />
+            </Arc>
+          </PartDraw>
+        </Group>
+      </Complication>
+    </ComplicationSlot>
+    <ComplicationSlot slotId="createArc1" x="0" y="0" width="450" height="450" supportedTypes="SHORT_TEXT LONG_TEXT RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+      <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
+      <BoundingArc centerX="225" centerY="225" width="416" height="416" thickness="22" startAngle="105" endAngle="165" />
+      <Complication type="SHORT_TEXT">
+        <Condition>
+          <Expressions>
+            <Expression name="createArc1_st_0">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+          </Expressions>
+          <Compare expression="createArc1_st_0">
+            <PartImage x="316" y="397" width="20" height="20" tintColor="[CONFIGURATION.themeColor.1]" angle="-29.0">
+              <Variant mode="AMBIENT" target="alpha" value="170" />
+              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+            </PartImage>
+            <PartText x="0" y="0" width="450" height="450">
+              <Variant mode="AMBIENT" target="alpha" value="220" />
+              <TextCircular centerX="225" centerY="225" width="416" height="416" startAngle="161.0" endAngle="113.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="compfont" size="23" weight="BOLD" color="#FFFFFFFF">
+                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                  </Template>
+                </Font>
+              </TextCircular>
+            </PartText>
+          </Compare>
+          <Default>
+            <PartText x="0" y="0" width="450" height="450">
+              <Variant mode="AMBIENT" target="alpha" value="220" />
+              <TextCircular centerX="225" centerY="225" width="416" height="416" startAngle="165.0" endAngle="105.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="compfont" size="23" weight="BOLD" color="#FFFFFFFF">
+                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                  </Template>
+                </Font>
+              </TextCircular>
+            </PartText>
+          </Default>
+        </Condition>
+      </Complication>
+      <Complication type="LONG_TEXT">
+        <PartText x="0" y="0" width="450" height="450">
+          <Variant mode="AMBIENT" target="alpha" value="220" />
+          <TextCircular centerX="225" centerY="225" width="416" height="416" startAngle="165.0" endAngle="105.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+            <Font family="compfont" size="23" weight="BOLD" color="#FFFFFFFF">
+              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+              </Template>
+            </Font>
+          </TextCircular>
+        </PartText>
+      </Complication>
+      <Complication type="RANGED_VALUE">
+        <Condition>
+          <Expressions>
+            <Expression name="createArc1_rv_0">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+            <Expression name="createArc1_rv_1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>
+            <Expression name="createArc1_rv_2">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+          </Expressions>
+          <Compare expression="createArc1_rv_0">
+            <PartImage x="413" y="278" width="20" height="20" tintColor="[CONFIGURATION.themeColor.1]" angle="-72.5">
+              <Variant mode="AMBIENT" target="alpha" value="170" />
+              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+            </PartImage>
+            <PartText x="0" y="0" width="450" height="450">
+              <Variant mode="AMBIENT" target="alpha" value="220" />
+              <TextCircular centerX="225" centerY="225" width="416" height="416" startAngle="123.0" endAngle="112.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="compfont" size="23" weight="BOLD" color="#FFFFFFFF">
+                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                  </Template>
+                </Font>
+              </TextCircular>
+            </PartText>
+            <PartDraw x="0" y="0" width="450" height="450">
+              <Arc centerX="225" centerY="225" width="416" height="416" startAngle="127.0" endAngle="165.0">
+                <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.4" cap="ROUND" />
+              </Arc>
+            </PartDraw>
+            <Group name="createArc1_rd" x="0" y="0" width="450" height="450" pivotX="0.50000" pivotY="0.50000">
+              <Transform target="angle" value="127.0 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 38.0" />
+              <PartDraw x="216" y="8" width="18" height="18">
+                <Ellipse x="0" y="0" width="18" height="18">
+                  <Fill color="#FF000000" />
+                </Ellipse>
+                <Ellipse x="3" y="3" width="12" height="12">
+                  <Fill color="[CONFIGURATION.themeColor.1]" />
+                </Ellipse>
+              </PartDraw>
+            </Group>
+          </Compare>
+          <Compare expression="createArc1_rv_1">
+            <PartText x="0" y="0" width="450" height="450">
+              <Variant mode="AMBIENT" target="alpha" value="220" />
+              <TextCircular centerX="225" centerY="225" width="416" height="416" startAngle="123.0" endAngle="108.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="compfont" size="23" weight="BOLD" color="#FFFFFFFF">
+                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                  </Template>
+                </Font>
+              </TextCircular>
+            </PartText>
+            <PartDraw x="0" y="0" width="450" height="450">
+              <Arc centerX="225" centerY="225" width="416" height="416" startAngle="127.0" endAngle="165.0">
+                <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.4" cap="ROUND" />
+              </Arc>
+            </PartDraw>
+            <Group name="createArc1_rdn" x="0" y="0" width="450" height="450" pivotX="0.50000" pivotY="0.50000">
+              <Transform target="angle" value="127.0 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 38.0" />
+              <PartDraw x="216" y="8" width="18" height="18">
+                <Ellipse x="0" y="0" width="18" height="18">
+                  <Fill color="#FF000000" />
+                </Ellipse>
+                <Ellipse x="3" y="3" width="12" height="12">
+                  <Fill color="[CONFIGURATION.themeColor.1]" />
+                </Ellipse>
+              </PartDraw>
+            </Group>
+          </Compare>
+          <Compare expression="createArc1_rv_2">
+            <PartImage x="413" y="278" width="20" height="20" tintColor="[CONFIGURATION.themeColor.1]" angle="-72.5">
+              <Variant mode="AMBIENT" target="alpha" value="170" />
+              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+            </PartImage>
+            <PartText x="0" y="0" width="450" height="450">
+              <Variant mode="AMBIENT" target="alpha" value="220" />
+              <TextCircular centerX="225" centerY="225" width="416" height="416" startAngle="123.0" endAngle="112.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="compfont" size="23" weight="BOLD" color="#FFFFFFFF">
+                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                  </Template>
+                </Font>
+              </TextCircular>
+            </PartText>
+            <Group name="g_create_tr_6" x="0" y="0" width="450" height="450" alpha="51">
+              <Variant mode="AMBIENT" target="alpha" value="40" />
+              <PartDraw x="0" y="0" width="450" height="450">
+                <Arc centerX="225" centerY="225" width="416" height="416" startAngle="127.0" endAngle="165.0">
+                  <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.4" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+            </Group>
+            <PartDraw x="0" y="0" width="450" height="450">
+              <Arc centerX="225" centerY="225" width="416" height="416" startAngle="127.0" endAngle="165.0">
+                <Transform target="endAngle" value="127.0 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 38.0" />
+                <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.4" cap="ROUND" />
+              </Arc>
+            </PartDraw>
+          </Compare>
+          <Default>
+            <PartText x="0" y="0" width="450" height="450">
+              <Variant mode="AMBIENT" target="alpha" value="220" />
+              <TextCircular centerX="225" centerY="225" width="416" height="416" startAngle="123.0" endAngle="108.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="compfont" size="23" weight="BOLD" color="#FFFFFFFF">
+                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                  </Template>
+                </Font>
+              </TextCircular>
+            </PartText>
+            <Group name="g_create_tr_7" x="0" y="0" width="450" height="450" alpha="51">
+              <Variant mode="AMBIENT" target="alpha" value="40" />
+              <PartDraw x="0" y="0" width="450" height="450">
+                <Arc centerX="225" centerY="225" width="416" height="416" startAngle="127.0" endAngle="165.0">
+                  <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.4" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+            </Group>
+            <PartDraw x="0" y="0" width="450" height="450">
+              <Arc centerX="225" centerY="225" width="416" height="416" startAngle="127.0" endAngle="165.0">
+                <Transform target="endAngle" value="127.0 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 38.0" />
+                <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.4" cap="ROUND" />
+              </Arc>
+            </PartDraw>
+          </Default>
+        </Condition>
+      </Complication>
+      <Complication type="GOAL_PROGRESS">
+        <Condition>
+          <Expressions>
+            <Expression name="createArc1_gp_0">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+          </Expressions>
+          <Compare expression="createArc1_gp_0">
+            <PartImage x="413" y="278" width="20" height="20" tintColor="[CONFIGURATION.themeColor.1]" angle="-72.5">
+              <Variant mode="AMBIENT" target="alpha" value="170" />
+              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+            </PartImage>
+            <PartText x="0" y="0" width="450" height="450">
+              <Variant mode="AMBIENT" target="alpha" value="220" />
+              <TextCircular centerX="225" centerY="225" width="416" height="416" startAngle="123.0" endAngle="112.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="compfont" size="23" weight="BOLD" color="#FFFFFFFF">
+                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                  </Template>
+                </Font>
+              </TextCircular>
+            </PartText>
+            <Group name="g_create_tr_8" x="0" y="0" width="450" height="450" alpha="51">
+              <Variant mode="AMBIENT" target="alpha" value="40" />
+              <PartDraw x="0" y="0" width="450" height="450">
+                <Arc centerX="225" centerY="225" width="416" height="416" startAngle="127.0" endAngle="165.0">
+                  <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.4" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+            </Group>
+            <PartDraw x="0" y="0" width="450" height="450">
+              <Arc centerX="225" centerY="225" width="416" height="416" startAngle="127.0" endAngle="165.0">
+                <Transform target="endAngle" value="127.0 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1) * 38.0" />
+                <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.4" cap="ROUND" />
+              </Arc>
+            </PartDraw>
+          </Compare>
+          <Default>
+            <PartText x="0" y="0" width="450" height="450">
+              <Variant mode="AMBIENT" target="alpha" value="220" />
+              <TextCircular centerX="225" centerY="225" width="416" height="416" startAngle="123.0" endAngle="108.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="compfont" size="23" weight="BOLD" color="#FFFFFFFF">
+                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                  </Template>
+                </Font>
+              </TextCircular>
+            </PartText>
+            <Group name="g_create_tr_9" x="0" y="0" width="450" height="450" alpha="51">
+              <Variant mode="AMBIENT" target="alpha" value="40" />
+              <PartDraw x="0" y="0" width="450" height="450">
+                <Arc centerX="225" centerY="225" width="416" height="416" startAngle="127.0" endAngle="165.0">
+                  <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.4" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+            </Group>
+            <PartDraw x="0" y="0" width="450" height="450">
+              <Arc centerX="225" centerY="225" width="416" height="416" startAngle="127.0" endAngle="165.0">
+                <Transform target="endAngle" value="127.0 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1) * 38.0" />
+                <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.4" cap="ROUND" />
+              </Arc>
+            </PartDraw>
+          </Default>
+        </Condition>
+      </Complication>
+      <Complication type="WEIGHTED_ELEMENTS">
+        <PartImage x="413" y="278" width="20" height="20" tintColor="[CONFIGURATION.themeColor.1]" angle="-72.5">
+          <Variant mode="AMBIENT" target="alpha" value="170" />
+          <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+        </PartImage>
+        <PartText x="0" y="0" width="450" height="450">
+          <Variant mode="AMBIENT" target="alpha" value="220" />
+          <TextCircular centerX="225" centerY="225" width="416" height="416" startAngle="123.0" endAngle="112.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+            <Font family="compfont" size="23" weight="BOLD" color="#FFFFFFFF">
+              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+              </Template>
+            </Font>
+          </TextCircular>
+        </PartText>
+        <Group name="g_create_tr_10" x="0" y="0" width="450" height="450" alpha="51">
+          <Variant mode="AMBIENT" target="alpha" value="40" />
+          <PartDraw x="0" y="0" width="450" height="450">
+            <Arc centerX="225" centerY="225" width="416" height="416" startAngle="127.0" endAngle="165.0">
+              <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.4" cap="ROUND" />
+            </Arc>
+          </PartDraw>
+        </Group>
+      </Complication>
+    </ComplicationSlot>
+    <ComplicationSlot slotId="createArc2" x="0" y="0" width="450" height="450" supportedTypes="SHORT_TEXT LONG_TEXT RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+      <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
+      <BoundingArc centerX="225" centerY="225" width="416" height="416" thickness="22" startAngle="195" endAngle="255" />
+      <Complication type="SHORT_TEXT">
+        <Condition>
+          <Expressions>
+            <Expression name="createArc2_st_0">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+          </Expressions>
+          <Compare expression="createArc2_st_0">
+            <PartImage x="33" y="316" width="20" height="20" tintColor="[CONFIGURATION.themeColor.1]" angle="61.0">
+              <Variant mode="AMBIENT" target="alpha" value="170" />
+              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+            </PartImage>
+            <PartText x="0" y="0" width="450" height="450">
+              <Variant mode="AMBIENT" target="alpha" value="220" />
+              <TextCircular centerX="225" centerY="225" width="416" height="416" startAngle="251.0" endAngle="203.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="compfont" size="23" weight="BOLD" color="#FFFFFFFF">
+                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                  </Template>
+                </Font>
+              </TextCircular>
+            </PartText>
+          </Compare>
+          <Default>
+            <PartText x="0" y="0" width="450" height="450">
+              <Variant mode="AMBIENT" target="alpha" value="220" />
+              <TextCircular centerX="225" centerY="225" width="416" height="416" startAngle="255.0" endAngle="195.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="compfont" size="23" weight="BOLD" color="#FFFFFFFF">
+                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                  </Template>
+                </Font>
+              </TextCircular>
+            </PartText>
+          </Default>
+        </Condition>
+      </Complication>
+      <Complication type="LONG_TEXT">
+        <PartText x="0" y="0" width="450" height="450">
+          <Variant mode="AMBIENT" target="alpha" value="220" />
+          <TextCircular centerX="225" centerY="225" width="416" height="416" startAngle="255.0" endAngle="195.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+            <Font family="compfont" size="23" weight="BOLD" color="#FFFFFFFF">
+              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+              </Template>
+            </Font>
+          </TextCircular>
+        </PartText>
+      </Complication>
+      <Complication type="RANGED_VALUE">
+        <Condition>
+          <Expressions>
+            <Expression name="createArc2_rv_0">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+            <Expression name="createArc2_rv_1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>
+            <Expression name="createArc2_rv_2">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+          </Expressions>
+          <Compare expression="createArc2_rv_0">
+            <PartImage x="152" y="413" width="20" height="20" tintColor="[CONFIGURATION.themeColor.1]" angle="17.5">
+              <Variant mode="AMBIENT" target="alpha" value="170" />
+              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+            </PartImage>
+            <PartText x="0" y="0" width="450" height="450">
+              <Variant mode="AMBIENT" target="alpha" value="220" />
+              <TextCircular centerX="225" centerY="225" width="416" height="416" startAngle="213.0" endAngle="202.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="compfont" size="23" weight="BOLD" color="#FFFFFFFF">
+                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                  </Template>
+                </Font>
+              </TextCircular>
+            </PartText>
+            <PartDraw x="0" y="0" width="450" height="450">
+              <Arc centerX="225" centerY="225" width="416" height="416" startAngle="217.0" endAngle="255.0">
+                <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.4" cap="ROUND" />
+              </Arc>
+            </PartDraw>
+            <Group name="createArc2_rd" x="0" y="0" width="450" height="450" pivotX="0.50000" pivotY="0.50000">
+              <Transform target="angle" value="217.0 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 38.0" />
+              <PartDraw x="216" y="8" width="18" height="18">
+                <Ellipse x="0" y="0" width="18" height="18">
+                  <Fill color="#FF000000" />
+                </Ellipse>
+                <Ellipse x="3" y="3" width="12" height="12">
+                  <Fill color="[CONFIGURATION.themeColor.1]" />
+                </Ellipse>
+              </PartDraw>
+            </Group>
+          </Compare>
+          <Compare expression="createArc2_rv_1">
+            <PartText x="0" y="0" width="450" height="450">
+              <Variant mode="AMBIENT" target="alpha" value="220" />
+              <TextCircular centerX="225" centerY="225" width="416" height="416" startAngle="213.0" endAngle="198.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="compfont" size="23" weight="BOLD" color="#FFFFFFFF">
+                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                  </Template>
+                </Font>
+              </TextCircular>
+            </PartText>
+            <PartDraw x="0" y="0" width="450" height="450">
+              <Arc centerX="225" centerY="225" width="416" height="416" startAngle="217.0" endAngle="255.0">
+                <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.4" cap="ROUND" />
+              </Arc>
+            </PartDraw>
+            <Group name="createArc2_rdn" x="0" y="0" width="450" height="450" pivotX="0.50000" pivotY="0.50000">
+              <Transform target="angle" value="217.0 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 38.0" />
+              <PartDraw x="216" y="8" width="18" height="18">
+                <Ellipse x="0" y="0" width="18" height="18">
+                  <Fill color="#FF000000" />
+                </Ellipse>
+                <Ellipse x="3" y="3" width="12" height="12">
+                  <Fill color="[CONFIGURATION.themeColor.1]" />
+                </Ellipse>
+              </PartDraw>
+            </Group>
+          </Compare>
+          <Compare expression="createArc2_rv_2">
+            <PartImage x="152" y="413" width="20" height="20" tintColor="[CONFIGURATION.themeColor.1]" angle="17.5">
+              <Variant mode="AMBIENT" target="alpha" value="170" />
+              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+            </PartImage>
+            <PartText x="0" y="0" width="450" height="450">
+              <Variant mode="AMBIENT" target="alpha" value="220" />
+              <TextCircular centerX="225" centerY="225" width="416" height="416" startAngle="213.0" endAngle="202.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="compfont" size="23" weight="BOLD" color="#FFFFFFFF">
+                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                  </Template>
+                </Font>
+              </TextCircular>
+            </PartText>
+            <Group name="g_create_tr_11" x="0" y="0" width="450" height="450" alpha="51">
+              <Variant mode="AMBIENT" target="alpha" value="40" />
+              <PartDraw x="0" y="0" width="450" height="450">
+                <Arc centerX="225" centerY="225" width="416" height="416" startAngle="217.0" endAngle="255.0">
+                  <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.4" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+            </Group>
+            <PartDraw x="0" y="0" width="450" height="450">
+              <Arc centerX="225" centerY="225" width="416" height="416" startAngle="217.0" endAngle="255.0">
+                <Transform target="endAngle" value="217.0 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 38.0" />
+                <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.4" cap="ROUND" />
+              </Arc>
+            </PartDraw>
+          </Compare>
+          <Default>
+            <PartText x="0" y="0" width="450" height="450">
+              <Variant mode="AMBIENT" target="alpha" value="220" />
+              <TextCircular centerX="225" centerY="225" width="416" height="416" startAngle="213.0" endAngle="198.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="compfont" size="23" weight="BOLD" color="#FFFFFFFF">
+                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                  </Template>
+                </Font>
+              </TextCircular>
+            </PartText>
+            <Group name="g_create_tr_12" x="0" y="0" width="450" height="450" alpha="51">
+              <Variant mode="AMBIENT" target="alpha" value="40" />
+              <PartDraw x="0" y="0" width="450" height="450">
+                <Arc centerX="225" centerY="225" width="416" height="416" startAngle="217.0" endAngle="255.0">
+                  <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.4" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+            </Group>
+            <PartDraw x="0" y="0" width="450" height="450">
+              <Arc centerX="225" centerY="225" width="416" height="416" startAngle="217.0" endAngle="255.0">
+                <Transform target="endAngle" value="217.0 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 38.0" />
+                <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.4" cap="ROUND" />
+              </Arc>
+            </PartDraw>
+          </Default>
+        </Condition>
+      </Complication>
+      <Complication type="GOAL_PROGRESS">
+        <Condition>
+          <Expressions>
+            <Expression name="createArc2_gp_0">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+          </Expressions>
+          <Compare expression="createArc2_gp_0">
+            <PartImage x="152" y="413" width="20" height="20" tintColor="[CONFIGURATION.themeColor.1]" angle="17.5">
+              <Variant mode="AMBIENT" target="alpha" value="170" />
+              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+            </PartImage>
+            <PartText x="0" y="0" width="450" height="450">
+              <Variant mode="AMBIENT" target="alpha" value="220" />
+              <TextCircular centerX="225" centerY="225" width="416" height="416" startAngle="213.0" endAngle="202.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="compfont" size="23" weight="BOLD" color="#FFFFFFFF">
+                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                  </Template>
+                </Font>
+              </TextCircular>
+            </PartText>
+            <Group name="g_create_tr_13" x="0" y="0" width="450" height="450" alpha="51">
+              <Variant mode="AMBIENT" target="alpha" value="40" />
+              <PartDraw x="0" y="0" width="450" height="450">
+                <Arc centerX="225" centerY="225" width="416" height="416" startAngle="217.0" endAngle="255.0">
+                  <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.4" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+            </Group>
+            <PartDraw x="0" y="0" width="450" height="450">
+              <Arc centerX="225" centerY="225" width="416" height="416" startAngle="217.0" endAngle="255.0">
+                <Transform target="endAngle" value="217.0 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1) * 38.0" />
+                <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.4" cap="ROUND" />
+              </Arc>
+            </PartDraw>
+          </Compare>
+          <Default>
+            <PartText x="0" y="0" width="450" height="450">
+              <Variant mode="AMBIENT" target="alpha" value="220" />
+              <TextCircular centerX="225" centerY="225" width="416" height="416" startAngle="213.0" endAngle="198.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="compfont" size="23" weight="BOLD" color="#FFFFFFFF">
+                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                  </Template>
+                </Font>
+              </TextCircular>
+            </PartText>
+            <Group name="g_create_tr_14" x="0" y="0" width="450" height="450" alpha="51">
+              <Variant mode="AMBIENT" target="alpha" value="40" />
+              <PartDraw x="0" y="0" width="450" height="450">
+                <Arc centerX="225" centerY="225" width="416" height="416" startAngle="217.0" endAngle="255.0">
+                  <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.4" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+            </Group>
+            <PartDraw x="0" y="0" width="450" height="450">
+              <Arc centerX="225" centerY="225" width="416" height="416" startAngle="217.0" endAngle="255.0">
+                <Transform target="endAngle" value="217.0 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1) * 38.0" />
+                <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.4" cap="ROUND" />
+              </Arc>
+            </PartDraw>
+          </Default>
+        </Condition>
+      </Complication>
+      <Complication type="WEIGHTED_ELEMENTS">
+        <PartImage x="152" y="413" width="20" height="20" tintColor="[CONFIGURATION.themeColor.1]" angle="17.5">
+          <Variant mode="AMBIENT" target="alpha" value="170" />
+          <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+        </PartImage>
+        <PartText x="0" y="0" width="450" height="450">
+          <Variant mode="AMBIENT" target="alpha" value="220" />
+          <TextCircular centerX="225" centerY="225" width="416" height="416" startAngle="213.0" endAngle="202.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+            <Font family="compfont" size="23" weight="BOLD" color="#FFFFFFFF">
+              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+              </Template>
+            </Font>
+          </TextCircular>
+        </PartText>
+        <Group name="g_create_tr_15" x="0" y="0" width="450" height="450" alpha="51">
+          <Variant mode="AMBIENT" target="alpha" value="40" />
+          <PartDraw x="0" y="0" width="450" height="450">
+            <Arc centerX="225" centerY="225" width="416" height="416" startAngle="217.0" endAngle="255.0">
+              <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.4" cap="ROUND" />
+            </Arc>
+          </PartDraw>
+        </Group>
+      </Complication>
+    </ComplicationSlot>
+    <ComplicationSlot slotId="createArc3" x="0" y="0" width="450" height="450" supportedTypes="SHORT_TEXT LONG_TEXT RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+      <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
+      <BoundingArc centerX="225" centerY="225" width="416" height="416" thickness="22" startAngle="285" endAngle="345" />
+      <Complication type="SHORT_TEXT">
+        <Condition>
+          <Expressions>
+            <Expression name="createArc3_st_0">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+          </Expressions>
+          <Compare expression="createArc3_st_0">
+            <PartImage x="33" y="114" width="20" height="20" tintColor="[CONFIGURATION.themeColor.1]" angle="299.0">
+              <Variant mode="AMBIENT" target="alpha" value="170" />
+              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+            </PartImage>
+            <PartText x="0" y="0" width="450" height="450">
+              <Variant mode="AMBIENT" target="alpha" value="220" />
+              <TextCircular centerX="225" centerY="225" width="416" height="416" startAngle="293.0" endAngle="341.0" direction="CLOCKWISE" align="CENTER">
+                <Font family="compfont" size="23" weight="BOLD" color="#FFFFFFFF">
+                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                  </Template>
+                </Font>
+              </TextCircular>
+            </PartText>
+          </Compare>
+          <Default>
+            <PartText x="0" y="0" width="450" height="450">
+              <Variant mode="AMBIENT" target="alpha" value="220" />
+              <TextCircular centerX="225" centerY="225" width="416" height="416" startAngle="285.0" endAngle="345.0" direction="CLOCKWISE" align="CENTER">
+                <Font family="compfont" size="23" weight="BOLD" color="#FFFFFFFF">
+                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                  </Template>
+                </Font>
+              </TextCircular>
+            </PartText>
+          </Default>
+        </Condition>
+      </Complication>
+      <Complication type="LONG_TEXT">
+        <PartText x="0" y="0" width="450" height="450">
+          <Variant mode="AMBIENT" target="alpha" value="220" />
+          <TextCircular centerX="225" centerY="225" width="416" height="416" startAngle="285.0" endAngle="345.0" direction="CLOCKWISE" align="CENTER">
+            <Font family="compfont" size="23" weight="BOLD" color="#FFFFFFFF">
+              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+              </Template>
+            </Font>
+          </TextCircular>
+        </PartText>
+      </Complication>
+      <Complication type="RANGED_VALUE">
+        <Condition>
+          <Expressions>
+            <Expression name="createArc3_rv_0">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+            <Expression name="createArc3_rv_1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>
+            <Expression name="createArc3_rv_2">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+          </Expressions>
+          <Compare expression="createArc3_rv_0">
+            <PartImage x="17" y="152" width="20" height="20" tintColor="[CONFIGURATION.themeColor.1]" angle="287.5">
+              <Variant mode="AMBIENT" target="alpha" value="170" />
+              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+            </PartImage>
+            <PartText x="0" y="0" width="450" height="450">
+              <Variant mode="AMBIENT" target="alpha" value="220" />
+              <TextCircular centerX="225" centerY="225" width="416" height="416" startAngle="292.0" endAngle="303.0" direction="CLOCKWISE" align="CENTER">
+                <Font family="compfont" size="23" weight="BOLD" color="#FFFFFFFF">
+                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                  </Template>
+                </Font>
+              </TextCircular>
+            </PartText>
+            <PartDraw x="0" y="0" width="450" height="450">
+              <Arc centerX="225" centerY="225" width="416" height="416" startAngle="307.0" endAngle="345.0">
+                <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.4" cap="ROUND" />
+              </Arc>
+            </PartDraw>
+            <Group name="createArc3_rd" x="0" y="0" width="450" height="450" pivotX="0.50000" pivotY="0.50000">
+              <Transform target="angle" value="307.0 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 38.0" />
+              <PartDraw x="216" y="8" width="18" height="18">
+                <Ellipse x="0" y="0" width="18" height="18">
+                  <Fill color="#FF000000" />
+                </Ellipse>
+                <Ellipse x="3" y="3" width="12" height="12">
+                  <Fill color="[CONFIGURATION.themeColor.1]" />
+                </Ellipse>
+              </PartDraw>
+            </Group>
+          </Compare>
+          <Compare expression="createArc3_rv_1">
+            <PartText x="0" y="0" width="450" height="450">
+              <Variant mode="AMBIENT" target="alpha" value="220" />
+              <TextCircular centerX="225" centerY="225" width="416" height="416" startAngle="288.0" endAngle="303.0" direction="CLOCKWISE" align="CENTER">
+                <Font family="compfont" size="23" weight="BOLD" color="#FFFFFFFF">
+                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                  </Template>
+                </Font>
+              </TextCircular>
+            </PartText>
+            <PartDraw x="0" y="0" width="450" height="450">
+              <Arc centerX="225" centerY="225" width="416" height="416" startAngle="307.0" endAngle="345.0">
+                <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.4" cap="ROUND" />
+              </Arc>
+            </PartDraw>
+            <Group name="createArc3_rdn" x="0" y="0" width="450" height="450" pivotX="0.50000" pivotY="0.50000">
+              <Transform target="angle" value="307.0 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 38.0" />
+              <PartDraw x="216" y="8" width="18" height="18">
+                <Ellipse x="0" y="0" width="18" height="18">
+                  <Fill color="#FF000000" />
+                </Ellipse>
+                <Ellipse x="3" y="3" width="12" height="12">
+                  <Fill color="[CONFIGURATION.themeColor.1]" />
+                </Ellipse>
+              </PartDraw>
+            </Group>
+          </Compare>
+          <Compare expression="createArc3_rv_2">
+            <PartImage x="17" y="152" width="20" height="20" tintColor="[CONFIGURATION.themeColor.1]" angle="287.5">
+              <Variant mode="AMBIENT" target="alpha" value="170" />
+              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+            </PartImage>
+            <PartText x="0" y="0" width="450" height="450">
+              <Variant mode="AMBIENT" target="alpha" value="220" />
+              <TextCircular centerX="225" centerY="225" width="416" height="416" startAngle="292.0" endAngle="303.0" direction="CLOCKWISE" align="CENTER">
+                <Font family="compfont" size="23" weight="BOLD" color="#FFFFFFFF">
+                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                  </Template>
+                </Font>
+              </TextCircular>
+            </PartText>
+            <Group name="g_create_tr_16" x="0" y="0" width="450" height="450" alpha="51">
+              <Variant mode="AMBIENT" target="alpha" value="40" />
+              <PartDraw x="0" y="0" width="450" height="450">
+                <Arc centerX="225" centerY="225" width="416" height="416" startAngle="307.0" endAngle="345.0">
+                  <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.4" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+            </Group>
+            <PartDraw x="0" y="0" width="450" height="450">
+              <Arc centerX="225" centerY="225" width="416" height="416" startAngle="307.0" endAngle="345.0">
+                <Transform target="endAngle" value="307.0 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 38.0" />
+                <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.4" cap="ROUND" />
+              </Arc>
+            </PartDraw>
+          </Compare>
+          <Default>
+            <PartText x="0" y="0" width="450" height="450">
+              <Variant mode="AMBIENT" target="alpha" value="220" />
+              <TextCircular centerX="225" centerY="225" width="416" height="416" startAngle="288.0" endAngle="303.0" direction="CLOCKWISE" align="CENTER">
+                <Font family="compfont" size="23" weight="BOLD" color="#FFFFFFFF">
+                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                  </Template>
+                </Font>
+              </TextCircular>
+            </PartText>
+            <Group name="g_create_tr_17" x="0" y="0" width="450" height="450" alpha="51">
+              <Variant mode="AMBIENT" target="alpha" value="40" />
+              <PartDraw x="0" y="0" width="450" height="450">
+                <Arc centerX="225" centerY="225" width="416" height="416" startAngle="307.0" endAngle="345.0">
+                  <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.4" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+            </Group>
+            <PartDraw x="0" y="0" width="450" height="450">
+              <Arc centerX="225" centerY="225" width="416" height="416" startAngle="307.0" endAngle="345.0">
+                <Transform target="endAngle" value="307.0 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 38.0" />
+                <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.4" cap="ROUND" />
+              </Arc>
+            </PartDraw>
+          </Default>
+        </Condition>
+      </Complication>
+      <Complication type="GOAL_PROGRESS">
+        <Condition>
+          <Expressions>
+            <Expression name="createArc3_gp_0">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+          </Expressions>
+          <Compare expression="createArc3_gp_0">
+            <PartImage x="17" y="152" width="20" height="20" tintColor="[CONFIGURATION.themeColor.1]" angle="287.5">
+              <Variant mode="AMBIENT" target="alpha" value="170" />
+              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+            </PartImage>
+            <PartText x="0" y="0" width="450" height="450">
+              <Variant mode="AMBIENT" target="alpha" value="220" />
+              <TextCircular centerX="225" centerY="225" width="416" height="416" startAngle="292.0" endAngle="303.0" direction="CLOCKWISE" align="CENTER">
+                <Font family="compfont" size="23" weight="BOLD" color="#FFFFFFFF">
+                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                  </Template>
+                </Font>
+              </TextCircular>
+            </PartText>
+            <Group name="g_create_tr_18" x="0" y="0" width="450" height="450" alpha="51">
+              <Variant mode="AMBIENT" target="alpha" value="40" />
+              <PartDraw x="0" y="0" width="450" height="450">
+                <Arc centerX="225" centerY="225" width="416" height="416" startAngle="307.0" endAngle="345.0">
+                  <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.4" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+            </Group>
+            <PartDraw x="0" y="0" width="450" height="450">
+              <Arc centerX="225" centerY="225" width="416" height="416" startAngle="307.0" endAngle="345.0">
+                <Transform target="endAngle" value="307.0 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1) * 38.0" />
+                <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.4" cap="ROUND" />
+              </Arc>
+            </PartDraw>
+          </Compare>
+          <Default>
+            <PartText x="0" y="0" width="450" height="450">
+              <Variant mode="AMBIENT" target="alpha" value="220" />
+              <TextCircular centerX="225" centerY="225" width="416" height="416" startAngle="288.0" endAngle="303.0" direction="CLOCKWISE" align="CENTER">
+                <Font family="compfont" size="23" weight="BOLD" color="#FFFFFFFF">
+                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                  </Template>
+                </Font>
+              </TextCircular>
+            </PartText>
+            <Group name="g_create_tr_19" x="0" y="0" width="450" height="450" alpha="51">
+              <Variant mode="AMBIENT" target="alpha" value="40" />
+              <PartDraw x="0" y="0" width="450" height="450">
+                <Arc centerX="225" centerY="225" width="416" height="416" startAngle="307.0" endAngle="345.0">
+                  <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.4" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+            </Group>
+            <PartDraw x="0" y="0" width="450" height="450">
+              <Arc centerX="225" centerY="225" width="416" height="416" startAngle="307.0" endAngle="345.0">
+                <Transform target="endAngle" value="307.0 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1) * 38.0" />
+                <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.4" cap="ROUND" />
+              </Arc>
+            </PartDraw>
+          </Default>
+        </Condition>
+      </Complication>
+      <Complication type="WEIGHTED_ELEMENTS">
+        <PartImage x="17" y="152" width="20" height="20" tintColor="[CONFIGURATION.themeColor.1]" angle="287.5">
+          <Variant mode="AMBIENT" target="alpha" value="170" />
+          <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+        </PartImage>
+        <PartText x="0" y="0" width="450" height="450">
+          <Variant mode="AMBIENT" target="alpha" value="220" />
+          <TextCircular centerX="225" centerY="225" width="416" height="416" startAngle="292.0" endAngle="303.0" direction="CLOCKWISE" align="CENTER">
+            <Font family="compfont" size="23" weight="BOLD" color="#FFFFFFFF">
+              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+              </Template>
+            </Font>
+          </TextCircular>
+        </PartText>
+        <Group name="g_create_tr_20" x="0" y="0" width="450" height="450" alpha="51">
+          <Variant mode="AMBIENT" target="alpha" value="40" />
+          <PartDraw x="0" y="0" width="450" height="450">
+            <Arc centerX="225" centerY="225" width="416" height="416" startAngle="307.0" endAngle="345.0">
+              <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.4" cap="ROUND" />
+            </Arc>
+          </PartDraw>
+        </Group>
+      </Complication>
+    </ComplicationSlot>
   </Scene>
 </WatchFace>
