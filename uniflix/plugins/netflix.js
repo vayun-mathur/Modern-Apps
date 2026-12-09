@@ -551,24 +551,13 @@ function mslSend(c, handshake, userAuth, payloadObj, routingPath, requestName) {
     if (respHeaderPlain.errormsg) {
         throw new Error("Netflix MSL error for " + requestName + ": " + String(respHeaderPlain.errormsg));
     }
-    // A renewed master token may ride the response envelope or header
-    // (o/pOA.java: tokendata carries renewalwindow/expiration); adopt
-    // it so the next message in this session uses the fresh token.
-    var renewed = respEnvelope.mastertoken || respHeaderPlain.mastertoken || null;
-    if (renewed && !handshake) {
-        c.masterToken = typeof renewed === "string" ? renewed : JSON.stringify(renewed);
-        c._sessionDirty = true;
-    }
-    // A renewed user id token rides the response header independently
-    // of the master token (o/C34720pOw.java parses useridtoken out of
-    // every response header into its own token, o/pOE.java); adopt and
-    // persist it the same way so a later call does not replay a stale
-    // user token under a fresh master token.
-    var renewedUser = respHeaderPlain.useridtoken || null;
-    if (renewedUser && !handshake) {
-        c.userIdToken = typeof renewedUser === "string" ? renewedUser : JSON.stringify(renewedUser);
-        c._sessionDirty = true;
-    }
+    // Renewed tokens ride the response envelope/header, but adoption
+    // is deferred until the payload below has been verified
+    // (signatures, chunk sequence, endofmsg): a failed or truncated
+    // reply must not replace the tokens this session is using.
+    var pendingMaster = !handshake
+        ? (respEnvelope.mastertoken || respHeaderPlain.mastertoken || null) : null;
+    var pendingUser = !handshake ? (respHeaderPlain.useridtoken || null) : null;
     // Payload chunks (o/C34721pOx.java): reassemble by sequencenumber
     // until endofmsg, decompressing per-chunk compressionalgo data.
     var chunks = [];
@@ -603,6 +592,29 @@ function mslSend(c, handshake, userAuth, payloadObj, routingPath, requestName) {
         throw new Error("Netflix MSL payload is truncated: no endofmsg chunk");
     }
     var payloadText = utf8Decode(payloadBytes);
+    // Payload verified: now adopt demonstrably newer tokens only.
+    if (pendingMaster) {
+        var masterStr = typeof pendingMaster === "string" ? pendingMaster : JSON.stringify(pendingMaster);
+        if (isNewerMasterToken(masterStr, c.masterToken)) {
+            c.masterToken = masterStr;
+            c._sessionDirty = true;
+        }
+    }
+    if (pendingUser) {
+        var userStr = typeof pendingUser === "string" ? pendingUser : JSON.stringify(pendingUser);
+        var userData = userTokenData(userStr);
+        var masterData = masterTokenData(c.masterToken);
+        var currentUser = userTokenData(c.userIdToken);
+        // Bound to the (possibly just-adopted) master token, as the
+        // app requires (pOE.b), and newer than the token it replaces.
+        var bound = userData.valid && masterData.valid && !!userData.mtserialnumber &&
+            !!masterData.serialnumber && userData.mtserialnumber === masterData.serialnumber;
+        var newerUser = !currentUser.valid || userData.expiration > currentUser.expiration;
+        if (bound && newerUser) {
+            c.userIdToken = userStr;
+            c._sessionDirty = true;
+        }
+    }
     return { header: respHeaderPlain, payloadText: payloadText };
 }
 
@@ -689,19 +701,51 @@ function login(config) {
 }
 
 // Master token tokendata (o/pOA.java) is base64 JSON with
-// renewalwindow/expiration in SECONDS. A stored token alone is never
-// reusable across engine invocations anyway: its Widevine
-// encryption/HMAC key ids live in the CDM session created by the
-// handshake, which the host closes when the call returns.
-function masterTokenInfo(c) {
+// renewalwindow/expiration/sequencenumber/serialnumber in SECONDS. A
+// stored token alone is never reusable across engine invocations
+// anyway: its Widevine encryption/HMAC key ids live in the CDM
+// session created by the handshake, which the host closes when the
+// call returns.
+function masterTokenData(tokenStr) {
     try {
-        var token = JSON.parse(c.masterToken || "{}");
+        var token = JSON.parse(tokenStr || "{}");
         var data = JSON.parse(utf8Decode(b64decode(token.tokendata || "")));
         return {
             valid: true,
             expiration: data.expiration || 0, renewalwindow: data.renewalwindow || 0,
+            sequencenumber: data.sequencenumber || 0, serialnumber: data.serialnumber || 0,
         };
-    } catch (e) { return { valid: false, expiration: 0, renewalwindow: 0 }; }
+    } catch (e) {
+        return { valid: false, expiration: 0, renewalwindow: 0, sequencenumber: 0, serialnumber: 0 };
+    }
+}
+function masterTokenInfo(c) { return masterTokenData(c.masterToken); }
+// User id token tokendata (o/pOE.java): renewalwindow/expiration plus
+// mtserialnumber binding it to its master token (pOE.b checks it
+// against the master token's serialnumber, o/pOA.java e).
+function userTokenData(tokenStr) {
+    try {
+        var token = JSON.parse(tokenStr || "{}");
+        var data = JSON.parse(utf8Decode(b64decode(token.tokendata || "")));
+        return {
+            valid: true, expiration: data.expiration || 0,
+            mtserialnumber: data.mtserialnumber || 0, serialnumber: data.serialnumber || 0,
+        };
+    } catch (e) { return { valid: false, expiration: 0, mtserialnumber: 0, serialnumber: 0 }; }
+}
+// A renewed master token is adopted only when demonstrably newer
+// (sequencenumber, else expiration) and for the same serialnumber:
+// a different serial would need fresh key ids from a new
+// keyresponsedata, which a non-handshake response does not carry,
+// so adopting its string would leave token and key ids mismatched.
+function isNewerMasterToken(candidateStr, currentStr) {
+    var cand = masterTokenData(candidateStr);
+    if (!cand.valid) return false;
+    var cur = masterTokenData(currentStr);
+    if (!cur.valid) return true;
+    if (cand.serialnumber && cur.serialnumber && cand.serialnumber !== cur.serialnumber) return false;
+    if (cand.sequencenumber !== cur.sequencenumber) return cand.sequencenumber > cur.sequencenumber;
+    return cand.expiration > cur.expiration;
 }
 function ensureSession(c) {
     if (doLogin._session && doLogin._session.masterToken === c.masterToken && c.masterToken) {

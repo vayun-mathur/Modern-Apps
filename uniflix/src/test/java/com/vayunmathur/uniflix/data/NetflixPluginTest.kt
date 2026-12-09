@@ -41,6 +41,12 @@ class NetflixPluginTest {
         """{"keyRequest":"AQID","provisionRequest":"BAY=","duid":"BAU=",""" +
             """"sessionId":"c2Vzc2lvbg==","securityLevel":"L3"}"""
 
+    private val masterTokendataV1: String
+        get() = b64("""{"renewalwindow":9999999998,"expiration":9999999999,"sequencenumber":1,"serialnumber":1}""".toByteArray())
+
+    private val userTokendataV1: String
+        get() = b64("""{"renewalwindow":9999999997,"expiration":9999999998,"mtserialnumber":1,"serialnumber":1}""".toByteArray())
+
     private val loginConfig =
         """{"username":"a@b.c","password":"pw","appKey":"dGVzdC1hcHAta2V5",""" +
             """"appId":"com.netflix.mediaclient","appKeyVersion":"1",""" +
@@ -177,7 +183,7 @@ class NetflixPluginTest {
             """{"headerdata":"${b64(headerJson.toByteArray())}","signature":""}"""
         } else {
             val (data, sig) = encryptEnvelope(crypto, headerJson.toByteArray())
-            """{"mastertoken":{"tokendata":"dG9rZW4=","signature":"c2ln"},"headerdata":"$data","signature":"$sig"}"""
+            """{"mastertoken":{"tokendata":"$masterTokendataV1","signature":"c2ln"},"headerdata":"$data","signature":"$sig"}"""
         }
         if (payloadJson == null) return headerPart
         val chunkPlain = """{"sequencenumber":1,"messageid":1,"endofmsg":true,"data":"${b64(payloadJson.toByteArray())}"}"""
@@ -190,7 +196,7 @@ class NetflixPluginTest {
         return buildJsonObject {
             put("keyresponsedata", buildJsonObject {
                 put("mastertoken", buildJsonObject {
-                    put("tokendata", "dG9rZW4=")
+                    put("tokendata", masterTokendataV1)
                     put("signature", "c2ln")
                 })
                 put("scheme", "WIDEVINE")
@@ -221,7 +227,7 @@ class NetflixPluginTest {
                     "EMAIL_PASSWORD" in headerPlain -> ok(
                         mslResponse(
                             crypto,
-                            """{"useridtoken":{"tokendata":"dXQ=","signature":"c2ln"}}""",
+                            """{"useridtoken":{"tokendata":"$userTokendataV1","signature":"c2ln"}}""",
                             payloadJson = null,
                             plaintextHeader = false,
                         ),
@@ -261,8 +267,8 @@ class NetflixPluginTest {
         )
         val out = engine.login(loginConfig)
         assertTrue(out.contains("NFANDROID1-PRV-P-L3-GOOGLPIXEL=9=PRO=XL"), out)
-        assertTrue(out.contains("dG9rZW4="), out)
-        assertTrue(out.contains("dXQ="), out)
+        assertTrue(out.contains(masterTokendataV1), out)
+        assertTrue(out.contains(userTokendataV1), out)
         assertTrue(crypto.provided)
         assertEquals(2, bridge.bodies.size)
         val handshake = splitObjects(bridge.bodies[0]).first()
@@ -833,7 +839,7 @@ class NetflixPluginTest {
                         ok(
                             mslResponse(
                                 crypto,
-                                """{"useridtoken":{"tokendata":"dXQ=","signature":"c2ln"}}""",
+                                """{"useridtoken":{"tokendata":"$userTokendataV1","signature":"c2ln"}}""",
                                 payloadJson = null,
                                 plaintextHeader = false,
                             ),
@@ -841,7 +847,7 @@ class NetflixPluginTest {
                     } else {
                         val (hdata, hsig) = encryptEnvelope(crypto, "{}".toByteArray())
                         val headerPart =
-                            """{"mastertoken":{"tokendata":"dG9rZW4=","signature":"c2ln"},""" +
+                            """{"mastertoken":{"tokendata":"$masterTokendataV1","signature":"c2ln"},""" +
                                 """"headerdata":"$hdata","signature":"$hsig"}"""
                         fun chunk(seq: Int, end: Boolean, algo: String?, data: ByteArray): String {
                             val algoField = if (algo == null) "" else ""","compressionalgo":"$algo""""
@@ -877,6 +883,62 @@ class NetflixPluginTest {
     }
 
     @Test
+    fun stale_or_mismatched_renewed_tokens_are_not_adopted() { runBlocking {
+        val crypto = fakeCrypto()
+        val saved = mutableListOf<Map<String, String>>()
+        val oldMasterData = b64("""{"renewalwindow":1,"expiration":1,"sequencenumber":0,"serialnumber":1}""".toByteArray())
+        val wrongUserData = b64("""{"renewalwindow":9999999999,"expiration":9999999999,"mtserialnumber":999,"serialnumber":9}""".toByteArray())
+        val bridge = RecordingBridge { body ->
+            val objs = splitObjects(body)
+            val first = objs.first()
+            when {
+                first.containsKey("entityauthdata") -> ok(
+                    mslResponse(crypto, handshakeHeaderJson(), payloadJson = null, plaintextHeader = true),
+                )
+                else -> {
+                    val headerPlain = decryptEnvelope(
+                        crypto,
+                        first.getValue("headerdata").jsonPrimitive.content,
+                        first.getValue("signature").jsonPrimitive.content,
+                    ).toString(Charsets.UTF_8)
+                    if ("EMAIL_PASSWORD" in headerPlain) {
+                        ok(
+                            mslResponse(
+                                crypto,
+                                """{"useridtoken":{"tokendata":"$userTokendataV1","signature":"c2ln"}}""",
+                                payloadJson = null, plaintextHeader = false,
+                            ),
+                        )
+                    } else {
+                        val headerJson = """{"useridtoken":{"tokendata":"$wrongUserData","signature":"c2ln"}}"""
+                        val (hdata, hsig) = encryptEnvelope(crypto, headerJson.toByteArray())
+                        val headerPart = """{"mastertoken":{"tokendata":"$oldMasterData","signature":"c2ln"},""" +
+                            """"headerdata":"$hdata","signature":"$hsig"}"""
+                        val payloadJson = """{"result":[{"movieId":801001,"streamUrl":"https://cdn.example/netflix.mpd"}]}"""
+                        val chunkPlain = """{"sequencenumber":1,"messageid":1,"endofmsg":true,""" +
+                            """"data":"${b64(payloadJson.toByteArray())}"}"""
+                        val (pdata, psig) = encryptEnvelope(crypto, chunkPlain.toByteArray())
+                        ok(headerPart + """{"payload":"$pdata","signature":"$psig"}""")
+                    }
+                }
+            }
+        }
+        val provider = JsStreamProvider(
+            manifest = manifest(), displayName = "Netflix", configJson = loginConfig,
+            network = bridge, titleFor = { _, _ -> "Space Show" to 2024 },
+            onSaveConfig = { saved += it },
+            widevineKeyRequest = { widevineFixture }, widevineCrypto = crypto,
+        )
+        val source = provider.resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        assertEquals("https://cdn.example/netflix.mpd", source.streamUrl)
+        assertTrue(saved.isNotEmpty(), saved.toString())
+        assertTrue(saved.all { it["masterToken"]?.contains(oldMasterData) != true }, saved.toString())
+        assertTrue(saved.all { it["userIdToken"]?.contains(wrongUserData) != true }, saved.toString())
+        assertTrue(saved.any { it["masterToken"]?.contains(masterTokendataV1) == true }, saved.toString())
+    }
+    }
+
+    @Test
     fun resolves_adopts_renewed_user_id_token_independently_of_master_token() { runBlocking {
         val crypto = fakeCrypto()
         val saved = mutableListOf<Map<String, String>>()
@@ -897,7 +959,7 @@ class NetflixPluginTest {
                         ok(
                             mslResponse(
                                 crypto,
-                                """{"useridtoken":{"tokendata":"dXQ=","signature":"c2ln"}}""",
+                                """{"useridtoken":{"tokendata":"$userTokendataV1","signature":"c2ln"}}""",
                                 payloadJson = null,
                                 plaintextHeader = false,
                             ),
@@ -907,7 +969,7 @@ class NetflixPluginTest {
                         ok(
                             mslResponse(
                                 crypto,
-                                """{"useridtoken":{"tokendata":"bmV3LXVzZXI=","signature":"c2ln"}}""",
+                                """{"useridtoken":{"tokendata":"$renewedUserTokendata","signature":"c2ln"}}""",
                                 payloadJson = """{"result":[{"movieId":801001,"streamUrl":"https://cdn.example/netflix.mpd"}]}""",
                                 plaintextHeader = false,
                             ),
@@ -929,7 +991,7 @@ class NetflixPluginTest {
         val source = provider.resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
         assertEquals("https://cdn.example/netflix.mpd", source.streamUrl)
         assertTrue(
-            saved.any { it["userIdToken"]?.contains("bmV3LXVzZXI=") == true },
+            saved.any { it["userIdToken"]?.contains(renewedUserTokendata) == true },
             saved.toString(),
         )
     }
@@ -1074,7 +1136,7 @@ class NetflixPluginTest {
                         ok(
                             mslResponse(
                                 crypto,
-                                """{"useridtoken":{"tokendata":"dXQ=","signature":"c2ln"}}""",
+                                """{"useridtoken":{"tokendata":"$userTokendataV1","signature":"c2ln"}}""",
                                 payloadJson = null, plaintextHeader = false,
                             ),
                         )
@@ -1143,7 +1205,7 @@ class NetflixPluginTest {
                         ok(
                             mslResponse(
                                 crypto,
-                                """{"useridtoken":{"tokendata":"dXQ=","signature":"c2ln"}}""",
+                                """{"useridtoken":{"tokendata":"$userTokendataV1","signature":"c2ln"}}""",
                                 payloadJson = null, plaintextHeader = false,
                             ),
                         )
@@ -1286,6 +1348,9 @@ class NetflixPluginTest {
 
     // ---------- LOOP7 user journeys (stubbed CDM + network) ----------
 
+    private val renewedUserTokendata: String
+        get() = b64("""{"renewalwindow":9999999999,"expiration":9999999999,"mtserialnumber":1,"serialnumber":2}""".toByteArray())
+
     private val renewedTokendata: String
         get() = b64("""{"renewalwindow":9999999999,"expiration":9999999999,"sequencenumber":2,"serialnumber":1}""".toByteArray())
 
@@ -1310,7 +1375,7 @@ class NetflixPluginTest {
                     ok(
                         mslResponse(
                             crypto,
-                            """{"useridtoken":{"tokendata":"dXQ=","signature":"c2ln"}}""",
+                            """{"useridtoken":{"tokendata":"$userTokendataV1","signature":"c2ln"}}""",
                             payloadJson = null, plaintextHeader = false,
                         ),
                     )
@@ -1351,8 +1416,8 @@ class NetflixPluginTest {
         )
         // login: handshake + userauth, CDM closed exactly once.
         val login = provider(loginConfig).login()
-        assertTrue(login["masterToken"]!!.contains("dG9rZW4="), login.toString())
-        assertTrue(login["userIdToken"]!!.contains("dXQ="), login.toString())
+        assertTrue(login["masterToken"]!!.contains(masterTokendataV1), login.toString())
+        assertTrue(login["userIdToken"]!!.contains(userTokendataV1), login.toString())
         assertEquals(2, bridge.bodies.size)
         assertEquals(1, crypto.closedSessions.size)
         // resolve with the host-merged login session: fresh handshake.
@@ -1600,7 +1665,7 @@ class NetflixPluginTest {
         // One login only: handshake + user auth, no playback call.
         assertEquals(2, bridge.bodies.size)
         // Host persists the session carried on the probe result.
-        assertTrue(saved.any { it["masterToken"]?.contains("dG9rZW4=") == true }, saved.toString())
+        assertTrue(saved.any { it["masterToken"]?.contains(masterTokendataV1) == true }, saved.toString())
     }
     }
 
