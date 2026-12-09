@@ -103,9 +103,9 @@
         </PartText>
       </Compare>
     </Condition>
-    <ComplicationSlot slotId="bedtimeArc" x="25" y="25" width="400" height="400" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT">
+    <ComplicationSlot slotId="bedtimeArc" x="126" y="302" width="198" height="82" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
-      <BoundingArc centerX="200" centerY="200" width="300" height="300" thickness="44" startAngle="148" endAngle="212" isRoundEdge="TRUE" />
+      <BoundingArc centerX="99" centerY="-77" width="300" height="300" thickness="44" startAngle="148" endAngle="212" isRoundEdge="TRUE" />
       <Complication type="SHORT_TEXT">
         <Condition>
           <Expressions>
@@ -114,11 +114,11 @@
             <Expression name="bed_st_t">[COMPLICATION.TITLE] != null</Expression>
           </Expressions>
           <Compare expression="bed_st_it">
-            <PartImage x="132" y="307" width="24" height="24" tintColor="#FFFA3D5F" alpha="139" angle="25.0">
+            <PartImage x="31" y="30" width="24" height="24" tintColor="#FFFA3D5F" alpha="139" angle="25.0">
               <Variant mode="AMBIENT" target="alpha" value="125" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
-            <PartText x="0" y="0" width="400" height="400" alpha="139">
+            <PartText x="-101" y="-277" width="400" height="400" alpha="139">
               <Variant mode="AMBIENT" target="alpha" value="125" />
               <TextCircular centerX="200" centerY="200" width="262" height="262" startAngle="199" endAngle="150" direction="COUNTER_CLOCKWISE" align="CENTER">
                 <Font family="arcfont" size="25" weight="BOLD" color="#FFFA3D5F">
@@ -132,11 +132,11 @@
             </PartText>
           </Compare>
           <Compare expression="bed_st_i">
-            <PartImage x="132" y="307" width="24" height="24" tintColor="#FFFA3D5F" alpha="139" angle="25.0">
+            <PartImage x="31" y="30" width="24" height="24" tintColor="#FFFA3D5F" alpha="139" angle="25.0">
               <Variant mode="AMBIENT" target="alpha" value="125" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
-            <PartText x="0" y="0" width="400" height="400" alpha="139">
+            <PartText x="-101" y="-277" width="400" height="400" alpha="139">
               <Variant mode="AMBIENT" target="alpha" value="125" />
               <TextCircular centerX="200" centerY="200" width="262" height="262" startAngle="199" endAngle="150" direction="COUNTER_CLOCKWISE" align="CENTER">
                 <Font family="arcfont" size="29" weight="BOLD" color="#FFFA3D5F" letterSpacing="0.4">
@@ -149,7 +149,7 @@
             </PartText>
           </Compare>
           <Compare expression="bed_st_t">
-            <PartText x="0" y="0" width="400" height="400" alpha="139">
+            <PartText x="-101" y="-277" width="400" height="400" alpha="139">
               <Variant mode="AMBIENT" target="alpha" value="125" />
               <TextCircular centerX="200" centerY="200" width="262" height="262" startAngle="208" endAngle="152" direction="COUNTER_CLOCKWISE" align="CENTER">
                 <Font family="arcfont" size="25" weight="BOLD" color="#FFFA3D5F">
@@ -163,7 +163,7 @@
             </PartText>
           </Compare>
           <Default>
-            <PartText x="0" y="0" width="400" height="400" alpha="139">
+            <PartText x="-101" y="-277" width="400" height="400" alpha="139">
               <Variant mode="AMBIENT" target="alpha" value="125" />
               <TextCircular centerX="200" centerY="200" width="262" height="262" startAngle="208" endAngle="152" direction="COUNTER_CLOCKWISE" align="CENTER">
                 <Font family="arcfont" size="29" weight="BOLD" color="#FFFA3D5F">
@@ -185,11 +185,11 @@
             <Expression name="bed_rv_2">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="bed_rv_0">
-            <PartImage x="132" y="307" width="24" height="24" tintColor="#FFFA3D5F" alpha="139" angle="25.0">
+            <PartImage x="31" y="30" width="24" height="24" tintColor="#FFFA3D5F" alpha="139" angle="25.0">
               <Variant mode="AMBIENT" target="alpha" value="125" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
-            <PartText x="0" y="0" width="400" height="400" alpha="139">
+            <PartText x="-101" y="-277" width="400" height="400" alpha="139">
               <Variant mode="AMBIENT" target="alpha" value="125" />
               <TextCircular centerX="200" centerY="200" width="262" height="262" startAngle="199" endAngle="177" direction="COUNTER_CLOCKWISE" align="CENTER">
                 <Font family="arcfont" size="24" weight="BOLD" color="#FFFA3D5F">
@@ -205,7 +205,7 @@
                 <Expression name="bed_rmp_rv0">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="bed_rmp_rv0">
-                <PartDraw x="0" y="0" width="400" height="400" alpha="170">
+                <PartDraw x="-101" y="-277" width="400" height="400" alpha="170">
                   <Variant mode="AMBIENT" target="alpha" value="125" />
                   <Arc centerX="200" centerY="200" width="262" height="262" startAngle="152" endAngle="174">
                     <WeightedStroke colors="[COMPLICATION.RANGED_VALUE_COLORS]" interpolate="[COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE]" thickness="8" cap="ROUND" />
@@ -213,7 +213,7 @@
                 </PartDraw>
               </Compare>
               <Default>
-                <PartDraw x="0" y="0" width="400" height="400" alpha="170">
+                <PartDraw x="-101" y="-277" width="400" height="400" alpha="170">
                   <Variant mode="AMBIENT" target="alpha" value="125" />
                   <Arc centerX="200" centerY="200" width="262" height="262" startAngle="152" endAngle="174">
                     <Stroke color="#FFFA3D5F" thickness="8" cap="ROUND" />
@@ -221,7 +221,7 @@
                 </PartDraw>
               </Default>
             </Condition>
-            <Group name="bed_rvd0" x="0" y="0" width="400" height="400" pivotX="0.5" pivotY="0.5">
+            <Group name="bed_rvd0" x="-101" y="-277" width="400" height="400" pivotX="0.5" pivotY="0.5">
               <Transform target="angle" value="152 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 22" />
               <PartDraw x="193" y="62" width="14" height="14">
                 <Ellipse x="0" y="0" width="14" height="14">
@@ -234,7 +234,7 @@
             </Group>
           </Compare>
           <Compare expression="bed_rv_1">
-            <PartText x="0" y="0" width="400" height="400" alpha="139">
+            <PartText x="-101" y="-277" width="400" height="400" alpha="139">
               <Variant mode="AMBIENT" target="alpha" value="125" />
               <TextCircular centerX="200" centerY="200" width="262" height="262" startAngle="208" endAngle="177" direction="COUNTER_CLOCKWISE" align="CENTER">
                 <Font family="arcfont" size="24" weight="BOLD" color="#FFFA3D5F">
@@ -250,7 +250,7 @@
                 <Expression name="bed_rmp_rv1">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="bed_rmp_rv1">
-                <PartDraw x="0" y="0" width="400" height="400" alpha="170">
+                <PartDraw x="-101" y="-277" width="400" height="400" alpha="170">
                   <Variant mode="AMBIENT" target="alpha" value="125" />
                   <Arc centerX="200" centerY="200" width="262" height="262" startAngle="152" endAngle="174">
                     <WeightedStroke colors="[COMPLICATION.RANGED_VALUE_COLORS]" interpolate="[COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE]" thickness="8" cap="ROUND" />
@@ -258,7 +258,7 @@
                 </PartDraw>
               </Compare>
               <Default>
-                <PartDraw x="0" y="0" width="400" height="400" alpha="170">
+                <PartDraw x="-101" y="-277" width="400" height="400" alpha="170">
                   <Variant mode="AMBIENT" target="alpha" value="125" />
                   <Arc centerX="200" centerY="200" width="262" height="262" startAngle="152" endAngle="174">
                     <Stroke color="#FFFA3D5F" thickness="8" cap="ROUND" />
@@ -266,7 +266,7 @@
                 </PartDraw>
               </Default>
             </Condition>
-            <Group name="bed_rvd1" x="0" y="0" width="400" height="400" pivotX="0.5" pivotY="0.5">
+            <Group name="bed_rvd1" x="-101" y="-277" width="400" height="400" pivotX="0.5" pivotY="0.5">
               <Transform target="angle" value="152 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 22" />
               <PartDraw x="193" y="62" width="14" height="14">
                 <Ellipse x="0" y="0" width="14" height="14">
@@ -279,11 +279,11 @@
             </Group>
           </Compare>
           <Compare expression="bed_rv_2">
-            <PartImage x="132" y="307" width="24" height="24" tintColor="#FFFA3D5F" alpha="139" angle="25.0">
+            <PartImage x="31" y="30" width="24" height="24" tintColor="#FFFA3D5F" alpha="139" angle="25.0">
               <Variant mode="AMBIENT" target="alpha" value="125" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
-            <PartText x="0" y="0" width="400" height="400" alpha="139">
+            <PartText x="-101" y="-277" width="400" height="400" alpha="139">
               <Variant mode="AMBIENT" target="alpha" value="125" />
               <TextCircular centerX="200" centerY="200" width="262" height="262" startAngle="199" endAngle="177" direction="COUNTER_CLOCKWISE" align="CENTER">
                 <Font family="arcfont" size="24" weight="BOLD" color="#FFFA3D5F">
@@ -294,7 +294,7 @@
                 </Font>
               </TextCircular>
             </PartText>
-            <PartDraw x="0" y="0" width="400" height="400" alpha="56">
+            <PartDraw x="-101" y="-277" width="400" height="400" alpha="56">
               <Variant mode="AMBIENT" target="alpha" value="45" />
               <Arc centerX="200" centerY="200" width="262" height="262" startAngle="152" endAngle="174">
                 <Stroke color="#FFFA3D5F" thickness="8" cap="ROUND" />
@@ -305,7 +305,7 @@
                 <Expression name="bed_rmp_rv2">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="bed_rmp_rv2">
-                <PartDraw x="0" y="0" width="400" height="400" alpha="170">
+                <PartDraw x="-101" y="-277" width="400" height="400" alpha="170">
                   <Variant mode="AMBIENT" target="alpha" value="125" />
                   <Arc centerX="200" centerY="200" width="262" height="262" startAngle="152" endAngle="174">
                     <Transform target="endAngle" value="152 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 22" />
@@ -314,7 +314,7 @@
                 </PartDraw>
               </Compare>
               <Default>
-                <PartDraw x="0" y="0" width="400" height="400" alpha="170">
+                <PartDraw x="-101" y="-277" width="400" height="400" alpha="170">
                   <Variant mode="AMBIENT" target="alpha" value="125" />
                   <Arc centerX="200" centerY="200" width="262" height="262" startAngle="152" endAngle="174">
                     <Transform target="endAngle" value="152 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 22" />
@@ -325,7 +325,7 @@
             </Condition>
           </Compare>
           <Default>
-            <PartText x="0" y="0" width="400" height="400" alpha="139">
+            <PartText x="-101" y="-277" width="400" height="400" alpha="139">
               <Variant mode="AMBIENT" target="alpha" value="125" />
               <TextCircular centerX="200" centerY="200" width="262" height="262" startAngle="208" endAngle="177" direction="COUNTER_CLOCKWISE" align="CENTER">
                 <Font family="arcfont" size="24" weight="BOLD" color="#FFFA3D5F">
@@ -336,7 +336,7 @@
                 </Font>
               </TextCircular>
             </PartText>
-            <PartDraw x="0" y="0" width="400" height="400" alpha="56">
+            <PartDraw x="-101" y="-277" width="400" height="400" alpha="56">
               <Variant mode="AMBIENT" target="alpha" value="45" />
               <Arc centerX="200" centerY="200" width="262" height="262" startAngle="152" endAngle="174">
                 <Stroke color="#FFFA3D5F" thickness="8" cap="ROUND" />
@@ -347,7 +347,7 @@
                 <Expression name="bed_rmp_rv3">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="bed_rmp_rv3">
-                <PartDraw x="0" y="0" width="400" height="400" alpha="170">
+                <PartDraw x="-101" y="-277" width="400" height="400" alpha="170">
                   <Variant mode="AMBIENT" target="alpha" value="125" />
                   <Arc centerX="200" centerY="200" width="262" height="262" startAngle="152" endAngle="174">
                     <Transform target="endAngle" value="152 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 22" />
@@ -356,7 +356,7 @@
                 </PartDraw>
               </Compare>
               <Default>
-                <PartDraw x="0" y="0" width="400" height="400" alpha="170">
+                <PartDraw x="-101" y="-277" width="400" height="400" alpha="170">
                   <Variant mode="AMBIENT" target="alpha" value="125" />
                   <Arc centerX="200" centerY="200" width="262" height="262" startAngle="152" endAngle="174">
                     <Transform target="endAngle" value="152 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 22" />
@@ -374,11 +374,11 @@
             <Expression name="bed_gp_i">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="bed_gp_i">
-            <PartImage x="132" y="307" width="24" height="24" tintColor="#FFFA3D5F" alpha="139" angle="25.0">
+            <PartImage x="31" y="30" width="24" height="24" tintColor="#FFFA3D5F" alpha="139" angle="25.0">
               <Variant mode="AMBIENT" target="alpha" value="125" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
-            <PartText x="0" y="0" width="400" height="400" alpha="139">
+            <PartText x="-101" y="-277" width="400" height="400" alpha="139">
               <Variant mode="AMBIENT" target="alpha" value="125" />
               <TextCircular centerX="200" centerY="200" width="262" height="262" startAngle="199" endAngle="177" direction="COUNTER_CLOCKWISE" align="CENTER">
                 <Font family="arcfont" size="24" weight="BOLD" color="#FFFA3D5F">
@@ -389,7 +389,7 @@
                 </Font>
               </TextCircular>
             </PartText>
-            <PartDraw x="0" y="0" width="400" height="400" alpha="56">
+            <PartDraw x="-101" y="-277" width="400" height="400" alpha="56">
               <Variant mode="AMBIENT" target="alpha" value="45" />
               <Arc centerX="200" centerY="200" width="262" height="262" startAngle="152" endAngle="174">
                 <Stroke color="#FFFA3D5F" thickness="8" cap="ROUND" />
@@ -400,7 +400,7 @@
                 <Expression name="bed_rmp_gp0">[COMPLICATION.GOAL_PROGRESS_COLORS] != null &amp;&amp; [COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.GOAL_PROGRESS_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="bed_rmp_gp0">
-                <PartDraw x="0" y="0" width="400" height="400" alpha="170">
+                <PartDraw x="-101" y="-277" width="400" height="400" alpha="170">
                   <Variant mode="AMBIENT" target="alpha" value="125" />
                   <Arc centerX="200" centerY="200" width="262" height="262" startAngle="152" endAngle="174">
                     <Transform target="endAngle" value="152 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1) * 22" />
@@ -409,7 +409,7 @@
                 </PartDraw>
               </Compare>
               <Default>
-                <PartDraw x="0" y="0" width="400" height="400" alpha="170">
+                <PartDraw x="-101" y="-277" width="400" height="400" alpha="170">
                   <Variant mode="AMBIENT" target="alpha" value="125" />
                   <Arc centerX="200" centerY="200" width="262" height="262" startAngle="152" endAngle="174">
                     <Transform target="endAngle" value="152 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1) * 22" />
@@ -423,7 +423,7 @@
                 <Expression name="bed_gp_ov">[COMPLICATION.GOAL_PROGRESS_VALUE] &gt; [COMPLICATION.GOAL_PROGRESS_TARGET_VALUE]</Expression>
               </Expressions>
               <Compare expression="bed_gp_ov">
-                <PartDraw x="0" y="0" width="400" height="400" alpha="200">
+                <PartDraw x="-101" y="-277" width="400" height="400" alpha="200">
                   <Variant mode="AMBIENT" target="alpha" value="125" />
                   <Arc centerX="200" centerY="200" width="262" height="262" startAngle="152" endAngle="174">
                     <Transform target="endAngle" value="152 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1) * 22" />
@@ -434,7 +434,7 @@
             </Condition>
           </Compare>
           <Default>
-            <PartText x="0" y="0" width="400" height="400" alpha="139">
+            <PartText x="-101" y="-277" width="400" height="400" alpha="139">
               <Variant mode="AMBIENT" target="alpha" value="125" />
               <TextCircular centerX="200" centerY="200" width="262" height="262" startAngle="208" endAngle="177" direction="COUNTER_CLOCKWISE" align="CENTER">
                 <Font family="arcfont" size="24" weight="BOLD" color="#FFFA3D5F">
@@ -445,7 +445,7 @@
                 </Font>
               </TextCircular>
             </PartText>
-            <PartDraw x="0" y="0" width="400" height="400" alpha="56">
+            <PartDraw x="-101" y="-277" width="400" height="400" alpha="56">
               <Variant mode="AMBIENT" target="alpha" value="45" />
               <Arc centerX="200" centerY="200" width="262" height="262" startAngle="152" endAngle="174">
                 <Stroke color="#FFFA3D5F" thickness="8" cap="ROUND" />
@@ -456,7 +456,7 @@
                 <Expression name="bed_rmp_gp1">[COMPLICATION.GOAL_PROGRESS_COLORS] != null &amp;&amp; [COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.GOAL_PROGRESS_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="bed_rmp_gp1">
-                <PartDraw x="0" y="0" width="400" height="400" alpha="170">
+                <PartDraw x="-101" y="-277" width="400" height="400" alpha="170">
                   <Variant mode="AMBIENT" target="alpha" value="125" />
                   <Arc centerX="200" centerY="200" width="262" height="262" startAngle="152" endAngle="174">
                     <Transform target="endAngle" value="152 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1) * 22" />
@@ -465,7 +465,7 @@
                 </PartDraw>
               </Compare>
               <Default>
-                <PartDraw x="0" y="0" width="400" height="400" alpha="170">
+                <PartDraw x="-101" y="-277" width="400" height="400" alpha="170">
                   <Variant mode="AMBIENT" target="alpha" value="125" />
                   <Arc centerX="200" centerY="200" width="262" height="262" startAngle="152" endAngle="174">
                     <Transform target="endAngle" value="152 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1) * 22" />
@@ -479,7 +479,7 @@
                 <Expression name="bed_gp_ov">[COMPLICATION.GOAL_PROGRESS_VALUE] &gt; [COMPLICATION.GOAL_PROGRESS_TARGET_VALUE]</Expression>
               </Expressions>
               <Compare expression="bed_gp_ov">
-                <PartDraw x="0" y="0" width="400" height="400" alpha="200">
+                <PartDraw x="-101" y="-277" width="400" height="400" alpha="200">
                   <Variant mode="AMBIENT" target="alpha" value="125" />
                   <Arc centerX="200" centerY="200" width="262" height="262" startAngle="152" endAngle="174">
                     <Transform target="endAngle" value="152 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1) * 22" />
@@ -497,11 +497,11 @@
             <Expression name="bed_we_i">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="bed_we_i">
-            <PartImage x="132" y="307" width="24" height="24" tintColor="#FFFA3D5F" alpha="139" angle="25.0">
+            <PartImage x="31" y="30" width="24" height="24" tintColor="#FFFA3D5F" alpha="139" angle="25.0">
               <Variant mode="AMBIENT" target="alpha" value="125" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
-            <PartText x="0" y="0" width="400" height="400" alpha="139">
+            <PartText x="-101" y="-277" width="400" height="400" alpha="139">
               <Variant mode="AMBIENT" target="alpha" value="125" />
               <TextCircular centerX="200" centerY="200" width="262" height="262" startAngle="199" endAngle="177" direction="COUNTER_CLOCKWISE" align="CENTER">
                 <Font family="arcfont" size="24" weight="BOLD" color="#FFFA3D5F">
@@ -512,7 +512,7 @@
                 </Font>
               </TextCircular>
             </PartText>
-            <PartDraw x="0" y="0" width="400" height="400" alpha="170">
+            <PartDraw x="-101" y="-277" width="400" height="400" alpha="170">
               <Variant mode="AMBIENT" target="alpha" value="125" />
               <Arc centerX="200" centerY="200" width="262" height="262" startAngle="152" endAngle="174">
                 <WeightedStroke colors="[COMPLICATION.WEIGHTED_ELEMENTS_COLORS]" weights="[COMPLICATION.WEIGHTED_ELEMENTS_WEIGHTS]" discreteGap="3" thickness="8" cap="ROUND" />
@@ -520,7 +520,7 @@
             </PartDraw>
           </Compare>
           <Default>
-            <PartText x="0" y="0" width="400" height="400" alpha="139">
+            <PartText x="-101" y="-277" width="400" height="400" alpha="139">
               <Variant mode="AMBIENT" target="alpha" value="125" />
               <TextCircular centerX="200" centerY="200" width="262" height="262" startAngle="208" endAngle="177" direction="COUNTER_CLOCKWISE" align="CENTER">
                 <Font family="arcfont" size="24" weight="BOLD" color="#FFFA3D5F">
@@ -531,7 +531,7 @@
                 </Font>
               </TextCircular>
             </PartText>
-            <PartDraw x="0" y="0" width="400" height="400" alpha="170">
+            <PartDraw x="-101" y="-277" width="400" height="400" alpha="170">
               <Variant mode="AMBIENT" target="alpha" value="125" />
               <Arc centerX="200" centerY="200" width="262" height="262" startAngle="152" endAngle="174">
                 <WeightedStroke colors="[COMPLICATION.WEIGHTED_ELEMENTS_COLORS]" weights="[COMPLICATION.WEIGHTED_ELEMENTS_WEIGHTS]" discreteGap="3" thickness="8" cap="ROUND" />

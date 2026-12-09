@@ -864,3 +864,42 @@ Verified directly from `DWF:WearComplicationProvider` (`LV1/b`) and `Lk1/b.<clin
 | `track` | [en=1/4] prim: Fitbit Steps; sys: WATCH_BATTERY | 4× `EMPTY` (RANGED_VALUE/SHORT_TEXT) | Fixed: bulb `0` 8→6 (`-LT,-PI`); 3 track arcs already exact (2) | Ignores: `*_AMBIENT`, `RV_COLORS`(4), `GP_COLORS`(4) |
 | `vista` | None (0 stock slots) | 0 slots | Exact (0 slots) | — |
 | `weave` | [en=2/3] prim: Assistant, Fitbit Exercise; sys: WATCH_BATTERY | 3× `EMPTY` (SHORT_TEXT) | Fixed: 3 bulbs 8→6 (`-LONG_TEXT,-PHOTO_IMAGE`) | Ignores: `*_AMBIENT`, `RV_COLORS`(3), `GP_COLORS`(3), `WE_COLORS`(3) |
+
+---
+
+### 4. Editor Complication Picker Slot Bounds & Z-Order Audit (All 26 Slotted Faces)
+
+**Root cause (verified from `dwf-runtime.apk` & `CompSelectOverlayUi`):**
+- `dwf-runtime.apk` (`Le1/f.f`, `LW0/e.a`, `LV/s.c`) assigns integer slot IDs `11, 12, …` in `<Scene>` XML document order, computes every slot's editor `Rect` via `Ll1/d.e()` / `Ll1/a.e()` (tight screen-space AABB of the `BoundingShape`; for `BoundingArc`, padded by `thickness/5`), and always exports `boundsType = ROUND_RECT (0)` with `edgeComplicationBoundingArc = null` and a no-op `ComplicationTapFilter` (`LV/n` → `false`).
+- Wear OS `CompSelectOverlayUi.refreshComplicationViews` (`isf.java`) adds one overlay `View` per slot in slot-ID order; Android `ViewGroup.dispatchTouchEvent` delivers touches to the **last** child in document order (highest ID = topmost Z-order).
+- Previously, mixed faces emitted inner bulbs/boxes *before* outer corner `BoundingArc`s (and gave arc slots `450×450`/`400×400` XML rects), so corner-arc quadrant AABBs sat on top of bulbs in Z-order and intercepted bulb taps (e.g. tapping `active` bulb `1` hit `arc0`; bulbs `0`/`3` were 100% buried under `arc3`/`arc2`).
+- **Fix (pixel-identical, 0px preview diff):** (1) Tightened every `BoundingArc` `ComplicationSlot` rect to its clamped integer `Ll1/a.e` AABB with exact compensating `(-dx, -dy)` offsets on `<BoundingArc>` and direct visual children (preserving identical screen-space geometry and 0 clipped px); (2) ordered `<ComplicationSlot>`s within `<Scene>` as `BoundingArc` (largest AABB first) before `BoundingOval`/`BoundingBox` so inner bulbs/boxes sit on top of enclosing arc AABBs in editor Z-order.
+
+| Face | Slots in Editor Z-Order (`id`: `slotId` `Shape` `(x,y,w×h)`) | Residual Rect Overlaps (vs Stock) |
+|---|---|---|
+| `abstract` | `11:0` Oval `(170,276,111×111)` | none |
+| `active` | `11:arc0` Arc `(247,1,202×202)`, `12:arc2` Arc `(1,247,202×202)`, `13:arc3` Arc `(1,1,202×202)`, `14:0` Oval `(86,65,106×106)`, `15:1` Oval `(197,38,131×131)`, `16:2` Oval `(270,147,154×154)`, `17:3` Oval `(86,279,106×106)`, `18:4` Oval `(197,282,131×131)` | `arc0↔1`, `arc0↔2`, `arc2↔3`, `arc2↔4`, `arc3↔0`, `arc3↔1`, `1↔2`, `2↔4` (stock quadrant AABB / bulb corner AABB; bulbs/inner arc on top) |
+| `adventure` | `11:arc0` Arc `(17,17,183×183)`, `12:arc1` Arc `(250,17,183×183)`, `13:arc2` Arc `(17,250,183×183)`, `14:arc3` Arc `(250,250,183×183)`, `15:0` Oval `(90,245,120×120)`, `16:1` Oval `(240,245,120×120)` | `arc2↔0`, `arc3↔1` (stock quadrant AABB vs bulb; bulb `pad=6` kept for 0px RATING clip) |
+| `analog` | `11:0` Oval `(164,272,122×122)` | none |
+| `analog_arcs` | `11:arc_nw` Arc `(0,0,209×209)`, `12:arc_ne` Arc `(241,0,209×209)`, `13:arc_sw` Arc `(0,241,209×209)`, `14:arc_se` Arc `(241,241,209×209)`, `15:top` Oval `(170,79,111×111)`, `16:right` Oval `(262,170,111×111)`, `17:left` Oval `(79,170,111×111)`, `18:bottom` Oval `(171,257,111×111)` | `arc_nw↔top`, `arc_nw↔left`, `arc_ne↔top`, `arc_ne↔right`, `arc_sw↔left`, `arc_sw↔bottom`, `arc_se↔right`, `arc_se↔bottom`, `top↔right`, `top↔left`, `right↔bottom`, `left↔bottom` (stock quadrant AABB / bulb corner AABB; bulbs/inner arc on top) |
+| `bedtime` | `11:bedtimeArc` Arc `(126,302,198×82)` | none |
+| `bold_utility` | `11:arc0` Arc `(242,0,208×208)`, `12:arc1` Arc `(242,242,208×208)`, `13:arc2` Arc `(0,242,208×208)`, `14:arc3` Arc `(0,0,208×208)` | none |
+| `chronograph` | `11:wx` Box `(170,157,111×34)` | none |
+| `concentric` | `11:arc2` Arc `(24,229,188×195)`, `12:arc3` Arc `(26,24,195×188)`, `13:arc0` Arc `(238,26,185×180)`, `14:arc1` Arc `(219,262,199×165)` | none |
+| `corsa` | `11:0` Oval `(180,61,113×113)`, `12:1` Oval `(272,201,111×111)` | none |
+| `create` | `11:createArc0` Arc `(244,0,206×206)`, `12:createArc1` Arc `(244,244,206×206)`, `13:createArc2` Arc `(0,244,206×206)`, `14:createArc3` Arc `(0,0,206×206)` | none |
+| `curry` | `11:rim0` Arc `(0,0,204×204)`, `12:rim1` Arc `(246,0,204×204)`, `13:rim2` Arc `(246,246,204×204)`, `14:rim3` Arc `(0,246,204×204)`, `15:wx` Box `(174,153,111×34)` | `rim0↔wx`, `rim1↔wx` (stock quadrant AABB / bulb corner AABB; bulbs/inner arc on top) |
+| `downtime` | `11:downtimeArc` Arc `(128,306,194×76)`, `12:downtime` Box `(112,118,226×40)` | none |
+| `expedition` | `11:arc0` Arc `(238,15,197×197)`, `12:arc1` Arc `(238,238,197×197)`, `13:arc2` Arc `(15,238,197×197)`, `14:arc3` Arc `(15,15,197×197)`, `15:arc8` Arc `(131,82,192×77)`, `16:0` Oval `(124,245,95×95)`, `17:1` Oval `(232,245,95×95)` | `arc0↔arc8`, `arc1↔1`, `arc2↔0`, `arc3↔arc8` (stock quadrant AABB / bulb corner AABB; bulbs/inner arc on top) |
+| `ink` | `11:0` Oval `(167,60,117×117)`, `12:1` Oval `(167,273,117×117)`, `13:2` Oval `(60,167,117×117)`, `14:3` Oval `(273,167,117×117)` | `0↔2`, `0↔3`, `1↔2`, `1↔3` (stock quadrant AABB / bulb corner AABB; bulbs/inner arc on top) |
+| `large_scale` | `11:0` Oval `(130,223,190×190)` | none |
+| `modular` | `11:arc0` Arc `(246,0,204×204)`, `12:arc1` Arc `(246,246,204×204)`, `13:arc2` Arc `(0,246,204×204)`, `14:arc3` Arc `(0,0,204×204)`, `15:bulb7` Oval `(55,236,112×112)`, `16:bulb8` Oval `(169,291,112×112)`, `17:bulb9` Oval `(284,236,112×112)` | `arc1↔bulb8`, `arc1↔bulb9`, `arc2↔bulb7`, `arc2↔bulb8` (stock quadrant AABB / bulb corner AABB; bulbs/inner arc on top) |
+| `pacific` | `11:0` Oval `(21,176,98×98)`, `12:1` Oval `(331,176,98×98)` | none |
+| `prime` | `11:0` Box `(117,38,220×33)` | none |
+| `reveal` | `11:bulb0` Oval `(0,167,108×108)`, `12:bulb1` Oval `(90,315,108×108)`, `13:bulb2` Oval `(248,315,108×108)`, `14:bulb3` Oval `(334,167,108×108)`, `15:bulb4` Oval `(248,19,108×108)`, `16:bulb5` Oval `(90,19,108×108)` | none |
+| `rotation` | `11:0` Oval `(81,170,109×109)`, `12:1` Oval `(170,81,109×109)`, `13:2` Oval `(260,170,109×109)`, `14:3` Oval `(170,260,109×109)` | `0↔1`, `0↔3`, `1↔2`, `2↔3` (stock quadrant AABB / bulb corner AABB; bulbs/inner arc on top) |
+| `school` | `11:nameArc` Arc `(128,306,194×76)`, `12:school` Box `(112,118,226×40)` | none |
+| `shapes` | `11:0` Oval `(168,276,111×111)` | none |
+| `time_in_time` | `11:0` Oval `(253,42,110×110)`, `12:1` Oval `(307,171,108×108)`, `13:2` Oval `(253,297,110×110)` | none |
+| `track` | `11:trackArc` Arc `(0,0,450×450)`, `12:trackLeft` Arc `(0,0,198×450)`, `13:trackRight` Arc `(252,0,198×450)`, `14:0` Oval `(176,63,98×98)` | `trackArc↔trackLeft`, `trackArc↔trackRight`, `trackArc↔0`, `trackLeft↔0`, `trackRight↔0` (L1: full-ring `trackArc` coexists with `trackLeft`/`trackRight` + bulb `0`; all 4 centers exposed) |
+| `weave` | `11:0` Oval `(0,130,175×191)`, `12:1` Oval `(275,130,175×191)`, `13:2` Oval `(130,261,191×189)` | `0↔2`, `1↔2` (stock quadrant AABB / bulb corner AABB; bulbs/inner arc on top) |
