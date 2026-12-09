@@ -723,6 +723,59 @@ class NetflixPluginTest {
     }
 
     @Test
+    fun resolves_with_netflix_watch_url_as_viewable_id() { runBlocking {
+        val crypto = fakeCrypto()
+        val bridge = mslBridge(
+            crypto,
+            """{"result":[{"movieId":801001,"streamUrl":"https://cdn.example/netflix.mpd"}]}""",
+        )
+        val provider = JsStreamProvider(
+            manifest = manifest(),
+            displayName = "Netflix",
+            configJson = """{"username":"a@b.c","password":"pw","appKey":"dGVzdC1hcHAta2V5",""" +
+                """"viewableId":"https://www.netflix.com/watch/801001"}""",
+            network = bridge,
+            titleFor = { _, _ -> "Space Show" to 2024 },
+            widevineKeyRequest = { widevineFixture },
+            widevineCrypto = crypto,
+        )
+        val source = provider.resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        assertEquals("https://cdn.example/netflix.mpd", source.streamUrl)
+    }
+    }
+
+    @Test
+    fun unparseable_viewable_id_gets_distinct_invalid_error_and_numeric_title_is_not_an_id() { runBlocking {
+        val crypto = fakeCrypto()
+        val bridge = mslBridge(crypto, """{"result":[]}""")
+        val invalid = JsStreamProvider(
+            manifest = manifest(), displayName = "Netflix",
+            configJson = """{"username":"a@b.c","password":"pw","appKey":"dGVzdC1hcHAta2V5",""" +
+                """"viewableId":"not-a-netflix-id"}""",
+            network = bridge, titleFor = { _, _ -> "Space Show" to 2024 },
+            widevineKeyRequest = { widevineFixture }, widevineCrypto = crypto,
+        )
+        val invalidFailure = assertFailsWith<IllegalStateException> {
+            invalid.resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        }
+        assertTrue(invalidFailure.message!!.contains("viewableId invalid"), invalidFailure.message)
+        assertTrue(!invalidFailure.message!!.contains("viewableId missing"), invalidFailure.message)
+        // A purely numeric catalog title must not be misaccepted as an id.
+        val numericTitle = JsStreamProvider(
+            manifest = manifest(), displayName = "Netflix",
+            configJson = """{"username":"a@b.c","password":"pw","appKey":"dGVzdC1hcHAta2V5"}""",
+            network = mslBridge(fakeCrypto(), """{"result":[]}"""),
+            titleFor = { _, _ -> "801001" to 2024 },
+            widevineKeyRequest = { widevineFixture }, widevineCrypto = fakeCrypto(),
+        )
+        val missingFailure = assertFailsWith<IllegalStateException> {
+            numericTitle.resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        }
+        assertTrue(missingFailure.message!!.contains("viewableId missing"), missingFailure.message)
+    }
+    }
+
+    @Test
     fun resolves_persists_refreshed_session_and_handles_chunked_gzip_payload() { runBlocking {
         val crypto = fakeCrypto()
         val saved = mutableListOf<Map<String, String>>()

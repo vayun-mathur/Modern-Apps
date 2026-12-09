@@ -80,7 +80,8 @@
 //    not an MSL method on /nq/android/api, so a TMDB title alone
 //    cannot be resolved to a viewableId inside this MSL flow. Set the
 //    addon config key viewableId to the Netflix title id, a bare
-//    numeric id, or a full netflix.com/title/<id> URL (all parsed by
+//    numeric id, or a full netflix.com/title/<id> or
+//    netflix.com/watch/<id> URL (all parsed by
 //    parseViewableId); licensedManifest params carry it as viewableId
 //    (o/kFZ.java).
 //  * Blocker 3 — licence bytes arrive INSIDE the MSL response as
@@ -161,14 +162,15 @@ function b64decode(s) {
     }
     return new Uint8Array(out);
 }
-// Accept a bare numeric viewableId, a netflix.com/title/<id> URL, or a
-// title/<id> fragment, from config or resolve args (o/kFZ.java carries
-// the id as a string). Returns "" when no id can be parsed.
+// Accept a bare numeric viewableId, a netflix.com/title/<id> or
+// netflix.com/watch/<id> URL, or a title/<id> / watch/<id> fragment,
+// from config or resolve args (o/kFZ.java carries the id as a
+// string). Returns "" when no id can be parsed.
 function parseViewableId(raw) {
     var s = String(raw || "").trim();
     if (!s) return "";
     if (/^\d+$/.test(s)) return s;
-    var m = s.match(/\/title\/(\d+)/) || s.match(/^title\/(\d+)/);
+    var m = s.match(/\/(?:title|watch)\/(\d+)/) || s.match(/^(?:title|watch)\/(\d+)/);
     return m ? m[1] : "";
 }
 // Minimal DEFLATE (RFC 1951) inflate + GZIP (RFC 1952) wrapper, pure
@@ -814,7 +816,14 @@ function resolve(args) {
     c = ensureSession(cfg(args));
     var title = args.title || "";
     if (!title) throw new Error("UniFlix could not load this title's catalog details; open the title page once and try again");
-    var viewableId = parseViewableId(c.viewableId || "") || parseViewableId(args.viewableId || "") || parseViewableId(title);
+    // The catalog title is never an id source: a numeric title would
+    // otherwise be misaccepted as a viewableId. Only the configured
+    // id and an explicit resolve-arg id count.
+    var rawViewableId = String(c.viewableId || "").trim() || String(args.viewableId || "").trim();
+    var viewableId = parseViewableId(rawViewableId);
+    if (!viewableId && rawViewableId) {
+        throw new Error("Netflix viewableId invalid: set Netflix title ID (viewableId) to a bare id or a netflix.com/title/<id> or netflix.com/watch/<id> URL, then Save settings");
+    }
     if (!viewableId) {
         // Short on purpose (280-char host error cap; the title is not
         // embedded, so a long catalog title cannot push the keys out).
