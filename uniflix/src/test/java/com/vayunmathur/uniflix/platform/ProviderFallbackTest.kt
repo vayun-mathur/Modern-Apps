@@ -92,6 +92,23 @@ class ProviderFallbackTest {
         assertEquals(1, second.resolveCount)
     }
 
+    @Test fun allFailedMessageIncludesEveryProviderReason() {
+        val errors = linkedMapOf("addon-a" to "a broke", "addon-b" to "b broke")
+        val failures = mapOf<String, Throwable>(
+            "addon-a" to IllegalStateException("a authored reason"),
+            "addon-b" to IllegalStateException("b authored reason"),
+        )
+        val message = allFailedMessage(errors, failures) { it.message ?: "?" }
+        assertTrue("addon-a: a authored reason" in message, message)
+        assertTrue("addon-b: b authored reason" in message, message)
+        // A single failure keeps its bare reason, as before.
+        assertEquals(
+            "a authored reason",
+            allFailedMessage(mapOf("addon-a" to "a broke"), failures) { it.message ?: "?" },
+        )
+        assertEquals("Unknown error", allFailedMessage(emptyMap(), emptyMap()) { "?" })
+    }
+
     @Test fun retryResolveMintsFreshSourceInsteadOfReplaying() {
         val vm = DetailViewModel(app)
         val flaky = CountingProvider("Flaky", "https://a.example/fresh.m3u8", failuresBeforeSuccess = 1)

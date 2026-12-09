@@ -145,6 +145,25 @@ private const val MAX_RESOLVE_ERROR_CHARS = 280
  */
 internal fun capDetailErrorText(text: String): String =
     if (text.length > MAX_RESOLVE_ERROR_CHARS) text.take(277).trimEnd() + "…" else text
+/**
+ * Resolve-failure text: a single addon keeps its (authored) reason, while
+ * several failures list every provider's short reason so the viewer can tell
+ * which addons to fix instead of seeing only the first one's failure.
+ */
+internal fun allFailedMessage(
+    errorsByAddon: Map<String, String>,
+    failuresByAddon: Map<String, Throwable>,
+    describe: (Throwable) -> String,
+): String {
+    if (errorsByAddon.isEmpty()) return "Unknown error"
+    if (errorsByAddon.size == 1) {
+        return failuresByAddon.values.firstOrNull()?.let(describe)
+            ?: errorsByAddon.values.first()
+    }
+    return errorsByAddon.entries.joinToString("\n") { (addonId, error) ->
+        "$addonId: ${failuresByAddon[addonId]?.let(describe) ?: error}"
+    }
+}
 
 /** Detail: TMDB detail + seasons, watchlist toggle, provider resolution, local notes. */
 data class DetailUiState(
@@ -433,8 +452,10 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 is ResolutionResult.AllFailed -> {
                     val failure = result.failuresByAddon.values.firstOrNull()
-                    val message = failure?.toStateError()
-                        ?: result.errorsByAddon.values.firstOrNull() ?: "Unknown error"
+                    val message = allFailedMessage(
+                        result.errorsByAddon,
+                        result.failuresByAddon,
+                    ) { it.toStateError() }
                     // A failed fallback keeps the failing source and its
                     // error panel; only a primary resolve surfaces this.
                     state = if (isFallback) {

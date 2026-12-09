@@ -267,7 +267,9 @@ fun WatchScreen(
             )
         }
 
-        FadeVisibility(visible = controlsVisible) {
+        // Like TV, the transport overlay stays down while the error panel is
+        // up, so the panel never overlaps live controls.
+        FadeVisibility(visible = controlsVisible && playerState.playerError == null) {
             Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f))) {
                 val title = state.detail?.title ?: "Watch"
                 WatchTopBar(
