@@ -396,10 +396,13 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
      * player cannot rebuild around it while the resolve runs.
      */
     fun retryResolve(mediaType: MediaType, tmdbId: Int, season: Int = 0, episode: Int = 0) {
+        // A resolve is already running (e.g. the automatic fallback): a
+        // second one would only interleave with it. The fallback-attempted
+        // flag is kept, so a retry mid-chain cannot re-arm the fallback.
+        if (state.resolving) return
         state = state.copy(
             source = null,
             sourceAddonId = null,
-            providerFallbackAttempted = false,
         )
         resolveInternal(mediaType, tmdbId, season, episode, excludeAddonIds = emptySet(), isFallback = false)
     }
@@ -413,7 +416,7 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
      * success, so a failed fallback leaves the original error panel intact.
      */
     fun tryProviderFallback(mediaType: MediaType, tmdbId: Int, season: Int = 0, episode: Int = 0) {
-        if (state.providerFallbackAttempted) return
+        if (state.resolving || state.providerFallbackAttempted) return
         val failingAddonId = state.sourceAddonId ?: return
         state = state.copy(providerFallbackAttempted = true)
         resolveInternal(
@@ -423,6 +426,9 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
         )
     }
 
+    /** Monotonic resolve generation: only the newest resolve may write state. */
+    private var resolveGeneration: Int = 0
+
     private fun resolveInternal(
         mediaType: MediaType,
         tmdbId: Int,
@@ -431,15 +437,18 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
         excludeAddonIds: Set<String>,
         isFallback: Boolean,
     ) {
+        val generation = ++resolveGeneration
         viewModelScope.launch {
             state = state.copy(resolving = true, resolveError = null, providerMissing = false)
             val registry = currentRegistry()
-            when (
-                val result = registry.resolve(
-                    tmdbId, mediaType, season, episode, state.selectedServer,
-                    excludeAddonIds = excludeAddonIds,
-                )
-            ) {
+            val result = registry.resolve(
+                tmdbId, mediaType, season, episode, state.selectedServer,
+                excludeAddonIds = excludeAddonIds,
+            )
+            // Superseded by a newer resolve (retry, server switch, fallback):
+            // this result must not overwrite the newer attempt's state.
+            if (generation != resolveGeneration) return@launch
+            when (result) {
                 is ResolutionResult.Success -> {
                     state = state.copy(
                         resolving = false,

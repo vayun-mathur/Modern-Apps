@@ -11,6 +11,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -90,6 +91,50 @@ class ProviderFallbackTest {
         vm.tryProviderFallback(MediaType.MOVIE, 42)
         Thread.sleep(50)
         assertEquals(1, second.resolveCount)
+    }
+
+    /** First resolve blocks on [gate]; later resolves return immediately. */
+    private class GatedProvider : StreamProvider() {
+        override val name: String = "Gated"
+        override val supports4k: Boolean = false
+        val gate = CompletableDeferred<Unit>()
+        var calls: Int = 0
+            private set
+
+        override suspend fun resolve(
+            tmdbId: Int,
+            mediaType: MediaType,
+            season: Int,
+            episode: Int,
+            server: String?,
+        ): VideoSource {
+            calls++
+            if (calls == 1) {
+                gate.await()
+                return VideoSource("https://a.example/stale.m3u8", name)
+            }
+            return VideoSource("https://a.example/fresh.m3u8", name)
+        }
+    }
+
+    @Test fun supersededResolveMayNotWriteStateAndRetryIsGuardedWhileResolving() {
+        val vm = DetailViewModel(app)
+        val gated = GatedProvider()
+        vm.streamProviders = listOf(gated)
+        vm.resolve(MediaType.MOVIE, 42)
+        assertTrue(vm.state.resolving, "state=${vm.state}")
+
+        // Retry during an in-flight resolve is ignored, not interleaved.
+        vm.retryResolve(MediaType.MOVIE, 42)
+        assertEquals(1, gated.calls)
+
+        // A newer resolve supersedes the gated one.
+        vm.resolve(MediaType.MOVIE, 42)
+        assertTrue(await { vm.state.source?.streamUrl == "https://a.example/fresh.m3u8" }, "state=${vm.state}")
+        gated.gate.complete(Unit)
+        Thread.sleep(50)
+        assertEquals("https://a.example/fresh.m3u8", vm.state.source?.streamUrl)
+        assertEquals(2, gated.calls)
     }
 
     @Test fun allFailedMessageIncludesEveryProviderReason() {

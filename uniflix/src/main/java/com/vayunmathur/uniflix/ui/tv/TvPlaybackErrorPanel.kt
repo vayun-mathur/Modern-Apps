@@ -37,6 +37,7 @@ import com.vayunmathur.library.ui.R as UiR
 internal fun TvPlaybackErrorPanel(
     error: String,
     onRetry: () -> Unit,
+    retryEnabled: Boolean = true,
 ) {
     val retryFocus = remember { FocusRequester() }
     TvInitialFocus(retryFocus, key = error)
@@ -71,6 +72,7 @@ internal fun TvPlaybackErrorPanel(
                 text = stringResource(UiR.string.retry),
                 onClick = onRetry,
                 primary = true,
+                enabled = retryEnabled,
                 modifier = Modifier.focusRequester(retryFocus).padding(top = 12.dp),
             )
         }

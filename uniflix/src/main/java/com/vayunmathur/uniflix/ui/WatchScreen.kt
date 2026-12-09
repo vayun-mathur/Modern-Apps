@@ -264,6 +264,7 @@ fun WatchScreen(
                     onRetry()
                 },
                 modifier = Modifier.align(Alignment.Center),
+                retryEnabled = !state.resolving,
             )
         }
 

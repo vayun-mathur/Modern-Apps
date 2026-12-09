@@ -248,6 +248,7 @@ fun TvWatchPage(
                     carriedPosition = playerState.positionMs
                     vm.retryResolve(type, tmdbId, season, episode)
                 },
+                retryEnabled = !state.resolving,
             )
         }
         if (overlayVisible && picker == null && player != null && !loading && !noAddons && !loadFailed &&

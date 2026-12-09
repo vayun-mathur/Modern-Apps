@@ -28,6 +28,7 @@ internal fun WatchErrorPanel(
     message: String,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    retryEnabled: Boolean = true,
 ) {
     Column(
         modifier =
@@ -44,7 +45,7 @@ internal fun WatchErrorPanel(
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
-        Button(onClick = onRetry) { Text("Retry") }
+        Button(onClick = onRetry, enabled = retryEnabled) { Text("Retry") }
     }
 }
 
