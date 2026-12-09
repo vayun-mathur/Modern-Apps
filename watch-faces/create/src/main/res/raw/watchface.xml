@@ -144,7 +144,7 @@
                 <Expression name="q24">[IS_24_HOUR_MODE] == 1</Expression>
               </Expressions>
               <Compare expression="q12">
-                <PartText x="117" y="101" width="118" height="148">
+                <PartText x="116" y="101" width="118" height="148">
                   <Text align="CENTER">
                     <BitmapFont family="fur0" size="148" color="#FFFFFFFF">
                       <Template>%d<Parameter expression="floor([HOUR_1_12]/10)" />
@@ -152,7 +152,7 @@
                     </BitmapFont>
                   </Text>
                 </PartText>
-                <PartText x="220" y="101" width="118" height="148">
+                <PartText x="217" y="101" width="118" height="148">
                   <Text align="CENTER">
                     <BitmapFont family="fur1" size="148" color="#FFFFFFFF">
                       <Template>%d<Parameter expression="[HOUR_1_12]%10" />
@@ -160,7 +160,7 @@
                     </BitmapFont>
                   </Text>
                 </PartText>
-                <PartText x="118" y="230" width="118" height="148">
+                <PartText x="117" y="230" width="118" height="148">
                   <Text align="CENTER">
                     <BitmapFont family="fur2" size="148" color="#FFFFFFFF">
                       <Template>%d<Parameter expression="floor([MINUTE]/10)" />
@@ -178,7 +178,7 @@
                 </PartText>
               </Compare>
               <Compare expression="q24">
-                <PartText x="117" y="101" width="118" height="148">
+                <PartText x="116" y="101" width="118" height="148">
                   <Text align="CENTER">
                     <BitmapFont family="fur0" size="148" color="#FFFFFFFF">
                       <Template>%d<Parameter expression="floor([HOUR_0_23]/10)" />
@@ -186,7 +186,7 @@
                     </BitmapFont>
                   </Text>
                 </PartText>
-                <PartText x="220" y="101" width="118" height="148">
+                <PartText x="217" y="101" width="118" height="148">
                   <Text align="CENTER">
                     <BitmapFont family="fur1" size="148" color="#FFFFFFFF">
                       <Template>%d<Parameter expression="[HOUR_0_23]%10" />
@@ -194,7 +194,7 @@
                     </BitmapFont>
                   </Text>
                 </PartText>
-                <PartText x="118" y="230" width="118" height="148">
+                <PartText x="117" y="230" width="118" height="148">
                   <Text align="CENTER">
                     <BitmapFont family="fur2" size="148" color="#FFFFFFFF">
                       <Template>%d<Parameter expression="floor([MINUTE]/10)" />
