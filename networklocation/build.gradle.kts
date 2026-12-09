@@ -68,6 +68,9 @@ dependencies {
     // Resumable, checksummed, unmetered-only fetch of the offline databases, which are no
     // longer bundled (see OfflineDatabases). Also supplies the progress UI on the status screen.
     implementation(project(":library:downloadservice"))
+    // Android XR: same APK runs flat on phone and as a spatial panel
+    // on headsets; SpatialAppHost decides at runtime.
+    implementation(project(":library:xr"))
     // The provider stubs are compile-only in production (the framework supplies them
     // at runtime), but unit tests exercise GeocodeService's provider callbacks on the
     // JVM, so the stub signatures must be on the test runtime classpath too.

@@ -2,6 +2,7 @@ package com.vayunmathur.networklocation
 
 import androidx.compose.runtime.Composable
 import com.vayunmathur.library.ui.MaActivity
+import com.vayunmathur.library.xr.ui.SpatialAppHost
 
 /**
  * Status screen for the system network-location + geocoder provider. This app is primarily
@@ -12,6 +13,9 @@ import com.vayunmathur.library.ui.MaActivity
 class MainActivity : MaActivity() {
     @Composable
     override fun Content() {
-        Navigation()
+        // XR: spatial panel on headsets, direct render everywhere else.
+        SpatialAppHost {
+            Navigation()
+        }
     }
 }

@@ -6,7 +6,7 @@ _Install: ./install networklocation (dev by default)._
 - Gradle: :networklocation / dir: networklocation/
 - Package roots present: provider
 - Entry files: MainActivity.kt (database-setup UI) + provider/LocationProviderImpl.kt (system provider entry)
-- Deps: :library:locationprovider, :library:downloadservice
+- Deps: :library:locationprovider, :library:downloadservice, :library:xr
 - Metadata: metadata_data/networklocation.md (present)
 - Rust: yes / screenshotTest: yes
 
@@ -14,6 +14,10 @@ _Install: ./install networklocation (dev by default)._
 **Purpose:** Privileged system network-location + geocoder provider — Wi-Fi/cell fixes without GPS and offline geocoding, solved on-device in Rust. Beacons never leave the phone; internet only for one-time offline-DB downloads.
 **Key features:** `provider/LocationProviderImpl` serves system fixes from `OfflineBeaconStore` (timed-LRU wifi/cell caches) over `NetworkLocationService`; `GeocodeService` resolves offline; `MainActivity` manages offline-DB state (`OfflineDatabases`).
 **Entry points:** `provider/LocationProviderImpl.kt` → `provider/OfflineBeaconStore.kt` → `NetworkLocationService.kt` → `NetworkLocationNative.kt` (Rust solver).
+
+## Android XR (same APK on headsets)
+The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the database-setup/status UI renders in a spatial panel; everywhere else it renders directly, unchanged. The bound provider services run as before and are not wrapped.
+
 **Gotchas:**
 - `cache/`, `cell/`, `wifi/` are NOT closed package roots — don't add more files there
 - System-provider registration is signature/role-gated — sideloaded builds won't serve fixes
