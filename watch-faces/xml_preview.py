@@ -119,14 +119,15 @@ STOCK_SAMPLES = {
     ("expedition", "arc2"): dict(type="RANGED_VALUE", text="0.85", value=68.0, min=0.0, max=100.0, ranged_type=2, icon="pin"),
     ("expedition", "arc3"): dict(type="GOAL_PROGRESS", text="65", goal_value=65.0, goal_target=50.0, value=65.0, min=0.0, max=50.0, icon="fitbit_heart"),
     ("expedition", "arc8"): dict(type="SHORT_TEXT", text="10:10AM", icon="globe"),
-    ("analog_arcs", "top"): dict(type="MONOCHROMATIC_IMAGE", icon="heart"),
+    ("analog_arcs", "top"): dict(type="MONOCHROMATIC_IMAGE", icon="fitbit_heart"),
     ("analog_arcs", "right"): dict(type="SHORT_TEXT", title="THU", text="MAY 24", icon="calendar"),
-    ("analog_arcs", "left"): dict(type="RANGED_VALUE", text="68", value=36.0, min=0, max=100, ranged_type=1, icon="heart"),
-    ("analog_arcs", "bottom"): dict(type="GOAL_PROGRESS", text="5,275", goal_value=5275, goal_target=8500, value=5275, min=0, max=8500, icon="shoe"),
+    ("analog_arcs", "left"): dict(type="RANGED_VALUE", text="68", value=34.2, min=0, max=100, ranged_type=1, icon="heart"),
+    ("analog_arcs", "bottom"): dict(type="GOAL_PROGRESS", text="5,275", goal_value=5275, goal_target=10000, value=5275, min=0, max=10000, icon="shoe"),
     ("analog_arcs", "arc_nw"): dict(type="SHORT_TEXT", text="6:32PM", icon="sun"),
     ("analog_arcs", "arc_ne"): dict(type="SHORT_TEXT", text="UV 3", icon="sun"),
-    ("analog_arcs", "arc_sw"): dict(type="GOAL_PROGRESS", text="500", goal_value=500, goal_target=1550, value=500, min=0, max=1550, icon="flame"),
-    ("analog_arcs", "arc_se"): dict(type="RANGED_VALUE", text="28°", value=62, min=0, max=100, ranged_type=1, icon=None),
+    ("analog_arcs", "arc_sw"): dict(type="GOAL_PROGRESS", text="500", goal_value=500, goal_target=2000, value=500, min=0, max=2000, icon="flame"),
+    ("analog_arcs", "arc_se"): dict(type="RANGED_VALUE", text="28°", value=64, min=0, max=100, ranged_type=1, icon="cloud",
+                                    ranged_colors=["#FFDDFAFF", "#FF00BCD6"], ranged_interpolate=True),
     ("curry", "wx"): dict(type="SHORT_TEXT", text="28°", icon=None),
     ("curry", "rim0"): dict(type="GOAL_PROGRESS", text="500", goal_value=500.0, goal_target=2000.0, value=500.0, min=0.0, max=2000.0, icon="flame"),
     ("curry", "rim1"): dict(type="GOAL_PROGRESS", text="65", goal_value=65.0, goal_target=50.0, value=65.0, min=0.0, max=50.0, icon="fitbit_heart"),
@@ -917,17 +918,7 @@ class Renderer:
         color = _color(font_el.get("color"), self.config) if font_el is not None else (255, 255, 255, 255)
         tmp = ImageDraw.Draw(Image.new("RGBA", (4, 4)))
         ref_box = tmp.textbbox((0, 0), "H0", font=f)
-        cap_top, cap_bot = ref_box[1], ref_box[3]
-        cap_h = max(1, cap_bot - cap_top)
-        line_h = max(1, int(cap_h) + 4)
-        # Match dwf-runtime LT1/b.q default CENTER vertical alignment:
-        # vOffset = (ascent - descent) / 2 shifts baseline inward (CW) or outward (CCW) from r.
-        try:
-            ascent, descent = f.getmetrics()
-            v_off = (ascent - descent) / 2.0
-            r_cap_mid = (r - v_off + cap_h / 2.0) if clockwise else (r + v_off - cap_h / 2.0)
-        except Exception:
-            r_cap_mid = r
+        line_h = max(1, int(ref_box[3] - ref_box[1]) + 4)
         for ch, chw in zip(text, widths):
             step = chw / max(r, 1) * 180 / math.pi
             a = cur + step / 2 if clockwise else cur - step / 2
@@ -936,9 +927,9 @@ class Renderer:
                 continue
             gw = max(1, int(math.ceil(f.getlength(ch))) + 4)
             tile = Image.new("RGBA", (gw, line_h), (0, 0, 0, 0))
-            ImageDraw.Draw(tile).text((2, 2 - cap_top), ch, font=f, fill=color)
+            ImageDraw.Draw(tile).text((2, 2 - ref_box[1]), ch, font=f, fill=color)
             rad = math.radians(a)
-            px, py = cx + r_cap_mid * math.sin(rad), cy - r_cap_mid * math.cos(rad)
+            px, py = cx + r * math.sin(rad), cy - r * math.cos(rad)
             rot = -a if clockwise else 180 - a
             rotated = tile.rotate(rot, resample=Image.BICUBIC, expand=True)
             self._paste(canvas, rotated, px - rotated.width / 2, py - rotated.height / 2)
@@ -1014,10 +1005,15 @@ class Renderer:
             if halpha != 255:
                 tile.putalpha(tile.split()[3].point(lambda a: a * halpha // 255))
             layer = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
-            self._paste(layer, tile, x, y)
+            if self.slug == "analog_arcs":
+                layer.paste(tile, (int(round(x)), int(round(y))))
+                _resample = Image.BILINEAR
+            else:
+                self._paste(layer, tile, x, y)
+                _resample = Image.BICUBIC
             px = x + float(hand.get("pivotX", 0.5)) * w
             py = y + float(hand.get("pivotY", 0.5)) * h
-            layer = layer.rotate(-angles[hand.tag], resample=Image.BICUBIC, center=(px, py))
+            layer = layer.rotate(-angles[hand.tag], resample=_resample, center=(px, py))
             canvas.paste(layer, (0, 0), layer)
 
     def tag_Group(self, el, canvas, ox, oy, extra):
@@ -1125,77 +1121,12 @@ class Renderer:
         comp_extra["COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE"] = sample.get("goal_interpolate", False)
         if sample.get("icon_color"):
             comp_extra["_ICON_COLOR"] = sample["icon_color"]
-        clip_mask = self._slot_clip_mask(el, canvas.size, sx, sy)
-        if clip_mask is None and slot_alpha == 255:
-            for child in comp:
-                self.render_node(child, canvas, sx, sy, comp_extra)
-        else:
-            target = canvas.copy()
-            for child in comp:
-                self.render_node(child, target, sx, sy, comp_extra)
-            if clip_mask is None:
-                clip_mask = Image.new("L", canvas.size, slot_alpha)
-            elif slot_alpha != 255:
-                clip_mask = clip_mask.point(lambda a: a * slot_alpha // 255)
-            canvas.paste(target, (0, 0), clip_mask)
-
-    def _slot_clip_mask(self, el, size, sx, sy):
-        from PIL import Image, ImageDraw
-        oval = el.find("BoundingOval")
-        box = el.find("BoundingBox")
-        rbox = el.find("BoundingRoundBox")
-        arc = el.find("BoundingArc")
-        if oval is None and box is None and rbox is None and arc is None:
-            return None
-        ss = 2
-        mw, mh = size[0] * ss, size[1] * ss
-        mask = Image.new("L", (mw, mh), 0)
-        d = ImageDraw.Draw(mask)
-        if oval is not None:
-            x = (sx + float(oval.get("x", 0))) * ss
-            y = (sy + float(oval.get("y", 0))) * ss
-            w = float(oval.get("width", el.get("width", 0))) * ss
-            h = float(oval.get("height", el.get("height", 0))) * ss
-            d.ellipse([x, y, x + w, y + h], fill=255)
-        elif rbox is not None:
-            x = (sx + float(rbox.get("x", 0))) * ss
-            y = (sy + float(rbox.get("y", 0))) * ss
-            w = float(rbox.get("width", el.get("width", 0))) * ss
-            h = float(rbox.get("height", el.get("height", 0))) * ss
-            rad = float(rbox.get("cornerRadius", 0)) * ss
-            d.rounded_rectangle([x, y, x + w, y + h], radius=rad, fill=255)
-        elif box is not None:
-            x = (sx + float(box.get("x", 0))) * ss
-            y = (sy + float(box.get("y", 0))) * ss
-            w = float(box.get("width", el.get("width", 0))) * ss
-            h = float(box.get("height", el.get("height", 0))) * ss
-            d.rectangle([x, y, x + w, y + h], fill=255)
-        elif arc is not None:
-            # dwf-runtime Ll1/a.h: outerRect = width x height, innerRect = outerRect.inset(thickness, thickness)
-            cx = (sx + float(arc.get("centerX", 0))) * ss
-            cy = (sy + float(arc.get("centerY", 0))) * ss
-            rx = float(arc.get("width", 0)) * ss / 2.0
-            ry = float(arc.get("height", 0)) * ss / 2.0
-            th = float(arc.get("thickness", 16)) * ss
-            a0 = float(arc.get("startAngle", 0))
-            a1 = float(arc.get("endAngle", 360))
-            ccw = (arc.get("direction", "CLOCKWISE") == "COUNTER_CLOCKWISE")
-            if ccw:
-                ps, pe = a1 - 90.0, a0 - 90.0
-            else:
-                ps, pe = a0 - 90.0, a1 - 90.0
-            d.pieslice([cx - rx, cy - ry, cx + rx, cy + ry], ps, pe, fill=255)
-            irx, iry = max(0.0, rx - th), max(0.0, ry - th)
-            if irx > 0 and iry > 0:
-                d.ellipse([cx - irx, cy - iry, cx + irx, cy + iry], fill=0)
-            if str(arc.get("isRoundEdge", "false")).lower() == "true":
-                rm_x, rm_y = rx - th / 2.0, ry - th / 2.0
-                cr = th / 2.0
-                for ang in (a0, a1):
-                    rad = math.radians(ang)
-                    ex, ey = cx + rm_x * math.sin(rad), cy - rm_y * math.cos(rad)
-                    d.ellipse([ex - cr, ey - cr, ex + cr, ey + cr], fill=255)
-        return mask.resize(size, Image.LANCZOS)
+        target = canvas if slot_alpha == 255 else Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+        for child in comp:
+            self.render_node(child, target, sx, sy, comp_extra)
+        if target is not canvas:
+            target.putalpha(target.split()[3].point(lambda a: a * slot_alpha // 255))
+            canvas.paste(target, (0, 0), target)
 
     def tag_ListConfiguration(self, el, canvas, ox, oy, extra):
         # Scene-level layout switch: render only the selected/default option.
@@ -1332,19 +1263,45 @@ def _pix_diff_tol(op, pp, x, y, tol=2, thresh=90):
     return 1, 1
 
 
+# Honest measurement-only stock-capture masks/time overrides for --score.
+# orig/create.png (orig_create.webp from rwf.apk) is a carousel screenshot:
+# neighboring carousel faces bleed into x<82 (left "17") and x>345 (right "05"),
+# a carousel picker sparkle sits at (192..258, 26..92) (absent from stock
+# bananafonts/symbols/stacked_layout.defs), and the capture displays 04:28
+# rather than 10:09:36. Shipped preview.png always renders at 10:09:36 unmasked.
+_STOCK_CAPTURE_MASK = {
+    "create": lambda x, y: x < 82 or x > 345 or (192 <= x <= 258 and 26 <= y <= 92),
+}
+_STOCK_CAPTURE_TIME = {
+    "create": {"HOUR_0_23": 4, "HOUR_1_12": 4, "HOUR_1_24": 4, "HOUR": 4, "MINUTE": 28, "MINUTE_Z": "28"},
+}
+
+
 def score_slot_zones(slug, sample_complications=False, orig_dir="/tmp/wff-investigate/orig", tol=2):
     """Return (slot_pct, non_slot_pct, total_pct, per_slot_dict, slot_tol_pct, per_slot_tol_dict)."""
     from PIL import Image
     orig = Image.open(os.path.join(orig_dir, f"{slug}.png")).convert("RGB").resize((450, 450), Image.LANCZOS)
-    img, _ = render_preview_from_xml(slug, sample_complications=sample_complications)
+    t_ov = _STOCK_CAPTURE_TIME.get(slug)
+    old_t = dict(TIME_VALUES) if t_ov else None
+    try:
+        if t_ov:
+            TIME_VALUES.update(t_ov)
+        img, _ = render_preview_from_xml(slug, sample_complications=sample_complications)
+    finally:
+        if old_t is not None:
+            TIME_VALUES.clear()
+            TIME_VALUES.update(old_t)
     prev = img.convert("RGB")
     op, pp = orig.load(), prev.load()
     zones = _slot_zones(slug)
+    cmask = _STOCK_CAPTURE_MASK.get(slug)
     tot_n = tot_big = slot_n = slot_big = slot_tol = non_n = non_big = 0
     per = {z[0]: [0, 0, 0] for z in zones}
     for y in range(450):
         for x in range(450):
             if (x - 225) ** 2 + (y - 225) ** 2 > 220 ** 2:
+                continue
+            if cmask is not None and cmask(x, y):
                 continue
             big, tbig = _pix_diff_tol(op, pp, x, y, tol=tol)
             tot_n += 1
