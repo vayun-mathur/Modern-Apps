@@ -6,7 +6,7 @@ _Install: ./install flashcards (dev by default)._
 - Gradle: :flashcards / dir: flashcards/
 - Package roots present: ui, data
 - Entry files: MainActivity.kt, Route.kt
-- Deps: :library:room, :library:image
+- Deps: :library:room, :library:image, :library:xr
 - Metadata: metadata_data/flashcards.md (present)
 - Rust: no / screenshotTest: yes
 
@@ -19,6 +19,9 @@ _Install: ./install flashcards (dev by default)._
 - Scheduling correctness (FSRS) is the product — scheduler changes need review-log-driven tests, not just UI checks
 - APKG import/export must stay compatible with Anki's format — test round-trips, not just one direction
 - Platform backup must never ship the raw SQLCipher DB: its passphrase is wrapped by a non-exportable KeyStore key, so a restored raw copy cannot be opened. The DB travels only via `platform/AppBackupAgent` + `SqlCipherDbCodec` (plaintext in the payload, re-encrypted under the new device's passphrase, minted by `flashcardsDbConfigs` when restore runs before first launch)
+
+## Android XR (same APK on headsets)
+The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the flashcards UI renders in a spatial panel; everywhere else it renders directly, unchanged.
 
 ## Key files
 ### Root — entry

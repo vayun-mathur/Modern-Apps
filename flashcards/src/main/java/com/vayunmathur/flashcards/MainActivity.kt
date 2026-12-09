@@ -11,6 +11,7 @@ import com.vayunmathur.flashcards.ui.Navigation
 import com.vayunmathur.flashcards.ui.ThemeMode
 import com.vayunmathur.library.ui.DynamicTheme
 import com.vayunmathur.library.ui.MaActivity
+import com.vayunmathur.library.xr.ui.SpatialAppHost
 
 /** Entry activity that owns the [FlashcardsViewModel] and applies the theme from its settings. */
 class MainActivity : MaActivity() {
@@ -31,6 +32,9 @@ class MainActivity : MaActivity() {
 
     @Composable
     override fun Content() {
-        Navigation(viewModel)
+        // XR: spatial panel on headsets, direct render everywhere else.
+        SpatialAppHost {
+            Navigation(viewModel)
+        }
     }
 }
