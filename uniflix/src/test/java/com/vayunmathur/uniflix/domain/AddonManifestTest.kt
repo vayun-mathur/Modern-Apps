@@ -151,3 +151,57 @@ class AddonUrlNormalizationTest {
         }
     }
 }
+
+/** idPrefixes gating and the blank-name fallback. */
+class AddonManifestServingTest {
+    private fun manifest(jsonText: String) =
+        json.decodeFromString(AddonManifest.serializer(), jsonText)
+
+    @Test fun rejects_prefixes_that_exclude_tmdb() {
+        val m = manifest(
+            """{"id":"tt.only","name":"TT","resources":[{"name":"stream","idPrefixes":["tt"]}],"types":["movie"]}""")
+        val err = assertFailsWith<ManifestError.Unsupported> { m.validate() }
+        assertTrue(err.message!!.contains("tmdb:"), err.message)
+    }
+
+    @Test fun accepts_tmdb_prefix() {
+        val m = manifest(
+            """{"id":"ok.addon","name":"OK","resources":[{"name":"stream","idPrefixes":["tmdb:"]}],"types":["movie"]}""")
+            .validate()
+        assertEquals("ok.addon", m.id)
+    }
+
+    @Test fun blank_name_falls_back_to_id() {
+        val m = manifest("""{"id":"fallback.id","name":"  ","resources":["stream"]}""").validate()
+        assertEquals("fallback.id", m.name)
+    }
+}
+
+/** HTTPS private-literal rejection and IPv6 reconstruction. */
+class AddonUrlPolicyTest {
+    @Test fun rejects_https_private_ip_literals() {
+        assertFailsWith<ManifestError.Parse> {
+            AddonStreamProvider.normalizeBaseUrl("https://192.168.1.10:7000/manifest.json")
+        }
+        assertFailsWith<ManifestError.Parse> {
+            AddonStreamProvider.normalizeBaseUrl("https://10.0.0.5/manifest.json")
+        }
+        assertFailsWith<ManifestError.Parse> {
+            AddonStreamProvider.normalizeBaseUrl("https://[::1]/manifest.json")
+        }
+    }
+
+    @Test fun brackets_ipv6_hosts_on_reconstruction() {
+        assertEquals(
+            "http://[::1]:8080",
+            AddonStreamProvider.normalizeBaseUrl("http://[::1]:8080/manifest.json"),
+        )
+    }
+
+    @Test fun allows_https_dns_names() {
+        assertEquals(
+            "https://addons.example.com",
+            AddonStreamProvider.normalizeBaseUrl("https://addons.example.com/manifest.json"),
+        )
+    }
+}

@@ -89,7 +89,18 @@ data class AddonManifest(
         if (offered.isNotEmpty() && "movie" !in offered && "series" !in offered) {
             error("Addon '$name' serves $offered, not movies or series")
         }
-        return this
+        // Uniflix only ever asks for tmdb: ids; a manifest that declares
+        // id prefixes and excludes tmdb: can never serve this app.
+        val prefixes = (idPrefixes + resources.flatMap { it.idPrefixes })
+            .filter { it.isNotBlank() }
+        if (prefixes.isNotEmpty() && prefixes.none { "tmdb:".startsWith(it) }) {
+            error(
+                "Addon '$name' declares idPrefixes $prefixes, which exclude " +
+                    "tmdb: — it can never serve this app",
+            )
+        }
+        // Never store a blank display name: fall back to the addon id.
+        return if (name.isBlank()) copy(name = id) else this
     }
 
     private fun error(message: String): Nothing = throw ManifestError.Unsupported(message)
