@@ -177,6 +177,10 @@ class C9AddonsListsTest {
         // Adding the same title again must not duplicate it.
         vm.addItem(list.id, 10, "movie", "Detail Film", null)
         assertTrue(awaitDb { vm.items(list.id).first().size == 1 }, "duplicate add created a second row")
+        vm.renameList(list, "Renamed Favorites")
+        assertTrue(awaitDb { vm.lists.first().any { it.id == list.id && it.name == "Renamed Favorites" } })
+        vm.renameList(list, "  ")
+        assertTrue(vm.lists.first().any { it.id == list.id && it.name == "Renamed Favorites" })
         vm.deleteItem(items.single())
         assertTrue(vm.items(list.id).first().isEmpty())
         // Refill, then deleting the list must take its items with it.

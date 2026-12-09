@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
@@ -20,9 +21,13 @@ import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconDelete
+import com.vayunmathur.library.ui.IconEdit
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.TextButton
+import com.vayunmathur.library.ui.R as UiR
+import com.vayunmathur.uniflix.R
 import com.vayunmathur.uniflix.data.UserList
 import com.vayunmathur.uniflix.data.UserListItem
 import com.vayunmathur.uniflix.domain.MediaItem
@@ -38,10 +43,13 @@ fun ListsContent(
     onBack: (() -> Unit)?,
     onCreateList: (String) -> Unit = {},
     onDeleteList: (UserList) -> Unit = {},
+    onRenameList: (UserList, String) -> Unit = { _, _ -> },
     onDeleteItem: (UserListItem) -> Unit = {},
     onOpenDetail: (MediaItem) -> Unit = {},
 ) {
     var draft by remember { mutableStateOf("") }
+    var renamingId by remember { mutableStateOf<Long?>(null) }
+    var renameDraft by remember { mutableStateOf("") }
     AppScaffold(
         title = "Lists",
         onNavigateBack = onBack,
@@ -67,9 +75,37 @@ fun ListsContent(
                 lists.forEach { (list, items) ->
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                                Text(list.name, style = MaterialTheme.typography.titleMedium)
-                                IconButton(onClick = { onDeleteList(list) }) { IconDelete() }
+                            if (renamingId == list.id) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    OutlinedTextField(
+                                        value = renameDraft,
+                                        onValueChange = { renameDraft = it },
+                                        label = { Text(stringResource(R.string.list_name)) },
+                                        modifier = Modifier.weight(1f),
+                                        singleLine = true,
+                                    )
+                                    Button(
+                                        onClick = {
+                                            onRenameList(list, renameDraft)
+                                            renamingId = null
+                                        },
+                                        enabled = renameDraft.isNotBlank(),
+                                    ) { Text(stringResource(R.string.rename)) }
+                                    TextButton(onClick = { renamingId = null }) {
+                                        Text(stringResource(UiR.string.cancel))
+                                    }
+                                }
+                            } else {
+                                Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                                    Text(list.name, style = MaterialTheme.typography.titleMedium)
+                                    Row {
+                                        IconButton(onClick = {
+                                            renamingId = list.id
+                                            renameDraft = list.name
+                                        }) { IconEdit() }
+                                        IconButton(onClick = { onDeleteList(list) }) { IconDelete() }
+                                    }
+                                }
                             }
                             items.forEach { item ->
                                 val mediaItem = MediaItem(
@@ -86,7 +122,10 @@ fun ListsContent(
                                 IconButton(onClick = { onDeleteItem(item) }) { IconDelete() }
                             }
                             if (items.isEmpty()) {
-                                Text("Empty — add titles from a detail page.", style = MaterialTheme.typography.bodySmall)
+                                Text(
+                                    stringResource(R.string.empty_list_hint),
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
                             }
                         }
                     }

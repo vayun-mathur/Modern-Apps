@@ -46,6 +46,11 @@ class ListsViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun renameList(list: UserList, name: String) {
+        if (name.isBlank()) return
+        viewModelScope.launch { repository.renameList(list.id, name.trim()) }
+    }
+
     fun deleteList(list: UserList) {
         viewModelScope.launch { repository.deleteList(list) }
     }

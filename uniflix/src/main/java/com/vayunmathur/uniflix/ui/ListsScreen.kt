@@ -21,6 +21,7 @@ fun ListsScreen(onBack: (() -> Unit)?, onOpenDetail: (MediaItem) -> Unit) {
         onBack = onBack,
         onCreateList = { vm.createList(it) },
         onDeleteList = { vm.deleteList(it) },
+        onRenameList = { list, name -> vm.renameList(list, name) },
         onDeleteItem = { vm.deleteItem(it) },
         onOpenDetail = onOpenDetail,
     )
