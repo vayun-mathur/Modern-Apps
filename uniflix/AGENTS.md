@@ -52,6 +52,7 @@ Watch/Detail link to the addon manager.
 ### data/ — HTTP provider, JS engine, Room, prefs
 - com/vayunmathur/uniflix/data/AddonStreamProvider.kt — URL addon as StreamProvider
 - com/vayunmathur/uniflix/data/JsPluginEngine.kt — QuickJS + Chicory host, sync-only contract
+- com/vayunmathur/uniflix/data/JsPluginFetch.kt — plugin fetch bridge (`NetworkBridge`/`NetworkClientBridge`, no auto-redirects) plus the `__ufetch` URL guard and header merge
 - com/vayunmathur/uniflix/data/JsStreamProvider.kt — JS plugin as StreamProvider
 - com/vayunmathur/uniflix/data/AddonEntity.kt — installed-addon entity + DAO
 - com/vayunmathur/uniflix/data/UniflixDatabase.kt — Room v3 + Migration(1,2) + Migration(2,3)

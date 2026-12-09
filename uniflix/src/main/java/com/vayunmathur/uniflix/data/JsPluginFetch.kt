@@ -1,0 +1,174 @@
+package com.vayunmathur.uniflix.data
+
+/** Max request/response body the plugin fetch bridge carries (8 MiB). */
+internal const val MAX_FETCH_BYTES = 8 * 1024 * 1024
+
+internal const val MAX_FETCH_REDIRECTS = 5
+internal val REDIRECT_STATUSES = setOf(301, 302, 303, 307, 308)
+private const val BRIDGE_CONNECT_TIMEOUT_MS = 10_000L
+private const val BRIDGE_READ_TIMEOUT_MS = 15_000L
+
+/** One bridged HTTP response, mirroring NetworkClient's RawResponse. */
+data class FetchResult(
+    val status: Int,
+    val bytes: ByteArray,
+    val headers: Map<String, List<String>> = emptyMap(),
+) {
+    val isSuccess: Boolean get() = status in 200..299
+}
+
+/**
+ * Host HTTP for JS plugins. Production delegates to [NetworkClient] so the
+ * STANDARD trust bundle and pinning apply; tests inject a fake (no Robolectric).
+ */
+interface NetworkBridge {
+    suspend fun fetch(
+        url: String,
+        method: String,
+        headers: Map<String, String>,
+        body: ByteArray?,
+    ): FetchResult
+}
+
+/**
+ * Production bridge: all plugin traffic flows through NetworkClient.
+ * Redirects are NOT followed here (`followRedirects = false`, supported
+ * by both NetworkClient engines): the engine follows them manually so
+ * every hop is re-validated like the initial URL — the engines would
+ * otherwise follow a redirect (including https -> http) onto an
+ * unvalidated host while re-sending the plugin's headers.
+ */
+object NetworkClientBridge : NetworkBridge {
+    override suspend fun fetch(
+        url: String,
+        method: String,
+        headers: Map<String, String>,
+        body: ByteArray?,
+    ): FetchResult {
+        val resp = com.vayunmathur.library.network.NetworkClient.execute(
+            url,
+            method = method,
+            headers = headers,
+            body = body,
+            followRedirects = false,
+            connectTimeoutMs = BRIDGE_CONNECT_TIMEOUT_MS,
+            readTimeoutMs = BRIDGE_READ_TIMEOUT_MS,
+        )
+        return FetchResult(status = resp.status, bytes = resp.bytes, headers = resp.headers)
+    }
+}
+
+internal fun validatePluginFetchUrl(url: String) {
+    val uri = runCatching { java.net.URI(url) }.getOrElse {
+        error("__ufetch: invalid URL")
+    }
+    if (!uri.scheme.equals("https", ignoreCase = true)) {
+        error("__ufetch: only https URLs are allowed")
+    }
+    val host = uri.host?.lowercase()?.trimEnd('.')
+        ?: error("__ufetch: URL must have a host")
+    if (host == "localhost" || host.endsWith(".localhost") || host.endsWith(".local") ||
+        host.endsWith(".internal") || host.endsWith(".home.arpa")
+    ) {
+        error("__ufetch: local hosts are not allowed")
+    }
+    if (isNonPublicIpLiteral(host)) {
+        error("__ufetch: non-public IP hosts are not allowed")
+    }
+}
+
+internal fun isNonPublicIpLiteral(host: String): Boolean {
+    val h = host.removeSurrounding("[", "]")
+    if (':' in h) return isNonPublicIpv6Literal(h)
+    val ipv4 = parseInetAtonIpv4(h) ?: return false
+    return isNonPublicIpv4(ipv4)
+}
+
+/**
+ * Classifies an IPv6 literal (any host containing `:`). `InetAddress`
+ * parsing a colon literal never touches DNS; it also normalises
+ * IPv4-mapped forms (`::ffff:7f00:1`) to the embedded IPv4 address, which
+ * the address flags then classify. An unparseable colon host is not a
+ * valid DNS name either, so it is rejected rather than passed through.
+ */
+private fun isNonPublicIpv6Literal(host: String): Boolean {
+    val address = runCatching { java.net.InetAddress.getByName(host) }.getOrNull()
+        ?: return true
+    if (address.isLoopbackAddress || address.isLinkLocalAddress ||
+        address.isSiteLocalAddress || address.isMulticastAddress ||
+        address.isAnyLocalAddress
+    ) {
+        return true
+    }
+    // InetAddress.isSiteLocalAddress does not cover ULA (fc00::/7).
+    val bytes = address.address
+    return bytes.isNotEmpty() && (bytes[0].toInt() and 0xFE) == 0xFC
+}
+
+/** Non-public ranges for a 32-bit IPv4 address (most significant octet first). */
+private fun isNonPublicIpv4(ipv4: Long): Boolean {
+    val a = (ipv4 shr 24).toInt()
+    val b = (ipv4 shr 16).toInt() and 0xFF
+    return a == 0 || a == 10 || a == 127 || a >= 224 ||
+        (a == 172 && b in 16..31) || (a == 192 && b == 168) ||
+        (a == 169 && b == 254) || (a == 100 && b in 64..127)
+}
+
+/**
+ * Parses the `inet_aton` IPv4 forms browsers accept but dotted-decimal
+ * parsing misses: fewer than four parts (`127.1`), a single 32-bit value
+ * (`2130706433`), and hex (`0x7f.0.0.1`) or octal (`0177.0.0.1`) parts.
+ * `InetAddress.getByName` cannot be used here: it rejects hex parts and
+ * reads leading-zero parts as decimal. Returns the 32-bit address, or
+ * null when [host] is not a numeric literal (a DNS name, left to the
+ * caller's name handling; no DNS lookup is made).
+ */
+private fun parseInetAtonIpv4(host: String): Long? {
+    val parts = host.split('.')
+    if (parts.size > 4) return null
+    val values = parts.map { parseInetAtonPart(it) ?: return null }
+    for (i in 0 until values.size - 1) {
+        if (values[i] > 255) return null
+    }
+    val lastBits = 8 * (5 - values.size)
+    if (values.last() >= (1L shl lastBits)) return null
+    var address = values.last()
+    for (i in 0 until values.size - 1) {
+        address = address or (values[i] shl (24 - 8 * i))
+    }
+    return address
+}
+
+/** One `inet_aton` part: `0x` hex, leading-`0` octal, else decimal. */
+private fun parseInetAtonPart(part: String): Long? {
+    if (part.isEmpty()) return null
+    return when {
+        part.startsWith("0x") || part.startsWith("0X") -> {
+            val digits = part.substring(2)
+            if (digits.isEmpty() || digits.any { it !in '0'..'9' && it !in 'a'..'f' && it !in 'A'..'F' }) {
+                null
+            } else {
+                digits.toLongOrNull(16)
+            }
+        }
+        part.length > 1 && part[0] == '0' -> {
+            if (part.any { it !in '0'..'7' }) null else part.toLongOrNull(8)
+        }
+        else -> if (part.all { it.isDigit() }) part.toLongOrNull() else null
+    }
+}
+
+/**
+ * Joins multi-value response headers with newlines, merging names that
+ * differ only by case under the first-seen name (HTTP field names are
+ * case-insensitive; a second case variant must not shadow Set-Cookie).
+ */
+internal fun mergeHeaderValues(headers: Map<String, List<String>>): Map<String, String> {
+    val merged = linkedMapOf<String, MutableList<String>>()
+    val keyByLower = mutableMapOf<String, String>()
+    for ((name, values) in headers) {
+        val key = keyByLower.getOrPut(name.lowercase()) { name }
+        merged.getOrPut(key) { mutableListOf() }.addAll(values)
+    }
+    return merged.mapValues { (_, values) -> values.joinToString("\n") }
+}
