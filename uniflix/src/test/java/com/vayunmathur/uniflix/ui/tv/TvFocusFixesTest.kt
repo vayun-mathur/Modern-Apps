@@ -328,6 +328,26 @@ class TvFocusFixesPageTest {
         composeRule.onNode(hasText(text) and hasClickAction()).assertIsFocused()
     }
 
+    private fun waitForText(text: String) {
+        try {
+            composeRule.waitUntil(30_000) {
+                composeRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+            }
+        } catch (e: androidx.compose.ui.test.ComposeTimeoutException) {
+            val texts = mutableListOf<String>()
+            fun collect(node: androidx.compose.ui.semantics.SemanticsNode) {
+                if (node.config.contains(androidx.compose.ui.semantics.SemanticsProperties.Text)) {
+                    texts += node.config[androidx.compose.ui.semantics.SemanticsProperties.Text]
+                        .joinToString("|") { it.text }
+                }
+                node.children.forEach(::collect)
+            }
+            collect(composeRule.onRoot().fetchSemanticsNode())
+            println("DBGTEXTS ${texts.joinToString(" // ")}")
+            throw e
+        }
+    }
+
     @Test fun detailFailureFocusesBack() {
         val stack = com.vayunmathur.library.util.NavBackStack<TvRoute>(
             arrayOf(TvRoute.Home, TvRoute.Detail("movie", 42)),
@@ -365,10 +385,7 @@ class TvFocusFixesPageTest {
                 TvWatchPage(backStack = stack, mediaType = "movie", tmdbId = 1, season = 0, episode = 0)
             }
         }
-        composeRule.waitUntil(30_000) {
-            composeRule.onAllNodesWithText("Open addon manager")
-                .fetchSemanticsNodes().isNotEmpty()
-        }
+        waitForText("Open addon manager")
         assertFocused("Open addon manager")
     }
 
@@ -381,10 +398,7 @@ class TvFocusFixesPageTest {
                 TvWatchPage(backStack = stack, mediaType = "movie", tmdbId = 1, season = 0, episode = 0)
             }
         }
-        composeRule.waitUntil(30_000) {
-            composeRule.onAllNodesWithText("Open addon manager")
-                .fetchSemanticsNodes().isNotEmpty()
-        }
+        waitForText("Open addon manager")
         composeRule.onNode(hasText("Open addon manager") and hasClickAction())
             .performSemanticsAction(SemanticsActions.OnClick)
         // Pushed: Back from the manager returns to the player route.
