@@ -101,5 +101,10 @@ fun TvAddonDetailPage(backStack: NavBackStack<TvRoute>, addonDbId: Long) {
         onImportJs = importJs,
         onSaveConfig = { dbId, config -> vm.updateConfig(dbId, config) },
         onCopyDiagnostics = { vm.copyAddonDiagnostics(it) },
+        onMoveUp = { vm.moveUp(rows, it) },
+        onMoveDown = { vm.moveDown(rows, it) },
+        canMoveUp = rows.indexOfFirst { it.entity.dbId == addonDbId } > 0,
+        canMoveDown = rows.indexOfFirst { it.entity.dbId == addonDbId }
+            .let { index -> index in 0 until rows.lastIndex },
     )
 }

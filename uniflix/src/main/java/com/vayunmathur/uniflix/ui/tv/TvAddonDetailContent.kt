@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,6 +36,8 @@ import com.vayunmathur.library.tv.TvScreenHeader
 import com.vayunmathur.library.tv.TvSwitchRow
 import com.vayunmathur.library.tv.TvTextField
 import com.vayunmathur.library.tv.tvContentStart
+import com.vayunmathur.library.ui.IconArrowDownward
+import com.vayunmathur.library.ui.IconArrowUpward
 import com.vayunmathur.library.ui.IconCopy
 import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.ui.IconRefresh
@@ -68,6 +71,10 @@ fun TvAddonDetailContent(
     onImportJs: () -> Unit,
     onSaveConfig: (Long, String) -> Unit,
     onCopyDiagnostics: (AddonRow) -> Unit = {},
+    onMoveUp: (AddonRow) -> Unit = {},
+    onMoveDown: (AddonRow) -> Unit = {},
+    canMoveUp: Boolean = false,
+    canMoveDown: Boolean = false,
     initialPassword: String = "",
     firstFocusRequester: FocusRequester? = null,
 ) {
@@ -134,6 +141,24 @@ fun TvAddonDetailContent(
                         onCheckedChange = { onToggleDefault(row) },
                     )
                 }
+                // Priority order (resolution falls back in this order):
+                // the same moveUp/moveDown ops the phone card buttons call.
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    val moveUpLabel = stringResource(R.string.move_addon_up, entity.name)
+                    val moveDownLabel = stringResource(R.string.move_addon_down, entity.name)
+                    com.vayunmathur.library.tv.TvIconButton(
+                        onClick = { onMoveUp(row) },
+                        icon = { IconArrowUpward() },
+                        modifier = Modifier.semantics { contentDescription = moveUpLabel },
+                        enabled = canMoveUp,
+                    )
+                    com.vayunmathur.library.tv.TvIconButton(
+                        onClick = { onMoveDown(row) },
+                        icon = { IconArrowDownward() },
+                        modifier = Modifier.semantics { contentDescription = moveDownLabel },
+                        enabled = canMoveDown,
+                    )
+                }
                 if (entity.kind == AddonKind.JS) {
                     val signedIn = isAddonSignedIn(entity.configJson)
                     var username by remember(entity.configJson) {
@@ -142,6 +167,16 @@ fun TvAddonDetailContent(
                     var password by remember(entity.dbId) { mutableStateOf(initialPassword) }
                     var viewableId by remember(entity.configJson) {
                         mutableStateOf(configString(entity.configJson, "viewableId") ?: "")
+                    }
+                    val passwordFocus = remember { FocusRequester() }
+                    var advanceToPassword by remember { mutableStateOf(false) }
+                    // TvTextField ends IME editing back on its own pill, so
+                    // the Next advance is deferred until editing has ended.
+                    LaunchedEffect(advanceToPassword) {
+                        if (advanceToPassword) {
+                            runCatching { passwordFocus.requestFocus() }
+                            advanceToPassword = false
+                        }
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         TvListRow(
@@ -163,6 +198,7 @@ fun TvAddonDetailContent(
                             },
                             imeAction = ImeAction.Next,
                             keyboardType = KeyboardType.Email,
+                            onSubmit = { advanceToPassword = true },
                         )
                         TvTextField(
                             value = password,
@@ -176,6 +212,7 @@ fun TvAddonDetailContent(
                             keyboardType = KeyboardType.Password,
                             visualTransformation = PasswordVisualTransformation(),
                             singleLine = true,
+                            focusRequester = passwordFocus,
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             TvButton(
@@ -228,7 +265,7 @@ fun TvAddonDetailContent(
                                     contentDescription = viewableIdLabel
                                 },
                                 imeAction = ImeAction.Done,
-                                keyboardType = KeyboardType.Number,
+                                keyboardType = KeyboardType.Text,
                             )
                             TvListRow(
                                 headline = stringResource(R.string.netflix_title_id_hint),
