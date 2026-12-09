@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.vayunmathur.library.ui.MaActivity
+import com.vayunmathur.library.xr.ui.SpatialAppHost
 import com.vayunmathur.setupwizard.platform.DebugFlags
 import com.vayunmathur.setupwizard.platform.SetupViewModel
 
@@ -36,6 +37,13 @@ class MainActivity : MaActivity() {
 
     @Composable
     override fun Content() {
-        if (showWizard) Navigation(viewModel) else Box(Modifier.fillMaxSize())
+        // XR: spatial panel on headsets, direct render everywhere else.
+        if (showWizard) {
+            SpatialAppHost {
+                Navigation(viewModel)
+            }
+        } else {
+            Box(Modifier.fillMaxSize())
+        }
     }
 }
