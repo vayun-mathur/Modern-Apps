@@ -652,7 +652,13 @@ function streamingUrl(c, contentId, canRelogin) {
     // One deviceId for the whole resolve: the sign-in and the playback
     // session must present the same device, so pin it before either call
     // (a fresh random id per call made a just-minted cookie look foreign).
-    if (!c.deviceId) c.deviceId = deviceId();
+    // A minted id is persisted at mint time, so it stays stable across
+    // resolves even when this playback attempt then throws.
+    if (!c.deviceId) {
+        var previousDeviceId = c.deviceId;
+        c.deviceId = deviceId();
+        saveMintedDeviceId(c, previousDeviceId);
+    }
     // The IP lookup is one fetch per buildBody(); a Topaz retry rebuilds
     // the body, so cache the lookup for this streamingUrl() call.
     var cachedIp = null;
@@ -927,6 +933,23 @@ function streamingUrl(c, contentId, canRelogin) {
         licenseHeaders: licenseHeaders,
         headers: streamHeaders,
     };
+}
+
+// Persists a deviceId minted during this call, on its own: the
+// stored-cookie path mints one inside streamingUrl() while the
+// cookie itself is unchanged, so saveSession()'s cookie-change
+// guard would skip it and a later throw would discard it, giving
+// the next resolve a different device. Same guards, deviceId
+// edition: never blank, never unchanged.
+function saveMintedDeviceId(c, previousDeviceId) {
+    if (!c.deviceId || c.deviceId === previousDeviceId) return null;
+    var session = { deviceId: c.deviceId };
+    try {
+        if (typeof __usaveconfig === "function") {
+            __usaveconfig(JSON.stringify(session));
+        }
+    } catch (e) { /* persistence must never break playback */ }
+    return session;
 }
 
 function saveSession(c, originalCookie) {

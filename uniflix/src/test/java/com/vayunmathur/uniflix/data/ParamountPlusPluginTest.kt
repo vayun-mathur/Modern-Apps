@@ -448,6 +448,30 @@ class ParamountPlusPluginTest {
     }
 
     @Test
+    fun minted_device_id_is_persisted_at_mint_time_despite_playback_failure() { runBlocking {
+        // Stored cookie, no stored deviceId: resolve mints one for
+        // Topaz. Even when playback then throws, the minted id must
+        // already be saved, so the next resolve presents the same device.
+        val (net, cap) = capturing { call ->
+            if (call == 1) FetchResult(
+                status = 200,
+                bytes = """{"success":false,"invalidIp":true,"isInVPN":false,"rulesMatched":true,"message":"Not available in your region"}"""
+                    .toByteArray(),
+            ) else null
+        }
+        val saved = mutableListOf<Map<String, String>>()
+        val failure = assertFailsWith<IllegalStateException> {
+            providerWith(net, """{"cookie":"sess=1"}""") { saved += it }
+                .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        }
+        assertTrue(failure.message!!.contains("Not available in your region"), failure.message)
+        val bodyDevice = Regex(""""deviceId":"([^"]+)"""").find(cap.topazBodies.single())!!.groupValues[1]
+        assertTrue(bodyDevice.isNotBlank())
+        assertTrue(saved.any { it["deviceId"] == bodyDevice }, saved.toString())
+    }
+    }
+
+    @Test
     fun failed_ip_lookup_omits_ip_address_instead_of_sending_empty() { runBlocking {
         val base = bridge()
         val noIp = object : NetworkBridge {
