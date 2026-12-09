@@ -24,16 +24,23 @@ fun SeasonDropdown(
     onSelect: (Int) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    val options = seasons.filter { it.seasonNumber > 0 }
+    // Season 0 (Specials) is a real season when TMDB reports it.
+    val options = seasons
     val current = options.firstOrNull { it.seasonNumber == selectedSeason } ?: options.firstOrNull()
+    fun seasonLabel(season: SeasonSummary): String =
+        if (season.seasonNumber == 0) {
+            season.name.ifBlank { "Specials" } + " · ${season.episodeCount} episodes"
+        } else {
+            "Season ${season.seasonNumber} · ${season.episodeCount} episodes"
+        }
     Box {
         OutlinedButton(onClick = { expanded = true }) {
-            Text(current?.let { "Season ${it.seasonNumber} · ${it.episodeCount} episodes" } ?: "Season")
+            Text(current?.let { seasonLabel(it) } ?: "Season")
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             options.forEach { season ->
                 DropdownMenuItem(
-                    text = { Text("Season ${season.seasonNumber} · ${season.episodeCount} episodes") },
+                    text = { Text(seasonLabel(season)) },
                     onClick = {
                         expanded = false
                         onSelect(season.seasonNumber)

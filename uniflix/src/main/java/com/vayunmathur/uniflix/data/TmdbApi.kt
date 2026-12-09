@@ -7,6 +7,7 @@ import com.vayunmathur.uniflix.domain.MediaDetail
 import com.vayunmathur.uniflix.domain.MediaItem
 import com.vayunmathur.uniflix.domain.MediaType
 import com.vayunmathur.uniflix.domain.SeasonSummary
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -112,7 +113,7 @@ class TmdbApi {
         val resp = catalogGet("/movie/$tmdbId", DETAIL_MAX_AGE_MS)
         if (!resp.isSuccess) error("HTTP ${resp.status}: TMDB request failed")
         val dto = json.decodeFromString(TmdbMovieDetail.serializer(), resp.text)
-        val recs = runCatching { movieRecommendations(tmdbId) }.getOrDefault(emptyList())
+        val recs = recommendationsOrEmpty { movieRecommendations(tmdbId) }
         return MediaDetail(
             tmdbId = dto.id,
             mediaType = MediaType.MOVIE,
@@ -127,10 +128,21 @@ class TmdbApi {
         )
     }
 
+    /** Recommendations are best-effort: their failure never fails the detail itself. */
+    private suspend fun recommendationsOrEmpty(call: suspend () -> List<MediaItem>): List<MediaItem> =
+        try {
+            call()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            emptyList()
+        }
+
     suspend fun tvDetail(tmdbId: Int): MediaDetail {
         val resp = catalogGet("/tv/$tmdbId", DETAIL_MAX_AGE_MS)
         if (!resp.isSuccess) error("HTTP ${resp.status}: TMDB request failed")
         val dto = json.decodeFromString(TmdbTvDetail.serializer(), resp.text)
+        val recs = recommendationsOrEmpty { tvRecommendations(tmdbId) }
         return MediaDetail(
             tmdbId = dto.id,
             mediaType = MediaType.TV,
@@ -143,19 +155,25 @@ class TmdbApi {
             seasons = dto.seasons.map {
                 SeasonSummary(it.seasonNumber, it.name, it.episodeCount, it.posterPath)
             },
+            recommendations = recs,
         )
     }
 
     suspend fun seasonEpisodes(tmdbId: Int, season: Int): List<Episode> {
         val resp = catalogGet("/tv/$tmdbId/season/$season", DETAIL_MAX_AGE_MS)
         if (!resp.isSuccess) error("HTTP ${resp.status}: TMDB request failed")
-        return json.decodeFromString(TmdbSeason.serializer(), resp.text).episodes.map {
-            Episode(season, it.episodeNumber, it.name, it.overview, it.stillPath)
-        }
+        return json.decodeFromString(TmdbSeason.serializer(), resp.text).episodes
+            .sortedBy { it.episodeNumber }
+            .map {
+                Episode(season, it.episodeNumber, it.name, it.overview, it.stillPath)
+            }
     }
 
     private suspend fun movieRecommendations(tmdbId: Int): List<MediaItem> =
         decodeItems(catalogGet("/movie/$tmdbId/recommendations", DETAIL_MAX_AGE_MS))
+
+    private suspend fun tvRecommendations(tmdbId: Int): List<MediaItem> =
+        decodeItems(catalogGet("/tv/$tmdbId/recommendations", DETAIL_MAX_AGE_MS))
 
     /** Shared constants and helpers for TmdbApi. */
     companion object {

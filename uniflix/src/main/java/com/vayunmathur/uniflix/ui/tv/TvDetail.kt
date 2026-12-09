@@ -263,7 +263,7 @@ private fun BodyPane(
         if (detail.mediaType == MediaType.TV && detail.seasons.isNotEmpty()) {
             tvFullWidth(key = "seasons") {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    detail.seasons.filter { it.seasonNumber > 0 }.forEach { season ->
+                    detail.seasons.forEach { season ->
                         TvChip(
                             label = season.name.ifBlank {
                                 stringResource(R.string.season_name, season.seasonNumber)

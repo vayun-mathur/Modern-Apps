@@ -209,9 +209,21 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
                 val watchlisted = repository.isWatchlisted(
                     watchKey(tmdbId, mediaType.name.lowercase()),
                 )
+                // Episodes are isolated from the detail itself: one
+                // season's fetch failing must not kill the whole page.
+                var seasonError: Exception? = null
+                var selectedSeason = 1
                 val episodes = if (mediaType == MediaType.TV) {
-                    val season = detail.seasons.firstOrNull { it.seasonNumber > 0 }?.seasonNumber ?: 1
-                    api.seasonEpisodes(tmdbId, season)
+                    selectedSeason = detail.seasons.firstOrNull { it.seasonNumber > 0 }?.seasonNumber
+                        ?: detail.seasons.firstOrNull()?.seasonNumber ?: 1
+                    try {
+                        api.seasonEpisodes(tmdbId, selectedSeason)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        seasonError = e
+                        emptyList()
+                    }
                 } else {
                     emptyList()
                 }
@@ -220,9 +232,15 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
                     loading = false,
                     detail = detail,
                     episodes = episodes,
-                    selectedSeason = episodes.firstOrNull()?.seasonNumber ?: 1,
+                    selectedSeason = selectedSeason,
                     watchlisted = watchlisted,
                 )
+                seasonError?.let { error ->
+                    Log.error(TAG, "Season failed to load: ${error.message}", error)
+                    AppMessages.show(
+                        "Season failed to load: ${getApplication<Application>().friendlyError(error)}",
+                    )
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
