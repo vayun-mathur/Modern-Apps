@@ -352,7 +352,8 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
     var signingInDbId by mutableStateOf<Long?>(null)
         private set
     /** dbId of the addon whose health test is running, or null. */
-    var testingDbId by mutableStateOf<Long?>(null) private set
+    var testingDbId by mutableStateOf<Long?>(null)
+        private set
     /** Pending Arkose challenge awaiting a solved token, or null. In-memory only. */
     var arkoseChallenge by mutableStateOf<ArkoseChallengeRequest?>(null)
         private set
