@@ -141,8 +141,23 @@ interface UserListDao {
 const val UNIFLIX_DB_NAME = "uniflix-db"
 
 /** Backup config shared by [com.vayunmathur.uniflix.platform.AppBackupAgent]. */
-fun uniflixDbConfigs(context: Context): List<Pair<String, String>> =
-    listOf(UNIFLIX_DB_NAME to DatabaseHelper(context).getPassphrase())
+fun uniflixDbConfigs(context: Context): List<Pair<String, String>> {
+    // On a restore target no key exists yet (secure_prefs is excluded from
+    // backup by design): mint the passphrase the same way the database
+    // builder does on first open, so the codec can re-encrypt under it and
+    // the first real open decrypts with that same passphrase. On the backup
+    // source the existing passphrase is returned unchanged. Mirrors notes'
+    // AppBackupAgent.
+    val helper = DatabaseHelper(context)
+    val passphrase =
+        if (helper.isKeyGenerated()) {
+            helper.getPassphrase()
+        } else {
+            helper.generateKey()
+            helper.createAndStorePassphrase(helper.getCipherForEncryption())
+        }
+    return listOf(UNIFLIX_DB_NAME to passphrase)
+}
 
 /** Local-only watch state: watchlist, resume positions, lists, notes. No server sync. */
 @ColumnTypeConverters(DefaultConverters::class)

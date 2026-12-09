@@ -5,7 +5,10 @@ import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.library.room.SqlCipherDbCodec
 import com.vayunmathur.library.util.BackupHelper
 import com.vayunmathur.library.util.DbBackupCodec
+import com.vayunmathur.library.util.DatabaseHelper
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import com.vayunmathur.uniflix.data.UNIFLIX_DB_NAME
+import com.vayunmathur.uniflix.data.uniflixDbConfigs
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -31,6 +34,12 @@ import org.xmlpull.v1.XmlPullParser
 @RunWith(RobolectricTestRunner::class)
 class AppBackupAgentTest {
 
+    companion object {
+        @org.junit.BeforeClass
+        @JvmStatic
+        fun installKeyStore() = FakeAndroidKeyStore.install()
+    }
+
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()
 
     /** Copies the live DB bytes verbatim, standing in for the native export. */
@@ -55,10 +64,27 @@ class AppBackupAgentTest {
         assertEquals(listOf("uniflix_addons"), agent.datastoreNames)
         assertTrue(agent.prefNames.isEmpty(), "secure_prefs must not be restored on a new device")
         assertTrue(agent.extraFiles.isEmpty())
-        // dbConfigs is not read here: resolving it needs the AndroidKeyStore
-        // passphrase, which Robolectric cannot provide. Its name is pinned
-        // by UNIFLIX_DB_NAME below and by uniflixDbConfigs in data/.
         assertEquals("uniflix-db", UNIFLIX_DB_NAME)
+    }
+
+    @Test fun freshDeviceDbConfigsMintsPassphraseInsteadOfThrowing() {
+        // Restore-target case: secure_prefs is excluded from backup, so no
+        // key exists on the new device. dbConfigs must mint a fresh
+        // passphrase (which the codec re-encrypts under) rather than throw
+        // from getPassphrase() and skip the whole restore.
+        DatabaseHelper(ctx).deleteKey()
+        val configs = uniflixDbConfigs(ctx)
+        assertEquals(1, configs.size)
+        assertEquals(UNIFLIX_DB_NAME, configs.single().first)
+        assertTrue(configs.single().second.isNotBlank())
+        assertEquals(configs.single().second, DatabaseHelper(ctx).getPassphrase())
+        // An attached agent resolves the same configs without throwing.
+        val agent = AppBackupAgent()
+        val attach = android.content.ContextWrapper::class.java
+            .getDeclaredMethod("attachBaseContext", Context::class.java)
+        attach.isAccessible = true
+        attach.invoke(agent, ctx)
+        assertEquals(configs, agent.dbConfigs)
     }
 
     @Test fun manifestDeclaresBackupAgent() {
