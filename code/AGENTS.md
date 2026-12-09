@@ -6,7 +6,7 @@ _Install: ./install code (dev by default)._
 - Gradle: :code / dir: code/
 - Package roots present: ui, data, domain, platform
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
-- Deps: (none declared — tree-sitter via Rust JNI, SAF file access)
+- Deps: :library:xr (tree-sitter via Rust JNI, SAF file access)
 - Metadata: metadata_data/code.md (present)
 - Rust: yes / screenshotTest: yes
 
@@ -17,6 +17,10 @@ _Install: ./install code (dev by default)._
 - Tree-sitter highlighting via Rust JNI (`TreeSitterNative`) with regex fallback (`SyntaxHighlighting`); formatting, fuzzy match, text encodings
 - Git panel (`GitPage`, `EditorGitOps`, `GitRepo`, `GitIgnore`), file tree + folder browser, preview + markdown pages, snippets, settings, terminal sessions
 **Architecture / data-flow:** `Navigation.kt` back stack (`Route` in `Route.kt`) → `ui/` editor shell + pages (stateless `*Content` bodies in their own files) → `platform/EditorViewModel` (+ `CodeUiContract`, per-area `Editor*Ops`) → `domain/EditorDocument` over SAF (`FileFiles`, `EditorFileTreeOps`); highlighting flows Rust → `SyntaxHighlighting` → `CodeEditorDraw`; git flows `GitRepo` → `EditorGitOps` → `GitPage`. Project search is declared through the scaffold's `search` slot on `SearchPage`.
+
+## Android XR (same APK on headsets)
+The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost` inside the `AppPermissionsGate`: on headsets with spatial UI the code UI renders in a spatial panel; everywhere else it renders directly, unchanged.
+
 **Dialogs:** every dialog is a `Route.…Dialog` destination with `DialogPage()` metadata, its identity in the route arguments and stateless content under `ui/dialogs/`, entered from `ui/CodeDialogEntries.kt`; screens only report which dialog to open. The snippet language picker is dialog-local sub-state inside `ui/dialogs/SnippetEditDialog.kt`. `Route.Preview` has a screenshot exemption in `Route.kt` (WebView surface).
 **Entry points + reading order:** `MainActivity.kt` → `Navigation.kt` → `ui/EditorScreen.kt` → `platform/EditorViewModel.kt` → `domain/EditorDocument.kt` → `ui/CodeEditor.kt` → `syntax/SyntaxHighlighting.kt`.
 **Gotchas:**

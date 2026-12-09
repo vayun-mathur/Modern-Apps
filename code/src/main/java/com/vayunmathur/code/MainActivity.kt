@@ -14,6 +14,7 @@ import com.vayunmathur.library.ui.DynamicTheme
 import com.vayunmathur.library.ui.IconFolderOpen
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.ui.PermissionRequirement
+import com.vayunmathur.library.xr.ui.SpatialAppHost
 
 /** Code editor host activity; handles VIEW/EDIT intents and applies the editor theme. */
 class MainActivity : MaActivity() {
@@ -43,7 +44,10 @@ class MainActivity : MaActivity() {
                 requirements = listOf(PermissionRequirement.AllFiles)
             )
         ) {
-            Navigation(viewModel)
+            // XR: spatial panel on headsets, direct render everywhere else.
+            SpatialAppHost {
+                Navigation(viewModel)
+            }
         }
     }
 

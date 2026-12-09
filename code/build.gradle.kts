@@ -102,4 +102,7 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.jgit)
     implementation(libs.androidx.webkit)
+    // Android XR: same APK runs flat on phones and as a spatial panel
+    // on headsets; SpatialAppHost decides at runtime.
+    implementation(project(":library:xr"))
 }
