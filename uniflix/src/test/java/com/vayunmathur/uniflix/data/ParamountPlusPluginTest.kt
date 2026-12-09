@@ -1150,6 +1150,55 @@ class ParamountPlusPluginTest {
     }
 
     @Test
+    fun movie_year_fallback_runs_when_video_cid_fetch_fails() { runBlocking {
+        val base = bridge()
+        val net = object : NetworkBridge {
+            override suspend fun fetch(
+                url: String,
+                method: String,
+                headers: Map<String, String>,
+                body: ByteArray?,
+            ): FetchResult = when {
+                "contentsearch/search.json" in url -> FetchResult(
+                    status = 200,
+                    bytes = """{"terms":[
+                      {"term_type":"movie","movie_content_id":"mv-old","title":"Space Show"},
+                      {"term_type":"movie","movie_content_id":"mv-new","title":"Space Show"}
+                    ]}""".toByteArray(),
+                )
+                "video/cid/mv-old" in url -> FetchResult(
+                    status = 200,
+                    bytes = """{"itemList":[{"originalReleaseYear":1999}]}""".toByteArray(),
+                )
+                "video/cid/mv-new" in url -> FetchResult(status = 500, bytes = "down".toByteArray())
+                "movies/mv-new" in url -> FetchResult(
+                    status = 200,
+                    bytes = """{"movie":{"title":"Space Show","movieContent":{"originalReleaseYear":2024,"airDate":1714521600000}}}"""
+                        .toByteArray(),
+                )
+                else -> base.fetch(url, method, headers, body)
+            }
+        }
+        val (counting, cap) = capturing { null }
+        val merged = object : NetworkBridge {
+            override suspend fun fetch(
+                url: String,
+                method: String,
+                headers: Map<String, String>,
+                body: ByteArray?,
+            ): FetchResult {
+                if ("irdeto-control/session-token.json" in url) return counting.fetch(url, method, headers, body)
+                return net.fetch(url, method, headers, body)
+            }
+        }
+        val source = providerOn(merged, """{"cookie":"sess=1"}""")
+            .resolve(tmdbId = 42, mediaType = MediaType.MOVIE, season = 0, episode = 0)
+        assertEquals("https://cdn.example/space-show.mpd", source.streamUrl)
+        assertTrue(cap.topazBodies.single().contains(""""contentId":"mv-new""""), cap.topazBodies.single())
+    }
+    }
+
+    @Test
     fun empty_title_terms_never_match_by_substring() { runBlocking {
         val net = replacing(
             "contentsearch/search.json",

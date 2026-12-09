@@ -388,10 +388,17 @@ function candidateYear(c, term, kind) {
             var results = isObj(j.show) && isArr(j.show.results) ? j.show.results : [];
             return yearInObject(results[0], ["showPremiereDateStr"]);
         }
-        var v = fetchJson(PPLUS_BASE + "/apps-api/v2.0/" + c.deviceType +
-            "/video/cid/" + encodeURIComponent(id) + ".json", pplusHeaders(c));
-        var items = isArr(v.itemList) ? v.itemList : [];
-        var fromVideo = yearInObject(items[0], ["originalReleaseYear", "airDate"]);
+        var fromVideo = 0;
+        try {
+            var v = fetchJson(PPLUS_BASE + "/apps-api/v2.0/" + c.deviceType +
+                "/video/cid/" + encodeURIComponent(id) + ".json", pplusHeaders(c));
+            var items = isArr(v.itemList) ? v.itemList : [];
+            fromVideo = yearInObject(items[0], ["originalReleaseYear", "airDate"]);
+        } catch (e) {
+            // Fall through: a failed video/cid fetch must not
+            // skip the movie-detail fallback below.
+            fromVideo = 0;
+        }
         if (fromVideo) return fromVideo;
         var d = fetchJson(PPLUS_BASE + "/apps-api/v3.0/" + c.deviceType +
             "/movies/" + encodeURIComponent(id) + ".json", pplusHeaders(c));
