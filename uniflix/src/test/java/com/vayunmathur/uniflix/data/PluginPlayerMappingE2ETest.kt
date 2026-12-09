@@ -325,7 +325,7 @@ class PluginPlayerMappingE2ETest {
             val source = JsStreamProvider(
                 manifest = JsPluginManifest.parse(pluginFile("netflix.js")),
                 displayName = "Netflix",
-                configJson = """{"username":"a@b.c","password":"pw","appKey":"dGVzdC1hcHAta2V5","viewableId":"801001"}""",
+                configJson = """{"username":"a@b.c","password":"pw","appId":"com.netflix.mediaclient.test","appKeyVersion":"1","appKey":"dGVzdC1hcHAta2V5","viewableId":"801001"}""",
                 network = bridge,
                 titleFor = { _, _ -> "Space Show" to 2024 },
                 widevineKeyRequest = {
