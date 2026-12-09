@@ -11,6 +11,7 @@ import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
+import androidx.wear.compose.material.LocalContentColor
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import androidx.wear.compose.material.ToggleChip
@@ -18,7 +19,9 @@ import androidx.wear.compose.material.ToggleChipDefaults
 import com.vayunmathur.launcher.R
 import com.vayunmathur.launcher.domain.WearAppViewMode
 import com.vayunmathur.library.ui.IconApps
+import com.vayunmathur.library.ui.IconMobileArrowRight
 import com.vayunmathur.library.ui.IconSettings
+import com.vayunmathur.library.wearlink.wearOpenOnPhoneItem
 
 /**
  * Our launcher-owned "App view" settings (stock keeps the same choice in
@@ -34,8 +37,10 @@ fun WearAppViewScreen(
     themedIcons: Boolean,
     onModeChange: (WearAppViewMode) -> Unit,
     onThemedIconsChange: (Boolean) -> Unit,
+    onOpenOnPhone: () -> Unit = {},
 ) {
     val rows = listOf(WearAppViewMode.GRID, WearAppViewMode.LIST)
+    val openOnPhoneLabel = stringResource(R.string.wear_open_on_phone)
     ScalingLazyColumn {
         item {
             Text(
@@ -59,13 +64,13 @@ fun WearAppViewScreen(
                         ),
                     )
                 },
-                icon = { IconApps() },
+                icon = { IconApps(tint = LocalContentColor.current) },
                 colors = if (rowMode == mode) {
                     ChipDefaults.primaryChipColors()
                 } else {
                     ChipDefaults.secondaryChipColors()
                 },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
             )
         }
         item {
@@ -79,9 +84,14 @@ fun WearAppViewScreen(
                         contentDescription = null,
                     )
                 },
-                appIcon = { IconSettings() },
-                modifier = Modifier.fillMaxWidth(),
+                appIcon = { IconSettings(tint = LocalContentColor.current) },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
             )
         }
+        wearOpenOnPhoneItem(
+            onClick = onOpenOnPhone,
+            icon = { IconMobileArrowRight(tint = LocalContentColor.current) },
+            label = openOnPhoneLabel,
+        )
     }
 }

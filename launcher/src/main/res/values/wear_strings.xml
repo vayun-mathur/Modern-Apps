@@ -26,4 +26,5 @@
     <string name="wear_face_swipe_up">Swipe up for apps</string>
     <string name="wear_face_default">Watch face</string>
     <string name="wear_face_selected">Watch face: %1$s</string>
+    <string name="wear_open_on_phone">Open on phone</string>
 </resources>

@@ -77,6 +77,12 @@ class WearLauncherSpecTest {
     }
 
     @Test
+    fun listModePreservesTenDpHorizontalPadding() {
+        assertEquals(10, WearLauncherSpec.columnHorizontalPaddingDp(WearAppViewMode.LIST))
+        assertEquals(0, WearLauncherSpec.columnHorizontalPaddingDp(WearAppViewMode.GRID))
+    }
+
+    @Test
     fun flashlightCellSitsAlphabetically() {
         val apps = listOf(
             WatchApp("a", ".A", "Calendar"),

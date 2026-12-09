@@ -5,17 +5,17 @@ import android.content.pm.PackageManager
 import com.vayunmathur.launcher.data.LauncherRepository
 import com.vayunmathur.launcher.domain.ContainerRef
 import com.vayunmathur.launcher.domain.LauncherItemType
-import com.vayunmathur.library.wearlink.launcher.WearFavorite
-import com.vayunmathur.library.wearlink.launcher.WearLauncherProtocol
-import com.vayunmathur.library.wearlink.launcher.WearLauncherWatchState
-import com.vayunmathur.library.wearlink.launcher.buildWearFavorites
-import com.vayunmathur.library.wearlink.launcher.wearLauncherCompanionPresent
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.WearLinkListener
 import com.vayunmathur.library.wearlink.WearLinkState
 import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
 import com.vayunmathur.library.wearlink.conduit.OpenOnPhoneLauncher
 import com.vayunmathur.library.wearlink.conduit.WearLinkClientNode
+import com.vayunmathur.library.wearlink.launcher.WearFavorite
+import com.vayunmathur.library.wearlink.launcher.WearLauncherProtocol
+import com.vayunmathur.library.wearlink.launcher.WearLauncherWatchState
+import com.vayunmathur.library.wearlink.launcher.buildWearFavorites
+import com.vayunmathur.library.wearlink.launcher.wearLauncherCompanionPresent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** Phone-side wear status; absence of a watch is a normal state, never an error. */
 data class WearLauncherSyncState(
@@ -53,6 +54,7 @@ data class WearLauncherSyncState(
 class WearLauncherSync private constructor(context: Context) {
     companion object {
         private const val TAG = "WearLauncherSync"
+        private const val DEFAULT_BIND_TIMEOUT_MS = 7_000L
 
         @Volatile private var instance: WearLauncherSync? = null
 
@@ -83,7 +85,11 @@ class WearLauncherSync private constructor(context: Context) {
 
         override fun onMessage(path: String, body: ByteArray) {
             if (path.endsWith("/open-on-phone")) {
-                OpenOnPhoneLauncher.launch(appContext, com.vayunmathur.launcher.MainActivity::class.java, body.decodeToString())
+                OpenOnPhoneLauncher.launch(
+                    appContext,
+                    com.vayunmathur.launcher.MainActivity::class.java,
+                    body.decodeToString(),
+                )
                 return
             }
             if (path != WearLauncherProtocol.REQUEST_SYNC_PATH) return
@@ -98,19 +104,20 @@ class WearLauncherSync private constructor(context: Context) {
         ConduitProtocol.routeKey(WearLauncherProtocol.FAVORITES_PATH),
         listener,
     )
-    private var started = false
+    private val collectorStarted = AtomicBoolean(false)
 
+    @Synchronized
     fun start() {
-        if (started) return
-        started = true
-        scope.launch {
-            node.state.collect { linkState ->
-                val present = linkState is WearLinkState.Connected
-                val wasPresent = _state.value.companionPresent
-                _state.update {
-                    it.copy(companionPresent = wearLauncherCompanionPresent(if (present) 1 else 0))
+        if (collectorStarted.compareAndSet(false, true)) {
+            scope.launch {
+                node.state.collect { linkState ->
+                    val present = linkState is WearLinkState.Connected
+                    val wasPresent = _state.value.companionPresent
+                    _state.update {
+                        it.copy(companionPresent = wearLauncherCompanionPresent(if (present) 1 else 0))
+                    }
+                    if (present && !wasPresent) publishFavorites()
                 }
-                if (present && !wasPresent) publishFavorites()
             }
         }
         node.start()
@@ -121,8 +128,21 @@ class WearLauncherSync private constructor(context: Context) {
         scope.launch { publishFavorites() }
     }
 
-    suspend fun publishFavorites() {
-        val snapshot = withContext(Dispatchers.IO) { buildSnapshot() } ?: return
+    /**
+     * Starts the conduit client (retrying bind if needed), waits up to [timeoutMs]
+     * for the binding to connect, and publishes favorites before returning.
+     */
+    suspend fun awaitBoundAndPublish(timeoutMs: Long = DEFAULT_BIND_TIMEOUT_MS): Boolean {
+        start()
+        if (!node.awaitBound(timeoutMs)) {
+            Log.status(TAG, "conduit did not bind within ${timeoutMs}ms; skipping sync publish")
+            return false
+        }
+        return publishFavorites()
+    }
+
+    suspend fun publishFavorites(): Boolean {
+        val snapshot = withContext(Dispatchers.IO) { buildSnapshot() } ?: return false
         val sent = node.putData(
             WearLauncherProtocol.FAVORITES_PATH,
             WearLauncherProtocol.json.encodeToString(snapshot).encodeToByteArray(),
@@ -137,6 +157,7 @@ class WearLauncherSync private constructor(context: Context) {
         } else {
             Log.status(TAG, "publish favorites not delivered (conduit link not connected)")
         }
+        return sent
     }
 
     private suspend fun buildSnapshot() = runCatching {

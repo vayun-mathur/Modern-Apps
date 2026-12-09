@@ -3,6 +3,7 @@ package com.vayunmathur.launcher.sync
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import com.vayunmathur.launcher.platform.FormFactor
 import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
 import com.vayunmathur.library.wearlink.conduit.ConduitSync
 import com.vayunmathur.library.wearlink.launcher.WearLauncherProtocol
@@ -22,13 +23,15 @@ object ConduitSyncTriggerHandler {
 
     /**
      * True (and [publish] invoked) only for the [ConduitSync.ACTION]
-     * intent addressed to [APP_ID]; anything else is ignored.
+     * intent addressed to [APP_ID] on a non-watch device; anything else is ignored.
      */
     fun handle(
         action: String?,
         appId: String?,
+        isWatch: Boolean = false,
         publish: () -> Unit,
     ): Boolean {
+        if (isWatch) return false
         if (!ConduitSync.isTrigger(action, appId, APP_ID)) return false
         publish()
         return true
@@ -40,20 +43,21 @@ object ConduitSyncTriggerHandler {
  * Watch app fires [ConduitSync.ACTION] (signature permission
  * [ConduitSync.PERMISSION], package-addressed to this app) meaning
  * "push your current snapshot to your watch counterpart now". The
- * response is the existing conduit publish — the same path the
- * Connected and data-change triggers use — never a UI or a user
- * prompt. When this process was dead, the sync's Connected trigger
- * republishes as soon as the conduit bind reports the link up.
+ * response awaits conduit bind and publishes directly inside [goAsync]
+ * before calling `pending.finish()` — never a UI or a user prompt, and
+ * ignored on watches where this APK runs the watch side.
  */
 class ConduitSyncTriggerReceiver : BroadcastReceiver() {
     override fun onReceive(
         context: Context,
         intent: Intent,
     ) {
+        if (FormFactor.isWatch(context)) return
         val handled =
             ConduitSyncTriggerHandler.handle(
                 intent.action,
                 intent.getStringExtra(ConduitSync.EXTRA_APP_ID),
+                isWatch = false,
             ) {
                 val pending = goAsync()
                 val appContext = context.applicationContext
@@ -61,13 +65,16 @@ class ConduitSyncTriggerReceiver : BroadcastReceiver() {
                 scope.launch {
                     try {
                         val sync = WearLauncherSync.get(appContext)
-                        sync.start()
-                        sync.syncNow()
+                        sync.awaitBoundAndPublish(timeoutMs = SYNC_BIND_TIMEOUT_MS)
                     } finally {
                         pending.finish()
                     }
                 }
             }
         if (!handled) return
+    }
+
+    companion object {
+        internal const val SYNC_BIND_TIMEOUT_MS = 7_000L
     }
 }

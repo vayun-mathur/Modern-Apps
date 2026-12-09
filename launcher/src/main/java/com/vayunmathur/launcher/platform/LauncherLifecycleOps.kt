@@ -15,6 +15,8 @@ import com.vayunmathur.launcher.domain.PackageKey
 import com.vayunmathur.launcher.domain.toRaw
 import com.vayunmathur.library.util.DataStoreUtils
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -148,8 +150,34 @@ internal fun LauncherViewModel.loadPreferencesImpl() {
     )
 }
 
-internal fun LauncherViewModel.observeWorkspaceImpl() {
+internal const val HOTSEAT_SYNC_DEBOUNCE_MS = 300L
+
+internal data class HotseatSyncKey(
+    val packageName: String?,
+    val className: String?,
+    val title: String?,
+    val rank: Int,
+    val hidden: Boolean,
+)
+
+internal fun hotseatSyncSignature(items: List<LauncherItemEntity>): List<HotseatSyncKey> =
+    items
+        .filter { it.container == ContainerRef.Hotseat && it.itemType == LauncherItemType.APPLICATION }
+        .sortedBy { it.rank }
+        .map { HotseatSyncKey(it.packageName, it.className, it.title, it.rank, it.hidden) }
+
+internal fun LauncherViewModel.observeWorkspaceImpl(
+    onHotseatChanged: () -> Unit = {
+        val app = getApplication<Application>()
+        if (!FormFactor.isWatch(app)) {
+            com.vayunmathur.launcher.sync.WearLauncherSync.get(app).syncNow()
+        }
+    },
+    debounceMs: Long = HOTSEAT_SYNC_DEBOUNCE_MS,
+) {
     viewModelScope.launch {
+        var lastHotseatSignature: List<HotseatSyncKey>? = null
+        var hotseatSyncJob: Job? = null
         repository.items.collect { items ->
             savedItems = items
             // Mapped off the main thread: every row's label comes from the app list and every
@@ -161,6 +189,16 @@ internal fun LauncherViewModel.observeWorkspaceImpl() {
                 pages = next.first,
                 hotseat = next.second,
             )
+            val signature = hotseatSyncSignature(items)
+            val previous = lastHotseatSignature
+            lastHotseatSignature = signature
+            if (previous != null && signature != previous) {
+                hotseatSyncJob?.cancel()
+                hotseatSyncJob = viewModelScope.launch {
+                    delay(debounceMs)
+                    onHotseatChanged()
+                }
+            }
         }
     }
 }

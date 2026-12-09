@@ -1,18 +1,28 @@
 package com.vayunmathur.launcher.ui
 
 import android.os.Bundle
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
-import androidx.fragment.app.FragmentActivity
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.fragment.app.FragmentActivity
 import androidx.wear.ambient.AmbientModeSupport
-import androidx.wear.compose.material.MaterialTheme
-import androidx.wear.compose.material.SwipeToDismissBox
 import androidx.wear.compose.foundation.rememberSwipeToDismissBoxState
+import androidx.wear.compose.material.MaterialTheme
+import androidx.wear.compose.material.Scaffold
+import androidx.wear.compose.material.SwipeToDismissBox
 import com.vayunmathur.launcher.data.WearLauncherStore
+import com.vayunmathur.launcher.domain.resolveWearAppViewMode
+import com.vayunmathur.launcher.platform.WearPackageMonitor
+import com.vayunmathur.launcher.sync.WearLinkBridge
 import com.vayunmathur.library.util.NavBackStack
 
 /**
@@ -21,11 +31,10 @@ import com.vayunmathur.library.util.NavBackStack
  * identifiable), mirroring stock where the face is home; swipe up (or
  * tap) opens the app drawer ([WearRoute.Drawer], stock sysui's
  * AllAppsLauncherActivity equivalent), plus our launcher-owned App view
- * route (stock's equivalent lives in the system Settings app). Back
- * pops AppView -> Drawer -> Home, then dismisses; swipe right
- * dismisses from any route, returning to whatever was underneath —
- * the watch face on stock, the previous task here. It
- * renders from installed apps + the last synced favorites, fully offline.
+ * route (stock's equivalent lives in the system Settings app). Back and
+ * swipe-to-dismiss pop AppView -> Drawer -> Home one level at a time,
+ * finishing only from the root [WearRoute.Home]. It renders from installed
+ * apps + the last synced favorites, fully offline.
  *
  * Ambient: the activity attaches [AmbientModeSupport] (the public Wear
  * ambient API) and dims/shifts the drawer while the device is ambient.
@@ -64,50 +73,77 @@ class WearMainActivity :
         // and its permission. With the Watch app absent the bridge stays
         // NotInstalled/Unavailable and the local store keeps working.
         val store = WearLauncherStore.get(this)
-        com.vayunmathur.launcher.sync.WearLinkBridge.get(this)
-        store.publishWatchState()
+        WearLinkBridge.get(this)
         val backStack = NavBackStack<WearRoute>(arrayOf(WearRoute.Home))
-        onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                if (backStack.last() == WearRoute.Home) finish() else backStack.pop()
-            }
-        })
+        onBackPressedDispatcher.addCallback(
+            this,
+            object : OnBackPressedCallback(true) {
+                override fun handleOnBackPressed() {
+                    handleWearDismiss(backStack) { finish() }
+                }
+            },
+        )
         setContent {
             MaterialTheme {
-                val route = backStack.last()
-                val swipeState = rememberSwipeToDismissBoxState()
-                SwipeToDismissBox(
-                    state = swipeState,
-                    onDismissed = { finish() },
-                ) { isBackground ->
-                    if (!isBackground) {
-                        when (route) {
-                            WearRoute.Home -> WearWatchFaceScreen(
-                                ambient = isAmbient,
-                                ambientTick = ambientTick,
-                                onOpenDrawer = { backStack.add(WearRoute.Drawer) },
-                            )
-                            WearRoute.Drawer -> WearLauncherScreen(
-                                store = store,
-                                ambient = isAmbient,
-                                ambientTick = ambientTick,
-                                onOpenAppView = { backStack.add(WearRoute.AppView) },
-                            )
-                            WearRoute.AppView -> {
-                                val prefs by store.prefs.collectAsState()
-                                val stockGlobal =
-                                    com.vayunmathur.launcher.platform.WearPackageMonitor
-                                        .stockAppViewGlobal(this@WearMainActivity)
-                                val mode = com.vayunmathur.launcher.domain.resolveWearAppViewMode(
-                                    prefs.appViewOverride(),
-                                    stockGlobal,
-                                )
-                                WearAppViewScreen(
-                                    mode = mode,
-                                    themedIcons = prefs.themedIcons,
-                                    onModeChange = { store.setAppViewMode(it) },
-                                    onThemedIconsChange = { store.setThemedIcons(it) },
-                                )
+                Scaffold {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(MaterialTheme.colors.background),
+                    ) {
+                        val depth = backStack.backStack.size
+                        val route = backStack.last()
+                        key(depth, route) {
+                            val swipeState = rememberSwipeToDismissBoxState()
+                            SwipeToDismissBox(
+                                state = swipeState,
+                                onDismissed = {
+                                    handleWearDismiss(backStack) { finish() }
+                                },
+                            ) { isBackground ->
+                                if (isBackground) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .background(MaterialTheme.colors.background),
+                                    )
+                                } else {
+                                    when (route) {
+                                        WearRoute.Home -> WearWatchFaceScreen(
+                                            ambient = isAmbient,
+                                            ambientTick = ambientTick,
+                                            onOpenDrawer = {
+                                                pushWearRoute(backStack, WearRoute.Drawer)
+                                            },
+                                        )
+                                        WearRoute.Drawer -> WearLauncherScreen(
+                                            store = store,
+                                            ambient = isAmbient,
+                                            ambientTick = ambientTick,
+                                            onOpenAppView = {
+                                                pushWearRoute(backStack, WearRoute.AppView)
+                                            },
+                                        )
+                                        WearRoute.AppView -> {
+                                            val prefs by store.prefs.collectAsState()
+                                            val stockGlobal =
+                                                WearPackageMonitor.stockAppViewGlobal(this@WearMainActivity)
+                                            val mode = resolveWearAppViewMode(
+                                                prefs.appViewOverride(),
+                                                stockGlobal,
+                                            )
+                                            WearAppViewScreen(
+                                                mode = mode,
+                                                themedIcons = prefs.themedIcons,
+                                                onModeChange = { store.setAppViewMode(it) },
+                                                onThemedIconsChange = { store.setThemedIcons(it) },
+                                                onOpenOnPhone = {
+                                                    WearLinkBridge.openOnPhone(this@WearMainActivity)
+                                                },
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -115,5 +151,25 @@ class WearMainActivity :
             }
         }
     }
+}
 
+/**
+ * Pushes [route] onto [backStack] without duplicating an identical top entry
+ * (guards rapid double-taps on drawer/settings triggers).
+ */
+internal fun pushWearRoute(backStack: NavBackStack<WearRoute>, route: WearRoute) {
+    if (backStack.backStack.lastOrNull() == route) return
+    backStack.add(route)
+}
+
+/**
+ * Pops one level when [backStack] has more than one entry; invokes [onFinish]
+ * only at the root route.
+ */
+internal fun handleWearDismiss(backStack: NavBackStack<WearRoute>, onFinish: () -> Unit) {
+    if (backStack.backStack.size > 1) {
+        backStack.pop()
+    } else {
+        onFinish()
+    }
 }

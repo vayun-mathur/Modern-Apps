@@ -63,7 +63,11 @@ class AppBackupAgentTest {
             agent.datastoreNames,
         )
         assertEquals(
-            listOf(AppBackupAgent.WEAR_FAVORITES_FILE, AppBackupAgent.WEAR_RECENTS_FILE),
+            listOf(
+                AppBackupAgent.WEAR_FAVORITES_FILE,
+                AppBackupAgent.WEAR_RECENTS_FILE,
+                AppBackupAgent.WEAR_PREFS_FILE,
+            ),
             agent.extraFiles.map { it.name },
         )
         assertTrue(agent.extraFiles.all { it.parentFile == ctx.filesDir })
@@ -118,11 +122,13 @@ class AppBackupAgentTest {
         val tvPrefs = File(ctx.filesDir, "datastore/tvlauncher_config.preferences_pb")
         val favorites = File(ctx.filesDir, AppBackupAgent.WEAR_FAVORITES_FILE)
         val recents = File(ctx.filesDir, AppBackupAgent.WEAR_RECENTS_FILE)
+        val wearPrefs = File(ctx.filesDir, AppBackupAgent.WEAR_PREFS_FILE)
         tvPrefs.parentFile?.mkdirs()
         defaultPrefs.writeText("default-prefs")
         tvPrefs.writeText("tv-prefs")
         favorites.writeText("favorites-json")
         recents.writeText("recents-json")
+        wearPrefs.writeText("wear-prefs-json")
 
         val codec = FakeCodec()
         val zipBytes = ByteArrayOutputStream().also { out ->
@@ -146,8 +152,9 @@ class AppBackupAgentTest {
         assertTrue("tvlauncher_config.preferences_pb" in entries, "tv prefs in payload: $entries")
         assertTrue(AppBackupAgent.WEAR_FAVORITES_FILE in entries, "favorites in payload: $entries")
         assertTrue(AppBackupAgent.WEAR_RECENTS_FILE in entries, "recents in payload: $entries")
+        assertTrue(AppBackupAgent.WEAR_PREFS_FILE in entries, "wear prefs in payload: $entries")
 
-        listOf(defaultPrefs, tvPrefs, favorites, recents).forEach { it.delete() }
+        listOf(defaultPrefs, tvPrefs, favorites, recents, wearPrefs).forEach { it.delete() }
         BackupHelper.performFullRestore(
             ctx,
             listOf(LAUNCHER_DB_NAME to "host-passphrase"),
@@ -161,6 +168,7 @@ class AppBackupAgentTest {
         assertEquals("tv-prefs", tvPrefs.readText())
         assertEquals("favorites-json", favorites.readText())
         assertEquals("recents-json", recents.readText())
+        assertEquals("wear-prefs-json", wearPrefs.readText())
         assertTrue(FakeCodec.PLAIN_DB.contentEquals(codec.importedBytes!!), "DB payload round-trips")
     }
 

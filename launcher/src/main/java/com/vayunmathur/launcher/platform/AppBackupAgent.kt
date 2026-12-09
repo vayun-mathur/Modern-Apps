@@ -33,6 +33,7 @@ class AppBackupAgent : BaseBackupAgent() {
         get() = listOf(
             File(filesDir, WEAR_FAVORITES_FILE),
             File(filesDir, WEAR_RECENTS_FILE),
+            File(filesDir, WEAR_PREFS_FILE),
         )
 
     /** Backup payload constants for [AppBackupAgent]. */
@@ -48,5 +49,8 @@ class AppBackupAgent : BaseBackupAgent() {
 
         /** Watch-local recents (see WearLauncherStore). */
         const val WEAR_RECENTS_FILE = "wear-launcher-recents.json"
+
+        /** Watch-launcher preferences (see WearLauncherStore). */
+        const val WEAR_PREFS_FILE = "wear-launcher-prefs.json"
     }
 }

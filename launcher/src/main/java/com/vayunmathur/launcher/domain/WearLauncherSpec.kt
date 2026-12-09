@@ -46,6 +46,7 @@ object WearLauncherSpec {
     const val LIST_ICON_SIZE_DP = 36
     const val LIST_SEPARATOR_DP = 2
     const val LIST_CHIP_SIDE_PADDING_DP = 16
+    const val LIST_COLUMN_HORIZONTAL_PADDING_DP = 10
     const val LIST_ROW_HEIGHT_DP = 52
     const val PROMISE_ICON_ALPHA = 0.54f
     const val PROMISE_ICON_INNER_SIZE_DP = 28
@@ -82,6 +83,10 @@ object WearLauncherSpec {
 
     /** Top padding of the drawer column: 13% of screen height (stock). */
     fun topPaddingDp(screenHeightDp: Int): Float = screenHeightDp * TOP_PADDING_FRACTION
+
+    /** Horizontal content padding of the drawer column: preserves 10dp inset in list mode. */
+    fun columnHorizontalPaddingDp(mode: WearAppViewMode): Int =
+        if (mode == WearAppViewMode.LIST) LIST_COLUMN_HORIZONTAL_PADDING_DP else 0
 
     /** Burn-in shift for ambient ticks: cycles 0..2dp so pixels never rest. */
     fun ambientShiftDp(tick: Int): Int = ((tick % 3) + 3) % 3

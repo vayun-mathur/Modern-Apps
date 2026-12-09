@@ -48,6 +48,11 @@
         </intent>
         <!-- Google TV's HDMI input player, so TV HDMI tiles open the right surface. -->
         <package android:name="com.google.android.tv.inputplayer" />
+        <!-- Standalone watch-face APKs for WearWatchFaceReader's preview discovery. -->
+        <intent>
+            <action android:name="android.service.wallpaper.WallpaperService" />
+            <category android:name="com.google.android.wearable.watchface.category.WATCH_FACE" />
+        </intent>
     </queries>
 
     <!-- Leanback rows list the app on TV; touch stays available so phones keep it.
@@ -147,6 +152,7 @@
         <activity
             android:name=".ui.WearMainActivity"
             android:exported="false"
+            android:launchMode="singleTask"
             android:taskAffinity=""
             android:theme="@android:style/Theme.Material.NoActionBar" />
     

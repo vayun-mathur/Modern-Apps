@@ -34,6 +34,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import com.vayunmathur.launcher.R
@@ -101,11 +104,17 @@ fun WearWatchFaceScreen(
             selection.selected?.let { WearWatchFaceReader.loadPreviewBitmap(context, it) }
         }
     }
-    val nowMillis by produceState(System.currentTimeMillis(), ambient) {
-        while (true) {
-            value = System.currentTimeMillis()
-            delay(if (ambient) 30_000L else 1_000L)
-        }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val nowMillis by produceState(
+        initialValue = System.currentTimeMillis(),
+        ambient,
+        ambientTick,
+        lifecycleOwner,
+    ) {
+        collectWatchFaceClockTicks(
+            ambient = ambient,
+            lifecycle = lifecycleOwner.lifecycle,
+        ) { value = it }
     }
     WearWatchFaceContent(
         nowMillis = nowMillis,
@@ -191,6 +200,31 @@ internal fun WearWatchFaceContent(
                     modifier = Modifier.padding(top = 10.dp),
                 )
             }
+        }
+    }
+}
+
+/**
+ * Emits wall-clock timestamps for [WearWatchFaceScreen].
+ *
+ * In ambient mode, emits immediately on invocation (triggered by each
+ * `ambientTick` key change) without relying on coroutine `delay()`, which
+ * stalls while the watch CPU sleeps. In interactive mode, ticks at 1 Hz only
+ * while [lifecycle] is at least [Lifecycle.State.STARTED].
+ */
+internal suspend fun collectWatchFaceClockTicks(
+    ambient: Boolean,
+    lifecycle: Lifecycle,
+    clock: () -> Long = System::currentTimeMillis,
+    tickDelayMs: Long = 1_000L,
+    emit: (Long) -> Unit,
+) {
+    emit(clock())
+    if (ambient) return
+    lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+        while (true) {
+            emit(clock())
+            delay(tickDelayMs)
         }
     }
 }

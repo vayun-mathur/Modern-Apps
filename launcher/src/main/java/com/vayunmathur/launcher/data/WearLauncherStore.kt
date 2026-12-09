@@ -3,24 +3,41 @@ package com.vayunmathur.launcher.data
 import android.content.Context
 import com.vayunmathur.launcher.domain.RecentLaunch
 import com.vayunmathur.launcher.domain.WearAppViewMode
-import com.vayunmathur.library.wearlink.launcher.WearFavoritesSnapshot
-import com.vayunmathur.library.wearlink.launcher.WearLauncherWatchState
-import com.vayunmathur.library.wearlink.launcher.WearLauncherProtocol
 import com.vayunmathur.launcher.domain.recordRecentLaunch
+import com.vayunmathur.launcher.platform.InstalledApps
 import com.vayunmathur.launcher.sync.WearLinkBridge
 import com.vayunmathur.library.log.Log
-import java.io.File
+import com.vayunmathur.library.wearlink.AtomicJsonFile
+import com.vayunmathur.library.wearlink.launcher.WearFavoritesSnapshot
+import com.vayunmathur.library.wearlink.launcher.WearLauncherProtocol
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
+import java.io.File
 
 /**
  * The watch's local truth: the last favorites snapshot from the phone plus
- * watch-local recents, persisted as JSON so the launcher renders offline.
+ * watch-local recents and preferences, persisted atomically off the Main
+ * thread so the launcher renders offline without blocking the UI thread or
+ * risking truncated JSON files.
  */
-class WearLauncherStore private constructor(private val context: Context) {
+class WearLauncherStore internal constructor(
+    private val context: Context,
+    filesDir: File = context.filesDir,
+    ioDispatcher: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1),
+    private val publishState: (WearFavoritesSnapshot, Int) -> Unit = { snapshot, count ->
+        WearLinkBridge.publishWatchState(context, snapshot, count)
+    },
+    private val installedCountLoader: () -> Int = { InstalledApps.load(context).size },
+) {
     companion object {
         private const val TAG = "WearLauncherStore"
 
@@ -31,63 +48,143 @@ class WearLauncherStore private constructor(private val context: Context) {
         }
     }
 
-    private val snapshotFile = File(context.filesDir, "wear-launcher-favorites.json")
-    private val recentsFile = File(context.filesDir, "wear-launcher-recents.json")
-    private val prefsFile = File(context.filesDir, "wear-launcher-prefs.json")
+    private val stateLock = Any()
+    private val fileLock = Any()
+    private val scope = CoroutineScope(SupervisorJob() + ioDispatcher)
 
-    private val _snapshot = MutableStateFlow(loadSnapshot())
+    private val snapshotFile = File(filesDir, "wear-launcher-favorites.json")
+    private val recentsFile = File(filesDir, "wear-launcher-recents.json")
+    private val prefsFile = File(filesDir, "wear-launcher-prefs.json")
+
+    private val _snapshot = MutableStateFlow(WearFavoritesSnapshot())
     val snapshot: StateFlow<WearFavoritesSnapshot> = _snapshot.asStateFlow()
 
-    private val _recents = MutableStateFlow(loadRecents())
+    private val _recents = MutableStateFlow<List<RecentLaunch>>(emptyList())
     val recents: StateFlow<List<RecentLaunch>> = _recents.asStateFlow()
 
-    private val _prefs = MutableStateFlow(loadPrefs())
+    private val _prefs = MutableStateFlow(WearLauncherPrefs())
     val prefs: StateFlow<WearLauncherPrefs> = _prefs.asStateFlow()
+
+    private var snapshotMutated = false
+    private var recentsMutated = false
+    private var prefsMutated = false
+    private val loaded = CompletableDeferred<Unit>()
+
+    init {
+        scope.launch {
+            try {
+                val diskSnapshot = loadSnapshot()
+                val diskRecents = loadRecents()
+                val diskPrefs = loadPrefs()
+                synchronized(stateLock) {
+                    val current = _snapshot.value
+                    if (diskSnapshot.generatedAtMillis > current.generatedAtMillis ||
+                        (!snapshotMutated && current.generatedAtMillis == 0L && diskSnapshot.favorites.isNotEmpty())
+                    ) {
+                        _snapshot.value = diskSnapshot
+                    }
+                    if (!recentsMutated) _recents.value = diskRecents
+                    if (!prefsMutated) _prefs.value = diskPrefs
+                }
+            } finally {
+                loaded.complete(Unit)
+            }
+        }
+    }
+
+    /** Suspends until initial disk hydration has finished. */
+    suspend fun awaitLoaded() {
+        loaded.await()
+    }
 
     /** Launcher-owned App view override; null follows the stock global. */
     fun setAppViewMode(mode: WearAppViewMode?) {
-        persistPrefs(_prefs.value.copy(appViewMode = mode?.name))
+        updatePrefs { it.copy(appViewMode = mode?.name) }
     }
 
     fun setThemedIcons(enabled: Boolean) {
-        persistPrefs(_prefs.value.copy(themedIcons = enabled))
+        updatePrefs { it.copy(themedIcons = enabled) }
     }
 
-    private fun persistPrefs(prefs: WearLauncherPrefs) {
-        _prefs.value = prefs
-        runCatching { prefsFile.writeText(WearLauncherProtocol.json.encodeToString(prefs)) }
-            .onFailure { Log.status(TAG, "persist prefs failed: ${it.message}") }
+    private fun updatePrefs(transform: (WearLauncherPrefs) -> WearLauncherPrefs) {
+        synchronized(stateLock) {
+            _prefs.value = transform(_prefs.value)
+            prefsMutated = true
+        }
+        persistOffMain(prefsFile) { WearLauncherProtocol.json.encodeToString(_prefs.value) }
     }
 
-    fun setSnapshot(snapshot: WearFavoritesSnapshot, installedCount: Int) {
-        _snapshot.value = snapshot
-        runCatching { snapshotFile.writeText(WearLauncherProtocol.json.encodeToString(snapshot)) }
-            .onFailure { Log.status(TAG, "persist favorites failed: ${it.message}") }
+    /**
+     * Applies [snapshot] if its `generatedAtMillis` is not older than the
+     * currently stored snapshot, persists it atomically off the Main thread,
+     * and publishes watch state with [installedCount]. Returns true if applied.
+     */
+    fun setSnapshot(snapshot: WearFavoritesSnapshot, installedCount: Int): Boolean {
+        val accepted = synchronized(stateLock) {
+            if (snapshot.generatedAtMillis < _snapshot.value.generatedAtMillis) {
+                false
+            } else {
+                _snapshot.value = snapshot
+                snapshotMutated = true
+                true
+            }
+        }
+        if (!accepted) return false
+        persistOffMain(snapshotFile) { WearLauncherProtocol.json.encodeToString(_snapshot.value) }
         publishWatchState(installedCount)
+        return true
     }
 
     fun recordLaunch(packageName: String) {
-        val updated = recordRecentLaunch(_recents.value, packageName, System.currentTimeMillis())
-        _recents.value = updated
-        runCatching { recentsFile.writeText(WearLauncherProtocol.json.encodeToString(updated)) }
-            .onFailure { Log.status(TAG, "persist recents failed: ${it.message}") }
+        synchronized(stateLock) {
+            _recents.value = recordRecentLaunch(_recents.value, packageName, System.currentTimeMillis())
+            recentsMutated = true
+        }
+        persistOffMain(recentsFile) { WearLauncherProtocol.json.encodeToString(_recents.value) }
     }
 
-    fun publishWatchState(installedCount: Int = 0) {
-        WearLinkBridge.publishWatchState(context, _snapshot.value, installedCount)
+    fun publishWatchState(installedCount: Int? = null) {
+        if (installedCount != null) {
+            publishState(_snapshot.value, installedCount)
+        } else {
+            scope.launch {
+                awaitLoaded()
+                publishState(_snapshot.value, installedCountLoader())
+            }
+        }
     }
 
-    private fun loadSnapshot(): WearFavoritesSnapshot = runCatching {
-        WearLauncherProtocol.json.decodeFromString<WearFavoritesSnapshot>(snapshotFile.readText())
-    }.getOrDefault(WearFavoritesSnapshot())
+    private fun persistOffMain(file: File, encode: () -> String) {
+        scope.launch {
+            val payload = synchronized(stateLock) { encode() }
+            val written = synchronized(fileLock) { AtomicJsonFile.writeTextAtomic(file, payload) }
+            if (!written) Log.status(TAG, "persist ${file.name} failed")
+        }
+    }
 
-    private fun loadRecents(): List<RecentLaunch> = runCatching {
-        WearLauncherProtocol.json.decodeFromString<List<RecentLaunch>>(recentsFile.readText())
-    }.getOrDefault(emptyList())
+    internal suspend fun awaitPendingWrites() {
+        val barrier = CompletableDeferred<Unit>()
+        scope.launch { barrier.complete(Unit) }
+        barrier.await()
+    }
 
-    private fun loadPrefs(): WearLauncherPrefs = runCatching {
-        WearLauncherProtocol.json.decodeFromString<WearLauncherPrefs>(prefsFile.readText())
-    }.getOrDefault(WearLauncherPrefs())
+    private fun loadSnapshot(): WearFavoritesSnapshot = synchronized(fileLock) {
+        runCatching {
+            WearLauncherProtocol.json.decodeFromString<WearFavoritesSnapshot>(snapshotFile.readText())
+        }.getOrDefault(WearFavoritesSnapshot())
+    }
+
+    private fun loadRecents(): List<RecentLaunch> = synchronized(fileLock) {
+        runCatching {
+            WearLauncherProtocol.json.decodeFromString<List<RecentLaunch>>(recentsFile.readText())
+        }.getOrDefault(emptyList())
+    }
+
+    private fun loadPrefs(): WearLauncherPrefs = synchronized(fileLock) {
+        runCatching {
+            WearLauncherProtocol.json.decodeFromString<WearLauncherPrefs>(prefsFile.readText())
+        }.getOrDefault(WearLauncherPrefs())
+    }
 }
 
 /** Watch-launcher preferences owned by this launcher (stock's are sysui-owned). */

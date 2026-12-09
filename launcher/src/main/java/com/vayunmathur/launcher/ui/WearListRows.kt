@@ -42,12 +42,13 @@ internal fun WearGridCell(
     app: WatchApp,
     iconSize: androidx.compose.ui.unit.Dp,
     themedMono: Boolean = false,
+    changeTick: Int = 0,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
     val density = LocalDensity.current
     val iconPx = with(density) { iconSize.toPx() }.toInt().coerceAtLeast(1)
-    val icon = rememberWearIcon(app.packageName, iconPx, themedMono)
+    val icon = rememberWearIcon(app.packageName, iconPx, themedMono, changeTick)
     val interaction = remember { MutableInteractionSource() }
     Box(
         contentAlignment = Alignment.Center,
@@ -99,13 +100,14 @@ internal fun WearPromiseCell(app: InstallingApp, iconSize: androidx.compose.ui.u
 internal fun WearListRow(
     app: WatchApp,
     themedMono: Boolean = false,
+    changeTick: Int = 0,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
     WearListRowShell(label = app.label, onClick = onClick, onLongClick = onLongClick) {
         val density = LocalDensity.current
         val iconPx = with(density) { WearLauncherSpec.LIST_ICON_SIZE_DP.dp.toPx() }.toInt().coerceAtLeast(1)
-        val icon = rememberWearIcon(app.packageName, iconPx, themedMono)
+        val icon = rememberWearIcon(app.packageName, iconPx, themedMono, changeTick)
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier.size(WearLauncherSpec.LIST_ICON_SIZE_DP.dp)

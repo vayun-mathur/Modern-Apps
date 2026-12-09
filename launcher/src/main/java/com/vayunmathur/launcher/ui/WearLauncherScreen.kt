@@ -1,31 +1,20 @@
 package com.vayunmathur.launcher.ui
 
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.ColorMatrix
-import android.graphics.ColorMatrixColorFilter
-import android.graphics.Paint
-import android.graphics.drawable.AdaptiveIconDrawable
-import android.graphics.drawable.Drawable
-import android.os.Build
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -34,21 +23,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.graphics.drawable.toBitmap
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
@@ -65,10 +46,8 @@ import com.vayunmathur.launcher.domain.buildWearDrawerCells
 import com.vayunmathur.launcher.domain.buildWearLauncherSections
 import com.vayunmathur.launcher.domain.chunkWearDrawerRows
 import com.vayunmathur.launcher.domain.resolveWearAppViewMode
-import com.vayunmathur.launcher.domain.shouldRenderMonochrome
 import com.vayunmathur.launcher.platform.InstalledApps
 import com.vayunmathur.launcher.platform.WearPackageMonitor
-import com.vayunmathur.library.ui.IconApps
 import com.vayunmathur.library.ui.IconFlashlight
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -80,15 +59,14 @@ import kotlinx.coroutines.withContext
  * followed by rows of 3 circular icon cells (stock 48/52/54/58dp icon
  * buckets by smallest width, 6dp item margins, no text labels; the label
  * is the content description). Crown/rotary scrolling, scaling and edge
- * fade come from ScalingLazyColumn, exactly as in stock; the column
- * requests focus on entry so the crown scrolls it without a first tap.
- * Cells are buttons (platform press indication, long-press opens app
- * info, as stock) painted with the icon's extracted colour, matching
- * stock's per-icon extractedColor cell background.
+ * fade come from ScalingLazyColumn's built-in rotaryScrollable focus,
+ * exactly as in stock. Cells are buttons (platform press indication,
+ * long-press opens app info, as stock) painted with the icon's extracted
+ * colour, matching stock's per-icon extractedColor cell background.
  *
  * App view: stock's user picks Grid/List in the system Settings app
  * ("App view" ListPreference); ours is launcher-owned, so the header
- * long-press opens our [WearRoute.AppView] route instead — the drawer
+ * tap/long-press opens our [WearRoute.AppView] route instead — the drawer
  * itself still has no settings row, as in stock. List mode renders the
  * same cells as chip rows (stock 36dp icon, 2dp separators, 16dp side
  * padding). Installing apps render as promise cells (stock alpha 0.54,
@@ -128,6 +106,7 @@ fun WearLauncherScreen(
         installing = installing,
         mode = mode,
         themedMono = prefs.themedIcons,
+        changeTick = changeTick,
         ambient = ambient,
         ambientTick = ambientTick,
         installedEmpty = installed.isEmpty(),
@@ -154,6 +133,7 @@ internal fun WearLauncherContent(
     installing: List<InstallingApp> = emptyList(),
     mode: WearAppViewMode = WearAppViewMode.GRID,
     themedMono: Boolean = false,
+    changeTick: Int = 0,
     ambient: Boolean = false,
     ambientTick: Int = 0,
     installedEmpty: Boolean,
@@ -165,36 +145,36 @@ internal fun WearLauncherContent(
     val configuration = LocalConfiguration.current
     val iconSize = WearLauncherSpec.gridIconSizeDp(configuration.screenWidthDp).dp
     val margin = WearLauncherSpec.GRID_ITEM_MARGIN_DP.dp
+    val horizontalPadding = WearLauncherSpec.columnHorizontalPaddingDp(mode).dp
     val cells = remember(apps, installing) { buildWearDrawerCells(apps, installing) }
     val rows = remember(cells) { chunkWearDrawerRows(cells) }
     // Stock reopens the drawer scrolled to the top (its scroll-to-top
     // resources: 20% screen-height threshold, 400ms); a fresh composition
     // anchored at item 0 is exactly that state on every entry.
     val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
-    val focusRequester = remember { FocusRequester() }
+    val headerText = stringResource(R.string.wear_all_apps_header)
     val flashlightLabel = stringResource(R.string.wear_flashlight)
-    val installingLabel = stringResource(R.string.wear_installing)
-    LaunchedEffect(Unit) { runCatching { focusRequester.requestFocus() } }
+    val appViewHint = stringResource(R.string.wear_app_view_hint)
 
     ScalingLazyColumn(
         state = listState,
         modifier = Modifier
-            .focusRequester(focusRequester)
-            .focusable()
             .alpha(if (ambient) WearLauncherSpec.AMBIENT_DIM_ALPHA else 1f)
             .padding(start = WearLauncherSpec.ambientShiftDp(ambientTick).dp),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+        contentPadding = PaddingValues(
+            start = horizontalPadding,
             top = WearLauncherSpec.topPaddingDp(configuration.screenHeightDp).dp,
+            end = horizontalPadding,
         ),
     ) {
         item {
             Text(
-                stringResource(R.string.wear_all_apps_header),
+                headerText,
                 style = MaterialTheme.typography.title3,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth()
                     .padding(bottom = WearLauncherSpec.HEADER_BOTTOM_MARGIN_DP.dp)
-                    .semantics { contentDescription = "Apps. " + installingLabel }
+                    .semantics { contentDescription = "$headerText. $appViewHint" }
                     .combinedClickable(onClick = onOpenAppView, onLongClick = onOpenAppView),
             )
         }
@@ -214,6 +194,7 @@ internal fun WearLauncherContent(
                         is WearDrawerCell.AppCell -> WearListRow(
                             app = cell.app,
                             themedMono = themedMono,
+                            changeTick = changeTick,
                             onClick = { onLaunch(cell.app) },
                             onLongClick = { onAppInfo(cell.app) },
                         )
@@ -225,7 +206,7 @@ internal fun WearLauncherContent(
                         ) {
                             IconFlashlight(
                                 modifier = Modifier.size(WearLauncherSpec.LIST_ICON_SIZE_DP.dp),
-                                tint = Color.White,
+                                tint = MaterialTheme.colors.onSurface,
                             )
                         }
                     }
@@ -244,6 +225,7 @@ internal fun WearLauncherContent(
                                     app = cell.app,
                                     iconSize = iconSize,
                                     themedMono = themedMono,
+                                    changeTick = changeTick,
                                     onClick = { onLaunch(cell.app) },
                                     onLongClick = { onAppInfo(cell.app) },
                                 )
@@ -289,6 +271,9 @@ internal fun WearFlashlightCell(label: String, iconSize: androidx.compose.ui.uni
                 onClick = onClick,
             ),
     ) {
-        IconFlashlight(modifier = Modifier.size(iconSize * 0.58f), tint = Color.White)
+        IconFlashlight(
+            modifier = Modifier.size(iconSize * 0.58f),
+            tint = MaterialTheme.colors.onSurface,
+        )
     }
 }
