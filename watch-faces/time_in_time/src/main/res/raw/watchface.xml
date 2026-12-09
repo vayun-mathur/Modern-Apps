@@ -561,7 +561,7 @@
         </PartDraw>
         <Condition>
           <Expressions>
-            <Expression name="tit0_sip">[COMPLICATION.SMALL_IMAGE_TYPE] == 2</Expression>
+            <Expression name="tit0_sip">[COMPLICATION.IMAGE_STYLE] == 1</Expression>
           </Expressions>
           <Compare expression="tit0_sip">
             <PartImage x="4" y="4" width="102" height="102">
@@ -1605,7 +1605,7 @@
         </PartDraw>
         <Condition>
           <Expressions>
-            <Expression name="tit1_sip">[COMPLICATION.SMALL_IMAGE_TYPE] == 2</Expression>
+            <Expression name="tit1_sip">[COMPLICATION.IMAGE_STYLE] == 1</Expression>
           </Expressions>
           <Compare expression="tit1_sip">
             <PartImage x="4" y="4" width="100" height="100">
@@ -2649,7 +2649,7 @@
         </PartDraw>
         <Condition>
           <Expressions>
-            <Expression name="tit2_sip">[COMPLICATION.SMALL_IMAGE_TYPE] == 2</Expression>
+            <Expression name="tit2_sip">[COMPLICATION.IMAGE_STYLE] == 1</Expression>
           </Expressions>
           <Compare expression="tit2_sip">
             <PartImage x="4" y="4" width="102" height="102">
