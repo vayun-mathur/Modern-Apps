@@ -167,8 +167,9 @@ the detail screen. The exact texts below name the step that fails.
 - "Max sign-in failed: arkoseRequired — Max asked for a security
   challenge this plugin cannot complete; sign in once in the official
   Max app, then try again" — Max reports Arkose as disabled for this
-  sign-in, so no in-app challenge is offered. Signing in once in the
-  official app may clear the flag.
+  sign-in (in the labs config or the fred data exchange), so no
+  in-app challenge is offered. Signing in once in the official app
+  may clear the flag.
 - "Max sign-in failed: the selected profile is PIN-locked; unlock it
   in the official Max app, then try again" and the "default profile"
   variant — the profile the plugin must use carries a PIN. The

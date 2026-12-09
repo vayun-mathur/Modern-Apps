@@ -1106,6 +1106,53 @@ class MaxPluginTest {
     }
 
     @Test
+    fun fred_disable_flag_takes_disabled_branch_and_persists() { runBlocking {
+        // The fred exchange itself can disable Arkose for this exchange
+        // (data.da): no challenge is offered, the disabled-branch text
+        // is shown, and the flag persists like a labs disable.
+        val store = mutableMapOf("username" to "viewer@example.com", "password" to "secret")
+        val b = object : NetworkBridge {
+            override suspend fun fetch(
+                url: String,
+                method: String,
+                headers: Map<String, String>,
+                body: ByteArray?,
+            ): FetchResult {
+                val payload = when {
+                    "v2_token" in url ->
+                        """{"data":{"attributes":{"token":"anon-tok"}}}"""
+                    "feature-flags/decisions" in url ->
+                        """{"config-hmac":{"config":{"id":"key-1","key":"c2VjcmV0"}},"arkose":{"config":{"apiDomain":"https://arkose.example/v2","disableArkose":false,"siteKeys":{"loginForm":"site-key-123"}}}}"""
+                    "/fred/dx" in url ->
+                        """{"data":{"da":true,"type":"arkoseDataExchange","attributes":{"blob":"fred-blob-xyz"}}}"""
+                    "/login" in url -> return FetchResult(
+                        status = 400,
+                        bytes = """{"errors":[{"code":"arkoseRequired","detail":"challenge required"}]}""".toByteArray(),
+                    )
+                    else -> return FetchResult(status = 404, bytes = ByteArray(0))
+                }
+                return FetchResult(status = 200, bytes = payload.toByteArray())
+            }
+        }
+        val p = JsStreamProvider(
+            manifest = JsPluginManifest.parse(pluginSource()),
+            displayName = "Max",
+            configJson = storeJson(store),
+            network = b,
+            titleFor = { _, _ -> "Space Show" to 2024 },
+            onSaveConfig = { updates -> store.putAll(updates) },
+        )
+        val failure = assertFailsWith<IllegalStateException> { p.login() }
+        assertTrue(
+            failure.message!!.endsWith("Max sign-in failed: arkoseRequired — Max asked for a security challenge this plugin cannot complete; sign in once in the official Max app, then try again"),
+            failure.message!!,
+        )
+        assertFalse(failure.message!!.contains("ARKOSE_CHALLENGE"), failure.message!!)
+        assertEquals("true", store["arkoseDisabled"])
+    }
+    }
+
+    @Test
     fun arkose_challenge_marker_fred_failure_still_emits_with_empty_blob() { runBlocking {
         val b = object : NetworkBridge {
             override suspend fun fetch(

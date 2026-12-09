@@ -275,17 +275,19 @@ function labsKey(c, anonRetried) {
         c.arkoseDisabled = aconf.disableArkose === true;
     }
 }
-// Fred data-exchange blob for the Arkose challenge page (the official
+// Fred data-exchange for the Arkose challenge page (the official
 // app's arkose.html passes it as data:{blob: ...}; without it the page
 // loads but its Continue action does nothing). POST /fred/dx on the
 // home-market host with the anonymous (or access) Bolt token and the
-// disco headers; no HMAC signing. Best-effort: any failure returns ""
-// so the blob never blocks emitting the challenge.
-function fredBlob(c) {
+// disco headers; no HMAC signing. Best-effort: any failure returns an
+// empty, enabled result so the exchange never blocks the challenge.
+// The reply's data.da flag says Arkose is disabled for this exchange;
+// callers treat that exactly like the labs arkoseDisabled flag.
+function fredExchange(c) {
     var tok = "";
-    try { tok = c.accessToken || ensureAnon(c); bootstrap(c, "/login"); } catch (e) { return ""; }
+    try { tok = c.accessToken || ensureAnon(c); bootstrap(c, "/login"); } catch (e) { return { blob: "", disabled: false }; }
     var url = "https://default.any-" + (c.homeMarket || "amer") + ".prd.api.discomax.com/fred/dx";
-    // One retry on failure, then give up with "".
+    // One retry on failure, then give up with an empty, enabled result.
     for (var attempt = 0; attempt < 2; attempt++) {
         try {
             var r = boltFetch(c, url, "POST",
@@ -293,11 +295,18 @@ function fredBlob(c) {
                 JSON.stringify({ data: { type: "arkoseDataExchange", attributes: { relativePath: "/login", styleTheme: "dark", phoneNumber: null } } }));
             if (!r.ok) continue;
             var j = softObj(r.text);
-            var blob = (((isObj(j.data) ? j.data : {}).attributes) || {}).blob || "";
-            if (typeof blob === "string" && blob) return blob;
+            var data = isObj(j.data) ? j.data : {};
+            var attrs = isObj(data.attributes) ? data.attributes : {};
+            var blob = attrs.blob || "";
+            var da = data.da !== undefined ? data.da : attrs.da;
+            var disabled = da === true || da === "true";
+            if (disabled || (typeof blob === "string" && blob)) {
+                return { blob: typeof blob === "string" ? blob : "", disabled: disabled };
+            }
         } catch (e) { /* retry once below */ }
     }
-    return "";
+    return { blob: "", disabled: false };
+}
 }
 // Extract the Bolt JWT pair from a /v2_token or refresh response:
 // access = data.attributes.token; the refresh token lives in included[]
@@ -442,13 +451,15 @@ function doLogin(config) {
         if (code === "arkoseRequired" || code === "arkose.required") {
             if (c.arkoseDisabled) { saveSession(c); throw new Error("Max sign-in failed: arkoseRequired — Max asked for a security challenge this plugin cannot complete; sign in once in the official Max app, then try again"); }
             if (suppliedArkoseToken) throw new Error("Max sign-in failed: arkose challenge token was rejected or expired — try Sign in again and complete the new challenge");
+            var fred = fredExchange(c);
+            if (fred.disabled) { c.arkoseDisabled = true; saveSession(c); throw new Error("Max sign-in failed: arkoseRequired — Max asked for a security challenge this plugin cannot complete; sign in once in the official Max app, then try again"); }
             var challengeSiteKey = c.arkoseSiteKey || suppliedArkoseSiteKey || "";
             var challengeApiDomain = c.arkoseApiDomain || "";
             if (!challengeSiteKey || !challengeApiDomain) throw new Error("Max needs a security check but the labs config did not include the Arkose site key — try again");
             throw new Error("ARKOSE_CHALLENGE " + JSON.stringify({
                 siteKey: challengeSiteKey,
                 apiDomain: challengeApiDomain,
-                blob: fredBlob(c),
+                blob: fred.blob,
                 language: "en-US"
             }));
         }
