@@ -881,6 +881,7 @@ function statusIsAuthenticated(j) {
 // it; an unverified cookie reads not-ok, not "stored session".
 function probe(config) {
     var c = cfg({ config: JSON.stringify(config || {}) });
+    var originalCookie = c.cookie;
     var hadCookie = !!c.cookie;
     ensureSession(c);
     if (c.cookie) {
@@ -908,9 +909,16 @@ function probe(config) {
         if (it.show_id || it.movie_content_id || it.contentId || it.id) { hit = it; break; }
     }
     if (!hit) throw new Error("Paramount+ health check: search returned no match for 'Star Trek'");
-    var session = hadCookie ? "stored session" : (c.cookie ? "signed in" : "anonymous");
-    return JSON.stringify({ ok: true, stage: "search",
-        detail: session + "; search resolved '" + (hit.title || "Star Trek") + "'" });
+    var sessionLabel = hadCookie ? "stored session" : (c.cookie ? "signed in" : "anonymous");
+    var result = { ok: true, stage: "search",
+        detail: sessionLabel + "; search resolved '" + (hit.title || "Star Trek") + "'" };
+    // A credential sign-in during probe minted this cookie: persist it
+    // exactly as resolve() does (saveSession __usaveconfig + the result
+    // session field, guarded against blank/unchanged), instead of
+    // burning the login and forcing the next call to sign in again.
+    var session = saveSession(c, originalCookie);
+    if (session) result.session = session;
+    return JSON.stringify(result);
 }
 
 function servers() {

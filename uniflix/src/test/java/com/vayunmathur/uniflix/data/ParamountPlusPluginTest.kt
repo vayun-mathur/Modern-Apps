@@ -1298,6 +1298,20 @@ class ParamountPlusPluginTest {
     }
 
     @Test
+    fun probe_sign_in_persists_the_minted_cookie() { runBlocking {
+        // Probe with only credentials signs in; that login must not be
+        // discarded - the minted cookie is saved for the next call.
+        val saved = mutableListOf<Map<String, String>>()
+        val result = providerWith(
+            bridge(),
+            """{"username":"viewer@example.com","password":"secret"}""",
+        ) { saved += it }.probe()
+        assertTrue(result.ok, result.detail)
+        assertTrue(saved.any { it["cookie"] == "sess=abc123; uid=7" }, saved.toString())
+    }
+    }
+
+    @Test
     fun probe_with_dead_stored_cookie_is_not_ok_and_names_re_sign_in() { runBlocking {
         // Search answers anonymously, so a dead cookie must not read as
         // a healthy "stored session": login/status says isLoggedIn:false.
