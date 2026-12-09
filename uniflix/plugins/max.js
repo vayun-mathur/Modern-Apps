@@ -307,7 +307,6 @@ function fredExchange(c) {
     }
     return { blob: "", disabled: false };
 }
-}
 // Extract the Bolt JWT pair from a /v2_token or refresh response:
 // access = data.attributes.token; the refresh token lives in included[]
 // (prefer the entity the refreshToken relationship points at, then any
@@ -391,6 +390,14 @@ function saveSession(c) {
         __usaveconfig(JSON.stringify(map));
     } catch (e) { /* persistence is best-effort */ }
 }
+// Persist immediately, bypassing doLogin's held save: used on the
+// Arkose-disabled throw paths, where the exception would otherwise
+// discard the held save and lose the learned disabled flag.
+function saveSessionNow(c) {
+    var held = c._holdSave;
+    c._holdSave = false;
+    try { saveSession(c); } finally { c._holdSave = held; }
+}
 function refreshAccess(c) {
     // At most one refresh exchange per resolve/login call (c is rebuilt
     // from args on every call): a server that keeps 401-ing a freshly
@@ -449,10 +456,10 @@ function doLogin(config) {
         if (r.ok && !(Array.isArray(j.errors) && j.errors.length)) break;
         var code = ((Array.isArray(j.errors) ? j.errors : [])[0] || {}).code || "";
         if (code === "arkoseRequired" || code === "arkose.required") {
-            if (c.arkoseDisabled) { saveSession(c); throw new Error("Max sign-in failed: arkoseRequired — Max asked for a security challenge this plugin cannot complete; sign in once in the official Max app, then try again"); }
+            if (c.arkoseDisabled) { saveSessionNow(c); throw new Error("Max sign-in failed: arkoseRequired — Max asked for a security challenge this plugin cannot complete; sign in once in the official Max app, then try again"); }
             if (suppliedArkoseToken) throw new Error("Max sign-in failed: arkose challenge token was rejected or expired — try Sign in again and complete the new challenge");
             var fred = fredExchange(c);
-            if (fred.disabled) { c.arkoseDisabled = true; saveSession(c); throw new Error("Max sign-in failed: arkoseRequired — Max asked for a security challenge this plugin cannot complete; sign in once in the official Max app, then try again"); }
+            if (fred.disabled) { c.arkoseDisabled = true; saveSessionNow(c); throw new Error("Max sign-in failed: arkoseRequired — Max asked for a security challenge this plugin cannot complete; sign in once in the official Max app, then try again"); }
             var challengeSiteKey = c.arkoseSiteKey || suppliedArkoseSiteKey || "";
             var challengeApiDomain = c.arkoseApiDomain || "";
             if (!challengeSiteKey || !challengeApiDomain) throw new Error("Max needs a security check but the labs config did not include the Arkose site key — try again");
