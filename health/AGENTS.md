@@ -34,9 +34,9 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/health/Navigation.kt
 ### data/ — Room entities + repository
 - com/vayunmathur/health/data/HealthRepository.kt
-- com/vayunmathur/health/data/Record.kt — also owns `DB_NAME` (`passwords-db`) and `healthDbConfigs` shared by the backup agent
+- com/vayunmathur/health/data/HealthDatabase.kt — `HealthDatabase`, migrations, `DB_NAME` (`passwords-db`), and `healthDbConfigs` shared by the backup agent
+- com/vayunmathur/health/data/Record.kt — `Record`, `RecordType`, embedded payloads, and `HealthDao`
 - com/vayunmathur/health/data/HealthConverters.kt — Room type converters (`Converters`)
-- com/vayunmathur/health/data/Record.kt
 - com/vayunmathur/health/data/NutritionScaling.kt
 - com/vayunmathur/health/data/MedicalRecords.kt
 - com/vayunmathur/health/data/FoodModels.kt

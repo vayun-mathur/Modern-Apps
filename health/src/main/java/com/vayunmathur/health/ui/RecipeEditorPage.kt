@@ -36,7 +36,7 @@ import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -176,7 +176,7 @@ internal fun RecipeEditorContent(
             }
         }
         LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(recipeIngredients, key = { it.ingredient.id }) { riData ->
+            itemsIndexed(recipeIngredients, key = { index, it -> "${it.ingredient.id}:$index" }) { _, riData ->
                 Card(modifier = Modifier.fillMaxWidth().clickable { onEditIngredient(riData) }) {
                     Row(modifier = Modifier.padding(8.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f)) {

@@ -35,10 +35,14 @@ class DoseReceiver : BroadcastReceiver() {
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
                 val medication = repository.getMedication(medicationId) ?: return@launch
-                // A medication that has since been stopped should not ring, whatever alarm was
-                // already armed for it.
-                if (medication.status != MedicationStatus.Active) {
-                    repository.disableReminders(context, medicationId)
+                // A medication that has since been stopped or had reminders turned off should not
+                // ring, whatever alarm (including a snooze) was already armed for it.
+                if (!medication.remindersActive) {
+                    if (medication.status != MedicationStatus.Active) {
+                        repository.disableReminders(context, medicationId)
+                    } else {
+                        DoseScheduler.cancel(context, scheduleId)
+                    }
                     return@launch
                 }
                 val name = listOfNotNull(medication.displayName, medication.strength).joinToString(" ")

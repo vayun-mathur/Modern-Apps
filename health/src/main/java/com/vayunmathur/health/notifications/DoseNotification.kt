@@ -26,22 +26,12 @@ object DoseNotification {
     private const val TAG = "DoseNotification"
 
     /** How long the reminder may ring unattended before the system drops it. */
-    private const val RING_TIMEOUT_MS = 10 * 60 * 1000L
+    internal const val RING_TIMEOUT_MS = 10 * 60 * 1000L
 
     fun post(context: Context, scheduleId: String, medicationId: String, medicationName: String) {
         createDoseChannels(context)
 
-        val fullScreen = Intent(context, DoseReminderActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            putExtra(DoseScheduler.EXTRA_SCHEDULE_ID, scheduleId)
-            putExtra(DoseScheduler.EXTRA_MEDICATION_ID, medicationId)
-        }
-        val fullScreenPending = PendingIntent.getActivity(
-            context,
-            scheduleId.hashCode(),
-            fullScreen,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
+        val fullScreenPending = fullScreenPendingIntent(context, scheduleId, medicationId)
 
         val builder = NotificationCompat.Builder(context, DOSE_REMINDER_CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
@@ -88,7 +78,25 @@ object DoseNotification {
             ?.cancel(DOSE_REMINDER_NOTIFICATION_ID)
     }
 
-    private fun actionIntent(
+    internal fun fullScreenPendingIntent(
+        context: Context,
+        scheduleId: String,
+        medicationId: String,
+    ): PendingIntent {
+        val fullScreen = Intent(context, DoseReminderActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra(DoseScheduler.EXTRA_SCHEDULE_ID, scheduleId)
+            putExtra(DoseScheduler.EXTRA_MEDICATION_ID, medicationId)
+        }
+        return PendingIntent.getActivity(
+            context,
+            scheduleId.hashCode(),
+            fullScreen,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+    }
+
+    internal fun actionIntent(
         context: Context,
         action: String,
         scheduleId: String,

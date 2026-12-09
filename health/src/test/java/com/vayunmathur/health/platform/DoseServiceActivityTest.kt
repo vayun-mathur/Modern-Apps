@@ -59,4 +59,40 @@ class DoseServiceActivityTest {
         controller.destroy()
     }
 
+    @Test
+    fun `dose sound service ongoing notification exposes content intent and actions and updates on second dose`() {
+        val first = Intent(context, DoseSoundService::class.java).apply {
+            putExtra(DoseScheduler.EXTRA_SCHEDULE_ID, "sched-1")
+            putExtra(DoseScheduler.EXTRA_MEDICATION_ID, "med-1")
+            putExtra(DoseSoundService.EXTRA_MEDICATION_NAME, "Aspirin 100 mg")
+        }
+        val controller = Robolectric.buildService(DoseSoundService::class.java, first).create()
+        val service = controller.get()
+        service.onStartCommand(first, 0, 1)
+
+        val nm = context.getSystemService(android.app.NotificationManager::class.java)!!
+        val shadowNm = org.robolectric.Shadows.shadowOf(nm)
+        val posted1 = shadowNm.getNotification(com.vayunmathur.health.notifications.DOSE_SERVICE_NOTIFICATION_ID)
+        kotlin.test.assertNotNull(posted1)
+        kotlin.test.assertNotNull(posted1.contentIntent, "ongoing notification must open reminder screen on tap")
+        val actions1 = posted1.actions.orEmpty().map { it.title.toString() }
+        kotlin.test.assertTrue(actions1.any { "Taken" in it }, "missing Taken action: $actions1")
+        kotlin.test.assertTrue(actions1.any { "Snooze" in it }, "missing Snooze action: $actions1")
+        assertEquals("Aspirin 100 mg", posted1.extras.getCharSequence(android.app.Notification.EXTRA_TEXT)?.toString())
+
+        // A second medication arriving while ringing must update the ongoing notification.
+        val second = Intent(context, DoseSoundService::class.java).apply {
+            putExtra(DoseScheduler.EXTRA_SCHEDULE_ID, "sched-2")
+            putExtra(DoseScheduler.EXTRA_MEDICATION_ID, "med-2")
+            putExtra(DoseSoundService.EXTRA_MEDICATION_NAME, "Metformin 500 mg")
+        }
+        service.onStartCommand(second, 0, 2)
+        val posted2 = shadowNm.getNotification(com.vayunmathur.health.notifications.DOSE_SERVICE_NOTIFICATION_ID)
+        kotlin.test.assertNotNull(posted2)
+        assertEquals("Metformin 500 mg", posted2.extras.getCharSequence(android.app.Notification.EXTRA_TEXT)?.toString())
+        val takenIntent = org.robolectric.Shadows.shadowOf(posted2.actions[0].actionIntent).savedIntent
+        assertEquals("med-2", takenIntent.getStringExtra(DoseScheduler.EXTRA_MEDICATION_ID))
+
+        controller.destroy()
+    }
 }

@@ -189,6 +189,7 @@ class HealthViewModelTest {
         val rows = repo.getAllInRange(RecordType.Hydration, start, end).first()
         assertTrue(rows.isNotEmpty())
         assertEquals(0.5, rows.first().value)
+        assertTrue(rows.first().endTime.isAfter(rows.first().startTime))
     }
 
     @Test
@@ -219,6 +220,7 @@ class HealthViewModelTest {
         val rows = repo.getAllInRange(RecordType.Nutrition, start, end).first()
         assertEquals(200.0, rows.first().value)
         assertEquals("Oats", rows.first().metadata)
+        assertTrue(rows.first().endTime.isAfter(rows.first().startTime))
     }
 
     @Test

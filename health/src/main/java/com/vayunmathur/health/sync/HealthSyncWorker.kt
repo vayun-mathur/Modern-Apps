@@ -109,55 +109,12 @@ class HealthSyncWorker(
         val healthConnectClient = HealthConnectClient.getOrCreate(applicationContext)
         val repository = HealthRepository.get(applicationContext)
         val ds = DataStoreUtils.getInstance(applicationContext)
-        var token = ds.getString("hc_token")
-        if (token == null) {
-            // 2. If no token exists, initialize one for the data types you care about
-            CLASSES.forEach { clazz ->
-                var pageToken: String? = null
-                do {
-                    val records = healthConnectClient.readRecords(
-                        ReadRecordsRequest(
-                            clazz,
-                            TimeRangeFilter.after(Instant.EPOCH),
-                            pageSize = INITIAL_PAGE_SIZE,
-                            pageToken = pageToken,
-                        )
-                    )
-                    repository.upsert(records.records.flatMap { it.toRecord() })
-                    pageToken = records.pageToken
-                } while (pageToken != null)
-                println("Completed inserting ${clazz.simpleName}")
-            }
-            token = healthConnectClient.getChangesToken(
-                ChangesTokenRequest(
-                    recordTypes = CLASSES
-                )
-            )
-            ds.setString("hc_token", token)
-        }
-        do {
-            val response = healthConnectClient.getChanges(token!!)
-
-            // Handle new/updated records
-            val upsertedRecords = response.changes.filterIsInstance<UpsertionChange>().map { it.record }
-
-            val newRecords = upsertedRecords.flatMap {
-                it.toRecord()
-            }
-            repository.upsert(newRecords)
-            println("Upserted ${newRecords.size} records")
-
-            // Handle deleted records
-            val deletedIds = response.changes.filterIsInstance<DeletionChange>().map { it.recordId }
-            repository.deleteByIds(deletedIds)
-
-            // Update token for the next iteration/sync
-            token = response.nextChangesToken
-            ds.setString("hc_token", token)
-
-            println("Deleted ${deletedIds.size} records")
-
-        } while (response.hasMore)
+        syncHealthConnect(
+            healthConnectClient = healthConnectClient,
+            repository = repository,
+            getToken = { ds.getString("hc_token") },
+            saveToken = { ds.setString("hc_token", it) },
+        )
     }
 
     /** Shared constants and helpers for HealthSyncWorker. */
@@ -165,7 +122,76 @@ class HealthSyncWorker(
         private const val TAG = "HealthSyncWorker"
 
         /** First-sync page size: the full backfill walks every record type once. */
-        private const val INITIAL_PAGE_SIZE = 5000
+        internal const val INITIAL_PAGE_SIZE = 5000
+
+        /**
+         * Syncs Health Connect changes into [repository], recovering automatically when
+         * Health Connect expires the saved changes token (after 30 days or permission churn).
+         */
+        internal suspend fun syncHealthConnect(
+            healthConnectClient: HealthConnectClient,
+            repository: HealthRepository,
+            getToken: suspend () -> String?,
+            saveToken: suspend (String) -> Unit,
+        ) {
+            suspend fun fullBackfill(): String {
+                // Acquire the changes token BEFORE walking readRecords so any write landing
+                // during the backfill is picked up by the next getChanges call (idempotent upsert).
+                val freshToken = healthConnectClient.getChangesToken(
+                    ChangesTokenRequest(recordTypes = CLASSES)
+                )
+                CLASSES.forEach { clazz ->
+                    var pageToken: String? = null
+                    do {
+                        val records = healthConnectClient.readRecords(
+                            ReadRecordsRequest(
+                                clazz,
+                                TimeRangeFilter.after(Instant.EPOCH),
+                                pageSize = INITIAL_PAGE_SIZE,
+                                pageToken = pageToken,
+                            )
+                        )
+                        repository.upsert(records.records.flatMap { it.toRecord() })
+                        pageToken = records.pageToken
+                    } while (pageToken != null)
+                }
+                saveToken(freshToken)
+                return freshToken
+            }
+
+            var token: String = getToken()?.takeIf { it.isNotEmpty() } ?: fullBackfill()
+            var recoveredFromExpiry = false
+            while (true) {
+                val response = healthConnectClient.getChanges(token)
+                if (response.changesTokenExpired) {
+                    if (recoveredFromExpiry) {
+                        Log.error(TAG, "Changes token remained expired after full backfill; stopping")
+                        break
+                    }
+                    Log.status(TAG, "Health Connect changes token expired; running full backfill")
+                    recoveredFromExpiry = true
+                    token = fullBackfill()
+                    continue
+                }
+
+                // Handle new/updated records
+                val upsertedRecords = response.changes.filterIsInstance<UpsertionChange>().map { it.record }
+                val newRecords = upsertedRecords.flatMap { it.toRecord() }
+                repository.upsert(newRecords)
+
+                // Handle deleted records
+                val deletedIds = response.changes.filterIsInstance<DeletionChange>().map { it.recordId }
+                if (deletedIds.isNotEmpty()) {
+                    repository.deleteByIds(deletedIds)
+                }
+
+                // Update token for the next iteration/sync
+                token = response.nextChangesToken
+                saveToken(token)
+
+                if (!response.hasMore) break
+            }
+        }
 
         fun enqueue(context: Context) {
             // No constraints: this worker reads Health Connect into Room and

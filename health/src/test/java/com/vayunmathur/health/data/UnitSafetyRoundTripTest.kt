@@ -181,6 +181,30 @@ class UnitSafetyRoundTripTest {
         assertEquals(0.5, exported.toRecord().single().value, 1e-9)
     }
 
+    @Test
+    fun `hydration and nutrition exports enforce strict endTime after startTime`() {
+        // Production logHydration/logMeal or older Room rows can have startTime == endTime.
+        // Health Connect IntervalRecord rejects startTime >= endTime with IllegalArgumentException.
+        val sameInstantHydration = storedHydrationRecord("hy-eq", start, start, Liters(0.5))
+        val exportedHydration = HealthAPI.hydrationRecord(sameInstantHydration)
+        assertTrue(exportedHydration.endTime.isAfter(exportedHydration.startTime))
+        assertEquals(0.5, exportedHydration.volume.inLiters, 1e-9)
+
+        val sameInstantNutrition = Record(
+            id = "nut-eq",
+            index = 0,
+            type = RecordType.Nutrition,
+            startTime = start,
+            endTime = start,
+            value = 250.0,
+            nutritionData = NutritionData(calories = 250.0, protein = 15.0),
+            metadata = "Snack",
+        )
+        val exportedNutrition = assertNotNull(HealthAPI.nutritionRecord(sameInstantNutrition))
+        assertTrue(exportedNutrition.endTime.isAfter(exportedNutrition.startTime))
+        assertEquals(250.0, exportedNutrition.energy?.inKilocalories ?: Double.NaN, 1e-9)
+    }
+
     // ------------------------------------------------------------------
     // Step 3b: nutrition field pairing (export constructors vs import accessors)
     // ------------------------------------------------------------------

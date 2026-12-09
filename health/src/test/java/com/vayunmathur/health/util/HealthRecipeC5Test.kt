@@ -141,4 +141,53 @@ class HealthRecipeC5Test {
         }
         assertTrue(first.any { it.name == "Fresh C5 Recipe" })
     }
+
+    @Test
+    fun `save second recipe sharing ingredient and serving unit does not crash or drop sibling units`() {
+        val repo = repository()
+        val sharedIng = ingredient("c5-shared-ing").copy(customName = "My Flour", isRecipe = true)
+        val unitGram = ServingUnit(id = "c5-shared-g", ingredientId = sharedIng.id, name = "g", grams = 1.0)
+        val unitCup = ServingUnit(id = "c5-shared-cup", ingredientId = sharedIng.id, name = "Cup", grams = 120.0)
+        kotlinx.coroutines.runBlocking {
+            repo.insertRecipe(Recipe(id = "c5-shared-r1", name = "Bread"))
+            repo.insertIngredient(sharedIng)
+            repo.insertServingUnit(unitGram)
+            repo.insertServingUnit(unitCup)
+            repo.insertRecipeIngredient(
+                RecipeIngredient(
+                    id = "c5-shared-ri1",
+                    recipeId = "c5-shared-r1",
+                    ingredientId = sharedIng.id,
+                    quantity = 2.0,
+                    unitId = unitCup.id,
+                ),
+            )
+        }
+        val done = CountDownLatch(1)
+        vm().saveRecipe(
+            existingRecipeId = null,
+            name = "Pancakes",
+            items = listOf(
+                HealthViewModel.RecipeIngredientLoad(
+                    ingredient = sharedIng.copy(customName = null, isRecipe = false),
+                    unit = unitCup,
+                    quantity = 1.5,
+                ),
+            ),
+            onComplete = { done.countDown() },
+        )
+        repeat(50) {
+            ShadowLooper.idleMainLooper()
+            if (done.count == 0L) return@repeat
+            Thread.sleep(10)
+        }
+        assertTrue(done.await(5, TimeUnit.SECONDS), "saveRecipe must complete without FK crash")
+        kotlinx.coroutines.runBlocking {
+            assertEquals(1, repo.getIngredientsForRecipe("c5-shared-r1").size)
+            val units = repo.getUnitsForIngredient(sharedIng.id).map { it.id }.toSet()
+            assertEquals(setOf(unitGram.id, unitCup.id), units)
+            assertEquals("My Flour", repo.getIngredient(sharedIng.id)?.customName)
+            assertTrue(repo.getIngredient(sharedIng.id)?.isRecipe == true)
+        }
+    }
 }

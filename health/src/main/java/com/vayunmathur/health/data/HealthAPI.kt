@@ -116,19 +116,19 @@ object HealthAPI {
     @Suppress("TooGenericExceptionCaught")
     suspend fun writeHealthRecord(record: Record) {
         Log.dev("HealthAPI", "writeHealthRecord: type=${record.type}, metadata=${record.metadata}")
-        val hcRecord: androidx.health.connect.client.records.Record = when (record.type) {
-            RecordType.Nutrition -> nutritionRecord(record) ?: return
-            RecordType.Hydration -> hydrationRecord(record)
-            RecordType.Weight -> weightRecord(record)
-            RecordType.Height -> heightRecord(record)
-            RecordType.BodyFat -> bodyFatRecord(record)
-            RecordType.LeanBodyMass -> leanBodyMassRecord(record)
-            RecordType.BoneMass -> boneMassRecord(record)
-            RecordType.BodyWaterMass -> bodyWaterMassRecord(record)
-            else -> return
-        }
-
         try {
+            val hcRecord: androidx.health.connect.client.records.Record = when (record.type) {
+                RecordType.Nutrition -> nutritionRecord(record) ?: return
+                RecordType.Hydration -> hydrationRecord(record)
+                RecordType.Weight -> weightRecord(record)
+                RecordType.Height -> heightRecord(record)
+                RecordType.BodyFat -> bodyFatRecord(record)
+                RecordType.LeanBodyMass -> leanBodyMassRecord(record)
+                RecordType.BoneMass -> boneMassRecord(record)
+                RecordType.BodyWaterMass -> bodyWaterMassRecord(record)
+                else -> return
+            }
+
             // Local-only mode (Health Connect missing or too old): the row just written to Room
             // above stays the source of truth and there is nothing to mirror into.
             val response = healthConnectClient?.insertRecords(listOf(hcRecord)) ?: return
@@ -147,13 +147,21 @@ object HealthAPI {
         }
     }
 
+    /**
+     * Health Connect interval records (NutritionRecord, HydrationRecord) reject
+     * `startTime >= endTime` with `IllegalArgumentException` on both pre-34 Jetpack
+     * validation and Android 14+ platform `IntervalRecord`. Guarantee a strict interval.
+     */
+    private fun intervalEnd(start: java.time.Instant, end: java.time.Instant): java.time.Instant =
+        if (end.isAfter(start)) end else start.plusSeconds(1)
+
     // The builders below are internal (not private) as the export half of the typed
     // seam: UnitSafetyRoundTripTest feeds their output back through the Health
     // Connect import to prove HC -> Room -> HC round-trips per mirrored type.
     internal fun nutritionRecord(record: Record): NutritionRecord? {
         val nd = record.nutritionData ?: return null
         val startInstant = record.startTime
-        val endInstant = record.endTime
+        val endInstant = intervalEnd(startInstant, record.endTime)
         return NutritionRecord(
             startTime = startInstant,
             startZoneOffset = systemOffsetAt(startInstant),
@@ -207,7 +215,7 @@ object HealthAPI {
 
     internal fun hydrationRecord(record: Record): HydrationRecord {
         val startInstant = record.startTime
-        val endInstant = record.endTime
+        val endInstant = intervalEnd(startInstant, record.endTime)
         return HydrationRecord(
             startTime = startInstant,
             startZoneOffset = systemOffsetAt(startInstant),

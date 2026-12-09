@@ -155,6 +155,12 @@ class HealthRepository private constructor(context: Context) :
         dao.deleteRecipeIngredient(recipeIngredient)
     suspend fun getIngredientsForRecipe(recipeId: String): List<RecipeIngredient> =
         dao.getIngredientsForRecipe(recipeId)
+    suspend fun saveRecipe(
+        recipe: Recipe,
+        ingredients: List<Ingredient>,
+        units: List<ServingUnit>,
+        recipeIngredients: List<RecipeIngredient>,
+    ) = dao.saveRecipe(recipe, ingredients, units, recipeIngredients)
 
     // Medical history — vaccinations, medications and their attachments
     suspend fun upsertVaccination(entry: VaccinationEntry) = medicalDao.upsertVaccination(entry)

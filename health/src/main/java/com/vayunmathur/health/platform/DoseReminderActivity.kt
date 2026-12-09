@@ -6,7 +6,9 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.setValue
 import com.vayunmathur.health.data.HealthRepository
 import com.vayunmathur.health.data.MedicationEntry
 import com.vayunmathur.health.notifications.DoseNotification
@@ -29,8 +31,8 @@ import kotlinx.coroutines.withContext
  */
 class DoseReminderActivity : ComponentActivity() {
 
-    private var scheduleId: String = ""
-    private var medicationId: String = ""
+    private var scheduleId by mutableStateOf("")
+    private var medicationId by mutableStateOf("")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         setShowWhenLocked(true)
@@ -59,7 +61,7 @@ class DoseReminderActivity : ComponentActivity() {
     }
 
     /** `singleInstance`, so a second dose arriving while this is up replaces the first. */
-    override fun onNewIntent(intent: Intent) {
+    public override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         readExtras(intent)
     }

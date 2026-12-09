@@ -68,6 +68,15 @@ class DoseReminderActivityC5Test {
                         startedAt = Instant.parse("2026-03-01T00:00:00Z"),
                     ),
                 )
+                HealthRepository.get(context).upsertMedication(
+                    MedicationEntry(
+                        id = "c5-med-2",
+                        displayName = "C5 Metformin",
+                        strength = "500 MG",
+                        doseForm = "Tablet",
+                        startedAt = Instant.parse("2026-03-01T00:00:00Z"),
+                    ),
+                )
             }
         }
     }
@@ -116,5 +125,25 @@ class DoseReminderActivityC5Test {
             "broadcast action is snooze, was ${broadcast.action}",
         )
         assertTrue(rule.activity.isFinishing, "activity finishes after snooze")
+    }
+
+    @Test
+    fun onNewIntentReloadsDisplayedMedicationAndActsOnNewId() {
+        settle()
+        val newIntent = android.content.Intent(context, DoseReminderActivity::class.java).apply {
+            putExtra(DoseScheduler.EXTRA_SCHEDULE_ID, "c5-med-2")
+            putExtra(DoseScheduler.EXTRA_MEDICATION_ID, "c5-med-2")
+        }
+        val activity = rule.activity
+        activity.onNewIntent(newIntent)
+        settle()
+        rule.onNodeWithText("C5 Metformin").assertIsDisplayed()
+        rule.onNodeWithText("Taken").performClick()
+        settle()
+        val broadcast = Shadows.shadowOf(context as Application).broadcastIntents.last()
+        assertTrue(
+            broadcast.getStringExtra(DoseScheduler.EXTRA_MEDICATION_ID) == "c5-med-2",
+            "expected c5-med-2, got ${broadcast.getStringExtra(DoseScheduler.EXTRA_MEDICATION_ID)}",
+        )
     }
 }

@@ -92,6 +92,32 @@ class ReceiversTest {
     }
 
     @Test
+    fun `dose receiver does not ring when remindersEnabled is false on active medication`() = runBlocking {
+        repo().upsertMedication(
+            MedicationEntry(
+                id = "recv-med-disabled",
+                displayName = "Disabled Reminder Med",
+                strength = "5mg",
+                startedAt = at,
+                status = MedicationStatus.Active,
+                doseTimes = listOf(28_800),
+                remindersEnabled = false,
+                scheduleAnchorDate = LocalDate(2024, 6, 1),
+            ),
+        )
+        val nm = context.getSystemService(android.app.NotificationManager::class.java)!!
+        nm.cancelAll()
+        sendDose(Intent().apply {
+            putExtra(DoseScheduler.EXTRA_SCHEDULE_ID, "recv-med-disabled")
+            putExtra(DoseScheduler.EXTRA_MEDICATION_ID, "recv-med-disabled")
+        })
+        assertTrue(
+            Shadows.shadowOf(nm).getNotification(com.vayunmathur.health.notifications.DOSE_REMINDER_NOTIFICATION_ID) == null,
+            "disabled medication reminder must not post notification",
+        )
+    }
+
+    @Test
     fun `dose action receiver taken records a dose`() = runBlocking {
         seedMedication("action-med-1")
         sendAction(Intent(DoseActionReceiver.ACTION_TAKEN).apply {

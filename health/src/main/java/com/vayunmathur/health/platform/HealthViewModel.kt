@@ -313,7 +313,7 @@ class HealthViewModel(
     /** Logs hydration as a typed volume: stored litres, mirrored as litres. */
     fun logHydration(volume: Liters, time: java.time.Instant) {
         logStoredRecord(
-            storedHydrationRecord(Uuid.random().toString(), time, time, volume),
+            storedHydrationRecord(Uuid.random().toString(), time, time.plusSeconds(1), volume),
             refreshBodyMetrics = false,
         )
     }
@@ -405,7 +405,7 @@ class HealthViewModel(
                 index = 0,
                 type = RecordType.Nutrition,
                 startTime = time,
-                endTime = time,
+                endTime = time.plusSeconds(1),
                 value = nutrition.calories,
                 nutritionData = nutrition,
                 metadata = displayName,
@@ -477,26 +477,20 @@ class HealthViewModel(
     ) {
         viewModelScope.launch {
             val id = existingRecipeId ?: Uuid.random().toString()
-            repository.insertRecipe(Recipe(id = id, name = name))
-
-            if (existingRecipeId != null) {
-                val oldIngredients = repository.getIngredientsForRecipe(existingRecipeId)
-                oldIngredients.forEach { repository.deleteRecipeIngredient(it) }
-            }
-
-            items.forEach { row ->
-                repository.insertIngredient(row.ingredient)
-                repository.insertServingUnit(row.unit)
-                repository.insertRecipeIngredient(
+            repository.saveRecipe(
+                recipe = Recipe(id = id, name = name),
+                ingredients = items.map { it.ingredient },
+                units = items.map { it.unit },
+                recipeIngredients = items.map { row ->
                     RecipeIngredient(
                         id = Uuid.random().toString(),
                         recipeId = id,
                         ingredientId = row.ingredient.id,
                         quantity = row.quantity,
                         unitId = row.unit.id,
-                    ),
-                )
-            }
+                    )
+                },
+            )
             withContext(Dispatchers.Main) { onComplete() }
         }
     }

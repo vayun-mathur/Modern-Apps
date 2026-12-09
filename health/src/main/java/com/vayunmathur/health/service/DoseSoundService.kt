@@ -18,11 +18,16 @@ import com.vayunmathur.health.R
 import com.vayunmathur.health.notifications.DOSE_RINGING_CHANNEL_ID
 import com.vayunmathur.health.notifications.DOSE_REMINDER_NOTIFICATION_ID
 import com.vayunmathur.health.notifications.DOSE_SERVICE_NOTIFICATION_ID
+import com.vayunmathur.health.notifications.DoseNotification
 import com.vayunmathur.health.notifications.createDoseChannels
+import com.vayunmathur.health.platform.DoseActionReceiver
+import com.vayunmathur.health.platform.DoseScheduler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -37,9 +42,13 @@ import kotlinx.coroutines.withContext
  */
 class DoseSoundService : Service() {
 
+    @Volatile
     private var mediaPlayer: MediaPlayer? = null
+
+    @Volatile
     private var vibrator: Vibrator? = null
     private var started = false
+    private var timeoutJob: Job? = null
 
     @Volatile
     private var destroyed = false
@@ -54,12 +63,16 @@ class DoseSoundService : Service() {
         createDoseChannels(this)
         startForeground(
             DOSE_SERVICE_NOTIFICATION_ID,
-            ongoingNotification(getString(R.string.dose_due_title)),
+            ongoingNotification(getString(R.string.dose_due_title), null, null),
             ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
         )
     }
 
-    private fun ongoingNotification(text: String): Notification =
+    private fun ongoingNotification(
+        text: String,
+        scheduleId: String?,
+        medicationId: String?,
+    ): Notification =
         NotificationCompat.Builder(this, DOSE_RINGING_CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle(getString(R.string.dose_due_title))
@@ -67,17 +80,58 @@ class DoseSoundService : Service() {
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setOngoing(true)
+            .apply {
+                if (!scheduleId.isNullOrEmpty() && !medicationId.isNullOrEmpty()) {
+                    // Once DoseSoundService takes over and cancels DOSE_REMINDER_NOTIFICATION_ID,
+                    // this ongoing notification is the only one left in the shade (especially on
+                    // Android 14+ when full-screen intent is denied or the screen is unlocked).
+                    // Without contentIntent and Taken/Snooze actions the user has no way to stop
+                    // the looping alarm and vibration.
+                    setContentIntent(DoseNotification.fullScreenPendingIntent(this@DoseSoundService, scheduleId, medicationId))
+                    addAction(
+                        0,
+                        getString(R.string.dose_taken),
+                        DoseNotification.actionIntent(
+                            this@DoseSoundService,
+                            DoseActionReceiver.ACTION_TAKEN,
+                            scheduleId,
+                            medicationId,
+                        ),
+                    )
+                    addAction(
+                        0,
+                        getString(R.string.dose_snooze),
+                        DoseNotification.actionIntent(
+                            this@DoseSoundService,
+                            DoseActionReceiver.ACTION_SNOOZE,
+                            scheduleId,
+                            medicationId,
+                        ),
+                    )
+                }
+            }
             .build()
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val scheduleId = intent?.getStringExtra(DoseScheduler.EXTRA_SCHEDULE_ID)
+        val medicationId = intent?.getStringExtra(DoseScheduler.EXTRA_MEDICATION_ID)
+        val name = intent?.getStringExtra(EXTRA_MEDICATION_NAME).orEmpty()
+        if (name.isNotEmpty() || (!scheduleId.isNullOrEmpty() && !medicationId.isNullOrEmpty())) {
+            getSystemService(NotificationManager::class.java)?.notify(
+                DOSE_SERVICE_NOTIFICATION_ID,
+                ongoingNotification(name.ifEmpty { getString(R.string.dose_due_title) }, scheduleId, medicationId),
+            )
+        }
+
+        // Bound unattended ringing to match DoseNotification.RING_TIMEOUT_MS.
+        timeoutJob?.cancel()
+        timeoutJob = scope.launch {
+            delay(DoseNotification.RING_TIMEOUT_MS)
+            stopSelf()
+        }
+
         if (started) return START_STICKY
         started = true
-
-        val name = intent?.getStringExtra(EXTRA_MEDICATION_NAME).orEmpty()
-        if (name.isNotEmpty()) {
-            getSystemService(NotificationManager::class.java)
-                ?.notify(DOSE_SERVICE_NOTIFICATION_ID, ongoingNotification(name))
-        }
 
         scope.launch {
             // prepare() blocks, so it belongs off the main thread. Vibration starts first: a
@@ -140,6 +194,7 @@ class DoseSoundService : Service() {
     }
 
     private fun startVibration() {
+        if (destroyed) return
         vibrator = getSystemService(VibratorManager::class.java)?.defaultVibrator
         vibrator?.vibrate(
             VibrationEffect.createWaveform(

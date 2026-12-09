@@ -187,6 +187,13 @@ class HealthApiRemoteC5Test {
     }
 
     @Test
+    fun `invalid record value does not crash writeHealthRecord`() = runTest {
+        // BodyFat outside 0..100 fails HC Percentage validation; must be swallowed so the local row survives.
+        HealthAPI.writeHealthRecord(record(RecordType.BodyFat, "remote-invalid-bf", 250.0))
+        assertTrue(client.inserted.isEmpty())
+    }
+
+    @Test
     fun `deletes remove locally and map types remotely`() = runTest {
         val repo = repository()
         val weight = record(RecordType.Weight, "remote-del-weight", 70.0)

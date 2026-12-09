@@ -329,4 +329,53 @@ class HealthDaoTest {
         dao.deleteRecipe(Recipe(id = recipeId, name = "Big salad"))
         assertNull(dao.getRecipe(recipeId))
     }
+
+    @Test
+    fun `re-inserting a referenced ingredient preserves serving units and avoids FK restrict`() = runTest {
+        val ingredient = Ingredient(
+            id = "shared-ing",
+            originalName = "Olive Oil",
+            customName = "EVOO",
+            isRecipe = true,
+            nutritionData = NutritionData(calories = 884.0),
+        )
+        val unitTbsp = ServingUnit(id = "u-tbsp", ingredientId = "shared-ing", name = "Tbsp", grams = 14.0)
+        val unitCup = ServingUnit(id = "u-cup", ingredientId = "shared-ing", name = "Cup", grams = 216.0)
+        dao.insertIngredient(ingredient)
+        dao.insertServingUnit(unitTbsp)
+        dao.insertServingUnit(unitCup)
+        dao.insertRecipe(Recipe(id = "r-1", name = "Dressing"))
+        dao.insertRecipeIngredient(
+            RecipeIngredient(id = "ri-1", recipeId = "r-1", ingredientId = "shared-ing", quantity = 2.0, unitId = "u-tbsp")
+        )
+
+        // Updating via insertIngredient must not DELETE+INSERT (which would crash on FK RESTRICT
+        // and cascade-delete sibling ServingUnits).
+        dao.insertIngredient(ingredient.copy(customName = "Extra Virgin Olive Oil"))
+        assertEquals("Extra Virgin Olive Oil", dao.getIngredient("shared-ing")?.customName)
+        assertEquals(setOf("u-tbsp", "u-cup"), dao.getUnitsForIngredient("shared-ing").map { it.id }.toSet())
+
+        // Saving a second recipe that shares the same ingredient and serving unit must succeed
+        // and keep the first recipe, sibling units, and local customName/isRecipe intact.
+        val remoteCopy = Ingredient(
+            id = "shared-ing",
+            originalName = "Olive Oil",
+            customName = null,
+            isRecipe = false,
+            nutritionData = NutritionData(calories = 884.0),
+        )
+        dao.saveRecipe(
+            recipe = Recipe(id = "r-2", name = "Marinade"),
+            ingredients = listOf(remoteCopy),
+            units = listOf(unitTbsp),
+            recipeIngredients = listOf(
+                RecipeIngredient(id = "ri-2", recipeId = "r-2", ingredientId = "shared-ing", quantity = 1.0, unitId = "u-tbsp")
+            ),
+        )
+        assertEquals(1, dao.getIngredientsForRecipe("r-1").size)
+        assertEquals(1, dao.getIngredientsForRecipe("r-2").size)
+        assertEquals(setOf("u-tbsp", "u-cup"), dao.getUnitsForIngredient("shared-ing").map { it.id }.toSet())
+        assertEquals("Extra Virgin Olive Oil", dao.getIngredient("shared-ing")?.customName)
+        assertTrue(dao.getIngredient("shared-ing")?.isRecipe == true)
+    }
 }
