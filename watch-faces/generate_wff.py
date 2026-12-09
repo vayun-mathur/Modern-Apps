@@ -4459,7 +4459,9 @@ def _wf_rotation():
         f'<Compare expression="rotShowIndices"><PartDraw x="0" y="0" width="450" height="450" alpha="76">{"".join(_ticks)}</PartDraw></Compare></Condition>{_slots}{_rest}</Scene></WatchFace>', nl=False)
 
 def _wf_bedtime():
-    _tc = "[CONFIGURATION.themeColor.0]"
+    # Single fixed color (#FFFA3D5F): dwf-runtime drops <=1-option ColorConfigurations
+    # (UserStyleRepositoryHelper logs "failed to parse UserStyleSetting:themeColor").
+    _tc = "#FFFA3D5F"
     def _d(x, expr):
         return f'<PartText x="{x}" y="133" width="102" height="170" alpha="157"><Variant mode="AMBIENT" target="alpha" value="140" /><Text align="CENTER"><Font family="facefont" size="131" weight="EXTRA_BOLD" color="{_tc}"><Template>%d<Parameter expression="{expr}" /></Template></Font></Text></PartText>'
     _col = f'<PartText x="207" y="132" width="36" height="170" alpha="157"><Variant mode="AMBIENT" target="alpha" value="140" /><Text align="CENTER"><Font family="facefont" size="131" weight="EXTRA_BOLD" color="{_tc}">:</Font></Text></PartText>'
@@ -4482,13 +4484,13 @@ def _wf_bedtime():
         f'<Complication type="SMALL_IMAGE">{_slot_img(188, 316, 24, "[COMPLICATION.SMALL_IMAGE]", _tc, amb=125, alpha=139)}</Complication></ComplicationSlot>')
     return _et_decl_pretty(
         '<WatchFace width="450" height="450"><Metadata key="CLOCK_TYPE" value="DIGITAL"/><Metadata key="PREVIEW_TIME" value="10:09:36"/>'
-        '<UserConfigurations><ColorConfiguration id="themeColor" displayName="Color" defaultValue="vermillion"><ColorOption id="vermillion" displayName="Vermillion" colors="#FFFA3D5F"/></ColorConfiguration></UserConfigurations>'
         '<Scene backgroundColor="#FF000000">'
         f'<PartText x="0" y="0" width="450" height="450" alpha="139"><Variant mode="AMBIENT" target="alpha" value="125"/><TextCircular centerX="225" centerY="225" width="287" height="287" startAngle="-35" endAngle="35" direction="CLOCKWISE" align="CENTER"><Font family="arcfont" size="29" weight="EXTRA_BOLD" color="{_tc}" letterSpacing="1.6">BEDTIME</Font></TextCircular></PartText>'
         f'{_clk}{_slot}</Scene></WatchFace>')
 
 def _wf_mode_split(slug, title, opt_id, opt_name, opt_col, arc_ang, arc_wt, clk_wt, qpfx, xs, dw, cw, lin_ia, lin_ta, lin_amb, arc_sid, arc_ls="", arc_w=259):
-    _tc = "[CONFIGURATION.themeColor.0]"
+    # Single fixed color (opt_col): dwf-runtime drops <=1-option ColorConfigurations.
+    _tc = opt_col
     def _d(x, expr):
         return f'<PartText x="{x}" y="133" width="{dw}" height="170"><Variant mode="AMBIENT" target="alpha" value="190" /><Text align="CENTER"><Font family="facefont" size="131" weight="{clk_wt}" color="{_tc}"><Template>%d<Parameter expression="{expr}" /></Template></Font></Text></PartText>'
     _col = f'<PartText x="{xs[2]}" y="133" width="{cw}" height="170"><Variant mode="AMBIENT" target="alpha" value="190" /><Text align="CENTER"><Font family="facefont" size="131" weight="{clk_wt}" color="{_tc}">:</Font></Text></PartText>'
@@ -4502,7 +4504,6 @@ def _wf_mode_split(slug, title, opt_id, opt_name, opt_col, arc_ang, arc_wt, clk_
     _arc = f'<ComplicationSlot slotId="{arc_sid}" x="25" y="25" width="400" height="400" supportedTypes="SHORT_TEXT LONG_TEXT"><DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" /><BoundingArc centerX="200" centerY="200" width="255" height="255" thickness="28" startAngle="152" endAngle="208" /><Complication type="SHORT_TEXT">{_ac}</Complication><Complication type="LONG_TEXT">{_ac}</Complication></ComplicationSlot>'
     return _et_decl_pretty(
         '<WatchFace width="450" height="450"><Metadata key="CLOCK_TYPE" value="DIGITAL"/><Metadata key="PREVIEW_TIME" value="10:09:36"/>'
-        f'<UserConfigurations><ColorConfiguration id="themeColor" displayName="Color" defaultValue="{opt_id}"><ColorOption id="{opt_id}" displayName="{opt_name}" colors="{opt_col}"/></ColorConfiguration></UserConfigurations>'
         '<Scene backgroundColor="#FF000000">'
         f'<PartText x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="220"/><TextCircular centerX="225" centerY="225" width="263" height="263" startAngle="-{arc_ang}" endAngle="{arc_ang}" direction="CLOCKWISE" align="CENTER"><Font family="arcfont" size="26" weight="{arc_wt}" color="{_tc}">{title}</Font></TextCircular></PartText>'
         f'{_clk}{_lin}{_arc}</Scene></WatchFace>')
@@ -7600,7 +7601,7 @@ if (missingReleaseSigningProperties.isNotEmpty()) {
         write(os.path.join(mod, "src/main/res/values/strings.xml"),
               f'<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <string name="watch_face_name">{label.replace("&", "&amp;")}</string>\n</resources>\n')
         _spec0 = SPEC[slug]
-        _editable = "true" if (slug != "colorform" and (_spec0.get("slots") or slug in ARC_SLOTS or _spec0.get("arc_slot") or _spec0.get("flavor_opts") or _spec0.get("flavor") or _spec0.get("layout") or slug in ("reveal", "bedtime", "downtime", "school", "pilot_bold", "analog_bold", "pilot", "field", "curry", "chronograph", "arts_culture", "analog_arcs", "vista"))) else "false"
+        _editable = "true" if (slug not in ("colorform", "arts_culture") and (_spec0.get("slots") or slug in ARC_SLOTS or _spec0.get("arc_slot") or _spec0.get("flavor_opts") or _spec0.get("flavor") or _spec0.get("layout") or slug in ("reveal", "bedtime", "downtime", "school", "pilot_bold", "analog_bold", "pilot", "field", "curry", "chronograph", "analog_arcs", "vista"))) else "false"
         write(os.path.join(mod, "src/main/res/xml/watch_face_info.xml"),
               f'<?xml version="1.0" encoding="utf-8"?>\n<WatchFaceInfo>\n    <Preview value="@drawable/preview" />\n    <Category value="CATEGORY_EMPTY" />\n    <Editable value="{_editable}" />\n</WatchFaceInfo>\n')
         write(os.path.join(mod, "src/main/res/raw/watchface.xml"), watchface(slug, is_digital, accent))
