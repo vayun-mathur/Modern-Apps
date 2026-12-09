@@ -6,7 +6,7 @@ _Install: ./install calculator (dev by default)._
 - Gradle: :calculator / dir: calculator/
 - Package roots present: ui, widget, domain, platform, network, intents
 - Entry files: MainActivity.kt + Route.kt + Navigation.kt (tab destinations: Calculator, Graph, Units)
-- Deps: :library:network, :library:widgets
+- Deps: :library:network, :library:widgets, :library:xr
 - Metadata: metadata_data/calculator.md (present)
 - Rust: no / screenshotTest: yes
 
@@ -23,6 +23,9 @@ _Install: ./install calculator (dev by default)._
 **Gotchas:**
 - There is no M memory register and no MC/MR/M+/M- keys; state that must persist across AC lives in assigned variables (`CalculatorTab.variables`), re-derived by re-evaluating history lines in order on every Enter
 - Currency rates are the only network call — everything else must stay offline-safe
+
+## Android XR (same APK on headsets)
+The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the calculator UI renders in a spatial panel; everywhere else it renders directly, unchanged.
 
 ## Key files
 ### Root — entry

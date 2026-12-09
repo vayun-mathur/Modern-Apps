@@ -14,6 +14,7 @@ import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.widgets.updateWidgetPreviews
+import com.vayunmathur.library.xr.ui.SpatialAppHost
 
 /** Entry activity hosting the calculator, graph and unit-converter pages. */
 class MainActivity : MaActivity() {
@@ -35,7 +36,10 @@ class MainActivity : MaActivity() {
 
     @Composable
     override fun Content() {
-        Navigation(viewModel, unitsRequest)
+        // XR: spatial panel on headsets, direct render everywhere else.
+        SpatialAppHost {
+            Navigation(viewModel, unitsRequest)
+        }
     }
 
     /**

@@ -20,5 +20,8 @@ dependencies {
     // Live currency exchange rates fetched from api.maproj.org via the shared client.
     implementation(project(":library:network"))
     implementation(project(":library:widgets"))
+    // Android XR: same APK runs flat on phones and as a spatial panel
+    // on headsets; SpatialAppHost decides at runtime.
+    implementation(project(":library:xr"))
     testImplementation(libs.androidx.work.testing)
 }
