@@ -13,6 +13,7 @@ import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.util.DataStoreUtils
 import com.vayunmathur.library.util.IntentLauncher
+import com.vayunmathur.library.xr.ui.SpatialAppHost
 import com.vayunmathur.openassistant.data.OpenAssistantRepository
 import com.vayunmathur.openassistant.platform.AssistantViewModel
 import com.vayunmathur.openassistant.platform.FormFactor
@@ -77,8 +78,11 @@ class MainActivity : MaActivity() {
         // No OfflineAware banner here: download gating already surfaces
         // offline state via InitialModelDownloadChecker, and web tools
         // report their own clean error strings when the network is down.
-        InitialModelDownloadChecker(ds, ModelUrls.INITIAL) {
-            Navigation(assistantViewModel)
+        // XR: spatial panel on headsets, direct render everywhere else.
+        SpatialAppHost {
+            InitialModelDownloadChecker(ds, ModelUrls.INITIAL) {
+                Navigation(assistantViewModel)
+            }
         }
     }
 

@@ -123,6 +123,9 @@ dependencies {
     // watch sync/voice code writes through.
     implementation(libs.androidx.wear.compose.material)
     implementation(project(":library:log"))
+    // Android XR: same APK runs flat on phone/watch and as a spatial panel
+    // on headsets; SpatialAppHost decides at runtime (Wave 0 spike).
+    implementation(project(":library:xr"))
 
     // generative UI: the model emits A2UI components, rendered natively in chat
     implementation(libs.androidx.a2ui.model)
