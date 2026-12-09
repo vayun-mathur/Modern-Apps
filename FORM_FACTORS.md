@@ -20,13 +20,13 @@ faces are one grouped row. See *Coverage* below.
 | App | Phone | Tablet | Watch | TV | XR | Car |
 | --- | --- | --- | --- | --- | --- | --- |
 | appstore | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ |
-| astronomy | ✅ | 🚧 | 🚧 | ❌ | ✅ | ❌ |
+| astronomy | ✅ | 🚧 | ❌ | ❌ | ✅ | ❌ |
 | auto | ✅ | ❌ | ❌ | ❌ | ❌ | ✅ |
 | backup | ✅ | 🚧 | ❌ | ❌ | ✅ | ❌ |
 | calculator | ✅ | ✅ | 🚧 | ❌ | ✅ | ❌ |
 | calendar | ✅ | 🚧 | ✅ | ❌ | ✅ | ❌ |
 | camera | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ |
-| cast | ✅ | 🚧 | 🚧 | ❌ | ✅ | ❌ |
+| cast | ✅ | 🚧 | ❌ | ❌ | ✅ | ❌ |
 | cast/tv (:cast:tv) | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ |
 | clock | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ |
 | code | ✅ | ✅ | ❌ | ❌ | ✅ | ❌ |
@@ -54,14 +54,14 @@ faces are one grouped row. See *Coverage* below.
 | games/unblockjam | ✅ | 🚧 | ❌ | ❌ | 🚧 | ❌ |
 | games/voxels | ✅ | 🚧 | ❌ | ❌ | 🚧 | ❌ |
 | games/wordmaker | ✅ | 🚧 | ❌ | ❌ | 🚧 | ❌ |
-| globalesim | ✅ | ✅ | 🚧 | ❌ | ✅ | ❌ |
-| health | ✅ | 🚧 | 🚧 | ❌ | ✅ | ❌ |
+| globalesim | ✅ | ✅ | ❌ | ❌ | ✅ | ❌ |
+| health | ✅ | 🚧 | ❌ | ❌ | ✅ | ❌ |
 | home | ✅ | 🚧 | 🚧 | ✅ | ✅ | ❌ |
 | keyboard | ✅ | 🚧 | ❌ | ❌ | ❌ | ❌ |
 | launcher | ✅ | 🚧 | ✅ | ✅ | ✅ | ❌ |
 | logviewer | ✅ | 🚧 | ❌ | ❌ | ✅ | ❌ |
 | madeveloper | ✅ | 🚧 | ❌ | ❌ | ✅ | ❌ |
-| maps | ✅ | ✅ | ✅ | 🚧 | ✅ | ✅ |
+| maps | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ |
 | measure | ✅ | 🚧 | ❌ | ❌ | ✅ | ❌ |
 | music | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ |
 | networklocation | ✅ | 🚧 | ❌ | ❌ | ✅ | ❌ |
@@ -70,21 +70,21 @@ faces are one grouped row. See *Coverage* below.
 | office | ✅ | ✅ | ❌ | ❌ | ✅ | ❌ |
 | openassistant | ✅ | ✅ | ✅ | ❌ | ✅ | 🚧 |
 | parentalcontrols | ✅ | 🚧 | ❌ | ❌ | ✅ | ❌ |
-| passwords | ✅ | 🚧 | 🚧 | ❌ | ✅ | ❌ |
+| passwords | ✅ | 🚧 | ❌ | ❌ | ✅ | ❌ |
 | pdf | ✅ | ✅ | ❌ | ❌ | ✅ | ❌ |
 | photos | ✅ | ✅ | ❌ | 🚧 | ✅ | ❌ |
-| screentime | ✅ | 🚧 | 🚧 | ❌ | ✅ | ❌ |
+| screentime | ✅ | 🚧 | ❌ | ❌ | ✅ | ❌ |
 | securemail | ✅ | 🚧 | ✅ | ❌ | ✅ | ❌ |
 | setupwizard | ✅ | 🚧 | ❌ | ❌ | ✅ | ❌ |
 | share | ✅ | 🚧 | ❌ | ❌ | ✅ | ❌ |
 | shop | ✅ | ✅ | 🚧 | ❌ | ✅ | ❌ |
 | speech | ✅ | 🚧 | ❌ | ❌ | ✅ | ❌ |
 | taxi | ✅ | ✅ | 🚧 | ❌ | ✅ | 🚧 |
-| things | ✅ | 🚧 | 🚧 | ❌ | ✅ | ❌ |
+| things | ✅ | 🚧 | ❌ | ❌ | ✅ | ❌ |
 | todo | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ |
 | translate | ✅ | 🚧 | 🚧 | ❌ | ✅ | ❌ |
 | travel | ✅ | 🚧 | 🚧 | ❌ | ✅ | ❌ |
-| tuner | ✅ | ✅ | 🚧 | ❌ | ✅ | ❌ |
+| tuner | ✅ | ✅ | ❌ | ❌ | ✅ | ❌ |
 | uniflix | ✅ | 🚧 | 🚧 | ✅ | ✅ | ❌ |
 | updater | ✅ | 🚧 | ❌ | ❌ | ✅ | ❌ |
 | vpn | ✅ | ✅ | 🚧 | ❌ | ✅ | ❌ |
@@ -154,26 +154,29 @@ faces are one grouped row. See *Coverage* below.
   (phone/watch-centric), and `auto` ❌ (head-unit host). `keyboard`
   Tablet 🚧 (borderline: settings/IME should scale to tablet).
 - Watch borderline calls (one line each):
-  - `astronomy` Watch 🚧 — tonight/sky summary is glanceable.
+  - `astronomy` Watch ❌ — sky viewing needs the phone's sensors and
+    screen; a wrist summary has no job to do.
   - `calculator` Watch 🚧 — a basic watch calculator is plausible.
-  - `cast` Watch 🚧 — watch as a cast/media remote control.
+  - `cast` Watch ❌ — casting is a phone-to-TV job; no watch role.
   - `education` Watch ❌ — lesson content is heavy creation/study.
   - `emergency` Watch 🚧 — SOS is phone/watch-centric by purpose.
   - `euicc` Watch ❌ — eSIM provisioning is setup-heavy, not glanceable.
   - `everysync` Watch ❌ — sync engine is heavy/background, no watch UI.
   - `files` Watch ❌ — file browsing/management is heavy on a watch.
-  - `globalesim` Watch 🚧 — data/credit balance is glanceable.
+  - `globalesim` Watch ❌ — phone eSIM plans have no wrist job.
   - `measure` Watch ❌ — camera/AR measurement is phone-sensor bound.
   - `parentalcontrols` Watch ❌ — supervision config is heavy setup.
-  - `passwords` Watch 🚧 — quick lookup/codes are glanceable (borderline).
+  - `passwords` Watch ❌ — a credential vault does not belong on a wrist.
   - `photos` Watch ❌ — photo browsing is not a glanceable companion.
-  - `screentime` Watch 🚧 — today's usage total is glanceable.
+  - `screentime` Watch ❌ — phone-usage statistics have no wrist job.
   - `speech` Watch ❌ — system STT/TTS service, no companion UI planned.
-  - `things` Watch 🚧 — hydration goal/sips are glanceable (BLE tracker).
-  - `tuner` Watch 🚧 — watch mic plus a single-note meter is plausible.
+  - `things` Watch ❌ — BLE bottle/scale companion has no wrist job.
+  - `tuner` Watch ❌ — tuning needs the mic held at the instrument.
   - `vpn` Watch 🚧 — a connect/status toggle is a watch control.
-- TV: only `photos` 🚧 (leanback viewing), `weather` 🚧 (ambient TV),
-  and `maps` 🚧 (leanback maps) join the existing TV ✅ apps; every
+  - `health` Watch ❌ — the Health watch app was removed by owner
+    decision; phone sensors/charts are the experience.
+- TV: only `photos` 🚧 (leanback viewing) and `weather` 🚧 (ambient
+  TV) join the existing TV ✅ apps; `maps` TV ❌ (no leanback job); every
   other former TV ❌ stays ❌ (TV is media/home/store/launcher/cast only).
 - Car: only `findfamily` 🚧, `taxi` 🚧, and `openassistant` 🚧
   (voice in car) join the existing Car ✅ apps; every other former
