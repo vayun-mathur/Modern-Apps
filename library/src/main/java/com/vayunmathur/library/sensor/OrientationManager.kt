@@ -46,6 +46,10 @@ class OrientationManager(private val context: Context) : SensorEventListener {
         context.getSystemService(Context.WINDOW_SERVICE) as WindowManager?
     private val _orientation = MutableStateFlow<DeviceOrientation?>(null)
     val orientation: StateFlow<DeviceOrientation?> = _orientation
+    private val _isRunning = MutableStateFlow(false)
+
+    /** True only while at least one sensor listener is actually registered. */
+    val isRunning: StateFlow<Boolean> = _isRunning
     private var declinationDeg = 0.0
     private var accel = FloatArray(SENSOR_VECTOR_SIZE)
     private var mag = FloatArray(SENSOR_VECTOR_SIZE)
@@ -76,28 +80,58 @@ class OrientationManager(private val context: Context) : SensorEventListener {
         } catch (_: Exception) { 0.0 }
     }
 
+    /**
+     * Starts sensor fusion if not already running. Sensors are re-fetched on
+     * every attempt and [isRunning] is set only when at least one
+     * `registerListener` call actually succeeds, so a failed attempt (no
+     * sensor present, or registration refused) does not latch: a later
+     * [start] or [refresh] retries from scratch.
+     */
     fun start() {
         if (running) return
-        running = true
         first = true
+        var registered = false
         val rotVec = sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
-        if (rotVec != null) {
+        if (rotVec != null &&
             sensorManager.registerListener(this, rotVec, SensorManager.SENSOR_DELAY_GAME)
+        ) {
             useRotationVector = true
+            registered = true
         } else {
+            // No rotation vector, or its registration was refused: fall back
+            // to the accelerometer + magnetometer pair.
+            var fallbackRegistered = false
             sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let {
-                sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME)
+                if (sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME)) {
+                    fallbackRegistered = true
+                }
             }
             sensorManager.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD)?.let {
-                sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME)
+                if (sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME)) {
+                    fallbackRegistered = true
+                }
             }
-            useRotationVector = false
+            if (fallbackRegistered) {
+                useRotationVector = false
+                registered = true
+            }
         }
+        running = registered
+        _isRunning.value = registered
+    }
+
+    /**
+     * Re-attempts [start] when no listener is actually registered; a no-op
+     * while running. Safe to call on every lifecycle resume / focus regain.
+     */
+    fun refresh() {
+        if (!running) start()
     }
 
     fun stop() {
         if (!running) return
         running = false
+        _isRunning.value = false
         sensorManager.unregisterListener(this)
         hasAccel = false
         hasMag = false

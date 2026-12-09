@@ -9,6 +9,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -113,6 +114,39 @@ class OrientationManagerTest {
             assertNotNull(mgr.orientation.value, "no orientation for display rotation $rotation")
             mgr.stop()
         }
+    }
+
+    @Test fun startWithNoSensorsDoesNotLatchAndRefreshRecoversWhenSensorAppears() {
+        val mgr = OrientationManager(ctx)
+        mgr.start() // no sensors registered by Robolectric yet
+        assertFalse(mgr.isRunning.value)
+        assertTrue(!Shadows.shadowOf(sensorManager).hasListener(mgr))
+
+        // Sensor becomes available later (e.g. access granted after start).
+        val rv = addSensor(Sensor.TYPE_ROTATION_VECTOR)
+        mgr.refresh()
+        assertTrue(mgr.isRunning.value)
+        assertTrue(Shadows.shadowOf(sensorManager).hasListener(mgr))
+        mgr.onSensorChanged(event(rv, 0f, 0f, 0f, 1f))
+        assertNotNull(mgr.orientation.value)
+
+        // refresh() while running is a no-op, stop() clears the signal.
+        mgr.refresh()
+        assertTrue(mgr.isRunning.value)
+        mgr.stop()
+        assertFalse(mgr.isRunning.value)
+    }
+
+    @Test fun startIsRetryableWithoutRefreshAfterFailedAttempt() {
+        val mgr = OrientationManager(ctx)
+        mgr.start()
+        assertFalse(mgr.isRunning.value)
+        val rv = addSensor(Sensor.TYPE_ROTATION_VECTOR)
+        mgr.start()
+        assertTrue(mgr.isRunning.value)
+        mgr.onSensorChanged(event(rv, 0f, 0f, 0f, 1f))
+        assertNotNull(mgr.orientation.value)
+        mgr.stop()
     }
 
     @Test fun noSensorsAndIrrelevantEventsAreSafe() {

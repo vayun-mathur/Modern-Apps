@@ -76,7 +76,7 @@
 - com/vayunmathur/library/util/LocalizedDateNames.kt
 - com/vayunmathur/library/util/Util.kt
 ### sensor/ — shared sensors
-- com/vayunmathur/library/sensor/OrientationManager.kt
+- com/vayunmathur/library/sensor/OrientationManager.kt — fuses rotation-vector (or accel+mag fallback) into `orientation`; `start()` re-fetches sensors on every attempt and `isRunning` is true only when at least one `registerListener` actually succeeds, so a failed registration never latches and a later `start()`/`refresh()` retries; `refresh()` is the idempotent retry entry for lifecycle resume/focus hooks
 
 ## Verify (this module only)
 ```
