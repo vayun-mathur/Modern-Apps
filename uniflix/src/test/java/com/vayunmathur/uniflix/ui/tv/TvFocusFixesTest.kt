@@ -56,6 +56,20 @@ class TvFocusFixesTest {
         assertFocused("Off")
     }
 
+    @Test fun addAddonDialogFocusesUrlField() {
+        composeRule.setContent {
+            DynamicTheme {
+                TvAddAddonDialog(
+                    adding = false,
+                    onDismiss = {},
+                    onConfirm = {},
+                    onImportJs = {},
+                )
+            }
+        }
+        assertFocused("Addon URL")
+    }
+
     @Test fun qualityPickerFocusesSelectedHeight() {
         composeRule.setContent {
             DynamicTheme {

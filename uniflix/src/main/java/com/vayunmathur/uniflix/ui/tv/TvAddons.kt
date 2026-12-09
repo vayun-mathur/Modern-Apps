@@ -204,6 +204,8 @@ internal fun TvAddAddonDialog(
     onImportJs: () -> Unit,
 ) {
     var url by remember { mutableStateOf("") }
+    val urlFocus = remember { FocusRequester() }
+    TvInitialFocus(urlFocus)
     TvDialog(
         title = stringResource(R.string.add_addon),
         onDismissRequest = onDismiss,
@@ -214,6 +216,7 @@ internal fun TvAddAddonDialog(
                 onValueChange = { url = it },
                 placeholder = stringResource(R.string.addon_url_hint),
                 keyboardType = KeyboardType.Uri,
+                focusRequester = urlFocus,
             )
             TvButton(
                 text = stringResource(R.string.import_js),
