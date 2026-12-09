@@ -37,6 +37,27 @@ private val netflixSignedInRow = AddonRow(
     isDefault = true,
 )
 
+// The exact TV guidance AddonsViewModel stores in lastError when Max
+// demands an Arkose check on TV (mirrors R.string.arkose_tv_phone_sign_in).
+private val maxArkoseGuidanceRow = AddonRow(
+    entity = AddonEntity(
+        dbId = 5,
+        manifestUrl = "js:com.vayunmathur.uniflix.max",
+        baseUrl = "",
+        addonId = "com.vayunmathur.uniflix.max",
+        name = "Max",
+        version = "0.2.0",
+        enabled = true,
+        priority = 2,
+        kind = "js",
+        configJson = """{"username":"viewer@example.com"}""",
+        lastError = "Max asked for a security check. Complete Max sign-in in " +
+            "UniFlix on your phone, then this TV can use the saved session.",
+        updatedAt = 0L,
+    ),
+    isDefault = false,
+)
+
 private val disneyErrorRow = AddonRow(
     entity = AddonEntity(
         dbId = 4,
@@ -60,7 +81,9 @@ private val disneyErrorRow = AddonRow(
 /**
  * TV captures for `:uniflix` in the `tv` bucket: the signed-in addon card,
  * the long sign-in error card, the signed-in addon detail (sign-out,
- * Netflix viewableId, masked password) and the playback error panel.
+ * Netflix viewableId, masked password), the addon detail carrying the
+ * Max Arkose phone-sign-in guidance, the signing-in addon detail and the
+ * playback error panel.
  * Stateless bodies only — no ViewModel, no database, no player.
  */
 class TvMetadataPreviews {
@@ -117,6 +140,52 @@ class TvMetadataPreviews {
                     onRetry = {},
                 )
             }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "4-tv-addon-detail-arkose-guidance", device = TV, group = "tv")
+    @Composable
+    fun Preview4TvAddonDetailArkoseGuidance() {
+        MaTvTheme(TvAccent.Amber) {
+            TvAddonDetailContent(
+                row = maxArkoseGuidanceRow,
+                signingIn = false,
+                onToggleEnabled = {},
+                onToggleDefault = {},
+                onTest = {},
+                onRefresh = {},
+                onRemove = {},
+                onSignIn = { _, _, _ -> },
+                onSignOut = {},
+                onImportJs = {},
+                onSaveConfig = { _, _ -> },
+                initialPassword = "fixture-password",
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "5-tv-addon-detail-signing-in", device = TV, group = "tv")
+    @Composable
+    fun Preview5TvAddonDetailSigningIn() {
+        MaTvTheme(TvAccent.Amber) {
+            TvAddonDetailContent(
+                row = maxArkoseGuidanceRow.copy(
+                    entity = maxArkoseGuidanceRow.entity.copy(lastError = null),
+                ),
+                signingIn = true,
+                onToggleEnabled = {},
+                onToggleDefault = {},
+                onTest = {},
+                onRefresh = {},
+                onRemove = {},
+                onSignIn = { _, _, _ -> },
+                onSignOut = {},
+                onImportJs = {},
+                onSaveConfig = { _, _ -> },
+                initialPassword = "fixture-password",
+            )
         }
     }
 }
