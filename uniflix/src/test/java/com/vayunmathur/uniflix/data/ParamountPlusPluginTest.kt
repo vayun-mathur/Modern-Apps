@@ -494,6 +494,25 @@ class ParamountPlusPluginTest {
     }
 
     @Test
+    fun minted_device_id_is_in_resolve_session_field_without_usaveconfig_host() { runBlocking {
+        // Direct engine call with no saveConfig host: __usaveconfig
+        // has nowhere to go, so persistence depends on the resolve
+        // result's session field carrying the minted deviceId.
+        val (net, cap) = capturing { null }
+        val engine = JsPluginEngine(
+            manifest = JsPluginManifest.parse(pluginSource()),
+            network = net,
+        )
+        val raw = engine.resolve(
+            """{"tmdb":42,"type":"series","season":2,"episode":3,"config":"{\"cookie\":\"sess=1\"}","title":"Space Show","year":2024}""",
+        )
+        val bodyDevice = Regex(""""deviceId":"([^"]+)"""").find(cap.topazBodies.single())!!.groupValues[1]
+        val sessionDevice = Regex(""""session":\{"deviceId":"([^"]+)"""").find(raw)?.groupValues?.get(1)
+        assertEquals(bodyDevice, sessionDevice, raw)
+    }
+    }
+
+    @Test
     fun failed_ip_lookup_omits_ip_address_instead_of_sending_empty() { runBlocking {
         val base = bridge()
         val noIp = object : NetworkBridge {

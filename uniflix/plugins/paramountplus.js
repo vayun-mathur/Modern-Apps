@@ -994,6 +994,11 @@ function streamingUrl(c, contentId, canRelogin) {
 function saveMintedDeviceId(c, previousDeviceId) {
     if (!c.deviceId || c.deviceId === previousDeviceId) return null;
     var session = { deviceId: c.deviceId };
+    // Remember the minted id on c as well: when __usaveconfig is
+    // absent or fails, resolve() still returns it in the result
+    // session field (see resolve), so deviceId persistence does
+    // not depend solely on the host binding.
+    c._mintedDeviceSession = session;
     try {
         if (typeof __usaveconfig === "function") {
             __usaveconfig(JSON.stringify(session));
@@ -1049,6 +1054,16 @@ function resolve(args) {
         headers: playback.headers || {},
     };
     var session = saveSession(c, originalCookie);
+    // A deviceId minted mid-resolve (stored cookie, no stored
+    // deviceId) leaves the cookie unchanged, so saveSession may
+    // have returned null; still carry the minted id in the result
+    // session field for hosts that only read the result.
+    if (c._mintedDeviceSession) {
+        if (!session) session = {};
+        if (session.deviceId !== c._mintedDeviceSession.deviceId) {
+            session.deviceId = c._mintedDeviceSession.deviceId;
+        }
+    }
     if (session) result.session = session;
     return JSON.stringify(result);
 }
