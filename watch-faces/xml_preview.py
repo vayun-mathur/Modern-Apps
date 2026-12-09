@@ -361,6 +361,10 @@ class Renderer:
             v = vals[idx] if idx < len(vals) else ""
             return repr(v) if not re.fullmatch(r"-?\d+(\.\d+)?", str(v)) else str(v)
 
+        def cfg_id_sub(m):
+            cid = m.group(1)
+            return repr(self.config_default.get(cid, ""))
+
         def val_sub(m):
             k = m.group(1)
             if k not in values:
@@ -373,6 +377,7 @@ class Renderer:
             return str(v)
 
         s = re.sub(r"\[CONFIGURATION\.([\w]+)\.(\d+)\]", cfg_sub, expr)
+        s = re.sub(r"\[CONFIGURATION\.([\w]+)\]", cfg_id_sub, s)
         s = re.sub(r"\[([A-Z_0-9.]+)\]", val_sub, s)
         s = s.replace("&&", " and ").replace("||", " or ")
         s = re.sub(r"\bnull\b", "None", s)
