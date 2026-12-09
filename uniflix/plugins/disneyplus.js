@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.disneyplus name="Disney+" version=0.3.2
+// @uniflix-plugin id=com.vayunmathur.uniflix.disneyplus name="Disney+" version=0.3.3
 //
 // Disney+ for UniFlix. Sign in with only your Disney+ email + password in
 // the addon settings. Flow (reverse-engineered from com.disney.disneyplus
@@ -92,7 +92,17 @@ function bootstrap(c) {
 function endpoint(doc, service, key) {
     var svc = ((doc && doc.services) || {})[service] || {};
     var eps = ((svc.client || {}).endpoints) || {};
-    return eps[key] || eps[Object.keys(eps)[0]] || {};
+    var ep = eps[key];
+    // Mirror the app's ServiceClientDefinition.getEndpoint: a missing
+    // or renamed bootstrap key is a configuration error
+    // (missing.url.from.config), never a reason to silently substitute
+    // some other endpoint — for the Widevine licence href that would
+    // have sent the CDM challenge to the wrong service entirely.
+    if (!ep) {
+        throw new Error("Disney+ bootstrap config has no " + service + "." + key +
+            " endpoint (missing.url.from.config); sign in again");
+    }
+    return ep;
 }
 function fillTemplate(href, map) {
     var out = String(href || "");
@@ -595,11 +605,13 @@ function findTitle(doc, c, title, kind) {
     // Content REST search: context selects the endpoint key; variables fill the href template.
     var cep = endpoint(doc, "content", "getSearchResults");
     if (cep.href) {
-        var chref = fillTemplate(cep.href, { partner: "Disney", apiVersion: "v2", region: c.region || "US",
-            kidsModeEnabled: "false", impliedMaturityRating: "185", appLanguage: "en-US",
-            queryType: "suggest", pageSize: "50", query: title });
-        var cres = fetchJson(chref, edgeHeaders(c, cep));
-        walkFind(cres, want, 0, found, kind); if (!found.value && found.fallback) found.value = found.fallback;
+        try {
+            var chref = fillTemplate(cep.href, { partner: "Disney", apiVersion: "v2", region: c.region || "US",
+                kidsModeEnabled: "false", impliedMaturityRating: "185", appLanguage: "en-US",
+                queryType: "suggest", pageSize: "50", query: title });
+            var cres = fetchJson(chref, edgeHeaders(c, cep));
+            walkFind(cres, want, 0, found, kind); if (!found.value && found.fallback) found.value = found.fallback;
+        } catch (e) { /* fall through to the no-match error below */ }
     }
     if (!found.value) throw new Error("Disney+ has no match for '" + title + "'" +
         (found.truncated ? " (search response exceeded the " + WALK_MAX_NODES + "-node scan cap)" : ""));

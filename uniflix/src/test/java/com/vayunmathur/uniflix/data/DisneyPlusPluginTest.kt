@@ -331,6 +331,23 @@ class DisneyPlusPluginTest {
     }
 
     @Test
+    fun missing_bootstrap_endpoint_key_is_named_error_not_substitution() { runBlocking {
+        // Bootstrap rotation renamed the licence endpoint: the app
+        // throws missing.url.from.config instead of substituting
+        // another endpoint, and the plugin must do the same rather
+        // than hand the player some other href as the licence URL.
+        val bridge = StubBridge()
+        val doc = """{"services":{"explore":{"client":{"endpoints":{"search":{"href":"https://explore.example/{version}/search"}}}},"media":{"client":{"endpoints":{"mediaPayload":{"href":"https://media.example/v7/playback/{scenario}"}}}},"drm":{"client":{"endpoints":{"widevineLicenseRenamed":{"href":"https://lic.example/renamed"}}}}}}"""
+        val cfgJson = """{"accessToken":"dss-tok","expiresAt":9999999999999,"configJson":"${doc.replace("\\", "\\\\").replace("\"", "\\\"")}"}"""
+        val failure = assertFailsWith<IllegalStateException> {
+            provider(bridge, cfgJson).resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        }
+        assertTrue(failure.message!!.contains("drm.widevineLicense"), failure.message)
+        assertTrue(failure.message!!.contains("missing.url.from.config"), failure.message)
+    }
+    }
+
+    @Test
     fun unknown_href_placeholder_is_named_error() { runBlocking {
         val bridge = StubBridge()
         val doc = """{"services":{"explore":{"client":{"endpoints":{"search":{"href":"https://explore.example/{version}/search"}}}},"media":{"client":{"endpoints":{"mediaPayload":{"href":"https://media.example/v7/playback/{scenario}/{bogus}"}}}},"drm":{"client":{"endpoints":{"widevineLicense":{"href":"https://lic.example/wv"}}}}}}"""
@@ -345,7 +362,7 @@ class DisneyPlusPluginTest {
     @Test
     fun huge_search_response_is_capped() { runBlocking {
         val bridge = StubBridge(hugeExplore = true)
-        val doc = """{"services":{"explore":{"client":{"endpoints":{"search":{"href":"https://explore.example/{version}/search"}}}},"media":{"client":{"endpoints":{"mediaPayload":{"href":"https://media.example/v7/playback/{scenario}"}}}},"drm":{"client":{"endpoints":{"widevineLicense":{"href":"https://lic.example/wv"}}}}}}"""
+        val doc = """{"services":{"explore":{"client":{"endpoints":{"search":{"href":"https://explore.example/{version}/search"}}}},"content":{"client":{"endpoints":{"getSiteSearch":{"href":"https://content.example/site-search/{query}"},"getSearchResults":{"href":"https://content.example/search-results/{query}"}}}},"media":{"client":{"endpoints":{"mediaPayload":{"href":"https://media.example/v7/playback/{scenario}"}}}},"drm":{"client":{"endpoints":{"widevineLicense":{"href":"https://lic.example/wv"}}}}}}"""
         val cfgJson = """{"accessToken":"dss-tok","expiresAt":9999999999999,"configJson":"${doc.replace("\\", "\\\\").replace("\"", "\\\"")}"}"""
         val failure = assertFailsWith<IllegalStateException> {
             provider(bridge, cfgJson).resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
