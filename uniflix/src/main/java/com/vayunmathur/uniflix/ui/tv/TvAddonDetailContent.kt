@@ -182,9 +182,15 @@ fun TvAddonDetailContent(
                                 text = stringResource(
                                     if (signingIn) R.string.signing_in else R.string.sign_in,
                                 ),
-                                onClick = { onSignIn(entity.dbId, username, password) },
-                                enabled = !signingIn &&
-                                    username.isNotBlank() && password.isNotBlank(),
+                                // Stay enabled (focusable) while signing in: a
+                                // disabled TV button drops D-pad focus for the
+                                // whole login with nowhere to restore it to.
+                                // Clicks are ignored while busy instead; the
+                                // "Signing in…" label carries the busy state.
+                                onClick = {
+                                    if (!signingIn) onSignIn(entity.dbId, username, password)
+                                },
+                                enabled = username.isNotBlank() && password.isNotBlank(),
                                 primary = true,
                             )
                             if (signedIn) {
