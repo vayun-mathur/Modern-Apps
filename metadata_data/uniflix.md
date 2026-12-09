@@ -9,6 +9,8 @@ Features:
   account: Max, Disney+ and Paramount+ sign in in-app, while the
   experimental Netflix plugin signs in but cannot play titles yet
 - Some provider sign-ins stay blocked when the provider demands a
-  check the app cannot complete (Disney+ reCAPTCHA, Max Arkose)
+  check the app cannot complete (Disney+ reCAPTCHA). When Max asks
+  for a security check, the phone completes it in-app; on TV, sign
+  in on your phone instead and the TV uses the saved session
 
 Requires internet
