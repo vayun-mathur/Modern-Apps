@@ -91,6 +91,13 @@ class C9ListsAddonsComposeTest {
         }
     }
 
+    @Test fun listsContent_emptyShowsGuidance() {
+        rule.setContent {
+            ListsContent(lists = emptyList(), onBack = {})
+        }
+        rule.onNodeWithText("No lists yet", substring = true).assertIsDisplayed()
+    }
+
     @Test fun addonsScreen_showsAddonAndOpensDetail() {
         var openedId: Long? = null
         rule.setContent { AddonsScreen(onBack = {}, onOpenDetail = { openedId = it }) }

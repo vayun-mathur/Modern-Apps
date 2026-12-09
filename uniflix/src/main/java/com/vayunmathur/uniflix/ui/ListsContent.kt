@@ -72,6 +72,12 @@ fun ListsContent(
                         draft = ""
                     }, enabled = draft.isNotBlank()) { Text("Add") }
                 }
+                if (lists.isEmpty()) {
+                    Text(
+                        stringResource(R.string.lists_none_yet),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
                 lists.forEach { (list, items) ->
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
