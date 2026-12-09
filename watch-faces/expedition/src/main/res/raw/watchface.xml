@@ -1,16 +1,73 @@
-<?xml version='1.0' encoding='utf-8'?>
+<?xml version="1.0" encoding="utf-8"?>
 <WatchFace width="450" height="450">
   <Metadata key="CLOCK_TYPE" value="DIGITAL" />
   <Metadata key="PREVIEW_TIME" value="10:09:36" />
   <UserConfigurations>
     <ColorConfiguration id="themeColor" displayName="Color" defaultValue="moss">
-      <ColorOption id="moss" displayName="Moss" colors="#FFD3D7D3 #FF889288 #FF91AE83 #FFADC3AD" />
-      <ColorOption id="glacier" displayName="Glacier" colors="#FFEBF1FF #FF8899B5 #FF5B8DEF #FFA8C7FA" />
-      <ColorOption id="ooze" displayName="Ooze" colors="#FFEBF7D8 #FF889974 #FF8ED647 #FFC4F288" />
-      <ColorOption id="porcelain" displayName="Porcelain" colors="#FFE8E2D9 #FFC2BEB9 #FF73665E #FFEFD0BA" />
+      <ColorOption id="fog" displayName="Fog" colors="#FFE7F9FB #FFC9D7DE #FF829EA6 #FF98E6E3" />
+      <ColorOption id="canyon" displayName="Canyon" colors="#FFFFE8E1 #FFFFB5A3 #FFC37F71 #FFFF493F" />
+      <ColorOption id="olive" displayName="Olive" colors="#FFEAF5D9 #FFB1C1A9 #FF868F8A #FFA0D47D" />
+      <ColorOption id="obsidian" displayName="Obsidian" colors="#FFDAE2FE #FFB2C8FB #FF7780B1 #FF9DB2FF" />
+      <ColorOption id="flare" displayName="Flare" colors="#FFFFDAF7 #FFFFA6C1 #FFC95D7C #FFFF297C" />
+      <ColorOption id="pistachio" displayName="Pistachio" colors="#FFFDFBC1 #FFDFEE8E #FF7B9357 #FFCDEE17" />
+      <ColorOption id="linen" displayName="Linen" colors="#FFF6EFDF #FFCAC6B7 #FF7A756C #FFEEC8A0" />
+      <ColorOption id="grapefruit" displayName="Grapefruit" colors="#FFEED1CB #FFFF7888 #FF703839 #FFFF6B42" />
+      <ColorOption id="pigeon" displayName="Pigeon" colors="#FFD0D5D5 #FFA7B7C7 #FF626C74 #FFE79182" />
+      <ColorOption id="dusk" displayName="Dusk" colors="#FFE0E1F9 #FFB7BEF4 #FF3C4371 #FFFD9D80" />
       <ColorOption id="moonstone" displayName="Moonstone" colors="#FFD9DFF7 #FFB8C4FF #FF565E77 #FFB1A3EF" />
-      <ColorOption id="pebble" displayName="Pebble" colors="#FFE2E2E2 #FF9A9A9A #FF6E6E6E #FFC8C8C8" />
-      <ColorOption id="amber" displayName="Amber" colors="#FFFFF3D6 #FFB59E6E #FFE0A030 #FFFFD54F" />
+      <ColorOption id="ivy" displayName="Ivy" colors="#FFE3EAE4 #FFC6D5CF #FF627770 #FFD5EEAE" />
+      <ColorOption id="porcelain" displayName="Porcelain" colors="#FFE8E2D9 #FFC2BEB9 #FF73665E #FFEFD0BA" />
+      <ColorOption id="iris" displayName="Iris" colors="#FFB8C5FF #FF7286E4 #FF6067A7 #FFE3FBA1" />
+      <ColorOption id="lemongrass" displayName="Lemongrass" colors="#FFF9FFE9 #FFE7EF9B #FF7D8F6B #FFA6A5FF" />
+      <ColorOption id="jade" displayName="Jade" colors="#FFEFF3E1 #FFCADBA2 #FF818B6D #FFFDECA0" />
+      <ColorOption id="indigo" displayName="Indigo" colors="#FFF0EFFE #FF9AB2F9 #FF5B67A2 #FFFFAEFA" />
+      <ColorOption id="peony" displayName="Peony" colors="#FFFFF9FA #FFFF7E9C #FFA8677C #FFC0A5FF" />
+      <ColorOption id="terra" displayName="Terra" colors="#FFFFF6E2 #FFEAD2C1 #FFA18E81 #FFE1BDA4" />
+      <ColorOption id="pebble" displayName="Pebble" colors="#FFDCD7CA #FFB2AB97 #FF9A9A8B #FFC6BAB2" />
+      <ColorOption id="moss" displayName="Moss" colors="#FFD3D7D3 #FF889288 #FF91AE83 #FFADC3AD" />
+      <ColorOption id="meadow" displayName="Meadow" colors="#FFB5E4C2 #FF93CC85 #FFFCFFB6 #FFE3FF8E" />
+      <ColorOption id="glacier" displayName="Glacier" colors="#FF7CB3E5 #FF4B5EA3 #FFA3BDFF #FF2295FF" />
+      <ColorOption id="atlantic" displayName="Atlantic" colors="#FFC6DFFB #FFA3CCFB #FF708FDF #FF7584B9" />
+      <ColorOption id="azalea" displayName="Azalea" colors="#FFFFBDF8 #FFD99CD5 #FFD1ABE3 #FFFF79FA" />
+      <ColorOption id="hibiscus" displayName="Hibiscus" colors="#FFEF80F5 #FFFF3232 #FFE57F7D #FFD11F49" />
+      <ColorOption id="sunflower" displayName="Sunflower" colors="#FFDCD7CA #FF7A7A7A #FFA18E81 #FFFCFF7A" />
+      <ColorOption id="redeye" displayName="Redeye" colors="#FFDCD7CA #FF7A7A7A #FFD0D0D0 #FFFF3E32" />
+      <ColorOption id="bloom" displayName="Bloom" colors="#FFCFE7D9 #FFACC4B5 #FF7BA38B #FFF472FF" />
+      <ColorOption id="autumn" displayName="Autumn" colors="#FFDFE0CE #FFFCFFB6 #FFB99982 #FFFF7253" />
+      <ColorOption id="sonic" displayName="Sonic" colors="#FFE4EDF8 #FFCADAEB #FF6F8194 #FFEDFC92" />
+      <ColorOption id="cottoncandy" displayName="Cottoncandy" colors="#FFBED3EC #FFA3CCFB #FF7CC8F3 #FFFF61D3" />
+      <ColorOption id="rosebush" displayName="Rosebush" colors="#FFFFBACF #FFDA7DB5 #FFFC64AD #FF9DF89B" />
+      <ColorOption id="icecream" displayName="Icecream" colors="#FFFFBDF8 #FFDA7DD1 #FFFF79FA #FF4DC9FF" />
+      <ColorOption id="cedar" displayName="Cedar" colors="#FFCDFFF3 #FF84A479 #FFEBD7C9 #FFFFB891" />
+      <ColorOption id="jester" displayName="Jester" colors="#FFC4C6C1 #FF7092EA #FFFFE454 #FFCE7FB3" />
+      <ColorOption id="beachball" displayName="Beachball" colors="#FFD1FF87 #FF52FF95 #FF3BAFF0 #FFFF5EEF" />
+      <ColorOption id="ooze" displayName="Ooze" colors="#FFC5FF97 #FF72F95C #FF84D5C1 #FFFF774D" />
+      <ColorOption id="system" displayName="System" colors="#FFC8E2FF #FFFF5942 #FF6AC6FA #FFC5FE4B" />
+      <ColorOption id="nocturnal" displayName="Nocturnal" colors="#FF72B8F8 #FF6DFFA8 #FF83AFC7 #FFC273FF" />
+      <ColorOption id="petal" displayName="Petal" colors="#FFFFA6DB #FFB98DFF #FF99F3FF #FFAFFA8B" />
+      <ColorOption id="carnival" displayName="Carnival" colors="#FFD6FA8B #FF2BB2FF #FFF94BEC #FFF94968" />
+      <ColorOption id="paradise" displayName="Paradise" colors="#FFFFB053 #FF0CC5FF #FF8FFFF8 #FFF767FA" />
+      <ColorOption id="nightcrawler" displayName="Nightcrawler" colors="#FFFFA8FC #FFFF8A00 #FF199AE2 #FF5FFF26" />
+      <ColorOption id="cosmic" displayName="Cosmic" colors="#FF00FF6A #FF007EF2 #FFFF41F7 #FFE4FF41" />
+      <ColorOption id="unicorn" displayName="Unicorn" colors="#FFFFF6E2 #FFD5BEAD #FF3BAFF0 #FFFF5EEF" />
+      <ColorOption id="campari" displayName="Campari" colors="#FFFF96A9 #FFFF3C6B #FFFF8469 #FFFF5E3B" />
+      <ColorOption id="terminus" displayName="Terminus" colors="#FFD9D9D9 #FF95B5A9 #FFADD63C #FFBBFC02" />
+      <ColorOption id="freeze" displayName="Freeze" colors="#FF9DADC0 #FFD8E2E2 #FF889AA7 #FFFFFFFF" />
+      <ColorOption id="aquifer" displayName="Aquifer" colors="#FFAFD4FF #FFD8E2E2 #FF32A9FF #FFFFFFFF" />
+      <ColorOption id="sterling" displayName="Sterling" colors="#FFF4F6FF #FFA2A8C0 #FF616479 #FFB1BEF9" />
+      <ColorOption id="parakeet" displayName="Parakeet" colors="#FF8C9DB0 #FF6F8194 #FFCADAEB #FF0BC35F" />
+      <ColorOption id="chlorophyll" displayName="Chlorophyll" colors="#FF51FF77 #FF8DEF75 #FFA4EDB4 #FF00C22B" />
+      <ColorOption id="celadon" displayName="Celadon" colors="#FFC5E0B1 #FFC2FD93 #FFA2C984 #FFD9F9C0" />
+      <ColorOption id="vermillion" displayName="Vermillion" colors="#FFE22B41 #FFCE3C5F #FFDE3D5A #FFFA3D5F" />
+      <ColorOption id="sunbeam" displayName="Sunbeam" colors="#FFD2E4FF #FF9FAFC7 #FF616479 #FFFFDDC9" />
+      <ColorOption id="montauk" displayName="Montauk" colors="#FFC6DFFB #FF95B5A9 #FF708FDF #FF7584B9" />
+      <ColorOption id="algae" displayName="Algae" colors="#FFF9FFEA #FFC5F9C7 #FF699156 #FFF1FF9E" />
+      <ColorOption id="kiwi" displayName="Kiwi" colors="#FFD4EBBD #FFBBE096 #FF90A07F #FFFFABC9" />
+      <ColorOption id="icy" displayName="Icy" colors="#FFBDBDC5 #FFFF3767 #FFDEFFCE #FF7FF0FF" />
+      <ColorOption id="beetle" displayName="Beetle" colors="#FFB0B7FF #FFC378D5 #FF80BCDE #FFB7FF9E" />
+      <ColorOption id="tourmaline" displayName="Tourmaline" colors="#FFB0B7FF #FFFF197A #FF80DECD #FFFFAED0" />
+      <ColorOption id="peacock" displayName="Peacock" colors="#FFA3DEFF #FF7CB3E5 #FF2D81FF #FFB6FF3E" />
+      <ColorOption id="mariner" displayName="Mariner" colors="#FF96CDFF #FF778FB3 #FF006BE9 #FF23CAFF" />
     </ColorConfiguration>
   </UserConfigurations>
   <Scene backgroundColor="#FF000000">
@@ -440,367 +497,367 @@
         <Fill color="#FF000000" />
       </Ellipse>
     </PartDraw>
-    <Group x="0" y="0" width="450" height="450" alpha="145" name="g_expedition_4">
+    <Group x="0" y="0" width="450" height="450" alpha="128" name="g_expedition_4">
       <PartDraw x="0" y="0" width="450" height="450">
-        <Line startX="225.0" startY="87.5" endX="225.0" endY="78.5">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="225.0" startY="88.0" endX="225.0" endY="80.0">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="232.2" startY="87.7" endX="232.7" endY="78.7">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="232.2" startY="88.2" endX="232.6" endY="80.2">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="239.4" startY="88.3" endX="240.3" endY="79.3">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="239.3" startY="88.8" endX="240.2" endY="80.8">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="246.5" startY="89.2" endX="247.9" endY="80.3">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="246.4" startY="89.7" endX="247.7" endY="81.8">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="253.6" startY="90.5" endX="255.5" endY="81.7">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="253.5" startY="91.0" endX="255.1" endY="83.2">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="260.6" startY="92.2" endX="263.0" endY="83.5">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="260.5" startY="92.7" endX="262.5" endY="84.9">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="267.5" startY="94.2" endX="270.2" endY="85.7">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="267.3" startY="94.7" endX="269.8" endY="87.1">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="274.3" startY="96.6" endX="277.5" endY="88.2">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="274.1" startY="97.1" endX="277.0" endY="89.6">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="280.9" startY="99.4" endX="284.5" endY="91.1">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="280.7" startY="99.8" endX="284.0" endY="92.5">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="287.4" startY="102.5" endX="291.5" endY="94.5">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="287.2" startY="102.9" endX="290.8" endY="95.8">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="293.8" startY="105.9" endX="298.3" endY="98.1">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="293.5" startY="106.4" endX="297.5" endY="99.4">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="299.9" startY="109.7" endX="304.8" endY="102.1">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="299.6" startY="110.1" endX="304.0" endY="103.4">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="305.8" startY="113.8" endX="311.1" endY="106.5">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="305.5" startY="114.2" endX="310.2" endY="107.7">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="311.5" startY="118.1" endX="317.2" endY="111.1">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="311.2" startY="118.5" endX="316.3" endY="112.3">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="317.0" startY="122.8" endX="323.1" endY="116.1">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="316.7" startY="123.2" endX="322.0" endY="117.2">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="322.2" startY="127.8" endX="328.6" endY="121.4">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="321.9" startY="128.1" endX="327.5" endY="122.5">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="327.2" startY="133.0" endX="333.9" endY="126.9">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="326.8" startY="133.3" endX="332.8" endY="128.0">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="331.9" startY="138.5" endX="338.9" endY="132.8">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="331.5" startY="138.8" endX="337.7" endY="133.7">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="336.2" startY="144.2" endX="343.5" endY="138.9">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="335.8" startY="144.5" endX="342.3" endY="139.8">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="340.3" startY="150.1" endX="347.9" endY="145.2">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="339.9" startY="150.4" endX="346.6" endY="146.0">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="344.1" startY="156.2" endX="351.9" endY="151.7">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="343.6" startY="156.5" endX="350.6" endY="152.5">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="347.5" startY="162.6" endX="355.5" endY="158.5">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="347.1" startY="162.8" endX="354.2" endY="159.2">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="350.6" startY="169.1" endX="358.9" endY="165.5">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="350.2" startY="169.3" endX="357.5" endY="166.0">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="353.4" startY="175.7" endX="361.8" endY="172.5">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="352.9" startY="175.9" endX="360.4" endY="173.0">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="355.8" startY="182.5" endX="364.3" endY="179.8">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="355.3" startY="182.7" endX="362.9" endY="180.2">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="357.8" startY="189.4" endX="366.5" endY="187.0">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="357.3" startY="189.5" endX="365.1" endY="187.5">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="359.5" startY="196.4" endX="368.3" endY="194.5">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="359.0" startY="196.5" endX="366.8" endY="194.9">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="360.8" startY="203.5" endX="369.7" endY="202.1">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="360.3" startY="203.6" endX="368.2" endY="202.3">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="361.7" startY="210.6" endX="370.7" endY="209.7">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="361.2" startY="210.7" endX="369.2" endY="209.8">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="362.3" startY="217.8" endX="371.3" endY="217.3">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="361.8" startY="217.8" endX="369.8" endY="217.4">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="362.5" startY="225.0" endX="371.5" endY="225.0">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="362.0" startY="225.0" endX="370.0" endY="225.0">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="362.3" startY="232.2" endX="371.3" endY="232.7">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="361.8" startY="232.2" endX="369.8" endY="232.6">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="361.7" startY="239.4" endX="370.7" endY="240.3">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="361.2" startY="239.3" endX="369.2" endY="240.2">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="360.8" startY="246.5" endX="369.7" endY="247.9">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="360.3" startY="246.4" endX="368.2" endY="247.7">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="359.5" startY="253.6" endX="368.3" endY="255.5">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="359.0" startY="253.5" endX="366.8" endY="255.1">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="357.8" startY="260.6" endX="366.5" endY="263.0">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="357.3" startY="260.5" endX="365.1" endY="262.5">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="355.8" startY="267.5" endX="364.3" endY="270.2">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="355.3" startY="267.3" endX="362.9" endY="269.8">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="353.4" startY="274.3" endX="361.8" endY="277.5">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="352.9" startY="274.1" endX="360.4" endY="277.0">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="350.6" startY="280.9" endX="358.9" endY="284.5">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="350.2" startY="280.7" endX="357.5" endY="284.0">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="347.5" startY="287.4" endX="355.5" endY="291.5">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="347.1" startY="287.2" endX="354.2" endY="290.8">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="344.1" startY="293.8" endX="351.9" endY="298.3">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="343.6" startY="293.5" endX="350.6" endY="297.5">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="340.3" startY="299.9" endX="347.9" endY="304.8">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="339.9" startY="299.6" endX="346.6" endY="304.0">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="336.2" startY="305.8" endX="343.5" endY="311.1">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="335.8" startY="305.5" endX="342.3" endY="310.2">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="331.9" startY="311.5" endX="338.9" endY="317.2">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="331.5" startY="311.2" endX="337.7" endY="316.3">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="327.2" startY="317.0" endX="333.9" endY="323.1">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="326.8" startY="316.7" endX="332.8" endY="322.0">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="322.2" startY="322.2" endX="328.6" endY="328.6">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="321.9" startY="321.9" endX="327.5" endY="327.5">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="317.0" startY="327.2" endX="323.1" endY="333.9">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="316.7" startY="326.8" endX="322.0" endY="332.8">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="311.5" startY="331.9" endX="317.2" endY="338.9">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="311.2" startY="331.5" endX="316.3" endY="337.7">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="305.8" startY="336.2" endX="311.1" endY="343.5">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="305.5" startY="335.8" endX="310.2" endY="342.3">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="299.9" startY="340.3" endX="304.8" endY="347.9">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="299.6" startY="339.9" endX="304.0" endY="346.6">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="293.8" startY="344.1" endX="298.3" endY="351.9">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="293.5" startY="343.6" endX="297.5" endY="350.6">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="287.4" startY="347.5" endX="291.5" endY="355.5">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="287.2" startY="347.1" endX="290.8" endY="354.2">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="280.9" startY="350.6" endX="284.5" endY="358.9">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="280.7" startY="350.2" endX="284.0" endY="357.5">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="274.3" startY="353.4" endX="277.5" endY="361.8">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="274.1" startY="352.9" endX="277.0" endY="360.4">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="267.5" startY="355.8" endX="270.2" endY="364.3">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="267.3" startY="355.3" endX="269.8" endY="362.9">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="260.6" startY="357.8" endX="263.0" endY="366.5">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="260.5" startY="357.3" endX="262.5" endY="365.1">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="253.6" startY="359.5" endX="255.5" endY="368.3">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="253.5" startY="359.0" endX="255.1" endY="366.8">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="246.5" startY="360.8" endX="247.9" endY="369.7">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="246.4" startY="360.3" endX="247.7" endY="368.2">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="239.4" startY="361.7" endX="240.3" endY="370.7">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="239.3" startY="361.2" endX="240.2" endY="369.2">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="232.2" startY="362.3" endX="232.7" endY="371.3">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="232.2" startY="361.8" endX="232.6" endY="369.8">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="225.0" startY="362.5" endX="225.0" endY="371.5">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="225.0" startY="362.0" endX="225.0" endY="370.0">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="217.8" startY="362.3" endX="217.3" endY="371.3">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="217.8" startY="361.8" endX="217.4" endY="369.8">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="210.6" startY="361.7" endX="209.7" endY="370.7">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="210.7" startY="361.2" endX="209.8" endY="369.2">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="203.5" startY="360.8" endX="202.1" endY="369.7">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="203.6" startY="360.3" endX="202.3" endY="368.2">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="196.4" startY="359.5" endX="194.5" endY="368.3">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="196.5" startY="359.0" endX="194.9" endY="366.8">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="189.4" startY="357.8" endX="187.0" endY="366.5">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="189.5" startY="357.3" endX="187.5" endY="365.1">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="182.5" startY="355.8" endX="179.8" endY="364.3">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="182.7" startY="355.3" endX="180.2" endY="362.9">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="175.7" startY="353.4" endX="172.5" endY="361.8">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="175.9" startY="352.9" endX="173.0" endY="360.4">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="169.1" startY="350.6" endX="165.5" endY="358.9">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="169.3" startY="350.2" endX="166.0" endY="357.5">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="162.6" startY="347.5" endX="158.5" endY="355.5">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="162.8" startY="347.1" endX="159.2" endY="354.2">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="156.2" startY="344.1" endX="151.7" endY="351.9">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="156.5" startY="343.6" endX="152.5" endY="350.6">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="150.1" startY="340.3" endX="145.2" endY="347.9">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="150.4" startY="339.9" endX="146.0" endY="346.6">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="144.2" startY="336.2" endX="138.9" endY="343.5">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="144.5" startY="335.8" endX="139.8" endY="342.3">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="138.5" startY="331.9" endX="132.8" endY="338.9">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="138.8" startY="331.5" endX="133.7" endY="337.7">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="133.0" startY="327.2" endX="126.9" endY="333.9">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="133.3" startY="326.8" endX="128.0" endY="332.8">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="127.8" startY="322.2" endX="121.4" endY="328.6">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="128.1" startY="321.9" endX="122.5" endY="327.5">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="122.8" startY="317.0" endX="116.1" endY="323.1">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="123.2" startY="316.7" endX="117.2" endY="322.0">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="118.1" startY="311.5" endX="111.1" endY="317.2">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="118.5" startY="311.2" endX="112.3" endY="316.3">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="113.8" startY="305.8" endX="106.5" endY="311.1">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="114.2" startY="305.5" endX="107.7" endY="310.2">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="109.7" startY="299.9" endX="102.1" endY="304.8">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="110.1" startY="299.6" endX="103.4" endY="304.0">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="105.9" startY="293.8" endX="98.1" endY="298.3">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="106.4" startY="293.5" endX="99.4" endY="297.5">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="102.5" startY="287.4" endX="94.5" endY="291.5">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="102.9" startY="287.2" endX="95.8" endY="290.8">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="99.4" startY="280.9" endX="91.1" endY="284.5">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="99.8" startY="280.7" endX="92.5" endY="284.0">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="96.6" startY="274.3" endX="88.2" endY="277.5">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="97.1" startY="274.1" endX="89.6" endY="277.0">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="94.2" startY="267.5" endX="85.7" endY="270.2">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="94.7" startY="267.3" endX="87.1" endY="269.8">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="92.2" startY="260.6" endX="83.5" endY="263.0">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="92.7" startY="260.5" endX="84.9" endY="262.5">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="90.5" startY="253.6" endX="81.7" endY="255.5">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="91.0" startY="253.5" endX="83.2" endY="255.1">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="89.2" startY="246.5" endX="80.3" endY="247.9">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="89.7" startY="246.4" endX="81.8" endY="247.7">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="88.3" startY="239.4" endX="79.3" endY="240.3">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="88.8" startY="239.3" endX="80.8" endY="240.2">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="87.7" startY="232.2" endX="78.7" endY="232.7">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="88.2" startY="232.2" endX="80.2" endY="232.6">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="87.5" startY="225.0" endX="78.5" endY="225.0">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="88.0" startY="225.0" endX="80.0" endY="225.0">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="87.7" startY="217.8" endX="78.7" endY="217.3">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="88.2" startY="217.8" endX="80.2" endY="217.4">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="88.3" startY="210.6" endX="79.3" endY="209.7">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="88.8" startY="210.7" endX="80.8" endY="209.8">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="89.2" startY="203.5" endX="80.3" endY="202.1">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="89.7" startY="203.6" endX="81.8" endY="202.3">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="90.5" startY="196.4" endX="81.7" endY="194.5">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="91.0" startY="196.5" endX="83.2" endY="194.9">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="92.2" startY="189.4" endX="83.5" endY="187.0">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="92.7" startY="189.5" endX="84.9" endY="187.5">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="94.2" startY="182.5" endX="85.7" endY="179.8">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="94.7" startY="182.7" endX="87.1" endY="180.2">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="96.6" startY="175.7" endX="88.2" endY="172.5">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="97.1" startY="175.9" endX="89.6" endY="173.0">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="99.4" startY="169.1" endX="91.1" endY="165.5">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="99.8" startY="169.3" endX="92.5" endY="166.0">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="102.5" startY="162.6" endX="94.5" endY="158.5">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="102.9" startY="162.8" endX="95.8" endY="159.2">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="105.9" startY="156.2" endX="98.1" endY="151.7">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="106.4" startY="156.5" endX="99.4" endY="152.5">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="109.7" startY="150.1" endX="102.1" endY="145.2">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="110.1" startY="150.4" endX="103.4" endY="146.0">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="113.8" startY="144.2" endX="106.5" endY="138.9">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="114.2" startY="144.5" endX="107.7" endY="139.8">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="118.1" startY="138.5" endX="111.1" endY="132.8">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="118.5" startY="138.8" endX="112.3" endY="133.7">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="122.8" startY="133.0" endX="116.1" endY="126.9">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="123.2" startY="133.3" endX="117.2" endY="128.0">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="127.8" startY="127.8" endX="121.4" endY="121.4">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="128.1" startY="128.1" endX="122.5" endY="122.5">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="133.0" startY="122.8" endX="126.9" endY="116.1">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="133.3" startY="123.2" endX="128.0" endY="117.2">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="138.5" startY="118.1" endX="132.8" endY="111.1">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="138.8" startY="118.5" endX="133.7" endY="112.3">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="144.2" startY="113.8" endX="138.9" endY="106.5">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="144.5" startY="114.2" endX="139.8" endY="107.7">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="150.1" startY="109.7" endX="145.2" endY="102.1">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="150.4" startY="110.1" endX="146.0" endY="103.4">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="156.2" startY="105.9" endX="151.7" endY="98.1">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="156.5" startY="106.4" endX="152.5" endY="99.4">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="162.6" startY="102.5" endX="158.5" endY="94.5">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="162.8" startY="102.9" endX="159.2" endY="95.8">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="169.1" startY="99.4" endX="165.5" endY="91.1">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="169.3" startY="99.8" endX="166.0" endY="92.5">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="175.7" startY="96.6" endX="172.5" endY="88.2">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="175.9" startY="97.1" endX="173.0" endY="89.6">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="182.5" startY="94.2" endX="179.8" endY="85.7">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="182.7" startY="94.7" endX="180.2" endY="87.1">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="189.4" startY="92.2" endX="187.0" endY="83.5">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="189.5" startY="92.7" endX="187.5" endY="84.9">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="196.4" startY="90.5" endX="194.5" endY="81.7">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="196.5" startY="91.0" endX="194.9" endY="83.2">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="203.5" startY="89.2" endX="202.1" endY="80.3">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="203.6" startY="89.7" endX="202.3" endY="81.8">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="210.6" startY="88.3" endX="209.7" endY="79.3">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="210.7" startY="88.8" endX="209.8" endY="80.8">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
-        <Line startX="217.8" startY="87.7" endX="217.3" endY="78.7">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4.4" />
+        <Line startX="217.8" startY="88.2" endX="217.4" endY="80.2">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="2.0" />
         </Line>
       </PartDraw>
     </Group>
@@ -906,163 +963,163 @@
     <PartText x="0" y="0" width="450" height="450">
       <Variant mode="AMBIENT" target="alpha" value="0" />
       <TextCircular centerX="225" centerY="225" width="313" height="313" startAngle="352.0" endAngle="8.0" direction="CLOCKWISE" align="CENTER">
-        <Font family="monofont" size="18" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">00</Font>
+        <Font family="monofont" size="17" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">00</Font>
       </TextCircular>
     </PartText>
     <PartText x="0" y="0" width="450" height="450">
       <Variant mode="AMBIENT" target="alpha" value="0" />
       <TextCircular centerX="225" centerY="225" width="313" height="313" startAngle="52.0" endAngle="68.0" direction="CLOCKWISE" align="CENTER">
-        <Font family="monofont" size="18" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">10</Font>
+        <Font family="monofont" size="17" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">10</Font>
       </TextCircular>
     </PartText>
     <PartText x="0" y="0" width="450" height="450">
       <Variant mode="AMBIENT" target="alpha" value="0" />
       <TextCircular centerX="225" centerY="225" width="313" height="313" startAngle="64.0" endAngle="80.0" direction="CLOCKWISE" align="CENTER">
-        <Font family="monofont" size="18" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">12</Font>
+        <Font family="monofont" size="17" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">12</Font>
       </TextCircular>
     </PartText>
     <PartText x="0" y="0" width="450" height="450">
       <Variant mode="AMBIENT" target="alpha" value="0" />
       <TextCircular centerX="225" centerY="225" width="313" height="313" startAngle="76.0" endAngle="92.0" direction="CLOCKWISE" align="CENTER">
-        <Font family="monofont" size="18" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">14</Font>
+        <Font family="monofont" size="17" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">14</Font>
       </TextCircular>
     </PartText>
     <PartText x="0" y="0" width="450" height="450">
       <Variant mode="AMBIENT" target="alpha" value="0" />
       <TextCircular centerX="225" centerY="225" width="313" height="313" startAngle="88.0" endAngle="104.0" direction="CLOCKWISE" align="CENTER">
-        <Font family="monofont" size="18" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">16</Font>
+        <Font family="monofont" size="17" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">16</Font>
       </TextCircular>
     </PartText>
     <PartText x="0" y="0" width="450" height="450">
       <Variant mode="AMBIENT" target="alpha" value="0" />
       <TextCircular centerX="225" centerY="225" width="313" height="313" startAngle="116.0" endAngle="100.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-        <Font family="monofont" size="18" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">18</Font>
+        <Font family="monofont" size="17" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">18</Font>
       </TextCircular>
     </PartText>
     <PartText x="0" y="0" width="450" height="450">
       <Variant mode="AMBIENT" target="alpha" value="0" />
       <TextCircular centerX="225" centerY="225" width="313" height="313" startAngle="128.0" endAngle="112.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-        <Font family="monofont" size="18" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">20</Font>
+        <Font family="monofont" size="17" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">20</Font>
       </TextCircular>
     </PartText>
     <PartText x="0" y="0" width="450" height="450">
       <Variant mode="AMBIENT" target="alpha" value="0" />
       <TextCircular centerX="225" centerY="225" width="313" height="313" startAngle="140.0" endAngle="124.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-        <Font family="monofont" size="18" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">22</Font>
+        <Font family="monofont" size="17" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">22</Font>
       </TextCircular>
     </PartText>
     <PartText x="0" y="0" width="450" height="450">
       <Variant mode="AMBIENT" target="alpha" value="0" />
       <TextCircular centerX="225" centerY="225" width="313" height="313" startAngle="152.0" endAngle="136.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-        <Font family="monofont" size="18" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">24</Font>
+        <Font family="monofont" size="17" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">24</Font>
       </TextCircular>
     </PartText>
     <PartText x="0" y="0" width="450" height="450">
       <Variant mode="AMBIENT" target="alpha" value="0" />
       <TextCircular centerX="225" centerY="225" width="313" height="313" startAngle="164.0" endAngle="148.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-        <Font family="monofont" size="18" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">26</Font>
+        <Font family="monofont" size="17" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">26</Font>
       </TextCircular>
     </PartText>
     <PartText x="0" y="0" width="450" height="450">
       <Variant mode="AMBIENT" target="alpha" value="0" />
       <TextCircular centerX="225" centerY="225" width="313" height="313" startAngle="176.0" endAngle="160.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-        <Font family="monofont" size="18" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">28</Font>
+        <Font family="monofont" size="17" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">28</Font>
       </TextCircular>
     </PartText>
     <PartText x="0" y="0" width="450" height="450">
       <Variant mode="AMBIENT" target="alpha" value="0" />
       <TextCircular centerX="225" centerY="225" width="313" height="313" startAngle="188.0" endAngle="172.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-        <Font family="monofont" size="18" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">30</Font>
+        <Font family="monofont" size="17" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">30</Font>
       </TextCircular>
     </PartText>
     <PartText x="0" y="0" width="450" height="450">
       <Variant mode="AMBIENT" target="alpha" value="0" />
       <TextCircular centerX="225" centerY="225" width="313" height="313" startAngle="200.0" endAngle="184.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-        <Font family="monofont" size="18" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">32</Font>
+        <Font family="monofont" size="17" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">32</Font>
       </TextCircular>
     </PartText>
     <PartText x="0" y="0" width="450" height="450">
       <Variant mode="AMBIENT" target="alpha" value="0" />
       <TextCircular centerX="225" centerY="225" width="313" height="313" startAngle="212.0" endAngle="196.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-        <Font family="monofont" size="18" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">34</Font>
+        <Font family="monofont" size="17" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">34</Font>
       </TextCircular>
     </PartText>
     <PartText x="0" y="0" width="450" height="450">
       <Variant mode="AMBIENT" target="alpha" value="0" />
       <TextCircular centerX="225" centerY="225" width="313" height="313" startAngle="224.0" endAngle="208.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-        <Font family="monofont" size="18" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">36</Font>
+        <Font family="monofont" size="17" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">36</Font>
       </TextCircular>
     </PartText>
     <PartText x="0" y="0" width="450" height="450">
       <Variant mode="AMBIENT" target="alpha" value="0" />
       <TextCircular centerX="225" centerY="225" width="313" height="313" startAngle="236.0" endAngle="220.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-        <Font family="monofont" size="18" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">38</Font>
+        <Font family="monofont" size="17" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">38</Font>
       </TextCircular>
     </PartText>
     <PartText x="0" y="0" width="450" height="450">
       <Variant mode="AMBIENT" target="alpha" value="0" />
       <TextCircular centerX="225" centerY="225" width="313" height="313" startAngle="248.0" endAngle="232.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-        <Font family="monofont" size="18" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">40</Font>
+        <Font family="monofont" size="17" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">40</Font>
       </TextCircular>
     </PartText>
     <PartText x="0" y="0" width="450" height="450">
       <Variant mode="AMBIENT" target="alpha" value="0" />
       <TextCircular centerX="225" centerY="225" width="313" height="313" startAngle="260.0" endAngle="244.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-        <Font family="monofont" size="18" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">42</Font>
+        <Font family="monofont" size="17" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">42</Font>
       </TextCircular>
     </PartText>
     <PartText x="0" y="0" width="450" height="450">
       <Variant mode="AMBIENT" target="alpha" value="0" />
       <TextCircular centerX="225" centerY="225" width="313" height="313" startAngle="256.0" endAngle="272.0" direction="CLOCKWISE" align="CENTER">
-        <Font family="monofont" size="18" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">44</Font>
+        <Font family="monofont" size="17" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">44</Font>
       </TextCircular>
     </PartText>
     <PartText x="0" y="0" width="450" height="450">
       <Variant mode="AMBIENT" target="alpha" value="0" />
       <TextCircular centerX="225" centerY="225" width="313" height="313" startAngle="268.0" endAngle="284.0" direction="CLOCKWISE" align="CENTER">
-        <Font family="monofont" size="18" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">46</Font>
+        <Font family="monofont" size="17" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">46</Font>
       </TextCircular>
     </PartText>
     <PartText x="0" y="0" width="450" height="450">
       <Variant mode="AMBIENT" target="alpha" value="0" />
       <TextCircular centerX="225" centerY="225" width="313" height="313" startAngle="280.0" endAngle="296.0" direction="CLOCKWISE" align="CENTER">
-        <Font family="monofont" size="18" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">48</Font>
+        <Font family="monofont" size="17" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">48</Font>
       </TextCircular>
     </PartText>
     <PartText x="0" y="0" width="450" height="450">
       <Variant mode="AMBIENT" target="alpha" value="0" />
       <TextCircular centerX="225" centerY="225" width="313" height="313" startAngle="292.0" endAngle="308.0" direction="CLOCKWISE" align="CENTER">
-        <Font family="monofont" size="18" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">50</Font>
+        <Font family="monofont" size="17" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">50</Font>
       </TextCircular>
     </PartText>
     <PartText x="0" y="0" width="450" height="450">
       <Variant mode="AMBIENT" target="alpha" value="0" />
       <TextCircular centerX="225" centerY="225" width="313" height="313" startAngle="304.0" endAngle="320.0" direction="CLOCKWISE" align="CENTER">
-        <Font family="monofont" size="18" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">52</Font>
+        <Font family="monofont" size="17" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">52</Font>
       </TextCircular>
     </PartText>
     <PartText x="0" y="0" width="450" height="450">
       <Variant mode="AMBIENT" target="alpha" value="0" />
       <TextCircular centerX="225" centerY="225" width="313" height="313" startAngle="316.0" endAngle="332.0" direction="CLOCKWISE" align="CENTER">
-        <Font family="monofont" size="18" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">54</Font>
+        <Font family="monofont" size="17" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">54</Font>
       </TextCircular>
     </PartText>
     <PartText x="0" y="0" width="450" height="450">
       <Variant mode="AMBIENT" target="alpha" value="0" />
       <TextCircular centerX="225" centerY="225" width="313" height="313" startAngle="328.0" endAngle="344.0" direction="CLOCKWISE" align="CENTER">
-        <Font family="monofont" size="18" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">56</Font>
+        <Font family="monofont" size="17" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">56</Font>
       </TextCircular>
     </PartText>
     <PartText x="0" y="0" width="450" height="450">
       <Variant mode="AMBIENT" target="alpha" value="0" />
       <TextCircular centerX="225" centerY="225" width="313" height="313" startAngle="340.0" endAngle="356.0" direction="CLOCKWISE" align="CENTER">
-        <Font family="monofont" size="18" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">58</Font>
+        <Font family="monofont" size="17" weight="NORMAL" color="[CONFIGURATION.themeColor.1]">58</Font>
       </TextCircular>
     </PartText>
     <PartText x="0" y="0" width="450" height="450">
       <Variant mode="AMBIENT" target="alpha" value="0" />
       <TextCircular centerX="225" centerY="225" width="313" height="313" startAngle="9" endAngle="20" direction="CLOCKWISE" align="CENTER">
-        <Font family="monobold" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+        <Font family="monobold" size="17" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
           <Template>%s<Parameter expression="[SECOND_Z]" />
           </Template>
         </Font>
@@ -1071,7 +1128,7 @@
     <PartText x="0" y="0" width="450" height="450">
       <Variant mode="AMBIENT" target="alpha" value="0" />
       <TextCircular centerX="225" centerY="225" width="313" height="313" startAngle="20" endAngle="49" direction="CLOCKWISE" align="CENTER">
-        <Font family="monobold" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.3]">SECONDS</Font>
+        <Font family="monobold" size="17" weight="BOLD" color="[CONFIGURATION.themeColor.3]">SECONDS</Font>
       </TextCircular>
     </PartText>
     <PartImage x="203" y="22" width="44" height="35" tintColor="[CONFIGURATION.themeColor.2]">
@@ -1137,13 +1194,13 @@
       </Expressions>
       <Compare expression="exp12">
         <DigitalClock x="0" y="0" width="450" height="450">
-          <TimeText format="hh" hourFormat="12" align="END" x="118" y="144" width="82" height="58">
+          <TimeText format="hh" hourFormat="12" align="END" x="117" y="144" width="82" height="58">
             <Variant mode="AMBIENT" target="alpha" value="190" />
-            <Font family="facefont" size="58" weight="MEDIUM" color="[CONFIGURATION.themeColor.0]" />
+            <Font family="facefont" size="57" weight="MEDIUM" color="[CONFIGURATION.themeColor.0]" />
           </TimeText>
-          <TimeText format="mm" hourFormat="12" align="START" x="207" y="144" width="82" height="58">
+          <TimeText format="mm" hourFormat="12" align="START" x="206" y="144" width="82" height="58">
             <Variant mode="AMBIENT" target="alpha" value="190" />
-            <Font family="facefont" size="58" weight="MEDIUM" color="[CONFIGURATION.themeColor.0]" />
+            <Font family="facefont" size="57" weight="MEDIUM" color="[CONFIGURATION.themeColor.0]" />
           </TimeText>
         </DigitalClock>
         <PartText x="192" y="143" width="20" height="58">
@@ -1179,13 +1236,13 @@
       </Compare>
       <Compare expression="exp24">
         <DigitalClock x="0" y="0" width="450" height="450">
-          <TimeText format="hh" hourFormat="24" align="END" x="136" y="144" width="82" height="58">
+          <TimeText format="hh" hourFormat="24" align="END" x="135" y="144" width="82" height="58">
             <Variant mode="AMBIENT" target="alpha" value="190" />
-            <Font family="facefont" size="58" weight="MEDIUM" color="[CONFIGURATION.themeColor.0]" />
+            <Font family="facefont" size="57" weight="MEDIUM" color="[CONFIGURATION.themeColor.0]" />
           </TimeText>
-          <TimeText format="mm" hourFormat="24" align="START" x="231" y="144" width="82" height="58">
+          <TimeText format="mm" hourFormat="24" align="START" x="230" y="144" width="82" height="58">
             <Variant mode="AMBIENT" target="alpha" value="190" />
-            <Font family="facefont" size="58" weight="MEDIUM" color="[CONFIGURATION.themeColor.0]" />
+            <Font family="facefont" size="57" weight="MEDIUM" color="[CONFIGURATION.themeColor.0]" />
           </TimeText>
         </DigitalClock>
         <PartText x="213" y="143" width="20" height="58">
@@ -1287,7 +1344,7 @@
             </PartText>
           </Compare>
           <Compare expression="exp0_i">
-            <PartImage x="38" y="75" width="19" height="19" tintColor="[CONFIGURATION.themeColor.3]">
+            <PartImage x="38" y="68" width="19" height="19" tintColor="[CONFIGURATION.themeColor.3]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
@@ -1407,7 +1464,7 @@
                 </PartText>
               </Default>
             </Condition>
-            <PartImage x="38" y="75" width="19" height="19" tintColor="[CONFIGURATION.themeColor.3]">
+            <PartImage x="38" y="68" width="19" height="19" tintColor="[CONFIGURATION.themeColor.3]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
@@ -1515,7 +1572,7 @@
                 </PartText>
               </Default>
             </Condition>
-            <PartImage x="38" y="75" width="19" height="19" tintColor="[CONFIGURATION.themeColor.3]">
+            <PartImage x="38" y="68" width="19" height="19" tintColor="[CONFIGURATION.themeColor.3]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
@@ -1594,7 +1651,7 @@
                 </Font>
               </Text>
             </PartText>
-            <PartImage x="38" y="75" width="19" height="19" tintColor="[CONFIGURATION.themeColor.3]">
+            <PartImage x="38" y="68" width="19" height="19" tintColor="[CONFIGURATION.themeColor.3]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
@@ -1713,7 +1770,7 @@
             </PartText>
           </Compare>
           <Compare expression="exp1_i">
-            <PartImage x="38" y="75" width="19" height="19" tintColor="[CONFIGURATION.themeColor.3]">
+            <PartImage x="38" y="68" width="19" height="19" tintColor="[CONFIGURATION.themeColor.3]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
@@ -1833,7 +1890,7 @@
                 </PartText>
               </Default>
             </Condition>
-            <PartImage x="38" y="75" width="19" height="19" tintColor="[CONFIGURATION.themeColor.3]">
+            <PartImage x="38" y="68" width="19" height="19" tintColor="[CONFIGURATION.themeColor.3]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
@@ -1941,7 +1998,7 @@
                 </PartText>
               </Default>
             </Condition>
-            <PartImage x="38" y="75" width="19" height="19" tintColor="[CONFIGURATION.themeColor.3]">
+            <PartImage x="38" y="68" width="19" height="19" tintColor="[CONFIGURATION.themeColor.3]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
@@ -2020,7 +2077,7 @@
                 </Font>
               </Text>
             </PartText>
-            <PartImage x="38" y="75" width="19" height="19" tintColor="[CONFIGURATION.themeColor.3]">
+            <PartImage x="38" y="68" width="19" height="19" tintColor="[CONFIGURATION.themeColor.3]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
@@ -2129,7 +2186,7 @@
             </PartImage>
             <PartText x="0" y="0" width="450" height="450">
               <Variant mode="AMBIENT" target="alpha" value="220" />
-              <TextCircular centerX="225" centerY="225" width="384.0" height="384.0" startAngle="21.5" endAngle="33.5" direction="CLOCKWISE" align="CENTER">
+              <TextCircular centerX="225" centerY="225" width="386.0" height="386.0" startAngle="20.5" endAngle="32.5" direction="CLOCKWISE" align="CENTER">
                 <Font family="monobold" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
@@ -2138,7 +2195,7 @@
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
               <Variant mode="AMBIENT" target="alpha" value="220" />
-              <TextCircular centerX="225" centerY="225" width="384.0" height="384.0" startAngle="36.0" endAngle="45.0" direction="CLOCKWISE" align="CENTER">
+              <TextCircular centerX="225" centerY="225" width="386.0" height="386.0" startAngle="35.0" endAngle="44.0" direction="CLOCKWISE" align="CENTER">
                 <Font family="monobold" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Template>%d<Parameter expression="round([COMPLICATION.RANGED_VALUE_MIN])" />
                   </Template>
@@ -2164,7 +2221,7 @@
             </Group>
             <PartText x="0" y="0" width="450" height="450">
               <Variant mode="AMBIENT" target="alpha" value="220" />
-              <TextCircular centerX="225" centerY="225" width="384.0" height="384.0" startAngle="68.5" endAngle="77.5" direction="CLOCKWISE" align="CENTER">
+              <TextCircular centerX="225" centerY="225" width="386.0" height="386.0" startAngle="67.5" endAngle="76.5" direction="CLOCKWISE" align="CENTER">
                 <Font family="monobold" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Template>%d<Parameter expression="round([COMPLICATION.RANGED_VALUE_MAX])" />
                   </Template>
@@ -2422,8 +2479,8 @@
             </PartImage>
             <PartText x="0" y="0" width="450" height="450">
               <Variant mode="AMBIENT" target="alpha" value="220" />
-              <TextCircular centerX="225" centerY="225" width="379.0" height="379.0" startAngle="124.0" endAngle="111.5" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="monobold" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+              <TextCircular centerX="225" centerY="225" width="379.0" height="379.0" startAngle="123.0" endAngle="110.5" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="monobold" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -2491,8 +2548,8 @@
             </PartImage>
             <PartText x="0" y="0" width="450" height="450">
               <Variant mode="AMBIENT" target="alpha" value="220" />
-              <TextCircular centerX="225" centerY="225" width="379.0" height="379.0" startAngle="124.0" endAngle="111.5" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="monobold" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+              <TextCircular centerX="225" centerY="225" width="379.0" height="379.0" startAngle="123.0" endAngle="110.5" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="monobold" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -2519,8 +2576,8 @@
           <Compare expression="e_arc1_r1">
             <PartText x="0" y="0" width="450" height="450">
               <Variant mode="AMBIENT" target="alpha" value="220" />
-              <TextCircular centerX="225" centerY="225" width="379.0" height="379.0" startAngle="124.0" endAngle="111.5" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="monobold" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+              <TextCircular centerX="225" centerY="225" width="379.0" height="379.0" startAngle="123.0" endAngle="110.5" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="monobold" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -2551,8 +2608,8 @@
             </PartImage>
             <PartText x="0" y="0" width="450" height="450">
               <Variant mode="AMBIENT" target="alpha" value="220" />
-              <TextCircular centerX="225" centerY="225" width="379.0" height="379.0" startAngle="124.0" endAngle="111.5" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="monobold" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+              <TextCircular centerX="225" centerY="225" width="379.0" height="379.0" startAngle="123.0" endAngle="110.5" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="monobold" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -2576,8 +2633,8 @@
           <Default>
             <PartText x="0" y="0" width="450" height="450">
               <Variant mode="AMBIENT" target="alpha" value="220" />
-              <TextCircular centerX="225" centerY="225" width="379.0" height="379.0" startAngle="124.0" endAngle="111.5" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="monobold" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+              <TextCircular centerX="225" centerY="225" width="379.0" height="379.0" startAngle="123.0" endAngle="110.5" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="monobold" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -2612,8 +2669,8 @@
             </PartImage>
             <PartText x="0" y="0" width="450" height="450">
               <Variant mode="AMBIENT" target="alpha" value="220" />
-              <TextCircular centerX="225" centerY="225" width="379.0" height="379.0" startAngle="124.0" endAngle="111.5" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="monobold" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+              <TextCircular centerX="225" centerY="225" width="379.0" height="379.0" startAngle="123.0" endAngle="110.5" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="monobold" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -2637,8 +2694,8 @@
           <Default>
             <PartText x="0" y="0" width="450" height="450">
               <Variant mode="AMBIENT" target="alpha" value="220" />
-              <TextCircular centerX="225" centerY="225" width="379.0" height="379.0" startAngle="124.0" endAngle="111.5" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="monobold" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+              <TextCircular centerX="225" centerY="225" width="379.0" height="379.0" startAngle="123.0" endAngle="110.5" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="monobold" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -2664,8 +2721,8 @@
       <Complication type="WEIGHTED_ELEMENTS">
         <PartText x="0" y="0" width="450" height="450">
           <Variant mode="AMBIENT" target="alpha" value="220" />
-          <TextCircular centerX="225" centerY="225" width="379.0" height="379.0" startAngle="124.0" endAngle="111.5" direction="COUNTER_CLOCKWISE" align="CENTER">
-            <Font family="monobold" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+          <TextCircular centerX="225" centerY="225" width="379.0" height="379.0" startAngle="123.0" endAngle="110.5" direction="COUNTER_CLOCKWISE" align="CENTER">
+            <Font family="monobold" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
               <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
               </Template>
             </Font>
@@ -2701,8 +2758,8 @@
             </PartImage>
             <PartText x="0" y="0" width="450" height="450">
               <Variant mode="AMBIENT" target="alpha" value="220" />
-              <TextCircular centerX="225" centerY="225" width="379.0" height="379.0" startAngle="217.0" endAngle="200.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="monobold" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+              <TextCircular centerX="225" centerY="225" width="379.0" height="379.0" startAngle="218.0" endAngle="201.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="monobold" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -2770,8 +2827,8 @@
             </PartImage>
             <PartText x="0" y="0" width="450" height="450">
               <Variant mode="AMBIENT" target="alpha" value="220" />
-              <TextCircular centerX="225" centerY="225" width="379.0" height="379.0" startAngle="217.0" endAngle="200.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="monobold" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+              <TextCircular centerX="225" centerY="225" width="379.0" height="379.0" startAngle="218.0" endAngle="201.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="monobold" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -2798,8 +2855,8 @@
           <Compare expression="e_arc2_r1">
             <PartText x="0" y="0" width="450" height="450">
               <Variant mode="AMBIENT" target="alpha" value="220" />
-              <TextCircular centerX="225" centerY="225" width="379.0" height="379.0" startAngle="217.0" endAngle="200.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="monobold" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+              <TextCircular centerX="225" centerY="225" width="379.0" height="379.0" startAngle="218.0" endAngle="201.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="monobold" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -2830,8 +2887,8 @@
             </PartImage>
             <PartText x="0" y="0" width="450" height="450">
               <Variant mode="AMBIENT" target="alpha" value="220" />
-              <TextCircular centerX="225" centerY="225" width="379.0" height="379.0" startAngle="217.0" endAngle="200.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="monobold" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+              <TextCircular centerX="225" centerY="225" width="379.0" height="379.0" startAngle="218.0" endAngle="201.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="monobold" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -2855,8 +2912,8 @@
           <Default>
             <PartText x="0" y="0" width="450" height="450">
               <Variant mode="AMBIENT" target="alpha" value="220" />
-              <TextCircular centerX="225" centerY="225" width="379.0" height="379.0" startAngle="217.0" endAngle="200.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="monobold" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+              <TextCircular centerX="225" centerY="225" width="379.0" height="379.0" startAngle="218.0" endAngle="201.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="monobold" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -2891,8 +2948,8 @@
             </PartImage>
             <PartText x="0" y="0" width="450" height="450">
               <Variant mode="AMBIENT" target="alpha" value="220" />
-              <TextCircular centerX="225" centerY="225" width="379.0" height="379.0" startAngle="217.0" endAngle="200.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="monobold" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+              <TextCircular centerX="225" centerY="225" width="379.0" height="379.0" startAngle="218.0" endAngle="201.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="monobold" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -2916,8 +2973,8 @@
           <Default>
             <PartText x="0" y="0" width="450" height="450">
               <Variant mode="AMBIENT" target="alpha" value="220" />
-              <TextCircular centerX="225" centerY="225" width="379.0" height="379.0" startAngle="217.0" endAngle="200.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="monobold" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+              <TextCircular centerX="225" centerY="225" width="379.0" height="379.0" startAngle="218.0" endAngle="201.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="monobold" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -2943,8 +3000,8 @@
       <Complication type="WEIGHTED_ELEMENTS">
         <PartText x="0" y="0" width="450" height="450">
           <Variant mode="AMBIENT" target="alpha" value="220" />
-          <TextCircular centerX="225" centerY="225" width="379.0" height="379.0" startAngle="217.0" endAngle="200.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-            <Font family="monobold" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+          <TextCircular centerX="225" centerY="225" width="379.0" height="379.0" startAngle="218.0" endAngle="201.0" direction="COUNTER_CLOCKWISE" align="CENTER">
+            <Font family="monobold" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
               <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
               </Template>
             </Font>
@@ -2981,7 +3038,7 @@
             <PartText x="0" y="0" width="450" height="450">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <TextCircular centerX="225" centerY="225" width="379.0" height="379.0" startAngle="291.5" endAngle="300.5" direction="CLOCKWISE" align="CENTER">
-                <Font family="monobold" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+                <Font family="monobold" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -3050,7 +3107,7 @@
             <PartText x="0" y="0" width="450" height="450">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <TextCircular centerX="225" centerY="225" width="379.0" height="379.0" startAngle="291.5" endAngle="300.5" direction="CLOCKWISE" align="CENTER">
-                <Font family="monobold" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+                <Font family="monobold" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -3078,7 +3135,7 @@
             <PartText x="0" y="0" width="450" height="450">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <TextCircular centerX="225" centerY="225" width="379.0" height="379.0" startAngle="291.5" endAngle="300.5" direction="CLOCKWISE" align="CENTER">
-                <Font family="monobold" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+                <Font family="monobold" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -3110,7 +3167,7 @@
             <PartText x="0" y="0" width="450" height="450">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <TextCircular centerX="225" centerY="225" width="379.0" height="379.0" startAngle="291.5" endAngle="300.5" direction="CLOCKWISE" align="CENTER">
-                <Font family="monobold" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+                <Font family="monobold" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -3135,7 +3192,7 @@
             <PartText x="0" y="0" width="450" height="450">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <TextCircular centerX="225" centerY="225" width="379.0" height="379.0" startAngle="291.5" endAngle="300.5" direction="CLOCKWISE" align="CENTER">
-                <Font family="monobold" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+                <Font family="monobold" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -3171,7 +3228,7 @@
             <PartText x="0" y="0" width="450" height="450">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <TextCircular centerX="225" centerY="225" width="379.0" height="379.0" startAngle="291.5" endAngle="300.5" direction="CLOCKWISE" align="CENTER">
-                <Font family="monobold" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+                <Font family="monobold" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -3226,7 +3283,7 @@
             <PartText x="0" y="0" width="450" height="450">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <TextCircular centerX="225" centerY="225" width="379.0" height="379.0" startAngle="291.5" endAngle="300.5" direction="CLOCKWISE" align="CENTER">
-                <Font family="monobold" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+                <Font family="monobold" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -3283,7 +3340,7 @@
         <PartText x="0" y="0" width="450" height="450">
           <Variant mode="AMBIENT" target="alpha" value="220" />
           <TextCircular centerX="225" centerY="225" width="379.0" height="379.0" startAngle="291.5" endAngle="300.5" direction="CLOCKWISE" align="CENTER">
-            <Font family="monobold" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+            <Font family="monobold" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
               <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
               </Template>
             </Font>
