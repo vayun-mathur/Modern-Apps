@@ -22,6 +22,7 @@ import com.vayunmathur.weather.network.WeatherApi
 import com.vayunmathur.weather.network.WxBundle
 import com.vayunmathur.weather.network.toAirQuality
 import com.vayunmathur.weather.network.toForecastResponse
+import com.vayunmathur.weather.sync.WearWeatherSync
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -249,6 +250,7 @@ class WeatherViewModel(
         viewModelScope.launch {
             repository.deleteLocation(location)
             _forecasts.update { it - location.id }
+            WearWeatherSync.get(getApplication<Application>()).onForecastRefreshed()
         }
     }
 
@@ -257,6 +259,7 @@ class WeatherViewModel(
             ordered.forEachIndexed { index, loc ->
                 if (loc.displayOrder != index) repository.setOrder(loc.id, index)
             }
+            WearWeatherSync.get(getApplication<Application>()).onForecastRefreshed()
         }
     }
 
@@ -317,6 +320,7 @@ class WeatherViewModel(
                     isCurrent = true,
                 )
             )
+            WearWeatherSync.get(app).onForecastRefreshed()
         }
     }
 

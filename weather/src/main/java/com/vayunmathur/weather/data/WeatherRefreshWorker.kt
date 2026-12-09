@@ -16,6 +16,8 @@ import com.vayunmathur.weather.network.WeatherApi
 import com.vayunmathur.weather.network.WxStatic
 import com.vayunmathur.weather.network.toAirQuality
 import com.vayunmathur.weather.network.toForecastResponse
+import com.vayunmathur.weather.platform.FormFactor
+import com.vayunmathur.weather.sync.WearWeatherSync
 import java.util.concurrent.TimeUnit
 
 /** Background worker performing weather refresh. */
@@ -44,7 +46,9 @@ class WeatherRefreshWorker(
                     Log.status(TAG, "Failed to refresh weather for ${location.name}: ${e.message}")
                 }
             }
-            com.vayunmathur.weather.sync.WearWeatherSync.get(context).onForecastRefreshed()
+            if (!FormFactor.isWatch(context)) {
+                WearWeatherSync.get(context).awaitBoundAndPublish()
+            }
             WeatherGlanceWidget().updateAll(context)
             WeatherBlobGlanceWidget().updateAll(context)
             Result.success()

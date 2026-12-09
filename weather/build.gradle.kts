@@ -90,6 +90,7 @@ rustNativeTests {
             "com.vayunmathur.weather.platform.ViewModelDeviceFixTest",
             "com.vayunmathur.weather.platform.ViewModelFetchTest",
             "com.vayunmathur.weather.platform.ViewModelSuccessTest",
+            "com.vayunmathur.weather.platform.WearViewModelSyncTest",
             "com.vayunmathur.weather.platform.WeatherViewModelTest",
             "com.vayunmathur.weather.ui.DeviceLocationGrantedTest",
             "com.vayunmathur.weather.ui.HomeAndLocationsExtraTest",

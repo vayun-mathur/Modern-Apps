@@ -27,4 +27,19 @@ class ConduitSyncTriggerHandlerTest {
         assertFalse(ConduitSyncTriggerHandler.handle(null, null) { publishes++ })
         assertEquals(0, publishes)
     }
+
+    @Test
+    fun `watch devices ignore phone sync trigger`() {
+        var publishes = 0
+        val handled =
+            ConduitSyncTriggerHandler.handle(
+                action = ConduitSync.ACTION,
+                appId = ConduitSyncTriggerHandler.APP_ID,
+                isWatch = true,
+            ) {
+                publishes++
+            }
+        assertFalse(handled)
+        assertEquals(0, publishes)
+    }
 }

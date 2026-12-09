@@ -70,6 +70,7 @@ data class WearWeatherLocation(
     val current: WearWeatherCurrent? = null,
     val hourly: List<WearWeatherHour> = emptyList(),
     val daily: List<WearWeatherDay> = emptyList(),
+    val fetchedAtMillis: Long = 0L,
 )
 
 @Serializable
@@ -77,6 +78,7 @@ data class WearWeatherSnapshot(
     val generatedAtMillis: Long = 0L,
     val locations: List<WearWeatherLocation> = emptyList(),
     val truncated: Boolean = false,
+    val fetchedAtMillis: Long = 0L,
 )
 
 @Serializable
@@ -89,6 +91,7 @@ data class WearWatchState(
 fun buildWearWeatherSnapshot(
     candidates: List<WearWeatherLocation>,
     generatedAtMillis: Long,
+    fetchedAtMillis: Long = 0L,
 ): WearWeatherSnapshot {
     val ordered = candidates.sortedByDescending { it.isPrimary }.map { loc ->
         loc.copy(
@@ -100,15 +103,17 @@ fun buildWearWeatherSnapshot(
     }
     var kept = ordered.take(WearWeatherProtocol.MAX_LOCATIONS)
     var truncated = kept.size < ordered.size
-    var snapshot = WearWeatherSnapshot(generatedAtMillis, kept, truncated)
+    fun resolvedFetchedAt(locs: List<WearWeatherLocation>): Long =
+        locs.mapNotNull { it.fetchedAtMillis.takeIf { ts -> ts > 0L } }.minOrNull() ?: fetchedAtMillis
+    var snapshot = WearWeatherSnapshot(generatedAtMillis, kept, truncated, resolvedFetchedAt(kept))
     fun over() = WearWeatherProtocol.json.encodeToString(snapshot).encodeToByteArray().size > WearWeatherProtocol.MAX_JSON_BYTES
     while (over() && kept.size > 1) {
         kept = kept.dropLast(1); truncated = true
-        snapshot = WearWeatherSnapshot(generatedAtMillis, kept, true)
+        snapshot = WearWeatherSnapshot(generatedAtMillis, kept, true, resolvedFetchedAt(kept))
     }
     while (over() && kept.firstOrNull()?.hourly?.isNotEmpty() == true) {
         kept = kept.mapIndexed { i, loc -> if (i == 0) loc.copy(hourly = loc.hourly.dropLast(1)) else loc }
-        snapshot = WearWeatherSnapshot(generatedAtMillis, kept, true)
+        snapshot = WearWeatherSnapshot(generatedAtMillis, kept, true, resolvedFetchedAt(kept))
     }
     return snapshot
 }

@@ -6,6 +6,7 @@ import android.content.Intent
 import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
 import com.vayunmathur.library.wearlink.conduit.ConduitSync
 import com.vayunmathur.library.wearlink.weather.WearWeatherProtocol
+import com.vayunmathur.weather.platform.FormFactor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -21,14 +22,17 @@ object ConduitSyncTriggerHandler {
     val APP_ID: String = ConduitProtocol.routeKey(WearWeatherProtocol.SNAPSHOT_PATH)
 
     /**
-     * True (and [publish] invoked) only for the [ConduitSync.ACTION]
-     * intent addressed to [APP_ID]; anything else is ignored.
+     * True (and [publish] invoked) only on a non-watch device for the
+     * [ConduitSync.ACTION] intent addressed to [APP_ID]; anything else is
+     * ignored.
      */
     fun handle(
         action: String?,
         appId: String?,
+        isWatch: Boolean = false,
         publish: () -> Unit,
     ): Boolean {
+        if (isWatch) return false
         if (!ConduitSync.isTrigger(action, appId, APP_ID)) return false
         publish()
         return true
@@ -42,27 +46,28 @@ object ConduitSyncTriggerHandler {
  * "push your current snapshot to your watch counterpart now". The
  * response is the existing conduit publish — the same path the
  * Connected and data-change triggers use — never a UI or a user
- * prompt. When this process was dead, the sync's Connected trigger
- * republishes as soon as the conduit bind reports the link up.
+ * prompt. When this process was dead, [WearWeatherSync.awaitBoundAndPublish]
+ * holds the [goAsync] window until the conduit binds and the snapshot
+ * is handed off (or times out).
  */
 class ConduitSyncTriggerReceiver : BroadcastReceiver() {
     override fun onReceive(
         context: Context,
         intent: Intent,
     ) {
+        if (FormFactor.isWatch(context)) return
         val handled =
             ConduitSyncTriggerHandler.handle(
                 intent.action,
                 intent.getStringExtra(ConduitSync.EXTRA_APP_ID),
+                isWatch = false,
             ) {
                 val pending = goAsync()
                 val appContext = context.applicationContext
                 val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
                 scope.launch {
                     try {
-                        val sync = WearWeatherSync.get(appContext)
-                        sync.start()
-                        sync.syncNow()
+                        WearWeatherSync.get(appContext).awaitBoundAndPublish()
                     } finally {
                         pending.finish()
                     }
