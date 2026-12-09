@@ -113,6 +113,9 @@ rustNativeTests {
 dependencies {
     implementation(project(":library:network"))
     implementation(project(":library:e2ee-p2p"))
+    // Android XR: same APK runs flat on phone and as a spatial panel
+    // on headsets; SpatialAppHost decides at runtime.
+    implementation(project(":library:xr"))
 
     // Provides a real XmlPullParser implementation for JVM unit tests (Android's is a stub).
     testImplementation(libs.kxml2)

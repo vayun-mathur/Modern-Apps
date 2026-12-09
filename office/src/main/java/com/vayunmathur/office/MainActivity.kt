@@ -9,6 +9,7 @@ import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.util.AppMessages
+import com.vayunmathur.library.xr.ui.SpatialAppHost
 import com.vayunmathur.office.R
 import com.vayunmathur.office.platform.OfficeViewModel
 import com.vayunmathur.office.platform.requestToJoin
@@ -39,7 +40,10 @@ class MainActivity : MaActivity() {
 
     @Composable
     override fun Content() {
-        Navigation(viewModel, this, intentDocumentUri)
+        // XR: spatial panel on headsets, direct render everywhere else.
+        SpatialAppHost {
+            Navigation(viewModel, this, intentDocumentUri)
+        }
     }
 
     /**

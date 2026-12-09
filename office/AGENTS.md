@@ -6,7 +6,7 @@ _Install: ./install office (dev by default)._
 - Gradle: :office / dir: office/
 - Package roots present: ui
 - Entry files: MainActivity.kt, Route.kt (`Route` sealed interface), Navigation.kt
-- Deps: :library:network, :library:e2ee-p2p
+- Deps: :library:network, :library:e2ee-p2p, :library:xr
 - Metadata: metadata_data/office.md (present)
 - Rust: yes / screenshotTest: yes
 
@@ -27,6 +27,9 @@ Host: `api.maproj.org` (Cloudflare FIRST_PARTY pins). Server checkout: `../locat
 - The document "paper" stays light in dark mode by design (`OfficeLightTheme`); dark mode inverts luminance via a color matrix, never the model colors
 - `OfficeLightTheme` is public for `screenshotTest` — don't privatize it
 - `office://join` links never enter the document-loading path (different scheme); handle them via `parseJoinLink`/`handleJoinLink` only
+
+## Android XR (same APK on headsets)
+The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the office UI renders in a spatial panel; everywhere else it renders directly, unchanged. This module has no watch or TV routing, so no other entry point is affected.
 
 ## Key files
 ### Root — entry, chrome, and document shell
