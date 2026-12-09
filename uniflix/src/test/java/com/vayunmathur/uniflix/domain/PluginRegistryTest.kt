@@ -121,6 +121,77 @@ class PluginRegistryTest {
     }
     }
 
+    private fun slowProvider(
+        name: String,
+        delayMs: Long,
+        alternates: List<VideoSource> = emptyList(),
+        servers: List<String> = emptyList(),
+    ): StreamProvider = object : StreamProvider() {
+        override val name: String = name
+        override val supports4k: Boolean = false
+
+        override suspend fun resolve(
+            tmdbId: Int,
+            mediaType: MediaType,
+            season: Int,
+            episode: Int,
+            server: String?,
+        ): VideoSource {
+            kotlinx.coroutines.delay(delayMs)
+            return VideoSource("https://$name.example/s.m3u8", name)
+        }
+
+        override suspend fun alternates(
+            tmdbId: Int,
+            mediaType: MediaType,
+            season: Int,
+            episode: Int,
+        ): List<VideoSource> {
+            kotlinx.coroutines.delay(delayMs)
+            return alternates
+        }
+
+        override suspend fun servers(): List<String> {
+            kotlinx.coroutines.delay(delayMs)
+            return servers
+        }
+    }
+
+    @Test
+    fun alternates_stop_at_overall_budget() { runBlocking {
+        val registry = PluginRegistry(
+            listOf(
+                "a" to slowProvider("A", 50, alternates = listOf(VideoSource("https://a.example/1.m3u8", "A1"))),
+                "b" to slowProvider("B", 10_000, alternates = listOf(VideoSource("https://b.example/1.m3u8", "B1"))),
+                "c" to slowProvider("C", 10_000, alternates = listOf(VideoSource("https://c.example/1.m3u8", "C1"))),
+            ),
+            resolveBudgetMs = 400,
+        )
+        val started = System.nanoTime()
+        val rest = registry.alternates(550, MediaType.MOVIE)
+        val elapsedMs = (System.nanoTime() - started) / 1_000_000
+        assertEquals(listOf("https://a.example/1.m3u8"), rest.map { it.streamUrl })
+        assertTrue(elapsedMs < 5_000, "alternates took ${elapsedMs}ms")
+    }
+    }
+
+    @Test
+    fun servers_stop_at_overall_budget() { runBlocking {
+        val registry = PluginRegistry(
+            listOf(
+                "a" to slowProvider("A", 50, servers = listOf("Nebula")),
+                "b" to slowProvider("B", 10_000, servers = listOf("Lisbon")),
+            ),
+            resolveBudgetMs = 400,
+        )
+        val started = System.nanoTime()
+        val names = registry.servers()
+        val elapsedMs = (System.nanoTime() - started) / 1_000_000
+        assertEquals(listOf("Nebula"), names)
+        assertTrue(elapsedMs < 5_000, "servers took ${elapsedMs}ms")
+    }
+    }
+
     @Test
     fun priority_orders_non_default_addons() { runBlocking {
         val seen = mutableListOf<String>()

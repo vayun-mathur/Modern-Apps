@@ -105,6 +105,22 @@ private data class JsSubtitle(
 
 private val pluginJson = Json { ignoreUnknownKeys = true }
 
+/** Per-engine-call cap, matching the engine default; [JsStreamProvider.probe] narrows it to its remaining budget. */
+private const val PROVIDER_ENGINE_TIMEOUT_MS = 30_000L
+
+/** One overall cap for a whole probe (plugin probe plus any login/servers fallback). */
+private const val DEFAULT_PROBE_BUDGET_MS = 45_000L
+
+private val FORBIDDEN_SESSION_KEYS = setOf("__proto__", "__definegetter__", "__definesetter__", "constructor", "prototype")
+
+/**
+ * An installable JavaScript plugin as a [StreamProvider].
+ *
+ * Delegates resolution to [JsPluginEngine]: builds JSON args from the catalog
+ * id, calls the plugin's `resolve()`/`servers()`/`alternates()`, and maps the
+ * returned JSON onto [VideoSource]. All failures are wrapped with the plugin
+ * name so the registry's per-addon error badge reads correctly.
+ */
 /**
  * Named text replacing the raw `ARKOSE_CHALLENGE {json}` marker outside the
  * sign-in path. Probe/resolve failures have no credentials context and must
@@ -129,16 +145,6 @@ internal fun isArkoseChallengeMarker(message: String?): Boolean {
     return field("siteKey").isNotBlank() && field("apiDomain").isNotBlank()
 }
 
-private val FORBIDDEN_SESSION_KEYS = setOf("__proto__", "__definegetter__", "__definesetter__", "constructor", "prototype")
-
-/**
- * An installable JavaScript plugin as a [StreamProvider].
- *
- * Delegates resolution to [JsPluginEngine]: builds JSON args from the catalog
- * id, calls the plugin's `resolve()`/`servers()`/`alternates()`, and maps the
- * returned JSON onto [VideoSource]. All failures are wrapped with the plugin
- * name so the registry's per-addon error badge reads correctly.
- */
 class JsStreamProvider(
     private val manifest: JsPluginManifest,
     private val displayName: String,
@@ -160,19 +166,26 @@ class JsStreamProvider(
     /** Widevine fixtures for unit tests; production uses the platform CDM. */
     private val widevineKeyRequest: (() -> String)? = null,
     private val widevineCrypto: WidevineCrypto? = null,
+    /** Overall cap for one [probe] (probe-then-fallback chain); injectable for tests. */
+    private val probeBudgetMs: Long = DEFAULT_PROBE_BUDGET_MS,
 ) : StreamProvider() {
     override val name: String get() = displayName
     override val supports4k: Boolean = false
 
-    private fun engine() = if (widevineKeyRequest != null || widevineCrypto != null) {
-        JsPluginEngine(
-            manifest, network, saveConfig = onSaveConfig,
-            widevineKeyRequest = widevineKeyRequest ?: { WidevineBridge.keyRequestJson() },
-            widevineCrypto = widevineCrypto ?: WidevineBridgeCrypto,
-        )
-    } else {
-        JsPluginEngine(manifest, network, saveConfig = onSaveConfig)
-    }
+    private fun engine(timeoutMs: Long = PROVIDER_ENGINE_TIMEOUT_MS) =
+        if (widevineKeyRequest != null || widevineCrypto != null) {
+            JsPluginEngine(
+                manifest, network, timeoutMs = timeoutMs, bridgeTimeoutMs = timeoutMs,
+                saveConfig = onSaveConfig,
+                widevineKeyRequest = widevineKeyRequest ?: { WidevineBridge.keyRequestJson() },
+                widevineCrypto = widevineCrypto ?: WidevineBridgeCrypto,
+            )
+        } else {
+            JsPluginEngine(
+                manifest, network, timeoutMs = timeoutMs, bridgeTimeoutMs = timeoutMs,
+                saveConfig = onSaveConfig,
+            )
+        }
 
     /** A persistence failure must never lose an otherwise playable stream. */
     private fun persistSession(session: Map<String, String>) {
@@ -251,8 +264,10 @@ class JsStreamProvider(
         return list.mapNotNull { runCatching { it.toVideoSource(displayName) }.getOrNull() }
     }
 
-    override suspend fun servers(): List<String> {
-        val raw = runCatching { engine().servers() }.getOrElse { failResolve(wrap(it, replaceArkoseMarker = true)) }
+    override suspend fun servers(): List<String> = serversWith(engine())
+
+    private suspend fun serversWith(engine: JsPluginEngine): List<String> {
+        val raw = runCatching { engine.servers() }.getOrElse { failResolve(wrap(it, replaceArkoseMarker = true)) }
         return runCatching {
             pluginJson.decodeFromString<List<String>>(raw)
         }.getOrElse { failResolve(wrap("returned malformed servers: ${it.message}")) }
@@ -264,10 +279,19 @@ class JsStreamProvider(
      * Health probe: the plugin's optional `probe(config)` when defined
      * (session validity plus a search-only catalog check, no playback),
      * otherwise a host fallback — `login()` when credentials are stored,
-     * else `servers()`. Runs under the engine's 30 s cap, like `resolve`.
+     * else `servers()`. The whole chain shares one overall cap
+     * ([probeBudgetMs], 45 s by default): each engine in the chain is
+     * created with only the remaining budget as its timeout, instead of
+     * two sequential 30 s engine budgets stacking to 60 s.
      */
     override suspend fun probe(): ProbeResult {
-        val raw = runCatching { engine().probe(configJson) }.getOrElse { failResolve(wrap(it, replaceArkoseMarker = true)) }
+        val deadlineNanos = System.nanoTime() + probeBudgetMs * 1_000_000L
+        fun budgetEngine(): JsPluginEngine {
+            val remainingMs = ((deadlineNanos - System.nanoTime()) / 1_000_000L)
+                .coerceIn(1L, PROVIDER_ENGINE_TIMEOUT_MS)
+            return engine(remainingMs)
+        }
+        val raw = runCatching { budgetEngine().probe(configJson) }.getOrElse { failResolve(wrap(it, replaceArkoseMarker = true)) }
         if (raw.isNotBlank()) {
             val decoded = runCatching {
                 pluginJson.decodeFromString(JsProbeResult.serializer(), raw)
@@ -285,22 +309,22 @@ class JsStreamProvider(
                 },
             )
         }
-        return fallbackProbe()
+        return fallbackProbe(budgetEngine())
     }
 
     /** Login-only (or servers-only) health check for plugins without `probe()`. */
-    private suspend fun fallbackProbe(): ProbeResult {
+    private suspend fun fallbackProbe(engine: JsPluginEngine): ProbeResult {
         val config = runCatching {
             pluginJson.parseToJsonElement(configJson) as? kotlinx.serialization.json.JsonObject
         }.getOrNull()
         fun field(key: String): String =
             (config?.get(key) as? kotlinx.serialization.json.JsonPrimitive)?.content ?: ""
         if (field("username").isNotBlank() && field("password").isNotBlank()) {
-            val session = login()
+            val session = loginWith(engine)
             persistSession(session)
             return ProbeResult(true, "login", "sign-in succeeded (plugin has no probe; login-only check)")
         }
-        val names = servers()
+        val names = serversWith(engine)
         return if (names.isNotEmpty()) {
             ProbeResult(true, "servers", "plugin responded (no probe; servers-only check)")
         } else {
@@ -313,8 +337,10 @@ class JsStreamProvider(
      * details via the plugin's `login()`. Returns config key-values to
      * merge into the stored addon config (e.g. a session cookie).
      */
-    suspend fun login(): Map<String, String> {
-        val raw = runCatching { engine().login(configJson) }.getOrElse { failResolve(wrap(it)) }
+    suspend fun login(): Map<String, String> = loginWith(engine())
+
+    private suspend fun loginWith(engine: JsPluginEngine): Map<String, String> {
+        val raw = runCatching { engine.login(configJson) }.getOrElse { failResolve(wrap(it)) }
         val decoded = runCatching {
             pluginJson.decodeFromString<Map<String, String>>(raw)
         }.getOrElse { failResolve(wrap("returned malformed login result: ${it.message}")) }
@@ -375,7 +401,6 @@ class JsStreamProvider(
         } else {
             IllegalStateException("'$displayName' failed: ${redacted(cause.message)}", cause)
         }
-    }
 
     private fun wrap(message: String): Throwable =
         IllegalStateException("'$displayName' ${redacted(message)}")

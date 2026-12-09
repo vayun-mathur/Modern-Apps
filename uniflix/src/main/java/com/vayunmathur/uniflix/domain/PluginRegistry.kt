@@ -26,12 +26,14 @@ sealed interface ResolutionResult {
 class PluginRegistry(
     private val providers: List<Pair<String, StreamProvider>>,
     /**
-     * Overall wall-clock budget for one [resolve] across every fallback.
-     * Each JS engine call is already bounded (30 s), so without this a
-     * Detail resolve could wait 30 s per installed addon in sequence
-     * (four failing addons = two minutes behind a spinner). 60 s allows
-     * one full engine timeout plus one full fallback attempt; addons not
-     * reached within the budget are reported as timed out, not tried.
+     * Overall wall-clock budget for one resolution call ([resolve],
+     * [alternates] or [servers]) across every fallback. Each JS engine
+     * call is already bounded (30 s), so without this a Detail resolve
+     * could wait 30 s per installed addon in sequence (four failing
+     * addons = two minutes behind a spinner). 60 s allows one full
+     * engine timeout plus one full fallback attempt; addons not reached
+     * within the budget are reported as timed out ([resolve]) or
+     * skipped ([alternates]/[servers]).
      */
     private val resolveBudgetMs: Long = DEFAULT_RESOLVE_BUDGET_MS,
 ) {
@@ -91,11 +93,22 @@ class PluginRegistry(
         maxTotal: Int = 20,
     ): List<VideoSource> {
         val out = mutableListOf<VideoSource>()
+        val deadline = System.nanoTime() + resolveBudgetMs * NANOS_PER_MS
         for ((_, provider) in providers) {
             if (out.size >= maxTotal) break
-            val rest = runCatching {
-                provider.alternates(tmdbId, mediaType, season, episode)
-            }.getOrDefault(emptyList())
+            val remainingMs = (deadline - System.nanoTime()) / NANOS_PER_MS
+            if (remainingMs <= 0) break
+            val rest = try {
+                kotlinx.coroutines.withTimeout(remainingMs) {
+                    provider.alternates(tmdbId, mediaType, season, episode)
+                }
+            } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
+                break
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                emptyList()
+            }
             out += rest.take(maxTotal - out.size)
         }
         return out
@@ -103,8 +116,19 @@ class PluginRegistry(
 
     suspend fun servers(): List<String> {
         val out = linkedSetOf<String>()
+        val deadline = System.nanoTime() + resolveBudgetMs * NANOS_PER_MS
         for ((_, provider) in providers) {
-            runCatching { out += provider.servers() }
+            val remainingMs = (deadline - System.nanoTime()) / NANOS_PER_MS
+            if (remainingMs <= 0) break
+            try {
+                kotlinx.coroutines.withTimeout(remainingMs) { out += provider.servers() }
+            } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
+                break
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // A failing provider contributes no servers; try the next.
+            }
         }
         return out.toList()
     }
