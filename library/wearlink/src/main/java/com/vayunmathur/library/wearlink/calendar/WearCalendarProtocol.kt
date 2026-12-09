@@ -57,6 +57,8 @@ object WearCalendarProtocol {
     const val MAX_DESCRIPTION_CHARS = 280
     const val MAX_CALENDAR_NAME_CHARS = 60
 
+    internal const val MILLIS_PER_DAY = 86_400_000L
+
     /** Wire JSON: unknown keys ignored so a newer side never breaks an older one. */
     val json: Json = Json { ignoreUnknownKeys = true }
 }
@@ -76,6 +78,10 @@ data class WearCalendarEvent(
     val endMillis: Long,
     val allDay: Boolean = false,
     val timezone: String = "UTC",
+    /** True when the owning calendar allows editing/deleting; false for read-only calendars (e.g. holidays). */
+    val canModify: Boolean = true,
+    /** True when this occurrence comes from a recurring series (RRULE or RDATE). */
+    val isRecurring: Boolean = false,
 )
 
 /** One watch-originated operation ([WearCalendarProtocol.OP_PATH]). */
@@ -83,8 +89,13 @@ data class WearCalendarEvent(
 data class WearCalendarOp(
     /** Only [OP_DELETE_EVENT] exists; anything else is ignored by the phone. */
     val kind: String = OP_DELETE_EVENT,
-    /** Phone provider event id to delete (the whole event, as the phone UI's series delete). */
+    /** Phone provider event id to delete. */
     val eventId: Long = 0L,
+    /**
+     * Occurrence start millis for single-occurrence deletion on recurring events.
+     * Legacy watch builds omit this (0L), which deletes the whole event when modifiable.
+     */
+    val startMillis: Long = 0L,
 ) {
     companion object {
         const val OP_DELETE_EVENT = "delete_event"
@@ -127,8 +138,23 @@ fun buildWearSnapshot(
     windowEndMillis: Long,
 ): WearCalendarSnapshot {
     val inWindow = candidates
-        .filter { it.endMillis > windowStartMillis && it.startMillis < windowEndMillis }
-        .sortedWith(compareBy({ it.startMillis }, { it.eventId }))
+        .filter { event ->
+            // All-day events carry UTC-midnight bounds; a zero-duration all-day event
+            // still covers its full UTC day so negative UTC offsets do not drop today's
+            // event when windowStartMillis is local midnight (> UTC midnight).
+            val effectiveEnd =
+                if (event.allDay && event.endMillis <= event.startMillis) {
+                    event.startMillis + WearCalendarProtocol.MILLIS_PER_DAY
+                } else {
+                    event.endMillis
+                }
+            val overlapsStart =
+                effectiveEnd > windowStartMillis ||
+                    (effectiveEnd == event.startMillis && event.startMillis >= windowStartMillis)
+            overlapsStart && event.startMillis < windowEndMillis
+        }
+        .sortedWith(compareBy({ it.startMillis }, { it.eventId }, { it.endMillis }))
+        .distinctBy { it.eventId to it.startMillis }
         .map { event ->
             event.copy(
                 title = event.title.take(WearCalendarProtocol.MAX_TITLE_CHARS),

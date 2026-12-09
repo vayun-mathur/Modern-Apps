@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="wear_empty">No events synced yet. Open Calendar on your phone to sync this watch.</string>
+    <string name="wear_no_upcoming">No upcoming events</string>
+    <string name="wear_event_removed">Event removed</string>
+    <string name="wear_phone_disconnected">Phone offline — connect to open or delete</string>
+    <string name="wear_delete_failed">Couldn\'t reach phone to delete</string>
     <string name="wear_today">Today</string>
     <string name="wear_upcoming">Upcoming</string>
     <string name="wear_all_day">All day</string>

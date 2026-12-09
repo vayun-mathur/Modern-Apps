@@ -293,6 +293,10 @@ class CalendarViewModel(application: Application) :
         viewModelScope.launch {
             events.collect { wearSync.onCalendarChanged() }
         }
+        // Watch-originated deletes mutate the provider directly; refresh live UI state.
+        viewModelScope.launch {
+            wearSync.externalMutations.collect { reloadAll() }
+        }
         loadData()
         viewModelScope.launch {
             dataStore.stringFlow("default_calendar_layout").collect { saved ->
@@ -334,6 +338,7 @@ class CalendarViewModel(application: Application) :
         _calendars.value = loaded
         _calendarVisibility.value = loaded.associate { it.id to it.visible }
         updateWidgets()
+        com.vayunmathur.calendar.sync.WearCalendarSync.get(app).onCalendarChanged()
     }
 
     /** Reload calendars and events from the provider (e.g. after holiday calendars change). */

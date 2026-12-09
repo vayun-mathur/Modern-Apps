@@ -201,6 +201,7 @@
         <activity
             android:name=".ui.WearMainActivity"
             android:exported="false"
+            android:launchMode="singleTask"
             android:taskAffinity=""
             android:theme="@android:style/Theme.Material.NoActionBar" />
     

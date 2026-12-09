@@ -113,7 +113,15 @@ data class Instance(
             }
         }
 
-        fun getInstances(context: Context, startTime: Instant, endTime: Instant): List<Instance> {
+        fun getInstances(context: Context, startTime: Instant, endTime: Instant): List<Instance> =
+            queryInstancesOrNull(context, startTime, endTime) ?: emptyList()
+
+        /**
+         * Returns instances overlapping `[startTime, endTime]`, or `null` when the
+         * provider returned a null cursor or threw (missing permission, locked
+         * storage, provider error) so sync callers never publish a bogus empty snapshot.
+         */
+        fun queryInstancesOrNull(context: Context, startTime: Instant, endTime: Instant): List<Instance>? {
             val instances = mutableListOf<Instance>()
 
             val projection = arrayOf(
@@ -127,14 +135,14 @@ data class Instance(
                 CalendarContract.Instances.DISPLAY_COLOR,
                 CalendarContract.Instances.RRULE
             )
-            try {
+            return try {
                 val cursor = CalendarContract.Instances.query(
                     context.contentResolver,
                     projection,
                     startTime.toEpochMilliseconds(),
                     endTime.toEpochMilliseconds()
-                )
-                cursor?.use {
+                ) ?: return null
+                cursor.use {
                     val idIdx = it.getColumnIndexOrThrow(CalendarContract.Instances._ID)
                     val eventIdIdx = it.getColumnIndexOrThrow(CalendarContract.Instances.EVENT_ID)
                     val beginIdx = it.getColumnIndexOrThrow(CalendarContract.Instances.BEGIN)
@@ -172,11 +180,11 @@ data class Instance(
                         }
                     }
                 }
+                instances
             } catch (expected: Exception) {
                 Log.error("Instance", "Error querying instances", expected)
+                null
             }
-
-            return instances
         }
     }
 }

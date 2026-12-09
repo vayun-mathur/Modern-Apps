@@ -5,6 +5,7 @@ import android.content.Intent
 import android.provider.CalendarContract
 import com.vayunmathur.calendar.Route
 import com.vayunmathur.calendar.data.Instance
+import com.vayunmathur.library.wearlink.conduit.OpenOnPhoneContract
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -34,6 +35,25 @@ internal const val NO_TIME_MILLIS = -1L
  * unavailable (pre-unlock alarm). Resolved against the provider once readable.
  */
 data class ReminderFallback(val eventId: Long, val instanceStart: Long, val instanceEnd: Long)
+
+/**
+ * Parses a watch "Open on phone" entity id (`"<eventId>:<startMillis>"`) into a
+ * [ReminderFallback] so [CalendarAppContent] resolves and opens that exact
+ * occurrence. Returns null for empty or malformed values.
+ */
+internal fun parseWearOpenEntityId(entityId: String?): ReminderFallback? {
+    if (entityId.isNullOrBlank()) return null
+    val parts = entityId.split(":")
+    if (parts.size != 2) return null
+    val eventId = parts[0].toLongOrNull() ?: return null
+    val startMillis = parts[1].toLongOrNull() ?: return null
+    if (eventId <= 0L || startMillis <= 0L) return null
+    return ReminderFallback(eventId = eventId, instanceStart = startMillis, instanceEnd = 0L)
+}
+
+/** Extracts a watch open-on-phone deep-link fallback from [intent], if valid. */
+internal fun wearOpenFallbackFromIntent(intent: Intent): ReminderFallback? =
+    parseWearOpenEntityId(intent.getStringExtra(OpenOnPhoneContract.EXTRA_ENTITY_ID))
 
 /**
  * Time/date-jump VIEW intents. The provider often sends these with a null

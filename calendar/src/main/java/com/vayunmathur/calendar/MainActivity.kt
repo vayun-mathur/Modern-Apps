@@ -15,6 +15,7 @@ import com.vayunmathur.calendar.platform.ReminderFallback
 import com.vayunmathur.calendar.platform.ReminderScheduler
 import com.vayunmathur.calendar.platform.editEventFromIntent
 import com.vayunmathur.calendar.platform.isTimeEpochIntent
+import com.vayunmathur.calendar.platform.wearOpenFallbackFromIntent
 import com.vayunmathur.calendar.ui.CalendarAppContent
 import com.vayunmathur.calendar.ui.WearMainActivity
 import com.vayunmathur.calendar.ui.readSharedIcsEvents
@@ -24,6 +25,7 @@ import com.vayunmathur.library.ui.DynamicTheme
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.util.DataStoreUtils
 import com.vayunmathur.library.util.IntentHelper
+import com.vayunmathur.library.wearlink.conduit.OpenOnPhoneContract
 import com.vayunmathur.library.widgets.updateWidgetPreviews
 import com.vayunmathur.library.xr.ui.SpatialAppHost
 import kotlin.time.Instant
@@ -77,6 +79,10 @@ class MainActivity : MaActivity() {
      */
     @Composable
     override fun AppTheme(content: @Composable () -> Unit) {
+        if (routedToWear) {
+            content()
+            return
+        }
         val dataStore = remember { DataStoreUtils.getInstance(this) }
         val themeName by dataStore.stringFlow("theme_mode")
             .collectAsState(initial = dataStore.getString("theme_mode"))
@@ -163,6 +169,11 @@ class MainActivity : MaActivity() {
             pendingReminderFallback.value = null
             return finishInstanceLink(it)
         }
+        wearOpenFallbackFromIntent(it)?.let { fb ->
+            pendingRoute.value = null
+            pendingReminderFallback.value = fb
+            return finishInstanceLink(it)
+        }
         if (it.hasExtra(ReminderScheduler.EXTRA_EVENT_ID) &&
             it.hasExtra(ReminderScheduler.EXTRA_INSTANCE_START)
         ) {
@@ -176,7 +187,8 @@ class MainActivity : MaActivity() {
             }
         }
         if (!it.hasExtra(ReminderScheduler.EXTRA_INSTANCE) &&
-            !it.hasExtra(ReminderScheduler.EXTRA_EVENT_ID)
+            !it.hasExtra(ReminderScheduler.EXTRA_EVENT_ID) &&
+            !it.hasExtra(OpenOnPhoneContract.EXTRA_ENTITY_ID)
         ) {
             return false
         }

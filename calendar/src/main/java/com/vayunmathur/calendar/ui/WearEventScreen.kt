@@ -1,39 +1,40 @@
 package com.vayunmathur.calendar.ui
-import com.vayunmathur.calendar.sync.WearLinkBridge
-import com.vayunmathur.library.wearlink.wearOpenOnPhoneItem
-import com.vayunmathur.library.ui.IconMobileArrowRight
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.platform.LocalContext
-import kotlinx.coroutines.launch
-import kotlinx.serialization.encodeToString
-import com.vayunmathur.library.ui.IconDelete
-import com.vayunmathur.library.wearlink.wearDeleteItem
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Chip
-import androidx.wear.compose.material.LocalContentColor
 import androidx.wear.compose.material.ChipDefaults
+import androidx.wear.compose.material.LocalContentColor
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import com.vayunmathur.calendar.R
 import com.vayunmathur.calendar.data.WearCalendarStore
+import com.vayunmathur.calendar.sync.WearLinkBridge
+import com.vayunmathur.library.ui.IconDelete
+import com.vayunmathur.library.ui.IconMobileArrowRight
+import com.vayunmathur.library.wearlink.WearLinkState
 import com.vayunmathur.library.wearlink.calendar.WearCalendarEvent
+import com.vayunmathur.library.wearlink.wearDeleteItem
+import com.vayunmathur.library.wearlink.wearOpenOnPhoneItem
+import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
-import kotlin.time.Instant
-import kotlinx.datetime.toLocalDateTime
 
 /** Read-only detail for one occurrence: title, time, location, notes. No editing — see AGENTS.md. */
 @Composable
@@ -48,22 +49,39 @@ fun WearEventScreen(
         it.eventId == eventId && it.startMillis == startMillis
     }
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val linkState by remember(context) { WearLinkBridge.get(context).state }.collectAsState()
+    val phoneConnected = linkState is WearLinkState.Connected
+    val uiScope = rememberCoroutineScope()
+    var deleteFailed by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
+
     WearEventContent(
         event = event,
-        onDeleteEvent = { eventId ->
-            scope.launch {
-                WearLinkBridge.get(context).sendMessage(
-                    com.vayunmathur.library.wearlink.calendar.WearCalendarProtocol.OP_PATH,
-                    com.vayunmathur.library.wearlink.calendar.WearCalendarProtocol.json
-                        .encodeToString(
-                            com.vayunmathur.library.wearlink.calendar.WearCalendarOp(
-                                eventId = eventId,
-                            ),
-                        ).encodeToByteArray(),
-                )
+        phoneConnected = phoneConnected,
+        deleteFailed = deleteFailed,
+        deleting = deleting,
+        zone = TimeZone.currentSystemDefault(),
+        is24Hour = DateFormat.is24HourFormat(context),
+        onOpenOnPhone = { target ->
+            val entityId = target?.let { "${it.eventId}:${it.startMillis}" }.orEmpty()
+            WearLinkBridge.openOnPhone(context, entityId)
+        },
+        onDeleteEvent = { target ->
+            if (deleting) return@WearEventContent
+            deleting = true
+            deleteFailed = false
+            // Dispatch on WearLinkBridge's process-wide scope so leaving the screen
+            // cannot cancel the conduit send or optimistic store removal.
+            val deferred = WearLinkBridge.requestDeleteAsync(context, target.eventId, target.startMillis)
+            uiScope.launch {
+                val sent = deferred.await()
+                deleting = false
+                if (sent) {
+                    onBack()
+                } else {
+                    deleteFailed = true
+                }
             }
-            onBack()
         },
         onBack = onBack,
     )
@@ -76,22 +94,27 @@ fun WearEventScreen(
 @Composable
 internal fun WearEventContent(
     event: WearCalendarEvent?,
-    onDeleteEvent: (Long) -> Unit = {},
+    onDeleteEvent: (WearCalendarEvent) -> Unit = {},
+    onOpenOnPhone: (WearCalendarEvent?) -> Unit = {},
     onBack: () -> Unit,
+    phoneConnected: Boolean = true,
+    deleteFailed: Boolean = false,
+    deleting: Boolean = false,
+    zone: TimeZone = TimeZone.currentSystemDefault(),
+    is24Hour: Boolean = false,
 ) {
     var confirmingDelete by remember { mutableStateOf(false) }
-    val zone = remember { TimeZone.currentSystemDefault() }
+    LaunchedEffect(phoneConnected, event?.eventId, event?.startMillis) {
+        if (!phoneConnected) confirmingDelete = false
+    }
+    val allDayLabel = stringResource(R.string.wear_all_day)
     val listState = rememberScalingLazyListState()
-
-    val context = LocalContext.current
-
-    val scope = rememberCoroutineScope()
 
     ScalingLazyColumn(state = listState) {
         if (event == null) {
             item {
                 Text(
-                    stringResource(R.string.wear_empty),
+                    stringResource(R.string.wear_event_removed),
                     style = MaterialTheme.typography.body2,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
@@ -107,16 +130,13 @@ internal fun WearEventContent(
                 )
             }
             item {
-                val day = Instant.fromEpochMilliseconds(event.startMillis)
-                    .toLocalDateTime(if (event.allDay) TimeZone.UTC else zone).date
-                val timeText = if (event.allDay) {
-                    stringResource(R.string.wear_all_day)
-                } else {
-                    val endEvent = event.copy(startMillis = event.endMillis)
-                    "${formatWearEventTime(event, zone)} – ${formatWearEventTime(endEvent, zone)}"
-                }
                 Text(
-                    "${formatWearDay(day)} · $timeText",
+                    formatWearEventDetailSchedule(
+                        event = event,
+                        zone = zone,
+                        is24Hour = is24Hour,
+                        allDayLabel = allDayLabel,
+                    ),
                     style = MaterialTheme.typography.body2,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
@@ -152,38 +172,63 @@ internal fun WearEventContent(
                 }
             }
         }
-        wearOpenOnPhoneItem(
-            onClick = {
-                scope.launch {
-                    WearLinkBridge.get(context).sendMessage("/calendar/open-on-phone", ByteArray(0))
-                }
-            },
-            icon = { IconMobileArrowRight(tint = LocalContentColor.current) },
-        )
-        if (event != null) {
-            if (confirmingDelete) {
+        if (phoneConnected) {
+            if (deleteFailed) {
                 item {
-                    Chip(
-                        onClick = { onDeleteEvent(event.eventId) },
-                        label = { Text("Confirm delete", maxLines = 1) },
+                    Text(
+                        stringResource(R.string.wear_delete_failed),
+                        style = MaterialTheme.typography.caption2,
+                        color = MaterialTheme.colors.error,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                    )
+                }
+            }
+            wearOpenOnPhoneItem(
+                onClick = { onOpenOnPhone(event) },
+                icon = { IconMobileArrowRight(tint = LocalContentColor.current) },
+            )
+            if (event != null && event.canModify) {
+                if (confirmingDelete) {
+                    item {
+                        Chip(
+                            onClick = { confirmingDelete = false },
+                            label = {
+                                Text(
+                                    "Cancel",
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
+                            colors = ChipDefaults.secondaryChipColors(),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                        )
+                    }
+                    wearDeleteItem(
+                        label = "Confirm delete",
+                        onClick = {
+                            if (!deleting) {
+                                confirmingDelete = false
+                                onDeleteEvent(event)
+                            }
+                        },
                         icon = { IconDelete(tint = LocalContentColor.current) },
-                        colors = ChipDefaults.primaryChipColors(),
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                    )
+                } else {
+                    wearDeleteItem(
+                        label = "Delete event",
+                        onClick = { confirmingDelete = true },
+                        icon = { IconDelete(tint = LocalContentColor.current) },
                     )
                 }
-                item {
-                    Chip(
-                        onClick = { confirmingDelete = false },
-                        label = { Text("Cancel", maxLines = 1) },
-                        colors = ChipDefaults.secondaryChipColors(),
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                    )
-                }
-            } else {
-                wearDeleteItem(
-                    label = "Delete event",
-                    onClick = { confirmingDelete = true },
-                    icon = { IconDelete(tint = LocalContentColor.current) },
+            }
+        } else {
+            item {
+                Text(
+                    stringResource(R.string.wear_phone_disconnected),
+                    style = MaterialTheme.typography.caption2,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
                 )
             }
         }

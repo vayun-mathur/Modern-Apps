@@ -1,6 +1,7 @@
 package com.vayunmathur.calendar.service
 
 import android.content.Context
+import android.text.format.DateFormat
 import com.vayunmathur.calendar.data.WearCalendarStore
 import com.vayunmathur.calendar.domain.wearAgenda
 import com.vayunmathur.calendar.domain.wearEventDay
@@ -28,7 +29,12 @@ class CalendarTileService : MaTileService() {
     override fun loadSnapshot(context: Context): TileSnapshot {
         WearLinkBridge.get(context)
         val snapshot = WearCalendarStore.get(context).snapshot.value
-        return calendarTileSnapshot(snapshot, System.currentTimeMillis(), ZoneId.systemDefault())
+        return calendarTileSnapshot(
+            snapshot = snapshot,
+            nowMillis = System.currentTimeMillis(),
+            zone = ZoneId.systemDefault(),
+            is24Hour = DateFormat.is24HourFormat(context),
+        )
     }
 
     override fun previewSnapshot(): TileSnapshot =
@@ -44,6 +50,7 @@ fun calendarTileSnapshot(
     snapshot: WearCalendarSnapshot,
     nowMillis: Long,
     zone: ZoneId,
+    is24Hour: Boolean = false,
 ): TileSnapshot {
     if (snapshot.generatedAtMillis == 0L) return TileSnapshot.empty("Calendar")
     val ktZone = zone.toKotlinTimeZone()
@@ -67,7 +74,8 @@ fun calendarTileSnapshot(
         }
     } else {
         val start = LocalDateTime.ofInstant(Instant.ofEpochMilli(next.startMillis), zone)
-        start.format(DateTimeFormatter.ofPattern("EEE h:mm a"))
+        val pattern = if (is24Hour) "EEE HH:mm" else "EEE h:mm a"
+        start.format(DateTimeFormatter.ofPattern(pattern))
     }
     return TileSnapshot(appName = "Calendar", primary = next.title, secondary = time)
 }

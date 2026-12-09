@@ -79,4 +79,53 @@ class WearAgendaTest {
         assertEquals(emptyList(), agenda.today)
         assertEquals(emptyList(), agenda.upcoming)
     }
+
+    @Test
+    fun zeroDurationTimedEventIsLiveAtExactStartAndDroppedOncePast() {
+        val now = 1_795_521_600_000L
+        val snapshot = WearCalendarSnapshot(
+            events = listOf(
+                event(1L, now, now), // zero-duration at now
+                event(2L, now - 1L, now - 1L), // zero-duration in the past
+                event(3L, now - 3_600_000L, now), // normal event ending at now
+            ),
+        )
+        val agenda = wearAgenda(snapshot, now, TimeZone.UTC)
+        assertEquals(listOf(1L), agenda.today.map { it.eventId })
+    }
+
+    @Test
+    fun zeroDurationAllDayEventStaysLiveForItsLocalDayWestOfUtc() {
+        val nov25Utc = 1_795_564_800_000L // 2026-11-25T00:00:00Z
+        val zeroAllDay = WearCalendarEvent(
+            eventId = 20L,
+            title = "Zero-duration all-day",
+            startMillis = nov25Utc,
+            endMillis = nov25Utc,
+            allDay = true,
+            timezone = "UTC",
+        )
+        val snapshot = WearCalendarSnapshot(events = listOf(zeroAllDay))
+        // 2026-11-25 18:00 America/Denver = 2026-11-26T01:00:00Z
+        val agenda = wearAgenda(snapshot, 1_795_654_800_000L, TimeZone.of("America/Denver"))
+        assertEquals(listOf(20L), agenda.today.map { it.eventId })
+    }
+
+    @Test
+    fun wearAllDayLastDateHandlesSingleMultiDayZeroAndNonMidnightSpans() {
+        val nov25Utc = 1_795_564_800_000L
+        val day = 86_400_000L
+        val singleDay = WearCalendarEvent(
+            eventId = 1L, title = "Single", startMillis = nov25Utc, endMillis = nov25Utc + day, allDay = true,
+        )
+        val multiDay = WearCalendarEvent(
+            eventId = 2L, title = "Multi", startMillis = nov25Utc, endMillis = nov25Utc + 3 * day, allDay = true,
+        )
+        val zeroDay = WearCalendarEvent(
+            eventId = 3L, title = "Zero", startMillis = nov25Utc, endMillis = nov25Utc, allDay = true,
+        )
+        assertEquals(kotlinx.datetime.LocalDate(2026, 11, 25), wearAllDayLastDate(singleDay))
+        assertEquals(kotlinx.datetime.LocalDate(2026, 11, 27), wearAllDayLastDate(multiDay))
+        assertEquals(kotlinx.datetime.LocalDate(2026, 11, 25), wearAllDayLastDate(zeroDay))
+    }
 }

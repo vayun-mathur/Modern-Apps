@@ -127,4 +127,17 @@ class CalendarTileServiceTest {
         val syncedEmpty = WearCalendarSnapshot(generatedAtMillis = now, events = emptyList())
         assertEquals("No events", calendarTileSnapshot(syncedEmpty, now, zone).primary)
     }
+
+    @Test
+    fun tileRespects24HourSetting() {
+        val afternoon = WearCalendarEvent(
+            eventId = 20,
+            title = "Sync",
+            startMillis = LocalDateTime.of(2026, 1, 5, 14, 30).atZone(zone).toInstant().toEpochMilli(),
+            endMillis = LocalDateTime.of(2026, 1, 5, 15, 30).atZone(zone).toInstant().toEpochMilli(),
+        )
+        val snapshot = WearCalendarSnapshot(generatedAtMillis = now, events = listOf(afternoon))
+        val tile24 = calendarTileSnapshot(snapshot, now, zone, is24Hour = true)
+        assertTrue(tile24.secondary.contains("14:30"), tile24.secondary)
+    }
 }

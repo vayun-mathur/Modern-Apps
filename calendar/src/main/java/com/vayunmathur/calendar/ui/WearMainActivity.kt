@@ -1,47 +1,47 @@
 package com.vayunmathur.calendar.ui
 
-import android.os.Bundle
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.wear.compose.material.MaterialTheme
+import androidx.compose.runtime.Composable
 import com.vayunmathur.calendar.data.WearCalendarStore
+import com.vayunmathur.calendar.sync.WearLinkBridge
+import com.vayunmathur.library.wearlink.WearShellActivity
 
 /**
- * Watch calendar entry: agenda list and event detail, rendered only from the
- * locally stored snapshot so it works standalone (phone absent, cold start).
+ * Watch calendar entry: agenda list and event detail hosted in [WearShellActivity]
+ * (OLED black theme background, swipe-to-dismiss + system Back handling across
+ * routes), rendered only from the locally stored snapshot so it works standalone
+ * (phone absent, cold start).
  */
-class WearMainActivity : ComponentActivity() {
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
+class WearMainActivity : WearShellActivity<WearRoute, WearCalendarStore>(WearRoute.Agenda) {
+    override fun createStore(): WearCalendarStore {
         // No Bluetooth prompt here: the Watch app owns the conduit link
         // and its permission. With the Watch app absent the bridge stays
         // NotInstalled/Unavailable and the local store keeps working.
-        val store = WearCalendarStore.get(this)
-        com.vayunmathur.calendar.sync.WearLinkBridge.get(this)
-        store.publishWatchState()
-        setContent {
-            MaterialTheme {
-                var route by remember { mutableStateOf<WearRoute>(WearRoute.Agenda) }
-                when (val current = route) {
-                    WearRoute.Agenda -> WearAgendaScreen(
-                        store = store,
-                        onOpenEvent = { event ->
-                            route = WearRoute.Event(event.eventId, event.startMillis)
-                        },
-                    )
-                    is WearRoute.Event -> WearEventScreen(
-                        store = store,
-                        eventId = current.eventId,
-                        startMillis = current.startMillis,
-                        onBack = { route = WearRoute.Agenda },
-                    )
-                }
-            }
+        val created = WearCalendarStore.get(applicationContext)
+        WearLinkBridge.get(applicationContext)
+        created.publishWatchState()
+        return created
+    }
+
+    @Composable
+    override fun Screen(
+        route: WearRoute,
+        navigate: (WearRoute) -> Unit,
+    ) {
+        when (route) {
+            WearRoute.Agenda ->
+                WearAgendaScreen(
+                    store = store,
+                    onOpenEvent = { event ->
+                        navigate(WearRoute.Event(event.eventId, event.startMillis))
+                    },
+                )
+            is WearRoute.Event ->
+                WearEventScreen(
+                    store = store,
+                    eventId = route.eventId,
+                    startMillis = route.startMillis,
+                    onBack = { navigate(WearRoute.Agenda) },
+                )
         }
     }
 }

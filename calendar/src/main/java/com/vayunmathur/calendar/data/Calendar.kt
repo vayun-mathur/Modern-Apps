@@ -17,7 +17,16 @@ data class Calendar(
 
     /** Provider queries that load [Calendar] rows. */
     companion object {
-        fun getAllCalendars(context: Context): List<Calendar> {
+        fun getAllCalendars(context: Context): List<Calendar> =
+            queryAllCalendarsOrNull(context) ?: emptyList()
+
+        /**
+         * Returns all calendars from the provider, or `null` when the provider
+         * returned a null cursor or threw (missing permission, locked storage,
+         * provider crash) so callers can distinguish errors from a legitimately
+         * empty calendar list.
+         */
+        fun queryAllCalendarsOrNull(context: Context): List<Calendar>? {
             val list = mutableListOf<Calendar>()
             val uri = CalendarContract.Calendars.CONTENT_URI
             val projection = arrayOf(
@@ -28,9 +37,10 @@ data class Calendar(
                 CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL,
                 CalendarContract.Calendars.VISIBLE
             )
-            try {
+            return try {
                 val cursor = context.contentResolver.query(uri, projection, null, null, null)
-                cursor?.use {
+                    ?: return null
+                cursor.use {
                     while (it.moveToNext()) {
                         try {
                             list.add(readCalendarRow(it))
@@ -39,10 +49,11 @@ data class Calendar(
                         }
                     }
                 }
+                list
             } catch (expected: Exception) {
                 Log.error("Calendar", "Error querying calendars", expected)
+                null
             }
-            return list
         }
 
         private fun readCalendarRow(c: android.database.Cursor): Calendar {

@@ -41,5 +41,6 @@ class InsertIntent: AssistantIntent<EventData, Unit>(serializer<EventData>(), se
             ?: throw IllegalStateException("Calendar provider rejected the insert")
         runCatching { CalendarGlanceWidget().updateAll(this) }
         runCatching { CalendarMonthGlanceWidget().updateAll(this) }
+        com.vayunmathur.calendar.sync.WearCalendarSync.get(this).onCalendarChanged()
     }
 }

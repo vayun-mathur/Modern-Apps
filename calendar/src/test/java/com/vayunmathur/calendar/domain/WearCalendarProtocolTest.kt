@@ -114,4 +114,30 @@ class WearCalendarProtocolTest {
         assertFalse(wearCompanionPresent(emptyList()))
         assertTrue(wearCompanionPresent(listOf("node-1")))
     }
+
+    @Test
+    fun buildDeduplicatesAndKeepsZeroDurationBoundaryEvents() {
+        val nov25Utc = 1_795_564_800_000L
+        val laWindowStart = nov25Utc + 8 * 3_600_000L
+        val laWindowEnd = laWindowStart + 30L * 86_400_000L
+        val snapshot = buildWearSnapshot(
+            candidates = listOf(
+                event(1L, laWindowStart, end = laWindowStart), // zero-duration at windowStart
+                event(1L, laWindowStart, end = laWindowStart), // duplicate (eventId, startMillis)
+                WearCalendarEvent(
+                    eventId = 2L,
+                    title = "Zero-duration holiday",
+                    startMillis = nov25Utc,
+                    endMillis = nov25Utc,
+                    allDay = true,
+                    canModify = false,
+                ),
+            ),
+            generatedAtMillis = laWindowStart,
+            windowStartMillis = laWindowStart,
+            windowEndMillis = laWindowEnd,
+        )
+        assertEquals(listOf(2L, 1L), snapshot.events.map { it.eventId })
+        assertFalse(snapshot.events.first().canModify)
+    }
 }

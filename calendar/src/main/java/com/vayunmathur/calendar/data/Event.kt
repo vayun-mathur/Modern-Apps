@@ -131,7 +131,16 @@ data class Event(
 
     /** Provider queries that load [Event] rows together with their reminders. */
     companion object {
-        fun getAllEvents(context: Context): List<Event> {
+        fun getAllEvents(context: Context): List<Event> =
+            queryAllEventsOrNull(context) ?: emptyList()
+
+        /**
+         * Returns all non-deleted events from the provider, or `null` when the
+         * provider returned a null cursor or threw (missing permission, locked
+         * storage, provider error) so sync callers never mistake an unreadable
+         * provider for an empty calendar.
+         */
+        fun queryAllEventsOrNull(context: Context): List<Event>? {
             val events = mutableListOf<Event>()
             val remindersByEvent = loadReminders(context)
 
@@ -153,14 +162,15 @@ data class Event(
                 CalendarContract.Events.EXDATE,
                 CalendarContract.Events.RDATE,
             )
-            try {
+            return try {
                 val cursor = context.contentResolver.query(uri, projection, null, null, null)
-                cursor?.use { drainEvents(it, remindersByEvent, events) }
+                    ?: return null
+                cursor.use { drainEvents(it, remindersByEvent, events) }
+                events
             } catch (expected: Exception) {
                 Log.error("Event", "Error querying events", expected)
+                null
             }
-
-            return events
         }
 
         /** Drains one query cursor into [events], skipping rows that fail to parse. */
