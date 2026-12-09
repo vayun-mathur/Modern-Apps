@@ -9,6 +9,7 @@ import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Bundle
+import android.os.Looper
 import com.vayunmathur.library.map.GeoPoint
 
 /** Framework Location Manager: a context implementation for framework location manager. */
@@ -125,14 +126,18 @@ class FrameworkLocationManager(context: Context) : SensorEventListener {
         }
         registeredLocationListener = locationListener
 
+        val mainLooper = Looper.getMainLooper()
         val gpsEnabled = locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)
         if (gpsEnabled) {
-            locationManager.requestLocationUpdates(
-                LocationManager.GPS_PROVIDER,
-                LOCATION_MIN_TIME_MS,
-                LOCATION_MIN_DISTANCE_M,
-                locationListener,
-            )
+            runCatching {
+                locationManager.requestLocationUpdates(
+                    LocationManager.GPS_PROVIDER,
+                    LOCATION_MIN_TIME_MS,
+                    LOCATION_MIN_DISTANCE_M,
+                    locationListener,
+                    mainLooper,
+                )
+            }
         }
         val networkEnabled = locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
         if (networkEnabled) {
@@ -140,12 +145,15 @@ class FrameworkLocationManager(context: Context) : SensorEventListener {
             // runs relaxed. GPS off: NETWORK is the sole source, keep 1 Hz.
             val minTimeMs = if (gpsEnabled) NETWORK_MIN_TIME_MS else LOCATION_MIN_TIME_MS
             val minDistanceM = if (gpsEnabled) NETWORK_MIN_DISTANCE_M else LOCATION_MIN_DISTANCE_M
-            locationManager.requestLocationUpdates(
-                LocationManager.NETWORK_PROVIDER,
-                minTimeMs,
-                minDistanceM,
-                locationListener,
-            )
+            runCatching {
+                locationManager.requestLocationUpdates(
+                    LocationManager.NETWORK_PROVIDER,
+                    minTimeMs,
+                    minDistanceM,
+                    locationListener,
+                    mainLooper,
+                )
+            }
         }
         // Passive fallback: fixes other apps already paid to compute arrive
         // here at zero extra radio cost and flow through the same GPS-first
@@ -158,12 +166,15 @@ class FrameworkLocationManager(context: Context) : SensorEventListener {
         if ((gpsEnabled || networkEnabled) &&
             locationManager.isProviderEnabled(LocationManager.PASSIVE_PROVIDER)
         ) {
-            locationManager.requestLocationUpdates(
-                LocationManager.PASSIVE_PROVIDER,
-                LOCATION_MIN_TIME_MS,
-                LOCATION_MIN_DISTANCE_M,
-                locationListener,
-            )
+            runCatching {
+                locationManager.requestLocationUpdates(
+                    LocationManager.PASSIVE_PROVIDER,
+                    LOCATION_MIN_TIME_MS,
+                    LOCATION_MIN_DISTANCE_M,
+                    locationListener,
+                    mainLooper,
+                )
+            }
         }
 
         // Emit the OS last-known fix immediately so the UI opens on the user's

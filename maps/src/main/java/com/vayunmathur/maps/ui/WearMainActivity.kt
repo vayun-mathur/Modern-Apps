@@ -18,7 +18,6 @@ class WearMainActivity : WearShellActivity<WearRoute, WearMapsStore>(WearRoute.M
     // store keeps working.
     override fun createStore() = WearMapsStore.get(this).also {
         WearLinkBridge.get(this)
-        WearLinkBridge.publishWatchState(this)
     }
 
     @Composable

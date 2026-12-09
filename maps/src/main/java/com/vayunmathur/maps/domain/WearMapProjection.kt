@@ -73,7 +73,13 @@ fun wearRoutePointInSnapshot(
     val routeLon = route.routeOriginLonE7 / 1e7
     val originEast = wearMetersEast(snapshotLat, snapshotLon, routeLon)
     val originNorth = wearMetersNorth(snapshotLat, routeLat)
-    return (originEast + wearDequantize(dxUnits)) to (originNorth + wearDequantize(dyUnits))
+    val cosRoute = kotlin.math.cos(Math.toRadians(routeLat))
+    val eastScale = if (kotlin.math.abs(cosRoute) > 1e-6) {
+        kotlin.math.cos(Math.toRadians(snapshotLat)) / cosRoute
+    } else {
+        1.0
+    }
+    return (originEast + wearDequantize(dxUnits) * eastScale) to (originNorth + wearDequantize(dyUnits))
 }
 
 /** Route overlay lifecycle: an inactive state clears the overlay; an active one replaces it. */

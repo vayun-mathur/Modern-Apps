@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.lifecycleScope
@@ -105,6 +106,13 @@ class MainActivity : MaActivity() {
     // navigation link drives the shared NavigationSessionManager.
     private val selectedVm: SelectedFeatureViewModel by viewModels()
     private val searchVm: MapsSearchViewModel by viewModels()
+
+    override fun onResume() {
+        super.onResume()
+        if (!routedToWear) {
+            com.vayunmathur.maps.platform.WearMapsSync.onLocationPermissionGranted(this)
+        }
+    }
 
     override fun onCreateBeforeContent() {
         if (routedToWear) return
@@ -212,6 +220,9 @@ class MainActivity : MaActivity() {
                         requirements = listOf(PermissionRequirement.Runtime(perms))
                     )
                 ) {
+                    LaunchedEffect(Unit) {
+                        com.vayunmathur.maps.platform.WearMapsSync.onLocationPermissionGranted(applicationContext)
+                    }
                     OfflineAware {
                         Navigation()
                     }

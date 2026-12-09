@@ -107,6 +107,67 @@ class WearMapsProtocolTest {
     }
 
     @Test
+    fun routePointInSnapshotRescalesCosineAcrossLatitudeChange() {
+        // 1 deg x 1 deg diagonal drive: 37°N, -122°E -> 38°N, -121°E.
+        // Without rescaling dx by cos(snapshotLat)/cos(routeLat), the route
+        // overlay shifts >1,100 m east of the snapshot center at 38°N.
+        val originLat = 37.0
+        val originLon = -122.0
+        val destLat = 38.0
+        val destLon = -121.0
+        val dxUnits = wearQuantize(
+            com.vayunmathur.library.wearlink.maps.wearMetersEast(originLat, originLon, destLon),
+        )
+        val dyUnits = wearQuantize(
+            com.vayunmathur.library.wearlink.maps.wearMetersNorth(originLat, destLat),
+        )
+        val route = WearRouteState(
+            active = true,
+            routeOriginLatE7 = (originLat * 1e7).toInt(),
+            routeOriginLonE7 = (originLon * 1e7).toInt(),
+            routePts = listOf(0, 0, dxUnits, dyUnits),
+        )
+        val snapshotAtDest = WearMapSnapshot(
+            centerLatE7 = (destLat * 1e7).toInt(),
+            centerLonE7 = (destLon * 1e7).toInt(),
+            radiusM = 600,
+        )
+        val (eastAtCenter, northAtCenter) = wearRoutePointInSnapshot(snapshotAtDest, route, dxUnits, dyUnits)
+        assertTrue(
+            kotlin.math.abs(eastAtCenter) <= WearMapsProtocol.QUANT_STEP_M,
+            "expected zero east error at snapshot center, got $eastAtCenter m",
+        )
+        assertTrue(
+            kotlin.math.abs(northAtCenter) <= WearMapsProtocol.QUANT_STEP_M,
+            "expected zero north error at snapshot center, got $northAtCenter m",
+        )
+
+        // Nearby point inside the destination snapshot must agree with direct snapshot offset.
+        val nearbyLat = 38.002
+        val nearbyLon = -120.998
+        val nearbyDx = wearQuantize(
+            com.vayunmathur.library.wearlink.maps.wearMetersEast(originLat, originLon, nearbyLon),
+        )
+        val nearbyDy = wearQuantize(
+            com.vayunmathur.library.wearlink.maps.wearMetersNorth(originLat, nearbyLat),
+        )
+        val (routeEast, routeNorth) = wearRoutePointInSnapshot(snapshotAtDest, route, nearbyDx, nearbyDy)
+        val (expectedEast, expectedNorth) = wearOffsetInSnapshot(
+            snapshotAtDest,
+            (nearbyLat * 1e7).toInt(),
+            (nearbyLon * 1e7).toInt(),
+        )
+        assertTrue(
+            kotlin.math.abs(routeEast - expectedEast) <= WearMapsProtocol.QUANT_STEP_M,
+            "routeEast=$routeEast expectedEast=$expectedEast",
+        )
+        assertTrue(
+            kotlin.math.abs(routeNorth - expectedNorth) <= WearMapsProtocol.QUANT_STEP_M,
+            "routeNorth=$routeNorth expectedNorth=$expectedNorth",
+        )
+    }
+
+    @Test
     fun routeOverlayLifecycle() {
         val active = WearRouteState(active = true, destinationName = "Work", nextText = "Turn left")
         val applied = wearApplyRouteState(null, active)

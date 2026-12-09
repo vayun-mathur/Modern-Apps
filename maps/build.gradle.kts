@@ -82,6 +82,7 @@ rustNativeTests {
             "com.vayunmathur.maps.car.CarSlice3ExtraTest",
             "com.vayunmathur.maps.car.MapsCarNavScreenC5Test",
             "com.vayunmathur.maps.data.StoresSlice3Test",
+            "com.vayunmathur.maps.platform.WearMapsSyncTest",
             "com.vayunmathur.maps.ui.BottomSheetClicksSlice2Test",
             "com.vayunmathur.maps.ui.BottomSheetContentVmSlice2Test",
             "com.vayunmathur.maps.ui.BottomSheetHeaderDirectionsSlice2Test",

@@ -63,6 +63,13 @@ object WearLinkBridge {
             created.state.collect { linkState ->
                 val connected = linkState is WearLinkState.Connected
                 if (connected && !wasConnected) {
+                    val watchState = store.watchState()
+                    runCatching {
+                        created.putData(
+                            WearMapsProtocol.WATCH_STATE_PATH,
+                            WearMapsProtocol.json.encodeToString(watchState).encodeToByteArray(),
+                        )
+                    }
                     // Ask for a fresh region on (re)connect: not a user
                     // action, just the data path that feeds the map.
                     runCatching { created.sendMessage(WearMapsProtocol.REQUEST_REGION_PATH, ByteArray(0)) }

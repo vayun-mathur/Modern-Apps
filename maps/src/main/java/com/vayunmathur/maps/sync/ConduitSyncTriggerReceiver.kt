@@ -6,6 +6,7 @@ import android.content.Intent
 import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
 import com.vayunmathur.library.wearlink.conduit.ConduitSync
 import com.vayunmathur.library.wearlink.maps.WearMapsProtocol
+import com.vayunmathur.maps.platform.FormFactor
 import com.vayunmathur.maps.platform.WearMapsSync
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -51,6 +52,7 @@ class ConduitSyncTriggerReceiver : BroadcastReceiver() {
         context: Context,
         intent: Intent,
     ) {
+        if (FormFactor.isWatch(context)) return
         val handled =
             ConduitSyncTriggerHandler.handle(
                 intent.action,

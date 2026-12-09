@@ -24,6 +24,8 @@ class SavedPlaceStore(private val ds: DataStoreUtils) {
 
     fun savedFlow(): Flow<List<SavedPlace>> = ds.stringFlow(KEY_SAVED).map { decodeList(it) }
     fun savedInitial(): List<SavedPlace> = decodeList(ds.getString(KEY_SAVED))
+    /** Suspending read that awaits DataStore hydration and returns empty when never written. */
+    suspend fun savedAwait(): List<SavedPlace> = decodeList(ds.getStringAwait(KEY_SAVED))
 
     suspend fun setSaved(list: List<SavedPlace>) = ds.setString(KEY_SAVED, Json.encodeToString(list))
 
@@ -40,6 +42,8 @@ class SavedPlaceStore(private val ds: DataStoreUtils) {
 
     fun listsFlow(): Flow<Map<String, List<SavedPlace>>> = ds.stringFlow(KEY_LISTS).map { decodeLists(it) }
     fun listsInitial(): Map<String, List<SavedPlace>> = decodeLists(ds.getString(KEY_LISTS))
+    /** Suspending read that awaits DataStore hydration and returns empty when never written. */
+    suspend fun listsAwait(): Map<String, List<SavedPlace>> = decodeLists(ds.getStringAwait(KEY_LISTS))
 
     suspend fun setLists(lists: Map<String, List<SavedPlace>>) =
         ds.setString(KEY_LISTS, Json.encodeToString(lists))

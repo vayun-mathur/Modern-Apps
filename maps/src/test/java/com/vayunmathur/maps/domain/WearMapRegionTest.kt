@@ -268,4 +268,193 @@ class WearMapRegionTest {
         )
         assertFalse(WearRouteState(active = false).active) // explicit clear shape
     }
+
+    @Test
+    fun closedPolygonCompletelyEnclosingRegionClipsToViewportSquare() {
+        // Large ocean/lake with all 4 corners well outside [-600, 600]:
+        // vertex filtering dropped all 4 vertices and erased the water entirely.
+        val ocean = WearRawLine(
+            WearLineKind.WATER,
+            listOf(
+                GeoPoint(-2_000.0 / 111_320.0, -2_000.0 / 110_540.0),
+                GeoPoint(2_000.0 / 111_320.0, -2_000.0 / 110_540.0),
+                GeoPoint(2_000.0 / 111_320.0, 2_000.0 / 110_540.0),
+                GeoPoint(-2_000.0 / 111_320.0, 2_000.0 / 110_540.0),
+            ),
+            closed = true,
+        )
+        val snapshot = buildWearMapSnapshot(center, 1L, listOf(ocean), emptyList(), radiusM = 600)
+        assertEquals(1, snapshot.lines.size, "enclosing ocean must fill the viewport")
+        val line = snapshot.lines.single()
+        assertTrue(line.closed)
+        assertEquals(8, line.pts.size, "clipped square has 4 corners (8 ints)")
+        val xs = line.pts.indices.step(2).map { wearDequantize(line.pts[it]) }
+        val ys = line.pts.indices.step(2).map { wearDequantize(line.pts[it + 1]) }
+        assertEquals(-600.0, xs.min())
+        assertEquals(600.0, xs.max())
+        assertEquals(-600.0, ys.min())
+        assertEquals(600.0, ys.max())
+    }
+
+    @Test
+    fun closedPolygonStraddlingEdgeClipsCleanlyWithoutVanishing() {
+        // Lake with only 2 vertices inside [-600, 600] and 2 outside at x=1200:
+        // vertex filtering kept 2 points (< 3) and dropped the whole polygon.
+        val lake = WearRawLine(
+            WearLineKind.WATER,
+            listOf(
+                GeoPoint(100.0 / 111_320.0, -200.0 / 110_540.0),
+                GeoPoint(1_200.0 / 111_320.0, -200.0 / 110_540.0),
+                GeoPoint(1_200.0 / 111_320.0, 200.0 / 110_540.0),
+                GeoPoint(100.0 / 111_320.0, 200.0 / 110_540.0),
+            ),
+            closed = true,
+        )
+        val outside = WearRawLine(
+            WearLineKind.BUILDING,
+            listOf(
+                GeoPoint(700.0 / 111_320.0, 700.0 / 110_540.0),
+                GeoPoint(900.0 / 111_320.0, 700.0 / 110_540.0),
+                GeoPoint(900.0 / 111_320.0, 900.0 / 110_540.0),
+                GeoPoint(700.0 / 111_320.0, 900.0 / 110_540.0),
+            ),
+            closed = true,
+        )
+        val snapshot = buildWearMapSnapshot(center, 1L, listOf(lake, outside), emptyList(), radiusM = 600)
+        assertEquals(1, snapshot.lines.size, "straddling lake kept, outside building dropped")
+        val clipped = snapshot.lines.single()
+        assertEquals(WearLineKind.WATER, clipped.kind)
+        assertTrue(clipped.closed)
+        val xs = clipped.pts.indices.step(2).map { wearDequantize(clipped.pts[it]) }
+        val ys = clipped.pts.indices.step(2).map { wearDequantize(clipped.pts[it + 1]) }
+        assertTrue(xs.all { it in 98.0..602.0 }, "xs=$xs")
+        assertTrue(ys.all { it in -202.0..202.0 }, "ys=$ys")
+        assertEquals(600.0, xs.max())
+        assertEquals(100.0, xs.min())
+    }
+
+    @Test
+    fun clipOpenLineDoesNotShatterContinuousRoadOnFloatRounding() {
+        // Non-collinear zig-zag inside [-600, 600] using coordinates where
+        // a + 1.0*(b - a) != b in IEEE-754 floating point.
+        val zigzag = (0..12).map { i ->
+            val x = -400.3 + i * 63.7
+            val y = if (i % 2 == 0) -111.1 else 111.7
+            GeoPoint(x / 111_320.0, y / 110_540.0)
+        }
+        val snapshot = buildWearMapSnapshot(
+            center,
+            1L,
+            listOf(WearRawLine(WearLineKind.ROAD, zigzag)),
+            emptyList(),
+            radiusM = 600,
+        )
+        assertEquals(1, snapshot.lines.size, "continuous road must remain a single polyline")
+        assertEquals(zigzag.size * 2, snapshot.lines.single().pts.size)
+    }
+
+    @Test
+    fun degradationExhaustsCoarserTolerancesBeforeDroppingRoads() {
+        // Many wavy roads (no buildings/water/paths): amplitude 6 m survives
+        // tol=4 m (pushing JSON over 48 KB) but collapses to 2 endpoints at
+        // tol=8..32 m. Old ladder dropped ROAD on step 0 without trying coarser
+        // tolerances!
+        val wavyRoads = (0 until 120).map { r ->
+            val baseY = -550.0 + r * 9.0
+            val pts = (0..50).map { i ->
+                val x = -500.0 + i * 20.0
+                val y = baseY + if (i % 2 == 0) 0.0 else 6.0
+                GeoPoint(x / 111_320.0, y / 110_540.0)
+            }
+            WearRawLine(WearLineKind.ROAD, pts)
+        }
+        val snapshot = buildWearMapSnapshot(center, 1L, wavyRoads, emptyList(), radiusM = 600)
+        val bytes = WearMapsProtocol.json.encodeToString(snapshot).encodeToByteArray().size
+        assertTrue(bytes <= WearMapsProtocol.MAX_JSON_BYTES, "bytes=$bytes over cap")
+        assertTrue(snapshot.lines.isNotEmpty(), "roads must survive via coarser simplification")
+        assertTrue(snapshot.lines.all { it.kind == WearLineKind.ROAD })
+        assertTrue("detail" in snapshot.degraded)
+        assertFalse("road" in snapshot.degraded)
+    }
+
+    @Test
+    fun selectWearNextTextUsesNextStepAndFallsBackOnFinalStep() {
+        fun step(text: String) = RouteService.Step(
+            distanceMeters = 100.0,
+            staticDuration = kotlin.time.Duration.ZERO,
+            polyline = listOf(east(0.0), east(100.0)),
+            navInstruction = RouteService.API.NavInstruction(
+                RouteService.API.Maneuver.TURN_LEFT,
+                text,
+            ),
+            travelMode = RouteService.TravelMode.DRIVE,
+        )
+        val steps = listOf(step("Depart Oak St"), step("Turn left onto Main St"), step("Arrive"))
+        assertEquals("Turn left onto Main St", selectWearNextText(steps, 0))
+        assertEquals("Arrive", selectWearNextText(steps, 1))
+        assertEquals("Arrive", selectWearNextText(steps, 2))
+        assertEquals("", selectWearNextText(emptyList(), 0))
+    }
+
+    @Test
+    fun routeStateSlicesManeuversFromCurrentStepAndPreservesLongRouteShape() {
+        val maneuvers = (0 until 25).map { i ->
+            WearManeuver("Step $i", "STRAIGHT", i * 200)
+        }
+        // Long zig-zag route with 4,000 vertices that cannot be simplified by 48 m DP:
+        // must iteratively subsample to fit <= 24 KB instead of collapsing to 2 endpoints.
+        val longZigZag = (0 until 4_000).map { i ->
+            val x = i * 50.0
+            val y = if (i % 2 == 0) 0.0 else 200.0
+            GeoPoint(x / 111_320.0, y / 110_540.0)
+        }
+        val state = buildWearRouteState(
+            destinationName = "Far Away",
+            polyline = longZigZag,
+            maneuvers = maneuvers,
+            nextText = "Step 16",
+            distanceToNextM = 150,
+            distanceRemainingM = 100_000,
+            etaEpochMs = 500_000L,
+            generatedAtMillis = 100_000L,
+            currentStepIndex = 15,
+            currentSegmentIndex = 2_000,
+        )
+        val bytes = WearMapsProtocol.json.encodeToString(state).encodeToByteArray().size
+        assertTrue(bytes <= WearMapsProtocol.MAX_ROUTE_JSON_BYTES, "route $bytes over cap")
+        // Maneuvers start from currentStepIndex (15..24 = 10 remaining).
+        assertEquals(10, state.maneuvers.size)
+        assertEquals("Step 15", state.maneuvers.first().text)
+        assertEquals("Step 24", state.maneuvers.last().text)
+        // Must NOT collapse to 2 points (4 ints): retains rich shape.
+        assertTrue(state.routePts.size > 100, "route collapsed to ${state.routePts.size / 2} points")
+        // Origin is anchored near currentSegmentIndex (2000 - 10 = 1990), not index 0.
+        val expectedOriginLonE7 = (longZigZag[1_990].longitude * 1e7).toInt()
+        assertEquals(expectedOriginLonE7, state.routeOriginLonE7)
+        assertEquals(listOf(0, 0), state.routePts.take(2))
+    }
+
+    @Test
+    fun nearbySavedPlacesFilterSortDedupeAndCapAtTwenty() {
+        val far = (1..5).map { i ->
+            com.vayunmathur.library.wearlink.maps.WearSavedPlace(
+                "Far $i",
+                latE7 = 0,
+                lonE7 = ((50_000.0 + i * 1_000.0) / 111_320.0 * 1e7).toInt(),
+            )
+        }
+        val near = (1..25).reversed().map { i ->
+            com.vayunmathur.library.wearlink.maps.WearSavedPlace(
+                "Near $i",
+                latE7 = 0,
+                lonE7 = ((i * 20.0) / 111_320.0 * 1e7).toInt(),
+            )
+        }
+        val duplicate = near.last() // "Near 1"
+        val selected = selectNearbyWearSavedPlaces(far + near + duplicate, center, limit = 20)
+        assertEquals(20, selected.size)
+        assertEquals("Near 1", selected.first().name)
+        assertEquals("Near 20", selected.last().name)
+        assertTrue(selected.none { it.name.startsWith("Far") })
+    }
 }
