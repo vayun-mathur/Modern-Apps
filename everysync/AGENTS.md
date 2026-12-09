@@ -6,9 +6,12 @@ _Install: ./install everysync (dev by default)._
 - Gradle: :everysync / dir: everysync/
 - Package roots present: ui, data, domain, platform, network, provider, sync
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt, EverySyncApplication.kt
-- Deps: :library:network, :library:e2ee-p2p (verified in build.gradle.kts)
+- Deps: :library:network, :library:e2ee-p2p, :library:xr (verified in build.gradle.kts)
 - Metadata: metadata_data/everysync.md (present but stale — omits vaults/E2EE relay)
 - Rust: no / screenshotTest: yes
+
+## Android XR (same APK on headsets)
+The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost` inside `OfflineAware`: on headsets with spatial UI the EverySync UI renders in a spatial panel; everywhere else it renders directly, unchanged.
 
 ### Relay server (backend, outside this repo)
 Host: `api.maproj.org` (Cloudflare FIRST_PARTY pins). Server checkout: `../location_share_server` (sibling of this repo root, `C:\Users\Vayun\Documents\code\location_share_server`). Live SSH: `ssh root@87.86.80.39`. Env template: `../location_share_server/.env.example` (copy to `.env`, never commit secrets). Full details: root `AGENTS.md` → "Backend server (outside this repo)".

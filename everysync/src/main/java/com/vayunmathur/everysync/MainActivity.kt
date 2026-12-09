@@ -13,6 +13,7 @@ import com.vayunmathur.everysync.platform.EverySyncViewModel
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.library.util.OfflineAware
+import com.vayunmathur.library.xr.ui.SpatialAppHost
 
 /** Entry activity that wires the EverySync UI and join-link handling. */
 class MainActivity : MaActivity() {
@@ -30,7 +31,10 @@ class MainActivity : MaActivity() {
         // when offline. See issue #488.
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
             OfflineAware {
-                Navigation(viewModel)
+                // XR: spatial panel on headsets, direct render everywhere else.
+                SpatialAppHost {
+                    Navigation(viewModel)
+                }
             }
         }
     }

@@ -26,4 +26,8 @@ dependencies {
     // End-to-end encryption for personal relay vaults (PQC identity + AES content keys)
     implementation(project(":library:e2ee-p2p"))
 
+    // Android XR: same APK runs flat on phone and as a spatial panel
+    // on headsets; SpatialAppHost decides at runtime.
+    implementation(project(":library:xr"))
+
 }
