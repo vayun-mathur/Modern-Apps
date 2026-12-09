@@ -16,7 +16,7 @@ internal suspend fun uniflixGet(url: String, connectTimeoutMs: Long? = null): Ra
         ?: NetworkClient.execute(url, connectTimeoutMs = connectTimeoutMs)
 
 private const val MAX_ADDON_REDIRECTS = 5
-private val REDIRECT_STATUSES = setOf(301, 302, 303, 307, 308)
+private val ADDON_REDIRECT_STATUSES = setOf(301, 302, 303, 307, 308)
 
 /** One addon fetch with no redirect following underneath. */
 private suspend fun uniflixGetOnce(url: String, connectTimeoutMs: Long?): RawResponse =
@@ -40,7 +40,7 @@ internal suspend fun uniflixGetAddon(url: String, connectTimeoutMs: Long? = null
     var redirects = 0
     while (true) {
         val resp = uniflixGetOnce(current, connectTimeoutMs)
-        if (resp.status !in REDIRECT_STATUSES) return resp
+        if (resp.status !in ADDON_REDIRECT_STATUSES) return resp
         val location = resp.header("Location")?.takeIf { it.isNotBlank() } ?: return resp
         if (redirects >= MAX_ADDON_REDIRECTS) {
             error("Addon fetch exceeded $MAX_ADDON_REDIRECTS redirects")
