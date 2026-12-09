@@ -88,11 +88,13 @@ fun WatchScreen(
 
     var controlsVisible by remember { mutableStateOf(true) }
     var menusOpen by remember { mutableStateOf(false) }
-    var selectedSubtitle by remember(source?.streamUrl) { mutableStateOf<SubtitleTrack?>(null) }
-    var selectedEmbedded by remember(source?.streamUrl) { mutableStateOf<EmbeddedTextTrack?>(null) }
-    var selectedAudio by remember(source?.streamUrl) { mutableStateOf<AudioTrackOption?>(null) }
-    var subtitleTouched by remember(source?.streamUrl) { mutableStateOf(false) }
-    var audioTouched by remember(source?.streamUrl) { mutableStateOf(false) }
+    // Picker state is keyed by source identity (URL + producing addon),
+    // so a provider switch on the same URL drops stale track indices.
+    var selectedSubtitle by remember(source?.streamUrl, state.sourceAddonId) { mutableStateOf<SubtitleTrack?>(null) }
+    var selectedEmbedded by remember(source?.streamUrl, state.sourceAddonId) { mutableStateOf<EmbeddedTextTrack?>(null) }
+    var selectedAudio by remember(source?.streamUrl, state.sourceAddonId) { mutableStateOf<AudioTrackOption?>(null) }
+    var subtitleTouched by remember(source?.streamUrl, state.sourceAddonId) { mutableStateOf(false) }
+    var audioTouched by remember(source?.streamUrl, state.sourceAddonId) { mutableStateOf(false) }
     var selectedHeight by remember(source?.streamUrl) { mutableStateOf<Int?>(null) }
     var retryTicket by remember { mutableIntStateOf(0) }
     var carriedPosition by remember { mutableStateOf<Long?>(null) }
@@ -118,19 +120,19 @@ fun WatchScreen(
     // Saved language choices default the pickers on a new stream until the
     // viewer picks explicitly for this stream. Embedded tracks still list
     // with no sidecars; a saved language only pre-selects a matching track.
-    LaunchedEffect(source?.streamUrl, source?.subtitles, state.preferredSubtitleLanguage) {
+    LaunchedEffect(source?.streamUrl, state.sourceAddonId, source?.subtitles, state.preferredSubtitleLanguage) {
         if (!subtitleTouched) {
             selectedSubtitle =
                 subtitleTrackForLanguage(source?.subtitles ?: emptyList(), state.preferredSubtitleLanguage)
         }
     }
-    LaunchedEffect(source?.streamUrl, playerState.embeddedTextTracks, state.preferredSubtitleLanguage) {
+    LaunchedEffect(source?.streamUrl, state.sourceAddonId, playerState.embeddedTextTracks, state.preferredSubtitleLanguage) {
         if (!subtitleTouched && source?.subtitles.isNullOrEmpty()) {
             selectedEmbedded =
                 embeddedTrackForLanguage(playerState.embeddedTextTracks, state.preferredSubtitleLanguage)
         }
     }
-    LaunchedEffect(source?.streamUrl, playerState.audioTracks, state.preferredAudioLanguage) {
+    LaunchedEffect(source?.streamUrl, state.sourceAddonId, playerState.audioTracks, state.preferredAudioLanguage) {
         if (!audioTouched) {
             selectedAudio = audioTrackForLanguage(playerState.audioTracks, state.preferredAudioLanguage)
         }
