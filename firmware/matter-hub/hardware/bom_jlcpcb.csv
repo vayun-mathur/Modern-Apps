@@ -5,7 +5,7 @@ USB 2.0 ESD Protection Array,U3,SOT-23-6,STMicroelectronics,USBLC6-2SC6,C7519,1,
 8MB QSPI PSRAM 3.3V (Optional DNP),U4,SOIC-8_3.9x4.9mm,AP Memory,APS6404L-3SQR-SN,,0,Optional DNP (1.2MB SRAM suffices); order DigiKey/Mouser (~$0.80) - C261881 delisted on LCSC; <=84MHz FlexSPI B linear burst
 USB-C 16-pin Receptacle (USB 2.0),J1,USB_C_Receptacle_16P,Korean Hroparts Elec,TYPE-C-31-M-12,C165948,1,All 4 VBUS + 4 GND + 4 SHIELD tied; SBU1/SBU2 NC; 5V power + native RW612 HS USB 2.0 OTG
 2.2uH Shielded Molded Power Inductor (Isat 4.0A / Irms 3.8A / 58mR),L1,L_4442_20,cjiang,FXL0420-2R2-M,C167206,1,AP63203 output inductor (2.2-10uH range; 0.46A ripple @ 5V->3.3V 1.1MHz; alt 3.3uH FXL0630-3R3-M C167219)
-Common-Anode RGB Status LED (Vf R:2.0V G:3.0V B:3.0V),D1,LED_2020_RGB,NATIONSTAR,FM-B2020RGBA-HG,C108793,1,3.3V-friendly common anode to +3V3_SYS; cathodes via R5(150R B)/R6(150R G)/R7(470R R) to GPIO42/43/44
+Common-Anode RGB Status LED (Vf R:2.0V G:3.0V B:3.0V),D1,LED_2020_RGB,NATIONSTAR,FM-B2020RGBA-HG,C42421005,1,3.3V-friendly common anode to +3V3_SYS; cathodes via R5(150R B)/R6(150R G)/R7(470R R) to GPIO42/43/44
 3.3V Bidirectional ESD Protection Diode,D2,SOD-323,Slkor,SLPESD3V3L1BA,C5122607,1,ESD protection on BTN_USER (GPIO51) next to SW1 (alt LRC LESD5D5.0CT1G SOD-523 C383211)
 Tactile Reset/Pair Switch (SPST 160gf 5.1x5.1mm),SW1,SW_SPST_5.1x5.1mm,XKB Connection,TS-1187A-B-A-B,C318884,1,Top-actuated SMD-4P switch: GPIO51 to GND; 10s hold = factory reset
 32.768kHz Crystal (12.5pF CL +/-20ppm Optional),Y1,XTAL_3215,EPSON,Q13FC13500004,C32346,1,Connect to U1.J1/J2 (free since RMII unused) with 2x 18pF C0G load caps C11/C12

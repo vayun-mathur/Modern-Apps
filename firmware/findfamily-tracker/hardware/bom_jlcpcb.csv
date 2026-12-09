@@ -1,8 +1,8 @@
 Comment,Designator,Footprint,Manufacturer,MPN,LCSC Part #,Qty,Notes
-Murata Type 2AB UWB+BLE SiP (QM33120W+nRF52840+internal LIS2DW12 FCC VPYLB2AB),U1,Murata_Type2AB_10.5x8.3mm,Murata,LBUA5QJ2AB-828,,1,Order from DigiKey/Mouser (~$15); 10.5x8.3x1.44mm; 2.5-3.6V typ 3.0V; internal ST LIS2DW12 accel
+Murata Type 2AB UWB+BLE SiP (QM33120W+nRF52840+internal LIS2DW12 FCC VPYLB2AB),U1,Murata_Type2AB_10.5x8.3mm,Murata,LBUA5QJ2AB-828,C5368701,1,Order from DigiKey/Mouser (~$15); 10.5x8.3x1.44mm; 2.5-3.6V typ 3.0V; internal ST LIS2DW12 accel
 75nA Iq Buck-Boost Regulator (1.8-5.5V -> 3.0V 400mA ILIM=25mA),U2,WSON-10_2.5x2.5mm,TI,TPS63900DSKR,C1518762,1,Verified LCSC C1518762 (SLVSET3D); CFG1=20.5k CFG2=1.87k CFG3=13.3k
-Piezo Sounder Charge-Pump Boost Driver (3x / 9Vpp diff),U4,U-QFN3030-16_3x3mm,Diodes Inc,PAM8904JER,,1,DS37246 U-QFN3030-16 (3.0x3.0mm); EN1+EN2 tied to P0.11; verify LCSC at JLCPCB BOM import or DigiKey/Mouser
-Flat SMD Piezo Sounder (9.0x9.0x1.9mm max 4kHz),BZ1,Piezo_9x9mm,Murata,PKMCS0909E4000-R1,,1,4kHz resonant +-12.5Vo-p max; 1.9mm max height; verify LCSC at JLCPCB BOM import or DigiKey/Mouser
+Piezo Sounder Charge-Pump Boost Driver (3x / 9Vpp diff),U4,U-QFN3030-16_3x3mm,Diodes Inc,PAM8904JER,C531140,1,DS37246 U-QFN3030-16 (3.0x3.0mm); EN1+EN2 tied to P0.11; verify LCSC at JLCPCB BOM import or DigiKey/Mouser
+Flat SMD Piezo Sounder (9.0x9.0x1.9mm max 4kHz),BZ1,Piezo_9x9mm,Murata,PKMCS0909E4000-R1,C910763,1,4kHz resonant +-12.5Vo-p max; 1.9mm max height; verify LCSC at JLCPCB BOM import or DigiKey/Mouser
 Ultra-Compact Top-Push Tactile Switch (3.0x2.5x1.6mm),SW1,SW_SPST_B3U-1000P_3.0x2.5mm,Omron,B3U-1000P,C231329,1,Verified LCSC C231329; pair/mute button on P0.13; actuated by compliant top-dome plunger in airtag_shell.scad
 N-Ch Logic-Level MOSFET (VBAT High-Side Driver),Q1,SOT-23,onsemi,BSS138,C52895,1,Verified LCSC C52895 (SOT-23 sibling of BSS138W); pulls Q2 gate low when P0.30 is HIGH
 P-Ch Low-Vgs MOSFET (High-Side VBAT Divider Gate),Q2,SOT-23,Alpha & Omega Semicon,AO3401A,C15127,1,Verified LCSC C15127 (JLCPCB Basic); Vgs(th) -0.9V typ / -1.3V max; eliminates P0.28/AIN4 ESD back-powering
@@ -13,9 +13,9 @@ P-Ch Low-Vgs MOSFET (High-Side VBAT Divider Gate),Q2,SOT-23,Alpha & Omega Semico
 2.2uF 16V X5R +-10% 0603 MLCC (PAM8904 VOUT & VIN),"C12,C13",C_0603,Samsung Electro-Mechanics,CL10A225KO8NNNC,C23630,2,Verified LCSC C23630 (JLCPCB Basic); 16V rating meets DS37246 2.2uF 16V VOUT and >=10V VIN reqs
 2.2uH Shielded Power Inductor (2016 1.0mm max H),L1,L_2016,Murata,DFE201610E-2R2M=P2,C337891,1,Verified LCSC C337891; TPS63900 buck-boost inductor (<=1.0mm height)
 100k +-1% 0402 Resistor (VBAT Sense Divider),"R3,R4",R_0402,UNI-ROYAL,0402WGF1003TCE,C25741,2,Verified LCSC C25741 (JLCPCB Basic); R3 high-side gated by Q2, R4 directly to GND
-20.5k +-1% 0402 E96 Resistor (TPS63900 CFG1 VO2=3.0V),R5,R_0402,UNI-ROYAL,0402WGF2052TCE,,1,SLVSET3D Table 7-2; exact 20.5k 1% E96 (alt Yageo RC0402FR-0720K5L); auto-match LCSC on JLCPCB BOM import
-1.87k +-1% 0402 E96 Resistor (TPS63900 CFG2 ILIM=25mA),R6,R_0402,UNI-ROYAL,0402WGF1871TCE,,1,SLVSET3D Table 7-2; exact 1.87k 1% E96 (alt Yageo RC0402FR-071K87L); auto-match LCSC on JLCPCB BOM import
-13.3k +-1% 0402 E96 Resistor (TPS63900 CFG3 VO1=3.0V),R7,R_0402,UNI-ROYAL,0402WGF1332TCE,,1,SLVSET3D Table 7-3; exact 13.3k 1% E96 (alt Yageo RC0402FR-0713K3L); auto-match LCSC on JLCPCB BOM import
+20.5k +-1% 0402 E96 Resistor (TPS63900 CFG1 VO2=3.0V),R5,R_0402,UNI-ROYAL,0402WGF2052TCE,C57105,1,SLVSET3D Table 7-2; exact 20.5k 1% E96 (alt Yageo RC0402FR-0720K5L); auto-match LCSC on JLCPCB BOM import
+1.87k +-1% 0402 E96 Resistor (TPS63900 CFG2 ILIM=25mA),R6,R_0402,UNI-ROYAL,0402WGF1871TCE,C270633,1,SLVSET3D Table 7-2; exact 1.87k 1% E96 (alt Yageo RC0402FR-071K87L); auto-match LCSC on JLCPCB BOM import
+13.3k +-1% 0402 E96 Resistor (TPS63900 CFG3 VO1=3.0V),R7,R_0402,UNI-ROYAL,0402WGF1332TCE,C122547,1,SLVSET3D Table 7-3; exact 13.3k 1% E96 (alt Yageo RC0402FR-0713K3L); auto-match LCSC on JLCPCB BOM import
 1M +-1% 0402 Resistor (Q2 P-FET Gate Pull-Up),R_PU,R_0402,UNI-ROYAL,0402WGF1004TCE,C26083,1,Verified LCSC C26083 (JLCPCB Basic); holds Q2 gate at VBAT_RAW when Q1 is OFF (0 nA standby)
 49.9 ohm +-1% 0402 RF Resistor (Type 2AB ANT2 Term),R_TERM,R_0402,UNI-ROYAL,0402WGF499JTCE,C25120,1,Verified LCSC C25120 (JLCPCB Basic); terminates unused U1.27 (ANT2) to GND per Murata Type 2AB datasheet
 0 ohm 0402 Jumper (RF Pi-Match Series Default),"R_RF1,R_RF2",R_0402,UNI-ROYAL,0402WGF0000TCE,C17168,2,Verified LCSC C17168 (JLCPCB Basic); series element of BT_ANT (R_RF1) and ANT1 (R_RF2) 0402 pi-match
