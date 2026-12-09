@@ -91,4 +91,7 @@ dependencies {
     // `media3-session`: the TV already has a remote-control path through its own control channel,
     // and a MediaSession would be a second one competing with it.
     implementation(libs.androidx.media3.exoplayer)
+    // Android XR: same APK runs flat on TV and as a spatial panel
+    // on headsets; SpatialAppHost decides at runtime.
+    implementation(project(":library:xr"))
 }

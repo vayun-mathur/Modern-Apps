@@ -7,7 +7,7 @@ _Install: ./install cast/tv (dev by default)._
 - Gradle: :cast:tv / dir: cast/tv/
 - Package roots present: ui, platform, service
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt (receiver shell — NOT a phone app; one-deep Route host, TV panel modes instead)
-- Deps: :cast:protocol, :library:e2ee-p2p
+- Deps: :cast:protocol, :library:e2ee-p2p, :library:xr
 - Metadata: metadata_data/cast-tv.md (present)
 - Rust: no / screenshotTest: no
 
@@ -24,6 +24,9 @@ _Install: ./install cast/tv (dev by default)._
 - Decoder capabilities feed back to the sender's codec negotiation — receiver bugs surface as sender quality drops
 - Pairing store persists trust; clearing it force-drops all senders
 - The advertiser re-registers when the default network changes; `stop()` closes the control and server sockets before cancelling jobs so blocking accept/read calls unblock; the playout queue holds at most 90 frames and the media loop drains up to 64 datagrams per tick
+
+## Android XR (same APK on headsets)
+The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `android.software.leanback` is `required="false"`: leanback identifies the TV launcher experience but is not required for the receiver to pair, decode or play, and TVs report it anyway. `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the receiver UI renders in a spatial panel; on TV it renders directly, unchanged, with its D-pad focus and overscan behaviour untouched. `MirrorActivity` and `ReceiverService` are not wrapped.
 
 ## Key files
 ### Root — receiver shell + navigation

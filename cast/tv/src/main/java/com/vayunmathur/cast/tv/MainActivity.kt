@@ -11,6 +11,7 @@ import com.vayunmathur.cast.tv.platform.ReceiverPhase
 import com.vayunmathur.cast.tv.service.ReceiverService
 import com.vayunmathur.cast.tv.ui.CastTvTheme
 import com.vayunmathur.library.ui.MaActivity
+import com.vayunmathur.library.xr.ui.SpatialAppHost
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.launch
 
@@ -52,6 +53,10 @@ class MainActivity : MaActivity() {
     @Composable
     override fun Content() {
         val state by ReceiverController.state.collectAsState()
-        Navigation(state)
+        // XR: spatial panel on headsets, direct render on TV, so the TV
+        // focus/overscan behaviour is untouched.
+        SpatialAppHost {
+            Navigation(state)
+        }
     }
 }
