@@ -14,6 +14,8 @@ import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconSearch
 import com.vayunmathur.library.ui.IconWidgets
+import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.Text
 import com.vayunmathur.uniflix.domain.MediaItem
 import com.vayunmathur.uniflix.platform.HomeUiState
 
@@ -38,11 +40,31 @@ fun HomeScreen(
                 modifier = Modifier.fillMaxWidth().padding(16.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                MediaRow("Trending movies", state.trendingMovies, onOpenDetail)
-                MediaRow("Trending series", state.trendingTv, onOpenDetail)
-                MediaRow("Top-rated movies", state.topMovies, onOpenDetail)
-                MediaRow("Top-rated series", state.topTv, onOpenDetail)
+                HomeRow("Trending movies", state.trendingMovies, state.trendingMoviesError, onOpenDetail)
+                HomeRow("Trending series", state.trendingTv, state.trendingTvError, onOpenDetail)
+                HomeRow("Top-rated movies", state.topMovies, state.topMoviesError, onOpenDetail)
+                HomeRow("Top-rated series", state.topTv, state.topTvError, onOpenDetail)
             }
+        }
+    }
+}
+
+/** One home section: posters, or its own error when that row alone failed. */
+@Composable
+private fun HomeRow(
+    title: String,
+    items: List<MediaItem>,
+    error: String?,
+    onOpenDetail: (MediaItem) -> Unit,
+) {
+    if (items.isNotEmpty()) {
+        MediaRow(title, items, onOpenDetail)
+        return
+    }
+    if (error != null) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text("$title failed to load: $error", style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
