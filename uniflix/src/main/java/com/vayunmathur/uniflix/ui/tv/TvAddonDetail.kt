@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -72,7 +73,13 @@ fun TvAddonDetailPage(backStack: NavBackStack<TvRoute>, addonDbId: Long) {
             TvScreenHeader(title = stringResource(R.string.stream_addons))
             TvEmptyState(
                 title = stringResource(R.string.addon_not_found),
-                action = { TvButton(text = stringResource(UiR.string.back), onClick = { backStack.pop() }) },
+                action = {
+                    TvButton(
+                        text = stringResource(UiR.string.back),
+                        onClick = { backStack.pop() },
+                        modifier = Modifier.focusRequester(firstFocus),
+                    )
+                },
             )
         }
         return

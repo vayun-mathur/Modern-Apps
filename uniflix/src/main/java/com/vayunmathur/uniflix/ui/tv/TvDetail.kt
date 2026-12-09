@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -84,9 +85,17 @@ fun TvDetailPage(backStack: NavBackStack<TvRoute>, mediaType: String, tmdbId: In
         return
     }
     if (detail == null) {
+        val backFocus = remember { FocusRequester() }
+        TvInitialFocus(backFocus, key = tmdbId)
         TvEmptyState(
             title = stringResource(R.string.detail_failed),
-            action = { TvButton(text = stringResource(UiR.string.back), onClick = { backStack.pop() }) },
+            action = {
+                TvButton(
+                    text = stringResource(UiR.string.back),
+                    onClick = { backStack.pop() },
+                    modifier = Modifier.focusRequester(backFocus),
+                )
+            },
         )
         return
     }

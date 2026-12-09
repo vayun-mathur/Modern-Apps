@@ -162,12 +162,14 @@ fun TvWatchPage(
 
     val playFocus = remember { FocusRequester() }
     val loadErrorFocus = remember { FocusRequester() }
+    val noAddonsFocus = remember { FocusRequester() }
 
     val loading = state.resolving || (source == null && state.detail == null && state.resolveError == null)
     val noAddons = source == null && !state.resolving && state.providerMissing
     val loadFailed = source == null && !state.resolving && !state.providerMissing &&
         (state.detail != null || state.resolveError != null)
     if (loadFailed) TvInitialFocus(loadErrorFocus, key = state.resolveError)
+    if (noAddons) TvInitialFocus(noAddonsFocus, key = "no-addons")
 
     Box(
         Modifier.fillMaxSize().background(Color.Black)
@@ -219,6 +221,7 @@ fun TvWatchPage(
                             backStack.setLast(TvRoute.Addons)
                         },
                         primary = true,
+                        modifier = Modifier.focusRequester(noAddonsFocus),
                     )
                 },
             )
