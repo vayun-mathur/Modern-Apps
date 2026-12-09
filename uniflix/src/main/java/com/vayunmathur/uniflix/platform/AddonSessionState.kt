@@ -32,7 +32,6 @@ internal val ADDON_SESSION_KEYS: Set<String> = setOf(
  */
 internal val ADDON_SIGNIN_KEYS: Set<String> = setOf(
     "cookie", "accessToken", "refreshToken", "masterToken", "userIdToken",
-    "esn", "securityLevel", "applicationSessionId",
 )
 
 /**

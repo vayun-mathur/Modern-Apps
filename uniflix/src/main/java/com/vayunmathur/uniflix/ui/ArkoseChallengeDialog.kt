@@ -50,7 +50,7 @@ import kotlinx.coroutines.delay
  * When no WebView can be created (or the server values are unsafe) the error
  * text is shown with a dismiss affordance instead of crashing.
  */
-@SuppressLint("SetJavaScriptEnabled")
+@SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
 @Composable
 fun ArkoseChallengeDialog(
     siteKey: String,
