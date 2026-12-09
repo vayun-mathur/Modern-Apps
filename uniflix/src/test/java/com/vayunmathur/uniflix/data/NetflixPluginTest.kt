@@ -1348,6 +1348,29 @@ class NetflixPluginTest {
     }
 
     @Test
+    fun probe_with_malformed_master_token_reports_corrupt_session() { runBlocking {
+        for (garbage in listOf("not-json-at-all", "12345", "{\"tokendata\":\"!!!\"}")) {
+            val bridge = RecordingBridge { ok("{}") }
+            val escaped = garbage.replace("\\", "\\\\").replace("\"", "\\\"")
+            val provider = JsStreamProvider(
+                manifest = manifest(),
+                displayName = "Netflix",
+                configJson = "{\"masterToken\":\"$escaped\"}",
+                network = bridge,
+                widevineKeyRequest = { widevineFixture },
+                widevineCrypto = fakeCrypto(),
+            )
+            val result = provider.probe()
+            assertEquals(false, result.ok, garbage)
+            assertEquals("session", result.stage, garbage)
+            assertTrue(result.detail.contains("corrupt"), result.detail)
+            assertTrue(result.detail.contains("sign in again"), result.detail)
+            assertTrue(bridge.bodies.isEmpty(), "malformed probe must not use network: $garbage")
+        }
+    }
+    }
+
+    @Test
     fun probe_without_session_fails_at_session_stage() { runBlocking {
         val provider = JsStreamProvider(
             manifest = manifest(),

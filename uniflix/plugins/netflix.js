@@ -698,8 +698,11 @@ function masterTokenInfo(c) {
     try {
         var token = JSON.parse(c.masterToken || "{}");
         var data = JSON.parse(utf8Decode(b64decode(token.tokendata || "")));
-        return { expiration: data.expiration || 0, renewalwindow: data.renewalwindow || 0 };
-    } catch (e) { return { expiration: 0, renewalwindow: 0 }; }
+        return {
+            valid: true,
+            expiration: data.expiration || 0, renewalwindow: data.renewalwindow || 0,
+        };
+    } catch (e) { return { valid: false, expiration: 0, renewalwindow: 0 }; }
 }
 function ensureSession(c) {
     if (doLogin._session && doLogin._session.masterToken === c.masterToken && c.masterToken) {
@@ -837,6 +840,10 @@ function probe(config) {
             detail: "no stored Netflix session; sign in in the addon settings" });
     }
     var info = masterTokenInfo(c);
+    if (!info.valid) {
+        return JSON.stringify({ ok: false, stage: "session",
+            detail: "stored Netflix session is corrupt: the saved master token could not be read; sign in again in the addon settings" });
+    }
     var nowSec = Math.floor(Date.now() / 1000);
     if (info.expiration > 0 && info.expiration <= nowSec) {
         return JSON.stringify({ ok: false, stage: "session",
