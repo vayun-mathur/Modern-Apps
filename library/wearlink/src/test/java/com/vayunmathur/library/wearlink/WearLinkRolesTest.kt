@@ -14,6 +14,7 @@ class WearLinkRolesTest {
     ) : WearLinkTransport {
         var connectCalls = 0
         var listenCalls = 0
+        val proofCallsByAddress = mutableMapOf<String, Int>()
 
         override fun isAvailable(): Boolean = true
 
@@ -38,11 +39,14 @@ class WearLinkRolesTest {
         override fun serviceProof(
             peer: BondedPeer,
             serviceUuid: UUID,
-        ): ServiceProof = when {
-            serviceUuid != WearLinkProtocol.SERVICE_UUID -> ServiceProof.ABSENT
-            peer.address in unknown -> ServiceProof.UNKNOWN
-            peer.address in withService -> ServiceProof.PROVEN
-            else -> ServiceProof.ABSENT
+        ): ServiceProof {
+            proofCallsByAddress[peer.address] = (proofCallsByAddress[peer.address] ?: 0) + 1
+            return when {
+                serviceUuid != WearLinkProtocol.SERVICE_UUID -> ServiceProof.ABSENT
+                peer.address in unknown -> ServiceProof.UNKNOWN
+                peer.address in withService -> ServiceProof.PROVEN
+                else -> ServiceProof.ABSENT
+            }
         }
     }
 
@@ -202,5 +206,60 @@ class WearLinkRolesTest {
         assertEquals(WearLinkRole.WATCH, WearLinkRole.fromWire("watch"))
         assertEquals(null, WearLinkRole.fromWire("tablet"))
         assertEquals(null, WearLinkRole.fromWire(null))
+    }
+
+    @Test
+    fun `cached watch is not double-probed when SDP returns UNKNOWN or ABSENT`() {
+        val watch = BondedPeer("AA:03", "watch")
+        val other = BondedPeer("AA:04", "other")
+        val cache = InMemoryPeerAddressCache()
+        cache.put(watch.address)
+
+        val unknownTransport =
+            FakeTransport(
+                listOf(watch, other),
+                emptySet(),
+                unknown = setOf(watch.address),
+            )
+        assertEquals(
+            emptyList(),
+            PairedWatchSelector(unknownTransport, cache, WearLinkProtocol.SERVICE_UUID).selectPeers(),
+        )
+        assertEquals(1, unknownTransport.proofCallsByAddress[watch.address])
+        assertEquals(1, unknownTransport.proofCallsByAddress[other.address])
+
+        val absentTransport =
+            FakeTransport(
+                listOf(watch, other),
+                setOf(other.address),
+            )
+        assertEquals(
+            listOf(other),
+            PairedWatchSelector(absentTransport, cache, WearLinkProtocol.SERVICE_UUID).selectPeers(),
+        )
+        assertEquals(1, absentTransport.proofCallsByAddress[watch.address])
+        assertEquals(1, absentTransport.proofCallsByAddress[other.address])
+    }
+
+    @Test
+    fun `null EXTRA_UUID classifies as UNKNOWN and only non-null list without service is ABSENT`() {
+        val serviceUuid = WearLinkProtocol.SERVICE_UUID
+        val otherUuid = UUID.fromString("00001101-0000-1000-8000-00805f9b34fb")
+        assertEquals(
+            ServiceProof.UNKNOWN,
+            AndroidBluetoothTransport.classifySdpUuids(null, serviceUuid),
+        )
+        assertEquals(
+            ServiceProof.ABSENT,
+            AndroidBluetoothTransport.classifySdpUuids(emptyList(), serviceUuid),
+        )
+        assertEquals(
+            ServiceProof.ABSENT,
+            AndroidBluetoothTransport.classifySdpUuids(listOf(otherUuid), serviceUuid),
+        )
+        assertEquals(
+            ServiceProof.PROVEN,
+            AndroidBluetoothTransport.classifySdpUuids(listOf(otherUuid, serviceUuid), serviceUuid),
+        )
     }
 }

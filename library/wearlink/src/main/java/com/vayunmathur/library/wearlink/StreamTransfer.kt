@@ -1,7 +1,47 @@
 package com.vayunmathur.library.wearlink
 
 import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.InputStream
+import java.io.RandomAccessFile
 import java.security.MessageDigest
+
+/** Receiving end of one incoming stream. */
+interface StreamSink {
+    val resumeOffset: Long get() = 0L
+
+    /** Stream of bytes already held for [resumeOffset] (fed into the hash). */
+    fun prefixStream(): InputStream? = null
+
+    fun write(bytes: ByteArray, offset: Long)
+
+    /** Stream ended; [verified] is the library's size+SHA-256 verdict. */
+    fun close(verified: Boolean)
+}
+
+/** Random-access byte source for outgoing streams. */
+interface StreamSource {
+    val size: Long
+    val sha256: String
+
+    fun readAt(offset: Long, length: Int): ByteArray
+}
+
+class FileStreamSource(
+    private val file: File,
+    override val sha256: String,
+) : StreamSource {
+    override val size: Long get() = file.length()
+
+    override fun readAt(offset: Long, length: Int): ByteArray {
+        val bytes = ByteArray(length)
+        RandomAccessFile(file, "r").use { raf ->
+            raf.seek(offset)
+            raf.readFully(bytes)
+        }
+        return bytes
+    }
+}
 
 /**
  * Large byte streams (the ChannelClient replacement): an offer precedes the
@@ -41,6 +81,7 @@ data class StreamHeader(
             if (body.size < 18) return null
             val total = FrameCodec.readLong(body, 0)
             val start = FrameCodec.readLong(body, 8)
+            if (total < 0 || start < 0) return null
             val shaLen = ((body[16].toInt() and 0xFF) shl 8) or (body[17].toInt() and 0xFF)
             if (18 + shaLen > body.size) return null
             StreamHeader(total, body.decodeToString(18, 18 + shaLen), start)
@@ -72,6 +113,7 @@ class StreamReceiver(
         private set
 
     init {
+        require(header.totalSize >= 0) { "negative total size" }
         require(initialOffset in 0..header.totalSize) { "bad resume offset" }
         // Fold the retained prefix into the digest so close-verification
         // covers the whole stream, not only the resumed tail. Streamed in

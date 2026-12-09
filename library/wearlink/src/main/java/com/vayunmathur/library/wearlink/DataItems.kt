@@ -90,7 +90,9 @@ object DataItemCodec {
  * Synchronized: read loops of an old and a newly adopted session can overlap
  * briefly, and the maps below are not safe for concurrent mutation.
  */
-class DataReassembler {
+class DataReassembler(
+    private val maxPendingPaths: Int = DEFAULT_MAX_PENDING_PATHS,
+) {
     private class Pending(
         val generation: Long,
         val count: Int,
@@ -98,9 +100,13 @@ class DataReassembler {
         val sha256: String,
     ) {
         val chunks = mutableMapOf<Int, ByteArray>()
+        var bufferedBytes: Long = 0L
     }
 
-    private val pending = mutableMapOf<String, Pending>()
+    private val pending = object : LinkedHashMap<String, Pending>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Pending>?): Boolean =
+            size > maxPendingPaths
+    }
     private val appliedGeneration = mutableMapOf<String, Long>()
 
     /** Completed payload for [path], or null while incomplete/stale/corrupt. */
@@ -108,8 +114,11 @@ class DataReassembler {
     fun onFrame(frame: WearLinkFrame): ByteArray? {
         if (frame.type != FrameType.DATA) return null
         val chunk = DataChunk.decodeBody(frame.body) ?: return null
-        if (chunk.count <= 0 || chunk.index !in 0 until chunk.count) return null
+        if (chunk.count <= 0 || chunk.count > MAX_CHUNKS || chunk.index !in 0 until chunk.count) {
+            return null
+        }
         if (chunk.totalSize < 0 || chunk.totalSize > WearLinkProtocol.MAX_DATA_ITEM_BYTES) return null
+        if (chunk.bytes.size.toLong() > chunk.totalSize) return null
         val last = appliedGeneration[frame.path]
         if (last != null && chunk.generation <= last) return null
         val current = pending[frame.path]
@@ -120,8 +129,22 @@ class DataReassembler {
         } else {
             current
         }
-        if (state.count != chunk.count || state.sha256 != chunk.sha256) return null
+        if (
+            state.count != chunk.count ||
+            state.totalSize != chunk.totalSize ||
+            state.sha256 != chunk.sha256
+        ) {
+            pending.remove(frame.path)
+            return null
+        }
+        val previous = state.chunks[chunk.index]
+        val newBuffered = state.bufferedBytes - (previous?.size ?: 0) + chunk.bytes.size
+        if (newBuffered > state.totalSize) {
+            pending.remove(frame.path)
+            return null
+        }
         state.chunks[chunk.index] = chunk.bytes
+        state.bufferedBytes = newBuffered
         if (state.chunks.size < state.count) return null
         val assembled = ByteArrayOutputStream()
         for (i in 0 until state.count) assembled.write(state.chunks[i] ?: return null)
@@ -135,6 +158,15 @@ class DataReassembler {
 
     @Synchronized
     fun lastAppliedGeneration(path: String): Long? = appliedGeneration[path]
+
+    @Synchronized
+    internal fun pendingCount(): Int = pending.size
+
+    companion object {
+        const val MAX_CHUNKS =
+            WearLinkProtocol.MAX_DATA_ITEM_BYTES / WearLinkProtocol.DATA_CHUNK_BYTES + 1
+        const val DEFAULT_MAX_PENDING_PATHS = 32
+    }
 }
 
 /** SHA-256 streaming helper shared by stream send/receive. */

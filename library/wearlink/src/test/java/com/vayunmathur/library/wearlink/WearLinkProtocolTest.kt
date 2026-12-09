@@ -31,7 +31,17 @@ class WearLinkProtocolTest {
     }
 
     @Test
-    fun `frame codec rejects oversize and unknown types`() {
+    fun `frame codec handles max message size while rejecting oversize and unknown types`() {
+        val maxMsg = WearLinkFrame(
+            FrameType.MESSAGE,
+            1,
+            "/communicate/thread-page",
+            ByteArray(WearLinkProtocol.MAX_MESSAGE_BYTES) { (it % 251).toByte() },
+        )
+        val encoded = FrameCodec.encodeToBytes(maxMsg)
+        assertEquals(maxMsg, FrameCodec.decode(ByteArrayInputStream(encoded)))
+        assertEquals(16 * 1024, WearLinkProtocol.DATA_CHUNK_BYTES)
+
         val big = WearLinkFrame(
             FrameType.MESSAGE, 1, "/x", ByteArray(WearLinkProtocol.MAX_FRAME_PAYLOAD),
         )
@@ -80,7 +90,7 @@ class WearLinkProtocolTest {
         fun hello(role: WearLinkRole?) = HelloMessage(
             WearLinkProtocol.PROTOCOL_VERSION, "watch_conduit",
             "com.vayunmathur.watch", "phone-1", nonce,
-            WearLinkHandshake.token(cert, nonce, "watch_conduit"), role,
+            WearLinkHandshake.token(cert, nonce, "watch_conduit", role), role,
         )
         // Phone hello accepted where a phone is required, rejected as a watch.
         assertTrue(
@@ -101,6 +111,112 @@ class WearLinkProtocolTest {
         )
         // Role survives the binary round-trip.
         assertEquals(hello(WearLinkRole.WATCH), HelloMessage.decode(hello(WearLinkRole.WATCH).encode()))
+    }
+
+    @Test
+    fun `handshake rejects empty or wrong-length nonces and binds role and stage into token`() {
+        val cert = WearLinkHandshake.certHashHex("cert-der".encodeToByteArray())
+        val initNonce = ByteArray(WearLinkHandshake.NONCE_BYTES) { (it + 1).toByte() }
+        val ackNonce = ByteArray(WearLinkHandshake.NONCE_BYTES) { (it + 33).toByte() }
+        val combined = initNonce + ackNonce
+
+        // Empty or wrong-sized nonces fail both decode() and verify().
+        for (badNonce in listOf(ByteArray(0), ByteArray(WearLinkHandshake.NONCE_BYTES - 1), ByteArray(32))) {
+            val badHello = HelloMessage(
+                WearLinkProtocol.PROTOCOL_VERSION,
+                "watch_conduit",
+                "com.vayunmathur.watch",
+                "bad-1",
+                badNonce,
+                WearLinkHandshake.token(cert, badNonce, "watch_conduit", WearLinkRole.PHONE),
+                WearLinkRole.PHONE,
+            )
+            assertNull(HelloMessage.decode(badHello.encode()))
+            assertTrue(
+                HandshakeVerifier.verify(
+                    badHello, "watch_conduit", cert, badNonce, WearLinkRole.PHONE,
+                ) is HandshakeVerifier.Result.Rejected,
+            )
+        }
+
+        // Token is domain-separated by stage and sender role.
+        val initToken = WearLinkHandshake.token(
+            cert, initNonce, "watch_conduit", WearLinkRole.PHONE, HandshakeStage.INIT_HELLO,
+        )
+        val ackToken = WearLinkHandshake.token(
+            cert, combined, "watch_conduit", WearLinkRole.WATCH, HandshakeStage.ACCEPT_ACK,
+        )
+        val confirmToken = WearLinkHandshake.token(
+            cert, combined, "watch_conduit", WearLinkRole.PHONE, HandshakeStage.INIT_CONFIRM,
+        )
+        assertFalse(ackToken == confirmToken)
+        assertFalse(
+            WearLinkHandshake.token(cert, initNonce, "watch_conduit", WearLinkRole.PHONE) ==
+                WearLinkHandshake.token(cert, initNonce, "watch_conduit", WearLinkRole.WATCH),
+        )
+
+        // Reflecting ACCEPT_ACK token into INIT_CONFIRM (or using wrong role) fails verification.
+        val reflectedConfirm = HelloMessage(
+            WearLinkProtocol.PROTOCOL_VERSION,
+            "watch_conduit",
+            "com.vayunmathur.watch",
+            "phone-1",
+            ackNonce,
+            ackToken,
+            WearLinkRole.PHONE,
+        )
+        assertTrue(
+            HandshakeVerifier.verify(
+                reflectedConfirm,
+                "watch_conduit",
+                cert,
+                combined,
+                WearLinkRole.PHONE,
+                HandshakeStage.INIT_CONFIRM,
+            ) is HandshakeVerifier.Result.Rejected,
+        )
+
+        val validConfirm = reflectedConfirm.copy(token = confirmToken)
+        assertTrue(
+            HandshakeVerifier.verify(
+                validConfirm,
+                "watch_conduit",
+                cert,
+                combined,
+                WearLinkRole.PHONE,
+                HandshakeStage.INIT_CONFIRM,
+            ) is HandshakeVerifier.Result.Accepted,
+        )
+
+        // INIT_HELLO token cannot verify as ACCEPT_ACK even if combined nonce were truncated.
+        val hello = HelloMessage(
+            WearLinkProtocol.PROTOCOL_VERSION,
+            "watch_conduit",
+            "com.vayunmathur.watch",
+            "phone-1",
+            initNonce,
+            initToken,
+            WearLinkRole.PHONE,
+        )
+        assertTrue(
+            HandshakeVerifier.verify(
+                hello,
+                "watch_conduit",
+                cert,
+                initNonce,
+                WearLinkRole.PHONE,
+                HandshakeStage.ACCEPT_ACK,
+            ) is HandshakeVerifier.Result.Rejected,
+        )
+
+        // SeenNonces rejects replays and evicts oldest past capacity.
+        val seenNonces = SeenNonces(capacity = 2)
+        assertTrue(seenNonces.markIfNew(initNonce))
+        assertFalse(seenNonces.markIfNew(initNonce))
+        assertTrue(seenNonces.markIfNew(ackNonce))
+        val thirdNonce = ByteArray(WearLinkHandshake.NONCE_BYTES) { (it + 99).toByte() }
+        assertTrue(seenNonces.markIfNew(thirdNonce))
+        assertTrue(seenNonces.markIfNew(initNonce))
     }
 
     @Test
@@ -152,6 +268,86 @@ class WearLinkProtocolTest {
         // Replaying the already-applied generation must not deliver it a second time.
         val replay = DataItemCodec.chunk("/calendar/snapshot", 8L, newer)
         for (frame in replay) assertNull(reassembler.onFrame(frame))
+    }
+
+    @Test
+    fun `data reassembler bounds chunk count, buffered bytes, and pending paths`() {
+        val reassembler = DataReassembler(maxPendingPaths = 2)
+        val sha = Sha256.hex(ByteArray(10))
+
+        // Excessive chunk count is rejected without allocating pending state.
+        val excessiveCount = WearLinkFrame(
+            FrameType.DATA,
+            1L,
+            "/bad/count",
+            DataChunk(1L, 0, DataReassembler.MAX_CHUNKS + 1, 10L, sha, ByteArray(5)).encodeBody(),
+        )
+        assertNull(reassembler.onFrame(excessiveCount))
+        assertEquals(0, reassembler.pendingCount())
+
+        // Cumulative buffered bytes exceeding totalSize drops the pending entry.
+        val c0 = WearLinkFrame(
+            FrameType.DATA,
+            1L,
+            "/bad/overflow",
+            DataChunk(1L, 0, 2, 10L, sha, ByteArray(8)).encodeBody(),
+        )
+        val c1 = WearLinkFrame(
+            FrameType.DATA,
+            1L,
+            "/bad/overflow",
+            DataChunk(1L, 1, 2, 10L, sha, ByteArray(8)).encodeBody(),
+        )
+        assertNull(reassembler.onFrame(c0))
+        assertEquals(1, reassembler.pendingCount())
+        assertNull(reassembler.onFrame(c1))
+        assertEquals(0, reassembler.pendingCount())
+
+        // Mismatched totalSize in a subsequent chunk drops the pending entry.
+        val m0 = WearLinkFrame(
+            FrameType.DATA,
+            2L,
+            "/bad/mismatch",
+            DataChunk(2L, 0, 2, 20L, sha, ByteArray(5)).encodeBody(),
+        )
+        val m1 = WearLinkFrame(
+            FrameType.DATA,
+            2L,
+            "/bad/mismatch",
+            DataChunk(2L, 1, 2, 30L, sha, ByteArray(5)).encodeBody(),
+        )
+        assertNull(reassembler.onFrame(m0))
+        assertEquals(1, reassembler.pendingCount())
+        assertNull(reassembler.onFrame(m1))
+        assertEquals(0, reassembler.pendingCount())
+
+        // Pending map is bounded to maxPendingPaths.
+        for (i in 0 until 5) {
+            val frame = WearLinkFrame(
+                FrameType.DATA,
+                1L,
+                "/path/$i",
+                DataChunk(1L, 0, 2, 20L, sha, ByteArray(5)).encodeBody(),
+            )
+            assertNull(reassembler.onFrame(frame))
+        }
+        assertEquals(2, reassembler.pendingCount())
+    }
+
+    @Test
+    fun `stream header and receiver reject negative sizes and bad resume offsets`() {
+        val negTotal = StreamHeader(-1L, Sha256.hex(ByteArray(0))).encodeBody()
+        assertNull(StreamHeader.decodeBody(negTotal))
+
+        val negStart = StreamHeader(10L, Sha256.hex(ByteArray(10)), startOffset = -5L).encodeBody()
+        assertNull(StreamHeader.decodeBody(negStart))
+
+        assertFailsWith<IllegalArgumentException> {
+            StreamReceiver(StreamHeader(-1L, Sha256.hex(ByteArray(0))))
+        }
+        assertFailsWith<IllegalArgumentException> {
+            StreamReceiver(StreamHeader(10L, Sha256.hex(ByteArray(10))), initialOffset = 11L)
+        }
     }
 
     @Test

@@ -82,11 +82,13 @@ class PairedWatchSelector(
     fun selectPeers(): List<BondedPeer> {
         val bonded = transport.bondedPeers()
         val cachedAddress = cache?.get()
+        var probedCachedAddress: String? = null
         if (cachedAddress != null) {
             val cached = bonded.firstOrNull { it.address == cachedAddress }
             if (cached == null) {
                 cache.clear()
             } else {
+                probedCachedAddress = cached.address
                 when (transport.serviceProof(cached, serviceUuid)) {
                     ServiceProof.PROVEN -> return listOf(cached)
                     // SDP definitively says this is no longer the watch.
@@ -97,7 +99,10 @@ class PairedWatchSelector(
                 }
             }
         }
-        return bonded.filter { transport.serviceProof(it, serviceUuid) == ServiceProof.PROVEN }
+        return bonded.filter {
+            it.address != probedCachedAddress &&
+                transport.serviceProof(it, serviceUuid) == ServiceProof.PROVEN
+        }
     }
 
     /** Record [peer] as the proven watch after a completed handshake. */

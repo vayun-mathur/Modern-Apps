@@ -66,9 +66,12 @@ class AndroidBluetoothTransport(private val context: Context) : WearLinkTranspor
     override fun bondedPeers(): List<BondedPeer> {
         if (!hasConnectPermission()) return emptyList()
         val bonded = runCatching { adapter?.bondedDevices }.getOrNull() ?: return emptyList()
-        return bonded.map { device ->
-            @Suppress("MissingPermission")
-            BondedPeer(device.address, device.name ?: device.address)
+        return bonded.mapNotNull { device ->
+            runCatching {
+                val address = device.address ?: return@runCatching null
+                val label = runCatching { device.name }.getOrNull() ?: address
+                BondedPeer(address, label)
+            }.getOrNull()
         }
     }
 
@@ -80,7 +83,12 @@ class AndroidBluetoothTransport(private val context: Context) : WearLinkTranspor
         // Discovery would fight the connect; we never start it, but cancel a
         // system-started one defensively (cheap, documented in the SDK).
         runCatching { adapter?.cancelDiscovery() }
-        socket.connect()
+        try {
+            socket.connect()
+        } catch (t: Throwable) {
+            runCatching { socket.close() }
+            throw t
+        }
         return BtSocketWrapper(socket, peer.label)
     }
 
@@ -113,18 +121,20 @@ class AndroidBluetoothTransport(private val context: Context) : WearLinkTranspor
     @SuppressLint("MissingPermission")
     private fun fetchUuids(device: BluetoothDevice, serviceUuid: UUID): ServiceProof {
         val latch = CountDownLatch(1)
-        // Null until SDP answers for this device; a timeout is UNKNOWN,
-        // never ABSENT — a sleeping watch must not read as "not a watch".
-        val answered = java.util.concurrent.atomic.AtomicReference<Boolean?>(null)
+        // UNKNOWN until SDP answers with a non-null UUID list for this device;
+        // a timeout or null EXTRA_UUID is UNKNOWN, never ABSENT — a sleeping
+        // watch must not read as "not a watch".
+        val answered = java.util.concurrent.atomic.AtomicReference(ServiceProof.UNKNOWN)
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(ctx: Context?, intent: Intent?) {
                 val safeIntent = intent ?: return
+                @Suppress("DEPRECATION")
                 val foundDevice = safeIntent.getParcelableExtra<BluetoothDevice>(BluetoothDevice.EXTRA_DEVICE)
                 if (foundDevice?.address != device.address) return
                 @Suppress("DEPRECATION")
-                val parcelUuids = safeIntent.getParcelableArrayExtra(BluetoothDevice.EXTRA_UUID)
-                    ?.filterIsInstance<ParcelUuid>()
-                answered.set(parcelUuids?.any { it.uuid == serviceUuid } == true)
+                val rawUuids = safeIntent.getParcelableArrayExtra(BluetoothDevice.EXTRA_UUID)
+                val uuids = rawUuids?.mapNotNull { (it as? ParcelUuid)?.uuid }
+                answered.set(classifySdpUuids(uuids, serviceUuid))
                 latch.countDown()
             }
         }
@@ -140,10 +150,11 @@ class AndroidBluetoothTransport(private val context: Context) : WearLinkTranspor
                     ServiceProof.UNKNOWN
                 }
             } else if (latch.await(SDP_TIMEOUT_MS, TimeUnit.MILLISECONDS)) {
+                val verdict = answered.get()
                 when {
-                    answered.get() == true -> ServiceProof.PROVEN
+                    verdict == ServiceProof.PROVEN -> ServiceProof.PROVEN
                     cachedUuids(device)?.contains(serviceUuid) == true -> ServiceProof.PROVEN
-                    else -> ServiceProof.ABSENT
+                    else -> verdict
                 }
             } else if (cachedUuids(device)?.contains(serviceUuid) == true) {
                 ServiceProof.PROVEN
@@ -174,9 +185,16 @@ class AndroidBluetoothTransport(private val context: Context) : WearLinkTranspor
         @Suppress("MissingPermission")
         override fun accept(): WearLinkSocket {
             val socket = server.accept()
-            @Suppress("MissingPermission")
-            val label = socket.remoteDevice?.name ?: socket.remoteDevice?.address ?: "peer"
-            return BtSocketWrapper(socket, label)
+            return try {
+                @Suppress("MissingPermission")
+                val label = runCatching { socket.remoteDevice?.name }.getOrNull()
+                    ?: runCatching { socket.remoteDevice?.address }.getOrNull()
+                    ?: "peer"
+                BtSocketWrapper(socket, label)
+            } catch (t: Throwable) {
+                runCatching { socket.close() }
+                throw t
+            }
         }
 
         override fun close() = runCatching { server.close() }.let { Unit }
@@ -186,6 +204,19 @@ class AndroidBluetoothTransport(private val context: Context) : WearLinkTranspor
         // A dozing Wear OS watch can take well over 5 s to answer SDP;
         // timing out is reported as UNKNOWN and retried, never as absence.
         private const val SDP_TIMEOUT_MS = 15_000L
+
+        /**
+         * Classify an `ACTION_UUID` broadcast's decoded UUID list. A null list
+         * means Android's SDP query returned no answer (e.g. unreachable or
+         * sleeping watch), which is [ServiceProof.UNKNOWN] rather than
+         * [ServiceProof.ABSENT].
+         */
+        internal fun classifySdpUuids(uuids: Collection<UUID>?, serviceUuid: UUID): ServiceProof =
+            when {
+                uuids == null -> ServiceProof.UNKNOWN
+                serviceUuid in uuids -> ServiceProof.PROVEN
+                else -> ServiceProof.ABSENT
+            }
     }
 }
 

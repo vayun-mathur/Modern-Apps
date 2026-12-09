@@ -27,11 +27,11 @@ object WearLinkProtocol {
     const val SERVICE_NAME = "ModernApps WearLink"
     const val PROTOCOL_VERSION = 1
 
-    /** Largest framed payload. Data/stream bodies chunk well under this. */
-    const val MAX_FRAME_PAYLOAD = 64 * 1024
-
     /** Largest single message body (messages are commands, not documents). */
     const val MAX_MESSAGE_BYTES = 256 * 1024
+
+    /** Largest framed payload (fits a max-size message plus frame header and path). */
+    const val MAX_FRAME_PAYLOAD = MAX_MESSAGE_BYTES + 4 * 1024
 
     /** Largest data item (path-keyed state document) after reassembly. */
     const val MAX_DATA_ITEM_BYTES = 4 * 1024 * 1024
@@ -45,6 +45,18 @@ object WearLinkProtocol {
     /** Largest stream (APK) accepted; mirrors the appstore watch storage cap. */
     const val MAX_STREAM_BYTES = 200L * 1024 * 1024
 }
+
+/** Timing thresholds for WearLink handshake, keepalive, and reconnect backoff. */
+data class WearLinkTimings(
+    val handshakeTimeoutMillis: Long = 10_000L,
+    val keepaliveIntervalMillis: Long = 20_000L,
+    val keepaliveTimeoutMillis: Long = 15_000L,
+    val reconcileTimeoutMillis: Long = 1_500L,
+    val shortSessionMillis: Long = 5_000L,
+    val streamAckWaitMillis: Long = 5_000L,
+    val backoffBaseMillis: Long = 1_000L,
+    val backoffMaxMillis: Long = 30_000L,
+)
 
 /** Frame kinds, mirroring the Data Layer surfaces they replace. */
 enum class FrameType(val code: Int) {
