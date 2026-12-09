@@ -154,6 +154,16 @@ class ProviderFallbackTest {
         assertEquals("Unknown error", allFailedMessage(emptyMap(), emptyMap()) { "?" })
     }
 
+    @Test fun allFailedMessageCapsAndFlattensPerProviderReasons() {
+        val longReason = "x".repeat(400) + "\nsecond line"
+        val errors = linkedMapOf("addon-a" to longReason, "addon-b" to "b broke")
+        val message = allFailedMessage(errors, emptyMap()) { it.message ?: "?" }
+        val lines = message.lines()
+        assertEquals(2, lines.size, message)
+        assertEquals(280 + "addon-a: ".length, lines[0].length, lines[0])
+        assertTrue("second line" !in lines[0], lines[0])
+    }
+
     @Test fun failedFallbackKeepsSourceAndSurfacesFallbackReasons() {
         val vm = DetailViewModel(app)
         val first = CountingProvider("First", "https://a.example/1.m3u8")

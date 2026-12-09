@@ -150,6 +150,18 @@ internal fun capDetailErrorText(text: String): String =
  * several failures list every provider's short reason so the viewer can tell
  * which addons to fix instead of seeing only the first one's failure.
  */
+/** Per-provider reason cap in [allFailedMessage], mirroring the plugin error cap. */
+private const val MAX_PROVIDER_REASON_CHARS = 280
+
+/**
+ * One provider reason for display: single line (the multi-provider list is
+ * newline-joined) and capped. Provider text is surfaced only through the
+ * caller's mapping, and this bound keeps an unbounded provider string from
+ * flooding the error panel.
+ */
+private fun providerReason(reason: String): String =
+    reason.replace(Regex("\\s*\\n\\s*"), " ").trim().take(MAX_PROVIDER_REASON_CHARS)
+
 internal fun allFailedMessage(
     errorsByAddon: Map<String, String>,
     failuresByAddon: Map<String, Throwable>,
@@ -157,11 +169,13 @@ internal fun allFailedMessage(
 ): String {
     if (errorsByAddon.isEmpty()) return "Unknown error"
     if (errorsByAddon.size == 1) {
-        return failuresByAddon.values.firstOrNull()?.let(describe)
-            ?: errorsByAddon.values.first()
+        return providerReason(
+            failuresByAddon.values.firstOrNull()?.let(describe)
+                ?: errorsByAddon.values.first(),
+        )
     }
     return errorsByAddon.entries.joinToString("\n") { (addonId, error) ->
-        "$addonId: ${failuresByAddon[addonId]?.let(describe) ?: error}"
+        "$addonId: ${providerReason(failuresByAddon[addonId]?.let(describe) ?: error)}"
     }
 }
 
