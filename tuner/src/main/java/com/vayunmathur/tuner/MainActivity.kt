@@ -8,6 +8,7 @@ import com.vayunmathur.library.ui.AppPermissionsGate
 import com.vayunmathur.library.ui.AppPermissionsSpec
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.ui.PermissionRequirement
+import com.vayunmathur.library.xr.ui.SpatialAppHost
 import com.vayunmathur.tuner.platform.TunerViewModel
 
 /** Main Activity: a ma activity implementation for main activity. */
@@ -19,17 +20,24 @@ class MainActivity : MaActivity() {
         // In front of the navigation graph rather than around the tabs: the microphone
         // opens by itself as soon as the tabs compose, so the grant has to be settled
         // before any of the app is on screen.
-        AppPermissionsGate(
-            spec = AppPermissionsSpec(
-                title = stringResource(R.string.permission_title),
-                requirements = listOf(
-                    PermissionRequirement.Runtime(
-                        arrayOf(Manifest.permission.RECORD_AUDIO)
+        // XR: spatial panel on headsets, direct render everywhere else.
+        // The host wraps the permission gate as well as Navigation so the
+        // microphone rationale renders inside the panel on a headset; on
+        // flat devices SpatialAppHost renders this content directly, so
+        // the gate still settles before Navigation composes, unchanged.
+        SpatialAppHost {
+            AppPermissionsGate(
+                spec = AppPermissionsSpec(
+                    title = stringResource(R.string.permission_title),
+                    requirements = listOf(
+                        PermissionRequirement.Runtime(
+                            arrayOf(Manifest.permission.RECORD_AUDIO)
+                        )
                     )
                 )
-            )
-        ) {
-            Navigation(viewModel)
+            ) {
+                Navigation(viewModel)
+            }
         }
     }
 

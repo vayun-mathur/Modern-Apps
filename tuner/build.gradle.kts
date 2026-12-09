@@ -16,7 +16,14 @@ android {
     }
 }
 
+dependencies {
+    // Android XR: same APK runs flat on phone and as a spatial panel
+    // on headsets; SpatialAppHost decides at runtime.
+    implementation(project(":library:xr"))
+}
+
 // No dependencies beyond what common-conventions-app supplies (:library, :library:ui,
-// Compose, lifecycle, kotlinx-serialization, kotlin-test). The whole analysis chain is
-// plain Kotlin under domain/, and nothing here touches the network - adding a module
-// that declares INTERNET would silently invalidate the "100% offline" store listing.
+// Compose, lifecycle, kotlinx-serialization, kotlin-test) and :library:xr above. The
+// whole analysis chain is plain Kotlin under domain/, and nothing here touches the
+// network - adding a module that declares INTERNET would silently invalidate the
+// "100% offline" store listing.

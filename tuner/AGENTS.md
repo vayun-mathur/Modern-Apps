@@ -6,7 +6,7 @@ _Install: ./install tuner (dev by default)._
 - Gradle: :tuner / dir: tuner/
 - Package roots present: ui, data, domain, platform
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
-- Deps: (none declared — raw mic feed, no network permission)
+- Deps: :library:xr (otherwise none declared — raw mic feed, no network permission)
 - Metadata: metadata_data/tuner.md (present)
 - Rust: no / screenshotTest: yes
 
@@ -15,6 +15,9 @@ _Install: ./install tuner (dev by default)._
 **Key features:** Raw-mic `AudioCapture` → `domain/` DSP chain (Klapuri harmonic-summation salience picks the note, YIN + phase-slope measure it; Constant-Q → chroma + voicing templates → HMM for chords, harmonic sieve for the displayed note set) → meter/note/chord UI with fret diagrams + piano keyboard; instrument profiles in `data/`.
 **Entry points:** `Route` → `MainActivity.kt` → `Navigation.kt` → `ui/NoteScreen.kt` → `platform/TunerViewModel.kt` → `domain/PitchDetector.kt`.
 **Gotchas:** `ChordDetector` defaults to `ChordExtractor.CHROMA_HMM`; SIEVE/NNLS stay selectable only for `RealAudioHarnessTest` comparisons. Chord accuracy is measured by `ChordProgressionEvalTest` (synthetic, `build/chord-eval-report.txt`) and `RealAudioHarnessTest` (Record-3, `build/real-audio-report.txt`) — re-run both when touching chord constants. Mic latency varies by device, keep the capture path lean.
+
+## Android XR (same APK on headsets)
+The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps the permission-gated `Navigation` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the tuner UI renders in a spatial panel; everywhere else it renders directly, unchanged. The manifest keeps `android.hardware.microphone` at `required="true"`: the raw microphone feed is the app's core purpose on every device, and headsets provide a microphone, so the declaration does not filter headset installs.
 
 ## Key files
 ### Root — entry + navigation
