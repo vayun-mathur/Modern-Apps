@@ -7,7 +7,7 @@ _Install: ./install youpipe (dev by default)._
 - Gradle: :youpipe / dir: youpipe/
 - Package roots present: ui, data, domain, platform, network, nativeext, intents
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt, YouPipeApplication.kt
-- Deps: :library:image, :youpipe:extractor, :sdk:cast, :library:room, :library:work, :library:network
+- Deps: :library:image, :youpipe:extractor, :sdk:cast, :library:room, :library:work, :library:network, :library:xr
 - Metadata: metadata_data/youpipe.md (present)
 - Rust: yes / screenshotTest: yes
 
@@ -24,6 +24,9 @@ _Install: ./install youpipe (dev by default)._
 - `resolveInitialBackStack` runs synchronously in `onCreate` (before `setContent`) — keep it side-effect free
 - PiP close and activity destroy deliberately do NOT stop `PlaybackService`; audio keeps playing and switches to audio-only
 - SABR attestation goes through the `network/sabr/` WebView/token stack — changes there break playback long before the player UI does
+
+## Android XR (same APK on headsets)
+The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the phone UI renders in a spatial panel; everywhere else it renders directly, unchanged. `ui.tv.TvMainActivity` is a separate activity and is not wrapped, so the TV experience is untouched.
 
 ## Key files
 ### Root — entry + navigation

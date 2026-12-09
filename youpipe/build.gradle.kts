@@ -127,5 +127,9 @@ dependencies {
     // Android-only network – HttpURLConnection + own WS; no direct okhttp dep
     implementation(project(":library:network"))
 
+    // Android XR: same APK runs flat on phone/TV and as a spatial panel
+    // on headsets; SpatialAppHost decides at runtime.
+    implementation(project(":library:xr"))
+
     testImplementation(libs.androidx.work.testing)
 }

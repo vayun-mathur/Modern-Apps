@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.util.DataStoreUtils
 import com.vayunmathur.library.util.OfflineAware
+import com.vayunmathur.library.xr.ui.SpatialAppHost
 import com.vayunmathur.youpipe.data.SubscriptionRepository
 import com.vayunmathur.youpipe.network.parseSharedVideoId
 import com.vayunmathur.youpipe.platform.DEFAULT_PAGE_KEY
@@ -34,7 +35,11 @@ class MainActivity : MaActivity() {
     @Composable
     override fun Content() {
         OfflineAware {
-            Navigation(initialBackStack, youPipeViewModel)
+            // XR: spatial panel on headsets, direct render everywhere else.
+            // (ui.tv.TvMainActivity is a separate activity and is not wrapped.)
+            SpatialAppHost {
+                Navigation(initialBackStack, youPipeViewModel)
+            }
         }
     }
 
