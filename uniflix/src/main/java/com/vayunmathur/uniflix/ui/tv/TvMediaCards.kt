@@ -2,6 +2,11 @@ package com.vayunmathur.uniflix.ui.tv
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -9,6 +14,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.library.image.compose.AsyncImage
 import com.vayunmathur.library.tv.TvAspect
+import com.vayunmathur.library.tv.TvInitialFocus
 import com.vayunmathur.library.tv.TvMediaCard
 import com.vayunmathur.uniflix.R
 import com.vayunmathur.uniflix.data.ContinueWatchingEntry
@@ -50,6 +56,41 @@ internal fun Modifier.focusIf(key: String, firstKey: String?, firstFocus: FocusR
     if (key == firstKey) focusRequester(firstFocus) else this
 
 /**
+ * Per-grid focus restoration, following the TvAppFrame rail-restorer pattern:
+ * the key of the last focused item is remembered (saveable, so it survives a
+ * pushed Detail/Watch page disposing this grid), and on return the initial
+ * focus request lands on that item instead of the first one. When the
+ * remembered item is gone (or none was focused), [firstKey] is the target.
+ * Pass a null [firstKey] for a grid that must not take initial focus at all
+ * until an item has been focused once (e.g. under a detail Play button).
+ */
+internal class TvFocusRestorer(
+    val targetKey: String?,
+    val requester: FocusRequester,
+    val record: (String) -> Unit,
+)
+
+@Composable
+internal fun rememberTvFocusRestorer(
+    itemKeys: Collection<String>,
+    firstKey: String?,
+): TvFocusRestorer {
+    var lastKey by rememberSaveable { mutableStateOf<String?>(null) }
+    val requester = remember { FocusRequester() }
+    val targetKey = lastKey?.takeIf { it in itemKeys } ?: firstKey
+    TvInitialFocus(requester, key = targetKey)
+    return remember(targetKey, requester) {
+        TvFocusRestorer(targetKey, requester) { key -> lastKey = key }
+    }
+}
+
+/** Attaches the restorer's requester to its target item. Focus recording
+ * goes through the cards' own onFocus callbacks (focus lives on the inner
+ * card surface, not the container this modifier lands on). */
+internal fun Modifier.tvGridFocus(key: String, restorer: TvFocusRestorer): Modifier =
+    if (key == restorer.targetKey) focusRequester(restorer.requester) else this
+
+/**
  * One catalog poster: 2:3 artwork with title + year, opening detail on CENTER.
  * Fills its grid cell — column counts come from the owning [TvGrid].
  */
@@ -59,6 +100,7 @@ internal fun MediaPosterCard(
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
+    onFocus: (() -> Unit)? = null,
 ) {
     TvMediaCard(
         onClick = onOpen,
@@ -75,6 +117,7 @@ internal fun MediaPosterCard(
         title = item.title,
         subtitle = item.year?.toString(),
         onLongClick = onLongClick,
+        onFocus = onFocus,
     )
 }
 
@@ -88,6 +131,7 @@ internal fun ContinueEntryCard(
     entry: ContinueWatchingEntry,
     onResume: () -> Unit,
     modifier: Modifier = Modifier,
+    onFocus: (() -> Unit)? = null,
 ) {
     TvMediaCard(
         onClick = onResume,
@@ -108,5 +152,6 @@ internal fun ContinueEntryCard(
         } else {
             null
         },
+        onFocus = onFocus,
     )
 }

@@ -23,6 +23,7 @@ internal fun TvEpisodeCard(
     progress: Float?,
     onPlay: () -> Unit,
     modifier: Modifier = Modifier,
+    onFocus: (() -> Unit)? = null,
 ) {
     TvInfoCard(
         title = stringResource(
@@ -44,5 +45,6 @@ internal fun TvEpisodeCard(
         },
         leadingSize = 112.dp,
         progress = progress,
+        onFocus = onFocus,
     )
 }

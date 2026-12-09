@@ -1,5 +1,6 @@
 package com.vayunmathur.uniflix.ui.tv
 
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -7,14 +8,11 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.vayunmathur.library.tv.TvEmptyState
 import com.vayunmathur.library.tv.TvGrid
-import com.vayunmathur.library.tv.TvInitialFocus
 import com.vayunmathur.library.tv.TvLoading
 import com.vayunmathur.library.tv.TvScreenHeader
 import com.vayunmathur.library.tv.tvFullWidth
@@ -82,13 +80,14 @@ private fun ContinueGrid(
     entries: List<ContinueWatchingEntry>,
     onResume: (ContinueWatchingEntry) -> Unit,
 ) {
-    val firstFocus = remember { FocusRequester() }
-    val firstKey = entries.firstOrNull()?.let { "cw:${it.key}" }
-    TvInitialFocus(firstFocus, key = firstKey)
+    val restorer = rememberTvFocusRestorer(
+        itemKeys = entries.map { "cw:${it.key}" },
+        firstKey = entries.firstOrNull()?.let { "cw:${it.key}" },
+    )
     Column(Modifier.fillMaxSize()) {
         TvScreenHeader(title = title)
         if (entries.isEmpty()) {
-            TvEmptyState(title = stringResource(R.string.nothing_in_progress))
+            TvEmptyState(title = stringResource(R.string.nothing_in_progress), modifier = Modifier.focusable())
             return@Column
         }
         TvGrid(columns = 6) {
@@ -96,7 +95,8 @@ private fun ContinueGrid(
                 ContinueEntryCard(
                     entry = entry,
                     onResume = { onResume(entry) },
-                    modifier = Modifier.focusIf("cw:${entry.key}", firstKey, firstFocus),
+                    modifier = Modifier.tvGridFocus("cw:${entry.key}", restorer),
+                    onFocus = { restorer.record("cw:${entry.key}") },
                 )
             }
             tvFullWidth(key = "end-anchor") {}
@@ -112,9 +112,10 @@ private fun PosterGrid(
     items: List<MediaItem>,
     onOpenDetail: (MediaItem) -> Unit,
 ) {
-    val firstFocus = remember { FocusRequester() }
-    val firstKey = items.firstOrNull()?.let(::mediaKey)
-    TvInitialFocus(firstFocus, key = firstKey)
+    val restorer = rememberTvFocusRestorer(
+        itemKeys = items.map(::mediaKey),
+        firstKey = items.firstOrNull()?.let(::mediaKey),
+    )
     Column(Modifier.fillMaxSize()) {
         TvScreenHeader(title = title)
         if (loading && items.isEmpty()) {
@@ -122,7 +123,7 @@ private fun PosterGrid(
             return@Column
         }
         if (items.isEmpty()) {
-            TvEmptyState(title = stringResource(R.string.no_results))
+            TvEmptyState(title = stringResource(R.string.no_results), modifier = Modifier.focusable())
             return@Column
         }
         TvGrid(columns = 7) {
@@ -130,7 +131,8 @@ private fun PosterGrid(
                 MediaPosterCard(
                     item = item,
                     onOpen = { onOpenDetail(item) },
-                    modifier = Modifier.focusIf(mediaKey(item), firstKey, firstFocus),
+                    modifier = Modifier.tvGridFocus(mediaKey(item), restorer),
+                    onFocus = { restorer.record(mediaKey(item)) },
                 )
             }
             tvFullWidth(key = "end-anchor") {}

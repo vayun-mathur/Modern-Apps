@@ -2,19 +2,17 @@ package com.vayunmathur.uniflix.ui.tv
 
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.vayunmathur.library.tv.TvButton
 import com.vayunmathur.library.tv.TvEmptyState
 import com.vayunmathur.library.tv.TvGrid
-import com.vayunmathur.library.tv.TvInitialFocus
 import com.vayunmathur.library.tv.TvLoading
 import com.vayunmathur.library.tv.tvFullWidth
 import com.vayunmathur.library.tv.tvGridHeader
@@ -53,7 +51,6 @@ fun TvHomeTab(
     val trendingSeriesTitle = stringResource(R.string.trending_series)
     val topMoviesTitle = stringResource(R.string.top_rated_movies)
     val topSeriesTitle = stringResource(R.string.top_rated_series)
-    val firstFocus = remember { FocusRequester() }
     val firstKey = when {
         entries.isNotEmpty() -> "cw:${entries.first().key}"
         state.trendingMovies.isNotEmpty() -> mediaKey(state.trendingMovies.first())
@@ -62,7 +59,12 @@ fun TvHomeTab(
         state.topTv.isNotEmpty() -> mediaKey(state.topTv.first())
         else -> null
     }
-    TvInitialFocus(firstFocus, key = firstKey)
+    val restorer = rememberTvFocusRestorer(
+        itemKeys = entries.map { "cw:${it.key}" } +
+            (state.trendingMovies + state.trendingTv + state.topMovies + state.topTv)
+                .map(::mediaKey),
+        firstKey = firstKey,
+    )
 
     val empty = entries.isEmpty() && state.trendingMovies.isEmpty() && state.trendingTv.isEmpty() &&
         state.topMovies.isEmpty() && state.topTv.isEmpty()
@@ -71,7 +73,7 @@ fun TvHomeTab(
         return
     }
     if (empty) {
-        TvEmptyState(title = stringResource(R.string.no_results))
+        TvEmptyState(title = stringResource(R.string.no_results), modifier = Modifier.focusable())
         return
     }
     TvGrid(columns = HOME_COLUMNS) {
@@ -92,7 +94,8 @@ fun TvHomeTab(
                 ContinueEntryCard(
                     entry = entry,
                     onResume = { onResume(entry) },
-                    modifier = Modifier.focusIf("cw:${entry.key}", firstKey, firstFocus),
+                    modifier = Modifier.tvGridFocus("cw:${entry.key}", restorer),
+                    onFocus = { restorer.record("cw:${entry.key}") },
                 )
             }
         }
@@ -101,8 +104,7 @@ fun TvHomeTab(
             items = state.trendingMovies,
             title = trendingMoviesTitle,
             first = entries.isEmpty(),
-            firstKey = firstKey,
-            firstFocus = firstFocus,
+            restorer = restorer,
             seeAll = seeAll,
             onSeeAll = { onOpenTab(TvRoute.Movies) },
             onOpenDetail = onOpenDetail,
@@ -112,8 +114,7 @@ fun TvHomeTab(
             items = state.trendingTv,
             title = trendingSeriesTitle,
             first = false,
-            firstKey = firstKey,
-            firstFocus = firstFocus,
+            restorer = restorer,
             seeAll = seeAll,
             onSeeAll = { onOpenTab(TvRoute.Shows) },
             onOpenDetail = onOpenDetail,
@@ -123,8 +124,7 @@ fun TvHomeTab(
             items = state.topMovies,
             title = topMoviesTitle,
             first = false,
-            firstKey = firstKey,
-            firstFocus = firstFocus,
+            restorer = restorer,
             seeAll = seeAll,
             onSeeAll = { onOpenGrid(TV_GRID_TOP_MOVIES) },
             onOpenDetail = onOpenDetail,
@@ -134,8 +134,7 @@ fun TvHomeTab(
             items = state.topTv,
             title = topSeriesTitle,
             first = false,
-            firstKey = firstKey,
-            firstFocus = firstFocus,
+            restorer = restorer,
             seeAll = seeAll,
             onSeeAll = { onOpenGrid(TV_GRID_TOP_TV) },
             onOpenDetail = onOpenDetail,
@@ -152,8 +151,7 @@ private fun LazyGridScope.posterSection(
     items: List<MediaItem>,
     title: String,
     first: Boolean,
-    firstKey: String?,
-    firstFocus: FocusRequester,
+    restorer: TvFocusRestorer,
     seeAll: String,
     onSeeAll: () -> Unit,
     onOpenDetail: (MediaItem) -> Unit,
@@ -170,7 +168,8 @@ private fun LazyGridScope.posterSection(
         MediaPosterCard(
             item = item,
             onOpen = { onOpenDetail(item) },
-            modifier = Modifier.focusIf(itemKey, firstKey, firstFocus),
+            modifier = Modifier.tvGridFocus(itemKey, restorer),
+            onFocus = { restorer.record(itemKey) },
         )
     }
 }

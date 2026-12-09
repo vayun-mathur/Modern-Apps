@@ -1,6 +1,7 @@
 package com.vayunmathur.uniflix.ui.tv
 
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -9,13 +10,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.vayunmathur.library.tv.TvEmptyState
 import com.vayunmathur.library.tv.TvLoading
 import com.vayunmathur.library.tv.TvGrid
-import com.vayunmathur.library.tv.TvInitialFocus
 import com.vayunmathur.library.tv.tvFullWidth
 import com.vayunmathur.library.tv.tvGridHeader
 import com.vayunmathur.uniflix.R
@@ -54,14 +53,17 @@ fun TvMyListTab(
         }
     }
 
-    val firstFocus = remember { FocusRequester() }
     val firstKey = when {
         entries.isNotEmpty() -> "cw:${entries.first().key}"
         watchlist.isNotEmpty() -> "wl:${watchlist.first().key}"
         lists.isNotEmpty() -> "list:${lists.first().id}"
         else -> null
     }
-    TvInitialFocus(firstFocus, key = firstKey)
+    val restorer = rememberTvFocusRestorer(
+        itemKeys = entries.map { "cw:${it.key}" } + watchlist.map { "wl:${it.key}" } +
+            itemsByList.values.flatten().map { "li:${it.id}" },
+        firstKey = firstKey,
+    )
 
     if ((!hasLoadedLocal || !hasLoadedLists) && entries.isEmpty() && watchlist.isEmpty() && lists.isEmpty()) {
         TvLoading()
@@ -71,6 +73,7 @@ fun TvMyListTab(
         TvEmptyState(
             title = stringResource(R.string.lists_empty),
             body = stringResource(R.string.empty_list_hint),
+            modifier = Modifier.focusable(),
         )
         return
     }
@@ -93,7 +96,8 @@ fun TvMyListTab(
                 ContinueEntryCard(
                     entry = entry,
                     onResume = { onResume(entry) },
-                    modifier = Modifier.focusIf("cw:${entry.key}", firstKey, firstFocus),
+                    modifier = Modifier.tvGridFocus("cw:${entry.key}", restorer),
+                    onFocus = { restorer.record("cw:${entry.key}") },
                 )
             }
         }
@@ -109,7 +113,8 @@ fun TvMyListTab(
                 MediaPosterCard(
                     item = item,
                     onOpen = { onOpenDetail(item) },
-                    modifier = Modifier.focusIf("wl:${row.key}", firstKey, firstFocus),
+                    modifier = Modifier.tvGridFocus("wl:${row.key}", restorer),
+                    onFocus = { restorer.record("wl:${row.key}") },
                 )
             }
         }
@@ -123,7 +128,8 @@ fun TvMyListTab(
                 MediaPosterCard(
                     item = item,
                     onOpen = { onOpenDetail(item) },
-                    modifier = Modifier.focusIf("li:${row.id}", firstKey, firstFocus),
+                    modifier = Modifier.tvGridFocus("li:${row.id}", restorer),
+                    onFocus = { restorer.record("li:${row.id}") },
                 )
             }
         }

@@ -2,19 +2,17 @@ package com.vayunmathur.uniflix.ui.tv
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.vayunmathur.library.tv.TvEmptyState
 import com.vayunmathur.library.tv.TvGrid
-import com.vayunmathur.library.tv.TvInitialFocus
 import com.vayunmathur.library.tv.TvLoading
 import com.vayunmathur.library.tv.TvScreenHeader
 import com.vayunmathur.library.tv.tvFullWidth
@@ -34,8 +32,10 @@ fun TvBrowseTab(mediaType: MediaType, onOpenDetail: (MediaItem) -> Unit) {
     LaunchedEffect(mediaType) {
         if (mediaType == MediaType.TV) vm.loadSeries() else vm.loadMovies()
     }
-    val firstFocus = remember { FocusRequester() }
-    TvInitialFocus(firstFocus, key = state.items.firstOrNull()?.let(::mediaKey))
+    val restorer = rememberTvFocusRestorer(
+        itemKeys = state.items.map(::mediaKey),
+        firstKey = state.items.firstOrNull()?.let(::mediaKey),
+    )
     val gridState = rememberLazyGridState()
     LaunchedEffect(gridState, state.hasMore, state.items.size) {
         snapshotFlow { gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1 }
@@ -55,7 +55,7 @@ fun TvBrowseTab(mediaType: MediaType, onOpenDetail: (MediaItem) -> Unit) {
             return@Column
         }
         if (state.items.isEmpty()) {
-            TvEmptyState(title = stringResource(R.string.no_results))
+            TvEmptyState(title = stringResource(R.string.no_results), modifier = Modifier.focusable())
             return@Column
         }
         TvGrid(columns = 7, state = gridState) {
@@ -63,11 +63,8 @@ fun TvBrowseTab(mediaType: MediaType, onOpenDetail: (MediaItem) -> Unit) {
                 MediaPosterCard(
                     item = item,
                     onOpen = { onOpenDetail(item) },
-                    modifier = Modifier.focusIf(
-                        mediaKey(item),
-                        state.items.firstOrNull()?.let(::mediaKey),
-                        firstFocus,
-                    ),
+                    modifier = Modifier.tvGridFocus(mediaKey(item), restorer),
+                    onFocus = { restorer.record(mediaKey(item)) },
                 )
             }
             tvFullWidth(key = "end-anchor") {}

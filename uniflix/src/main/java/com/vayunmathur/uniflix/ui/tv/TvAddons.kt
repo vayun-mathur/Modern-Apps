@@ -92,7 +92,10 @@ fun TvAddonsTab(
     }
 
     val firstFocus = remember { FocusRequester() }
-    TvInitialFocus(firstFocus, key = rows.firstOrNull()?.entity?.dbId ?: "add")
+    val gridRestorer = rememberTvFocusRestorer(
+        itemKeys = rows.map { "addon-${it.entity.dbId}" },
+        firstKey = rows.firstOrNull()?.let { "addon-${it.entity.dbId}" },
+    )
 
     TvScreenHeader(
         title = stringResource(R.string.stream_addons),
@@ -116,6 +119,7 @@ fun TvAddonsTab(
         },
     )
     if (rows.isEmpty()) {
+        TvInitialFocus(firstFocus, key = "empty")
         TvEmptyState(
             title = stringResource(R.string.no_addons_yet),
             action = {
@@ -140,12 +144,9 @@ fun TvAddonsTab(
             items(rows, key = { "addon-${it.entity.dbId}" }) { row ->
                 TvAddonCard(
                     row = row,
-                    modifier = Modifier.focusIf(
-                        "addon-${row.entity.dbId}",
-                        rows.firstOrNull()?.let { "addon-${it.entity.dbId}" },
-                        firstFocus,
-                    ),
+                    modifier = Modifier.tvGridFocus("addon-${row.entity.dbId}", gridRestorer),
                     onOpenDetail = { onOpenDetail(row.entity.dbId) },
+                    onFocus = { gridRestorer.record("addon-${row.entity.dbId}") },
                 )
             }
             tvFullWidth(key = "end-anchor") {}
@@ -159,12 +160,14 @@ internal fun TvAddonCard(
     row: AddonRow,
     modifier: Modifier = Modifier,
     onOpenDetail: () -> Unit,
+    onFocus: (() -> Unit)? = null,
 ) {
     val entity = row.entity
     TvInfoCard(
         title = entity.name,
         onClick = onOpenDetail,
         modifier = modifier,
+        onFocus = onFocus,
         subtitle = listOfNotNull(
             entity.baseUrl.ifBlank { entity.manifestUrl.ifBlank { null } },
             entity.version.ifBlank { null }?.let { "v$it" },

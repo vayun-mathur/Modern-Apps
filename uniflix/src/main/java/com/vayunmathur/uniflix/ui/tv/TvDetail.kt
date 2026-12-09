@@ -67,7 +67,17 @@ fun TvDetailPage(backStack: NavBackStack<TvRoute>, mediaType: String, tmdbId: In
     val detail = state.detail
 
     val playFocus = remember { FocusRequester() }
-    TvInitialFocus(playFocus, key = detail?.backdropPath ?: tmdbId)
+    val gridRestorer = rememberTvFocusRestorer(
+        itemKeys = state.episodes.map { "episodes-${it.episodeNumber}" } +
+            (detail?.recommendations ?: emptyList()).map(::mediaKey),
+        firstKey = null,
+    )
+    // Play is the entry focus; once an episode/recommendation has been
+    // focused (e.g. before opening Watch), returning restores that item
+    // instead of snapping back to Play.
+    if (gridRestorer.targetKey == null) {
+        TvInitialFocus(playFocus, key = detail?.backdropPath ?: tmdbId)
+    }
 
     if (state.loading && detail == null) {
         TvLoading()
@@ -108,6 +118,7 @@ fun TvDetailPage(backStack: NavBackStack<TvRoute>, mediaType: String, tmdbId: In
             mediaType = mediaType,
             backStack = backStack,
             vm = vm,
+            gridRestorer = gridRestorer,
             modifier = Modifier.fillMaxHeight().weight(0.65f),
         )
     }
@@ -231,6 +242,7 @@ private fun BodyPane(
     mediaType: String,
     backStack: NavBackStack<TvRoute>,
     vm: DetailViewModel,
+    gridRestorer: TvFocusRestorer,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -284,6 +296,7 @@ private fun BodyPane(
                     mediaType = mediaType,
                     backStack = backStack,
                     progressByKey = progressByKey,
+                    gridRestorer = gridRestorer,
                 )
             }
         }
@@ -297,6 +310,8 @@ private fun BodyPane(
                             TvRoute.Detail(item.mediaType.name.lowercase(), item.tmdbId),
                         )
                     },
+                    modifier = Modifier.tvGridFocus(mediaKey(item), gridRestorer),
+                    onFocus = { gridRestorer.record(mediaKey(item)) },
                 )
             }
         }
@@ -312,6 +327,7 @@ private fun LazyGridScope.episodeItems(
     mediaType: String,
     backStack: NavBackStack<TvRoute>,
     progressByKey: Map<String, Float?>,
+    gridRestorer: TvFocusRestorer,
 ) {
     items(vm.state.episodes, key = { "$key-${it.episodeNumber}" }, span = { GridItemSpan(3) }) { episode ->
         TvEpisodeCard(
@@ -331,6 +347,8 @@ private fun LazyGridScope.episodeItems(
                     ),
                 )
             },
+            modifier = Modifier.tvGridFocus("episodes-${episode.episodeNumber}", gridRestorer),
+            onFocus = { gridRestorer.record("episodes-${episode.episodeNumber}") },
         )
     }
 }
