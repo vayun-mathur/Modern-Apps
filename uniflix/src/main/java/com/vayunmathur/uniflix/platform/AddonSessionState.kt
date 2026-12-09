@@ -41,7 +41,7 @@ internal val ADDON_SIGNIN_KEYS: Set<String> = setOf(
  * and user-set options are never in this set.
  */
 internal val ADDON_SIGNOUT_KEYS: Set<String> = ADDON_SESSION_KEYS + setOf(
-    "anonToken", "sessionState", "fingerprintId", "homeMarket", "tenant",
+    "anonToken", "arkoseToken", "sessionState", "fingerprintId", "homeMarket", "tenant",
     "deviceId", "region",
 )
 

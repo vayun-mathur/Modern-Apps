@@ -92,7 +92,7 @@ internal class AddonConfigSaver(
 ) {
     /** Enqueues a merge; never throws into the JS call that reported the save. */
     fun save(updates: Map<String, String>) {
-        val filtered = updates.filterKeys { it.isNotBlank() }
+        val filtered = withoutArkoseKeys(updates.filterKeys { it.isNotBlank() })
         if (filtered.isEmpty()) return
         val epoch = epochFor(dbId).get()
         scope.launch { runCatching { mergeLocked(filtered, epoch) } }
@@ -113,7 +113,7 @@ internal class AddonConfigSaver(
 
     /** Final merge queued behind prior [save]s (see class doc); drops when the addon is gone. */
     suspend fun mergeNow(updates: Map<String, String>) {
-        val filtered = updates.filterKeys { it.isNotBlank() }
+        val filtered = withoutArkoseKeys(updates.filterKeys { it.isNotBlank() })
         if (filtered.isEmpty()) return
         scope.async { mergeLocked(filtered) }.await()
     }

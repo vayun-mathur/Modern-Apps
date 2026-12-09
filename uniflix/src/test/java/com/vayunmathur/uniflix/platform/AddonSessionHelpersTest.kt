@@ -174,4 +174,17 @@ class AddonSessionHelpersTest {
         assertEquals(278, long.length)
         assertTrue(pluginErrorText(null).isNotBlank())
     }
+
+    @Test fun signOut_removesStoredArkoseTokenButKeepsSiteKey() {
+        val out = removeConfigKeys(
+            """{"username":"u","password":"p","arkoseToken":"one-shot","arkoseSiteKey":"site-1",""" +
+                """"accessToken":"a"}""",
+            ADDON_SIGNOUT_KEYS,
+        )
+        assertEquals(null, configString(out, "arkoseToken"))
+        assertEquals(null, configString(out, "accessToken"))
+        // The site key is a public identifier, not a secret: kept like options.
+        assertEquals("site-1", configString(out, "arkoseSiteKey"))
+        assertEquals("u", configString(out, "username"))
+    }
 }
