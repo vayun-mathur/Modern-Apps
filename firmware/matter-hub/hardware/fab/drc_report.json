@@ -1,0 +1,101 @@
+{
+    "$schema": "https://schemas.kicad.org/drc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-12-09T21:41:59+0000",
+    "kicad_version": "8.0.9",
+    "schematic_parity": [],
+    "source": "matter_hub.kicad_pcb",
+    "unconnected_items": [],
+    "violations": [
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [SWD_CLK] on B.Cu, length 0.5543 mm",
+                    "pos": {
+                        "x": 102.9625,
+                        "y": 93.9152
+                    },
+                    "uuid": "e39ea554-363d-46bd-9abe-d1f4a94da4ae"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Footprint 'SW_SPST_TS-1187A-B-A-B_5.1x5.1mm' not found in library 'Button_Switch_SMD'.",
+            "items": [
+                {
+                    "description": "Footprint SW1",
+                    "pos": {
+                        "x": 113.2,
+                        "y": 98.0
+                    },
+                    "uuid": "1f994275-9943-4cc5-a08c-6f08c5276867"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "Footprint 'LED_2020_RGB_FM-B2020RGBA-HG' not found in library 'LED_SMD'.",
+            "items": [
+                {
+                    "description": "Footprint D1",
+                    "pos": {
+                        "x": 100.0,
+                        "y": 105.5
+                    },
+                    "uuid": "4bbece31-75e0-4a50-879b-9d11c0409682"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "Footprint 'u-blox_IRIS-W106-10B' not found in library 'RF_Module'.",
+            "items": [
+                {
+                    "description": "Footprint U1",
+                    "pos": {
+                        "x": 100.0,
+                        "y": 89.45
+                    },
+                    "uuid": "a8a6e9ee-e195-44c0-bb0b-5ce01424b995"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment on F.Silkscreen",
+                    "pos": {
+                        "x": 94.125,
+                        "y": 103.325
+                    },
+                    "uuid": "0fb10308-9a2a-497c-b52e-cc2c9d12cf72"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment on F.Silkscreen",
+                    "pos": {
+                        "x": 94.125,
+                        "y": 105.075
+                    },
+                    "uuid": "c6dc7c9d-7cbf-4c3b-b9ce-05e3c766df09"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        }
+    ]
+}
