@@ -202,6 +202,92 @@ class JsEngineHardeningTest {
     }
     }
 
+    private class RecordingCrypto : WidevineCrypto {
+        val encrypted = mutableListOf<ByteArray>()
+        val closed = mutableListOf<ByteArray>()
+        override fun provideKeyResponse(sessionId: ByteArray, keyResponse: ByteArray) = Unit
+        override fun encrypt(sessionId: ByteArray, keyId: ByteArray, iv: ByteArray, plain: ByteArray): ByteArray {
+            encrypted += sessionId
+            return plain
+        }
+        override fun decrypt(sessionId: ByteArray, keyId: ByteArray, iv: ByteArray, cipher: ByteArray) = cipher
+        override fun sign(sessionId: ByteArray, keyId: ByteArray, data: ByteArray) = data
+        override fun verify(sessionId: ByteArray, keyId: ByteArray, data: ByteArray, signature: ByteArray) = true
+        override fun closeSession(sessionId: ByteArray) { closed += sessionId }
+    }
+
+    private val hardeningWidevineJson =
+        """{"keyRequest":"AQID","provisionRequest":"BAY=","duid":"BAU=",""" +
+            """"sessionId":"c2Vzc2lvbg==","securityLevel":"L3"}"""
+
+    private val b64DecodeJs =
+        "function b64d(s){ var B='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';" +
+            " var o=[]; var acc=0,n=0; for(var i=0;i<s.length;i++){ var v=B.indexOf(s[i]); if(v<0) continue;" +
+            " acc=(acc<<6)|v; n+=6; if(n>=8){ n-=8; o.push((acc>>n)&255); } } return new Uint8Array(o); }"
+
+    @Test
+    fun cdm_operations_reject_session_not_opened_by_this_call() { runBlocking {
+        val crypto = RecordingCrypto()
+        val engine = JsPluginEngine(
+            hardeningManifest(
+                "function resolve(a){ __uwv_encrypt(new Uint8Array([9,9,9]), new Uint8Array([1])," +
+                    " new Uint8Array([0]), new Uint8Array([1])); return '{}'; }",
+            ),
+            hardeningBridge,
+            widevineKeyRequest = { hardeningWidevineJson },
+            widevineCrypto = crypto,
+        )
+        val failure = assertFailsWith<IllegalStateException> { engine.resolve("{}") }
+        assertTrue(failure.message!!.contains("not opened by this call"), failure.message)
+        assertEquals(0, crypto.encrypted.size, "foreign session must never reach the CDM")
+    }
+    }
+
+    @Test
+    fun cdm_operations_reject_session_from_another_call() { runBlocking {
+        val crypto = RecordingCrypto()
+        val opener = JsPluginEngine(
+            hardeningManifest("function resolve(a){ __udrm_widevine_keyrequest(); return '{}'; }"),
+            hardeningBridge,
+            widevineKeyRequest = { hardeningWidevineJson },
+            widevineCrypto = crypto,
+        )
+        opener.resolve("{}")
+        assertEquals(1, crypto.closed.size, "first call still closes its session on return")
+        val borrower = JsPluginEngine(
+            hardeningManifest(
+                "$b64DecodeJs function resolve(a){ var w = JSON.parse('$hardeningWidevineJson');" +
+                    " __uwv_provide(b64d(w.sessionId), new Uint8Array([1])); return '{}'; }",
+            ),
+            hardeningBridge,
+            widevineKeyRequest = { hardeningWidevineJson },
+            widevineCrypto = crypto,
+        )
+        val failure = assertFailsWith<IllegalStateException> { borrower.resolve("{}") }
+        assertTrue(failure.message!!.contains("not opened by this call"), failure.message)
+    }
+    }
+
+    @Test
+    fun cdm_operations_accept_session_opened_by_this_call() { runBlocking {
+        val crypto = RecordingCrypto()
+        val engine = JsPluginEngine(
+            hardeningManifest(
+                "$b64DecodeJs function resolve(a){ var w = JSON.parse(__udrm_widevine_keyrequest());" +
+                    " __uwv_encrypt(b64d(w.sessionId), new Uint8Array([1]), new Uint8Array([0])," +
+                    " new Uint8Array([7])); return '{}'; }",
+            ),
+            hardeningBridge,
+            widevineKeyRequest = { hardeningWidevineJson },
+            widevineCrypto = crypto,
+        )
+        engine.resolve("{}")
+        assertEquals(1, crypto.encrypted.size)
+        assertTrue(crypto.encrypted.single().contentEquals("session".toByteArray()))
+        assertEquals(1, crypto.closed.size, "host still closes the session when the call returns")
+    }
+    }
+
     @Test
     fun public_ipv6_and_dns_names_are_allowed() {
         assertFalse(isNonPublicIpLiteral("2606:4700:4700::1111"))

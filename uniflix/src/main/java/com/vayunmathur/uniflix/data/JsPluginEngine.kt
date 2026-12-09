@@ -665,38 +665,56 @@ class JsPluginEngine(
             }
             json
         }
+        // CDM sessions are usable only by the call that opened them: the
+        // production bridge keeps sessions in a process-wide map, so
+        // without this check a plugin could drive a session another
+        // addon's call opened (or a fabricated id) instead of getting
+        // the clean not-open error.
+        fun requireOwnSession(sessionId: ByteArray, op: String) {
+            if (openWidevineSessions.none { it.contentEquals(sessionId) }) {
+                error("$op: CDM session was not opened by this call")
+            }
+        }
         qjs.function("__uwv_provide") { args ->
-            widevineCrypto.provideKeyResponse(
-                args.bytes(0, "__uwv_provide"), args.bytes(1, "__uwv_provide"),
-            )
+            val sessionId = args.bytes(0, "__uwv_provide")
+            requireOwnSession(sessionId, "__uwv_provide")
+            widevineCrypto.provideKeyResponse(sessionId, args.bytes(1, "__uwv_provide"))
             true
         }
         qjs.function("__uwv_encrypt") { args ->
+            val sessionId = args.bytes(0, "__uwv_encrypt")
+            requireOwnSession(sessionId, "__uwv_encrypt")
             widevineCrypto.encrypt(
-                args.bytes(0, "__uwv_encrypt"), args.bytes(1, "__uwv_encrypt"),
+                sessionId, args.bytes(1, "__uwv_encrypt"),
                 args.bytes(2, "__uwv_encrypt"), args.bytes(3, "__uwv_encrypt"),
             ).asUByteArray()
         }
         qjs.function("__uwv_decrypt") { args ->
+            val sessionId = args.bytes(0, "__uwv_decrypt")
+            requireOwnSession(sessionId, "__uwv_decrypt")
             widevineCrypto.decrypt(
-                args.bytes(0, "__uwv_decrypt"), args.bytes(1, "__uwv_decrypt"),
+                sessionId, args.bytes(1, "__uwv_decrypt"),
                 args.bytes(2, "__uwv_decrypt"), args.bytes(3, "__uwv_decrypt"),
             ).asUByteArray()
         }
         qjs.function("__uwv_sign") { args ->
+            val sessionId = args.bytes(0, "__uwv_sign")
+            requireOwnSession(sessionId, "__uwv_sign")
             widevineCrypto.sign(
-                args.bytes(0, "__uwv_sign"), args.bytes(1, "__uwv_sign"),
-                args.bytes(2, "__uwv_sign"),
+                sessionId, args.bytes(1, "__uwv_sign"), args.bytes(2, "__uwv_sign"),
             ).asUByteArray()
         }
         qjs.function("__uwv_verify") { args ->
+            val sessionId = args.bytes(0, "__uwv_verify")
+            requireOwnSession(sessionId, "__uwv_verify")
             widevineCrypto.verify(
-                args.bytes(0, "__uwv_verify"), args.bytes(1, "__uwv_verify"),
+                sessionId, args.bytes(1, "__uwv_verify"),
                 args.bytes(2, "__uwv_verify"), args.bytes(3, "__uwv_verify"),
             )
         }
         qjs.function("__uwv_close") { args ->
             val sessionId = args.bytes(0, "__uwv_close")
+            requireOwnSession(sessionId, "__uwv_close")
             widevineCrypto.closeSession(sessionId)
             openWidevineSessions.removeAll { it.contentEquals(sessionId) }
             true
