@@ -152,6 +152,9 @@ dependencies {
     implementation(libs.androidx.wear.compose.material)
     implementation(libs.androidx.wear.compose.foundation)
     implementation(project(":library:log"))
+    // Android XR: same APK runs flat on phone/watch/TV and as a spatial panel
+    // on headsets; SpatialAppHost decides at runtime.
+    implementation(project(":library:xr"))
     // APK source-stamp verification. The stamp is a second signing identity that
     // survives Play App Signing re-signing, so it can be pinned per package where the
     // APK signing key (held by Google) cannot be.

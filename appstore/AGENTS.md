@@ -7,7 +7,7 @@ _Install: ./install appstore (dev by default)._
 - Gradle: :appstore / dir: appstore/
 - Package roots present: ui, data, domain, platform, intents, sync
 - Entry files: MainActivity.kt (sole phone/TV launcher; routes watches to WearMainActivity), Route.kt (home/library/search/sources/updates tabs + Detail/Browse/Screenshots/UninstallDialog pushed routes), ui/WearMainActivity.kt
-- Deps: :library:room, :library:network, :library:work, :library:image, :library:tv, :library:wearlink, :library:log, Wear Compose (material + foundation)
+- Deps: :library:room, :library:network, :library:work, :library:image, :library:tv, :library:wearlink, :library:log, :library:xr, Wear Compose (material + foundation)
 - Metadata: metadata_data/appstore.md (present)
 - Rust: yes / screenshotTest: yes
 
@@ -39,6 +39,19 @@ before any phone state loads; phones/TVs get the store UI (TV via
 `data/installer/InstallStatusReceiver` (phone/TV) and
 `platform/InstallResultReceiver` (watch) each early-return on the wrong
 form factor.
+
+## Android XR (same APK on headsets)
+The build-logic app convention injects `android.software.xr.api.spatial`
+plus the XR controller/hand-tracking/eye-tracking input features, all
+`required="false"`, and
+`PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED`
+into the merged manifest (nothing XR is hand-written in this module's
+manifest). `MainActivity.Content` wraps `AppRoot` in `:library:xr`'s
+`SpatialAppHost`: on headsets with spatial UI the store UI renders in a
+spatial panel; everywhere else it renders directly, unchanged. The wrap
+covers the phone root only: the watch forward in `MainActivity.onCreate`
+and `Content`'s watch early-return run before it, and `TvMainActivity`
+stays outside it, so the watch and TV experiences are untouched.
 
 ## Wear sync (Watch conduit client)
 **Protocol:** shared wire types live in `:library:wearlink` at `com.vayunmathur.library.wearlink.appstore.WearSyncProtocol`; the golden-JSON test in `domain/WearSyncProtocolTest` pins the shared code's wire format.

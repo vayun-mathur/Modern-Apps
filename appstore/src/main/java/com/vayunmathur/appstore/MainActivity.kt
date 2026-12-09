@@ -41,6 +41,7 @@ import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.util.OfflineAware
+import com.vayunmathur.library.xr.ui.SpatialAppHost
 
 /**
  * Sole phone/TV launcher entry of the single merged App Store APK. On a watch
@@ -102,7 +103,12 @@ class MainActivity : MaActivity() {
             } else {
                 val vm: AppStoreViewModel = viewModel(factory = factory)
                 vmRef = vm
-                AppRoot(vm, externalPkg) { externalPkg = null }
+                // XR: spatial panel on headsets, direct render everywhere
+                // else. Phone root only: the watch forward above returns
+                // before this, and TV has its own TvMainActivity.
+                SpatialAppHost {
+                    AppRoot(vm, externalPkg) { externalPkg = null }
+                }
             }
         }
     }
