@@ -163,6 +163,7 @@ fun TvWatchPage(
     BackHandler(enabled = picker == null && overlayVisible && player != null) { overlayVisible = false }
 
     val playFocus = remember { FocusRequester() }
+    val noAddonsFocus = remember { FocusRequester() }
 
     val loading = state.resolving || (source == null && state.detail == null && state.resolveError == null)
     val noAddons = source == null && !state.resolving && state.providerMissing
@@ -207,6 +208,7 @@ fun TvWatchPage(
             }
         }
         if (loading && playerState.playerError == null) TvLoading()
+    if (noAddons) TvInitialFocus(noAddonsFocus, key = "no-addons")
         if (noAddons) {
             TvEmptyState(
                 title = stringResource(R.string.no_addons_title),

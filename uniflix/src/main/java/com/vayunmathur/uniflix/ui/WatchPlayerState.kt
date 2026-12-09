@@ -105,6 +105,7 @@ internal fun rememberWatchPlayerState(
     selectedEmbeddedTextTrack: EmbeddedTextTrack? = null,
     onClearPosition: () -> Unit = {},
     selectedAudioTrack: AudioTrackOption? = null,
+    sourceAddonId: String? = null,
 ): WatchPlayerState {
     val context = LocalContext.current
 
