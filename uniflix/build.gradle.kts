@@ -23,6 +23,9 @@ android {
 }
 
 dependencies {
+    // Android XR: same APK runs flat on phone/TV and as a spatial panel
+    // on headsets; SpatialAppHost decides at runtime.
+    implementation(project(":library:xr"))
     implementation(project(":library:tv"))
     implementation(project(":library:network"))
     implementation(project(":library:image"))

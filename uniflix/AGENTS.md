@@ -7,9 +7,12 @@ _Install: ./install 9 uniflix (release by default)._
 - Gradle: :uniflix / dir: uniflix/
 - Package roots present: ui, data, domain, platform
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
-- Deps: :library:tv, :library:network, :library:image, :library:room, media3 exoplayer/hls/dash, datastore-preferences, quickjs-kt, chicory-runtime
+- Deps: :library:xr, :library:tv, :library:network, :library:image, :library:room, media3 exoplayer/hls/dash, datastore-preferences, quickjs-kt, chicory-runtime
 - Metadata: metadata_data/uniflix.md (present)
 - Rust: no / screenshotTest: yes
+
+## Android XR (same APK on headsets)
+The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the phone UI renders in a spatial panel; everywhere else it renders directly, unchanged. The TV entry (`ui.tv.TvMainActivity`) is a separate activity and carries no XR wrap.
 
 ## Overview
 **Purpose:** TMDB catalog browser (trending/top-rated/search, watchlist, lists,
