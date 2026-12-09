@@ -308,6 +308,36 @@ internal fun TrackSelectionParameters.Builder.applySubtitleSelection(
     }
 }
 
+/** What to do with the resume position when the player is released. */
+internal enum class ResumeDecision { Save, Clear, Skip }
+
+/** Fraction of the duration past which a title counts as finished. */
+private const val FINISHED_FRACTION = 0.95
+
+/**
+ * Resume decision at player release. A position is only saved once playback
+ * actually started (first frame rendered, no pre-playback error, position
+ * past zero) — backing out after a licence error must not overwrite a good
+ * saved position with 0. A finished title (ended, or past 95%) clears the
+ * saved position instead, so it restarts from the beginning next time.
+ */
+internal fun resumeDecision(
+    positionMs: Long,
+    durationMs: Long,
+    hasRenderedFirstFrame: Boolean,
+    errorBeforePlaybackStarted: Boolean,
+    playbackEnded: Boolean,
+): ResumeDecision {
+    if (playbackEnded) return ResumeDecision.Clear
+    if (durationMs > 0 && positionMs > 0 && positionMs >= durationMs * FINISHED_FRACTION) {
+        return ResumeDecision.Clear
+    }
+    if (!hasRenderedFirstFrame || errorBeforePlaybackStarted || positionMs <= 0L) {
+        return ResumeDecision.Skip
+    }
+    return ResumeDecision.Save
+}
+
 /** Best-effort MIME for a sidecar track from its URL; ExoPlayer sniffs the rest. */
 internal fun subtitleMime(url: String): String {
     val lower = url.substringBefore('?').lowercase()

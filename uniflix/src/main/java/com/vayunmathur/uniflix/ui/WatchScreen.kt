@@ -79,6 +79,7 @@ fun WatchScreen(
     onOpenAddons: () -> Unit,
     onSelectServer: (String) -> Unit,
     onSavePosition: (positionMs: Long, durationMs: Long) -> Unit,
+    onClearPosition: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val source = state.source
@@ -104,6 +105,7 @@ fun WatchScreen(
         ticket = retryTicket,
         onRelease = onSavePosition,
         selectedEmbeddedTextTrack = selectedEmbedded,
+        onClearPosition = onClearPosition,
     )
     val player = playerState.player
 

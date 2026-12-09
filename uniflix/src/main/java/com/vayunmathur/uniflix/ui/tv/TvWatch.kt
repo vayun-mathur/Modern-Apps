@@ -109,6 +109,7 @@ fun TvWatchPage(
                 season, episode, positionMs, durationMs,
             )
         },
+        onClearPosition = { vm.clearPosition(type, tmdbId, season, episode) },
     )
     val player = playerState.player
 

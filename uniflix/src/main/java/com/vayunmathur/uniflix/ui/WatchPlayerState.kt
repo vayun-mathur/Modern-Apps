@@ -99,6 +99,7 @@ internal fun rememberWatchPlayerState(
     ticket: Int,
     onRelease: (positionMs: Long, durationMs: Long) -> Unit,
     selectedEmbeddedTextTrack: EmbeddedTextTrack? = null,
+    onClearPosition: () -> Unit = {},
 ): WatchPlayerState {
     val context = LocalContext.current
 
@@ -173,6 +174,9 @@ internal fun rememberWatchPlayerState(
     val textTracksState = remember(source, ticket) { mutableStateOf(emptyList<EmbeddedTextTrack>()) }
     val errorState = remember(source, ticket) { mutableStateOf<String?>(null) }
     val failureState = remember(source, ticket) { mutableStateOf<PlaybackFailure?>(null) }
+    val renderedState = remember(source, ticket) { mutableStateOf(false) }
+    val errorBeforeStartState = remember(source, ticket) { mutableStateOf(false) }
+    val endedState = remember(source, ticket) { mutableStateOf(false) }
 
     DisposableEffect(player) {
         if (player == null) return@DisposableEffect onDispose {}
@@ -187,10 +191,16 @@ internal fun rememberWatchPlayerState(
                 if (playbackState == Player.STATE_READY) {
                     durationState.longValue = player.duration.coerceAtLeast(0L)
                 }
+                if (playbackState == Player.STATE_ENDED) endedState.value = true
+            }
+
+            override fun onRenderedFirstFrame() {
+                renderedState.value = true
             }
 
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
                 Log.error(TAG, "Playback error: ${error.message}", error)
+                if (!renderedState.value) errorBeforeStartState.value = true
                 val failure = playbackFailure(error)
                 AppMessages.show(failure.text)
                 failureState.value = failure
@@ -217,7 +227,21 @@ internal fun rememberWatchPlayerState(
         player.addListener(listener)
         onDispose {
             player.removeListener(listener)
-            onRelease(player.currentPosition.coerceAtLeast(0L), player.duration.coerceAtLeast(0L))
+            val position = player.currentPosition.coerceAtLeast(0L)
+            val duration = player.duration.coerceAtLeast(0L)
+            when (
+                resumeDecision(
+                    positionMs = position,
+                    durationMs = duration,
+                    hasRenderedFirstFrame = renderedState.value,
+                    errorBeforePlaybackStarted = errorBeforeStartState.value,
+                    playbackEnded = endedState.value,
+                )
+            ) {
+                ResumeDecision.Save -> onRelease(position, duration)
+                ResumeDecision.Clear -> onClearPosition()
+                ResumeDecision.Skip -> Unit
+            }
             player.release()
         }
     }

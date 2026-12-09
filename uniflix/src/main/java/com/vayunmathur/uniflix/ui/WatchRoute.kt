@@ -44,5 +44,6 @@ internal fun WatchRoute(backStack: NavBackStack<Route>, route: Route.Watch) {
                 route.season, route.episode, positionMs, durationMs,
             )
         },
+        onClearPosition = { vm.clearPosition(type, route.tmdbId, route.season, route.episode) },
     )
 }

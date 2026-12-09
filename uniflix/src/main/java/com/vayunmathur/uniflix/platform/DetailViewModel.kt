@@ -516,6 +516,13 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Clears the saved resume position: a finished title restarts from the beginning. */
+    fun clearPosition(mediaType: MediaType, tmdbId: Int, season: Int, episode: Int) {
+        viewModelScope.launch {
+            repository.clearPosition(watchKey(tmdbId, mediaType.name.lowercase(), season, episode))
+        }
+    }
+
     fun userLists() = repository.userLists
 
     /** Files the current detail title into an existing user list (idempotent). */
