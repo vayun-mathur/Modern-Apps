@@ -114,23 +114,85 @@ internal fun validatePluginFetchUrl(url: String) {
     }
 }
 
-private fun isNonPublicIpLiteral(host: String): Boolean {
+internal fun isNonPublicIpLiteral(host: String): Boolean {
     val h = host.removeSurrounding("[", "]")
-    if (':' in h) {
-        val lower = h.lowercase()
-        return lower == "::1" || lower == "::" ||
-            lower.startsWith("fe8") || lower.startsWith("fe9") ||
-            lower.startsWith("fea") || lower.startsWith("feb") ||
-            lower.startsWith("fc") || lower.startsWith("fd") ||
-            lower.startsWith("::ffff:127.") || lower.startsWith("::ffff:10.") ||
-            lower.startsWith("::ffff:192.168.") || lower.startsWith("::ffff:169.254.")
+    if (':' in h) return isNonPublicIpv6Literal(h)
+    val ipv4 = parseInetAtonIpv4(h) ?: return false
+    return isNonPublicIpv4(ipv4)
+}
+
+/**
+ * Classifies an IPv6 literal (any host containing `:`). `InetAddress`
+ * parsing a colon literal never touches DNS; it also normalises
+ * IPv4-mapped forms (`::ffff:7f00:1`) to the embedded IPv4 address, which
+ * the address flags then classify. An unparseable colon host is not a
+ * valid DNS name either, so it is rejected rather than passed through.
+ */
+private fun isNonPublicIpv6Literal(host: String): Boolean {
+    val address = runCatching { java.net.InetAddress.getByName(host) }.getOrNull()
+        ?: return true
+    if (address.isLoopbackAddress || address.isLinkLocalAddress ||
+        address.isSiteLocalAddress || address.isMulticastAddress ||
+        address.isAnyLocalAddress
+    ) {
+        return true
     }
-    val parts = h.split('.')
-    if (parts.size != 4 || parts.any { it.toIntOrNull() == null }) return false
-    val a = parts[0].toInt(); val b = parts[1].toInt()
+    // InetAddress.isSiteLocalAddress does not cover ULA (fc00::/7).
+    val bytes = address.address
+    return bytes.isNotEmpty() && (bytes[0].toInt() and 0xFE) == 0xFC
+}
+
+/** Non-public ranges for a 32-bit IPv4 address (most significant octet first). */
+private fun isNonPublicIpv4(ipv4: Long): Boolean {
+    val a = (ipv4 shr 24).toInt()
+    val b = (ipv4 shr 16).toInt() and 0xFF
     return a == 0 || a == 10 || a == 127 || a >= 224 ||
         (a == 172 && b in 16..31) || (a == 192 && b == 168) ||
         (a == 169 && b == 254) || (a == 100 && b in 64..127)
+}
+
+/**
+ * Parses the `inet_aton` IPv4 forms browsers accept but dotted-decimal
+ * parsing misses: fewer than four parts (`127.1`), a single 32-bit value
+ * (`2130706433`), and hex (`0x7f.0.0.1`) or octal (`0177.0.0.1`) parts.
+ * `InetAddress.getByName` cannot be used here: it rejects hex parts and
+ * reads leading-zero parts as decimal. Returns the 32-bit address, or
+ * null when [host] is not a numeric literal (a DNS name, left to the
+ * caller's name handling; no DNS lookup is made).
+ */
+private fun parseInetAtonIpv4(host: String): Long? {
+    val parts = host.split('.')
+    if (parts.size > 4) return null
+    val values = parts.map { parseInetAtonPart(it) ?: return null }
+    for (i in 0 until values.size - 1) {
+        if (values[i] > 255) return null
+    }
+    val lastBits = 8 * (5 - values.size)
+    if (values.last() >= (1L shl lastBits)) return null
+    var address = values.last()
+    for (i in 0 until values.size - 1) {
+        address = address or (values[i] shl (24 - 8 * i))
+    }
+    return address
+}
+
+/** One `inet_aton` part: `0x` hex, leading-`0` octal, else decimal. */
+private fun parseInetAtonPart(part: String): Long? {
+    if (part.isEmpty()) return null
+    return when {
+        part.startsWith("0x") || part.startsWith("0X") -> {
+            val digits = part.substring(2)
+            if (digits.isEmpty() || digits.any { it !in '0'..'9' && it !in 'a'..'f' && it !in 'A'..'F' }) {
+                null
+            } else {
+                digits.toLongOrNull(16)
+            }
+        }
+        part.length > 1 && part[0] == '0' -> {
+            if (part.any { it !in '0'..'7' }) null else part.toLongOrNull(8)
+        }
+        else -> if (part.all { it.isDigit() }) part.toLongOrNull() else null
+    }
 }
 
 /**
