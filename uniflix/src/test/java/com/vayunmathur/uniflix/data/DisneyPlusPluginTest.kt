@@ -19,7 +19,7 @@ class DisneyPlusPluginTest {
         return file.readText()
     }
 
-    private class StubBridge(var exploreMiss: Boolean = false, var mixedSiteHits: Boolean = false, var hugeExplore: Boolean = false, var loginPayload: String? = null, var refreshRotated: Boolean = false, var tokenRegion: Boolean = false, var seriesIsMovie: Boolean = false, var switchProfileFails: Boolean = false, var mediaProfileMissing: Boolean = false, var refreshRegion: String? = null, var noProfiles: Boolean = false, var createDoesNotActivate: Boolean = false, var noStreamingToken: Boolean = false, var mediaPayload: String? = null, var exploreFailStatus: Int = 0, var exploreFailBody: String = "") : NetworkBridge {
+    private class StubBridge(var exploreMiss: Boolean = false, var mixedSiteHits: Boolean = false, var hugeExplore: Boolean = false, var loginPayload: String? = null, var refreshRotated: Boolean = false, var tokenRegion: Boolean = false, var seriesIsMovie: Boolean = false, var switchProfileFails: Boolean = false, var mediaProfileMissing: Boolean = false, var refreshRegion: String? = null, var noProfiles: Boolean = false, var createDoesNotActivate: Boolean = false, var noStreamingToken: Boolean = false, var mediaPayload: String? = null, var exploreFailStatus: Int = 0, var exploreFailBody: String = "", var pagedEpisodes: Boolean = false, var unnumberedEpisodes: Boolean = false) : NetworkBridge {
         val urls = mutableListOf<String>()
         val bodies = mutableListOf<String>()
         val headersSeen = mutableListOf<Map<String, String>>()
@@ -42,7 +42,7 @@ class DisneyPlusPluginTest {
                         """"orchestration":{"client":{"endpoints":{"registerDevice":{"href":"https://orch.example/device/graphql","method":"POST","headers":{"Authorization":"Bearer {apiKey}"}},"exchangeDeviceGrantForAccessToken":{"href":"https://orch.example/device/graphql","method":"POST","headers":{"Authorization":"Bearer {apiKey}"}},"refreshToken":{"href":"https://orch.example/device/graphql","method":"POST","headers":{"Authorization":"Bearer {apiKey}"}},"query":{"href":"https://orch.example/public/graphql","method":"POST","headers":{"Authorization":"Bearer {accessToken}"}}}}},""" +
                         """"token":{"client":{"endpoints":{"exchange":{"href":"https://token.example/token","method":"POST"}}}},""" +
                         """"explore":{"client":{"endpoints":{"search":{"href":"https://explore.example/{version}/search","method":"GET","headers":{"Authorization":"Bearer {accessToken}"}}}}},""" +
-                        """"content":{"client":{"endpoints":{"getSiteSearch":{"href":"https://content.example/sitesearch/{query}","method":"GET"},"getSearchResults":{"href":"https://content.example/svc/search/{partner}/version/{apiVersion}/region/{region}/audience/k-{kidsModeEnabled},l-true/maturity/{impliedMaturityRating}/language/{appLanguage}/queryType/{queryType}/pageSize/{pageSize}/query/{query}","method":"GET"},"getDmcSeasons":{"href":"https://content.example/seasons/{encodedSeriesId}","method":"GET"},"getDmcSeasonByNumber":{"href":"https://content.example/season-by-number/{encodedSeriesId}/{seasonNumber}","method":"GET"},"getDmcEpisodes":{"href":"https://content.example/episodes/{seasonId}","method":"GET"}}}},""" +
+                        """"content":{"client":{"endpoints":{"getSiteSearch":{"href":"https://content.example/sitesearch/{query}","method":"GET"},"getSearchResults":{"href":"https://content.example/svc/search/{partner}/version/{apiVersion}/region/{region}/audience/k-{kidsModeEnabled},l-true/maturity/{impliedMaturityRating}/language/{appLanguage}/queryType/{queryType}/pageSize/{pageSize}/query/{query}","method":"GET"},"getDmcSeasons":{"href":"https://content.example/seasons/{encodedSeriesId}","method":"GET"},"getDmcSeasonByNumber":{"href":"https://content.example/season-by-number/{encodedSeriesId}/{seasonNumber}","method":"GET"},"getDmcEpisodes":{"href":"https://content.example/episodes/{seasonId}/page/{page}","method":"GET"}}}},""" +
                         """"media":{"client":{"endpoints":{"mediaPayload":{"href":"https://media.example/v7/playback/{scenario}","method":"POST"}}},"extras":{"playbackEncryptionDefault":"ctr","mediaQualityDefault":"regular"}},""" +
                         """"drm":{"client":{"endpoints":{"widevineLicense":{"href":"https://lic.example/wv","method":"POST"}}}}}}"""
                 "getSiteConfig" in url ->
@@ -98,6 +98,16 @@ class DisneyPlusPluginTest {
                     val n = url.substringAfterLast("/")
                     """{"seasonId":"season-$n"}"""
                 }
+                "/episodes/" in url && pagedEpisodes && "page/4" in url ->
+                    """{"meta":{"hits":8,"page_size":2,"offset":6},"items":[{"id":"ep-7","title":"Episode 7","seasonNumber":1,"episodeNumber":7},{"id":"ep-8","title":"Episode 8","seasonNumber":1,"episodeNumber":8}]}"""
+                "/episodes/" in url && pagedEpisodes && "page/3" in url ->
+                    """{"meta":{"hits":8,"page_size":2,"offset":4},"items":[{"id":"ep-5","title":"Episode 5","seasonNumber":1,"episodeNumber":5},{"id":"ep-6","title":"Episode 6","seasonNumber":1,"episodeNumber":6}]}"""
+                "/episodes/" in url && pagedEpisodes && "page/2" in url ->
+                    """{"meta":{"hits":8,"page_size":2,"offset":2},"items":[{"id":"ep-3","title":"Episode 3","seasonNumber":1,"episodeNumber":3},{"id":"ep-4","title":"Episode 4","seasonNumber":1,"episodeNumber":4}]}"""
+                "/episodes/" in url && pagedEpisodes ->
+                    """{"meta":{"hits":8,"page_size":2,"offset":0},"items":[{"id":"ep-1","title":"Episode 1","seasonNumber":1,"episodeNumber":1},{"id":"ep-2","title":"Episode 2","seasonNumber":1,"episodeNumber":2}]}"""
+                "/episodes/" in url && unnumberedEpisodes ->
+                    """{"items":[{"id":"ep-u1","title":"Unnumbered One"},{"id":"ep-u2","title":"Unnumbered Two"}]}"""
                 "/episodes/" in url && "season-0" in url ->
                     """{"items":[{"id":"ep-01","title":"Special One","seasonNumber":0,"episodeNumber":1}]}"""
                 "/episodes/" in url ->
@@ -432,6 +442,33 @@ class DisneyPlusPluginTest {
         assertEquals("https://cdn.example/disney.mpd", source.streamUrl)
         assertEquals("Special One", source.title)
         assertTrue(bridge.bodies.any { "\"playbackId\":\"ep-01\"" in it }, bridge.bodies.toString())
+    }
+    }
+
+    @Test
+    fun episode_beyond_third_page_is_found_via_paging_metadata() { runBlocking {
+        // meta{hits:8, page_size:2}: E7 lives on page 4, past the old
+        // fixed 3-page cap. The plugin must keep paging until the
+        // reported total has been seen.
+        val bridge = StubBridge(pagedEpisodes = true)
+        val source = provider(bridge, """{"accessToken":"dss-tok","expiresAt":9999999999999}""")
+            .resolve(tmdbId = 43, mediaType = MediaType.TV, season = 1, episode = 7)
+        assertEquals("https://cdn.example/disney.mpd", source.streamUrl)
+        assertEquals("Episode 7", source.title)
+        assertTrue(bridge.bodies.any { "\"playbackId\":\"ep-7\"" in it }, bridge.bodies.toString())
+        assertTrue(bridge.urls.any { "page/4" in it }, bridge.urls.toString())
+    }
+    }
+
+    @Test
+    fun unnumbered_episodes_name_the_ambiguity_instead_of_playing_first() { runBlocking {
+        val bridge = StubBridge(unnumberedEpisodes = true)
+        val failure = assertFailsWith<IllegalStateException> {
+            provider(bridge, """{"accessToken":"dss-tok","expiresAt":9999999999999}""")
+                .resolve(tmdbId = 43, mediaType = MediaType.TV, season = 1, episode = 2)
+        }
+        assertTrue(failure.message!!.contains("no episode numbers"), failure.message)
+        assertTrue(failure.message!!.contains("cannot be picked"), failure.message)
     }
     }
 

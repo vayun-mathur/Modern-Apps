@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.disneyplus name="Disney+" version=0.3.5
+// @uniflix-plugin id=com.vayunmathur.uniflix.disneyplus name="Disney+" version=0.3.6
 //
 // Disney+ for UniFlix. Sign in with only your Disney+ email + password in
 // the addon settings. Flow (reverse-engineered from com.disney.disneyplus
@@ -695,10 +695,15 @@ function pickEpisode(doc, c, series, seasonNum, episodeNum) {
             throw new Error("Disney+ has no season " + seasonNum + " for '" + (series.title || "this series") + "'");
         }
     }
-    // Walk at most a few episode pages; stop on an empty page or when
-    // the server repeats page 1 (href templates without page slots).
+    // Page through the whole season: the DMC paging metadata
+    // (meta{hits, page_size, offset}, totalItems where present) says
+    // how many episodes exist, so keep fetching until that many have
+    // been seen — a fixed 3-page cap silently truncated long seasons.
+    // Stop on an empty page or when the server repeats page 1 (href
+    // templates without page slots); 20 pages is only a safety bound.
     var chosen = null, first = null, sawNumbered = false, prevFirstId = "";
-    var MAX_EPISODE_PAGES = 3;
+    var totalItems = null, seenEpisodes = 0;
+    var MAX_EPISODE_PAGES = 20;
     for (var page = 1; page <= MAX_EPISODE_PAGES && !chosen; page++) {
         var epsRes = null;
         try {
@@ -713,6 +718,11 @@ function pickEpisode(doc, c, series, seasonNum, episodeNum) {
             if (!o || d > 9 || chosen || epNodes.n > WALK_MAX_NODES) return;
             if (typeof o === "object") {
                 epNodes.n++;
+                if (totalItems === null) {
+                    if (typeof o.totalItems === "number" && isFinite(o.totalItems)) totalItems = o.totalItems;
+                    else if (o.meta && typeof o.meta.hits === "number") totalItems = o.meta.hits;
+                    else if (typeof o.hits === "number" && o.page_size !== undefined) totalItems = o.hits;
+                }
                 var v = o.visuals || {};
                 var id = o.id || o.contentId || o.mediaId || ((o.contentIdentifier || {}).id) || "";
                 var nm = visualText(o.title) || o.name || visualText(v.title) || visualText(v.episodeTitle) || visualText(v.fullEpisodeTitle) || "";
@@ -731,13 +741,25 @@ function pickEpisode(doc, c, series, seasonNum, episodeNum) {
                 for (var k in o) walk(o[k], d + 1);
             }
         })(epsRes, 0);
+        seenEpisodes += pageCount;
         if (!pageCount || (page > 1 && pageFirstId && pageFirstId === prevFirstId)) break;
+        if (totalItems !== null && seenEpisodes >= totalItems) break;
         prevFirstId = pageFirstId;
     }
     if (!chosen && first && sawNumbered) {
-        throw new Error("Disney+ has no S" + seasonNum + "E" + episodeNum + " for '" + (series.title || "this series") + "'");
+        throw new Error("Disney+ has no S" + seasonNum + "E" + episodeNum + " for '" + (series.title || "this series") + "'" +
+            (totalItems !== null ? " (" + totalItems + " episode(s) in season " + seasonNum + ")" : ""));
     }
-    return chosen || first || series;
+    if (!chosen && first && !sawNumbered) {
+        // Episodes without numbers cannot be matched to the requested
+        // S/E: silently playing the first would be a coin flip. A
+        // single unnumbered entry requested as E1 is the only
+        // unambiguous case.
+        if (seenEpisodes === 1 && episodeNum === 1) return first;
+        throw new Error("Disney+ episodes for '" + (series.title || "this series") + "' carry no episode numbers, " +
+            "so S" + seasonNum + "E" + episodeNum + " cannot be picked unambiguously from " + seenEpisodes + " unnumbered episode(s)");
+    }
+    return chosen || series;
 }
 function resolve(args) {
     var c = ensureSession(cfg(args), args);
