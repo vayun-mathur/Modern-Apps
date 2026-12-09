@@ -599,12 +599,26 @@ class JsPluginEngine(
             }
             val json = widevineKeyRequest()
             // Track the opened session so call() can close it at call end
-            // even when the plugin never calls __uwv_close.
-            runCatching {
-                val parsed = bridgeJson.decodeFromString(WidevineResponse.serializer(), json)
-                if (parsed.sessionId.isNotBlank()) {
-                    openWidevineSessions += java.util.Base64.getDecoder().decode(parsed.sessionId)
+            // even when the plugin never calls __uwv_close. A malformed
+            // key response must not swallow the parse failure: the bridge
+            // has already opened (and globally registered) the session, so
+            // an untracked return would leak it for the process lifetime.
+            // Extract the session id leniently, close that session, and
+            // fail the binding instead of handing bad JSON to the plugin.
+            val parsed = try {
+                bridgeJson.decodeFromString(WidevineResponse.serializer(), json)
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                val sid = SESSION_ID_PATTERN.find(json)?.groupValues?.getOrNull(1)
+                if (!sid.isNullOrBlank()) {
+                    runCatching {
+                        widevineCrypto.closeSession(java.util.Base64.getDecoder().decode(sid))
+                    }
                 }
+                error("__udrm_widevine_keyrequest: malformed key response")
+            }
+            if (parsed.sessionId.isNotBlank()) {
+                openWidevineSessions += java.util.Base64.getDecoder().decode(parsed.sessionId)
             }
             json
         }
@@ -733,6 +747,9 @@ object WidevineBridge {
 
     private val sessions = mutableMapOf<String, Session>()
 
+    /** Open-session count, for tests and diagnostics. */
+    internal fun openSessionCount(): Int = synchronized(lock) { sessions.size }
+
     private fun sessionKey(sessionId: ByteArray): String =
         android.util.Base64.encodeToString(sessionId, android.util.Base64.NO_WRAP)
 
@@ -763,6 +780,11 @@ object WidevineBridge {
     }
 
     fun keyRequestJson(): String = synchronized(lock) {
+        if (sessions.size >= MAX_WIDEVINE_SESSIONS_GLOBAL) {
+            throw IllegalStateException(
+                "Widevine CDM session limit reached ($MAX_WIDEVINE_SESSIONS_GLOBAL open)",
+            )
+        }
         val drm = runCatching { android.media.MediaDrm(widevineUuid) }.getOrElse {
             throw IllegalStateException("Widevine CDM unavailable: ${it.message}")
         }

@@ -24,6 +24,37 @@ private val instantBridge = object : NetworkBridge {
     ): FetchResult = FetchResult(status = 200, bytes = "{}".toByteArray())
 }
 
+/** E6: CDM session leak on malformed key response. */
+class JsEngineCdmLeakTest {
+
+    @Test
+    fun malformed_key_response_closes_the_session_it_opened() {
+        runBlocking {
+            val closed = mutableListOf<String>()
+            val fakeCrypto = object : WidevineCrypto {
+                override fun provideKeyResponse(sessionId: ByteArray, keyResponse: ByteArray) = Unit
+                override fun encrypt(sessionId: ByteArray, keyId: ByteArray, iv: ByteArray, plain: ByteArray) = plain
+                override fun decrypt(sessionId: ByteArray, keyId: ByteArray, iv: ByteArray, cipher: ByteArray) = cipher
+                override fun sign(sessionId: ByteArray, keyId: ByteArray, data: ByteArray) = data
+                override fun verify(sessionId: ByteArray, keyId: ByteArray, data: ByteArray, signature: ByteArray) = true
+                override fun closeSession(sessionId: ByteArray) { closed += sessionId.decodeToString() }
+            }
+            val sid = java.util.Base64.getEncoder().encodeToString("orphan-1".toByteArray())
+            val engine = JsPluginEngine(
+                hardeningManifest("function resolve(a){ __udrm_widevine_keyrequest(); return '{}'; }"),
+                instantBridge,
+                // Missing required fields: the strict parse fails, but the
+                // sessionId is still extractable for cleanup.
+                widevineKeyRequest = { """{"sessionId":"$sid"}""" },
+                widevineCrypto = fakeCrypto,
+            )
+            val failure = assertFailsWith<IllegalStateException> { engine.resolve("{}") }
+            assertTrue(failure.message!!.contains("malformed"), failure.message)
+            assertEquals(listOf("orphan-1"), closed)
+        }
+    }
+}
+
 /** E5: dedicated JS dispatcher. */
 class JsEngineDispatcherTest {
 
