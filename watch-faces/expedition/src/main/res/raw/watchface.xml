@@ -1282,7 +1282,7 @@
         </Font>
       </Text>
     </PartText>
-    <ComplicationSlot slotId="0" x="124" y="245" width="95" height="95" supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="0" x="124" y="245" width="95" height="95" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingOval x="0" y="0" width="95" height="95" />
       <Complication type="SHORT_TEXT">
@@ -1394,7 +1394,7 @@
         </Group>
         <Condition>
           <Expressions>
-            <Expression name="exp0_sip">[COMPLICATION.SMALL_IMAGE_TYPE] == 2</Expression>
+            <Expression name="exp0_sip">[COMPLICATION.IMAGE_STYLE] == 1</Expression>
           </Expressions>
           <Compare expression="exp0_sip">
             <PartImage x="7" y="7" width="81" height="81">
@@ -1413,15 +1413,15 @@
       <Complication type="RANGED_VALUE">
         <Condition>
           <Expressions>
-            <Expression name="exp0_r1mm">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] == null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
-            <Expression name="exp0_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
-            <Expression name="exp0_r1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>
+            <Expression name="exp0_r1mm">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] == null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
+            <Expression name="exp0_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+            <Expression name="exp0_r1">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>
             <Expression name="exp0_ri">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="exp0_r1mm">
             <Condition>
               <Expressions>
-                <Expression name="exp0_mm_ramp">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="exp0_mm_ramp">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="exp0_mm_ramp">
                 <PartDraw x="0" y="0" width="95" height="95">
@@ -1482,7 +1482,7 @@
           <Compare expression="exp0_r1i">
             <Condition>
               <Expressions>
-                <Expression name="exp0_1_ramp">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="exp0_1_ramp">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="exp0_1_ramp">
                 <PartDraw x="0" y="0" width="95" height="95">
@@ -1574,7 +1574,7 @@
           <Compare expression="exp0_r1">
             <Condition>
               <Expressions>
-                <Expression name="exp0_2_ramp">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="exp0_2_ramp">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="exp0_2_ramp">
                 <PartDraw x="0" y="0" width="95" height="95">
@@ -1669,7 +1669,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="exp0_3_ramp">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="exp0_3_ramp">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="exp0_3_ramp">
                 <PartDraw x="0" y="0" width="95" height="95">
@@ -1759,7 +1759,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="exp0_4_ramp">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="exp0_4_ramp">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="exp0_4_ramp">
                 <PartDraw x="0" y="0" width="95" height="95">
@@ -1852,7 +1852,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="exp0_gpi_rc">[COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
+                <Expression name="exp0_gpi_rc">[COMPLICATION.GOAL_PROGRESS_COLORS] != null &amp;&amp; [COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.GOAL_PROGRESS_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="exp0_gpi_rc">
                 <PartDraw x="0" y="0" width="95" height="95">
@@ -1945,7 +1945,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="exp0_gpd_rc">[COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
+                <Expression name="exp0_gpd_rc">[COMPLICATION.GOAL_PROGRESS_COLORS] != null &amp;&amp; [COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.GOAL_PROGRESS_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="exp0_gpd_rc">
                 <PartDraw x="0" y="0" width="95" height="95">
@@ -2126,7 +2126,7 @@
         </Condition>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="1" x="232" y="245" width="95" height="95" supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="1" x="232" y="245" width="95" height="95" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingOval x="0" y="0" width="95" height="95" />
       <Complication type="SHORT_TEXT">
@@ -2238,7 +2238,7 @@
         </Group>
         <Condition>
           <Expressions>
-            <Expression name="exp1_sip">[COMPLICATION.SMALL_IMAGE_TYPE] == 2</Expression>
+            <Expression name="exp1_sip">[COMPLICATION.IMAGE_STYLE] == 1</Expression>
           </Expressions>
           <Compare expression="exp1_sip">
             <PartImage x="7" y="7" width="81" height="81">
@@ -2257,15 +2257,15 @@
       <Complication type="RANGED_VALUE">
         <Condition>
           <Expressions>
-            <Expression name="exp1_r1mm">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] == null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
-            <Expression name="exp1_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
-            <Expression name="exp1_r1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>
+            <Expression name="exp1_r1mm">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] == null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
+            <Expression name="exp1_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+            <Expression name="exp1_r1">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>
             <Expression name="exp1_ri">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="exp1_r1mm">
             <Condition>
               <Expressions>
-                <Expression name="exp1_mm_ramp">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="exp1_mm_ramp">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="exp1_mm_ramp">
                 <PartDraw x="0" y="0" width="95" height="95">
@@ -2326,7 +2326,7 @@
           <Compare expression="exp1_r1i">
             <Condition>
               <Expressions>
-                <Expression name="exp1_1_ramp">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="exp1_1_ramp">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="exp1_1_ramp">
                 <PartDraw x="0" y="0" width="95" height="95">
@@ -2418,7 +2418,7 @@
           <Compare expression="exp1_r1">
             <Condition>
               <Expressions>
-                <Expression name="exp1_2_ramp">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="exp1_2_ramp">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="exp1_2_ramp">
                 <PartDraw x="0" y="0" width="95" height="95">
@@ -2513,7 +2513,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="exp1_3_ramp">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="exp1_3_ramp">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="exp1_3_ramp">
                 <PartDraw x="0" y="0" width="95" height="95">
@@ -2603,7 +2603,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="exp1_4_ramp">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="exp1_4_ramp">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="exp1_4_ramp">
                 <PartDraw x="0" y="0" width="95" height="95">
@@ -2696,7 +2696,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="exp1_gpi_rc">[COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
+                <Expression name="exp1_gpi_rc">[COMPLICATION.GOAL_PROGRESS_COLORS] != null &amp;&amp; [COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.GOAL_PROGRESS_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="exp1_gpi_rc">
                 <PartDraw x="0" y="0" width="95" height="95">
@@ -2789,7 +2789,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="exp1_gpd_rc">[COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
+                <Expression name="exp1_gpd_rc">[COMPLICATION.GOAL_PROGRESS_COLORS] != null &amp;&amp; [COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.GOAL_PROGRESS_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="exp1_gpd_rc">
                 <PartDraw x="0" y="0" width="95" height="95">
@@ -2970,7 +2970,7 @@
         </Condition>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="arc0" x="0" y="0" width="450" height="450" supportedTypes="SHORT_TEXT RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="arc0" x="0" y="0" width="450" height="450" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingArc centerX="225" centerY="225" width="412" height="412" thickness="36" startAngle="12" endAngle="78" isRoundEdge="TRUE" />
       <Complication type="SHORT_TEXT">
@@ -3039,10 +3039,10 @@
       <Complication type="RANGED_VALUE">
         <Condition>
           <Expressions>
-            <Expression name="e_arc0_r1mm">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
-            <Expression name="e_arc0_r1ti">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.TITLE] != null &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
-            <Expression name="e_arc0_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
-            <Expression name="e_arc0_r1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>
+            <Expression name="e_arc0_r1mm">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+            <Expression name="e_arc0_r1ti">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.TITLE] != null &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+            <Expression name="e_arc0_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+            <Expression name="e_arc0_r1">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>
             <Expression name="e_arc0_rti">[COMPLICATION.TITLE] != null &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
             <Expression name="e_arc0_ri">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
@@ -3113,7 +3113,7 @@
             </PartText>
             <Condition>
               <Expressions>
-                <Expression name="e_arc0_rc_1ti">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="e_arc0_rc_1ti">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="e_arc0_rc_1ti">
                 <PartDraw x="0" y="0" width="450" height="450">
@@ -3160,7 +3160,7 @@
             </PartText>
             <Condition>
               <Expressions>
-                <Expression name="e_arc0_rc_1i">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="e_arc0_rc_1i">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="e_arc0_rc_1i">
                 <PartDraw x="0" y="0" width="450" height="450">
@@ -3203,7 +3203,7 @@
             </PartText>
             <Condition>
               <Expressions>
-                <Expression name="e_arc0_rc_1">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="e_arc0_rc_1">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="e_arc0_rc_1">
                 <PartDraw x="0" y="0" width="450" height="450">
@@ -3258,7 +3258,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="e_arc0_rc_ti">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="e_arc0_rc_ti">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="e_arc0_rc_ti">
                 <PartDraw x="0" y="0" width="450" height="450">
@@ -3303,7 +3303,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="e_arc0_rc_i">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="e_arc0_rc_i">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="e_arc0_rc_i">
                 <PartDraw x="0" y="0" width="450" height="450">
@@ -3344,7 +3344,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="e_arc0_rc_d">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="e_arc0_rc_d">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="e_arc0_rc_d">
                 <PartDraw x="0" y="0" width="450" height="450">
@@ -3399,7 +3399,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="e_arc0_gprc_ti">[COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
+                <Expression name="e_arc0_gprc_ti">[COMPLICATION.GOAL_PROGRESS_COLORS] != null &amp;&amp; [COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.GOAL_PROGRESS_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="e_arc0_gprc_ti">
                 <PartDraw x="0" y="0" width="450" height="450">
@@ -3474,7 +3474,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="e_arc0_gprc_i">[COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
+                <Expression name="e_arc0_gprc_i">[COMPLICATION.GOAL_PROGRESS_COLORS] != null &amp;&amp; [COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.GOAL_PROGRESS_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="e_arc0_gprc_i">
                 <PartDraw x="0" y="0" width="450" height="450">
@@ -3546,7 +3546,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="e_arc0_gprc_t">[COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
+                <Expression name="e_arc0_gprc_t">[COMPLICATION.GOAL_PROGRESS_COLORS] != null &amp;&amp; [COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.GOAL_PROGRESS_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="e_arc0_gprc_t">
                 <PartDraw x="0" y="0" width="450" height="450">
@@ -3617,7 +3617,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="e_arc0_gprc_d">[COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
+                <Expression name="e_arc0_gprc_d">[COMPLICATION.GOAL_PROGRESS_COLORS] != null &amp;&amp; [COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.GOAL_PROGRESS_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="e_arc0_gprc_d">
                 <PartDraw x="0" y="0" width="450" height="450">
@@ -3717,7 +3717,7 @@
         </Condition>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="arc1" x="0" y="0" width="450" height="450" supportedTypes="SHORT_TEXT RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="arc1" x="0" y="0" width="450" height="450" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingArc centerX="225" centerY="225" width="412" height="412" thickness="36" startAngle="102" endAngle="168" isRoundEdge="TRUE" />
       <Complication type="SHORT_TEXT">
@@ -3786,10 +3786,10 @@
       <Complication type="RANGED_VALUE">
         <Condition>
           <Expressions>
-            <Expression name="e_arc1_r1mm">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
-            <Expression name="e_arc1_r1ti">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.TITLE] != null &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
-            <Expression name="e_arc1_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
-            <Expression name="e_arc1_r1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>
+            <Expression name="e_arc1_r1mm">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+            <Expression name="e_arc1_r1ti">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.TITLE] != null &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+            <Expression name="e_arc1_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+            <Expression name="e_arc1_r1">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>
             <Expression name="e_arc1_rti">[COMPLICATION.TITLE] != null &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
             <Expression name="e_arc1_ri">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
@@ -3860,7 +3860,7 @@
             </PartText>
             <Condition>
               <Expressions>
-                <Expression name="e_arc1_rc_1ti">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="e_arc1_rc_1ti">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="e_arc1_rc_1ti">
                 <PartDraw x="0" y="0" width="450" height="450">
@@ -3907,7 +3907,7 @@
             </PartText>
             <Condition>
               <Expressions>
-                <Expression name="e_arc1_rc_1i">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="e_arc1_rc_1i">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="e_arc1_rc_1i">
                 <PartDraw x="0" y="0" width="450" height="450">
@@ -3950,7 +3950,7 @@
             </PartText>
             <Condition>
               <Expressions>
-                <Expression name="e_arc1_rc_1">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="e_arc1_rc_1">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="e_arc1_rc_1">
                 <PartDraw x="0" y="0" width="450" height="450">
@@ -4005,7 +4005,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="e_arc1_rc_ti">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="e_arc1_rc_ti">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="e_arc1_rc_ti">
                 <PartDraw x="0" y="0" width="450" height="450">
@@ -4050,7 +4050,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="e_arc1_rc_i">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="e_arc1_rc_i">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="e_arc1_rc_i">
                 <PartDraw x="0" y="0" width="450" height="450">
@@ -4091,7 +4091,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="e_arc1_rc_d">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="e_arc1_rc_d">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="e_arc1_rc_d">
                 <PartDraw x="0" y="0" width="450" height="450">
@@ -4146,7 +4146,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="e_arc1_gprc_ti">[COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
+                <Expression name="e_arc1_gprc_ti">[COMPLICATION.GOAL_PROGRESS_COLORS] != null &amp;&amp; [COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.GOAL_PROGRESS_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="e_arc1_gprc_ti">
                 <PartDraw x="0" y="0" width="450" height="450">
@@ -4221,7 +4221,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="e_arc1_gprc_i">[COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
+                <Expression name="e_arc1_gprc_i">[COMPLICATION.GOAL_PROGRESS_COLORS] != null &amp;&amp; [COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.GOAL_PROGRESS_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="e_arc1_gprc_i">
                 <PartDraw x="0" y="0" width="450" height="450">
@@ -4293,7 +4293,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="e_arc1_gprc_t">[COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
+                <Expression name="e_arc1_gprc_t">[COMPLICATION.GOAL_PROGRESS_COLORS] != null &amp;&amp; [COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.GOAL_PROGRESS_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="e_arc1_gprc_t">
                 <PartDraw x="0" y="0" width="450" height="450">
@@ -4364,7 +4364,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="e_arc1_gprc_d">[COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
+                <Expression name="e_arc1_gprc_d">[COMPLICATION.GOAL_PROGRESS_COLORS] != null &amp;&amp; [COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.GOAL_PROGRESS_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="e_arc1_gprc_d">
                 <PartDraw x="0" y="0" width="450" height="450">
@@ -4464,7 +4464,7 @@
         </Condition>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="arc2" x="0" y="0" width="450" height="450" supportedTypes="SHORT_TEXT RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="arc2" x="0" y="0" width="450" height="450" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingArc centerX="225" centerY="225" width="412" height="412" thickness="36" startAngle="192" endAngle="258" isRoundEdge="TRUE" />
       <Complication type="SHORT_TEXT">
@@ -4533,10 +4533,10 @@
       <Complication type="RANGED_VALUE">
         <Condition>
           <Expressions>
-            <Expression name="e_arc2_r1mm">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
-            <Expression name="e_arc2_r1ti">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.TITLE] != null &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
-            <Expression name="e_arc2_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
-            <Expression name="e_arc2_r1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>
+            <Expression name="e_arc2_r1mm">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+            <Expression name="e_arc2_r1ti">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.TITLE] != null &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+            <Expression name="e_arc2_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+            <Expression name="e_arc2_r1">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>
             <Expression name="e_arc2_rti">[COMPLICATION.TITLE] != null &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
             <Expression name="e_arc2_ri">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
@@ -4607,7 +4607,7 @@
             </PartText>
             <Condition>
               <Expressions>
-                <Expression name="e_arc2_rc_1ti">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="e_arc2_rc_1ti">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="e_arc2_rc_1ti">
                 <PartDraw x="0" y="0" width="450" height="450">
@@ -4654,7 +4654,7 @@
             </PartText>
             <Condition>
               <Expressions>
-                <Expression name="e_arc2_rc_1i">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="e_arc2_rc_1i">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="e_arc2_rc_1i">
                 <PartDraw x="0" y="0" width="450" height="450">
@@ -4697,7 +4697,7 @@
             </PartText>
             <Condition>
               <Expressions>
-                <Expression name="e_arc2_rc_1">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="e_arc2_rc_1">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="e_arc2_rc_1">
                 <PartDraw x="0" y="0" width="450" height="450">
@@ -4752,7 +4752,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="e_arc2_rc_ti">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="e_arc2_rc_ti">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="e_arc2_rc_ti">
                 <PartDraw x="0" y="0" width="450" height="450">
@@ -4797,7 +4797,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="e_arc2_rc_i">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="e_arc2_rc_i">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="e_arc2_rc_i">
                 <PartDraw x="0" y="0" width="450" height="450">
@@ -4838,7 +4838,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="e_arc2_rc_d">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="e_arc2_rc_d">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="e_arc2_rc_d">
                 <PartDraw x="0" y="0" width="450" height="450">
@@ -4893,7 +4893,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="e_arc2_gprc_ti">[COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
+                <Expression name="e_arc2_gprc_ti">[COMPLICATION.GOAL_PROGRESS_COLORS] != null &amp;&amp; [COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.GOAL_PROGRESS_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="e_arc2_gprc_ti">
                 <PartDraw x="0" y="0" width="450" height="450">
@@ -4968,7 +4968,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="e_arc2_gprc_i">[COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
+                <Expression name="e_arc2_gprc_i">[COMPLICATION.GOAL_PROGRESS_COLORS] != null &amp;&amp; [COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.GOAL_PROGRESS_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="e_arc2_gprc_i">
                 <PartDraw x="0" y="0" width="450" height="450">
@@ -5040,7 +5040,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="e_arc2_gprc_t">[COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
+                <Expression name="e_arc2_gprc_t">[COMPLICATION.GOAL_PROGRESS_COLORS] != null &amp;&amp; [COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.GOAL_PROGRESS_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="e_arc2_gprc_t">
                 <PartDraw x="0" y="0" width="450" height="450">
@@ -5111,7 +5111,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="e_arc2_gprc_d">[COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
+                <Expression name="e_arc2_gprc_d">[COMPLICATION.GOAL_PROGRESS_COLORS] != null &amp;&amp; [COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.GOAL_PROGRESS_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="e_arc2_gprc_d">
                 <PartDraw x="0" y="0" width="450" height="450">
@@ -5211,7 +5211,7 @@
         </Condition>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="arc3" x="0" y="0" width="450" height="450" supportedTypes="SHORT_TEXT RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="arc3" x="0" y="0" width="450" height="450" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingArc centerX="225" centerY="225" width="412" height="412" thickness="36" startAngle="282" endAngle="348" isRoundEdge="TRUE" />
       <Complication type="SHORT_TEXT">
@@ -5280,10 +5280,10 @@
       <Complication type="RANGED_VALUE">
         <Condition>
           <Expressions>
-            <Expression name="e_arc3_r1mm">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
-            <Expression name="e_arc3_r1ti">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.TITLE] != null &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
-            <Expression name="e_arc3_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
-            <Expression name="e_arc3_r1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>
+            <Expression name="e_arc3_r1mm">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+            <Expression name="e_arc3_r1ti">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.TITLE] != null &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+            <Expression name="e_arc3_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+            <Expression name="e_arc3_r1">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>
             <Expression name="e_arc3_rti">[COMPLICATION.TITLE] != null &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
             <Expression name="e_arc3_ri">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
@@ -5354,7 +5354,7 @@
             </PartText>
             <Condition>
               <Expressions>
-                <Expression name="e_arc3_rc_1ti">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="e_arc3_rc_1ti">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="e_arc3_rc_1ti">
                 <PartDraw x="0" y="0" width="450" height="450">
@@ -5401,7 +5401,7 @@
             </PartText>
             <Condition>
               <Expressions>
-                <Expression name="e_arc3_rc_1i">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="e_arc3_rc_1i">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="e_arc3_rc_1i">
                 <PartDraw x="0" y="0" width="450" height="450">
@@ -5444,7 +5444,7 @@
             </PartText>
             <Condition>
               <Expressions>
-                <Expression name="e_arc3_rc_1">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="e_arc3_rc_1">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="e_arc3_rc_1">
                 <PartDraw x="0" y="0" width="450" height="450">
@@ -5499,7 +5499,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="e_arc3_rc_ti">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="e_arc3_rc_ti">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="e_arc3_rc_ti">
                 <PartDraw x="0" y="0" width="450" height="450">
@@ -5544,7 +5544,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="e_arc3_rc_i">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="e_arc3_rc_i">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="e_arc3_rc_i">
                 <PartDraw x="0" y="0" width="450" height="450">
@@ -5585,7 +5585,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="e_arc3_rc_d">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="e_arc3_rc_d">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="e_arc3_rc_d">
                 <PartDraw x="0" y="0" width="450" height="450">
@@ -5640,7 +5640,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="e_arc3_gprc_ti">[COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
+                <Expression name="e_arc3_gprc_ti">[COMPLICATION.GOAL_PROGRESS_COLORS] != null &amp;&amp; [COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.GOAL_PROGRESS_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="e_arc3_gprc_ti">
                 <PartDraw x="0" y="0" width="450" height="450">
@@ -5715,7 +5715,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="e_arc3_gprc_i">[COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
+                <Expression name="e_arc3_gprc_i">[COMPLICATION.GOAL_PROGRESS_COLORS] != null &amp;&amp; [COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.GOAL_PROGRESS_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="e_arc3_gprc_i">
                 <PartDraw x="0" y="0" width="450" height="450">
@@ -5787,7 +5787,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="e_arc3_gprc_t">[COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
+                <Expression name="e_arc3_gprc_t">[COMPLICATION.GOAL_PROGRESS_COLORS] != null &amp;&amp; [COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.GOAL_PROGRESS_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="e_arc3_gprc_t">
                 <PartDraw x="0" y="0" width="450" height="450">
@@ -5858,7 +5858,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="e_arc3_gprc_d">[COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
+                <Expression name="e_arc3_gprc_d">[COMPLICATION.GOAL_PROGRESS_COLORS] != null &amp;&amp; [COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.GOAL_PROGRESS_COLORS]) &gt; 12</Expression>
               </Expressions>
               <Compare expression="e_arc3_gprc_d">
                 <PartDraw x="0" y="0" width="450" height="450">
@@ -5958,7 +5958,7 @@
         </Condition>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="arc8" x="0" y="0" width="450" height="450" supportedTypes="SHORT_TEXT RANGED_VALUE GOAL_PROGRESS MONOCHROMATIC_IMAGE WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="arc8" x="0" y="0" width="450" height="450" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT MONOCHROMATIC_IMAGE">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingArc centerX="225" centerY="225" width="270" height="270" thickness="36" startAngle="324" endAngle="38" isRoundEdge="TRUE" />
       <Complication type="SHORT_TEXT">

@@ -69,7 +69,7 @@
     <PartImage x="0" y="0" width="450" height="450">
       <Image resource="bg" />
     </PartImage>
-    <ComplicationSlot slotId="0" x="176" y="63" width="98" height="98" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="0" x="176" y="63" width="98" height="98" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingOval x="0" y="0" width="98" height="98" />
       <Complication type="SHORT_TEXT">
@@ -223,95 +223,6 @@
           </Compare>
         </Condition>
       </Complication>
-      <Complication type="LONG_TEXT">
-        <Condition>
-          <Expressions>
-            <Expression name="lay_tr0_LONG">[CONFIGURATION.layout] == "stacked" || [CONFIGURATION.layout] == "bulb"</Expression>
-          </Expressions>
-          <Compare expression="lay_tr0_LONG">
-            <Group name="g_n14_track_4" x="0" y="0" width="98" height="98" alpha="51">
-              <PartDraw x="0" y="0" width="98" height="98">
-                <Ellipse x="4.0" y="4.0" width="90.0" height="90.0">
-                  <Fill color="[CONFIGURATION.themeColor.0]" />
-                </Ellipse>
-              </PartDraw>
-            </Group>
-            <Condition>
-              <Expressions>
-                <Expression name="trLtTL">[COMPLICATION.TITLE] != null &amp;&amp; textLength([COMPLICATION.TEXT]) &gt; 5</Expression>
-                <Expression name="trLtT">[COMPLICATION.TITLE] != null</Expression>
-                <Expression name="trLtL">textLength([COMPLICATION.TEXT]) &gt; 5</Expression>
-              </Expressions>
-              <Compare expression="trLtTL">
-                <Group name="g_n14_track_5" x="15" y="23" width="68" height="20" alpha="179">
-                  <PartText x="0" y="0" width="68" height="20">
-                    <Variant mode="AMBIENT" target="alpha" value="220" />
-                    <Text align="CENTER">
-                      <Font family="facefont" size="15" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
-                        <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
-                        </Template>
-                      </Font>
-                    </Text>
-                  </PartText>
-                </Group>
-                <PartText x="14" y="46" width="70" height="28">
-                  <Variant mode="AMBIENT" target="alpha" value="220" />
-                  <Text align="CENTER">
-                    <Font family="facefont" size="15" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
-                      <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-                      </Template>
-                    </Font>
-                  </Text>
-                </PartText>
-              </Compare>
-              <Compare expression="trLtT">
-                <Group name="g_n14_track_22" x="14" y="22" width="70" height="22" alpha="179">
-                  <PartText x="0" y="0" width="70" height="22">
-                    <Variant mode="AMBIENT" target="alpha" value="220" />
-                    <Text align="CENTER">
-                      <Font family="facefont" size="17" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
-                        <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
-                        </Template>
-                      </Font>
-                    </Text>
-                  </PartText>
-                </Group>
-                <PartText x="12" y="46" width="74" height="30">
-                  <Variant mode="AMBIENT" target="alpha" value="220" />
-                  <Text align="CENTER">
-                    <Font family="facefont" size="19" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
-                      <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-                      </Template>
-                    </Font>
-                  </Text>
-                </PartText>
-              </Compare>
-              <Compare expression="trLtL">
-                <PartText x="12" y="34" width="74" height="30">
-                  <Variant mode="AMBIENT" target="alpha" value="220" />
-                  <Text align="CENTER">
-                    <Font family="facefont" size="16" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
-                      <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-                      </Template>
-                    </Font>
-                  </Text>
-                </PartText>
-              </Compare>
-              <Default>
-                <PartText x="12" y="33" width="74" height="32">
-                  <Variant mode="AMBIENT" target="alpha" value="220" />
-                  <Text align="CENTER">
-                    <Font family="facefont" size="20" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
-                      <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-                      </Template>
-                    </Font>
-                  </Text>
-                </PartText>
-              </Default>
-            </Condition>
-          </Compare>
-        </Condition>
-      </Complication>
       <Complication type="MONOCHROMATIC_IMAGE">
         <Condition>
           <Expressions>
@@ -347,7 +258,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="trSiP">[COMPLICATION.SMALL_IMAGE_TYPE] == 2</Expression>
+                <Expression name="trSiP">[COMPLICATION.IMAGE_STYLE] == 1</Expression>
               </Expressions>
               <Compare expression="trSiP">
                 <PartImage x="4" y="4" width="90" height="90">
@@ -365,19 +276,6 @@
           </Compare>
         </Condition>
       </Complication>
-      <Complication type="PHOTO_IMAGE">
-        <Condition>
-          <Expressions>
-            <Expression name="lay_tr0_PHOT">[CONFIGURATION.layout] == "stacked" || [CONFIGURATION.layout] == "bulb"</Expression>
-          </Expressions>
-          <Compare expression="lay_tr0_PHOT">
-            <PartImage x="4" y="4" width="90" height="90">
-              <Variant mode="AMBIENT" target="alpha" value="170" />
-              <Image resource="[COMPLICATION.PHOTO_IMAGE]" />
-            </PartImage>
-          </Compare>
-        </Condition>
-      </Complication>
       <Complication type="RANGED_VALUE">
         <Condition>
           <Expressions>
@@ -386,14 +284,14 @@
           <Compare expression="lay_tr0_RANG">
             <Condition>
               <Expressions>
-                <Expression name="trRv1i">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
-                <Expression name="trRv1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>
+                <Expression name="trRv1i">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+                <Expression name="trRv1">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>
                 <Expression name="trRvi">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
               </Expressions>
               <Compare expression="trRv1i">
                 <Condition>
                   <Expressions>
-                    <Expression name="tr_rv1i_rc">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                    <Expression name="tr_rv1i_rc">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
                   </Expressions>
                   <Compare expression="tr_rv1i_rc">
                     <PartDraw x="0" y="0" width="98" height="98">
@@ -501,25 +399,25 @@
               <Compare expression="trRv1">
                 <Condition>
                   <Expressions>
-                    <Expression name="tr_rv1_rc">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                    <Expression name="tr_rv1_rc">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
                   </Expressions>
                   <Compare expression="tr_rv1_rc">
                     <PartDraw x="0" y="0" width="98" height="98">
-                      <Arc centerX="49.0" centerY="49.0" width="80.0" height="80.0" startAngle="0.00" endAngle="360.00">
+                      <Arc centerX="49.0" centerY="49.0" width="80.0" height="80.0" startAngle="180.00" endAngle="540.00">
                         <WeightedStroke colors="[COMPLICATION.RANGED_VALUE_COLORS]" interpolate="[COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE]" thickness="8.0" cap="ROUND" />
                       </Arc>
                     </PartDraw>
                   </Compare>
                   <Default>
                     <PartDraw x="0" y="0" width="98" height="98">
-                      <Arc centerX="49.0" centerY="49.0" width="80.0" height="80.0" startAngle="0.00" endAngle="360.00">
+                      <Arc centerX="49.0" centerY="49.0" width="80.0" height="80.0" startAngle="180.00" endAngle="540.00">
                         <Stroke color="[CONFIGURATION.themeColor.0]" thickness="8.0" cap="ROUND" />
                       </Arc>
                     </PartDraw>
                   </Default>
                 </Condition>
                 <Group name="tr_dot1" x="0" y="0" width="98" height="98" pivotX="0.5" pivotY="0.5">
-                  <Transform target="angle" value="0.0 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 360.0" />
+                  <Transform target="angle" value="180.0 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 360.0" />
                   <PartDraw x="43" y="4" width="12" height="12">
                     <Ellipse x="0" y="0" width="12" height="12">
                       <Fill color="#FF000000" />
@@ -612,7 +510,7 @@
                 </Group>
                 <Condition>
                   <Expressions>
-                    <Expression name="tr_rvi_rc">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                    <Expression name="tr_rvi_rc">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
                   </Expressions>
                   <Compare expression="tr_rvi_rc">
                     <PartDraw x="0" y="0" width="98" height="98">
@@ -711,27 +609,27 @@
               <Default>
                 <Group name="g_n14_track_20" x="0" y="0" width="98" height="98" alpha="51">
                   <PartDraw x="0" y="0" width="98" height="98">
-                    <Arc centerX="49.0" centerY="49.0" width="80.0" height="80.0" startAngle="0.00" endAngle="360.00">
+                    <Arc centerX="49.0" centerY="49.0" width="80.0" height="80.0" startAngle="180.00" endAngle="540.00">
                       <Stroke color="[CONFIGURATION.themeColor.0]" thickness="8.0" cap="ROUND" />
                     </Arc>
                   </PartDraw>
                 </Group>
                 <Condition>
                   <Expressions>
-                    <Expression name="tr_rvd_rc">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                    <Expression name="tr_rvd_rc">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
                   </Expressions>
                   <Compare expression="tr_rvd_rc">
                     <PartDraw x="0" y="0" width="98" height="98">
-                      <Arc centerX="49.0" centerY="49.0" width="80.0" height="80.0" startAngle="0.00" endAngle="360.00">
-                        <Transform target="endAngle" value="clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 360" />
+                      <Arc centerX="49.0" centerY="49.0" width="80.0" height="80.0" startAngle="180.00" endAngle="540.00">
+                        <Transform target="endAngle" value="180 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 360" />
                         <WeightedStroke colors="[COMPLICATION.RANGED_VALUE_COLORS]" interpolate="[COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE]" thickness="8.0" cap="ROUND" />
                       </Arc>
                     </PartDraw>
                   </Compare>
                   <Default>
                     <PartDraw x="0" y="0" width="98" height="98">
-                      <Arc centerX="49.0" centerY="49.0" width="80.0" height="80.0" startAngle="0.00" endAngle="360.00">
-                        <Transform target="endAngle" value="clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 360" />
+                      <Arc centerX="49.0" centerY="49.0" width="80.0" height="80.0" startAngle="180.00" endAngle="540.00">
+                        <Transform target="endAngle" value="180 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 360" />
                         <Stroke color="[CONFIGURATION.themeColor.0]" thickness="8.0" cap="ROUND" />
                       </Arc>
                     </PartDraw>
@@ -834,7 +732,7 @@
                 </Group>
                 <Condition>
                   <Expressions>
-                    <Expression name="tr_gpi_rc">[COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
+                    <Expression name="tr_gpi_rc">[COMPLICATION.GOAL_PROGRESS_COLORS] != null &amp;&amp; [COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.GOAL_PROGRESS_COLORS]) &gt; 12</Expression>
                   </Expressions>
                   <Compare expression="tr_gpi_rc">
                     <PartDraw x="0" y="0" width="98" height="98">
@@ -952,27 +850,27 @@
               <Default>
                 <Group name="g_n14_track_21" x="0" y="0" width="98" height="98" alpha="51">
                   <PartDraw x="0" y="0" width="98" height="98">
-                    <Arc centerX="49.0" centerY="49.0" width="80.0" height="80.0" startAngle="0.00" endAngle="360.00">
+                    <Arc centerX="49.0" centerY="49.0" width="80.0" height="80.0" startAngle="180.00" endAngle="540.00">
                       <Stroke color="[CONFIGURATION.themeColor.0]" thickness="8.0" cap="ROUND" />
                     </Arc>
                   </PartDraw>
                 </Group>
                 <Condition>
                   <Expressions>
-                    <Expression name="tr_gpd_rc">[COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
+                    <Expression name="tr_gpd_rc">[COMPLICATION.GOAL_PROGRESS_COLORS] != null &amp;&amp; [COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.GOAL_PROGRESS_COLORS]) &gt; 12</Expression>
                   </Expressions>
                   <Compare expression="tr_gpd_rc">
                     <PartDraw x="0" y="0" width="98" height="98">
-                      <Arc centerX="49.0" centerY="49.0" width="80.0" height="80.0" startAngle="0.00" endAngle="360.00">
-                        <Transform target="endAngle" value="clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 360" />
+                      <Arc centerX="49.0" centerY="49.0" width="80.0" height="80.0" startAngle="180.00" endAngle="540.00">
+                        <Transform target="endAngle" value="180 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 360" />
                         <WeightedStroke colors="[COMPLICATION.GOAL_PROGRESS_COLORS]" interpolate="[COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE]" thickness="8.0" cap="ROUND" />
                       </Arc>
                     </PartDraw>
                   </Compare>
                   <Default>
                     <PartDraw x="0" y="0" width="98" height="98">
-                      <Arc centerX="49.0" centerY="49.0" width="80.0" height="80.0" startAngle="0.00" endAngle="360.00">
-                        <Transform target="endAngle" value="clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 360" />
+                      <Arc centerX="49.0" centerY="49.0" width="80.0" height="80.0" startAngle="180.00" endAngle="540.00">
+                        <Transform target="endAngle" value="180 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 360" />
                         <Stroke color="[CONFIGURATION.themeColor.0]" thickness="8.0" cap="ROUND" />
                       </Arc>
                     </PartDraw>
@@ -984,14 +882,14 @@
                   </Expressions>
                   <Compare expression="tr_gpov_d">
                     <PartDraw x="0" y="0" width="98" height="98">
-                      <Arc centerX="49.0" centerY="49.0" width="80.0" height="80.0" startAngle="0.00" endAngle="360.00">
-                        <Transform target="endAngle" value="0.0 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 360.0" />
+                      <Arc centerX="49.0" centerY="49.0" width="80.0" height="80.0" startAngle="180.00" endAngle="540.00">
+                        <Transform target="endAngle" value="180.0 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 360.0" />
                         <Stroke color="#FF000000" thickness="10.0" cap="ROUND" />
                       </Arc>
                     </PartDraw>
                     <PartDraw x="0" y="0" width="98" height="98">
-                      <Arc centerX="49.0" centerY="49.0" width="80.0" height="80.0" startAngle="0.00" endAngle="360.00">
-                        <Transform target="endAngle" value="0.0 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 360.0" />
+                      <Arc centerX="49.0" centerY="49.0" width="80.0" height="80.0" startAngle="180.00" endAngle="540.00">
+                        <Transform target="endAngle" value="180.0 + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 360.0" />
                         <Stroke color="#FFFFFFFF" thickness="8.0" cap="ROUND" />
                       </Arc>
                     </PartDraw>
@@ -1169,7 +1067,7 @@
               </Compare>
               <Default>
                 <PartDraw x="0" y="0" width="98" height="98">
-                  <Arc centerX="49.0" centerY="49.0" width="80.0" height="80.0" startAngle="0.00" endAngle="360.00">
+                  <Arc centerX="49.0" centerY="49.0" width="80.0" height="80.0" startAngle="180.00" endAngle="540.00">
                     <WeightedStroke colors="[COMPLICATION.WEIGHTED_ELEMENTS_COLORS]" weights="[COMPLICATION.WEIGHTED_ELEMENTS_WEIGHTS]" discreteGap="4" thickness="8.0" cap="ROUND" />
                   </Arc>
                 </PartDraw>
@@ -1251,7 +1149,7 @@
         </Condition>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="trackArc" x="0" y="0" width="450" height="450" supportedTypes="RANGED_VALUE GOAL_PROGRESS">
+    <ComplicationSlot slotId="trackArc" x="0" y="0" width="450" height="450" supportedTypes="GOAL_PROGRESS RANGED_VALUE">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="RANGED_VALUE" />
       <BoundingArc centerX="225.0" centerY="225.0" width="450.0" height="450.0" thickness="26.0" startAngle="13.263" endAngle="346.737" isRoundEdge="TRUE" />
       <Complication type="RANGED_VALUE">
@@ -1262,12 +1160,12 @@
           <Compare expression="lay_trackArc">
             <Condition>
               <Expressions>
-                <Expression name="rt_trackArc">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>
+                <Expression name="rt_trackArc">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>
               </Expressions>
               <Compare expression="rt_trackArc">
                 <Condition>
                   <Expressions>
-                    <Expression name="rc_trackArc">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                    <Expression name="rc_trackArc">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
                   </Expressions>
                   <Compare expression="rc_trackArc">
                     <PartDraw x="0" y="0" width="450" height="450">
@@ -1428,7 +1326,7 @@
         </Condition>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="trackLeft" x="0" y="0" width="450" height="450" supportedTypes="RANGED_VALUE GOAL_PROGRESS">
+    <ComplicationSlot slotId="trackLeft" x="0" y="0" width="450" height="450" supportedTypes="GOAL_PROGRESS RANGED_VALUE">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="RANGED_VALUE" />
       <BoundingArc centerX="225.0" centerY="225.0" width="450.0" height="450.0" thickness="29.0" startAngle="193.263" endAngle="346.737" isRoundEdge="TRUE" />
       <Complication type="RANGED_VALUE">
@@ -1439,12 +1337,12 @@
           <Compare expression="lay_trackLeft">
             <Condition>
               <Expressions>
-                <Expression name="rt_trackLeft">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>
+                <Expression name="rt_trackLeft">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>
               </Expressions>
               <Compare expression="rt_trackLeft">
                 <Condition>
                   <Expressions>
-                    <Expression name="rc_trackLeft">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                    <Expression name="rc_trackLeft">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
                   </Expressions>
                   <Compare expression="rc_trackLeft">
                     <PartDraw x="0" y="0" width="450" height="450">
@@ -1605,7 +1503,7 @@
         </Condition>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="trackRight" x="0" y="0" width="450" height="450" supportedTypes="RANGED_VALUE GOAL_PROGRESS">
+    <ComplicationSlot slotId="trackRight" x="0" y="0" width="450" height="450" supportedTypes="GOAL_PROGRESS RANGED_VALUE">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="RANGED_VALUE" />
       <BoundingArc centerX="225.0" centerY="225.0" width="450.0" height="450.0" thickness="29.0" startAngle="13.263" endAngle="166.737" isRoundEdge="TRUE" />
       <Complication type="RANGED_VALUE">
@@ -1616,12 +1514,12 @@
           <Compare expression="lay_trackRight">
             <Condition>
               <Expressions>
-                <Expression name="rt_trackRight">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>
+                <Expression name="rt_trackRight">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>
               </Expressions>
               <Compare expression="rt_trackRight">
                 <Condition>
                   <Expressions>
-                    <Expression name="rc_trackRight">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                    <Expression name="rc_trackRight">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression>
                   </Expressions>
                   <Compare expression="rc_trackRight">
                     <PartDraw x="0" y="0" width="450" height="450">

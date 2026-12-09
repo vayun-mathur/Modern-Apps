@@ -247,7 +247,7 @@
         </PartDraw>
         <Condition>
           <Expressions>
-            <Expression name="ls0_sip">[COMPLICATION.SMALL_IMAGE_TYPE] == 2</Expression>
+            <Expression name="ls0_sip">[COMPLICATION.IMAGE_STYLE] == 1</Expression>
           </Expressions>
           <Compare expression="ls0_sip">
             <PartImage x="8" y="8" width="174" height="174">

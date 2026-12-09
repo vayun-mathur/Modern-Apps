@@ -1154,7 +1154,7 @@
         </PartDraw>
         <Condition>
           <Expressions>
-            <Expression name="abs0_si_ph">[COMPLICATION.SMALL_IMAGE_TYPE] == 2</Expression>
+            <Expression name="abs0_si_ph">[COMPLICATION.IMAGE_STYLE] == 1</Expression>
           </Expressions>
           <Compare expression="abs0_si_ph">
             <PartImage x="5" y="5" width="101" height="101">

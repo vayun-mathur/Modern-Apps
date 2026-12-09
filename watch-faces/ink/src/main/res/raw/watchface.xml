@@ -947,7 +947,7 @@
         </PartDraw>
         <Condition>
           <Expressions>
-            <Expression name="ink0_sip">[COMPLICATION.SMALL_IMAGE_TYPE] == 2</Expression>
+            <Expression name="ink0_sip">[COMPLICATION.IMAGE_STYLE] == 1</Expression>
           </Expressions>
           <Compare expression="ink0_sip">
             <PartImage x="8" y="8" width="101" height="101">
@@ -1991,7 +1991,7 @@
         </PartDraw>
         <Condition>
           <Expressions>
-            <Expression name="ink1_sip">[COMPLICATION.SMALL_IMAGE_TYPE] == 2</Expression>
+            <Expression name="ink1_sip">[COMPLICATION.IMAGE_STYLE] == 1</Expression>
           </Expressions>
           <Compare expression="ink1_sip">
             <PartImage x="8" y="8" width="101" height="101">
@@ -3035,7 +3035,7 @@
         </PartDraw>
         <Condition>
           <Expressions>
-            <Expression name="ink2_sip">[COMPLICATION.SMALL_IMAGE_TYPE] == 2</Expression>
+            <Expression name="ink2_sip">[COMPLICATION.IMAGE_STYLE] == 1</Expression>
           </Expressions>
           <Compare expression="ink2_sip">
             <PartImage x="8" y="8" width="101" height="101">
@@ -4079,7 +4079,7 @@
         </PartDraw>
         <Condition>
           <Expressions>
-            <Expression name="ink3_sip">[COMPLICATION.SMALL_IMAGE_TYPE] == 2</Expression>
+            <Expression name="ink3_sip">[COMPLICATION.IMAGE_STYLE] == 1</Expression>
           </Expressions>
           <Compare expression="ink3_sip">
             <PartImage x="8" y="8" width="101" height="101">
