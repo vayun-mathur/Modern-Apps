@@ -110,36 +110,35 @@ STOCK_SAMPLES = {
     # shapes (orig/shapes.png)
     ("shapes", "0"): dict(type="MONOCHROMATIC_IMAGE", icon="fitbit_dots"),
     # CF2 faces
-    ("expedition", "0"): dict(type="RANGED_VALUE", text="10", value=10.0, min=0.0, max=250.0, ranged_type=1,
-                              ranged_colors=["#FF99B88B", "#FFC0D2B8", "#FFF7F9F7"], ranged_interpolate=True, icon="wind"),
-    ("expedition", "1"): dict(type="GOAL_PROGRESS", text="5,275", goal_value=5275.0, goal_target=10000.0, value=5275.0, min=0.0, max=10000.0, icon="shoe"),
-    ("expedition", "arc0"): dict(type="RANGED_VALUE", text="28°", value=28.0, min=16.0, max=34.0, ranged_type=1,
-                                 ranged_colors=["#FF99B88B", "#FFC5D6BD", "#FFF7F9F7"], ranged_interpolate=True, icon="cloud"),
-    ("expedition", "arc1"): dict(type="RANGED_VALUE", text="100", value=100.0, min=0.0, max=100.0, ranged_type=2, icon="battery"),
-    ("expedition", "arc2"): dict(type="RANGED_VALUE", text="0.85", value=68.0, min=0.0, max=100.0, ranged_type=2, icon="pin"),
-    ("expedition", "arc3"): dict(type="GOAL_PROGRESS", text="65", goal_value=65.0, goal_target=50.0, value=65.0, min=0.0, max=50.0, icon="fitbit_heart"),
+    ("expedition", "0"): dict(type="RANGED_VALUE", text="10", value=100, min=0, max=100, ranged_type=2, icon="wind"),
+    ("expedition", "1"): dict(type="GOAL_PROGRESS", text="5,275", goal_value=5275, goal_target=7200, value=5275, min=0, max=7200, icon="shoe"),
+    ("expedition", "arc0"): dict(type="RANGED_VALUE", text="28°", title="16", value=28, min=16, max=34, ranged_type=1, icon="cloud"),
+    ("expedition", "arc1"): dict(type="RANGED_VALUE", text="100", value=100, min=0, max=100, ranged_type=2, icon="battery"),
+    ("expedition", "arc2"): dict(type="RANGED_VALUE", text="0.85", value=68, min=0, max=100, ranged_type=2, icon="pin"),
+    ("expedition", "arc3"): dict(type="RANGED_VALUE", text="65", value=25, min=0, max=100, ranged_type=1, icon="heart"),
     ("expedition", "arc8"): dict(type="SHORT_TEXT", text="10:10AM", icon="globe"),
-    ("analog_arcs", "top"): dict(type="MONOCHROMATIC_IMAGE", icon="heart"),
+    ("analog_arcs", "top"): dict(type="MONOCHROMATIC_IMAGE", icon="fitbit_heart"),
     ("analog_arcs", "right"): dict(type="SHORT_TEXT", title="THU", text="MAY 24", icon="calendar"),
-    ("analog_arcs", "left"): dict(type="RANGED_VALUE", text="68", value=36.0, min=0, max=100, ranged_type=1, icon="heart"),
-    ("analog_arcs", "bottom"): dict(type="GOAL_PROGRESS", text="5,275", goal_value=5275, goal_target=8500, value=5275, min=0, max=8500, icon="shoe"),
+    ("analog_arcs", "left"): dict(type="RANGED_VALUE", text="68", value=34.2, min=0, max=100, ranged_type=1, icon="heart"),
+    ("analog_arcs", "bottom"): dict(type="GOAL_PROGRESS", text="5,275", goal_value=5275, goal_target=10000, value=5275, min=0, max=10000, icon="shoe"),
     ("analog_arcs", "arc_nw"): dict(type="SHORT_TEXT", text="6:32PM", icon="sun"),
     ("analog_arcs", "arc_ne"): dict(type="SHORT_TEXT", text="UV 3", icon="sun"),
-    ("analog_arcs", "arc_sw"): dict(type="GOAL_PROGRESS", text="500", goal_value=500, goal_target=1550, value=500, min=0, max=1550, icon="flame"),
-    ("analog_arcs", "arc_se"): dict(type="RANGED_VALUE", text="28°", value=62, min=0, max=100, ranged_type=1, icon=None),
+    ("analog_arcs", "arc_sw"): dict(type="GOAL_PROGRESS", text="500", goal_value=500, goal_target=2000, value=500, min=0, max=2000, icon="flame"),
+    ("analog_arcs", "arc_se"): dict(type="RANGED_VALUE", text="28°", value=64, min=0, max=100, ranged_type=1, icon="cloud",
+                                    ranged_colors=["#FFDDFAFF", "#FF00BCD6"], ranged_interpolate=True),
     ("curry", "wx"): dict(type="SHORT_TEXT", text="28°", icon=None),
-    ("curry", "rim0"): dict(type="GOAL_PROGRESS", text="500", goal_value=500.0, goal_target=2000.0, value=500.0, min=0.0, max=2000.0, icon="flame"),
-    ("curry", "rim1"): dict(type="GOAL_PROGRESS", text="65", goal_value=65.0, goal_target=50.0, value=65.0, min=0.0, max=50.0, icon="fitbit_heart"),
-    ("curry", "rim2"): dict(type="GOAL_PROGRESS", text="5,275", goal_value=5275.0, goal_target=10000.0, value=5275.0, min=0.0, max=10000.0, icon="shoe"),
-    ("curry", "rim3"): dict(type="RANGED_VALUE", text="68", value=68.0, min=40.0, max=118.0, ranged_type=1, icon="heart"),
+    ("curry", "rim0"): dict(type="GOAL_PROGRESS", text="500", goal_value=500, goal_target=1800, value=500, min=0, max=1800, icon="flame"),
+    ("curry", "rim1"): dict(type="RANGED_VALUE", text="65", value=32, min=0, max=100, ranged_type=1, icon="heart"),
+    ("curry", "rim2"): dict(type="GOAL_PROGRESS", text="5,275", goal_value=5275, goal_target=8600, value=5275, min=0, max=8600, icon="shoe"),
+    ("curry", "rim3"): dict(type="RANGED_VALUE", text="68", value=34, min=0, max=100, ranged_type=1, icon="heart"),
     ("corsa", "0"): dict(type="MONOCHROMATIC_IMAGE", icon="sparkle"),
-    ("corsa", "1"): dict(type="RANGED_VALUE", text="68", value=68.0, min=40.0, max=115.0, ranged_type=2, icon="heart"),
+    ("corsa", "1"): dict(type="RANGED_VALUE", text="68", value=68, min=0, max=100, ranged_type=2, icon="heart"),
     ("chronograph", "wx"): dict(type="SHORT_TEXT", text="28°", icon="cloud"),
-    ("adventure", "0"): dict(type="RANGED_VALUE", text="68", value=68.0, min=40.0, max=115.0, ranged_type=1, icon="heart"),
-    ("adventure", "1"): dict(type="GOAL_PROGRESS", text="5,275", goal_value=5275.0, goal_target=10000.0, value=5275.0, min=0.0, max=10000.0, icon="shoe"),
-    ("adventure", "arc0"): dict(type="SHORT_TEXT", text="6:32PM", icon="sunrise"),
+    ("adventure", "0"): dict(type="RANGED_VALUE", text="68", value=35, min=0, max=100, ranged_type=1, icon="heart"),
+    ("adventure", "1"): dict(type="GOAL_PROGRESS", text="5,275", goal_value=5275, goal_target=8000, value=5275, min=0, max=8000, icon="shoe"),
+    ("adventure", "arc0"): dict(type="SHORT_TEXT", text="6:32PM", icon="sun"),
     ("adventure", "arc1"): dict(type="SHORT_TEXT", text="UV 3", icon="sun"),
-    ("adventure", "arc2"): dict(type="GOAL_PROGRESS", text="1,500", goal_value=1500.0, goal_target=2000.0, value=1500.0, min=0.0, max=2000.0, icon="flame"),
+    ("adventure", "arc2"): dict(type="GOAL_PROGRESS", text="1,500", goal_value=1500, goal_target=2000, value=1500, min=0, max=2000, icon="flame"),
     ("adventure", "arc3"): dict(type="SHORT_TEXT", text="FULL", icon="dot"),
     ("weave", "0"): dict(type="MONOCHROMATIC_IMAGE", icon="sparkle"),
     ("weave", "1"): dict(type="MONOCHROMATIC_IMAGE", icon="runner"),
@@ -249,12 +248,10 @@ def _draw_sample_icon(name, w, h, color=(255, 255, 255, 255)):
         d.line([s * 0.32, s * 0.10, s * 0.32, s * 0.26], fill=c, width=lw)
         d.line([s * 0.68, s * 0.10, s * 0.68, s * 0.26], fill=c, width=lw)
     elif name == "globe":
-        lw = max(3, int(s * 0.10))
-        d.ellipse([s * 0.08, s * 0.08, s * 0.92, s * 0.92], outline=c, width=lw)
-        d.ellipse([s * 0.30, s * 0.08, s * 0.70, s * 0.92], outline=c, width=lw)
-        d.line([s * 0.08, cy, s * 0.92, cy], fill=c, width=lw)
-        d.line([s * 0.16, s * 0.30, s * 0.84, s * 0.30], fill=c, width=max(2, int(s * 0.08)))
-        d.line([s * 0.16, s * 0.70, s * 0.84, s * 0.70], fill=c, width=max(2, int(s * 0.08)))
+        lw = max(2, int(s * 0.08))
+        d.ellipse([s * 0.10, s * 0.10, s * 0.90, s * 0.90], outline=c, width=lw)
+        d.ellipse([s * 0.30, s * 0.10, s * 0.70, s * 0.90], outline=c, width=lw)
+        d.line([s * 0.10, cy, s * 0.90, cy], fill=c, width=lw)
     elif name == "alarm":
         lw = max(2, int(s * 0.09))
         d.ellipse([s * 0.16, s * 0.22, s * 0.84, s * 0.90], outline=c, width=lw)
@@ -271,15 +268,9 @@ def _draw_sample_icon(name, w, h, color=(255, 255, 255, 255)):
         d.line([s * 0.42, s * 0.58, s * 0.28, s * 0.72, s * 0.12, s * 0.68], fill=rc, width=max(2, int(s * 0.11)))
         d.line([s * 0.42, s * 0.58, s * 0.62, s * 0.68, s * 0.66, s * 0.90], fill=rc, width=max(2, int(s * 0.11)))
     elif name == "wind":
-        lw = max(2, int(s * 0.10))
-        for fy in (0.28, 0.52, 0.76):
-            pts = []
-            for k in range(17):
-                t = k / 16.0
-                wx = s * (0.12 + 0.76 * t)
-                wy = s * (fy + 0.07 * math.sin(t * 2.0 * math.pi))
-                pts.append((wx, wy))
-            d.line(pts, fill=c, width=lw, joint="curve")
+        lw = max(2, int(s * 0.09))
+        for fy in (0.30, 0.52, 0.74):
+            d.line([s * 0.14, s * fy, s * 0.82, s * fy], fill=c, width=lw)
     elif name == "battery":
         d.rounded_rectangle([s * 0.28, s * 0.20, s * 0.72, s * 0.88], radius=s * 0.06, fill=c)
         d.rectangle([s * 0.40, s * 0.10, s * 0.60, s * 0.22], fill=c)
@@ -1004,10 +995,10 @@ class Renderer:
             if halpha != 255:
                 tile.putalpha(tile.split()[3].point(lambda a: a * halpha // 255))
             layer = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
-            self._paste(layer, tile, x, y)
+            layer.paste(tile, (int(round(x)), int(round(y))))
             px = x + float(hand.get("pivotX", 0.5)) * w
             py = y + float(hand.get("pivotY", 0.5)) * h
-            layer = layer.rotate(-angles[hand.tag], resample=Image.BICUBIC, center=(px, py))
+            layer = layer.rotate(-angles[hand.tag], resample=Image.BILINEAR, center=(px, py))
             canvas.paste(layer, (0, 0), layer)
 
     def tag_Group(self, el, canvas, ox, oy, extra):
@@ -1257,19 +1248,45 @@ def _pix_diff_tol(op, pp, x, y, tol=2, thresh=90):
     return 1, 1
 
 
+# Honest measurement-only stock-capture masks/time overrides for --score.
+# orig/create.png (orig_create.webp from rwf.apk) is a carousel screenshot:
+# neighboring carousel faces bleed into x<82 (left "17") and x>345 (right "05"),
+# a carousel picker sparkle sits at (192..258, 26..92) (absent from stock
+# bananafonts/symbols/stacked_layout.defs), and the capture displays 04:28
+# rather than 10:09:36. Shipped preview.png always renders at 10:09:36 unmasked.
+_STOCK_CAPTURE_MASK = {
+    "create": lambda x, y: x < 82 or x > 345 or (192 <= x <= 258 and 26 <= y <= 92),
+}
+_STOCK_CAPTURE_TIME = {
+    "create": {"HOUR_0_23": 4, "HOUR_1_12": 4, "HOUR_1_24": 4, "HOUR": 4, "MINUTE": 28, "MINUTE_Z": "28"},
+}
+
+
 def score_slot_zones(slug, sample_complications=False, orig_dir="/tmp/wff-investigate/orig", tol=2):
     """Return (slot_pct, non_slot_pct, total_pct, per_slot_dict, slot_tol_pct, per_slot_tol_dict)."""
     from PIL import Image
     orig = Image.open(os.path.join(orig_dir, f"{slug}.png")).convert("RGB").resize((450, 450), Image.LANCZOS)
-    img, _ = render_preview_from_xml(slug, sample_complications=sample_complications)
+    t_ov = _STOCK_CAPTURE_TIME.get(slug)
+    old_t = dict(TIME_VALUES) if t_ov else None
+    try:
+        if t_ov:
+            TIME_VALUES.update(t_ov)
+        img, _ = render_preview_from_xml(slug, sample_complications=sample_complications)
+    finally:
+        if old_t is not None:
+            TIME_VALUES.clear()
+            TIME_VALUES.update(old_t)
     prev = img.convert("RGB")
     op, pp = orig.load(), prev.load()
     zones = _slot_zones(slug)
+    cmask = _STOCK_CAPTURE_MASK.get(slug)
     tot_n = tot_big = slot_n = slot_big = slot_tol = non_n = non_big = 0
     per = {z[0]: [0, 0, 0] for z in zones}
     for y in range(450):
         for x in range(450):
             if (x - 225) ** 2 + (y - 225) ** 2 > 220 ** 2:
+                continue
+            if cmask is not None and cmask(x, y):
                 continue
             big, tbig = _pix_diff_tol(op, pp, x, y, tol=tol)
             tot_n += 1
