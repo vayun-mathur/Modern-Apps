@@ -19,7 +19,7 @@ class DisneyPlusPluginTest {
         return file.readText()
     }
 
-    private class StubBridge(var exploreMiss: Boolean = false, var mixedSiteHits: Boolean = false, var hugeExplore: Boolean = false, var loginPayload: String? = null, var refreshRotated: Boolean = false, var tokenRegion: Boolean = false, var seriesIsMovie: Boolean = false, var switchProfileFails: Boolean = false, var mediaProfileMissing: Boolean = false, var refreshRegion: String? = null, var noProfiles: Boolean = false, var createDoesNotActivate: Boolean = false, var noStreamingToken: Boolean = false) : NetworkBridge {
+    private class StubBridge(var exploreMiss: Boolean = false, var mixedSiteHits: Boolean = false, var hugeExplore: Boolean = false, var loginPayload: String? = null, var refreshRotated: Boolean = false, var tokenRegion: Boolean = false, var seriesIsMovie: Boolean = false, var switchProfileFails: Boolean = false, var mediaProfileMissing: Boolean = false, var refreshRegion: String? = null, var noProfiles: Boolean = false, var createDoesNotActivate: Boolean = false, var noStreamingToken: Boolean = false, var mediaPayload: String? = null) : NetworkBridge {
         val urls = mutableListOf<String>()
         val bodies = mutableListOf<String>()
         val headersSeen = mutableListOf<Map<String, String>>()
@@ -101,6 +101,7 @@ class DisneyPlusPluginTest {
                     """{"items":[{"id":"ep-21","title":"Second Season Opener","seasonNumber":2,"episodeNumber":1},{"id":"ep-22","mediaId":"ep-22","visuals":{"title":{"default":"Second"},"seasonNumber":"2","episodeNumber":"2"}}]}"""
                 "media.example" in url && mediaProfileMissing ->
                     return FetchResult(status = 403, bytes = """{"error":"Profile not present"}""".toByteArray())
+                "media.example" in url && mediaPayload != null -> mediaPayload!!
                 "media.example" in url ->
                     """{"stream":{"sources":[{"complete":{"url":"https://cdn.example/disney.mpd"}}]}}"""
                 else -> return FetchResult(status = 404, bytes = ByteArray(0))
@@ -295,6 +296,21 @@ class DisneyPlusPluginTest {
             },
             bridge.bodies.toString(),
         )
+    }
+    }
+
+    @Test
+    fun stream_url_uses_priority_source_and_preserves_split_query_params() { runBlocking {
+        // Shaped like the jadx models (SourceInfo{priority, slide,
+        // complete}, UrlInfo{base, path, queryParams, url}): the
+        // priority-0 complete source wins over an earlier slide-only /
+        // lower-priority source, and its split URL is rebuilt with the
+        // signing query string intact (UrlInfo.toCompleteUrl).
+        val payload = """{"stream":{"sources":[{"priority":2,"slide":{"url":"https://cdn.example/slide.mpd"},"complete":{"url":"https://cdn.example/low.mpd"}},{"priority":0,"complete":{"base":"https://cdn.example/","path":"main.mpd","queryParams":"?sig=abc&exp=123"}}]}}"""
+        val bridge = StubBridge(mediaPayload = payload)
+        val source = provider(bridge, """{"accessToken":"dss-tok","expiresAt":9999999999999}""")
+            .resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        assertEquals("https://cdn.example/main.mpd?sig=abc&exp=123", source.streamUrl)
     }
     }
 

@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.disneyplus name="Disney+" version=0.3.3
+// @uniflix-plugin id=com.vayunmathur.uniflix.disneyplus name="Disney+" version=0.3.4
 //
 // Disney+ for UniFlix. Sign in with only your Disney+ email + password in
 // the addon settings. Flow (reverse-engineered from com.disney.disneyplus
@@ -788,10 +788,31 @@ function resolve(args) {
     }
     var stream = (payload.stream || ((payload.data || {}).stream) || {});
     var sources = stream.sources || [];
-    var url = sources.length && sources[0].complete ? (sources[0].complete.url || "") : "";
-    if (!url && sources.length) { // rebuild from UrlInfo parts when url is split
-        var cm = sources[0].complete || {};
-        if (cm.base || cm.path) url = String(cm.base || "") + String(cm.path || "");
+    // Stream URL, per the app (OnlineMediaItem.composeMediaSources +
+    // getActiveSource, UrlInfo.toCompleteUrl): only the complete
+    // variant is used for a COMPLETE playlist (slide is the SSAI
+    // variant), the active source is the one whose priority matches
+    // the CDN priority (0) or else the first complete source — not
+    // blindly sources[0] — and a split UrlInfo is rebuilt as
+    // base+path+queryParams, because dropping queryParams loses the
+    // playlist's signing query string.
+    var url = "";
+    var firstComplete = null, activeComplete = null;
+    for (var si2 = 0; si2 < sources.length; si2++) {
+        var cand = sources[si2] || {};
+        if (!cand.complete) continue;
+        if (!firstComplete) firstComplete = cand;
+        if (Number(cand.priority) === 0) { activeComplete = cand; break; }
+    }
+    var chosenSource = activeComplete || firstComplete;
+    if (chosenSource && chosenSource.complete) {
+        var cm2 = chosenSource.complete;
+        if (cm2.url) url = String(cm2.url);
+        else if (cm2.base || cm2.path) {
+            url = String(cm2.base || "") + String(cm2.path || "");
+            var qp = cm2.queryParams ? String(cm2.queryParams) : "";
+            if (qp) url += (qp.charAt(0) === "?" || qp.charAt(0) === "&" || url.indexOf("?") >= 0) ? qp : "?" + qp;
+        }
     }
     if (!url) throw new Error("Disney+ returned no stream URL for '" + title + "': " + JSON.stringify(payload).slice(0, 300));
     // Licence: bootstrap drm.widevineLicense is POST
