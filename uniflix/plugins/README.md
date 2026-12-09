@@ -65,7 +65,7 @@ a phone, the app shows that challenge in-app; complete it there
 and sign-in retries automatically with the solved token. On TV, the
 app asks you to complete the challenge on your phone instead.
 
-### Disney+ — `disneyplus.js` (version 0.3.1)
+### Disney+ — `disneyplus.js` (version 0.3.2)
 
 1. Import `disneyplus.js`, open its detail screen, type the Disney+
    email and password, and tap **Sign in**.
