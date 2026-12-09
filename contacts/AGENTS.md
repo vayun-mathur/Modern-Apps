@@ -6,7 +6,7 @@ _Install: ./install contacts (dev by default)._
 - Gradle: :contacts / dir: contacts/
 - Package roots present: ui, data, domain, intents, platform, sync
 - Entry files: MainActivity.kt (sole launcher; routes watches to WearMainActivity), Route.kt, Navigation.kt, ui/WearMainActivity.kt
-- Deps: :library:wearlink, Wear Compose (material + foundation), androidx.work — plus contacts provider + account framework
+- Deps: :library:wearlink, :library:xr, Wear Compose (material + foundation), androidx.work — plus contacts provider + account framework
 - Metadata: metadata_data/contacts.md (present)
 - Rust: no / screenshotTest: yes
 
@@ -35,6 +35,9 @@ sole launcher entry) forwards watches to `ui/WearMainActivity` before
 any phone state loads; phones get the list/detail/edit UI. The watch
 activity has no launcher entry of its own (`exported=false`). The watch-related receivers are the conduit sync-trigger and
 open-on-phone receivers in `sync/` (both `CONDUIT` signature permission).
+
+## Android XR (same APK on headsets)
+The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps the permission gate hosting `MainContent`/`Navigation` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the contacts UI renders in a spatial panel; everywhere else it renders directly, unchanged. The watch routing in `MainActivity.onCreate` runs before any of this, so the watch experience is untouched.
 
 ## Wear sync (Watch conduit client)
 **Protocol:** shared wire types live in `:library:wearlink` at `com.vayunmathur.library.wearlink.contacts.WearContactsProtocol`; the golden-JSON test in this module (`domain/WearContactsProtocolTest`) pins the shared code's wire format.

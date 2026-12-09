@@ -23,6 +23,7 @@ import com.vayunmathur.library.ui.RouteTab
 import com.vayunmathur.library.ui.PermissionRequirement
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.TabbedPagerScaffold
+import com.vayunmathur.library.xr.ui.SpatialAppHost
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -117,38 +118,41 @@ class MainActivity : MaActivity() {
         // On a watch this activity is finishing towards WearMainActivity;
         // compose nothing (and touch no phone state) in the meantime.
         if (routedToWear) return
-        AppPermissionsGate(
-            spec = AppPermissionsSpec(
-                title = stringResource(R.string.grant_contacts_permission),
-                requirements = listOf(
-                    PermissionRequirement.Runtime(
-                        arrayOf(
-                            Manifest.permission.READ_CONTACTS,
-                            Manifest.permission.WRITE_CONTACTS,
-                            Manifest.permission.CALL_PHONE,
-                            Manifest.permission.READ_PHONE_STATE
+        // XR: spatial panel on headsets, direct render everywhere else.
+        SpatialAppHost {
+            AppPermissionsGate(
+                spec = AppPermissionsSpec(
+                    title = stringResource(R.string.grant_contacts_permission),
+                    requirements = listOf(
+                        PermissionRequirement.Runtime(
+                            arrayOf(
+                                Manifest.permission.READ_CONTACTS,
+                                Manifest.permission.WRITE_CONTACTS,
+                                Manifest.permission.CALL_PHONE,
+                                Manifest.permission.READ_PHONE_STATE
+                            )
                         )
                     )
                 )
-            )
-        ) {
-            val viewModel: ContactViewModel = viewModel()
-            // Wear companion: publish the (capped, chunked) snapshot whenever the
-            // book changes; a no-watch phone simply records NO_WATCH.
-            val wearSync = remember {
-                com.vayunmathur.contacts.sync.WearContactsSync(
-                    applicationContext,
-                    kotlinx.coroutines.CoroutineScope(
-                        kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO,
-                    ),
-                )
+            ) {
+                val viewModel: ContactViewModel = viewModel()
+                // Wear companion: publish the (capped, chunked) snapshot whenever the
+                // book changes; a no-watch phone simply records NO_WATCH.
+                val wearSync = remember {
+                    com.vayunmathur.contacts.sync.WearContactsSync(
+                        applicationContext,
+                        kotlinx.coroutines.CoroutineScope(
+                            kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO,
+                        ),
+                    )
+                }
+                LaunchedEffect(wearSync) { wearSync.start() }
+                val allContacts by viewModel.allContactsForExport.collectAsStateWithLifecycle()
+                LaunchedEffect(wearSync, allContacts) {
+                    if (allContacts.isNotEmpty()) wearSync.publish(allContacts)
+                }
+                MainContent(viewModel, intent, onFinishPick = { finishPick(it) })
             }
-            LaunchedEffect(wearSync) { wearSync.start() }
-            val allContacts by viewModel.allContactsForExport.collectAsStateWithLifecycle()
-            LaunchedEffect(wearSync, allContacts) {
-                if (allContacts.isNotEmpty()) wearSync.publish(allContacts)
-            }
-            MainContent(viewModel, intent, onFinishPick = { finishPick(it) })
         }
     }
 
