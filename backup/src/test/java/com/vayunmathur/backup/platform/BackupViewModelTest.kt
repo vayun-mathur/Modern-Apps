@@ -197,4 +197,28 @@ class BackupViewModelTest {
         assertNotNull(vm.state.error)
         vm.dismissMessages(); assertNull(vm.state.error)
     }
+
+    @Test fun restoreCodeHandlesUppercaseIUnderTurkishLocale() {
+        val previous = java.util.Locale.getDefault()
+        java.util.Locale.setDefault(java.util.Locale.forLanguageTag("tr-TR"))
+        try {
+            val vm = vm(); idle()
+            // BIP-0039 test vector containing words with 'i' ("winner", "useful"):
+            // under tr_TR, Locale-default lowercase() turns 'I' into dotless 'ı'.
+            val words = "LEGAL WINNER THANK YEAR WAVE SAUSAGE WORTH USEFUL LEGAL WINNER THANK YELLOW".split(" ")
+            vm.restoreWithCode(words); idle()
+            awaitState { vm.state.hasKey }
+            assertTrue(vm.state.hasKey)
+            assertNull(vm.state.error)
+        } finally {
+            java.util.Locale.setDefault(previous)
+        }
+    }
+
+    @Test fun deniedMediaPermissionsReportErrorInsteadOfRunningBackup() {
+        val vm = vm(); idle()
+        vm.onMediaPermissionsResult(mapOf("android.permission.READ_MEDIA_IMAGES" to false))
+        assertFalse(vm.state.busy)
+        assertNotNull(vm.state.error)
+    }
 }

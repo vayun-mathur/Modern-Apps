@@ -5,8 +5,10 @@ import android.content.Context
 import android.net.Uri
 import android.provider.MediaStore
 import com.vayunmathur.backup.data.backend.BackupRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.io.FileOutputStream
@@ -46,6 +48,7 @@ class FileBackupManager(
                     ?: throw IOException("cannot open ${item.entry.displayName}")
                 input.use { repo.writeEncrypted(BackupRepository.filePath(item.entry.fileId), it) }
             }
+            result.exceptionOrNull()?.let { if (it is CancellationException) throw it }
             if (result.isSuccess) {
                 merged[item.entry.fileId] = item.entry
                 stored++
@@ -56,19 +59,32 @@ class FileBackupManager(
         return stored
     }
 
-    /** The manifest of previously backed-up files (empty if none). */
+    /**
+     * The manifest of previously backed-up files (empty if none).
+     *
+     * Decryption failures (wrong recovery code / tampered ciphertext) and I/O
+     * failures propagate so callers never mistake an unreadable manifest for an
+     * empty backup set (which would wipe existing entries on the next backup or
+     * report 0 restored files silently). Only malformed JSON after a valid
+     * decrypt yields an empty list.
+     */
     suspend fun listBackedUp(): List<FileEntry> {
         if (!repo.exists(INDEX)) return emptyList()
-        return runCatching {
-            json.decodeFromString<FileIndex>(repo.readEncrypted(INDEX).decodeToString()).files
-        }.getOrDefault(emptyList())
+        val raw = repo.readEncrypted(INDEX).decodeToString()
+        return try {
+            json.decodeFromString<FileIndex>(raw).files
+        } catch (_: SerializationException) {
+            emptyList()
+        }
     }
 
     /** Restores backed-up files into the app external `BackupRestore/` dir; returns count restored. */
     suspend fun restoreAll(onProgress: (done: Int, total: Int) -> Unit = { _, _ -> }): Int =
         withContext(Dispatchers.IO) {
             val entries = listBackedUp()
-            val baseDir = File(context.getExternalFilesDir(null), "BackupRestore")
+            val externalRoot = context.getExternalFilesDir(null)
+                ?: throw IOException("External storage is unavailable")
+            val baseDir = File(externalRoot, "BackupRestore")
             onProgress(0, entries.size)
             var restored = 0
             // Targets already claimed in this run, by file: two distinct
@@ -79,22 +95,39 @@ class FileBackupManager(
             val claimed = HashMap<String, String>()
             for ((i, e) in entries.withIndex()) {
                 val outFile = claimedTarget(restoreTarget(baseDir, e), e, claimed)
-                val result = runCatching {
-                    outFile.parentFile?.mkdirs()
-                    FileOutputStream(outFile).use { repo.readEncryptedTo(BackupRepository.filePath(e.fileId), it) }
-                }
-                if (result.isSuccess) {
+                if (restoreEntry(outFile, e)) {
                     claimed[outFile.absolutePath] = e.fileId
                     restored++
-                } else {
-                    // Do not leave an empty/partially decrypted file behind:
-                    // it looks like a restored file but is corrupt.
-                    outFile.delete()
                 }
                 onProgress(i + 1, entries.size)
             }
             restored
         }
+
+    /** Decrypts [entry] into a sibling temp file and moves it onto [outFile] only on success. */
+    private suspend fun restoreEntry(outFile: File, entry: FileEntry): Boolean {
+        var tempFile: File? = null
+        val result = runCatching {
+            val parent = requireNotNull(outFile.parentFile) { "invalid restore target" }
+            parent.mkdirs()
+            val staged = File.createTempFile(".restore-", ".tmp", parent)
+            tempFile = staged
+            FileOutputStream(staged).use { repo.readEncryptedTo(BackupRepository.filePath(entry.fileId), it) }
+            commitRestoredFile(staged, outFile)
+            tempFile = null
+        }
+        tempFile?.delete()
+        result.exceptionOrNull()?.let { if (it is CancellationException) throw it }
+        return result.isSuccess
+    }
+
+    private fun commitRestoredFile(staged: File, outFile: File) {
+        if (staged.renameTo(outFile)) return
+        outFile.delete()
+        if (!staged.renameTo(outFile)) {
+            throw IOException("cannot commit restored file: ${outFile.name}")
+        }
+    }
 
     /**
      * The file [entry] restores to under [baseDir]. The stored relative path is
@@ -107,15 +140,19 @@ class FileBackupManager(
      */
     private fun restoreTarget(baseDir: File, entry: FileEntry): File {
         var dir = baseDir
-        for (segment in entry.relativePath.split('/')) {
+        for (segment in entry.relativePath.split('/', '\\')) {
             if (segment.isNotBlank() && segment != "." && segment != "..") {
                 dir = File(dir, segment)
             }
         }
-        val name = entry.displayName.substringAfterLast('/').substringAfterLast('\\')
-            .takeIf { it.isNotBlank() && it != "." && it != ".." } ?: entry.fileId
+        val fallbackName = sanitizeLeaf(entry.fileId) ?: "file"
+        val name = sanitizeLeaf(entry.displayName) ?: fallbackName
         return File(dir, name)
     }
+
+    private fun sanitizeLeaf(raw: String): String? =
+        raw.substringAfterLast('/').substringAfterLast('\\')
+            .takeIf { it.isNotBlank() && it != "." && it != ".." }
 
     /**
      * [target], unless a different backed-up file already restored to it in

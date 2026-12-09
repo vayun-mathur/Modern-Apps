@@ -9,6 +9,7 @@ import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * [BackupBackend] over a Storage Access Framework document tree — a user-chosen
@@ -42,28 +43,24 @@ class SafBackend(
     override suspend fun write(path: String, writer: suspend (OutputStream) -> Unit) =
         withContext(Dispatchers.IO) {
             val segments = segments(path)
+            if (segments.isEmpty()) throw IOException("cannot write to empty path")
             val name = segments.last()
             val parent = resolveDir(segments.dropLast(1), create = true)
                 ?: throw IOException("cannot create parent of: $path")
-            // Stage into a hidden sibling: opening the destination with "wt"
-            // truncates it before the writer runs, so a mid-write failure
-            // would destroy the previous good blob (the exact failure the
-            // manifest-preservation logic in FileBackupManager assumes cannot
-            // happen). The destination is only touched once staging is whole.
+            // Stage into a unique hidden sibling: opening the destination with "wt"
+            // truncates it before the writer runs, so a mid-write failure would
+            // destroy the previous good blob, and a unique name keeps concurrent
+            // writers from clobbering each other's in-progress staging file.
             val stagingName = stagingName(name)
-            findChild(parent, stagingName)?.let { stale ->
-                runCatching { DocumentsContract.deleteDocument(resolver, docUri(stale.docId)) }
-            }
             val stagingUri = DocumentsContract.createDocument(resolver, docUri(parent), MIME_OCTET, stagingName)
                 ?: throw IOException("cannot create file: $path")
             val stagingDocId = DocumentsContract.getDocumentId(stagingUri)
-            try {
+            runCatching {
                 val out = openOutput(stagingUri) ?: throw IOException("cannot open for write: $path")
                 out.use { writer(it) }
-            } catch (t: Throwable) {
+            }.onFailure {
                 runCatching { DocumentsContract.deleteDocument(resolver, docUri(stagingDocId)) }
-                throw t
-            }
+            }.getOrThrow()
             commitStaged(parent, name, stagingDocId, path)
         }
 
@@ -77,16 +74,28 @@ class SafBackend(
         }.getOrNull()
         if (renamed != null) return
         // Provider cannot rename (or refuses this name): the staged blob is
-        // complete, so copy it over the destination and drop staging. This
-        // still keeps writer failures from ever touching the destination.
-        val destUri = findChild(parent, name)?.let { docUri(it.docId) }
-            ?: DocumentsContract.createDocument(resolver, docUri(parent), MIME_OCTET, name)
-            ?: throw IOException("cannot commit file: $path")
-        val input = resolver.openInputStream(docUri(stagingDocId))
+        // complete, so copy it over the destination and drop staging.
+        copyStagedFallback(parent, name, stagingDocId, path)
+    }
+
+    private fun copyStagedFallback(parent: String, name: String, stagingDocId: String, path: String) {
+        try {
+            val destUri = findChild(parent, name)?.let { docUri(it.docId) }
+                ?: DocumentsContract.createDocument(resolver, docUri(parent), MIME_OCTET, name)
+                ?: throw IOException("cannot commit file: $path")
+            copyStream(docUri(stagingDocId), destUri, path)
+        } finally {
+            runCatching { DocumentsContract.deleteDocument(resolver, docUri(stagingDocId)) }
+        }
+    }
+
+    private fun copyStream(srcUri: Uri, destUri: Uri, path: String) {
+        val input = resolver.openInputStream(srcUri)
             ?: throw IOException("cannot read staged file: $path")
-        val out = openOutput(destUri) ?: throw IOException("cannot open for write: $path")
-        input.use { inp -> out.use { inp.copyTo(it) } }
-        runCatching { DocumentsContract.deleteDocument(resolver, docUri(stagingDocId)) }
+        input.use { inp ->
+            val out = openOutput(destUri) ?: throw IOException("cannot open for write: $path")
+            out.use { inp.copyTo(it) }
+        }
     }
 
     override suspend fun <T> read(path: String, reader: suspend (InputStream) -> T): T =
@@ -106,7 +115,7 @@ class SafBackend(
                 null, null, null,
             )?.use { c ->
                 while (c.moveToNext()) {
-                    val childName = c.getString(0)
+                    val childName = c.getString(0) ?: continue
                     // Staging files are an internal write detail, never blobs.
                     if (!isStagingName(childName)) add(childName)
                 }
@@ -116,6 +125,7 @@ class SafBackend(
 
     override suspend fun delete(path: String) = withContext(Dispatchers.IO) {
         val segments = segments(path)
+        if (segments.isEmpty()) return@withContext
         val parent = resolveDir(segments.dropLast(1), create = false) ?: return@withContext
         val child = findChild(parent, segments.last()) ?: return@withContext
         DocumentsContract.deleteDocument(resolver, docUri(child.docId))
@@ -155,7 +165,8 @@ class SafBackend(
         )?.use { c ->
             while (c.moveToNext()) {
                 if (c.getString(1) == name) {
-                    return Child(c.getString(0), c.getString(2) == DocumentsContract.Document.MIME_TYPE_DIR)
+                    val id = c.getString(0) ?: continue
+                    return Child(id, c.getString(2) == DocumentsContract.Document.MIME_TYPE_DIR)
                 }
             }
         }
@@ -185,6 +196,7 @@ class SafBackend(
     /** Resolves a file path to its doc id, or null if any segment is missing. */
     private fun resolveFile(path: String): String? {
         val segments = segments(path)
+        if (segments.isEmpty()) return null
         val parent = resolveDir(segments.dropLast(1), create = false) ?: return null
         return findChild(parent, segments.last())?.docId
     }
@@ -192,7 +204,8 @@ class SafBackend(
     private fun segments(path: String): List<String> =
         path.split('/').filter { it.isNotEmpty() }
 
-    private fun stagingName(name: String): String = "$STAGING_PREFIX$name"
+    private fun stagingName(name: String): String =
+        "$STAGING_PREFIX$name-${stagingCounter.incrementAndGet()}"
 
     private fun isStagingName(name: String): Boolean = name.startsWith(STAGING_PREFIX)
 
@@ -200,5 +213,6 @@ class SafBackend(
     companion object {
         private const val MIME_OCTET = "application/octet-stream"
         private const val STAGING_PREFIX = ".tmp-"
+        private val stagingCounter = AtomicLong(0L)
     }
 }

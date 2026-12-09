@@ -20,10 +20,13 @@ import org.junit.Before
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileInputStream
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -143,7 +146,7 @@ class TransportWithRepoTest {
             kvBackup("com.example.app", mapOf("k2" to "v2".toByteArray())),
         )
         assertEquals(BackupTransport.TRANSPORT_OK, transport.startRestore(1L, arrayOf(pkg("com.example.app"))))
-        val desc = transport.nextRestorePackage()
+        val desc = assertNotNull(transport.nextRestorePackage())
         assertEquals("com.example.app", desc.packageName)
         assertEquals(RestoreDescription.TYPE_KEY_VALUE, desc.dataType)
         val pipe = ParcelFileDescriptor.createPipe()
@@ -176,7 +179,7 @@ class TransportWithRepoTest {
 
         // Restore KV.
         assertEquals(BackupTransport.TRANSPORT_OK, transport.startRestore(1L, arrayOf(pkg("com.example.app"), pkg("com.absent"))))
-        val desc = transport.nextRestorePackage()
+        val desc = assertNotNull(transport.nextRestorePackage())
         assertEquals("com.example.app", desc.packageName)
         assertEquals(RestoreDescription.TYPE_KEY_VALUE, desc.dataType)
         val pipe = ParcelFileDescriptor.createPipe()
@@ -209,7 +212,7 @@ class TransportWithRepoTest {
 
         // Full restore.
         assertEquals(BackupTransport.TRANSPORT_OK, transport.startRestore(1L, arrayOf(pkg("com.example.app"))))
-        val fdesc = transport.nextRestorePackage()
+        val fdesc = assertNotNull(transport.nextRestorePackage())
         assertEquals(RestoreDescription.TYPE_FULL_STREAM, fdesc.dataType)
         val restorePipe = ParcelFileDescriptor.createPipe()
         val n = transport.getNextFullRestoreDataChunk(restorePipe[1])
@@ -228,5 +231,132 @@ class TransportWithRepoTest {
         transport.cancelFullBackup()
         assertEquals(BackupTransport.TRANSPORT_OK, transport.initializeDevice())
         assertEquals(BackupTransport.TRANSPORT_OK, transport.clearBackupData(pkg("com.example.app")))
+    }
+
+    @Test fun multiChunkFullRestoreWritesToEachCallsSocket() {
+        // 80 KiB spans three 32 KiB chunks; each getNextFullRestoreDataChunk call
+        // receives a fresh pipe (modeling Binder duplicating the socket PFD per IPC).
+        val payload = ByteArray(80 * 1024) { (it * 17 + 3).toByte() }
+        val backupPipe = ParcelFileDescriptor.createPipe()
+        assertEquals(BackupTransport.TRANSPORT_OK, transport.performFullBackup(pkg("com.big.app"), backupPipe[0]))
+        ParcelFileDescriptor.AutoCloseOutputStream(backupPipe[1]).use { out ->
+            out.write(payload)
+            out.flush()
+        }
+        assertEquals(BackupTransport.TRANSPORT_OK, transport.sendBackupData(payload.size))
+        assertEquals(BackupTransport.TRANSPORT_OK, transport.finishBackup())
+
+        assertEquals(BackupTransport.TRANSPORT_OK, transport.startRestore(1L, arrayOf(pkg("com.big.app"))))
+        val desc = assertNotNull(transport.nextRestorePackage())
+        assertEquals(RestoreDescription.TYPE_FULL_STREAM, desc.dataType)
+        val restored = ByteArrayOutputStream()
+        var chunks = 0
+        while (true) {
+            val chunkPipe = ParcelFileDescriptor.createPipe()
+            val n = transport.getNextFullRestoreDataChunk(chunkPipe[1])
+            if (n == BackupTransport.NO_MORE_DATA) {
+                chunkPipe[0].close()
+                break
+            }
+            assertTrue(n > 0, "expected positive chunk size, got $n")
+            val buf = ByteArray(n)
+            ParcelFileDescriptor.AutoCloseInputStream(chunkPipe[0]).use { inp ->
+                var off = 0
+                while (off < n) {
+                    val r = inp.read(buf, off, n - off)
+                    check(r >= 0) { "short chunk pipe read" }
+                    off += r
+                }
+            }
+            restored.write(buf)
+            chunks++
+        }
+        assertEquals(3, chunks)
+        assertContentEquals(payload, restored.toByteArray())
+        transport.finishRestore()
+    }
+
+    @Test fun failedSendBackupDataBlocksFinishBackupFromStoringTruncatedTar() {
+        val pipe = ParcelFileDescriptor.createPipe()
+        assertEquals(BackupTransport.TRANSPORT_OK, transport.performFullBackup(pkg("com.short.app"), pipe[0]))
+        ParcelFileDescriptor.AutoCloseOutputStream(pipe[1]).use {
+            it.write("abc".toByteArray())
+            it.flush()
+        }
+        assertEquals(BackupTransport.TRANSPORT_ERROR, transport.sendBackupData(10))
+        // Even if the framework calls finishBackup() instead of cancelFullBackup(),
+        // it must fail and must not upload the truncated temp file.
+        assertEquals(BackupTransport.TRANSPORT_ERROR, transport.finishBackup())
+        assertEquals(BackupTransport.TRANSPORT_OK, transport.startRestore(1L, arrayOf(pkg("com.short.app"))))
+        assertEquals(RestoreDescription.NO_MORE_PACKAGES, transport.nextRestorePackage())
+        transport.finishRestore()
+    }
+
+    @Test fun truncatedNonIncrementalKvPreservesExistingBackup() {
+        assertEquals(BackupTransport.TRANSPORT_OK, kvBackup("com.keep.app", mapOf("k1" to "original".toByteArray())))
+
+        val pipe = ParcelFileDescriptor.createPipe()
+        val raw = java.io.DataOutputStream(java.io.FileOutputStream(pipe[1].fileDescriptor))
+        val kb = "k2".toByteArray()
+        raw.writeInt(kb.size)
+        raw.writeInt(20)
+        raw.write(kb)
+        raw.write("cut".toByteArray())
+        raw.flush()
+        pipe[1].close()
+        assertEquals(
+            BackupTransport.TRANSPORT_ERROR,
+            transport.performBackup(pkg("com.keep.app"), pipe[0], BackupTransport.FLAG_NON_INCREMENTAL),
+        )
+        pipe[0].close()
+
+        assertEquals(BackupTransport.TRANSPORT_OK, transport.startRestore(1L, arrayOf(pkg("com.keep.app"))))
+        val desc = assertNotNull(transport.nextRestorePackage())
+        assertEquals(RestoreDescription.TYPE_KEY_VALUE, desc.dataType)
+        val restorePipe = ParcelFileDescriptor.createPipe()
+        assertEquals(BackupTransport.TRANSPORT_OK, transport.getRestoreData(restorePipe[1]))
+        restorePipe[1].close()
+        val reader = dataInput(restorePipe[0].fileDescriptor)
+        assertTrue(reader.readNextHeader())
+        assertEquals("k1", reader.key)
+        val bytes = ByteArray(reader.dataSize)
+        assertEquals(bytes.size, reader.readEntityData(bytes, 0, bytes.size))
+        assertEquals("original", bytes.decodeToString())
+        restorePipe[0].close()
+        transport.finishRestore()
+    }
+
+    @Test fun switchingFromKvToFullReplacesStaleKvBackup() {
+        assertEquals(BackupTransport.TRANSPORT_OK, kvBackup("com.migrate.app", mapOf("old" to "kv".toByteArray())))
+        val pipe = ParcelFileDescriptor.createPipe()
+        assertEquals(BackupTransport.TRANSPORT_OK, transport.performFullBackup(pkg("com.migrate.app"), pipe[0]))
+        ParcelFileDescriptor.AutoCloseOutputStream(pipe[1]).use {
+            it.write("new-full-data".toByteArray())
+            it.flush()
+        }
+        assertEquals(BackupTransport.TRANSPORT_OK, transport.sendBackupData("new-full-data".length))
+        assertEquals(BackupTransport.TRANSPORT_OK, transport.finishBackup())
+
+        assertEquals(BackupTransport.TRANSPORT_OK, transport.startRestore(1L, arrayOf(pkg("com.migrate.app"))))
+        val desc = assertNotNull(transport.nextRestorePackage())
+        assertEquals(RestoreDescription.TYPE_FULL_STREAM, desc.dataType)
+        transport.finishRestore()
+    }
+
+    @Test fun fullRestoreDecryptFailureCleansUpTempFile() {
+        val fullBlob = File(FakeDocumentsProvider.rootDir, "full/com.corrupt.app")
+        fullBlob.parentFile?.mkdirs()
+        fullBlob.writeBytes(byteArrayOf(2, 0, 0, 0, 1))
+
+        val beforeTemps = ctx.cacheDir.listFiles { _, name -> name.startsWith("full-restore") }.orEmpty().toSet()
+        assertEquals(BackupTransport.TRANSPORT_OK, transport.startRestore(1L, arrayOf(pkg("com.corrupt.app"))))
+        val desc = assertNotNull(transport.nextRestorePackage())
+        assertEquals(RestoreDescription.TYPE_FULL_STREAM, desc.dataType)
+        val restorePipe = ParcelFileDescriptor.createPipe()
+        assertEquals(BackupTransport.TRANSPORT_ERROR, transport.getNextFullRestoreDataChunk(restorePipe[1]))
+        restorePipe[0].close()
+        val afterTemps = ctx.cacheDir.listFiles { _, name -> name.startsWith("full-restore") }.orEmpty().toSet()
+        assertEquals(beforeTemps, afterTemps)
+        transport.finishRestore()
     }
 }

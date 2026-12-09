@@ -24,6 +24,8 @@ object Bip39 {
     /** 12-word code: 128 bits of entropy + a 4-bit checksum = 132 bits = 12 × 11. */
     const val ENTROPY_BYTES = 16
     const val WORD_COUNT = 12
+    private val VALID_ENTROPY_SIZES = intArrayOf(16, 20, 24, 28, 32)
+    private val VALID_WORD_COUNTS = intArrayOf(12, 15, 18, 21, 24)
 
     val wordList: List<String> by lazy { loadWordList() }
     private val wordIndex: Map<String, Int> by lazy {
@@ -46,7 +48,7 @@ object Bip39 {
 
     /** Encodes [entropy] (16/20/24/28/32 bytes) as its BIP-0039 mnemonic. */
     fun entropyToMnemonic(entropy: ByteArray): List<String> {
-        require(entropy.size in intArrayOf(16, 20, 24, 28, 32)) {
+        require(entropy.size in VALID_ENTROPY_SIZES) {
             "entropy must be 16/20/24/28/32 bytes, got ${entropy.size}"
         }
         val checksumBits = entropy.size * 8 / 32
@@ -68,8 +70,8 @@ object Bip39 {
 
     /** Decodes a mnemonic back to its entropy, verifying the checksum. */
     fun mnemonicToEntropy(mnemonic: List<String>): ByteArray {
-        require(mnemonic.isNotEmpty() && mnemonic.size % 3 == 0) {
-            "mnemonic length must be a positive multiple of 3"
+        require(mnemonic.size in VALID_WORD_COUNTS) {
+            "mnemonic must be 12/15/18/21/24 words, got ${mnemonic.size}"
         }
         val totalBits = mnemonic.size * 11
         val checksumBits = totalBits / 33

@@ -25,6 +25,8 @@ class WebDavBackendTest {
     private var base = ""
     @Volatile var failNextPut = false
     @Volatile var failMkcol = false
+    @Volatile var failPropfindStatus: Int? = null
+    @Volatile var absoluteHrefOrigin: String? = null
 
     @Before fun setUp() {
         server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
@@ -68,13 +70,21 @@ class WebDavBackendTest {
     private fun handlePropfind(ex: com.sun.net.httpserver.HttpExchange, path: String) {
         val depth = ex.requestHeaders.getFirst("Depth") ?: "1"
         ex.requestBody.readBytes()
+        failPropfindStatus?.let { status ->
+            ex.sendResponseHeaders(status, -1)
+            return
+        }
         val exists = path.isEmpty() || path in dirs || path in files || files.keys.any { it.startsWith("$path/") }
         if (!exists) { ex.sendResponseHeaders(404, -1); return }
-        val hrefs = mutableListOf("/$path")
-        if (depth == "1") hrefs.addAll(childHrefs(path))
+        val origin = absoluteHrefOrigin ?: ""
+        val hrefs = mutableListOf("$origin/$path/")
+        if (depth == "1") hrefs.addAll(childHrefs(path).map { "$origin$it" })
         val xml = buildString {
             append("""<?xml version="1.0"?><d:multistatus xmlns:d="DAV:">""")
-            hrefs.forEach { append("<d:response><d:href>").append(it).append("</d:href></d:response>") }
+            hrefs.forEach { href ->
+                val escaped = href.replace("&", "&amp;")
+                append("<d:response><d:href>").append(escaped).append("</d:href></d:response>")
+            }
             append("</d:multistatus>")
         }.toByteArray()
         ex.responseHeaders.set("Content-Type", "application/xml")
@@ -134,5 +144,25 @@ class WebDavBackendTest {
         b.save("my dir/my file.txt", "sp".toByteArray())
         assertEquals("sp", b.load("my dir/my file.txt").decodeToString())
         assertTrue(b.exists("my dir/my file.txt"))
+    }
+
+    @Test fun listExcludesSelfWhenServerReturnsAbsoluteUrlHrefsAndXmlEntities() = runBlocking<Unit> {
+        val b = backend()
+        b.save("kv/com.a/k1", "v1".toByteArray())
+        b.save("kv/com.a/a&b", "v2".toByteArray())
+        absoluteHrefOrigin = "http://127.0.0.1:${server.address.port}"
+        // Must not include "com.a" (the collection itself) and must unescape &amp;.
+        assertEquals(listOf("a&b", "k1"), b.list("kv/com.a").sorted())
+    }
+
+    @Test fun existsThrowsOnServerAndAuthErrorsInsteadOfReturningFalse() = runBlocking<Unit> {
+        val b = backend()
+        b.save("files/index.json", "ok".toByteArray())
+        failPropfindStatus = 503
+        assertFailsWith<IOException> { b.exists("files/index.json") }
+        failPropfindStatus = 401
+        assertFailsWith<IOException> { b.exists("files/index.json") }
+        failPropfindStatus = null
+        assertTrue(b.exists("files/index.json"))
     }
 }

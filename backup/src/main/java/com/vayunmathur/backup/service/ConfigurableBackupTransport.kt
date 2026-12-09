@@ -13,18 +13,18 @@ import android.os.ParcelFileDescriptor
 import android.util.Base64
 import com.vayunmathur.backup.MainActivity
 import com.vayunmathur.backup.R
+import com.vayunmathur.backup.data.BackupConfig
 import com.vayunmathur.backup.data.backend.BackendFactory
 import com.vayunmathur.backup.data.backend.BackupRepository
 import com.vayunmathur.backup.domain.crypto.Crypto
 import com.vayunmathur.backup.platform.crypto.KeyManager
-import com.vayunmathur.backup.data.BackupConfig
 import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.io.FileInputStream
-import java.io.IOException
 import java.io.FileOutputStream
+import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 
@@ -51,6 +51,7 @@ class ConfigurableBackupTransport(private val context: Context) : BackupTranspor
     private var fullBackupInput: InputStream? = null
     private var fullBackupTemp: File? = null
     private var fullBackupTempOut: OutputStream? = null
+    private var fullBackupFailed = false
 
     // --- Restore state ---
     private var restorePackages: List<String> = emptyList()
@@ -58,7 +59,6 @@ class ConfigurableBackupTransport(private val context: Context) : BackupTranspor
     private var currentRestorePackage: String? = null
     private var fullRestoreTemp: File? = null
     private var fullRestoreInput: InputStream? = null
-    private var fullRestoreOutput: OutputStream? = null
 
     // --- Identity / configuration ---
 
@@ -113,37 +113,63 @@ class ConfigurableBackupTransport(private val context: Context) : BackupTranspor
     override fun performBackup(packageInfo: PackageInfo, inFd: ParcelFileDescriptor, flags: Int): Int = tryOp {
         val repo = repoOrNull(forBackup = true) ?: return@tryOp TRANSPORT_NOT_INITIALIZED
         val pkg = packageInfo.packageName
-        val reader = backupDataInput(inFd.fileDescriptor)
+        // Read and validate all incoming entities before mutating the backend so a
+        // truncated stream can never wipe or partially overwrite an existing backup.
+        val entities = readKvEntities(pkg, inFd)
         runBlocking {
-            // A non-incremental pass streams the full dataset with no per-key deletions,
-            // so drop the previously stored keys first to avoid leaving stale entities.
-            if (flags and FLAG_NON_INCREMENTAL != 0) {
-                repo.delete(BackupRepository.kvPackageDir(pkg))
+            val nonIncremental = flags and FLAG_NON_INCREMENTAL != 0
+            val existingKeys = if (nonIncremental) {
+                repo.list(BackupRepository.kvPackageDir(pkg)).toSet()
+            } else {
+                emptySet()
             }
-            while (reader.readNextHeader()) {
-                val key = reader.key
-                val keyId = encodeKey(key)
-                val size = reader.dataSize
-                if (size < 0) {
-                    // A negative size marks a deleted key (incremental pass).
+            val writtenKeys = HashSet<String>()
+            for ((keyId, data) in entities) {
+                if (data == null) {
                     repo.delete(BackupRepository.kvPath(pkg, keyId))
+                    writtenKeys.remove(keyId)
                 } else {
-                    val data = ByteArray(size)
-                    // readEntityData may return the entity in several chunks.
-                    var offset = 0
-                    while (offset < size) {
-                        val n = reader.readEntityData(data, offset, size - offset)
-                        if (n <= 0) break
-                        offset += n
-                    }
-                    if (offset < size) {
-                        throw IOException("truncated entity $key for $pkg: $offset of $size bytes")
-                    }
                     repo.writeEncrypted(BackupRepository.kvPath(pkg, keyId), data)
+                    writtenKeys.add(keyId)
                 }
             }
+            if (nonIncremental) {
+                for (staleKey in existingKeys - writtenKeys) {
+                    repo.delete(BackupRepository.kvPath(pkg, staleKey))
+                }
+            }
+            // Clear any older full-data blob so restore matches the active KV dataset.
+            repo.delete(BackupRepository.fullPath(pkg))
         }
         TRANSPORT_OK
+    }
+
+    private fun readKvEntities(pkg: String, inFd: ParcelFileDescriptor): List<Pair<String, ByteArray?>> {
+        val reader = backupDataInput(inFd.fileDescriptor)
+        val entities = ArrayList<Pair<String, ByteArray?>>()
+        while (reader.readNextHeader()) {
+            val key = reader.key
+            val keyId = encodeKey(key)
+            val size = reader.dataSize
+            if (size < 0) {
+                // A negative size marks a deleted key (incremental pass).
+                entities.add(keyId to null)
+            } else {
+                val data = ByteArray(size)
+                // readEntityData may return the entity in several chunks.
+                var offset = 0
+                while (offset < size) {
+                    val n = reader.readEntityData(data, offset, size - offset)
+                    if (n <= 0) break
+                    offset += n
+                }
+                if (offset < size) {
+                    throw IOException("truncated entity $key for $pkg: $offset of $size bytes")
+                }
+                entities.add(keyId to data)
+            }
+        }
+        return entities
     }
 
     override fun clearBackupData(packageInfo: PackageInfo): Int = tryOp {
@@ -157,21 +183,28 @@ class ConfigurableBackupTransport(private val context: Context) : BackupTranspor
     }
 
     override fun finishBackup(): Int = tryOp {
+        if (fullBackupFailed) {
+            resetFullBackup()
+            return@tryOp TRANSPORT_ERROR
+        }
         val pkg = fullBackupPackage ?: return@tryOp TRANSPORT_OK // key/value: writes already flushed
         val temp = fullBackupTemp
         try {
             fullBackupTempOut?.flush()
             fullBackupTempOut?.close()
+            fullBackupTempOut = null
             fullBackupInput?.close()
+            fullBackupInput = null
             val repo = repoOrNull(forBackup = true) ?: return@tryOp TRANSPORT_NOT_INITIALIZED
             if (temp != null && temp.exists()) {
                 runBlocking {
                     FileInputStream(temp).use { repo.writeEncrypted(BackupRepository.fullPath(pkg), it) }
+                    // Clear any stale KV data from before the package switched to full backup.
+                    repo.delete(BackupRepository.kvPackageDir(pkg))
                 }
             }
             TRANSPORT_OK
         } finally {
-            temp?.delete()
             resetFullBackup()
         }
     }
@@ -190,30 +223,46 @@ class ConfigurableBackupTransport(private val context: Context) : BackupTranspor
             val pkg = targetPackage.packageName
             val temp = File.createTempFile("full-backup", ".tmp", context.cacheDir)
             fullBackupPackage = pkg
-            fullBackupInput = ParcelFileDescriptor.AutoCloseInputStream(socket)
             fullBackupTemp = temp
-            fullBackupTempOut = FileOutputStream(temp)
+            fullBackupInput = ParcelFileDescriptor.AutoCloseInputStream(socket)
+            fullBackupTempOut = runCatching { FileOutputStream(temp) }.getOrElse { err ->
+                resetFullBackup()
+                throw err
+            }
             TRANSPORT_OK
         }
 
-    override fun sendBackupData(numBytes: Int): Int = tryOp {
-        val input = fullBackupInput ?: return@tryOp TRANSPORT_ERROR
-        val out = fullBackupTempOut ?: return@tryOp TRANSPORT_ERROR
-        val buffer = ByteArray(CHUNK)
-        var remaining = numBytes
-        while (remaining > 0) {
-            val read = input.read(buffer, 0, minOf(buffer.size, remaining))
-            if (read < 0) break
-            out.write(buffer, 0, read)
-            remaining -= read
+    override fun sendBackupData(numBytes: Int): Int {
+        if (numBytes < 0) {
+            abortFullBackupWithError()
+            return TRANSPORT_ERROR
         }
-        // A short stream must not be reported as consumed: finishBackup would
-        // otherwise encrypt a truncated tar as a complete full backup.
-        if (remaining > 0) TRANSPORT_ERROR else TRANSPORT_OK
+        return runCatching {
+            val input = fullBackupInput ?: return@runCatching TRANSPORT_ERROR
+            val out = fullBackupTempOut ?: return@runCatching TRANSPORT_ERROR
+            val buffer = ByteArray(CHUNK)
+            var remaining = numBytes
+            while (remaining > 0) {
+                val read = input.read(buffer, 0, minOf(buffer.size, remaining))
+                if (read < 0) break
+                out.write(buffer, 0, read)
+                remaining -= read
+            }
+            // A short stream must not be reported as consumed: finishBackup would
+            // otherwise encrypt a truncated tar as a complete full backup.
+            if (remaining > 0) {
+                abortFullBackupWithError()
+                TRANSPORT_ERROR
+            } else {
+                TRANSPORT_OK
+            }
+        }.onFailure { e ->
+            Log.error(TAG, "sendBackupData failed", e)
+            abortFullBackupWithError()
+        }.getOrDefault(TRANSPORT_ERROR)
     }
 
     override fun cancelFullBackup() {
-        fullBackupTemp?.delete()
         resetFullBackup()
     }
 
@@ -233,25 +282,31 @@ class ConfigurableBackupTransport(private val context: Context) : BackupTranspor
         TRANSPORT_OK
     }
 
-    override fun nextRestorePackage(): RestoreDescription {
+    override fun nextRestorePackage(): RestoreDescription? {
         val repo = repoOrNull() ?: return RestoreDescription.NO_MORE_PACKAGES
-        return runBlocking {
-            while (restoreIndex < restorePackages.size) {
-                val pkg = restorePackages[restoreIndex++]
-                val hasKv = repo.list(BackupRepository.kvPackageDir(pkg)).isNotEmpty()
-                if (hasKv) {
-                    currentRestorePackage = pkg
-                    return@runBlocking RestoreDescription(pkg, RestoreDescription.TYPE_KEY_VALUE)
-                }
-                if (repo.exists(BackupRepository.fullPath(pkg))) {
-                    currentRestorePackage = pkg
-                    resetFullRestore()
-                    return@runBlocking RestoreDescription(pkg, RestoreDescription.TYPE_FULL_STREAM)
-                }
-            }
+        return runCatching {
+            runBlocking { findNextRestorePackage(repo) }
+        }.onFailure { e ->
+            Log.error(TAG, "nextRestorePackage failed", e)
             currentRestorePackage = null
-            RestoreDescription.NO_MORE_PACKAGES
+        }.getOrNull()
+    }
+
+    private suspend fun findNextRestorePackage(repo: BackupRepository): RestoreDescription {
+        while (restoreIndex < restorePackages.size) {
+            val pkg = restorePackages[restoreIndex++]
+            if (repo.list(BackupRepository.kvPackageDir(pkg)).isNotEmpty()) {
+                currentRestorePackage = pkg
+                return RestoreDescription(pkg, RestoreDescription.TYPE_KEY_VALUE)
+            }
+            if (repo.exists(BackupRepository.fullPath(pkg))) {
+                currentRestorePackage = pkg
+                resetFullRestore()
+                return RestoreDescription(pkg, RestoreDescription.TYPE_FULL_STREAM)
+            }
         }
+        currentRestorePackage = null
+        return RestoreDescription.NO_MORE_PACKAGES
     }
 
     // --- Key/value restore ---
@@ -272,46 +327,42 @@ class ConfigurableBackupTransport(private val context: Context) : BackupTranspor
 
     // --- Full-data restore ---
 
-    override fun getNextFullRestoreDataChunk(socket: ParcelFileDescriptor): Int {
-        return try {
-            val pkg = currentRestorePackage ?: return NO_MORE_DATA
-            if (fullRestoreInput == null) {
-                val repo = repoOrNull() ?: run {
-                    Log.status(TAG, "getNextFullRestoreDataChunk: no repo for $pkg")
-                    return TRANSPORT_ERROR
+    override fun getNextFullRestoreDataChunk(socket: ParcelFileDescriptor): Int =
+        socket.use { pfd ->
+            runCatching { readFullRestoreChunk(pfd) }
+                .onFailure { e ->
+                    Log.error(TAG, "getNextFullRestoreDataChunk failed for ${currentRestorePackage ?: "?"}", e)
+                    resetFullRestore()
                 }
-                if (!runBlocking { repo.exists(BackupRepository.fullPath(pkg)) }) return NO_MORE_DATA
-                val temp = File.createTempFile("full-restore", ".tmp", context.cacheDir)
-                runBlocking {
-                    FileOutputStream(temp).use { repo.readEncryptedTo(BackupRepository.fullPath(pkg), it) }
-                }
-                fullRestoreTemp = temp
-                fullRestoreInput = FileInputStream(temp)
-                fullRestoreOutput = ParcelFileDescriptor.AutoCloseOutputStream(socket)
-            }
-            val input = fullRestoreInput ?: run {
-                Log.status(TAG, "getNextFullRestoreDataChunk: restore stream not open for $pkg")
-                return TRANSPORT_ERROR
-            }
-            val out = fullRestoreOutput ?: run {
-                Log.status(TAG, "getNextFullRestoreDataChunk: restore socket not open for $pkg")
-                return TRANSPORT_ERROR
-            }
-            val buffer = ByteArray(CHUNK)
-            val read = input.read(buffer)
-            if (read < 0) {
-                resetFullRestore()
-                NO_MORE_DATA
-            } else {
-                out.write(buffer, 0, read)
-                out.flush()
-                read
-            }
-        } catch (e: Exception) {
-            Log.error(TAG, "getNextFullRestoreDataChunk failed for ${currentRestorePackage ?: "?"}", e)
-            resetFullRestore()
-            TRANSPORT_ERROR
+                .getOrDefault(TRANSPORT_ERROR)
         }
+
+    private fun readFullRestoreChunk(pfd: ParcelFileDescriptor): Int {
+        val pkg = currentRestorePackage ?: return NO_MORE_DATA
+        val input = openFullRestoreInput(pkg) ?: return NO_MORE_DATA
+        val buffer = ByteArray(CHUNK)
+        val read = input.read(buffer)
+        if (read < 0) {
+            resetFullRestore()
+            return NO_MORE_DATA
+        }
+        ParcelFileDescriptor.AutoCloseOutputStream(pfd).use { out ->
+            out.write(buffer, 0, read)
+            out.flush()
+        }
+        return read
+    }
+
+    private fun openFullRestoreInput(pkg: String): InputStream? {
+        fullRestoreInput?.let { return it }
+        val repo = repoOrNull() ?: throw IOException("no repo for $pkg")
+        if (!runBlocking { repo.exists(BackupRepository.fullPath(pkg)) }) return null
+        val temp = File.createTempFile("full-restore", ".tmp", context.cacheDir)
+        fullRestoreTemp = temp
+        runBlocking {
+            FileOutputStream(temp).use { repo.readEncryptedTo(BackupRepository.fullPath(pkg), it) }
+        }
+        return FileInputStream(temp).also { fullRestoreInput = it }
     }
 
     override fun abortFullRestore(): Int {
@@ -326,46 +377,49 @@ class ConfigurableBackupTransport(private val context: Context) : BackupTranspor
 
     // --- Internals ---
 
-    private fun repoOrNull(forBackup: Boolean = false): BackupRepository? {
-        return try {
+    private fun repoOrNull(forBackup: Boolean = false): BackupRepository? =
+        runCatching {
             val settings = runBlocking { config.settings.first() }
             // The dashboard's app-data toggle gates only acquiring new backups:
             // with it off (the default) the transport must neither write nor
             // wipe app data. Restore deliberately stays available so a set
             // backed up earlier — or on another device, where the toggle is
             // still at its default — can always be brought back.
-            if (forBackup && !settings.appBackupEnabled) return null
-            val backend = BackendFactory.create(context, settings) ?: return null
-            if (!keyManager.hasMasterKey()) return null
+            if (forBackup && !settings.appBackupEnabled) return@runCatching null
+            val backend = BackendFactory.create(context, settings) ?: return@runCatching null
+            if (!keyManager.hasMasterKey()) return@runCatching null
             BackupRepository(backend, Crypto(keyManager.getMasterKey()))
-        } catch (e: Exception) {
+        }.onFailure { e ->
             // Null also means "not configured yet" (no backend / no master key
             // above); an exception here is a real setup failure worth a trail.
             Log.error(TAG, "repo unavailable: backend/key setup failed", e)
-            null
-        }
-    }
+        }.getOrNull()
 
-    private inline fun tryOp(block: () -> Int): Int = try {
-        block()
-    } catch (e: Exception) {
-        Log.error(TAG, "backup transport operation failed", e)
-        TRANSPORT_ERROR
+    private inline fun tryOp(block: () -> Int): Int =
+        runCatching(block)
+            .onFailure { e -> Log.error(TAG, "backup transport operation failed", e) }
+            .getOrDefault(TRANSPORT_ERROR)
+
+    private fun abortFullBackupWithError() {
+        resetFullBackup()
+        fullBackupFailed = true
     }
 
     private fun resetFullBackup() {
+        runCatching { fullBackupTempOut?.close() }
+        runCatching { fullBackupInput?.close() }
+        fullBackupTemp?.delete()
         fullBackupPackage = null
         fullBackupInput = null
         fullBackupTemp = null
         fullBackupTempOut = null
+        fullBackupFailed = false
     }
 
     private fun resetFullRestore() {
         runCatching { fullRestoreInput?.close() }
-        runCatching { fullRestoreOutput?.close() }
         fullRestoreTemp?.delete()
         fullRestoreInput = null
-        fullRestoreOutput = null
         fullRestoreTemp = null
     }
 

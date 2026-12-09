@@ -1,22 +1,29 @@
 package com.vayunmathur.backup.platform
 
 import android.content.Context
+import androidx.work.Constraints
 import androidx.work.CoroutineWorker
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import com.vayunmathur.backup.data.BackendType
+import com.vayunmathur.backup.data.BackupConfig
 import com.vayunmathur.backup.data.backend.BackendFactory
 import com.vayunmathur.backup.data.backend.BackupRepository
+import com.vayunmathur.backup.data.files.FileBackupManager
 import com.vayunmathur.backup.domain.crypto.Crypto
 import com.vayunmathur.backup.platform.crypto.KeyManager
-import com.vayunmathur.backup.data.BackupConfig
-import com.vayunmathur.backup.data.files.FileBackupManager
-import com.vayunmathur.library.work.startRepeatedTask
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
-import kotlin.time.Duration.Companion.hours
+import java.util.concurrent.TimeUnit
 
 /**
- * Periodic encrypted file/media backup, scheduled through :library:work (WorkManager).
+ * Periodic encrypted file/media backup, scheduled through WorkManager.
  * No-ops unless a backend is configured, a master key exists, and file backup is
- * enabled in [BackupConfig].
+ * enabled in [BackupConfig]. Local SAF schedules run offline ([NetworkType.NOT_REQUIRED]);
+ * WebDAV schedules require connectivity ([NetworkType.CONNECTED]).
  */
 class FileBackupWorker(
     context: Context,
@@ -33,21 +40,49 @@ class FileBackupWorker(
         if (!keyManager.hasMasterKey()) return Result.success()
 
         val repo = BackupRepository(backend, Crypto(keyManager.getMasterKey()))
-        return try {
+        return runCatching {
             FileBackupManager(applicationContext, repo).backupAll()
             config.setLastRun(System.currentTimeMillis())
-            Result.success()
-        } catch (_: Exception) {
-            Result.retry()
-        }
+        }.fold(
+            onSuccess = { Result.success() },
+            onFailure = { err ->
+                if (err is CancellationException) throw err
+                Result.retry()
+            },
+        )
     }
 
-    /** Work name and scheduling entry point for [FileBackupWorker]. */
+    /** Work name and scheduling entry points for [FileBackupWorker]. */
     companion object {
-        private const val WORK_NAME = "backup_file_backup"
+        const val WORK_NAME = "backup_file_backup"
+        private const val LEGACY_PERIODIC_NAME = "${WORK_NAME}_periodic"
+        private const val LEGACY_IMMEDIATE_NAME = "${WORK_NAME}_immediate"
+        private const val INTERVAL_HOURS = 24L
 
-        fun schedule(context: Context) {
-            startRepeatedTask<FileBackupWorker>(context, WORK_NAME, 24.hours)
+        fun schedule(context: Context, backendType: BackendType = BackendType.SAF) {
+            val workManager = WorkManager.getInstance(context)
+            val networkType = if (backendType == BackendType.WEBDAV) {
+                NetworkType.CONNECTED
+            } else {
+                NetworkType.NOT_REQUIRED
+            }
+            val request = PeriodicWorkRequestBuilder<FileBackupWorker>(INTERVAL_HOURS, TimeUnit.HOURS)
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(networkType).build())
+                .build()
+            workManager.cancelUniqueWork(LEGACY_PERIODIC_NAME)
+            workManager.cancelUniqueWork(LEGACY_IMMEDIATE_NAME)
+            workManager.enqueueUniquePeriodicWork(
+                WORK_NAME,
+                ExistingPeriodicWorkPolicy.UPDATE,
+                request,
+            )
+        }
+
+        fun cancel(context: Context) {
+            val workManager = WorkManager.getInstance(context)
+            workManager.cancelUniqueWork(WORK_NAME)
+            workManager.cancelUniqueWork(LEGACY_PERIODIC_NAME)
+            workManager.cancelUniqueWork(LEGACY_IMMEDIATE_NAME)
         }
     }
 }

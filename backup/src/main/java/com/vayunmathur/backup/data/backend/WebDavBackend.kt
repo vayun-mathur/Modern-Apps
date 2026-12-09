@@ -1,10 +1,11 @@
 package com.vayunmathur.backup.data.backend
 
-import androidx.core.net.toUri
 import android.net.Uri
 import android.util.Base64
+import androidx.core.net.toUri
 import com.vayunmathur.library.network.NetworkClient
-import java.io.ByteArrayInputStream
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.FileNotFoundException
 import java.io.IOException
@@ -13,12 +14,13 @@ import java.io.OutputStream
 
 /**
  * [BackupBackend] over a WebDAV/Nextcloud remote, using the platform HTTP stack
- * ([NetworkClient], HttpURLConnection — including the reflection-based support for
- * the WebDAV verbs MKCOL/PROPFIND). Blobs are files under [baseUrl]; directories are
- * WebDAV collections. Authentication is HTTP Basic.
+ * ([NetworkClient], HttpURLConnection / OkHttp — including WebDAV verbs
+ * MKCOL/PROPFIND). Blobs are files under [baseUrl]; directories are WebDAV
+ * collections. Authentication is HTTP Basic.
  *
- * Note: PUT/GET buffer a blob fully in memory (HttpURLConnection needs a known
- * content length), so very large full-data app blobs are best sent to a [SafBackend].
+ * Reads stream directly off the HTTP response so large blobs (> 64 MiB) do not
+ * hit buffered body limits. PUT still buffers the blob (known Content-Length),
+ * so very large full-data app blobs are best sent to a [SafBackend].
  */
 class WebDavBackend(
     baseUrl: String,
@@ -29,7 +31,7 @@ class WebDavBackend(
 
     private val base = baseUrl.trimEnd('/')
     private val authHeader =
-        "Basic " + Base64.encodeToString("$username:$password".toByteArray(), Base64.NO_WRAP)
+        "Basic " + Base64.encodeToString("$username:$password".toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
 
     override val displayName: String = displayName ?: (base.toUri().host ?: "WebDAV")
 
@@ -57,26 +59,36 @@ class WebDavBackend(
         }
     }
 
-    override suspend fun write(path: String, writer: suspend (OutputStream) -> Unit) {
-        val buffer = ByteArrayOutputStream()
-        writer(buffer)
-        val parent = path.substringBeforeLast('/', "")
-        if (parent.isNotEmpty()) ensureDir(parent)
-        val resp = NetworkClient.execute(
-            url(path),
-            method = "PUT",
-            headers = headers("Content-Type" to "application/octet-stream"),
-            body = buffer.toByteArray(),
-        )
-        if (!resp.isSuccess) throw IOException("WebDAV PUT $path failed: ${resp.status}")
-    }
+    override suspend fun write(path: String, writer: suspend (OutputStream) -> Unit) =
+        withContext(Dispatchers.IO) {
+            val buffer = ByteArrayOutputStream()
+            writer(buffer)
+            val parent = path.substringBeforeLast('/', "")
+            if (parent.isNotEmpty()) ensureDir(parent)
+            val resp = NetworkClient.execute(
+                url(path),
+                method = "PUT",
+                headers = headers("Content-Type" to "application/octet-stream"),
+                body = buffer.toByteArray(),
+            )
+            if (!resp.isSuccess) throw IOException("WebDAV PUT $path failed: ${resp.status}")
+        }
 
-    override suspend fun <T> read(path: String, reader: suspend (InputStream) -> T): T {
-        val resp = NetworkClient.execute(url(path), method = "GET", headers = headers())
-        if (resp.status == HTTP_NOT_FOUND) throw FileNotFoundException(path)
-        if (!resp.isSuccess) throw IOException("WebDAV GET $path failed: ${resp.status}")
-        return ByteArrayInputStream(resp.bytes).use { reader(it) }
-    }
+    override suspend fun <T> read(path: String, reader: suspend (InputStream) -> T): T =
+        withContext(Dispatchers.IO) {
+            val (status, _, stream) = NetworkClient.performRequestInputStream(
+                url(path),
+                method = "GET",
+                headers = headers(),
+            )
+            stream.use { input ->
+                if (status == HTTP_NOT_FOUND) throw FileNotFoundException(path)
+                if (status !in HTTP_OK..HTTP_SUCCESS_MAX) {
+                    throw IOException("WebDAV GET $path failed: $status")
+                }
+                reader(input)
+            }
+        }
 
     override suspend fun list(dir: String): List<String> {
         val resp = NetworkClient.execute(
@@ -91,7 +103,7 @@ class WebDavBackend(
         }
         val selfPath = url(dir).toUri().path?.trimEnd('/') ?: ""
         return HREF_REGEX.findAll(resp.text)
-            .map { Uri.decode(it.groupValues[1]).trimEnd('/') }
+            .mapNotNull { normalizeHrefPath(it.groupValues[1]) }
             .filter { it.isNotEmpty() && it != selfPath }
             .map { it.substringAfterLast('/') }
             .filter { it.isNotEmpty() }
@@ -112,13 +124,35 @@ class WebDavBackend(
             method = "PROPFIND",
             headers = headers("Depth" to "0"),
         )
-        return resp.status == HTTP_MULTI_STATUS || resp.isSuccess
+        return when {
+            resp.status == HTTP_MULTI_STATUS || resp.isSuccess -> true
+            resp.status == HTTP_NOT_FOUND -> false
+            else -> throw IOException("WebDAV PROPFIND $path failed: ${resp.status}")
+        }
     }
+
+    private fun normalizeHrefPath(rawHref: String): String? {
+        val trimmed = unescapeXml(rawHref.trim())
+        if (trimmed.isEmpty()) return null
+        // RFC 4918 permits absolute URLs as well as origin-relative paths in
+        // <d:href>; extracting the decoded path normalizes both against selfPath.
+        val path = trimmed.toUri().path ?: Uri.decode(trimmed)
+        return path.trimEnd('/')
+    }
+
+    private fun unescapeXml(value: String): String =
+        value
+            .replace("&lt;", "<")
+            .replace("&gt;", ">")
+            .replace("&quot;", "\"")
+            .replace("&apos;", "'")
+            .replace("&amp;", "&")
 
     /** HTTP status constants used by [WebDavBackend]. */
     companion object {
         private const val HTTP_OK = 200
         private const val HTTP_CREATED = 201
+        private const val HTTP_SUCCESS_MAX = 299
         private const val HTTP_MOVED = 301
         private const val HTTP_NOT_FOUND = 404
         private const val HTTP_CONFLICT = 409

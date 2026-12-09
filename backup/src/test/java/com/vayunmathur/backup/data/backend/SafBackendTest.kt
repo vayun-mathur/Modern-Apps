@@ -5,6 +5,8 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.backup.FakeDocumentsProvider
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.runner.RunWith
@@ -12,6 +14,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import java.io.File
 import java.io.FileNotFoundException
+import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -128,5 +131,25 @@ class SafBackendTest {
         val b = SafBackend(ctx, DocumentsContract.buildTreeDocumentUri(FakeDocumentsProvider.AUTHORITY, "root"))
         assertTrue(b.displayName.isNotEmpty())
         assertEquals("root", b.displayName)
+    }
+
+    @Test fun concurrentWritesUseDistinctStagingFilesAndLeaveNoTempFiles() = runBlocking<Unit> {
+        backend.ensureDir("files")
+        val jobs = (1..4).map { idx ->
+            async {
+                backend.save("files/shared", "payload-$idx".toByteArray())
+            }
+        }
+        jobs.awaitAll()
+        val finalText = backend.load("files/shared").decodeToString()
+        assertTrue(finalText in setOf("payload-1", "payload-2", "payload-3", "payload-4"))
+        assertEquals(listOf("shared"), backend.list("files"))
+        assertTrue(File(root, "files").listFiles().orEmpty().none { it.name.startsWith(".tmp-") })
+    }
+
+    @Test fun emptyPathHandledCleanly() = runBlocking<Unit> {
+        assertFailsWith<IOException> { backend.save("", "x".toByteArray()) }
+        assertFailsWith<FileNotFoundException> { backend.load("") }
+        backend.delete("")
     }
 }

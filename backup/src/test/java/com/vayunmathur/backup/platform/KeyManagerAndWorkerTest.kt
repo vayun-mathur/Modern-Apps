@@ -3,7 +3,12 @@ package com.vayunmathur.backup.platform
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.ListenableWorker
+import androidx.work.NetworkType
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
 import androidx.work.testing.TestListenableWorkerBuilder
+import androidx.work.testing.WorkManagerTestInitHelper
+import com.vayunmathur.backup.data.BackendType
 import com.vayunmathur.backup.data.BackupConfig
 import com.vayunmathur.backup.domain.crypto.Bip39
 import com.vayunmathur.backup.platform.crypto.KeyManager
@@ -73,5 +78,25 @@ class KeyManagerAndWorkerTest {
         val result = worker.doWork()
         assertTrue(result is ListenableWorker.Result)
         config.clear(); KeyManager(ctx).clear()
+    }
+
+    @Test fun scheduleUsesOfflineConstraintsForSafNetworkForWebDavAndCancelStopsWork() {
+        WorkManagerTestInitHelper.initializeTestWorkManager(ctx)
+        val wm = WorkManager.getInstance(ctx)
+
+        FileBackupWorker.schedule(ctx, BackendType.SAF)
+        val safInfos = wm.getWorkInfosForUniqueWork(FileBackupWorker.WORK_NAME).get()
+        assertEquals(1, safInfos.size)
+        assertEquals(WorkInfo.State.ENQUEUED, safInfos.single().state)
+        assertEquals(NetworkType.NOT_REQUIRED, safInfos.single().constraints.requiredNetworkType)
+
+        FileBackupWorker.schedule(ctx, BackendType.WEBDAV)
+        val davInfos = wm.getWorkInfosForUniqueWork(FileBackupWorker.WORK_NAME).get()
+        assertEquals(1, davInfos.size)
+        assertEquals(NetworkType.CONNECTED, davInfos.single().constraints.requiredNetworkType)
+
+        FileBackupWorker.cancel(ctx)
+        val cancelledInfos = wm.getWorkInfosForUniqueWork(FileBackupWorker.WORK_NAME).get()
+        assertTrue(cancelledInfos.all { it.state == WorkInfo.State.CANCELLED })
     }
 }

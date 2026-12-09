@@ -1,13 +1,9 @@
 package com.vayunmathur.backup
 
-import android.Manifest
-import android.content.Intent
-import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.platform.LocalContext
 import com.vayunmathur.backup.platform.BackupViewModel
 import com.vayunmathur.backup.ui.DashboardScreen
 import com.vayunmathur.backup.ui.OnboardingScreen
@@ -16,7 +12,6 @@ import com.vayunmathur.library.util.rememberNavBackStack
 
 @Composable
 fun Navigation(viewModel: BackupViewModel) {
-    val context = LocalContext.current
     val state = viewModel.state
     val start = if (state.onboarded) Route.Dashboard else Route.Onboarding
     val backStack = rememberNavBackStack<Route>(start)
@@ -34,26 +29,12 @@ fun Navigation(viewModel: BackupViewModel) {
     val folderPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocumentTree(),
     ) { uri ->
-        if (uri != null) {
-            context.contentResolver.takePersistableUriPermission(
-                uri,
-                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
-            )
-            viewModel.setSafBackend(uri.toString())
-        }
+        if (uri != null) viewModel.onFolderPicked(uri)
     }
     val mediaPermissions = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
-    ) { viewModel.backupFilesNow() }
-    val mediaPermissionList = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        arrayOf(
-            Manifest.permission.READ_MEDIA_IMAGES,
-            Manifest.permission.READ_MEDIA_VIDEO,
-            Manifest.permission.READ_MEDIA_AUDIO,
-        )
-    } else {
-        arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
-    }
+    ) { grants -> viewModel.onMediaPermissionsResult(grants) }
+    val mediaPermissionList = BackupViewModel.mediaPermissionsForSdk()
 
     MainNavigation(backStack) {
         entry<Route.Onboarding> {

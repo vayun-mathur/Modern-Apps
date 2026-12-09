@@ -2,6 +2,7 @@ package com.vayunmathur.backup.data.files
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.vayunmathur.backup.data.backend.BackupBackend
 import com.vayunmathur.backup.data.backend.BackupRepository
 import com.vayunmathur.backup.data.backend.InMemoryBackend
 import com.vayunmathur.backup.domain.crypto.Crypto
@@ -10,8 +11,12 @@ import kotlinx.serialization.json.Json
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.io.File
+import java.io.IOException
+import java.io.InputStream
+import javax.crypto.AEADBadTagException
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -139,5 +144,76 @@ class FileBackupManagerTest {
         assertEquals(listOf(e), Json.decodeFromString<FileIndex>(json).files)
         assertEquals(emptyList(), FileIndex().files)
         assertTrue(json.contains("\"fileId\":\"id\""))
+    }
+
+    @Test fun wrongKeyFailsLoudlyAndDoesNotWipeExistingManifest() = runBlocking<Unit> {
+        val (repo, backend, manager) = setup()
+        val entry = FileEntry("id1", "photo.jpg", "Pictures/", "image/jpeg", 3, 100L, "image")
+        repo.writeEncrypted(
+            "files/index.json",
+            Json.encodeToString(FileIndex.serializer(), FileIndex(listOf(entry))).toByteArray(),
+        )
+        val wrongKey = ByteArray(32) { (it + 99).toByte() }
+        val wrongManager = FileBackupManager(ctx, BackupRepository(backend, Crypto(wrongKey)))
+
+        // Both backup and restore must fail loudly on wrong recovery key rather than
+        // overwriting files/index.json or reporting "0 restored".
+        assertFailsWith<AEADBadTagException> { wrongManager.backupAll() }
+        assertFailsWith<AEADBadTagException> { wrongManager.restoreAll() }
+        assertEquals(listOf(entry), manager.listBackedUp())
+    }
+
+    @Test fun transientIndexReadErrorDoesNotWipeManifest() = runBlocking<Unit> {
+        val (repo, inner, manager) = setup()
+        val entry = FileEntry("id1", "photo.jpg", "Pictures/", "image/jpeg", 3, 100L, "image")
+        repo.writeEncrypted(
+            "files/index.json",
+            Json.encodeToString(FileIndex.serializer(), FileIndex(listOf(entry))).toByteArray(),
+        )
+        val flakyBackend = object : BackupBackend by inner {
+            override suspend fun <T> read(path: String, reader: suspend (InputStream) -> T): T {
+                if (path == "files/index.json") throw IOException("simulated read drop")
+                return inner.read(path, reader)
+            }
+        }
+        val flakyManager = FileBackupManager(ctx, BackupRepository(flakyBackend, Crypto(key)))
+        assertFailsWith<IOException> { flakyManager.backupAll() }
+        // Original manifest on the underlying backend must remain completely intact.
+        assertEquals(listOf(entry), manager.listBackedUp())
+    }
+
+    @Test fun failedReRestorePreservesPreviouslyRestoredFile() = runBlocking<Unit> {
+        val (repo, _, manager) = setup()
+        val entry = FileEntry("id1", "keep.jpg", "Pictures/", "image/jpeg", 4, 100L, "image")
+        repo.writeEncrypted(
+            "files/index.json",
+            Json.encodeToString(FileIndex.serializer(), FileIndex(listOf(entry))).toByteArray(),
+        )
+        repo.writeEncrypted(BackupRepository.filePath("id1"), "good".toByteArray())
+        assertEquals(1, manager.restoreAll())
+        val base = File(ctx.getExternalFilesDir(null), "BackupRestore")
+        val restoredFile = File(base, "Pictures/keep.jpg")
+        assertEquals("good", restoredFile.readText())
+
+        // Corrupt the remote blob and re-run restore: the already-restored good copy
+        // must survive intact and no staging temp file may remain.
+        repo.backend.save(BackupRepository.filePath("id1"), byteArrayOf(2, 0, 0))
+        assertEquals(0, manager.restoreAll())
+        assertEquals("good", restoredFile.readText())
+        assertTrue(restoredFile.parentFile!!.listFiles().orEmpty().none { it.name.startsWith(".restore-") })
+    }
+
+    @Test fun restoreSanitizesBackslashesAndFallbackFileId() = runBlocking<Unit> {
+        val (repo, _, manager) = setup()
+        val entry = FileEntry("../evil-id", "..", "..\\win\\", "image/jpeg", 3, 100L, "image")
+        repo.writeEncrypted(
+            "files/index.json",
+            Json.encodeToString(FileIndex.serializer(), FileIndex(listOf(entry))).toByteArray(),
+        )
+        repo.writeEncrypted(BackupRepository.filePath(entry.fileId), "ok!".toByteArray())
+        assertEquals(1, manager.restoreAll())
+        val base = File(ctx.getExternalFilesDir(null), "BackupRestore")
+        assertEquals("ok!", File(base, "win/evil-id").readText())
+        assertFalse(File(ctx.getExternalFilesDir(null), "evil-id").exists())
     }
 }

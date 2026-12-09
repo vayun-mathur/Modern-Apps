@@ -90,5 +90,5 @@ class ConfigurableBackupTransportTest {
     private fun BackupTransport.transportFlagsCompat(): Int = getTransportFlags()
     private fun BackupTransport.availableRestoreSetsCompat() = getAvailableRestoreSets().toList()
     private fun BackupTransport.currentRestoreSetCompat(): Long = getCurrentRestoreSet()
-    private fun BackupTransport.nextRestorePackageCompat(): RestoreDescription = nextRestorePackage()
+    private fun BackupTransport.nextRestorePackageCompat(): RestoreDescription? = nextRestorePackage()
 }

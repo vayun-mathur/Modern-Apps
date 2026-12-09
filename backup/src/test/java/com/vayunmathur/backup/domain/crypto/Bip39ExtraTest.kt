@@ -29,6 +29,16 @@ class Bip39ExtraTest {
         assertFailsWith<IllegalArgumentException> { Bip39.mnemonicToEntropy(emptyList()) }
         assertFailsWith<IllegalArgumentException> { Bip39.mnemonicToEntropy(listOf("abandon")) }
         assertFailsWith<IllegalArgumentException> { Bip39.mnemonicToEntropy(listOf("abandon", "abandon")) }
+        // Multiples of 3 outside BIP-0039's {12, 15, 18, 21, 24} must be rejected even when
+        // their truncated checksum bits happen to match (3 words had a 50% false-accept rate,
+        // and 27+ words overflowed the 8-bit hash[0] checksum extraction).
+        assertFalse(Bip39.isValid(listOf("abandon", "abandon", "ability")))
+        assertFalse(Bip39.isValid(listOf("abandon", "abandon", "abandon")))
+        assertFalse(Bip39.isValid(List(6) { "abandon" }))
+        assertFalse(Bip39.isValid(List(9) { "abandon" }))
+        assertFalse(Bip39.isValid(List(27) { "abandon" }))
+        assertFailsWith<IllegalArgumentException> { Bip39.mnemonicToEntropy(listOf("abandon", "abandon", "ability")) }
+        assertFailsWith<IllegalArgumentException> { Bip39.mnemonicToEntropy(List(27) { "abandon" }) }
         assertFalse(Bip39.isValid(emptyList()))
         assertFalse(Bip39.isValid(listOf("notaword") + List(11) { "abandon" }))
         // Case sensitive: uppercase word not in list.
