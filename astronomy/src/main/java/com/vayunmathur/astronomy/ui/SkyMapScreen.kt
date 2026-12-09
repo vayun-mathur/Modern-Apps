@@ -75,6 +75,10 @@ fun SkyMapScreen(
                 screenH = sz.height.toFloat()
             },
     ) {
+        // 3D sky sphere behind the panel on headsets with 3D content;
+        // composes nothing (and creates no Subspace) anywhere else.
+        SkySphere(state.visibleSky)
+
         if (showCamera) {
             CameraBackground(Modifier.fillMaxSize()) { cameraOn = false }
         }

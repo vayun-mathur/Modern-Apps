@@ -17,7 +17,7 @@ _Install: ./install astronomy (dev by default)._
 **Gotchas:** Catalog data is generated (`scripts/` DB generators) — never hand-edit; sensor + location drive the sky, test with movement, not static.
 
 ## Android XR (same APK on headsets)
-The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost` inside the location-permission gate: on headsets with spatial UI the sky UI renders in a spatial panel; everywhere else it renders directly, unchanged. The camera AR background is capability-gated off on XR (`ui/SkyMapScreen` reads `XrCapabilities`): headsets expose no camera frames, so `CameraBackground` never composes there and the camera toggle is omitted; on phones the toggle and passthrough work exactly as before. The module declares `android.hardware.camera`/`camera.autofocus` as `required="false"`, so nothing in the merged manifest blocks headset installs.
+The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost` inside the location-permission gate: on headsets with spatial UI the sky UI renders in a spatial panel; everywhere else it renders directly, unchanged. The camera AR background is capability-gated off on XR (`ui/SkyMapScreen` reads `XrCapabilities`): headsets expose no camera frames, so `CameraBackground` never composes there and the camera toggle is omitted; on phones the toggle and passthrough work exactly as before. The module declares `android.hardware.camera`/`camera.autofocus` as `required="false"`, so nothing in the merged manifest blocks headset installs. With 3D content enabled, `ui/SkySphere` additionally textures the current `VisibleSky` (equirectangular alt/az unwrap of the same objects the stereographic canvas draws) onto a sphere entity surrounding the user in `Subspace`; it composes nothing when `isContent3dEnabled` is false.
 
 ## Key files
 ### Root — entry + navigation
@@ -49,6 +49,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/astronomy/platform/sensor/LocationProvider.kt
 ### ui/ — sky map + detail + search
 - com/vayunmathur/astronomy/ui/SkyMapPage.kt
+- com/vayunmathur/astronomy/ui/SkySphere.kt — XR 3D sky sphere (Subspace surface textured from `VisibleSky`; composes nothing off XR)
 - com/vayunmathur/astronomy/ui/SkyCanvas.kt
 - com/vayunmathur/astronomy/ui/SkyCanvasGestures.kt — transform-gesture channels (zoom-only vs pan takeover) for `SkyCanvas`
 - com/vayunmathur/astronomy/ui/DrawDeepSkyObjects.kt
