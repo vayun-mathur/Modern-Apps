@@ -24,6 +24,26 @@ private val instantBridge = object : NetworkBridge {
     ): FetchResult = FetchResult(status = 200, bytes = "{}".toByteArray())
 }
 
+/** E7: WASM parse deadline discipline. */
+class JsEngineWasmDeadlineTest {
+
+    // Minimal valid WASM module: magic + version, no sections.
+    private val emptyModule = byteArrayOf(0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00)
+
+    @Test
+    fun wasm_add_past_deadline_is_rejected_before_parse() {
+        val table = WasmTable(deadlineNanos = System.nanoTime() - 1)
+        val failure = assertFailsWith<IllegalStateException> { table.add(emptyModule) }
+        assertTrue(failure.message!!.contains("timed out"), failure.message)
+    }
+
+    @Test
+    fun wasm_add_within_deadline_instantiates() {
+        val table = WasmTable(deadlineNanos = System.nanoTime() + 60_000_000_000L)
+        assertEquals(1, table.add(emptyModule))
+    }
+}
+
 /** E6: CDM session leak on malformed key response. */
 class JsEngineCdmLeakTest {
 

@@ -101,13 +101,32 @@ interface WidevineCrypto {
 }
 
 /** Live WASM instances for one engine invocation, keyed by small integer handles. */
-private class WasmTable {
+internal class WasmTable(
+    /** Engine-call deadline (nanoTime); parse/instantiate check it. */
+    private val deadlineNanos: Long = Long.MAX_VALUE,
+) {
     private var nextId = 1
     private val instances = mutableMapOf<Int, Instance>()
+
+    private fun checkDeadline(stage: String) {
+        if (System.nanoTime() > deadlineNanos) {
+            error("__uwasm: timed out ($stage past the engine deadline)")
+        }
+    }
 
     fun add(bytes: ByteArray): Int {
         if (bytes.size > MAX_WASM_BYTES) error("__uwasm: module too large (${bytes.size} bytes, max $MAX_WASM_BYTES)")
         if (instances.size >= MAX_WASM_INSTANCES) error("__uwasm: too many live instances (max $MAX_WASM_INSTANCES)")
+        // Parse/instantiate run under the engine deadline discipline:
+        // the deadline is checked before and after each phase. Residual:
+        // Chicory's Parser.parse/Instance.build are blocking calls with
+        // no interrupt hook, so a single pathological module can still
+        // overrun until the current phase returns; the size cap above
+        // (8 MiB) bounds that overrun, and the after-check prevents any
+        // further JS/WASM work once it has happened.
+        checkDeadline("module parse")
+        val parsed = Parser.parse(bytes)
+        checkDeadline("module instantiate")
         // Zero-import modules take the empty-imports path; the default memory
         // factory is ByteBufferMemory, the Android-preferred implementation.
         // Never select ByteArrayMemory (VarHandle/MethodHandles).
@@ -246,7 +265,7 @@ class JsPluginEngine(
             qjs.memoryLimit = memoryLimitBytes
             qjs.maxStackSize = maxStackBytes
             qjs.evaluationTimeoutMillis = timeoutMs
-            val wasm = WasmTable()
+            val wasm = WasmTable(deadlineNanos)
             defineFetch(qjs, deadlineNanos)
             defineWasm(qjs, wasm)
             defineCrypto(qjs, openWidevineSessions)
