@@ -82,7 +82,7 @@ sign-in contexts. The plugin cannot complete that check, so such a
 sign-in stays blocked in UniFlix. Email-code and consent steps carry
 the same limit.
 
-### Netflix — `netflix.js` (version 0.3.5, experimental)
+### Netflix — `netflix.js` (version 0.3.6, experimental)
 
 Netflix titles cannot play in UniFlix yet. This plugin covers
 sign-in and playback experimentation only: its playback call returns

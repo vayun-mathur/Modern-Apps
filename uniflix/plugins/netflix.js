@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.netflix name="Netflix" version=0.3.5
+// @uniflix-plugin id=com.vayunmathur.uniflix.netflix name="Netflix" version=0.3.6
 //
 // Netflix for UniFlix — experimental. Replays the official Android app's
 // own requests (com.netflix.mediaclient 9.95.0), as decompiled:
@@ -450,18 +450,15 @@ function decryptEnvelope(c, b64Data, b64Sig) {
 
 // MSL error envelope (o/C34710pOm.java): a failed message's first
 // object carries errordata instead of headerdata — the error JSON
-// { errorcode (enum name), internalcode, errormsg, usermsg },
-// encrypted with the message's crypto context (identity for the
-// plaintext handshake context, the CDM context afterwards). Surface
-// the server's errorcode/errormsg verbatim.
+// { errorcode (enum name), internalcode, errormsg, usermsg }. The app
+// parses it with the ENTITY-AUTH crypto context (the pOm constructor
+// decrypts via the entity scheme's context, never the message's CDM
+// session context), which for WIDEVINE_APPID is the identity context
+// o/C34682pNl.java — so errordata is plaintext here on every message,
+// handshake or not. Surface the server's errorcode/errormsg verbatim.
 function mslErrorText(c, respEnvelope, handshake) {
     try {
-        var plain;
-        if (handshake) {
-            plain = b64decode(respEnvelope.errordata || "");
-        } else {
-            plain = decryptEnvelope(c, respEnvelope.errordata, respEnvelope.signature);
-        }
+        var plain = b64decode(respEnvelope.errordata || "");
         var err = JSON.parse(utf8Decode(plain));
         var parts = [];
         if (err.errorcode) parts.push(String(err.errorcode));

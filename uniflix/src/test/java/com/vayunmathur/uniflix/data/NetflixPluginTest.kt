@@ -1027,7 +1027,7 @@ class NetflixPluginTest {
     }
 
     @Test
-    fun encrypted_msl_errordata_on_playback_is_decrypted_then_surfaced() { runBlocking {
+    fun post_handshake_msl_errordata_uses_entity_auth_context_then_surfaced() { runBlocking {
         val crypto = fakeCrypto()
         val errJson = """{"errorcode":"MSL_MASTERTOKEN_EXPIRED","errormsg":"master token expired mid-playback","internalcode":7}"""
         val bridge = RecordingBridge { body ->
@@ -1052,8 +1052,10 @@ class NetflixPluginTest {
                             ),
                         )
                     } else {
-                        val (edata, esig) = encryptEnvelope(crypto, errJson.toByteArray())
-                        ok("""{"errordata":"$edata","signature":"$esig"}""")
+                        // o/C34710pOm.java parses errordata with the
+                        // entity-auth (identity) context, not the CDM
+                        // session context: plaintext base64, no CDM wrap.
+                        ok("""{"errordata":"${b64(errJson.toByteArray())}","signature":""}""")
                     }
                 }
             }
@@ -1068,7 +1070,7 @@ class NetflixPluginTest {
         }
         assertTrue(failure.message!!.contains("MSL_MASTERTOKEN_EXPIRED"), failure.message)
         assertTrue(failure.message!!.contains("master token expired"), failure.message)
-        assertTrue(crypto.closedSessions.isNotEmpty(), "encrypted error exit must close CDM")
+        assertTrue(crypto.closedSessions.isNotEmpty(), "error exit must close CDM")
     }
     }
 
@@ -1296,7 +1298,7 @@ class NetflixPluginTest {
     }
 
     @Test
-    fun journey5_wrong_password_encrypted_userauth_errordata_verbatim_cdm_closed() { runBlocking {
+    fun journey5_wrong_password_userauth_errordata_verbatim_cdm_closed() { runBlocking {
         val crypto = fakeCrypto()
         val errJson = """{"errorcode":"USERAUTH_INVALID_PASSWORD","errormsg":"Invalid password for this account","internalcode":5007}"""
         val bridge = RecordingBridge { body ->
@@ -1305,8 +1307,8 @@ class NetflixPluginTest {
             if (first.containsKey("entityauthdata")) {
                 ok(mslResponse(crypto, handshakeHeaderJson(), payloadJson = null, plaintextHeader = true))
             } else {
-                val (edata, esig) = encryptEnvelope(crypto, errJson.toByteArray())
-                ok("""{"errordata":"$edata","signature":"$esig"}""")
+                // Entity-auth context errordata (identity), as above.
+                ok("""{"errordata":"${b64(errJson.toByteArray())}","signature":""}""")
             }
         }
         val provider = JsStreamProvider(
