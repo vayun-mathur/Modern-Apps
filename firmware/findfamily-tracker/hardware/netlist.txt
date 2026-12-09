@@ -1,27 +1,40 @@
 # FindFamily AirTag-Sized UWB+BLE Tag (Option 1: Murata Type 2AB + CR2032) — Verified Netlist
-# Silicon: Murata LBUA5QJ2AB-828 (Qorvo QM33120W + Nordic nRF52840, FCC ID VPYLB2AB)
-# Mechanical: 29.0 mm diameter x 0.8 mm 4-layer circular PCB inside 31.9 x 7.8 mm AirTag shell.
+# Silicon: Murata LBUA5QJ2AB-828 (Qorvo QM33120W + Nordic nRF52840 + internal ST LIS2DW12, FCC ID VPYLB2AB)
+# Mechanical: 29.0 mm diameter x 0.8 mm 4-layer circular PCB inside 31.9 x 8.1 mm AirTag shell.
+# Stackup note (Murata AN-ZZ2AB-001 s7): void L2 (In1.Cu) directly under 50-ohm RF traces (ANT1 & BT_ANT)
+# so reference ground plane is >= 0.45 mm below L1 (L3/In2.Cu or L4/B.Cu), and remove solder mask over UWB trace.
+# Accelerometer note: Murata Type 2AB integrates ST LIS2DW12 internally (P0.19 SCL pin 30, P0.22 SDA pin 29,
+# P1.03 CS, P1.00 SA0, P1.01 INT1, P1.04 INT2) — no external U3/C8/R1/R2 required.
 
 # Net Name         : Connected Pins
-VBAT_RAW           : BT1_POS(CR2032 +), U2.VIN(TPS63900), C3.1(10uF), R3.1(100k VBAT sense top)
-BUCK_LX1           : U2.LX1, L1.1(2.2uH)
-BUCK_LX2           : U2.LX2, L1.2(2.2uH)
-+3V0_RAIL          : U2.VOUT, C4.1(10uF), C1.1(220uF polymer), C2.1(220uF polymer), U1.44(VDD1), U1.43(VDD2), U1.46(VDDMCU), C5.1, C6.1, C7.1, U3.9(VDD), U3.10(VDD_IO), C8.1, U4.VDD, C10.1, R1.1, R2.1, J1.4(VDD)
-UWB_RF1            : U1.37(ANT1) --[50 ohm microstrip + pi-match]--> ANT1(Qorvo WB003 PCB antenna, north edge)
-BLE_RF             : U1.17(BT_ANT) --[50 ohm microstrip + pi-match]--> ANT2(Murata JS-1055 BLE PCB antenna, south edge)
-UWB_RF2_NC         : U1.27(ANT2) [NC - single-antenna FiRa responder]
-SWD_CLK            : U1.24(SWDCLK), J1.2(SWDCLK)
+VBAT_RAW           : BT1_POS(Keystone 110TR CR2032 +), U2.10(VIN), U2.1(EN), U2.2(SEL), C5.1(22uF 0603), Q2.S(AO3401A), R_PU.1(1M)
+BUCK_CFG1          : U2.3(CFG1), R5.1(20.5k 1% E96 -> VO(2)=3.0V; R5.2=GND)
+BUCK_CFG2          : U2.4(CFG2), R6.1(1.87k 1% E96 -> ILIM=25mA; R6.2=GND)
+BUCK_CFG3          : U2.5(CFG3), R7.1(13.3k 1% E96 -> VO(1)=3.0V; R7.2=GND)
+BUCK_LX1           : U2.9(LX1), L1.1(DFE201610E-2R2M=P2 2.2uH)
+BUCK_LX2           : U2.7(LX2), L1.2(DFE201610E-2R2M=P2 2.2uH)
++3V0_RAIL          : U2.6(VOUT), C6.1(22uF 0603), C1.1(100uF 1206), C2.1(100uF 1206), C3.1(100uF 1206), C4.1(100uF 1206), U1.44(VDD1), U1.43(VDD2), U1.46(VDDMCU), C7.1(100nF), C8.1(100nF), C9.1(100nF), U4.15(VIN), C13.1(2.2uF 16V 0603), J1.4(VDD)
+UWB_RF1_IN         : U1.37(ANT1), C_UWB1.1(DNP 0402), R_RF2.1(0R 0402) [50-ohm trace, L2 voided, F.Mask open]
+UWB_RF1_ANT        : R_RF2.2(0R 0402), C_UWB2.1(DNP 0402), ANT1(Qorvo WB003 PCB antenna, north edge, >=7.5mm bat-free)
+UWB_RF2_TERM       : U1.27(ANT2), R_TERM.1(49.9R 1% 0402; R_TERM.2=GND)
+BLE_RF_IN          : U1.17(BT_ANT), C_BT1.1(DNP 0402), R_RF1.1(0R 0402) [50-ohm trace, L2 voided]
+BLE_RF_ANT         : R_RF1.2(0R 0402), C_BT2.1(DNP 0402), ANT2(Murata JS-1055 BLE PCB antenna, east edge, 90-deg orthogonal)
 SWD_DIO            : U1.25(SWDIO), J1.1(SWDIO)
+SWD_CLK            : U1.24(SWDCLK), J1.2(SWDCLK)
 N_RESET            : U1.35(P0.18/nRESET), J1.3(nRST)
-I2C_SDA            : U1.5(P0.26), U3.4(SDA), R1.2(4.7k)
-I2C_SCL            : U1.4(P0.27), U3.1(SCL), R2.2(4.7k)
-ACCEL_INT1         : U1.57(P0.14), U3.11(INT1)
-BTN_PAIR           : U1.56(P0.13), SW1.1 (SW1.2=GND)
-PIEZO_PWM          : U1.54(P0.12), U4.DIN
-PIEZO_EN           : U1.55(P0.11), U4.EN1
-PIEZO_OUT_P        : U4.VO1, BZ1.1(PKMCS0909E4000-R1)
-PIEZO_OUT_N        : U4.VO2, BZ1.2
-VBAT_SENSE_EN      : U1.6(P0.30), Q1.G(BSS138W)
-VBAT_DIV_MID       : R3.2(100k), R4.1(100k), U1.7(P0.28/AIN4)
-VBAT_DIV_BOT       : R4.2(100k), Q1.D (Q1.S=GND -> 0 nA standby divider leakage)
-GND                : BT1_NEG(B.Cu ENIG 16mm pad), U1.GND(1,16,23,26,28,31,36,41,47,53,62,72-97), U2.GND, U3.GND/SA0, U4.GND, Q1.S, SW1.2, C1..C8.2, C10.2, J1.5
+BTN_PAIR           : U1.56(P0.13), SW1.1(Omron B3U-1000P; SW1.2=GND)
+PIEZO_PWM          : U1.54(P0.12), U4.3(DIN)
+PIEZO_EN           : U1.55(P0.11), U4.1(EN1), U4.2(EN2) [tied HIGH=3x boost, LOW=shutdown]
+PAM_CN1            : U4.5(CN1), C10.2(1uF 25V 0402)
+PAM_CP1            : U4.11(CP1), C10.1(1uF 25V 0402)
+PAM_CN2            : U4.10(CN2), C11.2(1uF 25V 0402)
+PAM_CP2            : U4.14(CP2), C11.1(1uF 25V 0402)
+PAM_VOUT           : U4.13(VOUT), C12.1(2.2uF 16V 0603; C12.2=GND)
+PIEZO_OUT_P        : U4.9(VO1), BZ1.1(PKMCS0909E4000-R1)
+PIEZO_OUT_N        : U4.7(VO2), BZ1.2(PKMCS0909E4000-R1)
+VBAT_SENSE_EN      : U1.6(P0.30), Q1.G(BSS138)
+VBAT_PFET_G        : Q1.D(BSS138), Q2.G(AO3401A), R_PU.2(1M)
+VBAT_DIV_TOP       : Q2.D(AO3401A), R3.1(100k 1%)
+VBAT_DIV_MID       : R3.2(100k 1%), R4.1(100k 1%), U1.7(P0.28/AIN4) [R4.2=GND -> 0V when Q2 OFF, zero ESD back-power]
+NC_PINS            : U1.45(VUSB), U4.4(NC), U4.8(NC), U4.12(NC), U4.16(NC)
+GND                : BT1_NEG(B.Cu ENIG 14mm pad @ -1.0,-3.0), U1.GND(1,16,18,19,23,26,28,31,36,38,41,47,53,62,72-97), U2.8(GND), U2.EPAD, U4.6(GND), U4.EPAD, Q1.S, SW1.2, C1..C9.2, C12.2, C13.2, R4.2, R5.2, R6.2, R7.2, R_TERM.2, C_BT1.2(DNP), C_BT2.2(DNP), C_UWB1.2(DNP), C_UWB2.2(DNP), J1.5(GND)
