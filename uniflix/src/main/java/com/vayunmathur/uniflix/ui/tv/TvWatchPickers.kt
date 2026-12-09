@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.tv.TvButton
@@ -27,7 +28,11 @@ import com.vayunmathur.uniflix.ui.EmbeddedTextTrack
  * Cancel. Pickers are dialogs on TV — no bottom sheets ten feet away.
  */
 @Composable
-fun TvPickerDialog(title: String, onDismiss: () -> Unit, rows: LazyListScope.() -> Unit) {
+fun TvPickerDialog(
+    title: String,
+    onDismiss: () -> Unit,
+    rows: LazyListScope.(FocusRequester) -> Unit,
+) {
     val rowFocus = remember { FocusRequester() }
     TvInitialFocus(rowFocus, key = title)
     TvDialog(
@@ -38,7 +43,7 @@ fun TvPickerDialog(title: String, onDismiss: () -> Unit, rows: LazyListScope.() 
                 modifier = Modifier.fillMaxWidth().heightIn(max = 320.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                rows()
+                rows(rowFocus)
             }
         },
         buttons = {
@@ -67,12 +72,20 @@ internal fun TvServerPickerDialog(
     TvPickerDialog(
         title = stringResource(R.string.server),
         onDismiss = onDismiss,
-        rows = {
+        rows = { rowFocus ->
+            val initialServer = servers.firstOrNull {
+                it.equals(selectedTitle ?: "", ignoreCase = true)
+            } ?: servers.firstOrNull()
             items(servers, key = { "server-$it" }) { server ->
                 TvListRow(
                     headline = server,
                     selected = server.equals(selectedTitle ?: "", ignoreCase = true),
                     onClick = { onSelect(server) },
+                    modifier = if (server == initialServer) {
+                        Modifier.focusRequester(rowFocus)
+                    } else {
+                        Modifier
+                    },
                 )
             }
         },
@@ -97,7 +110,7 @@ internal fun TvSubtitlePickerDialog(
     TvPickerDialog(
         title = stringResource(R.string.subtitles_cc),
         onDismiss = onDismiss,
-        rows = {
+        rows = { rowFocus ->
             items(listOf(Unit), key = { "sub-off" }) {
                 TvListRow(
                     headline = stringResource(R.string.subtitles_off),
@@ -143,6 +156,11 @@ internal fun TvAudioPickerDialog(
                     headline = stringResource(R.string.auto),
                     selected = selected == null,
                     onClick = { onSelect(null) },
+                    modifier = if (selected == null) {
+                        Modifier.focusRequester(rowFocus)
+                    } else {
+                        Modifier
+                    },
                 )
             }
             items(audioTracks, key = { "audio-${it.id}" }) { track ->
@@ -150,6 +168,11 @@ internal fun TvAudioPickerDialog(
                     headline = track.displayName,
                     selected = selected?.id == track.id,
                     onClick = { onSelect(track) },
+                    modifier = if (selected?.id == track.id) {
+                        Modifier.focusRequester(rowFocus)
+                    } else {
+                        Modifier
+                    },
                 )
             }
         },
@@ -167,12 +190,17 @@ internal fun TvQualityPickerDialog(
     TvPickerDialog(
         title = stringResource(R.string.quality),
         onDismiss = onDismiss,
-        rows = {
+        rows = { rowFocus ->
             items(listOf(Unit), key = { "q-auto" }) {
                 TvListRow(
                     headline = stringResource(R.string.auto),
                     selected = selectedHeight == null,
                     onClick = { onSelect(null) },
+                    modifier = if (selectedHeight == null) {
+                        Modifier.focusRequester(rowFocus)
+                    } else {
+                        Modifier
+                    },
                 )
             }
             items(heights, key = { "q-$it" }) { height ->
@@ -180,6 +208,11 @@ internal fun TvQualityPickerDialog(
                     headline = resolutionLabel(height),
                     selected = selectedHeight == height,
                     onClick = { onSelect(height) },
+                    modifier = if (selectedHeight == height) {
+                        Modifier.focusRequester(rowFocus)
+                    } else {
+                        Modifier
+                    },
                 )
             }
         },
