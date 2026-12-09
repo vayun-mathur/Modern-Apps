@@ -17,7 +17,7 @@ _Install: ./install measure (dev by default)._
 **Gotchas:** VIO needs device calibration + motion — test measuring by moving, not screenshots; intrinsics vary per device.
 
 ## Android XR (same APK on headsets)
-The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the measure UI renders in a spatial panel; everywhere else it renders directly, unchanged. This module has no watch or TV routing, so no other entry point is affected.
+The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the measure UI renders in a spatial panel; everywhere else it renders directly, unchanged. This module has no watch or TV routing, so no other entry point is affected. On a headset the AR page additionally swaps its `ArHitProvider` to `platform/XrArHitProvider` (Jetpack XR planes/device pose/centre-ray raycast/world anchors via `:library:xr`'s `XrPerception`, gated on spatial UI capability): tracking quality, plane presence and reticle hits come from perception, placed points are fixed with runtime anchors, and the camera/`measure_cv` path never runs there. On phones the provider, availability checks and camera flow are exactly the Rust VIO path. XR anchors have no 2D panel projection yet, so the overlay draws no anchor screen points on headsets; distances are computed from the 3D anchor positions as on phones.
 
 ## Key files
 ### Root — entry + navigation
@@ -36,6 +36,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 ### platform/ — ViewModel, intrinsics, IMU
 - com/vayunmathur/measure/platform/MeasureViewModel.kt
 - com/vayunmathur/measure/platform/MeasureUiContract.kt
+- com/vayunmathur/measure/platform/XrArHitProvider.kt — XR `ArHitProvider` over `:library:xr` perception (planes/pose/raycast/anchors)
 - com/vayunmathur/measure/platform/CameraIntrinsics.kt
 - com/vayunmathur/measure/platform/sensor/ImuRecorder.kt
 - com/vayunmathur/measure/platform/sensor/TiltSensor.kt

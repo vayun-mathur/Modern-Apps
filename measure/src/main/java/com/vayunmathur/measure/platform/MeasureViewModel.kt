@@ -136,6 +136,10 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app),
     override fun placeAtReticle() {
         val hit = arState.value.reticleHit ?: return
         if (!com.vayunmathur.measure.domain.ArFlow.canPlace(arState.value.flowState)) return
+        // XR providers additionally fix the point with a world anchor;
+        // the phone VIO provider does not implement the sink and its
+        // anchors stay engine-tracked exactly as before.
+        (hitProvider as? ArAnchorSink)?.anchor(hit)
         addResolvedAnchor(
             hit.position.x, hit.position.y, hit.position.z,
             onPlane = hit.kind == com.vayunmathur.measure.domain.HitKind.Plane,

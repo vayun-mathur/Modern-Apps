@@ -117,6 +117,8 @@ data class ArMeasureUiState(
     val hasPlane: Boolean = false,
     val unitSystem: UnitSystem = UnitSystem.Metric,
     val cameraPermissionGranted: Boolean = false,
+    /** True while an XR perception session (not the camera/VIO path) drives this screen. */
+    val xrSessionActive: Boolean = false,
     /** Typed flow state: the only source the page uses to gate placement. */
     val flowState: com.vayunmathur.measure.domain.ArFlowState =
         com.vayunmathur.measure.domain.ArFlowState.NoSession,

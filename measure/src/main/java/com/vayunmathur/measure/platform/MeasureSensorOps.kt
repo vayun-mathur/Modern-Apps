@@ -186,7 +186,11 @@ internal fun MeasureViewModel.refreshFlowImpl(nowMs: Long = System.currentTimeMi
     val s = arState.value
     // Camera permission outranks device-capability reasons: it is the
     // one the user can fix on the spot, after which the rest re-check.
+    // An XR perception session replaces the camera/VIO path wholesale:
+    // no native engine, no camera permission and no phone availability
+    // reason may gate it (the XR path never loads measure_cv).
     val unavailable = when {
+        s.xrSessionActive -> null
         !engineAvailable ->
             com.vayunmathur.measure.domain.ArUnavailableReason.NativeEngineMissing
         !s.cameraPermissionGranted ->
@@ -195,7 +199,7 @@ internal fun MeasureViewModel.refreshFlowImpl(nowMs: Long = System.currentTimeMi
     }
     val flow = com.vayunmathur.measure.domain.ArFlow.derive(
         unavailable = unavailable,
-        hasSession = vioEngine != null && s.cameraPermissionGranted,
+        hasSession = if (s.xrSessionActive) true else vioEngine != null && s.cameraPermissionGranted,
         quality = s.quality,
         reticleHit = s.reticleHit,
         scanningSinceMs = scanningSinceMs,
@@ -231,6 +235,12 @@ internal fun MeasureViewModel.addResolvedAnchor(x: Double, y: Double, z: Double,
     val anchor = Anchor(nextAnchorId++, x, y, z, onPlane)
     val anchors = arState.value.anchors + anchor
     arState.value = arState.value.copy(anchors = anchors).recomputedImpl()
+}
+
+/** Switch the AR screen between the phone camera/VIO path and an XR perception session. */
+internal fun MeasureViewModel.setXrSessionActive(active: Boolean) {
+    arState.value = arState.value.copy(xrSessionActive = active)
+    refreshFlowImpl()
 }
 
 internal fun MeasureViewModel.setUnavailableReason(

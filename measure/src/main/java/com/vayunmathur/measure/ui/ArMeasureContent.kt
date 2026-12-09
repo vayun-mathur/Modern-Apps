@@ -59,7 +59,7 @@ fun ArMeasureContent(
                     UnavailableNotice(unavailableMessage(unavailableReason), onOpenRuler)
                     return@Box
                 }
-                !state.cameraPermissionGranted -> {
+                !state.cameraPermissionGranted && !state.xrSessionActive -> {
                     UnavailableNotice(stringResource(R.string.ar_unavailable_camera), onOpenRuler)
                     return@Box
                 }

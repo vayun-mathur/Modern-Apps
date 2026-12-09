@@ -32,7 +32,12 @@ import com.vayunmathur.measure.platform.setCameraPermission
 import com.vayunmathur.measure.platform.setUnavailableReason
 import com.vayunmathur.measure.platform.tickFlow
 import com.vayunmathur.measure.platform.VioArHitProvider
+import com.vayunmathur.measure.platform.XrArHitProvider
+import com.vayunmathur.measure.platform.setXrSessionActive
 import com.vayunmathur.measure.platform.updateDiagnosticsImpl
+import com.vayunmathur.library.xr.platform.XrCapabilities
+import com.vayunmathur.library.xr.platform.XrPerception
+import com.vayunmathur.measure.data.model.TrackingQuality
 import com.vayunmathur.measure.ui.components.MeasureBottomBar
 import com.vayunmathur.measure.ui.components.ANALYSIS_SIZE
 import com.vayunmathur.measure.ui.components.MeasureCamera
@@ -46,19 +51,61 @@ fun ArMeasurePage(backStack: NavBackStack<Route>, viewModel: MeasureViewModel) {
     var canvasSize by remember { mutableStateOf(Size.Zero) }
     val context = LocalContext.current
 
-    val cameraGranted = rememberCameraPermission { viewModel.setCameraPermission(it) }
+    // XR gate: only a headset reporting spatial UI ever attempts a
+    // perception session. Phones never create one, so the phone camera
+    // path below is the only path they run.
+    val xrEnabled = XrCapabilities.current().isSpatialUiEnabled
+    var xrPerception by remember { mutableStateOf<XrPerception?>(null) }
+    var xrProvider by remember { mutableStateOf<XrArHitProvider?>(null) }
+
+    val cameraGranted = rememberCameraPermission(enabled = !xrEnabled) {
+        viewModel.setCameraPermission(it)
+    }
 
     // Availability is decided before any camera work: a device whose
     // camera clock cannot fuse with its IMU, or with no gyro/accel,
     // would otherwise coach "move your phone" forever (the old flow
     // never called timestampsAlignWithSensors at all).
-    LaunchedEffect(Unit) {
-        viewModel.hitProvider = VioArHitProvider(
-            engine = { engine },
-            analysisWidth = ANALYSIS_SIZE.width,
-            analysisHeight = ANALYSIS_SIZE.height,
-        )
-        viewModel.setUnavailableReason(availabilityReason(context))
+    LaunchedEffect(xrEnabled) {
+        if (xrEnabled) {
+            val perception = XrPerception.create(context)
+            xrPerception = perception
+            viewModel.setXrSessionActive(perception != null)
+            if (perception != null) {
+                val provider = XrArHitProvider { xrPerception }
+                xrProvider = provider
+                viewModel.hitProvider = provider
+            }
+        } else {
+            xrPerception = null
+            xrProvider = null
+            viewModel.setXrSessionActive(false)
+            viewModel.hitProvider = VioArHitProvider(
+                engine = { engine },
+                analysisWidth = ANALYSIS_SIZE.width,
+                analysisHeight = ANALYSIS_SIZE.height,
+            )
+            viewModel.setUnavailableReason(availabilityReason(context))
+        }
+    }
+
+    // XR tracking feed: device-pose tracking and detected planes drive
+    // the same quality/hasPlane state the camera path feeds, and the
+    // reticle polls the XR raycast instead of the VIO engine. Anchor
+    // screen projection stays phone-only: XR anchors are world-fixed
+    // by the runtime anchor created at placement, and the panel overlay
+    // has no honest 2D projection for them yet.
+    LaunchedEffect(xrProvider) {
+        val provider = xrProvider ?: return@LaunchedEffect
+        while (true) {
+            val snapshot = provider.snapshot()
+            viewModel.onTrackingUpdate(
+                if (snapshot.isTracking) TrackingQuality.Good else TrackingQuality.Initialising,
+                snapshot.hasPlane,
+            )
+            viewModel.refreshReticle()
+            delay(RETICLE_INTERVAL_MS)
+        }
     }
 
     // Continuous centre-reticle hit test: the reticle, not the finger,
@@ -114,7 +161,7 @@ fun ArMeasurePage(backStack: NavBackStack<Route>, viewModel: MeasureViewModel) {
         screenPoints = screenPoints,
         onCanvasSized = { canvasSize = it },
         cameraContent = {
-            if (cameraGranted && VioEngine.available) {
+            if (!xrEnabled && cameraGranted && VioEngine.available) {
                 MeasureCamera(
                     imuRecorder = viewModel.imuRecorder,
                     onTrackingUpdate = { q, hasPlane ->
@@ -166,7 +213,10 @@ private fun availabilityReason(context: Context): ArUnavailableReason? {
 
 /** Requests CAMERA lazily, so the four sensor tools never trigger a camera prompt. */
 @Composable
-private fun rememberCameraPermission(onResult: (Boolean) -> Unit): Boolean {
+private fun rememberCameraPermission(
+    enabled: Boolean = true,
+    onResult: (Boolean) -> Unit,
+): Boolean {
     val context = LocalContext.current
     var granted by remember {
         mutableStateOf(
@@ -178,7 +228,10 @@ private fun rememberCameraPermission(onResult: (Boolean) -> Unit): Boolean {
         granted = result
         onResult(result)
     }
-    LaunchedEffect(Unit) {
+    LaunchedEffect(enabled) {
+        // On XR the perception session replaces the camera entirely:
+        // never prompt for a phone camera permission there.
+        if (!enabled) return@LaunchedEffect
         onResult(granted)
         if (!granted) launcher()
     }
