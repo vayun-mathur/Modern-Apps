@@ -158,6 +158,28 @@ class ParamountPlusPluginTest {
     }
 
     @Test
+    fun lazy_sign_in_persists_cookie_and_device_at_mint_despite_later_failure() { runBlocking {
+        // Credentials-only resolve lazily logs in, then search fails:
+        // the minted cookie/deviceId must already be saved, not lost
+        // with the throw (the next resolve would mint another device).
+        val net = replacing(
+            "contentsearch/search.json",
+            FetchResult(status = 500, bytes = "<html>Gateway ErrorMarker</html>".toByteArray()),
+        )
+        val saved = mutableListOf<Map<String, String>>()
+        val failure = assertFailsWith<IllegalStateException> {
+            providerWith(net, """{"username":"viewer@example.com","password":"secret"}""") { saved += it }
+                .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        }
+        assertTrue(failure.message!!.contains("Gateway ErrorMarker"), failure.message)
+        assertTrue(
+            saved.any { it["cookie"] == "sess=abc123; uid=7" && !it["deviceId"].isNullOrBlank() },
+            saved.toString(),
+        )
+    }
+    }
+
+    @Test
     fun resolve_signs_in_automatically_when_only_credentials_are_stored() { runBlocking {
         val source = provider("""{"username":"viewer@example.com","password":"secret"}""")
             .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)

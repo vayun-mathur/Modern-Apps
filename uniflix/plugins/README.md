@@ -105,7 +105,7 @@ Setup takes three values beyond the shared sign-in fields:
    is the **Signed in** state above; it confirms the sign-in session,
    not playback.
 
-### Paramount+ — `paramountplus.js` (version 1.6.7)
+### Paramount+ — `paramountplus.js` (version 1.6.8)
 
 1. Import `paramountplus.js`, open its detail screen, type the
    Paramount+ email and password, and tap **Sign in**.

@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.paramountplus name="Paramount+" version=1.6.7
+// @uniflix-plugin id=com.vayunmathur.uniflix.paramountplus name="Paramount+" version=1.6.8
 //
 // Paramount+ for UniFlix. Uses your own Paramount+ session: no credentials
 // are stored in this file and nothing is scraped from the official app.
@@ -244,10 +244,19 @@ function ensureSession(c) {
     // (e.g. INVALID_CREDENTIALS), like login() and the other plugins'
     // ensureSession: masking it here would degrade the resolve to a
     // generic Topaz auth failure and lose the actionable code.
+    var previousCookie = c.cookie;
     var session = doLogin({ username: c.username, password: c.password,
         deviceType: c.deviceType, appVersion: c.appVersion, deviceId: c.deviceId });
     c.cookie = session.cookie || "";
     if (session.deviceId) c.deviceId = session.deviceId;
+    // Persist at mint time, not only via the caller's final session
+    // return: any post-login throw (search, episode scan, Topaz)
+    // would otherwise lose both the fresh cookie and its minted
+    // deviceId, and the next resolve would mint a different device.
+    // saveSession carries the cookie (changed vs previousCookie)
+    // plus the deviceId through __usaveconfig where the host
+    // supports it, with its blank/unchanged guards.
+    if (c.cookie) saveSession(c, previousCookie);
     return !!c.cookie;
 }
 
