@@ -6,7 +6,7 @@ _Install: ./install web (dev by default)._
 - Gradle: :web / dir: web/
 - Package roots present: ui, data, domain, platform
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
-- Deps: :library:room, :library:image, :library:network
+- Deps: :library:room, :library:image, :library:network, :library:xr
 - Metadata: metadata_data/web.md (present)
 - Rust: yes / screenshotTest: yes
 
@@ -27,6 +27,9 @@ _Install: ./install web (dev by default)._
 - PWA windows run outside the browser chrome (`PwaActivity` + `PwaHelper`); window-launch bugs live there, not in `BrowserPage`
 - The omnibox is browser navigation chrome, not screen-level search: the read-only address pill (`BrowserChrome`) and the editable address field anchored to its suggestions overlay (`BrowserOmniboxEditor`) carry `// SCAFFOLD SEARCH EXCEPTION:` markers — do not migrate them to `ScaffoldSearch` (String-typed top-title filter field; it cannot host the pill's read-only display, the editor's `TextFieldValue` selection control/Uri IME navigation submit, or bottom docking)
 - Dialogs are `Route` destinations (`NewFolderDialog`, `DeleteBookmarkDialog`, `DeleteFolderDialog`, `ClearHistoryDialog`, `CacheModeDialog`, `SearchEngineDialog`, `ClearBrowsingDataDialog`) with `DialogPage()` entries in `ui/WebDialogEntries.kt`; pages request them via callbacks (default: push the route) and never hold dialog state. Every `Route` leaf has a deterministic capture in `src/screenshotTest` (`<n>-<route-kebab>` in `MetadataPreviews`), rendered from stateless slices (`HistoryContent`, `DownloadsContent`, `InstalledSitesContent`, `SiteDataContent`, `SettingsContent`, `ShieldsContent`, `BookmarksScreen`) or the library dialog primitives
+
+## Android XR (same APK on headsets)
+The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity`'s `AppRoot` wraps `Navigation` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the browser UI renders in a spatial panel; everywhere else it renders directly, unchanged. The standalone `PwaActivity` is not wrapped.
 
 ## Key files
 ### Root — entry + navigation

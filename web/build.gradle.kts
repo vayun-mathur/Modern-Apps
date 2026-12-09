@@ -37,4 +37,7 @@ dependencies {
     implementation(project(":library:image"))
     // Browser must allow all certs (any host + corp proxies via user CAs) — SYSTEM permissive, documents intent.
     implementation(project(":library:network"))
+    // Android XR: same APK runs flat on phone/watch and as a spatial panel
+    // on headsets; SpatialAppHost decides at runtime (Wave 0 spike).
+    implementation(project(":library:xr"))
 }

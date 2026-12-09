@@ -17,6 +17,7 @@ import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.util.OfflineAware
+import com.vayunmathur.library.xr.ui.SpatialAppHost
 import com.vayunmathur.web.data.FaviconStore
 import com.vayunmathur.library.image.fetchers.HttpImageFetcher
 import com.vayunmathur.web.data.TabThumbnailStore
@@ -114,7 +115,10 @@ class MainActivity : MaActivity() {
                 onExternalUrlConsumed()
             }
         }
-        Navigation(viewModel)
+        // XR: spatial panel on headsets, direct render everywhere else.
+        SpatialAppHost {
+            Navigation(viewModel)
+        }
     }
 
     private fun handleIntentUrl(intent: Intent?) {
