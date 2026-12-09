@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.paramountplus name="Paramount+" version=1.6.6
+// @uniflix-plugin id=com.vayunmathur.uniflix.paramountplus name="Paramount+" version=1.6.7
 //
 // Paramount+ for UniFlix. Uses your own Paramount+ session: no credentials
 // are stored in this file and nothing is scraped from the official app.
@@ -295,41 +295,42 @@ function searchParamount(c, title) {
     return fetchJson(url, pplusHeaders(c));
 }
 
-function termYear(it) {
-    // The verified ContentTermNetworkResponse DTO (f74) carries no
-    // year/date key at all, and its movieAssets/showAssets are only
-    // artwork file paths, so a year can only come from extra keys a
-    // live reply carries beyond the DTO. Read every plausible one;
-    // absence is normal and simply leaves the year unused.
-    var keys = ["year", "releaseYear", "release_year", "premiereYear",
-        "showPremiereDate", "showPremiereDateStr", "premiereDate",
-        "releaseDate", "release_date", "firstAvailableDate", "airDate", "date"];
-    for (var i = 0; i < keys.length; i++) {
-        var v = it[keys[i]];
-        if (v === null || v === undefined) continue;
-        var m = String(v).match(/(19|20)[0-9]{2}/);
-        if (m) return parseInt(m[0], 10);
+function yearFromAny(v) {
+    if (typeof v === "number" && isFinite(v)) {
+        if (v >= 1900 && v <= 2099) return Math.floor(v);
+        // Epoch millis (may be negative for pre-1970 premieres).
+        var y = new Date(v).getUTCFullYear();
+        return y >= 1900 && y <= 2099 ? y : 0;
     }
-    var inTitle = String(it.title || "").match(/\((19|20)[0-9]{2}\)/);
-    return inTitle ? parseInt(inTitle[0].slice(1, 5), 10) : 0;
+    if (typeof v === "string") {
+        var m = v.match(/(19|20)[0-9]{2}/);
+        return m ? parseInt(m[0], 10) : 0;
+    }
+    return 0;
+}
+function yearInObject(obj, keys) {
+    if (!isObj(obj)) return 0;
+    for (var i = 0; i < keys.length; i++) {
+        var y = yearFromAny(obj[keys[i]]);
+        if (y) return y;
+    }
+    return 0;
 }
 function baseTitleNorm(raw) {
     var cut = String(raw || "").split(":")[0];
     return normTitle(cut);
 }
-// Best title match among content-search terms of the wanted kind
-// ("show" for series, "movie" for movies). Exact matches across ALL
-// terms outrank subtitle/base variants ("Space Show: The Movie" for
-// "Space Show"), which outrank substrings; within a class a term
-// whose year matches args.year outranks one with no year, which
-// outranks a conflicting year.
-function pickTerm(terms, title, kind, year) {
+// Title matches among content-search terms of the wanted kind
+// ("show" for series, "movie" for movies), ranked: exact matches
+// outrank subtitle/base variants ("Space Show: The Movie" for
+// "Space Show"), which outrank substrings; ties keep server order.
+// No year ranking happens here: the verified search DTO (f74) has
+// no year/date key at all, so a search term's year is unknowable.
+function termCandidates(terms, title, kind) {
     var want = normTitle(title);
-    if (!want || !isArr(terms)) return null;
+    if (!want || !isArr(terms)) return [];
     var wantBase = baseTitleNorm(title);
-    var wantYear = parseInt(year, 10) || 0;
-    var best = null;
-    var bestKey = null;
+    var out = [];
     for (var i = 0; i < terms.length; i++) {
         var it = isObj(terms[i]) ? terms[i] : {};
         if (strField(it.term_type || it.termType) !== kind) continue;
@@ -340,18 +341,69 @@ function pickTerm(terms, title, kind, year) {
         else if (baseTitleNorm(it.title) === want || name === wantBase) category = 1;
         else if (name.length >= 3 && (name.indexOf(want) >= 0 || want.indexOf(name) >= 0)) category = 2;
         if (category < 0) continue;
-        var ty = termYear(it);
-        var yearRank = !wantYear || !ty ? 1 : (ty === wantYear ? 0 : 2);
-        var key = [category, yearRank, Math.abs(name.length - want.length), i];
-        if (!bestKey || key[0] < bestKey[0] ||
-            (key[0] === bestKey[0] && (key[1] < bestKey[1] ||
-             (key[1] === bestKey[1] && (key[2] < bestKey[2] ||
-              (key[2] === bestKey[2] && key[3] < bestKey[3])))))) {
-            best = it;
-            bestKey = key;
-        }
+        out.push({ term: it, category: category, lenDiff: Math.abs(name.length - want.length), index: i });
     }
-    return best;
+    out.sort(function (a, b) {
+        return a.category - b.category || a.lenDiff - b.lenDiff || a.index - b.index;
+    });
+    return out;
+}
+function candidateId(term, kind) {
+    if (kind === "show") {
+        return strField(term.show_id !== undefined && term.show_id !== null ? term.show_id : term.showId);
+    }
+    return strField(term.movie_content_id !== undefined && term.movie_content_id !== null ?
+        term.movie_content_id : term.movieContentId);
+}
+// Per-candidate year, fetched only when a title/year decision needs
+// it. Shows: GET /apps-api/v3.0/{deviceType}/shows/{showId}.json ->
+// show.results[0].showPremiereDateStr (ShowNetworkResponse, m0k;
+// live anonymous probe 2026-12-09: "1966-09-08 00:50:00" for the
+// original series). Movies: GET
+// /apps-api/v2.0/{deviceType}/video/cid/{contentId}.json ->
+// itemList[0], a VideoDataDto (ovn) carrying originalReleaseYear
+// and airDate (live: airDate/_airDateISO in the release year,
+// title "Star Trek (2009)"); the movie detail's firstAvailableDate
+// is an availability date, not a release year, and is never used.
+// Any failure/absent field yields 0 (year unobtainable).
+function candidateYear(c, term, kind) {
+    var id = candidateId(term, kind);
+    if (!id) return 0;
+    try {
+        if (kind === "show") {
+            var j = fetchJson(PPLUS_BASE + "/apps-api/v3.0/" + c.deviceType +
+                "/shows/" + encodeURIComponent(id) + ".json", pplusHeaders(c));
+            var results = isObj(j.show) && isArr(j.show.results) ? j.show.results : [];
+            return yearInObject(results[0], ["showPremiereDateStr", "showPremiereDate",
+                "showPremiereDateMs", "premiereDate", "tuneInTime"]) ||
+                yearFromAny(results[0] && results[0].title);
+        }
+        var v = fetchJson(PPLUS_BASE + "/apps-api/v2.0/" + c.deviceType +
+            "/video/cid/" + encodeURIComponent(id) + ".json", pplusHeaders(c));
+        var items = isArr(v.itemList) ? v.itemList : [];
+        var fromVideo = yearInObject(items[0], ["originalReleaseYear", "airDate",
+            "_airDateISO", "releaseDate", "premiereDate"]) ||
+            yearFromAny(items[0] && items[0].title);
+        if (fromVideo) return fromVideo;
+        var d = fetchJson(PPLUS_BASE + "/apps-api/v3.0/" + c.deviceType +
+            "/movies/" + encodeURIComponent(id) + ".json", pplusHeaders(c));
+        var movie = isObj(d.movie) ? d.movie : {};
+        return yearInObject(movie.movieContent, ["originalReleaseYear", "airDate",
+            "_airDateISO", "releaseDate"]) ||
+            yearInObject(movie.trailerContent, ["originalReleaseYear", "airDate", "_airDateISO"]) ||
+            yearFromAny(movie.title);
+    } catch (e) {
+        return 0;
+    }
+}
+function describeCandidates(list, kind) {
+    var parts = [];
+    for (var i = 0; i < list.length; i++) {
+        parts.push("'" + strField(list[i].term.title) + "' (" + kind + " id " +
+            (candidateId(list[i].term, kind) || "?") + ", year " +
+            (list[i].fetchedYear ? list[i].fetchedYear : "unknown") + ")");
+    }
+    return parts.join(", ");
 }
 
 // Episode contentId for showId/season/episode via the show's Episodes
@@ -471,9 +523,35 @@ function pickContent(c, args, title) {
             Object.keys(search).join(",") + ", success=" + search.success + ")");
     }
     var terms = search.terms;
+    var kind = args.type === "series" ? "show" : "movie";
+    var candidates = termCandidates(terms, title, kind);
+    // Only the best title tier competes: an exact match is never
+    // ambiguous with a mere substring hit (unchanged behaviour).
+    var pool = candidates.length ? candidates.filter(function (cand) {
+        return cand.category === candidates[0].category;
+    }) : [];
+    var wantYear = parseInt(args.year, 10) || 0;
+    var chosen = pool.length ? pool[0] : null;
+    if (wantYear && pool.length > 1) {
+        // Search terms carry no year, so fetch each candidate's year
+        // and prefer the exact-year one. Rivals that stay
+        // indistinguishable (same year, or no year obtainable, or no
+        // exact-year rival at all) are named, never played at random:
+        // silently playing a remake is worse than failing loudly.
+        for (var y = 0; y < pool.length; y++) pool[y].fetchedYear = candidateYear(c, pool[y].term, kind);
+        var exact = pool.filter(function (cand) { return cand.fetchedYear === wantYear; });
+        if (exact.length === 1) {
+            chosen = exact[0];
+        } else {
+            var rivals = exact.length > 1 ? exact : pool;
+            throw new Error("Paramount+ ambiguous title match for '" + title +
+                "' (" + wantYear + "): " + rivals.length + " " + kind +
+                " candidates are indistinguishable: " + describeCandidates(rivals, kind) +
+                "; refusing to play one at random");
+        }
+    }
     if (args.type === "series") {
-        var show = pickTerm(terms, title, "show", args.year);
-        var showId = show ? strField(show.show_id !== undefined && show.show_id !== null ? show.show_id : show.showId) : "";
+        var showId = chosen ? candidateId(chosen.term, "show") : "";
         if (!showId) {
             throw new Error("Paramount+ has no show match for '" + title + "' (terms: " + terms.length + ")");
         }
@@ -484,12 +562,11 @@ function pickContent(c, args, title) {
         }
         return ep;
     }
-    var movie = pickTerm(terms, title, "movie", args.year);
-    var movieId = movie ? strField(movie.movie_content_id !== undefined && movie.movie_content_id !== null ? movie.movie_content_id : movie.movieContentId) : "";
+    var movieId = chosen ? candidateId(chosen.term, "movie") : "";
     if (!movieId) {
         throw new Error("Paramount+ has no match for '" + title + "' (terms: " + terms.length + ")");
     }
-    return { contentId: movieId, title: strField(movie.title) || title };
+    return { contentId: movieId, title: strField(chosen.term.title) || title };
 }
 
 // The app learns its public IP from /apps/user/ip.json and sends it as

@@ -854,9 +854,21 @@ class ParamountPlusPluginTest {
                 "contentsearch/search.json" in url -> FetchResult(
                     status = 200,
                     bytes = """{"terms":[
-                      {"term_type":"show","show_id":41,"title":"Space Show","year":1999},
-                      {"term_type":"show","show_id":42,"title":"Space Show","releaseYear":"2024"}
+                      {"term_type":"show","show_id":41,"title":"Space Show"},
+                      {"term_type":"show","show_id":42,"title":"Space Show"}
                     ]}""".toByteArray(),
+                )
+                // Search terms carry no year (f74 DTO); the year comes
+                // from each candidate's show detail premiere date.
+                "shows/41.json" in url -> FetchResult(
+                    status = 200,
+                    bytes = """{"show":{"results":[{"title":"Space Show","showPremiereDateStr":"1999-01-01 00:00:00"}]}}"""
+                        .toByteArray(),
+                )
+                "shows/42.json" in url -> FetchResult(
+                    status = 200,
+                    bytes = """{"show":{"results":[{"title":"Space Show","showPremiereDateStr":"2024-01-01 00:00:00"}]}}"""
+                        .toByteArray(),
                 )
                 // The 1999 show has no matching episode; picking it fails.
                 "shows/41/menu.json" in url -> FetchResult(
@@ -870,6 +882,93 @@ class ParamountPlusPluginTest {
         val source = providerOn(net, """{"cookie":"sess=1"}""")
             .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
         assertEquals("The Turn", source.title)
+    }
+    }
+
+    @Test
+    fun same_year_remake_candidates_are_ambiguous_not_played_at_random() { runBlocking {
+        val base = bridge()
+        val net = object : NetworkBridge {
+            override suspend fun fetch(
+                url: String,
+                method: String,
+                headers: Map<String, String>,
+                body: ByteArray?,
+            ): FetchResult = when {
+                "contentsearch/search.json" in url -> FetchResult(
+                    status = 200,
+                    bytes = """{"terms":[
+                      {"term_type":"show","show_id":41,"title":"Space Show"},
+                      {"term_type":"show","show_id":42,"title":"Space Show"}
+                    ]}""".toByteArray(),
+                )
+                "shows/41.json" in url || "shows/42.json" in url -> FetchResult(
+                    status = 200,
+                    bytes = """{"show":{"results":[{"title":"Space Show","showPremiereDateStr":"2024-01-01 00:00:00"}]}}"""
+                        .toByteArray(),
+                )
+                else -> base.fetch(url, method, headers, body)
+            }
+        }
+        val failure = assertFailsWith<IllegalStateException> {
+            providerOn(net, """{"cookie":"sess=1"}""")
+                .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        }
+        assertTrue(failure.message!!.contains("ambiguous"), failure.message)
+        assertTrue(failure.message!!.contains("41"), failure.message)
+        assertTrue(failure.message!!.contains("42"), failure.message)
+    }
+    }
+
+    @Test
+    fun movie_year_from_video_detail_picks_the_exact_year_remake() { runBlocking {
+        val base = bridge()
+        val net = object : NetworkBridge {
+            override suspend fun fetch(
+                url: String,
+                method: String,
+                headers: Map<String, String>,
+                body: ByteArray?,
+            ): FetchResult = when {
+                "contentsearch/search.json" in url -> FetchResult(
+                    status = 200,
+                    bytes = """{"terms":[
+                      {"term_type":"movie","movie_content_id":"mv-old","title":"Space Show"},
+                      {"term_type":"movie","movie_content_id":"mv-new","title":"Space Show"}
+                    ]}""".toByteArray(),
+                )
+                "video/cid/mv-old" in url -> FetchResult(
+                    status = 200,
+                    bytes = """{"itemList":[{"title":"Space Show (1999)","originalReleaseYear":1999}]}""".toByteArray(),
+                )
+                "video/cid/mv-new" in url -> FetchResult(
+                    status = 200,
+                    bytes = """{"itemList":[{"title":"Space Show (2024)","airDate":"2024-05-01T00:00:00-07:00"}]}"""
+                        .toByteArray(),
+                )
+                "irdeto-control/session-token.json" in url -> FetchResult(
+                    status = 200,
+                    bytes = """{"success":true,"streamingUrl":"https://cdn.example/new.mpd","url":"https://lic.example/wv","ls_session":"tok"}""".toByteArray(),
+                )
+                else -> base.fetch(url, method, headers, body)
+            }
+        }
+        val (counting, cap) = capturing { null }
+        val merged = object : NetworkBridge {
+            override suspend fun fetch(
+                url: String,
+                method: String,
+                headers: Map<String, String>,
+                body: ByteArray?,
+            ): FetchResult {
+                if ("irdeto-control/session-token.json" in url) return counting.fetch(url, method, headers, body)
+                return net.fetch(url, method, headers, body)
+            }
+        }
+        val source = providerOn(merged, """{"cookie":"sess=1"}""")
+            .resolve(tmdbId = 42, mediaType = MediaType.MOVIE, season = 0, episode = 0)
+        assertEquals("https://cdn.example/space-show.mpd", source.streamUrl)
+        assertTrue(cap.topazBodies.single().contains(""""contentId":"mv-new""""), cap.topazBodies.single())
     }
     }
 

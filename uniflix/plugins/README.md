@@ -105,7 +105,7 @@ Setup takes three values beyond the shared sign-in fields:
    is the **Signed in** state above; it confirms the sign-in session,
    not playback.
 
-### Paramount+ — `paramountplus.js` (version 1.6.6)
+### Paramount+ — `paramountplus.js` (version 1.6.7)
 
 1. Import `paramountplus.js`, open its detail screen, type the
    Paramount+ email and password, and tap **Sign in**.
@@ -125,9 +125,14 @@ Optional config keys: `deviceType` (default `androidphone`),
 returns no licence address.
 
 Limits: title matching follows the catalog title plus
-season/episode. A title the provider lists under a very different
-name finds no match, and a movie query whose search returns shows
-only reports no match.
+season/episode. When the catalog year is known and several
+same-title candidates exist, each candidate's year is fetched
+from its detail reply (show premiere date; movie video detail)
+and the exact-year candidate plays; candidates that cannot be
+told apart are reported as an ambiguous match instead of one
+playing at random. A title the provider lists under a very
+different name finds no match, and a movie query whose search
+returns shows only reports no match.
 
 ## Errors a viewer sees, and what each means
 
@@ -223,6 +228,10 @@ the detail screen. The exact texts below name the step that fails.
   the email and password.
 - "Paramount+ sign-in failed: too many login attempts, try again
   later" — the provider locks further attempts for now.
+- "Paramount+ ambiguous title match for '<title>' (<year>): …
+  candidates are indistinguishable: …; refusing to play one at
+  random" — several provider titles match the catalog title and
+  year and cannot be told apart. No title plays.
 - "Paramount+ sign-in failed (…): no session cookie returned" — the
   provider answers without the session cookie playback needs.
 - "stored Paramount+ session is not signed in …; sign in again in
