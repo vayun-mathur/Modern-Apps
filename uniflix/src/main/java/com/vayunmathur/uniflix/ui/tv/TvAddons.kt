@@ -169,6 +169,11 @@ internal fun TvAddonCard(
             entity.version.ifBlank { null }?.let { "v$it" },
         ).joinToString("  •  ").ifBlank { null },
         description = entity.lastError,
+        // Addon errors are persisted provider text (capped at 280 chars),
+        // including the Max Arkose phone-sign-in guidance TV users must
+        // act on. The default 2-line cap truncates that guidance, so let
+        // the error run in full; the stored cap bounds the card height.
+        descriptionLines = Int.MAX_VALUE,
         badges = {
             if (row.isDefault) TvBadge(text = stringResource(R.string.default_addon_short))
             if (!entity.enabled) TvBadge(text = stringResource(R.string.disabled))
