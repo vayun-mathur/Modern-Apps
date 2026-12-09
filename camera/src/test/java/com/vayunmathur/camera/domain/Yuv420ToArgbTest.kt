@@ -73,4 +73,49 @@ class Yuv420ToArgbTest {
         val chroma = plane(ByteArray(1) { 128.toByte() }, rowStride = 1, pixelStride = 1, w = 2, h = 2)
         assertNull(Yuv420ToArgb.convert(listOf(shortY, chroma, chroma), 2, 2))
     }
+
+    @Test fun convertAndConvertDownscaledLeaveBufferPositionUntouched() {
+        val frames = solidFrame(8, 6, y = 120, u = 110, v = 150)
+        frames.forEach { it.buffer.position(1) }
+        val full = Yuv420ToArgb.convert(frames, 8, 6)!!
+        assertEquals(8 * 6, full.size)
+        frames.forEach { assertEquals(1, it.buffer.position()) }
+
+        val small = Yuv420ToArgb.convertDownscaled(frames, 8, 6, 4, 3)!!
+        assertEquals(4 * 3, small.size)
+        frames.forEach { assertEquals(1, it.buffer.position()) }
+    }
+
+    @Test fun convertDownscaledMatchesConvertThenDownscaleArgbWithStrides() {
+        val srcW = 16
+        val srcH = 12
+        val yRowStride = 20 // 4 bytes row padding
+        val yBytes = ByteArray(yRowStride * srcH) { idx ->
+            val r = idx / yRowStride
+            val c = idx % yRowStride
+            if (c < srcW) ((16 + (r * 13 + c * 7) % 210)).toByte() else 0x55.toByte()
+        }
+        val cw = srcW / 2
+        val ch = srcH / 2
+        val cRowStride = cw * 2 + 2 // semi-planar pixelStride=2 + padding
+        val uBytes = ByteArray(cRowStride * ch) { idx -> ((90 + idx * 5) % 200).toByte() }
+        val vBytes = ByteArray(cRowStride * ch) { idx -> ((110 + idx * 3) % 200).toByte() }
+        val planes = listOf(
+            plane(yBytes, rowStride = yRowStride, pixelStride = 1, w = srcW, h = srcH),
+            plane(uBytes, rowStride = cRowStride, pixelStride = 2, w = srcW, h = srcH),
+            plane(vBytes, rowStride = cRowStride, pixelStride = 2, w = srcW, h = srcH),
+        )
+        val full = Yuv420ToArgb.convert(planes, srcW, srcH)!!
+        val expected = downscaleArgb(full, srcW, srcH, 5, 4)
+        val fused = Yuv420ToArgb.convertDownscaled(planes, srcW, srcH, 5, 4)!!
+        assertTrue(expected.contentEquals(fused), "fused convertDownscaled must match convert + downscaleArgb")
+
+        // Same-size fast path matches convert exactly.
+        val sameSize = Yuv420ToArgb.convertDownscaled(planes, srcW, srcH, srcW, srcH)!!
+        assertTrue(full.contentEquals(sameSize))
+
+        // Invalid destination dimensions return null.
+        assertNull(Yuv420ToArgb.convertDownscaled(planes, srcW, srcH, 0, 4))
+        assertNull(Yuv420ToArgb.convertDownscaled(planes, srcW, srcH, 4, -1))
+    }
 }

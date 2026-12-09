@@ -3,27 +3,25 @@ package com.vayunmathur.camera.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.camera.R
 import com.vayunmathur.camera.platform.CameraViewModel
+import com.vayunmathur.camera.platform.camera2AnalysisConsumer
+import com.vayunmathur.camera.platform.dispatchWearPreviewBitmap
 import com.vayunmathur.camera.platform.noteCamera2BindRequested
 import com.vayunmathur.camera.platform.onCamera2NightPreviewFailed
 import com.vayunmathur.camera.platform.onCamera2PreviewFailed
 import com.vayunmathur.camera.platform.onCamera2SloMoFailed
 import com.vayunmathur.camera.platform.registerCamera2ExtensionSession
 import com.vayunmathur.camera.platform.registerCamera2HighSpeedSession
-import com.vayunmathur.camera.platform.registerCamera2SloMoControl
-import com.vayunmathur.camera.platform.onViewfinderZoomRatio
-import com.vayunmathur.camera.platform.retrySessionBind
-import com.vayunmathur.camera.platform.camera2AnalysisConsumer
 import com.vayunmathur.camera.platform.registerCamera2Session
-import com.vayunmathur.library.log.Log
+import com.vayunmathur.camera.platform.registerCamera2SloMoControl
+import com.vayunmathur.camera.platform.retrySessionBind
 import com.vayunmathur.library.ui.ErrorState
 import com.vayunmathur.library.ui.R as UiR
 
@@ -61,6 +59,7 @@ internal fun CameraPreviewSurface(
     val useCamera2Preview = state.useCamera2Preview
     val useCamera2NightPreview = state.useCamera2NightPreview
     val useCamera2SloMoPreview = state.useCamera2SloMoPreview
+    val wearPreviewActive by viewModel.wearPreviewActive.collectAsState()
 
     if (
         com.vayunmathur.camera.platform.camera2.RecordingPreviewPolicy
@@ -88,6 +87,8 @@ internal fun CameraPreviewSurface(
                     viewModel.registerCamera2SloMoControl(control)
                 },
                 onError = { viewModel.onCamera2SloMoFailed(sloMoCamera2Id) },
+                wearPreviewActive = wearPreviewActive,
+                onWearPreviewBitmap = { bmp, rot -> viewModel.dispatchWearPreviewBitmap(bmp, rot) },
                 modifier = previewModifier,
             )
         } else {
@@ -116,6 +117,8 @@ internal fun CameraPreviewSurface(
                     viewModel.registerCamera2ExtensionSession(session)
                 },
                 onError = { viewModel.onCamera2NightPreviewFailed(nightCamera2Id) },
+                wearPreviewActive = wearPreviewActive,
+                onWearPreviewBitmap = { bmp, rot -> viewModel.dispatchWearPreviewBitmap(bmp, rot) },
                 modifier = previewModifier,
             )
         } else {

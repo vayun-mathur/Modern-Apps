@@ -1,5 +1,6 @@
 package com.vayunmathur.camera.ui
 
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
@@ -8,18 +9,26 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.wear.compose.material.Button
 import androidx.wear.compose.material.ButtonDefaults
+import androidx.wear.compose.material.LocalContentColor
 import androidx.wear.compose.material.MaterialTheme
 import com.vayunmathur.camera.data.WearCameraStore
 import com.vayunmathur.camera.domain.WearCaptureTheme
@@ -30,6 +39,9 @@ import com.vayunmathur.library.ui.IconCamera
 import com.vayunmathur.library.ui.IconStop
 import com.vayunmathur.library.ui.IconVideoCamera
 import com.vayunmathur.library.wearlink.camera.WearCameraState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.withContext
 
 /**
  * The watch's only screen while the phone Camera app is open: the live
@@ -37,24 +49,49 @@ import com.vayunmathur.library.wearlink.camera.WearCameraState
  * button — no other controls. The button's theme and icon follow the
  * mode selected on the phone (see `wearCaptureButtonSpec`), and tapping
  * it sends the capture handoff the phone executes in that mode. The
- * stream runs only while this screen is visible.
+ * stream runs only while this screen is visible and STARTED.
  */
 @Composable
 fun WearViewfinderScreen(store: WearCameraStore) {
     val context = LocalContext.current
+    val view = LocalView.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val connected by store.linkConnected.collectAsState()
     val state by store.state.collectAsState()
     val previewJpeg by store.previewJpeg.collectAsState()
     val rotation by store.previewRotation.collectAsState()
 
-    DisposableEffect(connected, state.phoneOpen) {
-        if (connected && state.phoneOpen) WearLinkBridge.startPreview(context)
-        onDispose { WearLinkBridge.stopPreview(context) }
+    // Keep the watch display awake while framing a live viewfinder.
+    DisposableEffect(view) {
+        val previous = view.keepScreenOn
+        view.keepScreenOn = true
+        onDispose { view.keepScreenOn = previous }
     }
-    val decoded =
-        remember(previewJpeg) {
-            previewJpeg?.let { runCatching { BitmapFactory.decodeByteArray(it, 0, it.size) }.getOrNull() }
+
+    // Stream only while the activity is STARTED (stops on onStop / dispose).
+    LaunchedEffect(lifecycleOwner, connected, state.phoneOpen) {
+        if (!connected || !state.phoneOpen) return@LaunchedEffect
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            WearLinkBridge.startPreview(context)
+            try {
+                awaitCancellation()
+            } finally {
+                WearLinkBridge.stopPreview(context)
+            }
         }
+    }
+
+    // Decode incoming JPEG frames off the main thread; clear immediately when null.
+    val decoded by produceState<Bitmap?>(initialValue = null, key1 = previewJpeg) {
+        val bytes = previewJpeg
+        if (bytes == null) {
+            value = null
+        } else {
+            value = withContext(Dispatchers.Default) {
+                runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size) }.getOrNull()
+            }
+        }
+    }
     WearViewfinderContent(
         state = state,
         bitmap = decoded,
@@ -75,15 +112,16 @@ fun WearViewfinderScreen(store: WearCameraStore) {
 @Composable
 internal fun WearViewfinderContent(
     state: WearCameraState,
-    bitmap: android.graphics.Bitmap?,
+    bitmap: Bitmap?,
     rotation: Int,
     onCapture: () -> Unit,
 ) {
     val spec = wearCaptureButtonSpec(state)
+    val imageBitmap = remember(bitmap) { bitmap?.asImageBitmap() }
     Box(modifier = Modifier.fillMaxSize()) {
-        if (bitmap != null) {
+        if (imageBitmap != null) {
             Image(
-                bitmap = bitmap.asImageBitmap(),
+                bitmap = imageBitmap,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize().rotate(rotation.toFloat()),
@@ -93,7 +131,7 @@ internal fun WearViewfinderContent(
         // Small capture button, lifted 24dp so the round bezel never
         // clips it. Its colours/icon are the phone mode's theme: still
         // modes use the theme's primary/secondary, video modes the error
-        // (record) colour, and recording shows the stop icon.
+        // (record) colour with white content, and recording shows stop.
         Button(
             onClick = onCapture,
             colors =
@@ -101,14 +139,18 @@ internal fun WearViewfinderContent(
                     WearCaptureTheme.Photo -> ButtonDefaults.primaryButtonColors()
                     WearCaptureTheme.Portrait -> ButtonDefaults.secondaryButtonColors()
                     WearCaptureTheme.Video, WearCaptureTheme.Recording ->
-                        ButtonDefaults.buttonColors(backgroundColor = MaterialTheme.colors.error)
+                        ButtonDefaults.buttonColors(
+                            backgroundColor = MaterialTheme.colors.error,
+                            contentColor = Color.White,
+                        )
                 },
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp).size(56.dp),
         ) {
+            val iconTint = LocalContentColor.current
             when (spec.theme) {
-                WearCaptureTheme.Recording -> IconStop()
-                WearCaptureTheme.Video -> IconVideoCamera()
-                WearCaptureTheme.Photo, WearCaptureTheme.Portrait -> IconCamera()
+                WearCaptureTheme.Recording -> IconStop(tint = iconTint)
+                WearCaptureTheme.Video -> IconVideoCamera(tint = iconTint)
+                WearCaptureTheme.Photo, WearCaptureTheme.Portrait -> IconCamera(tint = iconTint)
             }
         }
     }

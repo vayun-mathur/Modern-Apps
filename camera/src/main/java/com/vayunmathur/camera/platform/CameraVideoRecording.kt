@@ -214,6 +214,8 @@ internal fun CameraViewModel.startRecording() {
         motionSupplier = { sceneMotionEstimator.lastClassification },
         onMotionSample = { sample -> onSceneMotionSample(sample) },
         onError = { e -> onVideoEngineError(e) },
+        displayRotationDegrees = { captureDisplayRotationDegrees },
+        wearPreviewTapProvider = { wearPreviewTap },
     )
     camera2RecordingState.engine = engine
     camera2RecordingState.outputFile = cacheFile

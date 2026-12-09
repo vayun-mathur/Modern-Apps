@@ -47,19 +47,21 @@ class WearCameraStore(private val nowMillis: () -> Long = System::currentTimeMil
     private val _thumbnailJpeg = MutableStateFlow<ByteArray?>(null)
     val thumbnailJpeg: StateFlow<ByteArray?> = _thumbnailJpeg.asStateFlow()
 
+    private val lock = Any()
     private var lastPreviewSequence = -1L
     private var lastPreviewTimestampMillis = 0L
 
+    @Volatile
     var droppedStaleFrames: Long = 0L
         private set
 
-    fun setLinkConnected(connected: Boolean) {
+    fun setLinkConnected(connected: Boolean) = synchronized(lock) {
         val wasConnected = _linkConnected.value
         _linkConnected.value = connected
         if (!connected) {
             // Link down: no fake viewfinder. The last mirrored state stays
             // for context, but the live frame is gone.
-            clearLivePreview()
+            clearLivePreviewLocked()
             _awaitingPreviewSinceMillis.value = null
             lastPreviewSequence = -1L
             lastPreviewTimestampMillis = 0L
@@ -71,8 +73,22 @@ class WearCameraStore(private val nowMillis: () -> Long = System::currentTimeMil
         }
     }
 
+    /** Refreshes the first-frame wait window when the watch UI returns to STARTED. */
+    fun refreshAwaitingOnResume() = synchronized(lock) {
+        if (_linkConnected.value && _state.value.phoneOpen && _previewJpeg.value == null) {
+            _awaitingPreviewSinceMillis.value = nowMillis()
+        }
+    }
+
+    /** Refreshes the wait window when the user taps "Open in phone" while state already says open. */
+    fun onOpenOnPhoneRequested() = synchronized(lock) {
+        if (_linkConnected.value && _state.value.phoneOpen && _previewJpeg.value == null) {
+            _awaitingPreviewSinceMillis.value = nowMillis()
+        }
+    }
+
     /** Applies a mirrored phone state (state mirroring is replace, never merge). */
-    fun applyState(state: WearCameraState) {
+    fun applyState(state: WearCameraState) = synchronized(lock) {
         _state.value = state
         if (!state.phoneOpen) {
             _awaitingPreviewSinceMillis.value = null
@@ -87,14 +103,14 @@ class WearCameraStore(private val nowMillis: () -> Long = System::currentTimeMil
             // guard is kept — a late frame from the stopped stream (or a
             // replay of the frame just cleared) must not resurrect it;
             // the phone's sequence only moves forward within a session.
-            clearLivePreview()
+            clearLivePreviewLocked()
             if (state.phoneOpen && _awaitingPreviewSinceMillis.value == null) {
                 _awaitingPreviewSinceMillis.value = nowMillis()
             }
         }
     }
 
-    private fun clearLivePreview() {
+    private fun clearLivePreviewLocked() {
         _previewJpeg.value = null
         _previewRotation.value = 0
         _lastPreviewFrameAtMillis.value = null
@@ -103,35 +119,51 @@ class WearCameraStore(private val nowMillis: () -> Long = System::currentTimeMil
     /** Applies one preview frame body; returns false when malformed or stale. */
     fun applyPreviewFrame(body: ByteArray): Boolean {
         val decoded = PreviewFrame.decode(body) ?: return false
-        // Forward in the current stream, or a restarted phone stream: a
-        // new process/session restarts its sequence low while its frame
-        // timestamps keep moving forward, so a lower sequence carrying a
-        // newer timestamp is a new stream, not a stale replay. Anything
-        // else — a replayed/duplicated frame, or a late frame from before
-        // a restart (old timestamp, whatever its sequence) — is dropped.
-        val forward = decoded.sequence > lastPreviewSequence && decoded.timestampMillis >= lastPreviewTimestampMillis
-        val restarted =
-            decoded.sequence < lastPreviewSequence && decoded.timestampMillis > lastPreviewTimestampMillis
-        if (!forward && !restarted) {
-            droppedStaleFrames++
-            return false
+        return synchronized(lock) {
+            // Accept the first frame unconditionally (a phone up >24.85 days has
+            // bit 31 set in its 32-bit monotonic timestamp, so comparing against 0
+            // would falsely look negative). Thereafter use signed wrap-aware
+            // 32-bit arithmetic so rollover at 2^32 ms (~49.7 days) keeps flowing.
+            val accepted = if (lastPreviewSequence < 0L) {
+                true
+            } else {
+                val forward =
+                    decoded.sequence > lastPreviewSequence &&
+                        isTimestampAtOrAfter32(decoded.timestampMillis, lastPreviewTimestampMillis)
+                val restarted =
+                    decoded.sequence < lastPreviewSequence &&
+                        isTimestampAfter32(decoded.timestampMillis, lastPreviewTimestampMillis)
+                forward || restarted
+            }
+            if (!accepted) {
+                droppedStaleFrames++
+                return@synchronized false
+            }
+            lastPreviewSequence = decoded.sequence
+            lastPreviewTimestampMillis = decoded.timestampMillis
+            _previewRotation.value = decoded.rotationDegrees
+            _previewJpeg.value = decoded.jpeg
+            _lastPreviewFrameAtMillis.value = nowMillis()
+            _awaitingPreviewSinceMillis.value = null
+            true
         }
-        lastPreviewSequence = decoded.sequence
-        lastPreviewTimestampMillis = decoded.timestampMillis
-        _previewRotation.value = decoded.rotationDegrees
-        _previewJpeg.value = decoded.jpeg
-        _lastPreviewFrameAtMillis.value = nowMillis()
-        _awaitingPreviewSinceMillis.value = null
-        return true
     }
 
-    fun applyThumbnail(jpeg: ByteArray) {
+    fun applyThumbnail(jpeg: ByteArray) = synchronized(lock) {
         if (jpeg.isNotEmpty()) _thumbnailJpeg.value = jpeg
     }
 
     companion object {
         @Volatile
         private var instance: WearCameraStore? = null
+
+        /** Wrap-aware 32-bit timestamp comparison: true when [candidate] >= [baseline] mod 2^32. */
+        internal fun isTimestampAtOrAfter32(candidate: Long, baseline: Long): Boolean =
+            (candidate - baseline).toInt() >= 0
+
+        /** Wrap-aware 32-bit timestamp comparison: true when [candidate] > [baseline] mod 2^32. */
+        internal fun isTimestampAfter32(candidate: Long, baseline: Long): Boolean =
+            (candidate - baseline).toInt() > 0
 
         /** The process-wide store (bridge and UI must agree on one). */
         fun get(): WearCameraStore = instance ?: synchronized(this) {

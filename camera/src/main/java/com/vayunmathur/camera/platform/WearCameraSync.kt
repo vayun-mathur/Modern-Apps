@@ -1,9 +1,10 @@
 package com.vayunmathur.camera.platform
 
 import android.content.Context
-import android.content.Intent
 import android.graphics.Bitmap
 import android.hardware.camera2.CameraMetadata
+import android.os.SystemClock
+import com.vayunmathur.camera.MainActivity
 import com.vayunmathur.camera.data.setFlashMode
 import com.vayunmathur.camera.data.setTimerDuration
 import com.vayunmathur.camera.data.toggleTorch
@@ -12,14 +13,11 @@ import com.vayunmathur.camera.domain.LatestOnlySlot
 import com.vayunmathur.camera.domain.PreviewFrameProcessor
 import com.vayunmathur.camera.domain.PreviewJpegEncoder
 import com.vayunmathur.camera.domain.Yuv420ToArgb
-import com.vayunmathur.camera.MainActivity
 import com.vayunmathur.camera.domain.previewDimensions
 import com.vayunmathur.camera.domain.wearOpenOnPhoneShouldLaunch
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.WearLinkListener
 import com.vayunmathur.library.wearlink.WearLinkState
-import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
-import com.vayunmathur.library.wearlink.conduit.WearLinkClientNode
 import com.vayunmathur.library.wearlink.camera.PreviewFrame
 import com.vayunmathur.library.wearlink.camera.WearCameraOp
 import com.vayunmathur.library.wearlink.camera.WearCameraProtocol
@@ -31,22 +29,90 @@ import com.vayunmathur.library.wearlink.camera.decodeWearCameraOp
 import com.vayunmathur.library.wearlink.camera.encodeWearCameraState
 import com.vayunmathur.library.wearlink.camera.planWearCameraOp
 import com.vayunmathur.library.wearlink.camera.wearZoomPreset
+import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
+import com.vayunmathur.library.wearlink.conduit.WearLinkClientNode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
+
+/** Capture action chosen by [ViewModelWearControls] for the phone's current mode. */
+internal enum class WearCaptureAction {
+    PHOTO,
+    VIDEO_RECORD,
+    HIGH_SPEED_RECORD,
+}
+
+/** Pure mode -> action dispatch for [WearCameraControls.shutter]. */
+internal fun wearShutterAction(mode: CameraMode): WearCaptureAction = when {
+    mode == CameraMode.SLOW_MO -> WearCaptureAction.HIGH_SPEED_RECORD
+    mode.name in WearCameraProtocol.VIDEO_MODES -> WearCaptureAction.VIDEO_RECORD
+    else -> WearCaptureAction.PHOTO
+}
+
+/** Pure mode -> action dispatch for [WearCameraControls.toggleRecording]. */
+internal fun wearRecordToggleAction(mode: CameraMode): WearCaptureAction =
+    if (mode == CameraMode.SLOW_MO) {
+        WearCaptureAction.HIGH_SPEED_RECORD
+    } else {
+        WearCaptureAction.VIDEO_RECORD
+    }
+
+/**
+ * Phone-side foreground gate for incoming watch ops: only [WearOpKind.OPEN_ON_PHONE]
+ * (and idempotent [WearOpKind.PREVIEW_STOP]) may run when the Camera activity is
+ * backgrounded or not showing the `"camera"` route (e.g. while in Settings).
+ */
+internal fun shouldAllowWearOp(
+    kind: WearOpKind,
+    phoneOpen: Boolean,
+    foregroundRoute: String?,
+): Boolean = when (kind) {
+    WearOpKind.OPEN_ON_PHONE, WearOpKind.PREVIEW_STOP -> true
+    else -> phoneOpen && foregroundRoute == "camera"
+}
+
+/**
+ * Pure byte-level deduplicator for mirrored state publishes: avoids flooding the
+ * conduit with identical `/camera/state` payloads while guaranteeing a fresh publish
+ * on change or link reconnect (`force = true` / [reset]).
+ */
+internal class WearStateDeduplicator {
+    private var lastPublished: ByteArray? = null
+
+    fun shouldPublish(bytes: ByteArray, force: Boolean = false): Boolean {
+        if (force) return true
+        val prev = lastPublished ?: return true
+        return !prev.contentEquals(bytes)
+    }
+
+    fun markPublished(bytes: ByteArray) {
+        lastPublished = bytes.copyOf()
+    }
+
+    fun reset() {
+        lastPublished = null
+    }
+}
 
 /**
  * The camera control seam the watch ops execute against: every call is one
  * existing CameraViewModel action (mode/lens/zoom/flash/timer setters,
- * takePhoto/toggleRecording), so a remote op can do nothing the on-screen
- * controls cannot. Tests drive this interface with a fake instead of a
- * camera.
+ * takePhoto/toggleRecording/toggleHighSpeedRecording), so a remote op can do
+ * nothing the on-screen controls cannot. Tests drive this interface with a fake
+ * instead of a camera.
  */
 interface WearCameraControls {
     fun shutter()
@@ -62,14 +128,19 @@ interface WearCameraControls {
 /** [WearCameraControls] over the live [CameraViewModel] extension actions. */
 class ViewModelWearControls(private val viewModel: CameraViewModel) : WearCameraControls {
     override fun shutter() {
-        if (viewModel.cameraMode.value.name in WearCameraProtocol.VIDEO_MODES) {
-            viewModel.toggleRecording()
-        } else {
-            viewModel.takePhoto()
+        when (wearShutterAction(viewModel.cameraMode.value)) {
+            WearCaptureAction.HIGH_SPEED_RECORD -> viewModel.toggleHighSpeedRecording()
+            WearCaptureAction.VIDEO_RECORD -> viewModel.toggleRecording()
+            WearCaptureAction.PHOTO -> viewModel.takePhoto()
         }
     }
 
-    override fun toggleRecording() = viewModel.toggleRecording()
+    override fun toggleRecording() {
+        when (wearRecordToggleAction(viewModel.cameraMode.value)) {
+            WearCaptureAction.HIGH_SPEED_RECORD -> viewModel.toggleHighSpeedRecording()
+            WearCaptureAction.VIDEO_RECORD, WearCaptureAction.PHOTO -> viewModel.toggleRecording()
+        }
+    }
 
     override fun setMode(modeName: String) {
         val mode = runCatching { CameraMode.valueOf(modeName) }.getOrNull() ?: return
@@ -215,6 +286,7 @@ class WearCameraSync private constructor(context: Context) {
         private const val STATE_PUBLISH_INTERVAL_MS = 250L
         private const val PREVIEW_POLL_MS = 20L
         private const val NANOS_PER_MS = 1_000_000L
+        private const val SYNC_CONNECT_SETTLE_MS = 500L
 
         @Volatile
         private var instance: WearCameraSync? = null
@@ -227,12 +299,48 @@ class WearCameraSync private constructor(context: Context) {
 
     private val appContext = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val lifecycleLock = Any()
+    private val foregroundTokens = mutableSetOf<Any>()
+    private val viewModelFlow = MutableStateFlow<CameraViewModel?>(null)
+    private val phoneOpenFlow = MutableStateFlow(false)
+    private val publishMutex = Mutex()
+    private val stateDeduplicator = WearStateDeduplicator()
 
-    /** Set by MainActivity once the camera ViewModel exists. */
-    @Volatile
-    var viewModel: CameraViewModel? = null
+    /** Set by MainActivity once the camera ViewModel exists; cleared on onDestroy. */
+    var viewModel: CameraViewModel?
+        get() = viewModelFlow.value
+        set(value) {
+            val stoppedPreview = synchronized(lifecycleLock) {
+                val previous = viewModelFlow.value
+                viewModelFlow.value = value
+                if (previous != null && previous !== value) {
+                    previous.wearPreviewTap = null
+                    previous.wearPreviewBitmapTap = null
+                    previous.wearPreviewActiveMutable.value = false
+                }
+                if (value == null && previewWanted) {
+                    stopPreviewLocked()
+                } else {
+                    false
+                }
+            }
+            if (stoppedPreview) scope.launch { publishState() }
+        }
 
-    /** True while the phone Camera app is open (MainActivity exists); published in the mirrored state. */
+    /** Clears [vm] only if it is still the active ViewModel (safe across recreations). */
+    fun clearViewModel(vm: CameraViewModel) {
+        val stoppedPreview = synchronized(lifecycleLock) {
+            if (viewModelFlow.value !== vm) return
+            vm.wearPreviewTap = null
+            vm.wearPreviewBitmapTap = null
+            vm.wearPreviewActiveMutable.value = false
+            viewModelFlow.value = null
+            if (previewWanted) stopPreviewLocked() else false
+        }
+        if (stoppedPreview) scope.launch { publishState() }
+    }
+
+    /** True while MainActivity is started in the foreground; published in the mirrored state. */
     @Volatile
     var phoneOpen: Boolean = false
         private set
@@ -241,16 +349,43 @@ class WearCameraSync private constructor(context: Context) {
     @Volatile
     var phoneCameraLauncher: PhoneCameraLauncher = AndroidPhoneCameraLauncher(appContext)
 
+    /** Marks one foreground [MainActivity] instance started. */
+    fun onActivityStarted(token: Any) {
+        val changed = synchronized(lifecycleLock) {
+            foregroundTokens.add(token)
+            setPhoneOpenLocked(true)
+        }
+        if (changed) scope.launch { publishState() }
+    }
+
+    /** Marks one foreground [MainActivity] instance stopped; closes phoneOpen when none remain. */
+    fun onActivityStopped(token: Any) {
+        val changed = synchronized(lifecycleLock) {
+            foregroundTokens.remove(token)
+            if (foregroundTokens.isEmpty()) setPhoneOpenLocked(false) else false
+        }
+        if (changed) scope.launch { publishState() }
+    }
+
     /**
      * Marks the phone Camera app open/closed and republishes immediately:
      * opening is what lets the watch leave its open-on-phone button, and
      * closing stops the preview and returns the watch to that button.
      */
     fun setPhoneOpen(open: Boolean) {
-        if (phoneOpen == open) return
+        val changed = synchronized(lifecycleLock) {
+            if (!open) foregroundTokens.clear()
+            setPhoneOpenLocked(open)
+        }
+        if (changed) scope.launch { publishState() }
+    }
+
+    private fun setPhoneOpenLocked(open: Boolean): Boolean {
+        if (phoneOpen == open) return false
         phoneOpen = open
-        if (!open && previewWanted) stopPreview()
-        scope.launch { publishState() }
+        phoneOpenFlow.value = open
+        if (!open && previewWanted) stopPreviewLocked()
+        return true
     }
 
     /** Handles one open-on-phone handoff; launches only when the app is not already open. */
@@ -267,6 +402,7 @@ class WearCameraSync private constructor(context: Context) {
     private val previewProcessor = PreviewFrameProcessor(BitmapPreviewEncoder)
     private var previewJob: Job? = null
     private var stateJob: Job? = null
+    private var thumbnailJob: Job? = null
     private var frameSequence = 0L
     private var lastThumbnail: Bitmap? = null
 
@@ -274,7 +410,7 @@ class WearCameraSync private constructor(context: Context) {
     private var lastCaptureAtMillis = 0L
 
     @Volatile
-    private var lastCaptureKind = "" 
+    private var lastCaptureKind = ""
 
     private val listener = object : WearLinkListener {
         override fun onMessage(path: String, body: ByteArray) {
@@ -285,14 +421,34 @@ class WearCameraSync private constructor(context: Context) {
             }
             when (op.kind) {
                 WearOpKind.OPEN_ON_PHONE -> handleOpenOnPhone(op.kind)
-                WearOpKind.PREVIEW_START -> startPreview()
                 WearOpKind.PREVIEW_STOP -> stopPreview()
+                WearOpKind.PREVIEW_START -> {
+                    val vm = viewModelFlow.value
+                    if (!shouldAllowWearOp(op.kind, phoneOpen, vm?.foregroundRoute)) {
+                        Log.status(TAG, "rejected wear op ${op.kind}: camera not foreground")
+                        return
+                    }
+                    startPreview()
+                }
                 else -> {
-                    val vm = viewModel ?: return
+                    val vm = viewModelFlow.value ?: return
+                    if (!shouldAllowWearOp(op.kind, phoneOpen, vm.foregroundRoute)) {
+                        Log.status(TAG, "rejected wear op ${op.kind}: camera not foreground")
+                        return
+                    }
                     scope.launch {
-                        val state = withContext(Dispatchers.Main) { vm.wearCameraState(previewWanted, lastCaptureAtMillis, lastCaptureKind, phoneOpen) }
                         val decision = withContext(Dispatchers.Main) {
-                            executeWearOp(op, state, ViewModelWearControls(vm))
+                            if (!shouldAllowWearOp(op.kind, phoneOpen, vm.foregroundRoute)) {
+                                WearOpDecision.Reject("camera not foreground")
+                            } else {
+                                val state = vm.wearCameraState(
+                                    previewWanted,
+                                    lastCaptureAtMillis,
+                                    lastCaptureKind,
+                                    phoneOpen,
+                                )
+                                executeWearOp(op, state, ViewModelWearControls(vm))
+                            }
                         }
                         if (decision is WearOpDecision.Reject) {
                             Log.status(TAG, "rejected wear op ${op.kind}: ${decision.reason}")
@@ -314,62 +470,105 @@ class WearCameraSync private constructor(context: Context) {
     private var started = false
 
     fun start() {
-        if (started) return
-        started = true
+        synchronized(lifecycleLock) {
+            if (started) return
+            started = true
+        }
         scope.launch {
             node.state.collect { linkState ->
                 _linkState.value = linkState
                 if (linkState is WearLinkState.Connected) {
-                    publishState()
+                    publishState(force = true)
                     publishThumbnail(lastThumbnail)
-                } else if (previewWanted) {
-                    // Link down: the stream stops honestly; the watch must
-                    // ask again on the next session.
-                    stopPreview()
+                } else {
+                    publishMutex.withLock { stateDeduplicator.reset() }
+                    if (previewWanted) {
+                        // Link down: the stream stops honestly; the watch must
+                        // ask again on the next session.
+                        stopPreview()
+                    }
                 }
             }
         }
         node.start()
+        startThumbnailObserver()
         startStateLoop()
+    }
+
+    /** Waits briefly for the initial conduit link to settle (for BroadcastReceiver goAsync). */
+    internal suspend fun awaitInitialSyncSettlement() {
+        val settled = node.state.first { state ->
+            state !is WearLinkState.Stopped && state !is WearLinkState.Connecting
+        }
+        if (settled is WearLinkState.Connected) {
+            delay(SYNC_CONNECT_SETTLE_MS)
+        }
     }
 
     // -- Mirrored state + thumbnail -------------------------------------------
 
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun startThumbnailObserver() {
+        if (thumbnailJob != null) return
+        thumbnailJob = scope.launch {
+            viewModelFlow
+                .flatMapLatest { vm -> vm?.galleryThumbnail ?: emptyFlow() }
+                .collect { thumb -> onThumbnailChanged(thumb) }
+        }
+    }
+
     private fun startStateLoop() {
         if (stateJob != null) return
         stateJob = scope.launch {
-            val vm = viewModel
-            if (vm != null) {
-                launch { vm.galleryThumbnail.collect { thumb -> onThumbnailChanged(thumb) } }
-            }
-            while (true) {
+            phoneOpenFlow.collectLatest { open ->
                 publishState()
-                delay(STATE_PUBLISH_INTERVAL_MS)
+                if (!open) return@collectLatest
+                while (true) {
+                    delay(STATE_PUBLISH_INTERVAL_MS)
+                    publishState()
+                }
             }
         }
     }
 
-    private suspend fun publishState() {
-        val vm = viewModel ?: return
+    private suspend fun publishState(force: Boolean = false) {
         if (node.state.value !is WearLinkState.Connected) return
-        val state = withContext(Dispatchers.Main) { vm.wearCameraState(previewWanted, lastCaptureAtMillis, lastCaptureKind, phoneOpen) }
-        node.putData(WearCameraProtocol.STATE_PATH, encodeWearCameraState(state))
+        val vm = viewModelFlow.value
+        val open = phoneOpen
+        val state = if (vm != null) {
+            withContext(Dispatchers.Main) {
+                vm.wearCameraState(previewWanted, lastCaptureAtMillis, lastCaptureKind, open)
+            }
+        } else {
+            WearCameraState(phoneOpen = false)
+        }
+        val bytes = encodeWearCameraState(state)
+        publishMutex.withLock {
+            if (node.state.value !is WearLinkState.Connected) return
+            if (!stateDeduplicator.shouldPublish(bytes, force = force)) return
+            if (node.putData(WearCameraProtocol.STATE_PATH, bytes)) {
+                stateDeduplicator.markPublished(bytes)
+            }
+        }
     }
 
     private fun onThumbnailChanged(thumb: Bitmap?) {
         if (thumb == null || thumb === lastThumbnail) return
         lastThumbnail = thumb
-        val vm = viewModel
+        val vm = viewModelFlow.value
         if (vm != null) {
             lastCaptureAtMillis = System.currentTimeMillis()
             lastCaptureKind =
                 if (vm.cameraMode.value.name in WearCameraProtocol.VIDEO_MODES) "VIDEO" else "PHOTO"
         }
-        scope.launch { publishThumbnail(thumb) }
+        scope.launch {
+            publishThumbnail(thumb)
+            publishState()
+        }
     }
 
     private suspend fun publishThumbnail(thumb: Bitmap?) {
-        if (thumb == null) return
+        if (thumb == null || thumb.isRecycled) return
         if (node.state.value !is WearLinkState.Connected) return
         val (width, height) = previewDimensions(thumb.width, thumb.height)
         val scaled = if (width == thumb.width) thumb else Bitmap.createScaledBitmap(thumb, width, height, true)
@@ -382,34 +581,70 @@ class WearCameraSync private constructor(context: Context) {
     // -- Live viewfinder --------------------------------------------------------
 
     private fun startPreview() {
-        val vm = viewModel ?: return
-        if (!phoneOpen) return // No streaming while the phone app is closed; the watch asks again once it opens.
-        if (previewWanted) return
-        previewWanted = true
-        previewRate.reset()
-        previewSlot.clear()
-        vm.wearPreviewTap = { frame ->
-            // Latest-only: convert only while the pump is idle, so the
-            // analysis thread never queues frames behind a slow link.
-            if (previewWanted && !previewSlot.isOccupied) {
-                val argb = Yuv420ToArgb.convert(frame.planes, frame.width, frame.height)
-                if (argb != null) {
-                    previewSlot.offer(RawPreviewFrame(argb, frame.width, frame.height, frame.rotationDegrees))
+        val startedNow = synchronized(lifecycleLock) {
+            val vm = viewModelFlow.value ?: return
+            if (!phoneOpen || previewWanted) return
+            previewWanted = true
+            previewRate.reset()
+            previewSlot.clear()
+            vm.wearPreviewActiveMutable.value = true
+            vm.wearPreviewTap = { frame ->
+                // Latest-only + fused downscale: convert only the watch-sized
+                // output pixels while the pump is idle, so the analysis thread
+                // never stalls or churns full-res buffers behind a slow link.
+                if (previewWanted && !previewSlot.isOccupied) {
+                    val (dstWidth, dstHeight) = previewDimensions(frame.width, frame.height)
+                    val argb = Yuv420ToArgb.convertDownscaled(
+                        frame.planes,
+                        frame.width,
+                        frame.height,
+                        dstWidth,
+                        dstHeight,
+                    )
+                    if (argb != null) {
+                        previewSlot.offer(RawPreviewFrame(argb, dstWidth, dstHeight, frame.rotationDegrees))
+                    }
                 }
             }
-            Unit
+            vm.wearPreviewBitmapTap = { bitmap, rotationDegrees ->
+                try {
+                    if (previewWanted && !previewSlot.isOccupied && !bitmap.isRecycled) {
+                        val width = bitmap.width
+                        val height = bitmap.height
+                        if (width > 0 && height > 0) {
+                            val argb = IntArray(width * height)
+                            bitmap.getPixels(argb, 0, width, 0, 0, width, height)
+                            previewSlot.offer(RawPreviewFrame(argb, width, height, rotationDegrees))
+                        }
+                    }
+                } finally {
+                    if (!bitmap.isRecycled) bitmap.recycle()
+                }
+            }
+            previewJob?.cancel()
+            previewJob = scope.launch { previewPump() }
+            true
         }
-        previewJob = scope.launch { previewPump() }
-        scope.launch { publishState() }
+        if (startedNow) scope.launch { publishState() }
     }
 
-    private fun stopPreview() {
+    private fun stopPreviewLocked(): Boolean {
+        val wasWanted = previewWanted
         previewWanted = false
-        viewModel?.wearPreviewTap = null
+        viewModelFlow.value?.let { vm ->
+            vm.wearPreviewTap = null
+            vm.wearPreviewBitmapTap = null
+            vm.wearPreviewActiveMutable.value = false
+        }
         previewJob?.cancel()
         previewJob = null
         previewSlot.clear()
-        scope.launch { publishState() }
+        return wasWanted
+    }
+
+    private fun stopPreview() {
+        val stopped = synchronized(lifecycleLock) { stopPreviewLocked() }
+        if (stopped) scope.launch { publishState() }
     }
 
     private suspend fun previewPump() {
@@ -428,7 +663,7 @@ class WearCameraSync private constructor(context: Context) {
             frameSequence++
             val body = PreviewFrame.encode(
                 sequence = frameSequence,
-                timestampMillis = System.currentTimeMillis(),
+                timestampMillis = SystemClock.elapsedRealtime(),
                 width = encoded.width,
                 height = encoded.height,
                 rotationDegrees = raw.rotationDegrees,

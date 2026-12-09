@@ -1,5 +1,6 @@
 package com.vayunmathur.camera.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -8,11 +9,15 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.vayunmathur.camera.data.WearCameraStore
 import com.vayunmathur.camera.domain.WearWatchScreen
 import com.vayunmathur.camera.domain.wearWatchScreen
 import com.vayunmathur.camera.sync.WearLinkBridge
 import com.vayunmathur.library.wearlink.WearShellActivity
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 
 /**
@@ -25,8 +30,8 @@ import kotlinx.coroutines.delay
  * `phoneOpen` whose frames never arrive — a stale conduit replay, a lost
  * preview request, a stalled stream — falls back to the open-on-phone
  * button after a short window instead of waiting forever, and the
- * preview request is retried while no frame is held so a stream that
- * recovers routes back to the viewfinder on its own.
+ * preview request is retried while on [WearRoute.Viewfinder] in STARTED
+ * with no frame held so a stream that recovers displays promptly.
  */
 class WearMainActivity : WearShellActivity<WearRoute, WearCameraStore>(WearRoute.OpenOnPhone) {
     // No Bluetooth prompt here: the Watch app owns the conduit link
@@ -41,28 +46,54 @@ class WearMainActivity : WearShellActivity<WearRoute, WearCameraStore>(WearRoute
         navigate: (WearRoute) -> Unit,
     ) {
         val context = LocalContext.current
+        val lifecycleOwner = LocalLifecycleOwner.current
         val connected by store.linkConnected.collectAsState()
         val state by store.state.collectAsState()
         val previewJpeg by store.previewJpeg.collectAsState()
         val lastFrameAt by store.lastPreviewFrameAtMillis.collectAsState()
         val awaitingSince by store.awaitingPreviewSinceMillis.collectAsState()
 
-        // The frame-liveness decision is time-based: tick while it can
-        // still change so the timeout fires without any state change.
-        var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
-        LaunchedEffect(connected, state.phoneOpen, previewJpeg, awaitingSince) {
-            while (connected && state.phoneOpen) {
-                nowMillis = System.currentTimeMillis()
-                delay(TICK_MS)
-                nowMillis = System.currentTimeMillis()
+        // Pressing/swiping back from Viewfinder finishes the watch activity
+        // cleanly instead of popping onto OpenOnPhone while the phone is
+        // still open and streaming.
+        BackHandler(enabled = route == WearRoute.Viewfinder) {
+            WearLinkBridge.stopPreview(context)
+            finish()
+        }
+
+        // Entering STARTED after being stopped earns a fresh wait window for
+        // the re-requested stream so waking the watch never kicks back to
+        // OpenOnPhone immediately.
+        LaunchedEffect(lifecycleOwner) {
+            lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                store.refreshAwaitingOnResume()
+                awaitCancellation()
             }
         }
 
-        // Ask for the stream, and keep asking while no frame is held: a
-        // preview request lost to a stale state replay or a link edge is
-        // retried instead of leaving the watch waiting on one send.
-        LaunchedEffect(connected, state.phoneOpen, previewJpeg) {
-            if (connected && state.phoneOpen && previewJpeg == null) {
+        // The frame-liveness decision is time-based: tick only while STARTED
+        // and linked with an open phone so the timeout fires without waking
+        // the CPU while stopped.
+        var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
+        LaunchedEffect(lifecycleOwner, connected, state.phoneOpen, previewJpeg, awaitingSince) {
+            if (!connected || !state.phoneOpen) return@LaunchedEffect
+            lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    nowMillis = System.currentTimeMillis()
+                    delay(TICK_MS)
+                    nowMillis = System.currentTimeMillis()
+                }
+            }
+        }
+
+        // Retry PREVIEW_START only while on Viewfinder AND STARTED with no
+        // frame held: never keep streaming while backgrounded or stranded on
+        // OpenOnPhone.
+        LaunchedEffect(lifecycleOwner, route, connected, state.phoneOpen, previewJpeg) {
+            if (route != WearRoute.Viewfinder || !connected || !state.phoneOpen || previewJpeg != null) {
+                return@LaunchedEffect
+            }
+            lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 while (true) {
                     WearLinkBridge.startPreview(context)
                     delay(PREVIEW_RETRY_MS)
@@ -83,7 +114,7 @@ class WearMainActivity : WearShellActivity<WearRoute, WearCameraStore>(WearRoute
                 WearWatchScreen.OpenOnPhone -> WearRoute.OpenOnPhone
                 WearWatchScreen.Viewfinder -> WearRoute.Viewfinder
             }
-        LaunchedEffect(target) {
+        LaunchedEffect(target, route) {
             if (target != route) navigate(target)
         }
         when (route) {

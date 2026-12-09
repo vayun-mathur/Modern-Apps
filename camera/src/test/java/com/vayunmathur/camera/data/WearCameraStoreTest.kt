@@ -88,4 +88,78 @@ class WearCameraStoreTest {
         store.setLinkConnected(true)
         assertEquals(9_000L, store.awaitingPreviewSinceMillis.value)
     }
+
+    @Test
+    fun timestamp32BitRolloverAndHighBitFirstFrameAreAccepted() {
+        val store = WearCameraStore { 5_000L }
+        store.setLinkConnected(true)
+        store.applyState(WearCameraState(phoneOpen = true, previewStreaming = true))
+
+        // First frame with bit 31 set (phone up > 24.85 days): must be accepted.
+        val highBitTs = 0x9A7E_C800L
+        assertTrue(store.applyPreviewFrame(PreviewFrame.encode(1L, highBitTs, 320, 240, 0, byteArrayOf(1))))
+
+        // Frame just before 32-bit unsigned wrap (49.7 days).
+        val beforeWrap = 0xFFFF_FFF0L
+        assertTrue(store.applyPreviewFrame(PreviewFrame.encode(2L, beforeWrap, 320, 240, 0, byteArrayOf(2))))
+
+        // Frame just after 32-bit wrap: signed difference (+32 ms) is forward.
+        val afterWrap = 0x0000_0010L
+        assertTrue(store.applyPreviewFrame(PreviewFrame.encode(3L, afterWrap, 320, 240, 0, byteArrayOf(3))))
+        assertTrue(byteArrayOf(3).contentEquals(store.previewJpeg.value!!))
+
+        // Late frame from before the rollover is rejected as stale.
+        assertFalse(store.applyPreviewFrame(PreviewFrame.encode(4L, beforeWrap, 320, 240, 0, byteArrayOf(4))))
+        assertEquals(1L, store.droppedStaleFrames)
+
+        // Restarted phone stream across rollover (lower seq, wrapped-newer ts) is accepted.
+        assertTrue(store.applyPreviewFrame(PreviewFrame.encode(1L, 0x0000_0050L, 320, 240, 0, byteArrayOf(5))))
+        assertTrue(byteArrayOf(5).contentEquals(store.previewJpeg.value!!))
+    }
+
+    @Test
+    fun refreshAwaitingOnResumeAndOpenOnPhoneRequestedResetWaitWindow() {
+        var now = 1_000L
+        val store = WearCameraStore { now }
+        store.setLinkConnected(true)
+        store.applyState(WearCameraState(phoneOpen = true, previewStreaming = false))
+        assertEquals(1_000L, store.awaitingPreviewSinceMillis.value)
+
+        // After sleeping 60 s, returning to STARTED refreshes the wait window.
+        now = 61_000L
+        store.refreshAwaitingOnResume()
+        assertEquals(61_000L, store.awaitingPreviewSinceMillis.value)
+
+        // Tapping "Open in phone" while phoneOpen is true refreshes the wait window too.
+        now = 70_000L
+        store.onOpenOnPhoneRequested()
+        assertEquals(70_000L, store.awaitingPreviewSinceMillis.value)
+
+        // Once a frame is held, neither helper clobbers the live state.
+        store.applyPreviewFrame(PreviewFrame.encode(1L, 100L, 320, 240, 0, byteArrayOf(9)))
+        assertNull(store.awaitingPreviewSinceMillis.value)
+        now = 80_000L
+        store.refreshAwaitingOnResume()
+        store.onOpenOnPhoneRequested()
+        assertNull(store.awaitingPreviewSinceMillis.value)
+    }
+
+    @Test
+    fun concurrentStoreMutationsAreThreadSafe() {
+        val store = WearCameraStore { 1_000L }
+        store.setLinkConnected(true)
+        store.applyState(WearCameraState(phoneOpen = true, previewStreaming = true))
+        val threads = List(4) { worker ->
+            Thread {
+                for (i in 1..200) {
+                    val seq = (worker * 200 + i).toLong()
+                    store.applyPreviewFrame(PreviewFrame.encode(seq, seq * 10L, 320, 240, 0, byteArrayOf(i.toByte())))
+                    store.applyState(WearCameraState(phoneOpen = true, previewStreaming = true))
+                }
+            }
+        }
+        threads.forEach { it.start() }
+        threads.forEach { it.join() }
+        assertTrue(store.previewJpeg.value != null)
+    }
 }

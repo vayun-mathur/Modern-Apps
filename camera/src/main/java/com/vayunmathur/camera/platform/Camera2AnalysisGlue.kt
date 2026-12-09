@@ -29,6 +29,55 @@ internal fun CameraViewModel.dispatchAnalysisFrame(frame: AnalysisFrame) {
     wearPreviewTap?.let { tap -> runCatching { tap(frame) } }
 }
 
+/** Routes one TextureView preview bitmap to the watch preview tap (recycles if unused). */
+internal fun CameraViewModel.dispatchWearPreviewBitmap(
+    bitmap: android.graphics.Bitmap,
+    rotationDegrees: Int,
+) {
+    val tap = wearPreviewBitmapTap
+    if (tap == null) {
+        if (!bitmap.isRecycled) bitmap.recycle()
+        return
+    }
+    runCatching { tap(bitmap, rotationDegrees) }
+}
+
+/**
+ * Wraps a recording-engine YUV_420_888 [android.media.Image] into a borrowed
+ * [AnalysisFrame] and forwards it synchronously to [wearTap]. The caller still
+ * owns and closes [image].
+ */
+internal fun forwardRecordingImageToWear(
+    image: android.media.Image,
+    rotationDegrees: Int,
+    wearTap: (AnalysisFrame) -> Unit,
+) {
+    val width = image.width
+    val height = image.height
+    val planes = image.planes.map { plane ->
+        com.vayunmathur.camera.domain.PlaneView(
+            buffer = plane.buffer,
+            rowStride = plane.rowStride,
+            pixelStride = plane.pixelStride,
+            width = width,
+            height = height,
+        )
+    }
+    if (planes.size < 3) return
+    val frame = object : AnalysisFrame {
+        override val width: Int = width
+        override val height: Int = height
+        override val timestampNs: Long = image.timestamp
+        override val rotationDegrees: Int = rotationDegrees
+        override val cropRect: com.vayunmathur.camera.domain.FrameCrop =
+            com.vayunmathur.camera.domain.FrameCrop.fullFrame(width, height)
+        override val yPlane: com.vayunmathur.camera.domain.PlaneView = planes[0]
+        override val planes: List<com.vayunmathur.camera.domain.PlaneView> = planes
+        override fun close() = Unit
+    }
+    runCatching { wearTap(frame) }
+}
+
 /** Installs (or clears, with null) the per-mode analysis sink. */
 internal fun CameraViewModel.setAnalysisSink(sink: ((AnalysisFrame) -> Unit)?) {
     analysisSink = sink

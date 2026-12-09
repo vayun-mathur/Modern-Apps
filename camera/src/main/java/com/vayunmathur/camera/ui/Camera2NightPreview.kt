@@ -1,6 +1,7 @@
 package com.vayunmathur.camera.ui
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.hardware.camera2.CameraManager
 import android.view.TextureView
 import androidx.compose.foundation.background
@@ -8,12 +9,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import com.vayunmathur.camera.domain.LensFacing
+import com.vayunmathur.camera.domain.previewDimensions
 import com.vayunmathur.camera.platform.camera2.AndroidCamera2Driver
 import com.vayunmathur.camera.platform.camera2.Camera2Executor
 import com.vayunmathur.camera.platform.camera2.Camera2ExtensionSession
@@ -25,6 +30,7 @@ import com.vayunmathur.camera.platform.camera2.OnceErrorReporter
 import com.vayunmathur.camera.platform.camera2.PreviewSurfaceBridge
 import com.vayunmathur.camera.platform.camera2.PreviewSurfaceEvent
 import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.delay
 
 /**
  * Camera2 NIGHT-extension viewfinder: a TextureView whose surface feeds a
@@ -61,12 +67,15 @@ internal fun Camera2NightPreview(
     lensFacing: LensFacing?,
     onSessionChanged: (Camera2ExtensionSession?) -> Unit = {},
     onError: (String) -> Unit = {},
+    wearPreviewActive: Boolean = false,
+    onWearPreviewBitmap: ((Bitmap, Int) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val sessionHolder = remember(cameraId, lensFacing) {
         Camera2NightPreviewSession(context, lensFacing, onError)
     }
+    var textureView by remember { mutableStateOf<TextureView?>(null) }
 
     DisposableEffect(sessionHolder) {
         onSessionChanged(sessionHolder.session)
@@ -76,6 +85,19 @@ internal fun Camera2NightPreview(
         }
     }
     LaunchedEffect(sessionHolder) { sessionHolder.deliverPendingError() }
+    LaunchedEffect(textureView, wearPreviewActive, onWearPreviewBitmap) {
+        val view = textureView ?: return@LaunchedEffect
+        val sink = onWearPreviewBitmap ?: return@LaunchedEffect
+        if (!wearPreviewActive) return@LaunchedEffect
+        while (true) {
+            if (view.isAvailable && view.width > 0 && view.height > 0) {
+                val (w, h) = previewDimensions(view.width, view.height)
+                val bmp = runCatching { view.getBitmap(w, h) }.getOrNull()
+                if (bmp != null) sink(bmp, 0)
+            }
+            delay(WEAR_NIGHT_PREVIEW_POLL_MS)
+        }
+    }
 
     val session = sessionHolder.session
     if (session == null) {
@@ -86,6 +108,7 @@ internal fun Camera2NightPreview(
     AndroidView(
         factory = { ctx ->
             TextureView(ctx).also { view ->
+                textureView = view
                 session.setDisplayRotationDegrees(
                     (view.display?.rotation ?: 0) * 90,
                 )
@@ -95,6 +118,8 @@ internal fun Camera2NightPreview(
         modifier = modifier,
     )
 }
+
+private const val WEAR_NIGHT_PREVIEW_POLL_MS = 200L
 
 /**
  * Executor + bridge + extension session for one resolved Camera2 id; built

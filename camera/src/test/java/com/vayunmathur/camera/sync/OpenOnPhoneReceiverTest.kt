@@ -28,6 +28,8 @@ class OpenOnPhoneReceiverTest {
         assertFalse(ConduitSyncTriggerHandler.handle(ConduitSync.ACTION, "clock") { starts++ })
         assertFalse(ConduitSyncTriggerHandler.handle("com.example.OTHER", "camera") { starts++ })
         assertFalse(ConduitSyncTriggerHandler.handle(null, null) { starts++ })
+        // Watch devices must ignore the phone-side sync trigger completely.
+        assertFalse(ConduitSyncTriggerHandler.handle(ConduitSync.ACTION, "camera", isWatch = true) { starts++ })
         assertEquals(1, starts)
     }
 }

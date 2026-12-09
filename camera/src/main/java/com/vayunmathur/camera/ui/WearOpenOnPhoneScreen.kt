@@ -9,7 +9,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.wear.compose.material.LocalContentColor
 import com.vayunmathur.camera.R
+import com.vayunmathur.camera.data.WearCameraStore
 import com.vayunmathur.camera.sync.WearLinkBridge
 import com.vayunmathur.library.ui.IconMobileArrowRight
 import com.vayunmathur.library.wearlink.WearFilledButton
@@ -26,7 +28,12 @@ import com.vayunmathur.library.wearlink.WearFilledButton
 @Composable
 fun WearOpenOnPhoneScreen() {
     val context = LocalContext.current
-    WearOpenOnPhoneContent(onOpenOnPhone = { WearLinkBridge.openOnPhone(context) })
+    WearOpenOnPhoneContent(
+        onOpenOnPhone = {
+            WearCameraStore.get().onOpenOnPhoneRequested()
+            WearLinkBridge.openOnPhone(context)
+        },
+    )
 }
 
 /** Stateless open-on-phone screen: the tap sink is a parameter for previews. */
@@ -36,7 +43,7 @@ internal fun WearOpenOnPhoneContent(onOpenOnPhone: () -> Unit) {
         WearFilledButton(
             label = stringResource(R.string.wear_open_in_phone),
             onClick = onOpenOnPhone,
-            icon = { IconMobileArrowRight() },
+            icon = { IconMobileArrowRight(tint = LocalContentColor.current) },
         )
     }
 }

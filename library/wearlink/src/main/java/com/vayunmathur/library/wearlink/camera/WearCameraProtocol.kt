@@ -196,10 +196,19 @@ fun planWearCameraOp(op: WearCameraOp, state: WearCameraState): WearOpDecision =
         else WearOpDecision.Reject("unsupported timer")
 }
 
-/** Clamps a requested zoom ratio into the mirrored range; non-finite requests become the current ratio. */
-fun clampWearZoom(requested: Float, state: WearCameraState): Float =
-    if (!requested.isFinite()) state.zoomRatio
-    else requested.coerceIn(state.zoomMin, state.zoomMax)
+/**
+ * Clamps a requested zoom ratio into the mirrored range.
+ * Non-finite requests or bounds fall back to a finite current ratio (or 1f),
+ * and inverted bounds (`zoomMin > zoomMax`) are normalized instead of throwing.
+ */
+fun clampWearZoom(requested: Float, state: WearCameraState): Float {
+    val fallback = if (state.zoomRatio.isFinite()) state.zoomRatio else 1f
+    if (!requested.isFinite()) return fallback
+    if (!state.zoomMin.isFinite() || !state.zoomMax.isFinite()) return fallback
+    val low = minOf(state.zoomMin, state.zoomMax)
+    val high = maxOf(state.zoomMin, state.zoomMax)
+    return requested.coerceIn(low, high)
+}
 
 /** The preset ratio for [index], or null when the index is stale (presets changed under it). */
 fun wearZoomPreset(state: WearCameraState, index: Int): Float? = state.zoomPresets.getOrNull(index)

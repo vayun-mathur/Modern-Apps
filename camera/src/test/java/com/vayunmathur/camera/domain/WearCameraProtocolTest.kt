@@ -171,6 +171,17 @@ class WearCameraProtocolTest {
         assertEquals(1f, clampWearZoom(Float.NaN, state))
         assertEquals(2f, wearZoomPreset(state, 2))
         assertNull(wearZoomPreset(state, 5))
+
+        // Inverted or non-finite bounds never throw or return NaN/Infinity.
+        val inverted = state.copy(zoomMin = 5f, zoomMax = 1f)
+        assertEquals(3f, clampWearZoom(3f, inverted))
+        assertEquals(1f, clampWearZoom(0.2f, inverted))
+        assertEquals(5f, clampWearZoom(9f, inverted))
+
+        val nanBounds = state.copy(zoomRatio = 2f, zoomMin = Float.NaN, zoomMax = 10f)
+        assertEquals(2f, clampWearZoom(3f, nanBounds))
+        val infBounds = state.copy(zoomRatio = Float.NaN, zoomMin = 1f, zoomMax = Float.POSITIVE_INFINITY)
+        assertEquals(1f, clampWearZoom(3f, infBounds))
     }
 
     @Test

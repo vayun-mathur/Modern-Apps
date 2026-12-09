@@ -107,6 +107,8 @@ class Camera2VideoRecordingEngine(
     private val motionSupplier: () -> SceneMotion?,
     private val onMotionSample: (com.vayunmathur.camera.domain.FrameDiffSample) -> Unit,
     private val onError: (Exception) -> Unit,
+    private val displayRotationDegrees: () -> Int = { 0 },
+    private val wearPreviewTapProvider: () -> ((com.vayunmathur.camera.platform.camera2.AnalysisFrame) -> Unit)? = { null },
 ) : VideoRecordingEngine {
     private var cameraThread: HandlerThread? = null
     private var cameraHandler: Handler? = null
@@ -253,29 +255,51 @@ class Camera2VideoRecordingEngine(
         analysisReader = reader
         reader.setOnImageAvailableListener({ r ->
             val nowMs = android.os.SystemClock.elapsedRealtime()
-            if (nowMs - lastAnalysisAtMs < VIDEO_MOTION_SAMPLE_INTERVAL_MS) {
+            val needMotion = nowMs - lastAnalysisAtMs >= VIDEO_MOTION_SAMPLE_INTERVAL_MS
+            val wearTap = wearPreviewTapProvider()
+            if (!needMotion && wearTap == null) {
                 runCatching { r.acquireLatestImage()?.close() }
                 return@setOnImageAvailableListener
             }
-            lastAnalysisAtMs = nowMs
             val image = try {
                 r.acquireLatestImage()
             } catch (_: IllegalStateException) {
                 null
             } ?: return@setOnImageAvailableListener
             try {
-                val plane = image.planes.firstOrNull() ?: return@setOnImageAvailableListener
-                val (grid, gridWidth) = sampleYPlaneGrid(
-                    plane.buffer, plane.rowStride, plane.pixelStride, image.width, image.height
-                ) ?: return@setOnImageAvailableListener
-                val previous = previousGrid
-                previousGrid = grid
-                if (previous != null && previous.size == grid.size && previousGridWidth == gridWidth) {
-                    com.vayunmathur.camera.domain.SceneMotionMath
-                        .sample(previous, grid, gridWidth)
-                        ?.let { onMotionSample(it) }
+                if (needMotion) {
+                    lastAnalysisAtMs = nowMs
+                    val plane = image.planes.firstOrNull()
+                    if (plane != null) {
+                        val sampled = sampleYPlaneGrid(
+                            plane.buffer, plane.rowStride, plane.pixelStride, image.width, image.height
+                        )
+                        if (sampled != null) {
+                            val (grid, gridWidth) = sampled
+                            val previous = previousGrid
+                            previousGrid = grid
+                            if (previous != null && previous.size == grid.size && previousGridWidth == gridWidth) {
+                                com.vayunmathur.camera.domain.SceneMotionMath
+                                    .sample(previous, grid, gridWidth)
+                                    ?.let { onMotionSample(it) }
+                            }
+                            previousGridWidth = gridWidth
+                        }
+                    }
                 }
-                previousGridWidth = gridWidth
+                if (wearTap != null && image.planes.size >= 3) {
+                    val snap = lensSnapshot
+                    val rotation = if (snap != null) {
+                        com.vayunmathur.camera.domain.AnalysisRotation.rotationDegrees(
+                            snap.sensorOrientationDegrees,
+                            displayRotationDegrees(),
+                            snap.lensFacing,
+                        )
+                    } else {
+                        config.orientationDegrees
+                    }
+                    forwardRecordingImageToWear(image, rotation, wearTap)
+                }
             } finally {
                 image.close()
             }

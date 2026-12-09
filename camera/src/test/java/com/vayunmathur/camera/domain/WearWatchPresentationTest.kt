@@ -85,9 +85,9 @@ class WearWatchPresentationTest {
     @Test
     fun stalePhoneOpenWithoutFramesFallsBackToOpenOnPhone() {
         // A replayed phoneOpen (dead phone, lost preview request) with
-        // mode/recording state present but no frame past the window must
-        // not hold the viewfinder: the user gets the open button again.
-        val stale = WearCameraState(phoneOpen = true, mode = "VIDEO", recording = true, previewStreaming = true)
+        // mode state present (not recording) and no frame past the window
+        // must not hold the viewfinder: the user gets the open button again.
+        val stale = WearCameraState(phoneOpen = true, mode = "VIDEO", recording = false, previewStreaming = true)
         assertEquals(
             WearWatchScreen.OpenOnPhone,
             wearWatchScreen(
@@ -104,6 +104,64 @@ class WearWatchPresentationTest {
             wearWatchScreen(
                 linkConnected = true,
                 state = stale,
+                hasLiveFrame = false,
+                frameAgeMillis = null,
+                awaitingAgeMillis = null,
+            ),
+        )
+    }
+
+    @Test
+    fun recordingKeepsViewfinderEvenWhenFramesStallOrAreAbsent() {
+        val recording = WearCameraState(phoneOpen = true, mode = "VIDEO", recording = true, previewStreaming = true)
+        // Even with no frame past timeout or a stalled frame, the Stop button
+        // must stay reachable while linked and phoneOpen.
+        assertEquals(
+            WearWatchScreen.Viewfinder,
+            wearWatchScreen(
+                linkConnected = true,
+                state = recording,
+                hasLiveFrame = false,
+                frameAgeMillis = null,
+                awaitingAgeMillis = WEAR_VIEWFINDER_FRAME_TIMEOUT_MS + 5_000L,
+            ),
+        )
+        assertEquals(
+            WearWatchScreen.Viewfinder,
+            wearWatchScreen(
+                linkConnected = true,
+                state = recording,
+                hasLiveFrame = true,
+                frameAgeMillis = WEAR_VIEWFINDER_FRAME_TIMEOUT_MS + 5_000L,
+                awaitingAgeMillis = null,
+            ),
+        )
+        assertEquals(
+            WearWatchScreen.Viewfinder,
+            wearWatchScreen(
+                linkConnected = true,
+                state = recording.copy(mode = "SLOW_MO"),
+                hasLiveFrame = false,
+                frameAgeMillis = null,
+                awaitingAgeMillis = null,
+            ),
+        )
+        // Disconnected or phone closed still falls back to OpenOnPhone.
+        assertEquals(
+            WearWatchScreen.OpenOnPhone,
+            wearWatchScreen(
+                linkConnected = false,
+                state = recording,
+                hasLiveFrame = false,
+                frameAgeMillis = null,
+                awaitingAgeMillis = null,
+            ),
+        )
+        assertEquals(
+            WearWatchScreen.OpenOnPhone,
+            wearWatchScreen(
+                linkConnected = true,
+                state = recording.copy(phoneOpen = false),
                 hasLiveFrame = false,
                 frameAgeMillis = null,
                 awaitingAgeMillis = null,

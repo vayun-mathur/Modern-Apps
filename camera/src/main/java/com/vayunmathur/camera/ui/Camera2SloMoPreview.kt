@@ -1,7 +1,6 @@
 package com.vayunmathur.camera.ui
 
-import android.content.Context
-import android.hardware.camera2.CameraManager
+import android.graphics.Bitmap
 import android.view.TextureView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -17,22 +16,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import com.vayunmathur.camera.domain.LensFacing
-import com.vayunmathur.camera.platform.Camera2RecordingCore
-import com.vayunmathur.camera.platform.camera2.AndroidCamera2Driver
-import com.vayunmathur.camera.platform.camera2.Camera2Executor
+import com.vayunmathur.camera.domain.previewDimensions
 import com.vayunmathur.camera.platform.camera2.Camera2HighSpeedSession
-import com.vayunmathur.camera.platform.camera2.Camera2IdResolution
-import com.vayunmathur.camera.platform.camera2.Camera2IdResolver
-import com.vayunmathur.camera.platform.camera2.CharacteristicsFacade
-import com.vayunmathur.camera.platform.camera2.HighSpeedPlanner
-import com.vayunmathur.camera.platform.camera2.OnceErrorReporter
-import com.vayunmathur.camera.platform.camera2.PreviewSurfaceBridge
-import com.vayunmathur.camera.platform.camera2.PreviewSurfaceEvent
-import com.vayunmathur.camera.platform.camera2.RecordingSessionOwnership
-import com.vayunmathur.camera.platform.toCustomRecordingConfig
-import com.vayunmathur.library.log.Log
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.delay
 
 /**
  * Camera2 slo-mo viewfinder (piece 4): a TextureView whose surface feeds
@@ -57,6 +43,8 @@ internal fun Camera2SloMoPreview(
     onSessionChanged: (Camera2HighSpeedSession?) -> Unit = {},
     onControlChanged: (com.vayunmathur.camera.platform.SloMoRecordingControl?) -> Unit = {},
     onError: (String) -> Unit = {},
+    wearPreviewActive: Boolean = false,
+    onWearPreviewBitmap: ((Bitmap, Int) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -64,6 +52,7 @@ internal fun Camera2SloMoPreview(
         Camera2SloMoPreviewSession(context, lensFacing, onError)
     }
     var session by remember(sessionHolder) { mutableStateOf<Camera2HighSpeedSession?>(null) }
+    var textureView by remember { mutableStateOf<TextureView?>(null) }
 
     DisposableEffect(sessionHolder) {
         onDispose {
@@ -81,6 +70,19 @@ internal fun Camera2SloMoPreview(
         }
         sessionHolder.deliverPendingError()
     }
+    LaunchedEffect(textureView, wearPreviewActive, onWearPreviewBitmap) {
+        val view = textureView ?: return@LaunchedEffect
+        val sink = onWearPreviewBitmap ?: return@LaunchedEffect
+        if (!wearPreviewActive) return@LaunchedEffect
+        while (true) {
+            if (view.isAvailable && view.width > 0 && view.height > 0) {
+                val (w, h) = previewDimensions(view.width, view.height)
+                val bmp = runCatching { view.getBitmap(w, h) }.getOrNull()
+                if (bmp != null) sink(bmp, 0)
+            }
+            delay(WEAR_SLOMO_PREVIEW_POLL_MS)
+        }
+    }
 
     if (session == null) {
         Box(modifier = modifier.background(Color.Black))
@@ -89,8 +91,13 @@ internal fun Camera2SloMoPreview(
 
     AndroidView(
         factory = { ctx ->
-            TextureView(ctx).also { view -> sessionHolder.bridge.attachTo(view) }
+            TextureView(ctx).also { view ->
+                textureView = view
+                sessionHolder.bridge.attachTo(view)
+            }
         },
         modifier = modifier,
     )
 }
+
+private const val WEAR_SLOMO_PREVIEW_POLL_MS = 200L

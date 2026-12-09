@@ -48,6 +48,15 @@ class MainActivity : MaActivity() {
     /** True on a watch, where this activity only forwards to [WearMainActivity]. */
     private var routedToWear = false
 
+    /** Unique foreground token so overlapping activity lifecycles never clobber `phoneOpen`. */
+    private val wearForegroundToken = Any()
+
+    /** True between onStart and onStop; cancels deferred wear startup if stopped pre-first-frame. */
+    private var wearForegroundActive = false
+
+    /** True while the initial post-first-frame wear sync start has not yet run. */
+    private var wearSyncStartPending = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         routedToWear = FormFactor.isWatch(this)
         super.onCreate(savedInstanceState)
@@ -80,23 +89,50 @@ class MainActivity : MaActivity() {
             viewModel.enableCaptureForResult(outputUri)
         }
         // Wear OS companion (live viewfinder + remote controls over the
-        // Watch conduit client): lifecycle-bound to this process — nothing
-        // wakes a dead phone app for the watch. No Bluetooth prompt here:
-        // the Watch app owns the conduit link and its permission.
+        // Watch conduit client): lifecycle-bound to foreground visibility —
+        // backgrounding or locking the phone drops phoneOpen so the watch
+        // returns to "Open in phone".
         val wearSync = com.vayunmathur.camera.platform.WearCameraSync.get(this)
         wearSync.viewModel = viewModel
         // The viewfinder is the first frame; the watch companion link is
-        // not. Start it (and the phone-open flag the watch reads) once
-        // the first frame is drawn; onDestroy still clears the flag.
+        // not. Start it once the first frame is drawn, unless stopped first.
+        wearSyncStartPending = true
         deferAfterFirstFrame {
+            wearSyncStartPending = false
+            if (!wearForegroundActive || isDestroyed || isFinishing) return@deferAfterFirstFrame
             wearSync.start()
-            wearSync.setPhoneOpen(true)
+            wearSync.onActivityStarted(wearForegroundToken)
         }
     }
 
-    override fun onDestroy() {
+    override fun onStart() {
+        super.onStart()
+        if (routedToWear) return
+        wearForegroundActive = true
+        if (!wearSyncStartPending) {
+            val wearSync = com.vayunmathur.camera.platform.WearCameraSync.get(this)
+            wearSync.viewModel = viewModel
+            wearSync.start()
+            wearSync.onActivityStarted(wearForegroundToken)
+        }
+    }
+
+    override fun onStop() {
+        wearForegroundActive = false
         if (!routedToWear) {
-            com.vayunmathur.camera.platform.WearCameraSync.get(this).setPhoneOpen(false)
+            com.vayunmathur.camera.platform.WearCameraSync.get(this)
+                .onActivityStopped(wearForegroundToken)
+        }
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        wearForegroundActive = false
+        wearSyncStartPending = false
+        if (!routedToWear) {
+            val wearSync = com.vayunmathur.camera.platform.WearCameraSync.get(this)
+            wearSync.onActivityStopped(wearForegroundToken)
+            wearSync.clearViewModel(viewModel)
         }
         super.onDestroy()
     }

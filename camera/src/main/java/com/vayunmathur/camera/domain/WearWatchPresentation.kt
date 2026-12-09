@@ -57,6 +57,8 @@ fun wearWatchScreen(
     awaitingAgeMillis: Long?,
 ): WearWatchScreen {
     if (!linkConnected || !state.phoneOpen) return WearWatchScreen.OpenOnPhone
+    // Never yank the Stop button away mid-recording if preview frames briefly pause.
+    if (state.recording) return WearWatchScreen.Viewfinder
     return when {
         hasLiveFrame ->
             if (frameAgeMillis != null && frameAgeMillis > WEAR_VIEWFINDER_FRAME_TIMEOUT_MS) {

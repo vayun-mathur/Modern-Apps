@@ -543,6 +543,17 @@ class CameraViewModel(internal val app: Application) : AndroidViewModel(app) {
      */
     @Volatile internal var wearPreviewTap: ((com.vayunmathur.camera.platform.camera2.AnalysisFrame) -> Unit)? = null
 
+    /**
+     * Secondary bitmap tap for sessions without a YUV analysis output
+     * (Night extension preview, Slo-Mo high-speed preview): the composable
+     * reads a watch-sized bitmap from its TextureView while [wearPreviewActive]
+     * is true, and this tap recycles the bitmap after copying pixels.
+     */
+    @Volatile internal var wearPreviewBitmapTap: ((Bitmap, Int) -> Unit)? = null
+
+    internal val wearPreviewActiveMutable = MutableStateFlow(false)
+    val wearPreviewActive = wearPreviewActiveMutable.asStateFlow()
+
     /** True once the photo session's use cases (incl. ImageAnalysis) are bound. */
     internal val photoSessionActiveMutable = MutableStateFlow(false)
     val photoSessionActive = photoSessionActiveMutable.asStateFlow()

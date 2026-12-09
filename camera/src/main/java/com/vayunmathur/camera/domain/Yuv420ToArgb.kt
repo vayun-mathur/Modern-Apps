@@ -40,23 +40,90 @@ object Yuv420ToArgb {
         if (!readable(uPlane, chromaWidth, chromaHeight)) return null
         if (!readable(vPlane, chromaWidth, chromaHeight)) return null
 
+        val yBuf = yPlane.buffer
+        val uBuf = uPlane.buffer
+        val vBuf = vPlane.buffer
+        val yRowStride = yPlane.rowStride
+        val yPixelStride = yPlane.pixelStride
+        val uRowStride = uPlane.rowStride
+        val uPixelStride = uPlane.pixelStride
+        val vRowStride = vPlane.rowStride
+        val vPixelStride = vPlane.pixelStride
+
         val out = IntArray(width * height)
         var offset = 0
         for (row in 0 until height) {
+            val yRowOffset = row * yRowStride
             val chromaRow = row / 2
+            val uRowOffset = chromaRow * uRowStride
+            val vRowOffset = chromaRow * vRowStride
             for (col in 0 until width) {
-                val y = sample(yPlane, col, row)
-                val u = sample(uPlane, col / 2, chromaRow)
-                val v = sample(vPlane, col / 2, chromaRow)
+                val chromaCol = col / 2
+                val y = yBuf.get(yRowOffset + col * yPixelStride).toInt() and 0xFF
+                val u = uBuf.get(uRowOffset + chromaCol * uPixelStride).toInt() and 0xFF
+                val v = vBuf.get(vRowOffset + chromaCol * vPixelStride).toInt() and 0xFF
                 out[offset++] = argb(y, u, v)
             }
         }
         return out
     }
 
-    private fun sample(plane: PlaneView, x: Int, y: Int): Int {
-        val buffer = plane.buffer.duplicate()
-        return buffer.get(y * plane.rowStride + x * plane.pixelStride).toInt() and 0xFF
+    /**
+     * Fused nearest-neighbour downscale + YUV_420_888 -> ARGB conversion:
+     * only the [dstWidth] × [dstHeight] output pixels are sampled and converted,
+     * matching `downscaleArgb(convert(planes, srcWidth, srcHeight), ...)` without
+     * allocating or converting the full-resolution frame.
+     */
+    fun convertDownscaled(
+        planes: List<PlaneView>,
+        srcWidth: Int,
+        srcHeight: Int,
+        dstWidth: Int,
+        dstHeight: Int,
+    ): IntArray? {
+        if (planes.size < 3 || srcWidth <= 0 || srcHeight <= 0 || dstWidth <= 0 || dstHeight <= 0) {
+            return null
+        }
+        if (dstWidth == srcWidth && dstHeight == srcHeight) {
+            return convert(planes, srcWidth, srcHeight)
+        }
+        val yPlane = planes[0]
+        val uPlane = planes[1]
+        val vPlane = planes[2]
+        if (!readable(yPlane, srcWidth, srcHeight)) return null
+        val chromaWidth = (srcWidth + 1) / 2
+        val chromaHeight = (srcHeight + 1) / 2
+        if (!readable(uPlane, chromaWidth, chromaHeight)) return null
+        if (!readable(vPlane, chromaWidth, chromaHeight)) return null
+
+        val yBuf = yPlane.buffer
+        val uBuf = uPlane.buffer
+        val vBuf = vPlane.buffer
+        val yRowStride = yPlane.rowStride
+        val yPixelStride = yPlane.pixelStride
+        val uRowStride = uPlane.rowStride
+        val uPixelStride = uPlane.pixelStride
+        val vRowStride = vPlane.rowStride
+        val vPixelStride = vPlane.pixelStride
+
+        val out = IntArray(dstWidth * dstHeight)
+        var offset = 0
+        for (dstY in 0 until dstHeight) {
+            val srcY = (dstY.toLong() * srcHeight / dstHeight).toInt()
+            val yRowOffset = srcY * yRowStride
+            val chromaRow = srcY / 2
+            val uRowOffset = chromaRow * uRowStride
+            val vRowOffset = chromaRow * vRowStride
+            for (dstX in 0 until dstWidth) {
+                val srcX = (dstX.toLong() * srcWidth / dstWidth).toInt()
+                val chromaCol = srcX / 2
+                val y = yBuf.get(yRowOffset + srcX * yPixelStride).toInt() and 0xFF
+                val u = uBuf.get(uRowOffset + chromaCol * uPixelStride).toInt() and 0xFF
+                val v = vBuf.get(vRowOffset + chromaCol * vPixelStride).toInt() and 0xFF
+                out[offset++] = argb(y, u, v)
+            }
+        }
+        return out
     }
 
     private fun readable(plane: PlaneView, width: Int, height: Int): Boolean {
