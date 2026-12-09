@@ -20,6 +20,7 @@ import com.vayunmathur.library.ui.AppPermissionsSpec
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.ui.PermissionRequirement
 import com.vayunmathur.library.util.DataStoreUtils
+import com.vayunmathur.library.xr.ui.SpatialAppHost
 
 /**
  * Sole launcher entry of the single merged Clock APK. On a watch (the
@@ -77,9 +78,12 @@ class MainActivity : MaActivity() {
                 )
             )
         ) {
-            Column {
-                FullscreenRevokedBanner(modifier = Modifier.fillMaxWidth())
-                Navigation(ds, clockViewModel, initialRoute)
+            // XR: spatial panel on headsets, direct render everywhere else.
+            SpatialAppHost {
+                Column {
+                    FullscreenRevokedBanner(modifier = Modifier.fillMaxWidth())
+                    Navigation(ds, clockViewModel, initialRoute)
+                }
             }
         }
     }

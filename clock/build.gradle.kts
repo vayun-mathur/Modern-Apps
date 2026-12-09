@@ -36,5 +36,8 @@ dependencies {
     implementation(libs.androidx.wear.compose.material)
     implementation(libs.androidx.wear.compose.foundation)
     implementation(project(":library:log"))
+    // Android XR: same APK runs flat on phone/watch and as a spatial panel
+    // on headsets; SpatialAppHost decides at runtime.
+    implementation(project(":library:xr"))
     implementation(libs.kotlinx.coroutines.android)
 }

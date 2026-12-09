@@ -6,7 +6,7 @@ _Install: ./install clock (dev by default)._
 - Gradle: :clock / dir: clock/
 - Package roots present: ui, data, domain, platform, intents, service, widget, sync
 - Entry files: MainActivity.kt (sole launcher; routes watches to WearMainActivity), Route.kt, Navigation.kt, ui/WearMainActivity.kt
-- Deps: :library:widgets, :library:room, :library:wearlink, :library:log, Wear Compose (material + foundation)
+- Deps: :library:widgets, :library:room, :library:wearlink, :library:log, :library:xr, Wear Compose (material + foundation)
 - Metadata: metadata_data/clock.md (present)
 - Rust: no / screenshotTest: yes
 
@@ -34,6 +34,9 @@ sole launcher entry) forwards watches to `ui/WearMainActivity` before
 any phone state loads; phones get the tab UI. Boot restore is split the
 same way — `platform/BootReceiver` (phone) and
 `platform/WearBootReceiver` (watch) each gate on `FormFactor`.
+
+## Android XR (same APK on headsets)
+The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps the phone UI (the banner and `Navigation` column) in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the clock UI renders in a spatial panel; everywhere else it renders directly, unchanged. The watch routing in `MainActivity.onCreate` runs before any of this, so the watch experience is untouched.
 
 ## Wear sync (Watch conduit client)
 **Protocol:** shared wire types live in `:library:wearlink` at `com.vayunmathur.library.wearlink.clock.WearClockProtocol`; the golden-JSON tests in this module pin the shared code's wire format.
