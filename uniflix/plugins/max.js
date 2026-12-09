@@ -36,7 +36,8 @@ function cfg(args) {
         anonToken: str(raw.anonToken), homeMarket: str(raw.homeMarket),
         tenant: str(raw.tenant), sessionState: str(raw.sessionState), fingerprintId: str(raw.fingerprintId),
         arkoseToken: str(raw.arkoseToken), arkoseSiteKey: str(raw.arkoseSiteKey),
-        arkoseApiDomain: str(raw.arkoseApiDomain), arkoseDisabled: false,
+        arkoseApiDomain: str(raw.arkoseApiDomain),
+        arkoseDisabled: raw.arkoseDisabled === true || raw.arkoseDisabled === "true",
     };
 }
 function utf8(s) { var o=[]; var t=unescape(encodeURIComponent(s)); for (var i=0;i<t.length;i++) o.push(t.charCodeAt(i)&0xff); return new Uint8Array(o); }
@@ -370,7 +371,8 @@ function saveSession(c) {
             keyId: c.keyId || "", hmacKey: c.hmacKey || "", profileId: c.profileId || "",
             anonToken: c.anonToken || "", homeMarket: c.homeMarket || "",
             tenant: c.tenant || "", sessionState: c.sessionState || "", fingerprintId: c.fingerprintId || "",
-            arkoseSiteKey: c.arkoseSiteKey || "", arkoseApiDomain: c.arkoseApiDomain || "" };
+            arkoseSiteKey: c.arkoseSiteKey || "", arkoseApiDomain: c.arkoseApiDomain || "",
+            arkoseDisabled: c.arkoseDisabled ? "true" : "false" };
         // During doLogin, mid-call saves (via noteResponse on every Bolt
         // reply) must not persist fresh tokens before the login has fully
         // succeeded — a fatal ensureProfile failure would otherwise flip
@@ -438,7 +440,7 @@ function doLogin(config) {
         if (r.ok && !(Array.isArray(j.errors) && j.errors.length)) break;
         var code = ((Array.isArray(j.errors) ? j.errors : [])[0] || {}).code || "";
         if (code === "arkoseRequired" || code === "arkose.required") {
-            if (c.arkoseDisabled) throw new Error("Max sign-in failed: arkoseRequired — Max asked for a security challenge this plugin cannot complete; sign in once in the official Max app, then try again");
+            if (c.arkoseDisabled) { saveSession(c); throw new Error("Max sign-in failed: arkoseRequired — Max asked for a security challenge this plugin cannot complete; sign in once in the official Max app, then try again"); }
             if (suppliedArkoseToken) throw new Error("Max sign-in failed: arkose challenge token was rejected or expired — try Sign in again and complete the new challenge");
             var challengeSiteKey = c.arkoseSiteKey || suppliedArkoseSiteKey || "";
             var challengeApiDomain = c.arkoseApiDomain || "";
@@ -468,7 +470,8 @@ function doLogin(config) {
         applicationSessionId: c.applicationSessionId || guid(), keyId: c.keyId, hmacKey: c.hmacKey,
         anonToken: c.anonToken || "", homeMarket: c.homeMarket || "", tenant: c.tenant || "",
         sessionState: c.sessionState || "", fingerprintId: c.fingerprintId || "",
-        arkoseSiteKey: c.arkoseSiteKey || "", arkoseApiDomain: c.arkoseApiDomain || "" };
+        arkoseSiteKey: c.arkoseSiteKey || "", arkoseApiDomain: c.arkoseApiDomain || "",
+        arkoseDisabled: c.arkoseDisabled ? "true" : "false" };
     var pid = ensureProfile(c);
     if (pid) session.profileId = pid;
     // Login fully succeeded: release the hold and flush one save with

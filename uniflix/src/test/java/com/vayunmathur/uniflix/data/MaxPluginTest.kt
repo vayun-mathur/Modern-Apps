@@ -1186,6 +1186,7 @@ class MaxPluginTest {
         val session = provider("""{"username":"viewer@example.com","password":"secret"}""", b).login()
         assertEquals("site-key-123", session["arkoseSiteKey"])
         assertEquals("https://a4gds3vfh.hbomax.com/v2", session["arkoseApiDomain"])
+        assertEquals("false", session["arkoseDisabled"])
         assertFalse(session.containsKey("arkoseToken"), session.toString())
     }
     }
@@ -1565,6 +1566,57 @@ class MaxPluginTest {
             failure.message!!,
         )
         assertFalse(failure.message!!.contains("ARKOSE_CHALLENGE"), failure.message!!)
+    }
+    }
+
+    @Test
+    fun arkose_disabled_from_labs_persists_across_calls() { runBlocking {
+        // arkoseDisabled is learned from labs on the first call; it must
+        // survive in the saved config so a later call (HMAC cached, labs
+        // not refetched) takes the same disabled branch.
+        val store = mutableMapOf("username" to "viewer@example.com", "password" to "secret")
+        var labsCalls = 0
+        val b = object : NetworkBridge {
+            override suspend fun fetch(
+                url: String,
+                method: String,
+                headers: Map<String, String>,
+                body: ByteArray?,
+            ): FetchResult {
+                val payload = when {
+                    "v2_token" in url ->
+                        """{"data":{"attributes":{"token":"anon-tok"}}}"""
+                    "feature-flags/decisions" in url -> {
+                        labsCalls++
+                        """{"config-hmac":{"config":{"id":"key-1","key":"c2VjcmV0"}},"arkose":{"config":{"apiDomain":"https://arkose.example/v2","disableArkose":true,"siteKeys":{"loginForm":"site-key-123"}}}}"""
+                    }
+                    "/login" in url -> return FetchResult(
+                        status = 400,
+                        bytes = """{"errors":[{"code":"arkoseRequired","detail":"challenge required"}]}""".toByteArray(),
+                    )
+                    else -> return FetchResult(status = 404, bytes = ByteArray(0))
+                }
+                return FetchResult(status = 200, bytes = payload.toByteArray())
+            }
+        }
+        fun storeProvider() = JsStreamProvider(
+            manifest = JsPluginManifest.parse(pluginSource()),
+            displayName = "Max",
+            configJson = storeJson(store),
+            network = b,
+            titleFor = { _, _ -> "Space Show" to 2024 },
+            onSaveConfig = { updates -> store.putAll(updates) },
+        )
+        val first = assertFailsWith<IllegalStateException> { storeProvider().login() }
+        assertTrue(first.message!!.contains("Max asked for a security challenge this plugin cannot complete"), first.message!!)
+        assertEquals("true", store["arkoseDisabled"])
+        assertEquals(1, labsCalls)
+
+        val second = assertFailsWith<IllegalStateException> { storeProvider().login() }
+        assertTrue(second.message!!.contains("Max asked for a security challenge this plugin cannot complete"), second.message!!)
+        assertFalse(second.message!!.contains("ARKOSE_CHALLENGE"), second.message!!)
+        // HMAC + disabled flag came from the persisted config: no new labs call.
+        assertEquals(1, labsCalls)
     }
     }
 
