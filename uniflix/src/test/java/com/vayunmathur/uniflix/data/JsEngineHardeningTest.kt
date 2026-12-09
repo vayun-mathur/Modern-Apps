@@ -108,6 +108,100 @@ class JsEngineHardeningTest {
     }
     }
 
+    private class MappingBridge(
+        private val handler: (String) -> FetchResult,
+    ) : NetworkBridge {
+        val seen = mutableListOf<Triple<String, String, Map<String, String>>>()
+
+        override suspend fun fetch(
+            url: String,
+            method: String,
+            headers: Map<String, String>,
+            body: ByteArray?,
+        ): FetchResult {
+            seen += Triple(url, method, headers)
+            return handler(url)
+        }
+    }
+
+    private fun redirectEngine(bridge: NetworkBridge) = JsPluginEngine(
+        hardeningManifest(
+            "function resolve(a){ var r = JSON.parse(__ufetch('https://good.example/start', 'GET'," +
+                " JSON.stringify({'X-Token':'abc'}), null));" +
+                " return JSON.stringify({s: r.status, t: r.text}); }",
+        ),
+        bridge,
+    )
+
+    @Test
+    fun redirect_to_private_host_is_rejected() { runBlocking {
+        val bridge = MappingBridge {
+            FetchResult(302, ByteArray(0), mapOf("Location" to listOf("https://169.254.169.254/latest")))
+        }
+        val failure = assertFailsWith<IllegalStateException> { redirectEngine(bridge).resolve("{}") }
+        assertTrue(failure.message!!.contains("__ufetch"), failure.message)
+        assertEquals(1, bridge.seen.size, "private hop must never be fetched")
+    }
+    }
+
+    @Test
+    fun redirect_https_to_http_is_rejected() { runBlocking {
+        val bridge = MappingBridge {
+            FetchResult(302, ByteArray(0), mapOf("Location" to listOf("http://good.example/insecure")))
+        }
+        val failure = assertFailsWith<IllegalStateException> { redirectEngine(bridge).resolve("{}") }
+        assertTrue(failure.message!!.contains("__ufetch"), failure.message)
+        assertEquals(1, bridge.seen.size)
+    }
+    }
+
+    @Test
+    fun redirect_same_host_keeps_headers_and_returns_final() { runBlocking {
+        val bridge = MappingBridge { url ->
+            if (url.endsWith("/start")) {
+                FetchResult(302, ByteArray(0), mapOf("Location" to listOf("/final")))
+            } else {
+                FetchResult(200, "final-body".toByteArray())
+            }
+        }
+        assertEquals("""{"s":200,"t":"final-body"}""", redirectEngine(bridge).resolve("{}"))
+        assertEquals("https://good.example/final", bridge.seen[1].first)
+        assertEquals(mapOf("X-Token" to "abc"), bridge.seen[1].third)
+    }
+    }
+
+    @Test
+    fun redirect_cross_host_drops_headers() { runBlocking {
+        val bridge = MappingBridge { url ->
+            if (url.contains("good.example")) {
+                FetchResult(301, ByteArray(0), mapOf("Location" to listOf("https://other.example/final")))
+            } else {
+                FetchResult(200, "other-body".toByteArray())
+            }
+        }
+        assertEquals("""{"s":200,"t":"other-body"}""", redirectEngine(bridge).resolve("{}"))
+        assertEquals(emptyMap<String, String>(), bridge.seen[1].third)
+    }
+    }
+
+    @Test
+    fun redirect_chain_beyond_five_hops_is_rejected() { runBlocking {
+        val bridge = MappingBridge { url ->
+            val n = url.substringAfterLast('/').toIntOrNull() ?: 0
+            FetchResult(302, ByteArray(0), mapOf("Location" to listOf("/${n + 1}")))
+        }
+        val engine = JsPluginEngine(
+            hardeningManifest(
+                "function resolve(a){ __ufetch('https://good.example/0', 'GET', '{}', null); return '{}'; }",
+            ),
+            bridge,
+        )
+        val failure = assertFailsWith<IllegalStateException> { engine.resolve("{}") }
+        assertTrue(failure.message!!.contains("too many redirects"), failure.message)
+        assertEquals(6, bridge.seen.size, "initial fetch plus five followed hops")
+    }
+    }
+
     @Test
     fun public_ipv6_and_dns_names_are_allowed() {
         assertFalse(isNonPublicIpLiteral("2606:4700:4700::1111"))

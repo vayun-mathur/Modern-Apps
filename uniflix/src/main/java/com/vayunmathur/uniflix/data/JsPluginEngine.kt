@@ -27,6 +27,8 @@ import javax.crypto.spec.SecretKeySpec
 private const val ENGINE_TIMEOUT_MS = 30_000L
 private const val MAX_RANDOM_BYTES = 1024
 private const val MAX_FETCH_BYTES = 8 * 1024 * 1024
+private const val MAX_FETCH_REDIRECTS = 5
+private val REDIRECT_STATUSES = setOf(301, 302, 303, 307, 308)
 private const val BRIDGE_CONNECT_TIMEOUT_MS = 10_000L
 private const val BRIDGE_READ_TIMEOUT_MS = 15_000L
 private const val GCM_TAG_BITS = 128
@@ -60,7 +62,14 @@ interface NetworkBridge {
     ): FetchResult
 }
 
-/** Production bridge: all plugin traffic flows through NetworkClient. */
+/**
+ * Production bridge: all plugin traffic flows through NetworkClient.
+ * Redirects are NOT followed here (`followRedirects = false`, supported
+ * by both NetworkClient engines): the engine follows them manually so
+ * every hop is re-validated like the initial URL — the engines would
+ * otherwise follow a redirect (including https -> http) onto an
+ * unvalidated host while re-sending the plugin's headers.
+ */
 object NetworkClientBridge : NetworkBridge {
     override suspend fun fetch(
         url: String,
@@ -73,6 +82,7 @@ object NetworkClientBridge : NetworkBridge {
             method = method,
             headers = headers,
             body = body,
+            followRedirects = false,
             connectTimeoutMs = BRIDGE_CONNECT_TIMEOUT_MS,
             readTimeoutMs = BRIDGE_READ_TIMEOUT_MS,
         )
@@ -446,7 +456,7 @@ class JsPluginEngine(
                 // Bounded here, not just by the outer withTimeout: the worker
                 // thread blocks inside this binding, so an unbounded fetch
                 // would wedge it past every outer deadline.
-                withTimeout(bridgeTimeoutMs) { network.fetch(url, method, headers, body) }
+                withTimeout(bridgeTimeoutMs) { fetchFollowingRedirects(url, method, headers, body) }
             }
             if (res.bytes.size > MAX_FETCH_BYTES) {
                 error("__ufetch: response too large (${res.bytes.size} bytes, max $MAX_FETCH_BYTES)")
@@ -465,6 +475,55 @@ class JsPluginEngine(
                     headers = mergeHeaderValues(res.headers),
                 ),
             )
+        }
+    }
+
+    /**
+     * Follows redirects manually, at most [MAX_FETCH_REDIRECTS] hops. The
+     * bridge never auto-follows, so every hop lands here: `Location` is
+     * resolved against the current URL, the target re-runs the same
+     * [validatePluginFetchUrl] guard as the initial URL (HTTPS-only,
+     * public hosts), and plugin headers are dropped when the host changes
+     * (kept on same-host hops) so credentials cannot leak across origins.
+     * Method/body rewriting mirrors the shared engines: 303 always drops
+     * to GET, 301/302 drop a POST to GET, 307/308 keep both.
+     */
+    private suspend fun fetchFollowingRedirects(
+        initialUrl: String,
+        initialMethod: String,
+        initialHeaders: Map<String, String>,
+        initialBody: ByteArray?,
+    ): FetchResult {
+        var currentUrl = initialUrl
+        var currentMethod = initialMethod
+        var currentHeaders = initialHeaders
+        var currentBody = initialBody
+        var hops = 0
+        while (true) {
+            val res = network.fetch(currentUrl, currentMethod, currentHeaders, currentBody)
+            if (res.status !in REDIRECT_STATUSES) return res
+            val location = res.headers.entries
+                .firstOrNull { (name, _) -> name.equals("location", ignoreCase = true) }
+                ?.value?.firstOrNull { it.isNotBlank() } ?: return res
+            if (hops >= MAX_FETCH_REDIRECTS) {
+                error("__ufetch: too many redirects (max $MAX_FETCH_REDIRECTS)")
+            }
+            hops++
+            val nextUrl = runCatching {
+                java.net.URI(currentUrl).resolve(location.trim()).toString()
+            }.getOrElse { error("__ufetch: invalid redirect location '$location'") }
+            validatePluginFetchUrl(nextUrl)
+            val sameHost = runCatching {
+                java.net.URI(currentUrl).host.equals(java.net.URI(nextUrl).host, ignoreCase = true)
+            }.getOrDefault(false)
+            if (!sameHost) currentHeaders = emptyMap()
+            if (res.status == 303 ||
+                ((res.status == 301 || res.status == 302) && currentMethod.equals("POST", ignoreCase = true))
+            ) {
+                currentMethod = "GET"
+                currentBody = null
+            }
+            currentUrl = nextUrl
         }
     }
 
