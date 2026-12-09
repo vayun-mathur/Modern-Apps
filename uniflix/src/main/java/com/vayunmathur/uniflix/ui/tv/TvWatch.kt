@@ -216,10 +216,7 @@ fun TvWatchPage(
                 action = {
                     TvButton(
                         text = stringResource(R.string.open_addon_manager),
-                        onClick = {
-                            backStack.pop()
-                            backStack.setLast(TvRoute.Addons)
-                        },
+                        onClick = { backStack.add(TvRoute.Addons) },
                         primary = true,
                         modifier = Modifier.focusRequester(noAddonsFocus),
                     )

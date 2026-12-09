@@ -193,10 +193,9 @@ private fun DetailPane(
         if (state.providerMissing) {
             TvButton(
                 text = stringResource(R.string.open_addon_manager),
-                onClick = {
-                    backStack.pop()
-                    backStack.setLast(TvRoute.Addons)
-                },
+                // Push, not pop+replace: Back from the manager returns
+                // to this title instead of destroying the origin tab.
+                onClick = { backStack.add(TvRoute.Addons) },
             )
         }
         DetailMetaLines(detail = detail)
