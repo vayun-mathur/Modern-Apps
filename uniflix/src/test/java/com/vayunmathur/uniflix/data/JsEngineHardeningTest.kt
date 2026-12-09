@@ -24,6 +24,32 @@ private val instantBridge = object : NetworkBridge {
     ): FetchResult = FetchResult(status = 200, bytes = "{}".toByteArray())
 }
 
+/** E5: dedicated JS dispatcher. */
+class JsEngineDispatcherTest {
+
+    @Test
+    fun js_evaluation_does_not_run_on_dispatchers_default() {
+        assertTrue(
+            JsEngineDispatcher !== kotlinx.coroutines.Dispatchers.Default,
+            "JS evaluation must not share Dispatchers.Default",
+        )
+    }
+
+    @Test
+    fun concurrent_engine_calls_all_complete() {
+        runBlocking {
+            val engines = (1..6).map {
+                JsPluginEngine(
+                    hardeningManifest("function resolve(a){ return '{}'; }"),
+                    instantBridge,
+                )
+            }
+            val results = engines.map { async { it.resolve("{}") } }.map { it.await() }
+            assertEquals(List(6) { "{}" }, results)
+        }
+    }
+}
+
 /** E4: early response cap. */
 class JsEngineResponseCapTest {
 

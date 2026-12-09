@@ -9,7 +9,10 @@ import com.dylibso.chicory.wasm.Parser
 import com.dylibso.chicory.wasm.types.MemoryLimits
 import com.vayunmathur.uniflix.domain.JsPluginManifest
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asCoroutineDispatcher
+import java.util.concurrent.Executors
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -228,7 +231,7 @@ class JsPluginEngine(
         }
 
     private suspend fun call(function: String, argsJson: String?, optional: Boolean = false): String {
-        val qjs = runCatching { QuickJs.create(Dispatchers.Default) }.getOrElse {
+        val qjs = runCatching { QuickJs.create(JsEngineDispatcher) }.getOrElse {
             error("'${manifest.name}' could not start JS runtime: ${it.message}")
         }
         // CDM sessions this call opened and has not yet closed via
@@ -346,10 +349,10 @@ class JsPluginEngine(
         (deadlineNanos - System.nanoTime()) / NANOS_PER_MS
 
     private fun defineFetch(qjs: QuickJs, deadlineNanos: Long) {
-        // Sync binding over a suspend bridge: blocks the evaluating worker
-        // while the fetch runs on IO. Safe because the bridge never re-enters
-        // this QuickJs instance (it only touches NetworkClient), and the
-        // registry resolves addons sequentially so at most one worker blocks.
+        // Sync binding over a suspend bridge: blocks the evaluating thread
+        // (one of the bounded JsEngineDispatcher pool) while the fetch runs
+        // on IO. Safe because the bridge never re-enters this QuickJs
+        // instance (it only touches NetworkClient).
         qjs.function("__ufetch") { args ->
             val url = args.getOrNull(0) as? String ?: error("__ufetch: url must be a string")
             if (url.isBlank()) error("__ufetch: url must not be blank")
