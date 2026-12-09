@@ -911,6 +911,33 @@ class DisneyPlusPluginTest {
     }
 
     @Test
+    fun probe_reports_not_ok_on_anonymous_stand_in_hit() { runBlocking {
+        // Explore misses and site search can only stand in an
+        // untitled first hit: that is not a working signed-in search
+        // and the probe must not report ok for it.
+        val bridge = StubBridge(exploreMiss = true)
+        val config = """{"accessToken":"dss-tok","expiresAt":"9999999999999","profileId":"prof-1"}"""
+        val result = provider(bridge, config).probe()
+        assertTrue(!result.ok, result.detail)
+        assertTrue(result.detail.contains("stand-in"), result.detail)
+    }
+    }
+
+    @Test
+    fun probe_persists_freshly_fetched_bootstrap_via_session() { runBlocking {
+        // No stored configJson: probe fetches the ~100 KB bootstrap,
+        // and must return it in the session field (bootstrap marks
+        // the call dirty) or the host persists nothing.
+        val bridge = StubBridge()
+        val saved = mutableListOf<Map<String, String>>()
+        val config = """{"accessToken":"dss-tok","expiresAt":"9999999999999","profileId":"prof-1"}"""
+        val result = provider(bridge, config, onSaveConfig = { saved += it }).probe()
+        assertTrue(result.ok, result.detail)
+        assertTrue(saved.any { it["configJson"]?.contains("services") == true }, saved.toString())
+    }
+    }
+
+    @Test
     fun probe_with_stored_session_searches_only() { runBlocking {
         val bridge = StubBridge()
         val config = """{"accessToken":"dss-tok","expiresAt":"9999999999999","profileId":"prof-1"}"""

@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.disneyplus name="Disney+" version=0.3.12
+// @uniflix-plugin id=com.vayunmathur.uniflix.disneyplus name="Disney+" version=0.3.13
 //
 // Disney+ for UniFlix. Sign in with only your Disney+ email + password in
 // the addon settings. Flow (reverse-engineered from com.disney.disneyplus
@@ -650,7 +650,7 @@ function findTitle(doc, c, title, kind) {
                 if (chosen) {
                     var hid2 = chosen.encodedSeriesId || ((chosen.family || {}).encodedFamilyId) || chosen.contentId || "";
                     if (hid2) found.value = { id: String(hid2), playbackId: String(chosen.contentId || hid2),
-                        title: textOf(chosen) || title, type: chosen.type || "" };
+                        title: textOf(chosen) || title, type: chosen.type || "", standin: true };
                 }
             }
         } catch (e) { if (!isSearchFallthroughError(e, "content")) throw e; /* try suggest search below */ }
@@ -933,14 +933,15 @@ function resolve(args) {
     if (c.apiKey) licenseHeaders["x-dss-client-api-key"] = c.apiKey;
     var out = { streamUrl: url, title: item.title || title,
         licenseUrl: requireHref(drmEp, "drm", "widevineLicense"), drmScheme: "widevine", licenseHeaders: licenseHeaders, headers: {} };
-    if (c._dirty) {
-        out.session = { accessToken: c.accessToken || "", refreshToken: c.refreshToken || "",
-            profileId: c.profileId || "",
-            expiresAt: String(c.expiresAt || ""), deviceAssertion: c.deviceAssertion || "",
-            deviceId: c.deviceId || "", apiKey: c.apiKey || "", configJson: c.configJson || "",
-            region: c.region || "" };
-    }
+    if (c._dirty) out.session = sessionMap(c);
     return JSON.stringify(out);
+}
+function sessionMap(c) {
+    return { accessToken: c.accessToken || "", refreshToken: c.refreshToken || "",
+        profileId: c.profileId || "",
+        expiresAt: String(c.expiresAt || ""), deviceAssertion: c.deviceAssertion || "",
+        deviceId: c.deviceId || "", apiKey: c.apiKey || "", configJson: c.configJson || "",
+        region: c.region || "" };
 }
 // Health probe (host Test button): stored session (refresh / device-grant
 // / credential sign-in) then a catalog search only — no media/playback fetch.
@@ -949,8 +950,19 @@ function probe(config) {
     ensureSession(c);
     var doc = bootstrap(c);
     var hit = findTitle(doc, c, "Moana", "movie");
-    return JSON.stringify({ ok: true, stage: "search",
-        detail: "session ok; search resolved '" + (hit.title || "Moana") + "' (" + (hit.id || "") + ")" });
+    // A stand-in hit (anonymous site search with no title text) is
+    // not proof of a working signed-in search: report not-ok rather
+    // than a green probe for a session that resolved nothing real.
+    if (hit.standin) {
+        return JSON.stringify({ ok: false, stage: "search",
+            detail: "search returned only an anonymous stand-in hit for 'Moana'; the session did not resolve a titled result — sign in again" });
+    }
+    var out = { ok: true, stage: "search",
+        detail: "session ok; search resolved '" + (hit.title || "Moana") + "' (" + (hit.id || "") + ")" };
+    // Persist a freshly fetched bootstrap / refreshed session the
+    // same way resolve does, or the host throws the work away.
+    if (c._dirty) out.session = sessionMap(c);
+    return JSON.stringify(out);
 }
 
 function servers() { return JSON.stringify(["Disney+"]); }
