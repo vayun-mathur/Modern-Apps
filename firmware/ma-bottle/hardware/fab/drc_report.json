@@ -1,0 +1,131 @@
+{
+    "$schema": "https://schemas.kicad.org/drc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-12-09T22:09:06+0000",
+    "kicad_version": "8.0.9",
+    "schematic_parity": [],
+    "source": "ma_bottle.kicad_pcb",
+    "unconnected_items": [],
+    "violations": [
+        {
+            "description": "The current configuration does not include the library 'MA_Bottle'.",
+            "items": [
+                {
+                    "description": "Footprint LED1",
+                    "pos": {
+                        "x": 100.0,
+                        "y": 100.0
+                    },
+                    "uuid": "03f4c3e7-eb52-4ca7-9f68-2c15c2eecff9"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the library 'MA_Bottle'.",
+            "items": [
+                {
+                    "description": "Footprint U1",
+                    "pos": {
+                        "x": 100.0,
+                        "y": 88.25
+                    },
+                    "uuid": "3c7b3649-08f0-4682-9727-e80b1af20a80"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the library 'MA_Bottle'.",
+            "items": [
+                {
+                    "description": "Footprint BT1",
+                    "pos": {
+                        "x": 94.5,
+                        "y": 115.2
+                    },
+                    "uuid": "502b05dd-11ba-424a-8f18-2e0b6bafb32e"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the library 'MA_Bottle'.",
+            "items": [
+                {
+                    "description": "Footprint J1",
+                    "pos": {
+                        "x": 113.5,
+                        "y": 100.0
+                    },
+                    "uuid": "74368114-cb90-4a8b-844c-336669c6c8c0"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the library 'MA_Bottle'.",
+            "items": [
+                {
+                    "description": "Footprint J2",
+                    "pos": {
+                        "x": 116.8,
+                        "y": 100.0
+                    },
+                    "uuid": "95c6c7f9-88f3-4594-b2e9-7152e8f3d747"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the library 'MA_Bottle'.",
+            "items": [
+                {
+                    "description": "Footprint J3",
+                    "pos": {
+                        "x": 105.6,
+                        "y": 115.2
+                    },
+                    "uuid": "a5b7363e-19e8-48a2-a67d-bbb53eb56069"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the library 'MA_Bottle'.",
+            "items": [
+                {
+                    "description": "Footprint TH1",
+                    "pos": {
+                        "x": 100.0,
+                        "y": 115.6
+                    },
+                    "uuid": "ae96a988-0976-47a9-a28e-6b4467426244"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the library 'MA_Bottle'.",
+            "items": [
+                {
+                    "description": "Footprint U2",
+                    "pos": {
+                        "x": 100.0,
+                        "y": 100.0
+                    },
+                    "uuid": "baf57001-5d3f-4ef0-82dc-6db9eaa4a203"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        }
+    ]
+}
