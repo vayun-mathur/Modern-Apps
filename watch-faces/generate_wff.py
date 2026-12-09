@@ -3757,7 +3757,7 @@ def _wf_create():
     _bfonts = "<BitmapFonts>" + "".join(
         f'<BitmapFont name="fur{_p}">' + "".join(f'<Character name="{_d}" resource="cd_{_p}_{_d}" width="118" height="148" />' for _d in range(10)) + '</BitmapFont>'
         for _p in range(4)
-    ) + '<BitmapFont name="furcolon"><Character name=":" resource="bf_colon" width="60" height="192" /></BitmapFont></BitmapFonts>'
+    ) + '<BitmapFont name="furcolon"><Character name=":" resource="bf_colon" width="60" height="148" /></BitmapFont></BitmapFonts>'
     _trn = [0]
     def _ctrack(pd, bo_w, arc_s, arc_e, col, arc_th):
         _trn[0] += 1
@@ -3773,19 +3773,19 @@ def _wf_create():
     def _aod(gname):
         return (f'<Group x="0" y="0" width="450" height="450" alpha="0" name="{gname}"><Variant mode="AMBIENT" target="alpha" value="190" />'
                 '<Condition><Expressions><Expression name="a12">[IS_24_HOUR_MODE] == 0</Expression><Expression name="a24">[IS_24_HOUR_MODE] == 1</Expression></Expressions>'
-                '<Compare expression="a12"><PartText x="100" y="88" width="250" height="145"><Text align="CENTER"><Font family="facefont" size="132" weight="BOLD" color="#FFFFFFFF"><Template>%d%d<Parameter expression="floor([HOUR_1_12]/10)" /><Parameter expression="[HOUR_1_12]%10" /></Template></Font></Text></PartText></Compare>'
-                '<Compare expression="a24"><PartText x="100" y="88" width="250" height="145"><Text align="CENTER"><Font family="facefont" size="132" weight="BOLD" color="#FFFFFFFF"><Template>%d%d<Parameter expression="floor([HOUR_0_23]/10)" /><Parameter expression="[HOUR_0_23]%10" /></Template></Font></Text></PartText></Compare></Condition>'
-                '<PartText x="100" y="224" width="250" height="145"><Text align="CENTER"><Font family="facefont" size="132" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[MINUTE_Z]" /></Template></Font></Text></PartText></Group>')
-    _s12 = _fd(117,101,118,148,"fur0",148,"floor([HOUR_1_12]/10)") + _fd(220,101,118,148,"fur1",148,"[HOUR_1_12]%10") + _fd(118,230,118,148,"fur2",148,"floor([MINUTE]/10)") + _fd(219,230,118,148,"fur3",148,"[MINUTE]%10")
-    _s24 = _fd(117,101,118,148,"fur0",148,"floor([HOUR_0_23]/10)") + _fd(220,101,118,148,"fur1",148,"[HOUR_0_23]%10") + _fd(118,230,118,148,"fur2",148,"floor([MINUTE]/10)") + _fd(219,230,118,148,"fur3",148,"[MINUTE]%10")
+                '<Compare expression="a12"><PartText x="100" y="101" width="250" height="145"><Text align="CENTER"><Font family="facefont" size="132" weight="BOLD" color="#FFFFFFFF"><Template>%d%d<Parameter expression="floor([HOUR_1_12]/10)" /><Parameter expression="[HOUR_1_12]%10" /></Template></Font></Text></PartText></Compare>'
+                '<Compare expression="a24"><PartText x="100" y="101" width="250" height="145"><Text align="CENTER"><Font family="facefont" size="132" weight="BOLD" color="#FFFFFFFF"><Template>%d%d<Parameter expression="floor([HOUR_0_23]/10)" /><Parameter expression="[HOUR_0_23]%10" /></Template></Font></Text></PartText></Compare></Condition>'
+                '<PartText x="100" y="230" width="250" height="145"><Text align="CENTER"><Font family="facefont" size="132" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[MINUTE_Z]" /></Template></Font></Text></PartText></Group>')
+    _s12 = _fd(118,101,118,148,"fur0",148,"floor([HOUR_1_12]/10)") + _fd(221,101,118,148,"fur1",148,"[HOUR_1_12]%10") + _fd(119,232,118,148,"fur2",148,"floor([MINUTE]/10)") + _fd(220,231,118,148,"fur3",148,"[MINUTE]%10")
+    _s24 = _fd(118,101,118,148,"fur0",148,"floor([HOUR_0_23]/10)") + _fd(221,101,118,148,"fur1",148,"[HOUR_0_23]%10") + _fd(119,232,118,148,"fur2",148,"floor([MINUTE]/10)") + _fd(220,231,118,148,"fur3",148,"[MINUTE]%10")
     _stacked = (f'<Group x="0" y="0" width="450" height="450" name="createGrp1"><Variant mode="AMBIENT" target="alpha" value="0" /><Condition><Expressions><Expression name="q12">[IS_24_HOUR_MODE] == 0</Expression><Expression name="q24">[IS_24_HOUR_MODE] == 1</Expression></Expressions><Compare expression="q12">{_s12}</Compare><Compare expression="q24">{_s24}</Compare></Condition></Group>'
                 + _aod("createGrp2")
                 + f'<PartText x="22" y="198" width="76" height="28"><Variant mode="AMBIENT" target="alpha" value="180" /><Text align="END"><Font family="facefont" size="26" weight="BOLD" color="{tc1}"><Upper><Template>%s<Parameter expression="[MONTH_S]" /></Template></Upper></Font></Text></PartText>'
                 f'<PartText x="22" y="225" width="76" height="28"><Variant mode="AMBIENT" target="alpha" value="180" /><Text align="END"><Font family="facefont" size="26" weight="BOLD" color="{tc1}"><Template>%s<Parameter expression="[DAY]" /></Template></Font></Text></PartText>'
                 f'<PartText x="363" y="211" width="76" height="28"><Variant mode="AMBIENT" target="alpha" value="180" /><Text align="END"><Font family="facefont" size="26" weight="BOLD" color="{tc1}"><Upper><Template>%s<Parameter expression="[DAY_OF_WEEK_S]" /></Template></Upper></Font></Text></PartText>')
-    _fc = '<PartText x="206" y="169" width="38" height="112"><Text align="CENTER"><BitmapFont family="furcolon" size="112" color="#FFFFFFFF">:</BitmapFont></Text></PartText>'
-    _h12 = _fd(14,141,94,169,"fur0",148,"floor([HOUR_1_12]/10)") + _fd(108,141,94,169,"fur1",148,"[HOUR_1_12]%10") + _fc + _fd(244,141,94,169,"fur2",148,"floor([MINUTE]/10)") + _fd(338,141,94,169,"fur3",148,"[MINUTE]%10")
-    _h24 = _fd(14,141,94,169,"fur0",148,"floor([HOUR_0_23]/10)") + _fd(108,141,94,169,"fur1",148,"[HOUR_0_23]%10") + _fc + _fd(244,141,94,169,"fur2",148,"floor([MINUTE]/10)") + _fd(338,141,94,169,"fur3",148,"[MINUTE]%10")
+    _fc = '<PartText x="206" y="169" width="38" height="112"><Text align="CENTER"><BitmapFont family="furcolon" size="94" color="#FFFFFFFF">:</BitmapFont></Text></PartText>'
+    _h12 = _fd(14,141,94,169,"fur0",118,"floor([HOUR_1_12]/10)") + _fd(108,141,94,169,"fur1",118,"[HOUR_1_12]%10") + _fc + _fd(244,141,94,169,"fur2",118,"floor([MINUTE]/10)") + _fd(338,141,94,169,"fur3",118,"[MINUTE]%10")
+    _h24 = _fd(14,141,94,169,"fur0",118,"floor([HOUR_0_23]/10)") + _fd(108,141,94,169,"fur1",118,"[HOUR_0_23]%10") + _fc + _fd(244,141,94,169,"fur2",118,"floor([MINUTE]/10)") + _fd(338,141,94,169,"fur3",118,"[MINUTE]%10")
     _haod = ('<Group x="0" y="0" width="450" height="450" alpha="0" name="createGrp4"><Variant mode="AMBIENT" target="alpha" value="190" />'
              '<DigitalClock x="0" y="0" width="450" height="450"><TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="20" y="140" width="410" height="169">'
              '<Font family="facefont" size="118" weight="BOLD" color="#FFFFFFFF" /></TimeText></DigitalClock></Group>')
