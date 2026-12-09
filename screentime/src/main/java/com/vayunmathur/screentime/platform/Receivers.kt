@@ -124,6 +124,11 @@ class TimeChangedReceiver : BroadcastReceiver() {
  * Alarms and usage observers are both process- and boot-scoped, so without this a restart
  * silently ends timers and schedules until something else reconciles. `SpentState` survives
  * in SharedPreferences precisely so a reboot cannot hand back a spent budget.
+ *
+ * An app update or an Android 15 unarchive wipes the same alarms and observers without
+ * firing any boot broadcast (unarchive fires only MY_PACKAGE_REPLACED), so that broadcast
+ * reconciles the same way. Reconcile is idempotent: window alarms are cancelled before
+ * re-arming and observer/suspender sync replaces rather than adds.
  */
 class BootReceiver : BroadcastReceiver() {
 
@@ -132,7 +137,8 @@ class BootReceiver : BroadcastReceiver() {
     @Suppress("TooGenericExceptionCaught")
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED &&
-            intent.action != Intent.ACTION_LOCKED_BOOT_COMPLETED
+            intent.action != Intent.ACTION_LOCKED_BOOT_COMPLETED &&
+            intent.action != Intent.ACTION_MY_PACKAGE_REPLACED
         ) {
             return
         }
@@ -144,7 +150,7 @@ class BootReceiver : BroadcastReceiver() {
             } catch (e: Exception) {
                 Log.error(TAG, "boot reconcile failed", e)
             } finally {
-                pending.finish()
+                pending?.finish()
             }
         }
     }

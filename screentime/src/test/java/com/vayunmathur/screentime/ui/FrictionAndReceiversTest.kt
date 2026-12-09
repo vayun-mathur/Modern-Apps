@@ -72,7 +72,7 @@ class FrictionAndReceiversTest {
     @Test fun receiversGuardMissingPackageAndWrongActions() {
         // No package extra: returns before goAsync, so this is safe on the host.
         TimerReachedReceiver().onReceive(ctx, Intent())
-        // Wrong actions: BootReceiver ignores everything but boot completions.
+        // Wrong actions: BootReceiver ignores everything but boot/package-replaced.
         BootReceiver().onReceive(ctx, Intent(Intent.ACTION_TIME_CHANGED))
         BootReceiver().onReceive(ctx, Intent())
         assertEquals(
