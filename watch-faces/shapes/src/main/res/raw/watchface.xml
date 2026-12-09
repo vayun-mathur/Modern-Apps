@@ -81,12 +81,12 @@
         </Compare>
       </Condition>
     </Group>
-    <ComplicationSlot slotId="0" x="173" y="281" width="101" height="101" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="0" x="168" y="276" width="111" height="111" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
-      <BoundingOval x="0" y="0" width="101" height="101" />
+      <BoundingOval x="0" y="0" width="111" height="111" />
       <Complication type="SHORT_TEXT">
-        <PartDraw x="0" y="0" width="101" height="101">
-          <Ellipse x="0" y="0" width="101" height="101">
+        <PartDraw x="0" y="0" width="111" height="111">
+          <Ellipse x="5" y="5" width="101" height="101">
             <Fill color="#1EEA4335" />
           </Ellipse>
         </PartDraw>
@@ -97,7 +97,7 @@
             <Expression name="shp0_i">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="shp0_it">
-            <PartText x="6" y="12" width="89" height="24">
+            <PartText x="11" y="17" width="89" height="24">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="20" weight="BOLD" color="#FFEA4335">
@@ -106,7 +106,7 @@
                 </Font>
               </Text>
             </PartText>
-            <PartText x="6" y="34" width="89" height="34">
+            <PartText x="11" y="39" width="89" height="34">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="28" weight="BOLD" color="#FFFFFFFF">
@@ -115,13 +115,13 @@
                 </Font>
               </Text>
             </PartText>
-            <PartImage x="38" y="71" width="24" height="24" tintColor="#FFEA4335">
+            <PartImage x="43" y="76" width="24" height="24" tintColor="#FFEA4335">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
           </Compare>
           <Compare expression="shp0_t">
-            <PartText x="6" y="20" width="89" height="26">
+            <PartText x="11" y="25" width="89" height="26">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="22" weight="BOLD" color="#FFEA4335">
@@ -130,7 +130,7 @@
                 </Font>
               </Text>
             </PartText>
-            <PartText x="6" y="46" width="89" height="36">
+            <PartText x="11" y="51" width="89" height="36">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="30" weight="BOLD" color="#FFFFFFFF">
@@ -141,7 +141,7 @@
             </PartText>
           </Compare>
           <Compare expression="shp0_i">
-            <PartText x="6" y="20" width="89" height="40">
+            <PartText x="11" y="25" width="89" height="40">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="30" weight="BOLD" color="#FFFFFFFF">
@@ -150,13 +150,13 @@
                 </Font>
               </Text>
             </PartText>
-            <PartImage x="38" y="65" width="24" height="24" tintColor="#FFEA4335">
+            <PartImage x="43" y="70" width="24" height="24" tintColor="#FFEA4335">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
           </Compare>
           <Default>
-            <PartText x="6" y="30" width="89" height="40">
+            <PartText x="11" y="35" width="89" height="40">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="32" weight="BOLD" color="#FFFFFFFF">
@@ -169,12 +169,12 @@
         </Condition>
       </Complication>
       <Complication type="LONG_TEXT">
-        <PartDraw x="0" y="0" width="101" height="101">
-          <Ellipse x="0" y="0" width="101" height="101">
+        <PartDraw x="0" y="0" width="111" height="111">
+          <Ellipse x="5" y="5" width="101" height="101">
             <Fill color="#1EEA4335" />
           </Ellipse>
         </PartDraw>
-        <PartText x="8" y="20" width="85" height="24">
+        <PartText x="13" y="25" width="85" height="24">
           <Variant mode="AMBIENT" target="alpha" value="220" />
           <Text align="CENTER">
             <Font family="facefont" size="20" weight="BOLD" color="#FFEA4335">
@@ -183,7 +183,7 @@
             </Font>
           </Text>
         </PartText>
-        <PartText x="8" y="44" width="85" height="40">
+        <PartText x="13" y="49" width="85" height="40">
           <Variant mode="AMBIENT" target="alpha" value="220" />
           <Text align="CENTER">
             <Font family="facefont" size="26" weight="BOLD" color="#FFFFFFFF">
@@ -194,36 +194,36 @@
         </PartText>
       </Complication>
       <Complication type="MONOCHROMATIC_IMAGE">
-        <PartDraw x="0" y="0" width="101" height="101">
-          <Ellipse x="0" y="0" width="101" height="101">
+        <PartDraw x="0" y="0" width="111" height="111">
+          <Ellipse x="5" y="5" width="101" height="101">
             <Fill color="#1EEA4335" />
           </Ellipse>
         </PartDraw>
-        <PartImage x="22" y="22" width="56" height="56" tintColor="#FFEA4335">
+        <PartImage x="27" y="27" width="56" height="56" tintColor="#FFEA4335">
           <Variant mode="AMBIENT" target="alpha" value="170" />
           <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
         </PartImage>
       </Complication>
       <Complication type="SMALL_IMAGE">
-        <PartDraw x="0" y="0" width="101" height="101">
-          <Ellipse x="0" y="0" width="101" height="101">
+        <PartDraw x="0" y="0" width="111" height="111">
+          <Ellipse x="5" y="5" width="101" height="101">
             <Fill color="#1EEA4335" />
           </Ellipse>
         </PartDraw>
-        <PartImage x="22" y="22" width="56" height="56">
+        <PartImage x="27" y="27" width="56" height="56">
           <Variant mode="AMBIENT" target="alpha" value="170" />
           <Image resource="[COMPLICATION.SMALL_IMAGE]" />
         </PartImage>
       </Complication>
       <Complication type="PHOTO_IMAGE">
-        <PartImage x="5" y="5" width="91" height="91">
+        <PartImage x="10" y="10" width="91" height="91">
           <Variant mode="AMBIENT" target="alpha" value="170" />
           <Image resource="[COMPLICATION.PHOTO_IMAGE]" />
         </PartImage>
       </Complication>
       <Complication type="RANGED_VALUE">
-        <PartDraw x="0" y="0" width="101" height="101">
-          <Ellipse x="0" y="0" width="101" height="101">
+        <PartDraw x="0" y="0" width="111" height="111">
+          <Ellipse x="5" y="5" width="101" height="101">
             <Fill color="#FF000000" />
           </Ellipse>
         </PartDraw>
@@ -234,14 +234,14 @@
             <Expression name="shp_rvi">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="shp_rv1i">
-            <PartDraw x="0" y="0" width="101" height="101">
-              <Arc centerX="50.5" centerY="50.5" width="90" height="90" startAngle="210" endAngle="510">
+            <PartDraw x="0" y="0" width="111" height="111">
+              <Arc centerX="55.5" centerY="55.5" width="90" height="90" startAngle="210" endAngle="510">
                 <Stroke color="#FFEA4335" thickness="8" cap="ROUND" />
               </Arc>
             </PartDraw>
-            <Group name="shp_ind1" x="0" y="0" width="101" height="101" pivotX="0.5" pivotY="0.5">
+            <Group name="shp_ind1" x="0" y="0" width="111" height="111" pivotX="0.5" pivotY="0.5">
               <Transform target="angle" value="210 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 300" />
-              <PartDraw x="42" y="-3" width="17" height="17">
+              <PartDraw x="47" y="2" width="17" height="17">
                 <Ellipse x="0" y="0" width="17" height="17">
                   <Fill color="#FF000000" />
                 </Ellipse>
@@ -250,7 +250,7 @@
                 </Ellipse>
               </PartDraw>
             </Group>
-            <PartText x="14" y="28" width="73" height="42">
+            <PartText x="19" y="33" width="73" height="42">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="30" weight="BOLD" color="#FFFFFFFF">
@@ -259,20 +259,20 @@
                 </Font>
               </Text>
             </PartText>
-            <PartImage x="38" y="72" width="24" height="24" tintColor="#FFEA4335">
+            <PartImage x="43" y="77" width="24" height="24" tintColor="#FFEA4335">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
           </Compare>
           <Compare expression="shp_rv1">
-            <PartDraw x="0" y="0" width="101" height="101">
-              <Arc centerX="50.5" centerY="50.5" width="90" height="90" startAngle="0" endAngle="360">
+            <PartDraw x="0" y="0" width="111" height="111">
+              <Arc centerX="55.5" centerY="55.5" width="90" height="90" startAngle="0" endAngle="360">
                 <Stroke color="#FFEA4335" thickness="8" cap="ROUND" />
               </Arc>
             </PartDraw>
-            <Group name="shp_ind2" x="0" y="0" width="101" height="101" pivotX="0.5" pivotY="0.5">
+            <Group name="shp_ind2" x="0" y="0" width="111" height="111" pivotX="0.5" pivotY="0.5">
               <Transform target="angle" value="clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 360" />
-              <PartDraw x="42" y="-3" width="17" height="17">
+              <PartDraw x="47" y="2" width="17" height="17">
                 <Ellipse x="0" y="0" width="17" height="17">
                   <Fill color="#FF000000" />
                 </Ellipse>
@@ -281,7 +281,7 @@
                 </Ellipse>
               </PartDraw>
             </Group>
-            <PartText x="14" y="30" width="73" height="42">
+            <PartText x="19" y="35" width="73" height="42">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="30" weight="BOLD" color="#FFFFFFFF">
@@ -292,18 +292,18 @@
             </PartText>
           </Compare>
           <Compare expression="shp_rvi">
-            <PartDraw x="0" y="0" width="101" height="101">
-              <Arc centerX="50.5" centerY="50.5" width="90" height="90" startAngle="210" endAngle="510">
+            <PartDraw x="0" y="0" width="111" height="111">
+              <Arc centerX="55.5" centerY="55.5" width="90" height="90" startAngle="210" endAngle="510">
                 <Stroke color="#33EA4335" thickness="8" cap="ROUND" />
               </Arc>
             </PartDraw>
-            <PartDraw x="0" y="0" width="101" height="101">
-              <Arc centerX="50.5" centerY="50.5" width="90" height="90" startAngle="210" endAngle="510">
+            <PartDraw x="0" y="0" width="111" height="111">
+              <Arc centerX="55.5" centerY="55.5" width="90" height="90" startAngle="210" endAngle="510">
                 <Transform target="endAngle" value="210 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 300" />
                 <Stroke color="#FFEA4335" thickness="8" cap="ROUND" />
               </Arc>
             </PartDraw>
-            <PartText x="14" y="28" width="73" height="42">
+            <PartText x="19" y="33" width="73" height="42">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="30" weight="BOLD" color="#FFFFFFFF">
@@ -312,24 +312,24 @@
                 </Font>
               </Text>
             </PartText>
-            <PartImage x="38" y="72" width="24" height="24" tintColor="#FFEA4335">
+            <PartImage x="43" y="77" width="24" height="24" tintColor="#FFEA4335">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
           </Compare>
           <Default>
-            <PartDraw x="0" y="0" width="101" height="101">
-              <Arc centerX="50.5" centerY="50.5" width="90" height="90" startAngle="0" endAngle="360">
+            <PartDraw x="0" y="0" width="111" height="111">
+              <Arc centerX="55.5" centerY="55.5" width="90" height="90" startAngle="0" endAngle="360">
                 <Stroke color="#33EA4335" thickness="8" cap="ROUND" />
               </Arc>
             </PartDraw>
-            <PartDraw x="0" y="0" width="101" height="101">
-              <Arc centerX="50.5" centerY="50.5" width="90" height="90" startAngle="0" endAngle="360">
+            <PartDraw x="0" y="0" width="111" height="111">
+              <Arc centerX="55.5" centerY="55.5" width="90" height="90" startAngle="0" endAngle="360">
                 <Transform target="endAngle" value="clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 360" />
                 <Stroke color="#FFEA4335" thickness="8" cap="ROUND" />
               </Arc>
             </PartDraw>
-            <PartText x="14" y="30" width="73" height="42">
+            <PartText x="19" y="35" width="73" height="42">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="30" weight="BOLD" color="#FFFFFFFF">
@@ -342,8 +342,8 @@
         </Condition>
       </Complication>
       <Complication type="GOAL_PROGRESS">
-        <PartDraw x="0" y="0" width="101" height="101">
-          <Ellipse x="0" y="0" width="101" height="101">
+        <PartDraw x="0" y="0" width="111" height="111">
+          <Ellipse x="5" y="5" width="101" height="101">
             <Fill color="#FF000000" />
           </Ellipse>
         </PartDraw>
@@ -352,18 +352,18 @@
             <Expression name="shp_gpi">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="shp_gpi">
-            <PartDraw x="0" y="0" width="101" height="101">
-              <Arc centerX="50.5" centerY="50.5" width="90" height="90" startAngle="210" endAngle="510">
+            <PartDraw x="0" y="0" width="111" height="111">
+              <Arc centerX="55.5" centerY="55.5" width="90" height="90" startAngle="210" endAngle="510">
                 <Stroke color="#33EA4335" thickness="8" cap="ROUND" />
               </Arc>
             </PartDraw>
-            <PartDraw x="0" y="0" width="101" height="101">
-              <Arc centerX="50.5" centerY="50.5" width="90" height="90" startAngle="210" endAngle="510">
+            <PartDraw x="0" y="0" width="111" height="111">
+              <Arc centerX="55.5" centerY="55.5" width="90" height="90" startAngle="210" endAngle="510">
                 <Transform target="endAngle" value="210 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 300" />
                 <Stroke color="#FFEA4335" thickness="8" cap="ROUND" />
               </Arc>
             </PartDraw>
-            <PartText x="14" y="32" width="73" height="36">
+            <PartText x="19" y="37" width="73" height="36">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="25" weight="BOLD" color="#FFFFFFFF">
@@ -372,24 +372,24 @@
                 </Font>
               </Text>
             </PartText>
-            <PartImage x="38" y="72" width="24" height="24" tintColor="#FFEA4335">
+            <PartImage x="43" y="77" width="24" height="24" tintColor="#FFEA4335">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
           </Compare>
           <Default>
-            <PartDraw x="0" y="0" width="101" height="101">
-              <Arc centerX="50.5" centerY="50.5" width="90" height="90" startAngle="0" endAngle="360">
+            <PartDraw x="0" y="0" width="111" height="111">
+              <Arc centerX="55.5" centerY="55.5" width="90" height="90" startAngle="0" endAngle="360">
                 <Stroke color="#33EA4335" thickness="8" cap="ROUND" />
               </Arc>
             </PartDraw>
-            <PartDraw x="0" y="0" width="101" height="101">
-              <Arc centerX="50.5" centerY="50.5" width="90" height="90" startAngle="0" endAngle="360">
+            <PartDraw x="0" y="0" width="111" height="111">
+              <Arc centerX="55.5" centerY="55.5" width="90" height="90" startAngle="0" endAngle="360">
                 <Transform target="endAngle" value="clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 360" />
                 <Stroke color="#FFEA4335" thickness="8" cap="ROUND" />
               </Arc>
             </PartDraw>
-            <PartText x="14" y="32" width="73" height="36">
+            <PartText x="19" y="37" width="73" height="36">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="25" weight="BOLD" color="#FFFFFFFF">
@@ -402,12 +402,12 @@
         </Condition>
       </Complication>
       <Complication type="WEIGHTED_ELEMENTS">
-        <PartDraw x="0" y="0" width="101" height="101">
-          <Arc centerX="50.5" centerY="50.5" width="90" height="90" startAngle="0" endAngle="360">
+        <PartDraw x="0" y="0" width="111" height="111">
+          <Arc centerX="55.5" centerY="55.5" width="90" height="90" startAngle="0" endAngle="360">
             <Stroke color="#33EA4335" thickness="8" cap="ROUND" />
           </Arc>
         </PartDraw>
-        <PartText x="14" y="32" width="73" height="36">
+        <PartText x="19" y="37" width="73" height="36">
           <Variant mode="AMBIENT" target="alpha" value="220" />
           <Text align="CENTER">
             <Font family="facefont" size="28" weight="BOLD" color="#FFFFFFFF">

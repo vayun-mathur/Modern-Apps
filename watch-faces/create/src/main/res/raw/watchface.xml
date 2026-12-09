@@ -399,7 +399,7 @@
     </ListConfiguration>
     <ComplicationSlot slotId="createArc0" x="0" y="0" width="450" height="450" supportedTypes="SHORT_TEXT LONG_TEXT RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
-      <BoundingArc centerX="225" centerY="225" width="416" height="416" thickness="22" startAngle="15" endAngle="75" />
+      <BoundingArc centerX="225" centerY="225" width="448" height="448" thickness="34" startAngle="12" endAngle="78" isRoundEdge="TRUE" />
       <Complication type="SHORT_TEXT">
         <Condition>
           <Expressions>
@@ -652,7 +652,7 @@
     </ComplicationSlot>
     <ComplicationSlot slotId="createArc1" x="0" y="0" width="450" height="450" supportedTypes="SHORT_TEXT LONG_TEXT RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
-      <BoundingArc centerX="225" centerY="225" width="416" height="416" thickness="22" startAngle="105" endAngle="165" />
+      <BoundingArc centerX="225" centerY="225" width="448" height="448" thickness="34" startAngle="102" endAngle="168" isRoundEdge="TRUE" />
       <Complication type="SHORT_TEXT">
         <Condition>
           <Expressions>
@@ -905,7 +905,7 @@
     </ComplicationSlot>
     <ComplicationSlot slotId="createArc2" x="0" y="0" width="450" height="450" supportedTypes="SHORT_TEXT LONG_TEXT RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
-      <BoundingArc centerX="225" centerY="225" width="416" height="416" thickness="22" startAngle="195" endAngle="255" />
+      <BoundingArc centerX="225" centerY="225" width="448" height="448" thickness="34" startAngle="192" endAngle="258" isRoundEdge="TRUE" />
       <Complication type="SHORT_TEXT">
         <Condition>
           <Expressions>
@@ -1158,7 +1158,7 @@
     </ComplicationSlot>
     <ComplicationSlot slotId="createArc3" x="0" y="0" width="450" height="450" supportedTypes="SHORT_TEXT LONG_TEXT RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
-      <BoundingArc centerX="225" centerY="225" width="416" height="416" thickness="22" startAngle="285" endAngle="345" />
+      <BoundingArc centerX="225" centerY="225" width="448" height="448" thickness="34" startAngle="282" endAngle="348" isRoundEdge="TRUE" />
       <Complication type="SHORT_TEXT">
         <Condition>
           <Expressions>

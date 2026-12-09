@@ -242,7 +242,7 @@
     </ComplicationSlot>
     <ComplicationSlot slotId="nameArc" x="25" y="25" width="400" height="400" supportedTypes="SHORT_TEXT LONG_TEXT">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
-      <BoundingArc centerX="200" centerY="200" width="255" height="255" thickness="28" startAngle="152" endAngle="208" />
+      <BoundingArc centerX="200" centerY="200" width="298" height="298" thickness="40" startAngle="148" endAngle="212" isRoundEdge="TRUE" />
       <Complication type="SHORT_TEXT">
         <PartText x="0" y="0" width="400" height="400">
           <Variant mode="AMBIENT" target="alpha" value="180" />

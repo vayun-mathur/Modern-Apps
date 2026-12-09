@@ -432,14 +432,14 @@
         </Group>
       </ListOption>
     </ListConfiguration>
-    <ComplicationSlot slotId="top" x="175" y="84" width="101" height="101" supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="top" x="170" y="79" width="111" height="111" supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="MONOCHROMATIC_IMAGE" />
-      <BoundingOval x="0" y="0" width="101" height="101" />
+      <BoundingOval x="0" y="0" width="111" height="111" />
       <Complication type="SHORT_TEXT">
-        <Group x="0" y="0" width="101" height="101" alpha="30" name="g_analog_arcs_2">
+        <Group x="0" y="0" width="111" height="111" alpha="30" name="g_analog_arcs_2">
           <Variant mode="AMBIENT" target="alpha" value="0" />
-          <PartDraw x="0" y="0" width="101" height="101">
-            <Ellipse x="0" y="0" width="101" height="101">
+          <PartDraw x="0" y="0" width="111" height="111">
+            <Ellipse x="5" y="5" width="101" height="101">
               <Fill color="[CONFIGURATION.themeColor.0]" />
             </Ellipse>
           </PartDraw>
@@ -451,11 +451,11 @@
             <Expression name="aa_top_i">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="aa_top_it">
-            <PartImage x="38" y="6" width="25" height="25" tintColor="[CONFIGURATION.themeColor.0]">
+            <PartImage x="43" y="11" width="25" height="25" tintColor="[CONFIGURATION.themeColor.0]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
-            <PartText x="6" y="33" width="89" height="30">
+            <PartText x="11" y="38" width="89" height="30">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="31" weight="BOLD" color="#FFFFFFFF">
@@ -464,7 +464,7 @@
                 </Font>
               </Text>
             </PartText>
-            <PartText x="6" y="65" width="89" height="20">
+            <PartText x="11" y="70" width="89" height="20">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="17" weight="BOLD" color="#FFFFFFFF">
@@ -475,7 +475,7 @@
             </PartText>
           </Compare>
           <Compare expression="aa_top_t">
-            <PartText x="6" y="20" width="89" height="32">
+            <PartText x="11" y="25" width="89" height="32">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="30" weight="BOLD" color="#FFFFFFFF">
@@ -484,7 +484,7 @@
                 </Font>
               </Text>
             </PartText>
-            <PartText x="6" y="54" width="89" height="24">
+            <PartText x="11" y="59" width="89" height="24">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="20" weight="BOLD" color="#FFFFFFFF">
@@ -495,11 +495,11 @@
             </PartText>
           </Compare>
           <Compare expression="aa_top_i">
-            <PartImage x="38" y="16" width="25" height="25" tintColor="[CONFIGURATION.themeColor.0]">
+            <PartImage x="43" y="21" width="25" height="25" tintColor="[CONFIGURATION.themeColor.0]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
-            <PartText x="6" y="47" width="89" height="32">
+            <PartText x="11" y="52" width="89" height="32">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="28" weight="BOLD" color="#FFFFFFFF">
@@ -510,7 +510,7 @@
             </PartText>
           </Compare>
           <Default>
-            <PartText x="8" y="30" width="85" height="40">
+            <PartText x="13" y="35" width="85" height="40">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="29" weight="BOLD" color="#FFFFFFFF">
@@ -523,29 +523,29 @@
         </Condition>
       </Complication>
       <Complication type="MONOCHROMATIC_IMAGE">
-        <Group x="0" y="0" width="101" height="101" alpha="30" name="g_analog_arcs_3">
+        <Group x="0" y="0" width="111" height="111" alpha="30" name="g_analog_arcs_3">
           <Variant mode="AMBIENT" target="alpha" value="0" />
-          <PartDraw x="0" y="0" width="101" height="101">
-            <Ellipse x="0" y="0" width="101" height="101">
+          <PartDraw x="0" y="0" width="111" height="111">
+            <Ellipse x="5" y="5" width="101" height="101">
               <Fill color="[CONFIGURATION.themeColor.0]" />
             </Ellipse>
           </PartDraw>
         </Group>
-        <PartImage x="28" y="28" width="45" height="45" tintColor="[CONFIGURATION.themeColor.0]">
+        <PartImage x="33" y="33" width="45" height="45" tintColor="[CONFIGURATION.themeColor.0]">
           <Variant mode="AMBIENT" target="alpha" value="170" />
           <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
         </PartImage>
       </Complication>
       <Complication type="SMALL_IMAGE">
-        <Group x="0" y="0" width="101" height="101" alpha="30" name="g_analog_arcs_4">
+        <Group x="0" y="0" width="111" height="111" alpha="30" name="g_analog_arcs_4">
           <Variant mode="AMBIENT" target="alpha" value="0" />
-          <PartDraw x="0" y="0" width="101" height="101">
-            <Ellipse x="0" y="0" width="101" height="101">
+          <PartDraw x="0" y="0" width="111" height="111">
+            <Ellipse x="5" y="5" width="101" height="101">
               <Fill color="[CONFIGURATION.themeColor.0]" />
             </Ellipse>
           </PartDraw>
         </Group>
-        <PartImage x="28" y="28" width="45" height="45">
+        <PartImage x="33" y="33" width="45" height="45">
           <Variant mode="AMBIENT" target="alpha" value="170" />
           <Image resource="[COMPLICATION.SMALL_IMAGE]" />
         </PartImage>
@@ -558,30 +558,15 @@
             <Expression name="aa_top_ri">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="aa_top_r1i">
-            <Condition>
-              <Expressions>
-                <Expression name="aa_brc_1">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
-              </Expressions>
-              <Compare expression="aa_brc_1">
-                <PartDraw x="0" y="0" width="101" height="101">
-                  <Variant mode="AMBIENT" target="alpha" value="180" />
-                  <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
-                    <WeightedStroke colors="[COMPLICATION.RANGED_VALUE_COLORS]" interpolate="[COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE]" thickness="9.0" cap="ROUND" />
-                  </Arc>
-                </PartDraw>
-              </Compare>
-              <Default>
-                <PartDraw x="0" y="0" width="101" height="101">
+            <PartDraw x="0" y="0" width="111" height="111">
               <Variant mode="AMBIENT" target="alpha" value="180" />
-              <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
+              <Arc centerX="55.5" centerY="55.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
                 <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.0" cap="ROUND" />
               </Arc>
             </PartDraw>
-              </Default>
-            </Condition>
-            <Group name="aa_top_doti" x="0" y="0" width="101" height="101" pivotX="0.5" pivotY="0.5">
+            <Group name="aa_top_doti" x="0" y="0" width="111" height="111" pivotX="0.5" pivotY="0.5">
               <Transform target="angle" value="212 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 296" />
-              <PartDraw x="43" y="-3" width="16" height="16">
+              <PartDraw x="48" y="2" width="16" height="16">
                 <Ellipse x="0" y="0" width="16" height="16">
                   <Fill color="#FF000000" />
                 </Ellipse>
@@ -590,11 +575,11 @@
                 </Ellipse>
               </PartDraw>
             </Group>
-            <PartImage x="37" y="73" width="27" height="27" tintColor="[CONFIGURATION.themeColor.0]">
+            <PartImage x="42" y="78" width="27" height="27" tintColor="[CONFIGURATION.themeColor.0]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
-            <PartText x="8" y="34" width="85" height="34">
+            <PartText x="13" y="39" width="85" height="34">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="30" weight="BOLD" color="#FFFFFFFF">
@@ -605,30 +590,15 @@
             </PartText>
           </Compare>
           <Compare expression="aa_top_r1">
-            <Condition>
-              <Expressions>
-                <Expression name="aa_brc_2">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
-              </Expressions>
-              <Compare expression="aa_brc_2">
-                <PartDraw x="0" y="0" width="101" height="101">
-                  <Variant mode="AMBIENT" target="alpha" value="180" />
-                  <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="0" endAngle="360">
-                    <WeightedStroke colors="[COMPLICATION.RANGED_VALUE_COLORS]" interpolate="[COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE]" thickness="9.0" cap="ROUND" />
-                  </Arc>
-                </PartDraw>
-              </Compare>
-              <Default>
-                <PartDraw x="0" y="0" width="101" height="101">
+            <PartDraw x="0" y="0" width="111" height="111">
               <Variant mode="AMBIENT" target="alpha" value="180" />
-              <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="0" endAngle="360">
+              <Arc centerX="55.5" centerY="55.5" width="91.0" height="91.0" startAngle="0" endAngle="360">
                 <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.0" cap="ROUND" />
               </Arc>
             </PartDraw>
-              </Default>
-            </Condition>
-            <Group name="aa_top_dot" x="0" y="0" width="101" height="101" pivotX="0.5" pivotY="0.5">
+            <Group name="aa_top_dot" x="0" y="0" width="111" height="111" pivotX="0.5" pivotY="0.5">
               <Transform target="angle" value="0 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 360" />
-              <PartDraw x="43" y="-3" width="16" height="16">
+              <PartDraw x="48" y="2" width="16" height="16">
                 <Ellipse x="0" y="0" width="16" height="16">
                   <Fill color="#FF000000" />
                 </Ellipse>
@@ -637,7 +607,7 @@
                 </Ellipse>
               </PartDraw>
             </Group>
-            <PartText x="8" y="34" width="85" height="34">
+            <PartText x="13" y="39" width="85" height="34">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="30" weight="BOLD" color="#FFFFFFFF">
@@ -648,25 +618,25 @@
             </PartText>
           </Compare>
           <Compare expression="aa_top_ri">
-            <Group x="0" y="0" width="101" height="101" alpha="30" name="g_analog_arcs_5">
-              <PartDraw x="0" y="0" width="101" height="101">
-                <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
+            <Group x="0" y="0" width="111" height="111" alpha="36" name="g_analog_arcs_5">
+              <PartDraw x="0" y="0" width="111" height="111">
+                <Arc centerX="55.5" centerY="55.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
                   <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.0" cap="ROUND" />
                 </Arc>
               </PartDraw>
             </Group>
-            <PartDraw x="0" y="0" width="101" height="101">
+            <PartDraw x="0" y="0" width="111" height="111">
               <Variant mode="AMBIENT" target="alpha" value="180" />
-              <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
+              <Arc centerX="55.5" centerY="55.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
                 <Transform target="endAngle" value="212 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 296" />
                 <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.0" cap="ROUND" />
               </Arc>
             </PartDraw>
-            <PartImage x="37" y="73" width="27" height="27" tintColor="[CONFIGURATION.themeColor.0]">
+            <PartImage x="42" y="78" width="27" height="27" tintColor="[CONFIGURATION.themeColor.0]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
-            <PartText x="8" y="34" width="85" height="34">
+            <PartText x="13" y="39" width="85" height="34">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="26" weight="BOLD" color="#FFFFFFFF">
@@ -677,21 +647,21 @@
             </PartText>
           </Compare>
           <Default>
-            <Group x="0" y="0" width="101" height="101" alpha="30" name="g_analog_arcs_6">
-              <PartDraw x="0" y="0" width="101" height="101">
-                <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="0" endAngle="360">
+            <Group x="0" y="0" width="111" height="111" alpha="36" name="g_analog_arcs_6">
+              <PartDraw x="0" y="0" width="111" height="111">
+                <Arc centerX="55.5" centerY="55.5" width="91.0" height="91.0" startAngle="0" endAngle="360">
                   <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.0" cap="ROUND" />
                 </Arc>
               </PartDraw>
             </Group>
-            <PartDraw x="0" y="0" width="101" height="101">
+            <PartDraw x="0" y="0" width="111" height="111">
               <Variant mode="AMBIENT" target="alpha" value="180" />
-              <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="0" endAngle="360">
+              <Arc centerX="55.5" centerY="55.5" width="91.0" height="91.0" startAngle="0" endAngle="360">
                 <Transform target="endAngle" value="clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 360" />
                 <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.0" cap="ROUND" />
               </Arc>
             </PartDraw>
-            <PartText x="8" y="34" width="85" height="34">
+            <PartText x="13" y="39" width="85" height="34">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="26" weight="BOLD" color="#FFFFFFFF">
@@ -709,25 +679,25 @@
             <Expression name="aa_top_gi">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="aa_top_gi">
-            <Group x="0" y="0" width="101" height="101" alpha="30" name="g_analog_arcs_7">
-              <PartDraw x="0" y="0" width="101" height="101">
-                <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
+            <Group x="0" y="0" width="111" height="111" alpha="36" name="g_analog_arcs_7">
+              <PartDraw x="0" y="0" width="111" height="111">
+                <Arc centerX="55.5" centerY="55.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
                   <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.0" cap="ROUND" />
                 </Arc>
               </PartDraw>
             </Group>
-            <PartDraw x="0" y="0" width="101" height="101">
+            <PartDraw x="0" y="0" width="111" height="111">
               <Variant mode="AMBIENT" target="alpha" value="180" />
-              <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
+              <Arc centerX="55.5" centerY="55.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
                 <Transform target="endAngle" value="212 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1) * 296" />
                 <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.0" cap="ROUND" />
               </Arc>
             </PartDraw>
-            <PartImage x="37" y="73" width="27" height="27" tintColor="[CONFIGURATION.themeColor.0]">
+            <PartImage x="42" y="78" width="27" height="27" tintColor="[CONFIGURATION.themeColor.0]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
-            <PartText x="8" y="35" width="85" height="34">
+            <PartText x="13" y="40" width="85" height="34">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="25" weight="BOLD" color="#FFFFFFFF">
@@ -738,21 +708,21 @@
             </PartText>
           </Compare>
           <Default>
-            <Group x="0" y="0" width="101" height="101" alpha="30" name="g_analog_arcs_8">
-              <PartDraw x="0" y="0" width="101" height="101">
-                <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="0" endAngle="360">
+            <Group x="0" y="0" width="111" height="111" alpha="36" name="g_analog_arcs_8">
+              <PartDraw x="0" y="0" width="111" height="111">
+                <Arc centerX="55.5" centerY="55.5" width="91.0" height="91.0" startAngle="0" endAngle="360">
                   <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.0" cap="ROUND" />
                 </Arc>
               </PartDraw>
             </Group>
-            <PartDraw x="0" y="0" width="101" height="101">
+            <PartDraw x="0" y="0" width="111" height="111">
               <Variant mode="AMBIENT" target="alpha" value="180" />
-              <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="0" endAngle="360">
+              <Arc centerX="55.5" centerY="55.5" width="91.0" height="91.0" startAngle="0" endAngle="360">
                 <Transform target="endAngle" value="clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1) * 360" />
                 <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.0" cap="ROUND" />
               </Arc>
             </PartDraw>
-            <PartText x="8" y="35" width="85" height="34">
+            <PartText x="13" y="40" width="85" height="34">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="25" weight="BOLD" color="#FFFFFFFF">
@@ -765,20 +735,20 @@
         </Condition>
       </Complication>
       <Complication type="WEIGHTED_ELEMENTS">
-        <Group x="0" y="0" width="101" height="101" alpha="30" name="g_analog_arcs_9">
-          <PartDraw x="0" y="0" width="101" height="101">
-            <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
+        <Group x="0" y="0" width="111" height="111" alpha="36" name="g_analog_arcs_9">
+          <PartDraw x="0" y="0" width="111" height="111">
+            <Arc centerX="55.5" centerY="55.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.0" cap="ROUND" />
             </Arc>
           </PartDraw>
         </Group>
-        <PartDraw x="0" y="0" width="101" height="101">
+        <PartDraw x="0" y="0" width="111" height="111">
           <Variant mode="AMBIENT" target="alpha" value="180" />
-          <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
+          <Arc centerX="55.5" centerY="55.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
             <WeightedStroke colors="[COMPLICATION.WEIGHTED_ELEMENTS_COLORS]" weights="[COMPLICATION.WEIGHTED_ELEMENTS_WEIGHTS]" thickness="9.0" cap="ROUND" discreteGap="4" />
           </Arc>
         </PartDraw>
-        <PartText x="8" y="33" width="85" height="34">
+        <PartText x="13" y="38" width="85" height="34">
           <Variant mode="AMBIENT" target="alpha" value="220" />
           <Text align="CENTER">
             <Font family="facefont" size="24" weight="BOLD" color="#FFFFFFFF">
@@ -789,14 +759,14 @@
         </PartText>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="right" x="266" y="175" width="101" height="101" supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="right" x="261" y="170" width="111" height="111" supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
-      <BoundingOval x="0" y="0" width="101" height="101" />
+      <BoundingOval x="0" y="0" width="111" height="111" />
       <Complication type="SHORT_TEXT">
-        <Group x="0" y="0" width="101" height="101" alpha="30" name="g_analog_arcs_10">
+        <Group x="0" y="0" width="111" height="111" alpha="30" name="g_analog_arcs_10">
           <Variant mode="AMBIENT" target="alpha" value="0" />
-          <PartDraw x="0" y="0" width="101" height="101">
-            <Ellipse x="0" y="0" width="101" height="101">
+          <PartDraw x="0" y="0" width="111" height="111">
+            <Ellipse x="5" y="5" width="101" height="101">
               <Fill color="[CONFIGURATION.themeColor.0]" />
             </Ellipse>
           </PartDraw>
@@ -808,11 +778,11 @@
             <Expression name="aa_right_i">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="aa_right_it">
-            <PartImage x="38" y="6" width="25" height="25" tintColor="[CONFIGURATION.themeColor.0]">
+            <PartImage x="43" y="11" width="25" height="25" tintColor="[CONFIGURATION.themeColor.0]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
-            <PartText x="6" y="33" width="89" height="30">
+            <PartText x="11" y="38" width="89" height="30">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="31" weight="BOLD" color="#FFFFFFFF">
@@ -821,7 +791,7 @@
                 </Font>
               </Text>
             </PartText>
-            <PartText x="6" y="65" width="89" height="20">
+            <PartText x="11" y="70" width="89" height="20">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="17" weight="BOLD" color="#FFFFFFFF">
@@ -832,7 +802,7 @@
             </PartText>
           </Compare>
           <Compare expression="aa_right_t">
-            <PartText x="6" y="20" width="89" height="32">
+            <PartText x="11" y="25" width="89" height="32">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="30" weight="BOLD" color="#FFFFFFFF">
@@ -841,7 +811,7 @@
                 </Font>
               </Text>
             </PartText>
-            <PartText x="6" y="54" width="89" height="24">
+            <PartText x="11" y="59" width="89" height="24">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="20" weight="BOLD" color="#FFFFFFFF">
@@ -852,11 +822,11 @@
             </PartText>
           </Compare>
           <Compare expression="aa_right_i">
-            <PartImage x="38" y="16" width="25" height="25" tintColor="[CONFIGURATION.themeColor.0]">
+            <PartImage x="43" y="21" width="25" height="25" tintColor="[CONFIGURATION.themeColor.0]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
-            <PartText x="6" y="47" width="89" height="32">
+            <PartText x="11" y="52" width="89" height="32">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="28" weight="BOLD" color="#FFFFFFFF">
@@ -867,7 +837,7 @@
             </PartText>
           </Compare>
           <Default>
-            <PartText x="8" y="30" width="85" height="40">
+            <PartText x="13" y="35" width="85" height="40">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="29" weight="BOLD" color="#FFFFFFFF">
@@ -880,29 +850,29 @@
         </Condition>
       </Complication>
       <Complication type="MONOCHROMATIC_IMAGE">
-        <Group x="0" y="0" width="101" height="101" alpha="30" name="g_analog_arcs_11">
+        <Group x="0" y="0" width="111" height="111" alpha="30" name="g_analog_arcs_11">
           <Variant mode="AMBIENT" target="alpha" value="0" />
-          <PartDraw x="0" y="0" width="101" height="101">
-            <Ellipse x="0" y="0" width="101" height="101">
+          <PartDraw x="0" y="0" width="111" height="111">
+            <Ellipse x="5" y="5" width="101" height="101">
               <Fill color="[CONFIGURATION.themeColor.0]" />
             </Ellipse>
           </PartDraw>
         </Group>
-        <PartImage x="28" y="28" width="45" height="45" tintColor="[CONFIGURATION.themeColor.0]">
+        <PartImage x="33" y="33" width="45" height="45" tintColor="[CONFIGURATION.themeColor.0]">
           <Variant mode="AMBIENT" target="alpha" value="170" />
           <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
         </PartImage>
       </Complication>
       <Complication type="SMALL_IMAGE">
-        <Group x="0" y="0" width="101" height="101" alpha="30" name="g_analog_arcs_12">
+        <Group x="0" y="0" width="111" height="111" alpha="30" name="g_analog_arcs_12">
           <Variant mode="AMBIENT" target="alpha" value="0" />
-          <PartDraw x="0" y="0" width="101" height="101">
-            <Ellipse x="0" y="0" width="101" height="101">
+          <PartDraw x="0" y="0" width="111" height="111">
+            <Ellipse x="5" y="5" width="101" height="101">
               <Fill color="[CONFIGURATION.themeColor.0]" />
             </Ellipse>
           </PartDraw>
         </Group>
-        <PartImage x="28" y="28" width="45" height="45">
+        <PartImage x="33" y="33" width="45" height="45">
           <Variant mode="AMBIENT" target="alpha" value="170" />
           <Image resource="[COMPLICATION.SMALL_IMAGE]" />
         </PartImage>
@@ -915,30 +885,15 @@
             <Expression name="aa_right_ri">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="aa_right_r1i">
-            <Condition>
-              <Expressions>
-                <Expression name="aa_brc_3">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
-              </Expressions>
-              <Compare expression="aa_brc_3">
-                <PartDraw x="0" y="0" width="101" height="101">
-                  <Variant mode="AMBIENT" target="alpha" value="180" />
-                  <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
-                    <WeightedStroke colors="[COMPLICATION.RANGED_VALUE_COLORS]" interpolate="[COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE]" thickness="9.0" cap="ROUND" />
-                  </Arc>
-                </PartDraw>
-              </Compare>
-              <Default>
-                <PartDraw x="0" y="0" width="101" height="101">
+            <PartDraw x="0" y="0" width="111" height="111">
               <Variant mode="AMBIENT" target="alpha" value="180" />
-              <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
+              <Arc centerX="55.5" centerY="55.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
                 <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.0" cap="ROUND" />
               </Arc>
             </PartDraw>
-              </Default>
-            </Condition>
-            <Group name="aa_right_doti" x="0" y="0" width="101" height="101" pivotX="0.5" pivotY="0.5">
+            <Group name="aa_right_doti" x="0" y="0" width="111" height="111" pivotX="0.5" pivotY="0.5">
               <Transform target="angle" value="212 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 296" />
-              <PartDraw x="43" y="-3" width="16" height="16">
+              <PartDraw x="48" y="2" width="16" height="16">
                 <Ellipse x="0" y="0" width="16" height="16">
                   <Fill color="#FF000000" />
                 </Ellipse>
@@ -947,11 +902,11 @@
                 </Ellipse>
               </PartDraw>
             </Group>
-            <PartImage x="37" y="73" width="27" height="27" tintColor="[CONFIGURATION.themeColor.0]">
+            <PartImage x="42" y="78" width="27" height="27" tintColor="[CONFIGURATION.themeColor.0]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
-            <PartText x="8" y="34" width="85" height="34">
+            <PartText x="13" y="39" width="85" height="34">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="30" weight="BOLD" color="#FFFFFFFF">
@@ -962,30 +917,15 @@
             </PartText>
           </Compare>
           <Compare expression="aa_right_r1">
-            <Condition>
-              <Expressions>
-                <Expression name="aa_brc_4">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
-              </Expressions>
-              <Compare expression="aa_brc_4">
-                <PartDraw x="0" y="0" width="101" height="101">
-                  <Variant mode="AMBIENT" target="alpha" value="180" />
-                  <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="0" endAngle="360">
-                    <WeightedStroke colors="[COMPLICATION.RANGED_VALUE_COLORS]" interpolate="[COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE]" thickness="9.0" cap="ROUND" />
-                  </Arc>
-                </PartDraw>
-              </Compare>
-              <Default>
-                <PartDraw x="0" y="0" width="101" height="101">
+            <PartDraw x="0" y="0" width="111" height="111">
               <Variant mode="AMBIENT" target="alpha" value="180" />
-              <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="0" endAngle="360">
+              <Arc centerX="55.5" centerY="55.5" width="91.0" height="91.0" startAngle="0" endAngle="360">
                 <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.0" cap="ROUND" />
               </Arc>
             </PartDraw>
-              </Default>
-            </Condition>
-            <Group name="aa_right_dot" x="0" y="0" width="101" height="101" pivotX="0.5" pivotY="0.5">
+            <Group name="aa_right_dot" x="0" y="0" width="111" height="111" pivotX="0.5" pivotY="0.5">
               <Transform target="angle" value="0 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 360" />
-              <PartDraw x="43" y="-3" width="16" height="16">
+              <PartDraw x="48" y="2" width="16" height="16">
                 <Ellipse x="0" y="0" width="16" height="16">
                   <Fill color="#FF000000" />
                 </Ellipse>
@@ -994,7 +934,7 @@
                 </Ellipse>
               </PartDraw>
             </Group>
-            <PartText x="8" y="34" width="85" height="34">
+            <PartText x="13" y="39" width="85" height="34">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="30" weight="BOLD" color="#FFFFFFFF">
@@ -1005,25 +945,25 @@
             </PartText>
           </Compare>
           <Compare expression="aa_right_ri">
-            <Group x="0" y="0" width="101" height="101" alpha="30" name="g_analog_arcs_13">
-              <PartDraw x="0" y="0" width="101" height="101">
-                <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
+            <Group x="0" y="0" width="111" height="111" alpha="36" name="g_analog_arcs_13">
+              <PartDraw x="0" y="0" width="111" height="111">
+                <Arc centerX="55.5" centerY="55.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
                   <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.0" cap="ROUND" />
                 </Arc>
               </PartDraw>
             </Group>
-            <PartDraw x="0" y="0" width="101" height="101">
+            <PartDraw x="0" y="0" width="111" height="111">
               <Variant mode="AMBIENT" target="alpha" value="180" />
-              <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
+              <Arc centerX="55.5" centerY="55.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
                 <Transform target="endAngle" value="212 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 296" />
                 <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.0" cap="ROUND" />
               </Arc>
             </PartDraw>
-            <PartImage x="37" y="73" width="27" height="27" tintColor="[CONFIGURATION.themeColor.0]">
+            <PartImage x="42" y="78" width="27" height="27" tintColor="[CONFIGURATION.themeColor.0]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
-            <PartText x="8" y="34" width="85" height="34">
+            <PartText x="13" y="39" width="85" height="34">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="26" weight="BOLD" color="#FFFFFFFF">
@@ -1034,21 +974,21 @@
             </PartText>
           </Compare>
           <Default>
-            <Group x="0" y="0" width="101" height="101" alpha="30" name="g_analog_arcs_14">
-              <PartDraw x="0" y="0" width="101" height="101">
-                <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="0" endAngle="360">
+            <Group x="0" y="0" width="111" height="111" alpha="36" name="g_analog_arcs_14">
+              <PartDraw x="0" y="0" width="111" height="111">
+                <Arc centerX="55.5" centerY="55.5" width="91.0" height="91.0" startAngle="0" endAngle="360">
                   <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.0" cap="ROUND" />
                 </Arc>
               </PartDraw>
             </Group>
-            <PartDraw x="0" y="0" width="101" height="101">
+            <PartDraw x="0" y="0" width="111" height="111">
               <Variant mode="AMBIENT" target="alpha" value="180" />
-              <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="0" endAngle="360">
+              <Arc centerX="55.5" centerY="55.5" width="91.0" height="91.0" startAngle="0" endAngle="360">
                 <Transform target="endAngle" value="clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 360" />
                 <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.0" cap="ROUND" />
               </Arc>
             </PartDraw>
-            <PartText x="8" y="34" width="85" height="34">
+            <PartText x="13" y="39" width="85" height="34">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="26" weight="BOLD" color="#FFFFFFFF">
@@ -1066,25 +1006,25 @@
             <Expression name="aa_right_gi">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="aa_right_gi">
-            <Group x="0" y="0" width="101" height="101" alpha="30" name="g_analog_arcs_15">
-              <PartDraw x="0" y="0" width="101" height="101">
-                <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
+            <Group x="0" y="0" width="111" height="111" alpha="36" name="g_analog_arcs_15">
+              <PartDraw x="0" y="0" width="111" height="111">
+                <Arc centerX="55.5" centerY="55.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
                   <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.0" cap="ROUND" />
                 </Arc>
               </PartDraw>
             </Group>
-            <PartDraw x="0" y="0" width="101" height="101">
+            <PartDraw x="0" y="0" width="111" height="111">
               <Variant mode="AMBIENT" target="alpha" value="180" />
-              <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
+              <Arc centerX="55.5" centerY="55.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
                 <Transform target="endAngle" value="212 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1) * 296" />
                 <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.0" cap="ROUND" />
               </Arc>
             </PartDraw>
-            <PartImage x="37" y="73" width="27" height="27" tintColor="[CONFIGURATION.themeColor.0]">
+            <PartImage x="42" y="78" width="27" height="27" tintColor="[CONFIGURATION.themeColor.0]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
-            <PartText x="8" y="35" width="85" height="34">
+            <PartText x="13" y="40" width="85" height="34">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="25" weight="BOLD" color="#FFFFFFFF">
@@ -1095,21 +1035,21 @@
             </PartText>
           </Compare>
           <Default>
-            <Group x="0" y="0" width="101" height="101" alpha="30" name="g_analog_arcs_16">
-              <PartDraw x="0" y="0" width="101" height="101">
-                <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="0" endAngle="360">
+            <Group x="0" y="0" width="111" height="111" alpha="36" name="g_analog_arcs_16">
+              <PartDraw x="0" y="0" width="111" height="111">
+                <Arc centerX="55.5" centerY="55.5" width="91.0" height="91.0" startAngle="0" endAngle="360">
                   <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.0" cap="ROUND" />
                 </Arc>
               </PartDraw>
             </Group>
-            <PartDraw x="0" y="0" width="101" height="101">
+            <PartDraw x="0" y="0" width="111" height="111">
               <Variant mode="AMBIENT" target="alpha" value="180" />
-              <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="0" endAngle="360">
+              <Arc centerX="55.5" centerY="55.5" width="91.0" height="91.0" startAngle="0" endAngle="360">
                 <Transform target="endAngle" value="clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1) * 360" />
                 <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.0" cap="ROUND" />
               </Arc>
             </PartDraw>
-            <PartText x="8" y="35" width="85" height="34">
+            <PartText x="13" y="40" width="85" height="34">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="25" weight="BOLD" color="#FFFFFFFF">
@@ -1122,20 +1062,20 @@
         </Condition>
       </Complication>
       <Complication type="WEIGHTED_ELEMENTS">
-        <Group x="0" y="0" width="101" height="101" alpha="30" name="g_analog_arcs_17">
-          <PartDraw x="0" y="0" width="101" height="101">
-            <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
+        <Group x="0" y="0" width="111" height="111" alpha="36" name="g_analog_arcs_17">
+          <PartDraw x="0" y="0" width="111" height="111">
+            <Arc centerX="55.5" centerY="55.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.0" cap="ROUND" />
             </Arc>
           </PartDraw>
         </Group>
-        <PartDraw x="0" y="0" width="101" height="101">
+        <PartDraw x="0" y="0" width="111" height="111">
           <Variant mode="AMBIENT" target="alpha" value="180" />
-          <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
+          <Arc centerX="55.5" centerY="55.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
             <WeightedStroke colors="[COMPLICATION.WEIGHTED_ELEMENTS_COLORS]" weights="[COMPLICATION.WEIGHTED_ELEMENTS_WEIGHTS]" thickness="9.0" cap="ROUND" discreteGap="4" />
           </Arc>
         </PartDraw>
-        <PartText x="8" y="33" width="85" height="34">
+        <PartText x="13" y="38" width="85" height="34">
           <Variant mode="AMBIENT" target="alpha" value="220" />
           <Text align="CENTER">
             <Font family="facefont" size="24" weight="BOLD" color="#FFFFFFFF">
@@ -1146,14 +1086,14 @@
         </PartText>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="left" x="84" y="175" width="101" height="101" supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="left" x="79" y="170" width="111" height="111" supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
-      <BoundingOval x="0" y="0" width="101" height="101" />
+      <BoundingOval x="0" y="0" width="111" height="111" />
       <Complication type="SHORT_TEXT">
-        <Group x="0" y="0" width="101" height="101" alpha="30" name="g_analog_arcs_18">
+        <Group x="0" y="0" width="111" height="111" alpha="30" name="g_analog_arcs_18">
           <Variant mode="AMBIENT" target="alpha" value="0" />
-          <PartDraw x="0" y="0" width="101" height="101">
-            <Ellipse x="0" y="0" width="101" height="101">
+          <PartDraw x="0" y="0" width="111" height="111">
+            <Ellipse x="5" y="5" width="101" height="101">
               <Fill color="[CONFIGURATION.themeColor.0]" />
             </Ellipse>
           </PartDraw>
@@ -1165,11 +1105,11 @@
             <Expression name="aa_left_i">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="aa_left_it">
-            <PartImage x="38" y="6" width="25" height="25" tintColor="[CONFIGURATION.themeColor.0]">
+            <PartImage x="43" y="11" width="25" height="25" tintColor="[CONFIGURATION.themeColor.0]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
-            <PartText x="6" y="33" width="89" height="30">
+            <PartText x="11" y="38" width="89" height="30">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="31" weight="BOLD" color="#FFFFFFFF">
@@ -1178,7 +1118,7 @@
                 </Font>
               </Text>
             </PartText>
-            <PartText x="6" y="65" width="89" height="20">
+            <PartText x="11" y="70" width="89" height="20">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="17" weight="BOLD" color="#FFFFFFFF">
@@ -1189,7 +1129,7 @@
             </PartText>
           </Compare>
           <Compare expression="aa_left_t">
-            <PartText x="6" y="20" width="89" height="32">
+            <PartText x="11" y="25" width="89" height="32">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="30" weight="BOLD" color="#FFFFFFFF">
@@ -1198,7 +1138,7 @@
                 </Font>
               </Text>
             </PartText>
-            <PartText x="6" y="54" width="89" height="24">
+            <PartText x="11" y="59" width="89" height="24">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="20" weight="BOLD" color="#FFFFFFFF">
@@ -1209,11 +1149,11 @@
             </PartText>
           </Compare>
           <Compare expression="aa_left_i">
-            <PartImage x="38" y="16" width="25" height="25" tintColor="[CONFIGURATION.themeColor.0]">
+            <PartImage x="43" y="21" width="25" height="25" tintColor="[CONFIGURATION.themeColor.0]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
-            <PartText x="6" y="47" width="89" height="32">
+            <PartText x="11" y="52" width="89" height="32">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="28" weight="BOLD" color="#FFFFFFFF">
@@ -1224,7 +1164,7 @@
             </PartText>
           </Compare>
           <Default>
-            <PartText x="8" y="30" width="85" height="40">
+            <PartText x="13" y="35" width="85" height="40">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="29" weight="BOLD" color="#FFFFFFFF">
@@ -1237,29 +1177,29 @@
         </Condition>
       </Complication>
       <Complication type="MONOCHROMATIC_IMAGE">
-        <Group x="0" y="0" width="101" height="101" alpha="30" name="g_analog_arcs_19">
+        <Group x="0" y="0" width="111" height="111" alpha="30" name="g_analog_arcs_19">
           <Variant mode="AMBIENT" target="alpha" value="0" />
-          <PartDraw x="0" y="0" width="101" height="101">
-            <Ellipse x="0" y="0" width="101" height="101">
+          <PartDraw x="0" y="0" width="111" height="111">
+            <Ellipse x="5" y="5" width="101" height="101">
               <Fill color="[CONFIGURATION.themeColor.0]" />
             </Ellipse>
           </PartDraw>
         </Group>
-        <PartImage x="28" y="28" width="45" height="45" tintColor="[CONFIGURATION.themeColor.0]">
+        <PartImage x="33" y="33" width="45" height="45" tintColor="[CONFIGURATION.themeColor.0]">
           <Variant mode="AMBIENT" target="alpha" value="170" />
           <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
         </PartImage>
       </Complication>
       <Complication type="SMALL_IMAGE">
-        <Group x="0" y="0" width="101" height="101" alpha="30" name="g_analog_arcs_20">
+        <Group x="0" y="0" width="111" height="111" alpha="30" name="g_analog_arcs_20">
           <Variant mode="AMBIENT" target="alpha" value="0" />
-          <PartDraw x="0" y="0" width="101" height="101">
-            <Ellipse x="0" y="0" width="101" height="101">
+          <PartDraw x="0" y="0" width="111" height="111">
+            <Ellipse x="5" y="5" width="101" height="101">
               <Fill color="[CONFIGURATION.themeColor.0]" />
             </Ellipse>
           </PartDraw>
         </Group>
-        <PartImage x="28" y="28" width="45" height="45">
+        <PartImage x="33" y="33" width="45" height="45">
           <Variant mode="AMBIENT" target="alpha" value="170" />
           <Image resource="[COMPLICATION.SMALL_IMAGE]" />
         </PartImage>
@@ -1272,30 +1212,15 @@
             <Expression name="aa_left_ri">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="aa_left_r1i">
-            <Condition>
-              <Expressions>
-                <Expression name="aa_brc_5">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
-              </Expressions>
-              <Compare expression="aa_brc_5">
-                <PartDraw x="0" y="0" width="101" height="101">
-                  <Variant mode="AMBIENT" target="alpha" value="180" />
-                  <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
-                    <WeightedStroke colors="[COMPLICATION.RANGED_VALUE_COLORS]" interpolate="[COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE]" thickness="9.0" cap="ROUND" />
-                  </Arc>
-                </PartDraw>
-              </Compare>
-              <Default>
-                <PartDraw x="0" y="0" width="101" height="101">
+            <PartDraw x="0" y="0" width="111" height="111">
               <Variant mode="AMBIENT" target="alpha" value="180" />
-              <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
+              <Arc centerX="55.5" centerY="55.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
                 <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.0" cap="ROUND" />
               </Arc>
             </PartDraw>
-              </Default>
-            </Condition>
-            <Group name="aa_left_doti" x="0" y="0" width="101" height="101" pivotX="0.5" pivotY="0.5">
+            <Group name="aa_left_doti" x="0" y="0" width="111" height="111" pivotX="0.5" pivotY="0.5">
               <Transform target="angle" value="212 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 296" />
-              <PartDraw x="43" y="-3" width="16" height="16">
+              <PartDraw x="48" y="2" width="16" height="16">
                 <Ellipse x="0" y="0" width="16" height="16">
                   <Fill color="#FF000000" />
                 </Ellipse>
@@ -1304,11 +1229,11 @@
                 </Ellipse>
               </PartDraw>
             </Group>
-            <PartImage x="37" y="73" width="27" height="27" tintColor="[CONFIGURATION.themeColor.0]">
+            <PartImage x="42" y="78" width="27" height="27" tintColor="[CONFIGURATION.themeColor.0]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
-            <PartText x="8" y="34" width="85" height="34">
+            <PartText x="13" y="39" width="85" height="34">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="30" weight="BOLD" color="#FFFFFFFF">
@@ -1319,30 +1244,15 @@
             </PartText>
           </Compare>
           <Compare expression="aa_left_r1">
-            <Condition>
-              <Expressions>
-                <Expression name="aa_brc_6">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
-              </Expressions>
-              <Compare expression="aa_brc_6">
-                <PartDraw x="0" y="0" width="101" height="101">
-                  <Variant mode="AMBIENT" target="alpha" value="180" />
-                  <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="0" endAngle="360">
-                    <WeightedStroke colors="[COMPLICATION.RANGED_VALUE_COLORS]" interpolate="[COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE]" thickness="9.0" cap="ROUND" />
-                  </Arc>
-                </PartDraw>
-              </Compare>
-              <Default>
-                <PartDraw x="0" y="0" width="101" height="101">
+            <PartDraw x="0" y="0" width="111" height="111">
               <Variant mode="AMBIENT" target="alpha" value="180" />
-              <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="0" endAngle="360">
+              <Arc centerX="55.5" centerY="55.5" width="91.0" height="91.0" startAngle="0" endAngle="360">
                 <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.0" cap="ROUND" />
               </Arc>
             </PartDraw>
-              </Default>
-            </Condition>
-            <Group name="aa_left_dot" x="0" y="0" width="101" height="101" pivotX="0.5" pivotY="0.5">
+            <Group name="aa_left_dot" x="0" y="0" width="111" height="111" pivotX="0.5" pivotY="0.5">
               <Transform target="angle" value="0 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 360" />
-              <PartDraw x="43" y="-3" width="16" height="16">
+              <PartDraw x="48" y="2" width="16" height="16">
                 <Ellipse x="0" y="0" width="16" height="16">
                   <Fill color="#FF000000" />
                 </Ellipse>
@@ -1351,7 +1261,7 @@
                 </Ellipse>
               </PartDraw>
             </Group>
-            <PartText x="8" y="34" width="85" height="34">
+            <PartText x="13" y="39" width="85" height="34">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="30" weight="BOLD" color="#FFFFFFFF">
@@ -1362,25 +1272,25 @@
             </PartText>
           </Compare>
           <Compare expression="aa_left_ri">
-            <Group x="0" y="0" width="101" height="101" alpha="30" name="g_analog_arcs_21">
-              <PartDraw x="0" y="0" width="101" height="101">
-                <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
+            <Group x="0" y="0" width="111" height="111" alpha="36" name="g_analog_arcs_21">
+              <PartDraw x="0" y="0" width="111" height="111">
+                <Arc centerX="55.5" centerY="55.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
                   <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.0" cap="ROUND" />
                 </Arc>
               </PartDraw>
             </Group>
-            <PartDraw x="0" y="0" width="101" height="101">
+            <PartDraw x="0" y="0" width="111" height="111">
               <Variant mode="AMBIENT" target="alpha" value="180" />
-              <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
+              <Arc centerX="55.5" centerY="55.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
                 <Transform target="endAngle" value="212 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 296" />
                 <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.0" cap="ROUND" />
               </Arc>
             </PartDraw>
-            <PartImage x="37" y="73" width="27" height="27" tintColor="[CONFIGURATION.themeColor.0]">
+            <PartImage x="42" y="78" width="27" height="27" tintColor="[CONFIGURATION.themeColor.0]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
-            <PartText x="8" y="34" width="85" height="34">
+            <PartText x="13" y="39" width="85" height="34">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="26" weight="BOLD" color="#FFFFFFFF">
@@ -1391,21 +1301,21 @@
             </PartText>
           </Compare>
           <Default>
-            <Group x="0" y="0" width="101" height="101" alpha="30" name="g_analog_arcs_22">
-              <PartDraw x="0" y="0" width="101" height="101">
-                <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="0" endAngle="360">
+            <Group x="0" y="0" width="111" height="111" alpha="36" name="g_analog_arcs_22">
+              <PartDraw x="0" y="0" width="111" height="111">
+                <Arc centerX="55.5" centerY="55.5" width="91.0" height="91.0" startAngle="0" endAngle="360">
                   <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.0" cap="ROUND" />
                 </Arc>
               </PartDraw>
             </Group>
-            <PartDraw x="0" y="0" width="101" height="101">
+            <PartDraw x="0" y="0" width="111" height="111">
               <Variant mode="AMBIENT" target="alpha" value="180" />
-              <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="0" endAngle="360">
+              <Arc centerX="55.5" centerY="55.5" width="91.0" height="91.0" startAngle="0" endAngle="360">
                 <Transform target="endAngle" value="clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 360" />
                 <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.0" cap="ROUND" />
               </Arc>
             </PartDraw>
-            <PartText x="8" y="34" width="85" height="34">
+            <PartText x="13" y="39" width="85" height="34">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="26" weight="BOLD" color="#FFFFFFFF">
@@ -1423,25 +1333,25 @@
             <Expression name="aa_left_gi">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="aa_left_gi">
-            <Group x="0" y="0" width="101" height="101" alpha="30" name="g_analog_arcs_23">
-              <PartDraw x="0" y="0" width="101" height="101">
-                <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
+            <Group x="0" y="0" width="111" height="111" alpha="36" name="g_analog_arcs_23">
+              <PartDraw x="0" y="0" width="111" height="111">
+                <Arc centerX="55.5" centerY="55.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
                   <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.0" cap="ROUND" />
                 </Arc>
               </PartDraw>
             </Group>
-            <PartDraw x="0" y="0" width="101" height="101">
+            <PartDraw x="0" y="0" width="111" height="111">
               <Variant mode="AMBIENT" target="alpha" value="180" />
-              <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
+              <Arc centerX="55.5" centerY="55.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
                 <Transform target="endAngle" value="212 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1) * 296" />
                 <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.0" cap="ROUND" />
               </Arc>
             </PartDraw>
-            <PartImage x="37" y="73" width="27" height="27" tintColor="[CONFIGURATION.themeColor.0]">
+            <PartImage x="42" y="78" width="27" height="27" tintColor="[CONFIGURATION.themeColor.0]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
-            <PartText x="8" y="35" width="85" height="34">
+            <PartText x="13" y="40" width="85" height="34">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="25" weight="BOLD" color="#FFFFFFFF">
@@ -1452,21 +1362,21 @@
             </PartText>
           </Compare>
           <Default>
-            <Group x="0" y="0" width="101" height="101" alpha="30" name="g_analog_arcs_24">
-              <PartDraw x="0" y="0" width="101" height="101">
-                <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="0" endAngle="360">
+            <Group x="0" y="0" width="111" height="111" alpha="36" name="g_analog_arcs_24">
+              <PartDraw x="0" y="0" width="111" height="111">
+                <Arc centerX="55.5" centerY="55.5" width="91.0" height="91.0" startAngle="0" endAngle="360">
                   <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.0" cap="ROUND" />
                 </Arc>
               </PartDraw>
             </Group>
-            <PartDraw x="0" y="0" width="101" height="101">
+            <PartDraw x="0" y="0" width="111" height="111">
               <Variant mode="AMBIENT" target="alpha" value="180" />
-              <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="0" endAngle="360">
+              <Arc centerX="55.5" centerY="55.5" width="91.0" height="91.0" startAngle="0" endAngle="360">
                 <Transform target="endAngle" value="clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1) * 360" />
                 <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.0" cap="ROUND" />
               </Arc>
             </PartDraw>
-            <PartText x="8" y="35" width="85" height="34">
+            <PartText x="13" y="40" width="85" height="34">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="25" weight="BOLD" color="#FFFFFFFF">
@@ -1479,20 +1389,20 @@
         </Condition>
       </Complication>
       <Complication type="WEIGHTED_ELEMENTS">
-        <Group x="0" y="0" width="101" height="101" alpha="30" name="g_analog_arcs_25">
-          <PartDraw x="0" y="0" width="101" height="101">
-            <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
+        <Group x="0" y="0" width="111" height="111" alpha="36" name="g_analog_arcs_25">
+          <PartDraw x="0" y="0" width="111" height="111">
+            <Arc centerX="55.5" centerY="55.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.0" cap="ROUND" />
             </Arc>
           </PartDraw>
         </Group>
-        <PartDraw x="0" y="0" width="101" height="101">
+        <PartDraw x="0" y="0" width="111" height="111">
           <Variant mode="AMBIENT" target="alpha" value="180" />
-          <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
+          <Arc centerX="55.5" centerY="55.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
             <WeightedStroke colors="[COMPLICATION.WEIGHTED_ELEMENTS_COLORS]" weights="[COMPLICATION.WEIGHTED_ELEMENTS_WEIGHTS]" thickness="9.0" cap="ROUND" discreteGap="4" />
           </Arc>
         </PartDraw>
-        <PartText x="8" y="33" width="85" height="34">
+        <PartText x="13" y="38" width="85" height="34">
           <Variant mode="AMBIENT" target="alpha" value="220" />
           <Text align="CENTER">
             <Font family="facefont" size="24" weight="BOLD" color="#FFFFFFFF">
@@ -1503,14 +1413,14 @@
         </PartText>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="bottom" x="175" y="262" width="101" height="101" supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="bottom" x="170" y="257" width="111" height="111" supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
-      <BoundingOval x="0" y="0" width="101" height="101" />
+      <BoundingOval x="0" y="0" width="111" height="111" />
       <Complication type="SHORT_TEXT">
-        <Group x="0" y="0" width="101" height="101" alpha="30" name="g_analog_arcs_26">
+        <Group x="0" y="0" width="111" height="111" alpha="30" name="g_analog_arcs_26">
           <Variant mode="AMBIENT" target="alpha" value="0" />
-          <PartDraw x="0" y="0" width="101" height="101">
-            <Ellipse x="0" y="0" width="101" height="101">
+          <PartDraw x="0" y="0" width="111" height="111">
+            <Ellipse x="5" y="5" width="101" height="101">
               <Fill color="[CONFIGURATION.themeColor.0]" />
             </Ellipse>
           </PartDraw>
@@ -1522,11 +1432,11 @@
             <Expression name="aa_bottom_i">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="aa_bottom_it">
-            <PartImage x="38" y="6" width="25" height="25" tintColor="[CONFIGURATION.themeColor.0]">
+            <PartImage x="43" y="11" width="25" height="25" tintColor="[CONFIGURATION.themeColor.0]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
-            <PartText x="6" y="33" width="89" height="30">
+            <PartText x="11" y="38" width="89" height="30">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="31" weight="BOLD" color="#FFFFFFFF">
@@ -1535,7 +1445,7 @@
                 </Font>
               </Text>
             </PartText>
-            <PartText x="6" y="65" width="89" height="20">
+            <PartText x="11" y="70" width="89" height="20">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="17" weight="BOLD" color="#FFFFFFFF">
@@ -1546,7 +1456,7 @@
             </PartText>
           </Compare>
           <Compare expression="aa_bottom_t">
-            <PartText x="6" y="20" width="89" height="32">
+            <PartText x="11" y="25" width="89" height="32">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="30" weight="BOLD" color="#FFFFFFFF">
@@ -1555,7 +1465,7 @@
                 </Font>
               </Text>
             </PartText>
-            <PartText x="6" y="54" width="89" height="24">
+            <PartText x="11" y="59" width="89" height="24">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="20" weight="BOLD" color="#FFFFFFFF">
@@ -1566,11 +1476,11 @@
             </PartText>
           </Compare>
           <Compare expression="aa_bottom_i">
-            <PartImage x="38" y="16" width="25" height="25" tintColor="[CONFIGURATION.themeColor.0]">
+            <PartImage x="43" y="21" width="25" height="25" tintColor="[CONFIGURATION.themeColor.0]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
-            <PartText x="6" y="47" width="89" height="32">
+            <PartText x="11" y="52" width="89" height="32">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="28" weight="BOLD" color="#FFFFFFFF">
@@ -1581,7 +1491,7 @@
             </PartText>
           </Compare>
           <Default>
-            <PartText x="8" y="30" width="85" height="40">
+            <PartText x="13" y="35" width="85" height="40">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="29" weight="BOLD" color="#FFFFFFFF">
@@ -1594,29 +1504,29 @@
         </Condition>
       </Complication>
       <Complication type="MONOCHROMATIC_IMAGE">
-        <Group x="0" y="0" width="101" height="101" alpha="30" name="g_analog_arcs_27">
+        <Group x="0" y="0" width="111" height="111" alpha="30" name="g_analog_arcs_27">
           <Variant mode="AMBIENT" target="alpha" value="0" />
-          <PartDraw x="0" y="0" width="101" height="101">
-            <Ellipse x="0" y="0" width="101" height="101">
+          <PartDraw x="0" y="0" width="111" height="111">
+            <Ellipse x="5" y="5" width="101" height="101">
               <Fill color="[CONFIGURATION.themeColor.0]" />
             </Ellipse>
           </PartDraw>
         </Group>
-        <PartImage x="28" y="28" width="45" height="45" tintColor="[CONFIGURATION.themeColor.0]">
+        <PartImage x="33" y="33" width="45" height="45" tintColor="[CONFIGURATION.themeColor.0]">
           <Variant mode="AMBIENT" target="alpha" value="170" />
           <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
         </PartImage>
       </Complication>
       <Complication type="SMALL_IMAGE">
-        <Group x="0" y="0" width="101" height="101" alpha="30" name="g_analog_arcs_28">
+        <Group x="0" y="0" width="111" height="111" alpha="30" name="g_analog_arcs_28">
           <Variant mode="AMBIENT" target="alpha" value="0" />
-          <PartDraw x="0" y="0" width="101" height="101">
-            <Ellipse x="0" y="0" width="101" height="101">
+          <PartDraw x="0" y="0" width="111" height="111">
+            <Ellipse x="5" y="5" width="101" height="101">
               <Fill color="[CONFIGURATION.themeColor.0]" />
             </Ellipse>
           </PartDraw>
         </Group>
-        <PartImage x="28" y="28" width="45" height="45">
+        <PartImage x="33" y="33" width="45" height="45">
           <Variant mode="AMBIENT" target="alpha" value="170" />
           <Image resource="[COMPLICATION.SMALL_IMAGE]" />
         </PartImage>
@@ -1629,30 +1539,15 @@
             <Expression name="aa_bottom_ri">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="aa_bottom_r1i">
-            <Condition>
-              <Expressions>
-                <Expression name="aa_brc_7">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
-              </Expressions>
-              <Compare expression="aa_brc_7">
-                <PartDraw x="0" y="0" width="101" height="101">
-                  <Variant mode="AMBIENT" target="alpha" value="180" />
-                  <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
-                    <WeightedStroke colors="[COMPLICATION.RANGED_VALUE_COLORS]" interpolate="[COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE]" thickness="9.0" cap="ROUND" />
-                  </Arc>
-                </PartDraw>
-              </Compare>
-              <Default>
-                <PartDraw x="0" y="0" width="101" height="101">
+            <PartDraw x="0" y="0" width="111" height="111">
               <Variant mode="AMBIENT" target="alpha" value="180" />
-              <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
+              <Arc centerX="55.5" centerY="55.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
                 <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.0" cap="ROUND" />
               </Arc>
             </PartDraw>
-              </Default>
-            </Condition>
-            <Group name="aa_bottom_doti" x="0" y="0" width="101" height="101" pivotX="0.5" pivotY="0.5">
+            <Group name="aa_bottom_doti" x="0" y="0" width="111" height="111" pivotX="0.5" pivotY="0.5">
               <Transform target="angle" value="212 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 296" />
-              <PartDraw x="43" y="-3" width="16" height="16">
+              <PartDraw x="48" y="2" width="16" height="16">
                 <Ellipse x="0" y="0" width="16" height="16">
                   <Fill color="#FF000000" />
                 </Ellipse>
@@ -1661,11 +1556,11 @@
                 </Ellipse>
               </PartDraw>
             </Group>
-            <PartImage x="37" y="73" width="27" height="27" tintColor="[CONFIGURATION.themeColor.0]">
+            <PartImage x="42" y="78" width="27" height="27" tintColor="[CONFIGURATION.themeColor.0]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
-            <PartText x="8" y="34" width="85" height="34">
+            <PartText x="13" y="39" width="85" height="34">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="30" weight="BOLD" color="#FFFFFFFF">
@@ -1676,30 +1571,15 @@
             </PartText>
           </Compare>
           <Compare expression="aa_bottom_r1">
-            <Condition>
-              <Expressions>
-                <Expression name="aa_brc_8">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
-              </Expressions>
-              <Compare expression="aa_brc_8">
-                <PartDraw x="0" y="0" width="101" height="101">
-                  <Variant mode="AMBIENT" target="alpha" value="180" />
-                  <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="0" endAngle="360">
-                    <WeightedStroke colors="[COMPLICATION.RANGED_VALUE_COLORS]" interpolate="[COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE]" thickness="9.0" cap="ROUND" />
-                  </Arc>
-                </PartDraw>
-              </Compare>
-              <Default>
-                <PartDraw x="0" y="0" width="101" height="101">
+            <PartDraw x="0" y="0" width="111" height="111">
               <Variant mode="AMBIENT" target="alpha" value="180" />
-              <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="0" endAngle="360">
+              <Arc centerX="55.5" centerY="55.5" width="91.0" height="91.0" startAngle="0" endAngle="360">
                 <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.0" cap="ROUND" />
               </Arc>
             </PartDraw>
-              </Default>
-            </Condition>
-            <Group name="aa_bottom_dot" x="0" y="0" width="101" height="101" pivotX="0.5" pivotY="0.5">
+            <Group name="aa_bottom_dot" x="0" y="0" width="111" height="111" pivotX="0.5" pivotY="0.5">
               <Transform target="angle" value="0 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 360" />
-              <PartDraw x="43" y="-3" width="16" height="16">
+              <PartDraw x="48" y="2" width="16" height="16">
                 <Ellipse x="0" y="0" width="16" height="16">
                   <Fill color="#FF000000" />
                 </Ellipse>
@@ -1708,7 +1588,7 @@
                 </Ellipse>
               </PartDraw>
             </Group>
-            <PartText x="8" y="34" width="85" height="34">
+            <PartText x="13" y="39" width="85" height="34">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="30" weight="BOLD" color="#FFFFFFFF">
@@ -1719,25 +1599,25 @@
             </PartText>
           </Compare>
           <Compare expression="aa_bottom_ri">
-            <Group x="0" y="0" width="101" height="101" alpha="30" name="g_analog_arcs_29">
-              <PartDraw x="0" y="0" width="101" height="101">
-                <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
+            <Group x="0" y="0" width="111" height="111" alpha="36" name="g_analog_arcs_29">
+              <PartDraw x="0" y="0" width="111" height="111">
+                <Arc centerX="55.5" centerY="55.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
                   <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.0" cap="ROUND" />
                 </Arc>
               </PartDraw>
             </Group>
-            <PartDraw x="0" y="0" width="101" height="101">
+            <PartDraw x="0" y="0" width="111" height="111">
               <Variant mode="AMBIENT" target="alpha" value="180" />
-              <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
+              <Arc centerX="55.5" centerY="55.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
                 <Transform target="endAngle" value="212 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 296" />
                 <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.0" cap="ROUND" />
               </Arc>
             </PartDraw>
-            <PartImage x="37" y="73" width="27" height="27" tintColor="[CONFIGURATION.themeColor.0]">
+            <PartImage x="42" y="78" width="27" height="27" tintColor="[CONFIGURATION.themeColor.0]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
-            <PartText x="8" y="34" width="85" height="34">
+            <PartText x="13" y="39" width="85" height="34">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="26" weight="BOLD" color="#FFFFFFFF">
@@ -1748,21 +1628,21 @@
             </PartText>
           </Compare>
           <Default>
-            <Group x="0" y="0" width="101" height="101" alpha="30" name="g_analog_arcs_30">
-              <PartDraw x="0" y="0" width="101" height="101">
-                <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="0" endAngle="360">
+            <Group x="0" y="0" width="111" height="111" alpha="36" name="g_analog_arcs_30">
+              <PartDraw x="0" y="0" width="111" height="111">
+                <Arc centerX="55.5" centerY="55.5" width="91.0" height="91.0" startAngle="0" endAngle="360">
                   <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.0" cap="ROUND" />
                 </Arc>
               </PartDraw>
             </Group>
-            <PartDraw x="0" y="0" width="101" height="101">
+            <PartDraw x="0" y="0" width="111" height="111">
               <Variant mode="AMBIENT" target="alpha" value="180" />
-              <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="0" endAngle="360">
+              <Arc centerX="55.5" centerY="55.5" width="91.0" height="91.0" startAngle="0" endAngle="360">
                 <Transform target="endAngle" value="clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 360" />
                 <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.0" cap="ROUND" />
               </Arc>
             </PartDraw>
-            <PartText x="8" y="34" width="85" height="34">
+            <PartText x="13" y="39" width="85" height="34">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="26" weight="BOLD" color="#FFFFFFFF">
@@ -1780,25 +1660,25 @@
             <Expression name="aa_bottom_gi">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="aa_bottom_gi">
-            <Group x="0" y="0" width="101" height="101" alpha="30" name="g_analog_arcs_31">
-              <PartDraw x="0" y="0" width="101" height="101">
-                <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
+            <Group x="0" y="0" width="111" height="111" alpha="36" name="g_analog_arcs_31">
+              <PartDraw x="0" y="0" width="111" height="111">
+                <Arc centerX="55.5" centerY="55.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
                   <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.0" cap="ROUND" />
                 </Arc>
               </PartDraw>
             </Group>
-            <PartDraw x="0" y="0" width="101" height="101">
+            <PartDraw x="0" y="0" width="111" height="111">
               <Variant mode="AMBIENT" target="alpha" value="180" />
-              <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
+              <Arc centerX="55.5" centerY="55.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
                 <Transform target="endAngle" value="212 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1) * 296" />
                 <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.0" cap="ROUND" />
               </Arc>
             </PartDraw>
-            <PartImage x="37" y="73" width="27" height="27" tintColor="[CONFIGURATION.themeColor.0]">
+            <PartImage x="42" y="78" width="27" height="27" tintColor="[CONFIGURATION.themeColor.0]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
-            <PartText x="8" y="35" width="85" height="34">
+            <PartText x="13" y="40" width="85" height="34">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="25" weight="BOLD" color="#FFFFFFFF">
@@ -1809,21 +1689,21 @@
             </PartText>
           </Compare>
           <Default>
-            <Group x="0" y="0" width="101" height="101" alpha="30" name="g_analog_arcs_32">
-              <PartDraw x="0" y="0" width="101" height="101">
-                <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="0" endAngle="360">
+            <Group x="0" y="0" width="111" height="111" alpha="36" name="g_analog_arcs_32">
+              <PartDraw x="0" y="0" width="111" height="111">
+                <Arc centerX="55.5" centerY="55.5" width="91.0" height="91.0" startAngle="0" endAngle="360">
                   <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.0" cap="ROUND" />
                 </Arc>
               </PartDraw>
             </Group>
-            <PartDraw x="0" y="0" width="101" height="101">
+            <PartDraw x="0" y="0" width="111" height="111">
               <Variant mode="AMBIENT" target="alpha" value="180" />
-              <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="0" endAngle="360">
+              <Arc centerX="55.5" centerY="55.5" width="91.0" height="91.0" startAngle="0" endAngle="360">
                 <Transform target="endAngle" value="clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1) * 360" />
                 <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.0" cap="ROUND" />
               </Arc>
             </PartDraw>
-            <PartText x="8" y="35" width="85" height="34">
+            <PartText x="13" y="40" width="85" height="34">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
                 <Font family="facefont" size="25" weight="BOLD" color="#FFFFFFFF">
@@ -1836,20 +1716,20 @@
         </Condition>
       </Complication>
       <Complication type="WEIGHTED_ELEMENTS">
-        <Group x="0" y="0" width="101" height="101" alpha="30" name="g_analog_arcs_33">
-          <PartDraw x="0" y="0" width="101" height="101">
-            <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
+        <Group x="0" y="0" width="111" height="111" alpha="36" name="g_analog_arcs_33">
+          <PartDraw x="0" y="0" width="111" height="111">
+            <Arc centerX="55.5" centerY="55.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="9.0" cap="ROUND" />
             </Arc>
           </PartDraw>
         </Group>
-        <PartDraw x="0" y="0" width="101" height="101">
+        <PartDraw x="0" y="0" width="111" height="111">
           <Variant mode="AMBIENT" target="alpha" value="180" />
-          <Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
+          <Arc centerX="55.5" centerY="55.5" width="91.0" height="91.0" startAngle="212" endAngle="508">
             <WeightedStroke colors="[COMPLICATION.WEIGHTED_ELEMENTS_COLORS]" weights="[COMPLICATION.WEIGHTED_ELEMENTS_WEIGHTS]" thickness="9.0" cap="ROUND" discreteGap="4" />
           </Arc>
         </PartDraw>
-        <PartText x="8" y="33" width="85" height="34">
+        <PartText x="13" y="38" width="85" height="34">
           <Variant mode="AMBIENT" target="alpha" value="220" />
           <Text align="CENTER">
             <Font family="facefont" size="24" weight="BOLD" color="#FFFFFFFF">
@@ -1862,7 +1742,7 @@
     </ComplicationSlot>
     <ComplicationSlot slotId="arc_nw" x="0" y="0" width="450" height="450" supportedTypes="SHORT_TEXT RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
-      <BoundingArc centerX="225" centerY="225" width="428" height="428" thickness="28" startAngle="283.5" endAngle="346.5" />
+      <BoundingArc centerX="225" centerY="225" width="448" height="448" thickness="38" startAngle="282.0" endAngle="348.0" isRoundEdge="TRUE" />
       <Complication type="SHORT_TEXT">
         <Condition>
           <Expressions>
@@ -2007,7 +1887,7 @@
                 </Font>
               </TextCircular>
             </PartText>
-            <Group x="0" y="0" width="450" height="450" alpha="30" name="g_analog_arcs_34">
+            <Group x="0" y="0" width="450" height="450" alpha="34" name="g_analog_arcs_34">
               <PartDraw x="0" y="0" width="450" height="450">
                 <Arc centerX="225" centerY="225" width="412.0" height="412.0" startAngle="317.0" endAngle="346.5">
                   <Stroke color="[CONFIGURATION.themeColor.0]" thickness="13.5" cap="ROUND" />
@@ -2032,7 +1912,7 @@
                 </Font>
               </TextCircular>
             </PartText>
-            <Group x="0" y="0" width="450" height="450" alpha="30" name="g_analog_arcs_35">
+            <Group x="0" y="0" width="450" height="450" alpha="34" name="g_analog_arcs_35">
               <PartDraw x="0" y="0" width="450" height="450">
                 <Arc centerX="225" centerY="225" width="412.0" height="412.0" startAngle="317.0" endAngle="346.5">
                   <Stroke color="[CONFIGURATION.themeColor.0]" thickness="13.5" cap="ROUND" />
@@ -2068,7 +1948,7 @@
                 </Font>
               </TextCircular>
             </PartText>
-            <Group x="0" y="0" width="450" height="450" alpha="30" name="g_analog_arcs_36">
+            <Group x="0" y="0" width="450" height="450" alpha="34" name="g_analog_arcs_36">
               <PartDraw x="0" y="0" width="450" height="450">
                 <Arc centerX="225" centerY="225" width="412.0" height="412.0" startAngle="317.0" endAngle="346.5">
                   <Stroke color="[CONFIGURATION.themeColor.0]" thickness="13.5" cap="ROUND" />
@@ -2093,7 +1973,7 @@
                 </Font>
               </TextCircular>
             </PartText>
-            <Group x="0" y="0" width="450" height="450" alpha="30" name="g_analog_arcs_37">
+            <Group x="0" y="0" width="450" height="450" alpha="34" name="g_analog_arcs_37">
               <PartDraw x="0" y="0" width="450" height="450">
                 <Arc centerX="225" centerY="225" width="412.0" height="412.0" startAngle="317.0" endAngle="346.5">
                   <Stroke color="[CONFIGURATION.themeColor.0]" thickness="13.5" cap="ROUND" />
@@ -2120,7 +2000,7 @@
             </Font>
           </TextCircular>
         </PartText>
-        <Group x="0" y="0" width="450" height="450" alpha="30" name="g_analog_arcs_38">
+        <Group x="0" y="0" width="450" height="450" alpha="34" name="g_analog_arcs_38">
           <PartDraw x="0" y="0" width="450" height="450">
             <Arc centerX="225" centerY="225" width="412.0" height="412.0" startAngle="317.0" endAngle="346.5">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="13.5" cap="ROUND" />
@@ -2137,7 +2017,7 @@
     </ComplicationSlot>
     <ComplicationSlot slotId="arc_ne" x="0" y="0" width="450" height="450" supportedTypes="SHORT_TEXT RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
-      <BoundingArc centerX="225" centerY="225" width="428" height="428" thickness="28" startAngle="13.5" endAngle="76.5" />
+      <BoundingArc centerX="225" centerY="225" width="448" height="448" thickness="38" startAngle="12.0" endAngle="78.0" isRoundEdge="TRUE" />
       <Complication type="SHORT_TEXT">
         <Condition>
           <Expressions>
@@ -2282,7 +2162,7 @@
                 </Font>
               </TextCircular>
             </PartText>
-            <Group x="0" y="0" width="450" height="450" alpha="30" name="g_analog_arcs_39">
+            <Group x="0" y="0" width="450" height="450" alpha="34" name="g_analog_arcs_39">
               <PartDraw x="0" y="0" width="450" height="450">
                 <Arc centerX="225" centerY="225" width="412.0" height="412.0" startAngle="45.0" endAngle="76.5">
                   <Stroke color="[CONFIGURATION.themeColor.0]" thickness="13.5" cap="ROUND" />
@@ -2307,7 +2187,7 @@
                 </Font>
               </TextCircular>
             </PartText>
-            <Group x="0" y="0" width="450" height="450" alpha="30" name="g_analog_arcs_40">
+            <Group x="0" y="0" width="450" height="450" alpha="34" name="g_analog_arcs_40">
               <PartDraw x="0" y="0" width="450" height="450">
                 <Arc centerX="225" centerY="225" width="412.0" height="412.0" startAngle="45.0" endAngle="76.5">
                   <Stroke color="[CONFIGURATION.themeColor.0]" thickness="13.5" cap="ROUND" />
@@ -2343,7 +2223,7 @@
                 </Font>
               </TextCircular>
             </PartText>
-            <Group x="0" y="0" width="450" height="450" alpha="30" name="g_analog_arcs_41">
+            <Group x="0" y="0" width="450" height="450" alpha="34" name="g_analog_arcs_41">
               <PartDraw x="0" y="0" width="450" height="450">
                 <Arc centerX="225" centerY="225" width="412.0" height="412.0" startAngle="45.0" endAngle="76.5">
                   <Stroke color="[CONFIGURATION.themeColor.0]" thickness="13.5" cap="ROUND" />
@@ -2368,7 +2248,7 @@
                 </Font>
               </TextCircular>
             </PartText>
-            <Group x="0" y="0" width="450" height="450" alpha="30" name="g_analog_arcs_42">
+            <Group x="0" y="0" width="450" height="450" alpha="34" name="g_analog_arcs_42">
               <PartDraw x="0" y="0" width="450" height="450">
                 <Arc centerX="225" centerY="225" width="412.0" height="412.0" startAngle="45.0" endAngle="76.5">
                   <Stroke color="[CONFIGURATION.themeColor.0]" thickness="13.5" cap="ROUND" />
@@ -2395,7 +2275,7 @@
             </Font>
           </TextCircular>
         </PartText>
-        <Group x="0" y="0" width="450" height="450" alpha="30" name="g_analog_arcs_43">
+        <Group x="0" y="0" width="450" height="450" alpha="34" name="g_analog_arcs_43">
           <PartDraw x="0" y="0" width="450" height="450">
             <Arc centerX="225" centerY="225" width="412.0" height="412.0" startAngle="45.0" endAngle="76.5">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="13.5" cap="ROUND" />
@@ -2412,7 +2292,7 @@
     </ComplicationSlot>
     <ComplicationSlot slotId="arc_sw" x="0" y="0" width="450" height="450" supportedTypes="SHORT_TEXT RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
-      <BoundingArc centerX="225" centerY="225" width="428" height="428" thickness="28" startAngle="193.5" endAngle="256.5" />
+      <BoundingArc centerX="225" centerY="225" width="448" height="448" thickness="38" startAngle="192.0" endAngle="258.0" isRoundEdge="TRUE" />
       <Complication type="SHORT_TEXT">
         <Condition>
           <Expressions>
@@ -2557,7 +2437,7 @@
                 </Font>
               </TextCircular>
             </PartText>
-            <Group x="0" y="0" width="450" height="450" alpha="30" name="g_analog_arcs_44">
+            <Group x="0" y="0" width="450" height="450" alpha="34" name="g_analog_arcs_44">
               <PartDraw x="0" y="0" width="450" height="450">
                 <Arc centerX="225" centerY="225" width="412.0" height="412.0" startAngle="220.5" endAngle="256.5">
                   <Stroke color="[CONFIGURATION.themeColor.0]" thickness="13.5" cap="ROUND" />
@@ -2582,7 +2462,7 @@
                 </Font>
               </TextCircular>
             </PartText>
-            <Group x="0" y="0" width="450" height="450" alpha="30" name="g_analog_arcs_45">
+            <Group x="0" y="0" width="450" height="450" alpha="34" name="g_analog_arcs_45">
               <PartDraw x="0" y="0" width="450" height="450">
                 <Arc centerX="225" centerY="225" width="412.0" height="412.0" startAngle="220.5" endAngle="256.5">
                   <Stroke color="[CONFIGURATION.themeColor.0]" thickness="13.5" cap="ROUND" />
@@ -2618,7 +2498,7 @@
                 </Font>
               </TextCircular>
             </PartText>
-            <Group x="0" y="0" width="450" height="450" alpha="30" name="g_analog_arcs_46">
+            <Group x="0" y="0" width="450" height="450" alpha="34" name="g_analog_arcs_46">
               <PartDraw x="0" y="0" width="450" height="450">
                 <Arc centerX="225" centerY="225" width="412.0" height="412.0" startAngle="220.5" endAngle="256.5">
                   <Stroke color="[CONFIGURATION.themeColor.0]" thickness="13.5" cap="ROUND" />
@@ -2643,7 +2523,7 @@
                 </Font>
               </TextCircular>
             </PartText>
-            <Group x="0" y="0" width="450" height="450" alpha="30" name="g_analog_arcs_47">
+            <Group x="0" y="0" width="450" height="450" alpha="34" name="g_analog_arcs_47">
               <PartDraw x="0" y="0" width="450" height="450">
                 <Arc centerX="225" centerY="225" width="412.0" height="412.0" startAngle="220.5" endAngle="256.5">
                   <Stroke color="[CONFIGURATION.themeColor.0]" thickness="13.5" cap="ROUND" />
@@ -2670,7 +2550,7 @@
             </Font>
           </TextCircular>
         </PartText>
-        <Group x="0" y="0" width="450" height="450" alpha="30" name="g_analog_arcs_48">
+        <Group x="0" y="0" width="450" height="450" alpha="34" name="g_analog_arcs_48">
           <PartDraw x="0" y="0" width="450" height="450">
             <Arc centerX="225" centerY="225" width="412.0" height="412.0" startAngle="220.5" endAngle="256.5">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="13.5" cap="ROUND" />
@@ -2687,7 +2567,7 @@
     </ComplicationSlot>
     <ComplicationSlot slotId="arc_se" x="0" y="0" width="450" height="450" supportedTypes="SHORT_TEXT RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
-      <BoundingArc centerX="225" centerY="225" width="428" height="428" thickness="28" startAngle="103.5" endAngle="165.0" />
+      <BoundingArc centerX="225" centerY="225" width="448" height="448" thickness="38" startAngle="102.0" endAngle="168.0" isRoundEdge="TRUE" />
       <Complication type="SHORT_TEXT">
         <Condition>
           <Expressions>
@@ -2832,7 +2712,7 @@
                 </Font>
               </TextCircular>
             </PartText>
-            <Group x="0" y="0" width="450" height="450" alpha="30" name="g_analog_arcs_49">
+            <Group x="0" y="0" width="450" height="450" alpha="34" name="g_analog_arcs_49">
               <PartDraw x="0" y="0" width="450" height="450">
                 <Arc centerX="225" centerY="225" width="412.0" height="412.0" startAngle="126.0" endAngle="165.0">
                   <Stroke color="[CONFIGURATION.themeColor.0]" thickness="13.5" cap="ROUND" />
@@ -2857,7 +2737,7 @@
                 </Font>
               </TextCircular>
             </PartText>
-            <Group x="0" y="0" width="450" height="450" alpha="30" name="g_analog_arcs_50">
+            <Group x="0" y="0" width="450" height="450" alpha="34" name="g_analog_arcs_50">
               <PartDraw x="0" y="0" width="450" height="450">
                 <Arc centerX="225" centerY="225" width="412.0" height="412.0" startAngle="126.0" endAngle="165.0">
                   <Stroke color="[CONFIGURATION.themeColor.0]" thickness="13.5" cap="ROUND" />
@@ -2893,7 +2773,7 @@
                 </Font>
               </TextCircular>
             </PartText>
-            <Group x="0" y="0" width="450" height="450" alpha="30" name="g_analog_arcs_51">
+            <Group x="0" y="0" width="450" height="450" alpha="34" name="g_analog_arcs_51">
               <PartDraw x="0" y="0" width="450" height="450">
                 <Arc centerX="225" centerY="225" width="412.0" height="412.0" startAngle="126.0" endAngle="165.0">
                   <Stroke color="[CONFIGURATION.themeColor.0]" thickness="13.5" cap="ROUND" />
@@ -2918,7 +2798,7 @@
                 </Font>
               </TextCircular>
             </PartText>
-            <Group x="0" y="0" width="450" height="450" alpha="30" name="g_analog_arcs_52">
+            <Group x="0" y="0" width="450" height="450" alpha="34" name="g_analog_arcs_52">
               <PartDraw x="0" y="0" width="450" height="450">
                 <Arc centerX="225" centerY="225" width="412.0" height="412.0" startAngle="126.0" endAngle="165.0">
                   <Stroke color="[CONFIGURATION.themeColor.0]" thickness="13.5" cap="ROUND" />
@@ -2945,7 +2825,7 @@
             </Font>
           </TextCircular>
         </PartText>
-        <Group x="0" y="0" width="450" height="450" alpha="30" name="g_analog_arcs_53">
+        <Group x="0" y="0" width="450" height="450" alpha="34" name="g_analog_arcs_53">
           <PartDraw x="0" y="0" width="450" height="450">
             <Arc centerX="225" centerY="225" width="412.0" height="412.0" startAngle="126.0" endAngle="165.0">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="13.5" cap="ROUND" />
