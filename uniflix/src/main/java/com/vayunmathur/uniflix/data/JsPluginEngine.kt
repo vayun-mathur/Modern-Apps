@@ -6,6 +6,7 @@ import com.dokar.quickjs.QuickJsInterruptedException
 import com.dokar.quickjs.binding.function
 import com.dylibso.chicory.runtime.Instance
 import com.dylibso.chicory.wasm.Parser
+import com.dylibso.chicory.wasm.types.MemoryLimits
 import com.vayunmathur.uniflix.domain.JsPluginManifest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
@@ -95,6 +96,20 @@ private val bridgeJson = Json { ignoreUnknownKeys = true }
 private const val MAX_WASM_INSTANCES = 8
 private const val MAX_WASM_BYTES = 8 * 1024 * 1024
 private const val MAX_WASM_ALLOC_BYTES = 8 * 1024 * 1024
+
+/** Linear-memory ceiling per WASM instance: 256 pages (16 MiB). */
+private const val MAX_WASM_MEMORY_PAGES = 256
+
+/**
+ * Executed-instruction ceiling per WASM instance. The pinned Chicory
+ * runtime ships no fuel machine, so the budget is a counting
+ * [com.dylibso.chicory.runtime.ExecutionListener] that throws once the
+ * instance passes this many instructions (see [WasmTable]). No
+ * maintained plugin uses WASM, so this sits generously above real
+ * helper workloads while still stopping a spinning module in seconds
+ * instead of hanging the call past every JS/socket timeout.
+ */
+private const val MAX_WASM_INSTRUCTIONS = 10_000_000L
 
 /**
  * SSRF guard for plugin fetches: HTTPS only, and no loopback, private,
@@ -248,7 +263,29 @@ private class WasmTable {
         // Zero-import modules take the empty-imports path; the default memory
         // factory is ByteBufferMemory, the Android-preferred implementation.
         // Never select ByteArrayMemory (VarHandle/MethodHandles).
-        val instance = Instance.builder(Parser.parse(bytes)).build()
+        //
+        // Step and memory budgets (E1): withMemoryLimits caps linear
+        // memory growth (honouring the module's declared initial size,
+        // up to the cap), and the execution listener counts instructions
+        // and throws past MAX_WASM_INSTRUCTIONS, so a spinning module
+        // fails the call instead of hanging the JS thread — QuickJS and
+        // socket timeouts cannot interrupt a blocking host call.
+        val module = Parser.parse(bytes)
+        val declaredInitialPages = runCatching {
+            module.memorySection().map { it.getMemory(0).limits().initialPages() }.orElse(1)
+        }.getOrDefault(1).coerceIn(1, MAX_WASM_MEMORY_PAGES)
+        var executed = 0L
+        val instance = Instance.builder(module)
+            .withMemoryLimits(MemoryLimits(declaredInitialPages, MAX_WASM_MEMORY_PAGES))
+            .withUnsafeExecutionListener { _, _ ->
+                executed++
+                if (executed > MAX_WASM_INSTRUCTIONS) {
+                    throw IllegalStateException(
+                        "__uwasm: instruction budget exhausted (max $MAX_WASM_INSTRUCTIONS per instance)",
+                    )
+                }
+            }
+            .build()
         val id = nextId++
         instances[id] = instance
         return id

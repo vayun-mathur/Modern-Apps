@@ -312,6 +312,43 @@ class JsEngineHardeningTest {
     }
     }
 
+    // Minimal module: memory + alloc (returns 0) + spin (infinite loop) + dealloc.
+    private val testWasmJs =
+        "new Uint8Array([0,97,115,109,1,0,0,0,1,14,3,96,1,127,1,127,96,0,0,96,2,127,127,0," +
+            "3,4,3,0,1,2,5,3,1,0,1,7,35,4,6,109,101,109,111,114,121,2,0,5,97,108,108,111,99,0,0," +
+            "4,115,112,105,110,0,1,7,100,101,97,108,108,111,99,0,2,10,17,3,4,0,65,0,11,7,0,3,64," +
+            "12,0,11,11,2,0,11])"
+
+    @Test
+    fun wasm_within_budget_runs() { runBlocking {
+        val engine = JsPluginEngine(
+            hardeningManifest(
+                "function resolve(a){ var h = __uwasm_new($testWasmJs);" +
+                    " return JSON.stringify({p: __uwasm_call(h, 'alloc', [16])}); }",
+            ),
+            hardeningBridge,
+        )
+        assertEquals("""{"p":0}""", engine.resolve("{}"))
+    }
+    }
+
+    @Test
+    fun wasm_spinning_module_trips_instruction_budget() { runBlocking {
+        val engine = JsPluginEngine(
+            hardeningManifest(
+                "function resolve(a){ var h = __uwasm_new($testWasmJs);" +
+                    " __uwasm_call(h, 'spin', []); return '{}'; }",
+            ),
+            hardeningBridge,
+        )
+        val started = System.nanoTime()
+        val failure = assertFailsWith<IllegalStateException> { engine.resolve("{}") }
+        val elapsedMs = (System.nanoTime() - started) / 1_000_000
+        assertTrue(failure.message!!.contains("instruction budget"), failure.message)
+        assertTrue(elapsedMs < 20_000, "spin took ${elapsedMs}ms to stop")
+    }
+    }
+
     @Test
     fun public_ipv6_and_dns_names_are_allowed() {
         assertFalse(isNonPublicIpLiteral("2606:4700:4700::1111"))
