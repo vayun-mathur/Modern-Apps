@@ -1,0 +1,30 @@
+# MA Wi-Fi Matter Hub (IRIS-W106-10B) — Verified Pin-to-Pin Netlist (UBX-23002331-R07)
+# Net Name         : Connected Pins
+VBUS_5V            : J1.VBUS, U3.VBUS, U2.VIN, C3.1, U1.E3(USB-VBUS), C5.1
+USB_CC1            : J1.CC1, R1.1 (R1.2=GND, 5.1k 1%)
+USB_CC2            : J1.CC2, R2.1 (R2.2=GND, 5.1k 1%)
+USB_DP             : J1.DP1, J1.DP2, U3.IO1, U1.F1(USB-Dp)
+USB_DM             : J1.DN1, J1.DN2, U3.IO2, U1.E1(USB-Dm)
+BUCK_SW            : U2.SW, L1.1
+BUCK_FB            : U2.FB, R8.2, R9.1 (R8.1=+3V3_SYS 100k, R9.2=GND 22.1k -> 3.30V)
++3V3_SYS           : L1.2, C1.1, C2.1, C4.1, C7.1, U1.H1, U1.H2, U1.H3, R3.1, R4.1, R5.1, R6.1, R7.1, U4.8(VDD), C9.1, J2.1(VDD)
+IRIS_VIO           : U1.L6(+VIO), U1.L8(+3V3), C10.1
+IRIS_1V8           : U1.L7(+1V8), C6.1
+N_RESET            : U1.L5(PDn), R3.2(10k), C8.1(100nF), J2.3(nRST)
+SWD_CLK            : U1.A6(SWCLK/GPIO13), J2.4(SWCLK)
+SWD_DIO            : U1.B5(SWDIO/GPIO14), J2.2(SWDIO)
+UART_TX            : U1.A10(FC3-TxD/GPIO26), TP_TX
+UART_RX            : U1.B9(FC3-RxD/GPIO24), TP_RX
+LED_B              : U1.M8(GPIO42), R5.2 (R5.1->D1.B via common anode on +3V3_SYS)
+LED_G              : U1.N8(GPIO43), R6.2
+LED_R              : U1.M7(GPIO44), R7.2
+BTN_USER           : U1.N4(GPIO51), SW1.1 (SW1.2=GND)
+QSPI_CLK           : U1.A2(GPIO35), U4.6(SCLK)
+QSPI_CE            : U1.A5(GPIO36), U4.1(CE#), R4.2(10k)
+QSPI_D0            : U1.B4(GPIO38), U4.5(SI)
+QSPI_D1            : U1.A4(GPIO39), U4.2(SO)
+QSPI_D2            : U1.B3(GPIO40), U4.3(SIO2)
+QSPI_D3            : U1.A3(GPIO41), U4.7(SIO3)
+XTAL_32K_I         : U1.J1(32k-i), Y1.1, C11.1
+XTAL_32K_O         : U1.J2(32k-o), Y1.2, C12.1
+GND                : J1.GND/SHIELD, U1.GND_ARRAY, U2.GND, U3.GND, U4.4, SW1.2, R1.2, R2.2, R9.2, C1..C12.2, J2.5

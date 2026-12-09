@@ -1,0 +1,21 @@
+Comment,Designator,Footprint,Manufacturer,MPN,LCSC,Qty,Notes
+u-blox RW612 Tri-Radio Module (16MB Flash PCB Ant),U1,u-blox_IRIS-W106,u-blox,IRIS-W106-10B,,1,Order from DigiKey/Mouser (~$7.50); place antenna flush at board edge
+3.3V 2A Sync Buck Regulator,U2,SOT-23-5,TI,TLV62569DBVR,C181092,1,High-efficiency 1.5MHz buck for 375mA Wi-Fi TX bursts
+USB 2.0 ESD Protection,U3,SOT-23-6,STMicroelectronics,USBLC6-2SC6,C7519,1,Place immediately behind USB-C receptacle J1
+8MB QSPI PSRAM 3.3V (Optional),U4,SOIC-8_3.9x4.9mm,AP Memory,APS6404L-3SQR-SN,C261881,1,Optional DNP if 1.2MB internal SRAM suffices; keep footprint
+USB-C 16-pin Receptacle (USB 2.0),J1,USB_C_Receptacle_16P,Korean Hroparts,TYPE-C-31-M-12,C165948,1,5V power + native RW612 HS USB 2.0 OTG
+2.2uH Shielded Power Inductor >=2.5A,L1,L_3015,Sunlord,SWPA3015S2R2NT,C408412,1,Buck regulator U2 output inductor
+Common-Anode RGB Status LED,D1,LED_0606_RGB,Everlight,19-337/R6GHBHC-A01/2T,C125115,1,Active-low on GPIO42(B)/43(G)/44(R)
+Tactile Reset/Pair Switch,SW1,SW_SPST_3x4mm,Alps/C&K,TS-1187A-B-A-B,C318884,1,GPIO51 to GND; 10s hold = factory reset
+32.768kHz Crystal (Optional),Y1,XTAL_3215,Abracon,ABS07-32.768KHZ-T,C32346,1,Connect to J1/J2 (free since RMII unused)
+5.1k 1% 0402 Resistor,R1 R2,R_0402,Yageo,RC0402FR-075K1L,C25905,2,USB-C CC1/CC2 sink pulldowns
+10k 1% 0402 Resistor,R3 R4,R_0402,Yageo,RC0402FR-0710KL,C25744,2,PDn (L5) pull-up and QSPI-RCE pull-up
+330R 1% 0402 Resistor,R5 R6 R7,R_0402,Yageo,RC0402FR-07330RL,C25104,3,RGB LED current limiters
+100k 1% 0402 Resistor,R8,R_0402,Yageo,RC0402FR-07100KL,C25741,1,TLV62569 FB top divider (Vout = 0.6*(1+R8/R9) = 3.3V w/ R9=22.1k)
+22.1k 1% 0402 Resistor,R9,R_0402,Yageo,RC0402FR-0722K1L,C25768,1,TLV62569 FB bottom divider
+22uF 10V X5R 0805 MLCC,C1 C2,C_0805,Samsung,CL21A226MPQNNNE,C45783,2,3.3V buck output + IRIS-W106 +Vin bulk decoupling
+10uF 10V X5R 0603 MLCC,C3 C4,C_0603,Samsung,CL10A106KP8NNNC,C19702,2,5V VBUS input cap + +3V3_SYS local bulk
+1uF 10V X5R 0402 MLCC,C5 C6,C_0402,Samsung,CL05A105KA5NQNC,C52923,2,USB_VBUS (E3) and +1V8 (L7) bypass
+100nF 16V X7R 0402 MLCC,C7 C8 C9 C10,C_0402,Samsung,CL05B104KO5NNNC,C1525,4,+Vin/PDn/PSRAM/VIO local decoupling
+12pF 50V C0G 0402 MLCC,C11 C12,C_0402,Samsung,CL05C120JB5NNNC,C1547,2,32.768kHz crystal load caps
+Tag-Connect 6-pin SWD Pads,J2,TC2050-IDC-NL,PCB Footprint,NO-PART,,0,$0 BOM: SWCLK(A6) SWDIO(B5) nRST(L5) +3V3 GND

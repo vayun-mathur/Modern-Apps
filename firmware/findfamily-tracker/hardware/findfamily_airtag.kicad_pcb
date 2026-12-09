@@ -1,0 +1,52 @@
+(kicad_pcb
+  (version 20240108)
+  (generator "ma_hw_gen")
+  (general (thickness 0.8) (legacy_teardrops no))
+  (paper "A4")
+  (layers
+    (0 "F.Cu" signal)
+    (31 "B.Cu" signal)
+    (1 "In1.Cu" power)
+    (2 "In2.Cu" signal)
+    (36 "B.SilkS" user "B.Silkscreen")
+    (37 "F.SilkS" user "F.Silkscreen")
+    (38 "B.Mask" user)
+    (39 "F.Mask" user)
+    (44 "Edge.Cuts" user)
+    (46 "B.CrtYd" user "B.Courtyard")
+    (47 "F.CrtYd" user "F.Courtyard")
+    (48 "B.Fab" user)
+    (49 "F.Fab" user)
+  )
+  (setup (pad_to_mask_clearance 0.05) (allow_soldermask_bridges_in_footprints no))
+  (net 0 "")
+  (net 1 "GND")
+  (net 2 "+3V0_RAIL")
+  (net 3 "VBAT_RAW")
+  ;; 29.0 mm diameter circular PCB centered at (100, 100) for 31.9 mm AirTag shell
+  (gr_circle (center 100 100) (end 114.5 100) (stroke (width 0.15) (type solid)) (fill none) (layer "Edge.Cuts"))
+  ;; Murata Type 2AB (10.5 x 8.3 mm) centered on F.Cu
+  (gr_rect (start 94.75 95.85) (end 105.25 104.15) (stroke (width 0.15) (type solid)) (fill none) (layer "F.CrtYd"))
+  (gr_text "U1: MURATA TYPE 2AB" (at 100 100) (layer "F.SilkS") (effects (font (size 0.8 0.8) (thickness 0.12))))
+  ;; North edge: Qorvo WB003 UWB antenna keepout
+  (zone (net 0) (net_name "") (layers "F.Cu" "In1.Cu" "In2.Cu" "B.Cu")
+    (keepout (tracks not_allowed) (vias not_allowed) (pads not_allowed) (copperpour not_allowed) (footprints allowed))
+    (polygon (pts (xy 93 86) (xy 107 86) (xy 107 93.5) (xy 93 93.5)))
+  )
+  (gr_text "ANT1: WB003 UWB" (at 100 89.5) (layer "F.SilkS") (effects (font (size 0.8 0.8) (thickness 0.12))))
+  ;; South edge: Murata JS-1055 BLE antenna keepout
+  (zone (net 0) (net_name "") (layers "F.Cu" "In1.Cu" "In2.Cu" "B.Cu")
+    (keepout (tracks not_allowed) (vias not_allowed) (pads not_allowed) (copperpour not_allowed) (footprints allowed))
+    (polygon (pts (xy 93 106.5) (xy 107 106.5) (xy 107 114) (xy 93 114)))
+  )
+  (gr_text "ANT2: JS-1055 BLE" (at 100 110.5) (layer "F.SilkS") (effects (font (size 0.8 0.8) (thickness 0.12))))
+  ;; East: 9x9 mm flat SMD piezo BZ1
+  (gr_rect (start 106 95.5) (end 113.5 104.5) (stroke (width 0.15) (type solid)) (fill none) (layer "F.CrtYd"))
+  (gr_text "BZ1" (at 109.7 100) (layer "F.SilkS") (effects (font (size 0.8 0.8) (thickness 0.12))))
+  ;; West: TPS63900 + 2x 220uF reservoir caps + LIS2DH12
+  (gr_rect (start 86.5 95.5) (end 94 104.5) (stroke (width 0.15) (type solid)) (fill none) (layer "F.CrtYd"))
+  (gr_text "PWR+440uF" (at 90.2 100) (layer "F.SilkS") (effects (font (size 0.7 0.7) (thickness 0.12))))
+  ;; Back side (B.Cu): CR2032 20.0 mm cell outline & 14 mm ENIG negative contact pad
+  (gr_circle (center 100 100) (end 110 100) (stroke (width 0.15) (type dashed)) (fill none) (layer "B.Fab"))
+  (gr_text "BT1: CR2032 (20mm)" (at 100 100) (layer "B.SilkS") (effects (font (size 0.9 0.9) (thickness 0.15))))
+)

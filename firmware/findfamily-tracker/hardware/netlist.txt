@@ -1,0 +1,27 @@
+# FindFamily AirTag-Sized UWB+BLE Tag (Option 1: Murata Type 2AB + CR2032) — Verified Netlist
+# Silicon: Murata LBUA5QJ2AB-828 (Qorvo QM33120W + Nordic nRF52840, FCC ID VPYLB2AB)
+# Mechanical: 29.0 mm diameter x 0.8 mm 4-layer circular PCB inside 31.9 x 7.8 mm AirTag shell.
+
+# Net Name         : Connected Pins
+VBAT_RAW           : BT1_POS(CR2032 +), U2.VIN(TPS63900), C3.1(10uF), R3.1(100k VBAT sense top)
+BUCK_LX1           : U2.LX1, L1.1(2.2uH)
+BUCK_LX2           : U2.LX2, L1.2(2.2uH)
++3V0_RAIL          : U2.VOUT, C4.1(10uF), C1.1(220uF polymer), C2.1(220uF polymer), U1.44(VDD1), U1.43(VDD2), U1.46(VDDMCU), C5.1, C6.1, C7.1, U3.9(VDD), U3.10(VDD_IO), C8.1, U4.VDD, C10.1, R1.1, R2.1, J1.4(VDD)
+UWB_RF1            : U1.37(ANT1) --[50 ohm microstrip + pi-match]--> ANT1(Qorvo WB003 PCB antenna, north edge)
+BLE_RF             : U1.17(BT_ANT) --[50 ohm microstrip + pi-match]--> ANT2(Murata JS-1055 BLE PCB antenna, south edge)
+UWB_RF2_NC         : U1.27(ANT2) [NC - single-antenna FiRa responder]
+SWD_CLK            : U1.24(SWDCLK), J1.2(SWDCLK)
+SWD_DIO            : U1.25(SWDIO), J1.1(SWDIO)
+N_RESET            : U1.35(P0.18/nRESET), J1.3(nRST)
+I2C_SDA            : U1.5(P0.26), U3.4(SDA), R1.2(4.7k)
+I2C_SCL            : U1.4(P0.27), U3.1(SCL), R2.2(4.7k)
+ACCEL_INT1         : U1.57(P0.14), U3.11(INT1)
+BTN_PAIR           : U1.56(P0.13), SW1.1 (SW1.2=GND)
+PIEZO_PWM          : U1.54(P0.12), U4.DIN
+PIEZO_EN           : U1.55(P0.11), U4.EN1
+PIEZO_OUT_P        : U4.VO1, BZ1.1(PKMCS0909E4000-R1)
+PIEZO_OUT_N        : U4.VO2, BZ1.2
+VBAT_SENSE_EN      : U1.6(P0.30), Q1.G(BSS138W)
+VBAT_DIV_MID       : R3.2(100k), R4.1(100k), U1.7(P0.28/AIN4)
+VBAT_DIV_BOT       : R4.2(100k), Q1.D (Q1.S=GND -> 0 nA standby divider leakage)
+GND                : BT1_NEG(B.Cu ENIG 16mm pad), U1.GND(1,16,23,26,28,31,36,41,47,53,62,72-97), U2.GND, U3.GND/SA0, U4.GND, Q1.S, SW1.2, C1..C8.2, C10.2, J1.5

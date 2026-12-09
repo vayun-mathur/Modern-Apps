@@ -1,0 +1,20 @@
+Comment,Designator,Footprint,Manufacturer,MPN,LCSC,Qty,Notes
+Murata Type 2AB UWB+BLE SiP (QM33120W+nRF52840 FCC VPYLB2AB),U1,Murata_Type2AB_10.5x8.3mm,Murata,LBUA5QJ2AB-828,,1,Order from DigiKey/Mouser (~$15); 10.5x8.3x1.44mm
+75nA Iq Buck-Boost Regulator (1.8-5.5V -> 3.0V 400mA),U2,WSON-10_2.5x2.5mm,TI,TPS63900DSKR,C2891668,1,Programmable ILIM prevents CR2032 sag during UWB bursts
+3-Axis Ultra-Low-Power Accelerometer (2uA),U3,LGA-12_2x2mm,STMicroelectronics,LIS2DH12TR,C110926,1,Motion wake + anti-stalking movement detection
+Piezo Sounder Charge-Pump Boost Driver (9Vpp),U4,QFN-12_2x2mm,Diodes Inc,PAM8904JER,C149087,1,Drives loud find/anti-stalk tone from 3.0V rail
+Flat SMD Piezo Sounder (9x9x1.75mm),BZ1,Piezo_9x9mm,Murata,PKMCS0909E4000-R1,C126119,1,4kHz resonant; fits inside 7.4mm AirTag stack
+Ultra-Low-Profile Tactile Switch,SW1,SW_SPST_2.6x1.6mm,Panasonic,EVQ-P7C01P,C2689535,1,Pair/mute button on P0.13
+N-Ch Low-Vgs MOSFET (VBAT Sense Gate),Q1,SOT-323,ON Semi,BSS138W,C2150,1,Gates VBAT divider so standby draw is 0 nA
+220uF 6.3V Low-ESR Polymer Tantalum Cap (Case A),C1 C2,C_EIA-3216-18,AVX/KEMET,T520A227M006ATE070,C466647,2,440uF pulse reservoir supplies 130mA 1-2ms UWB bursts!
+2.2uH Miniature Shielded Inductor >=1A,L1,L_2016,Murata,DFE201610E-2R2M,C409338,1,TPS63900 buck-boost inductor (1.0mm max height)
+10uF 6.3V X5R 0402 MLCC,C3 C4,C_0402,Samsung,CL05A106MP5NUNC,C15525,2,TPS63900 input/output decoupling
+100nF 16V X7R 0402 MLCC,C5 C6 C7 C8,C_0402,Samsung,CL05B104KO5NNNC,C1525,4,VDD1/VDD2/VDDMCU/LIS2DH12 local decoupling
+1uF 10V X5R 0402 MLCC,C9 C10,C_0402,Samsung,CL05A105KA5NQNC,C52923,2,PAM8904 flying cap + bypass
+4.7k 1% 0402 Resistor,R1 R2,R_0402,Yageo,RC0402FR-074K7L,C25900,2,I2C pull-ups for LIS2DH12TR
+100k 1% 0402 Resistor,R3 R4,R_0402,Yageo,RC0402FR-07100KL,C25741,2,Gated VBAT sense divider (0 nA standby via Q1)
+TPS63900 RSEL1/RSEL2 Config Resistors (3.0V / 25mA ILIM),R5 R6,R_0402,Yageo,Per TPS63900 Table 8-1,,2,Select 3.0V VOUT and 25mA input current limit
+CR2032 Positive Spring Contact Clip,BT1_POS,SMD_Leaf_Contact,Keystone,3002-style / custom leaf,C70377,1,Contacts outer/top + rim of CR2032; PCB ENIG pad = - contact
+CR2032 3V Lithium Coin Cell (20x3.2mm),BT1,CR2032_20mm,Panasonic,CR2032,,1,225mAh; sits on bottom side of 29.0mm circular PCB
+PCB Antennas (VPYLB2AB Certified Section 15.3),ANT1 ANT2,PCB_Copper,Qorvo/Murata,WB003 (UWB) + JS-1055 (BLE),,0,$0 BOM: copy exact DXF patterns onto L1 to retain FCC ID VPYLB2AB
+SWD Pogo Pads (5-pad edge),J1,Pogo_5x1.27mm,PCB Pads,NO-PART,,0,$0 BOM: SWDIO(25) SWDCLK(24) nRST(35) VDD GND
