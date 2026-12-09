@@ -19,6 +19,7 @@ import com.vayunmathur.library.tv.TvListRow
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.uniflix.R
 import com.vayunmathur.uniflix.domain.SubtitleTrack
+import com.vayunmathur.uniflix.ui.EmbeddedTextTrack
 
 /**
  * A stream/source picker over the player: a focusable list of rows plus
@@ -77,14 +78,21 @@ internal fun TvServerPickerDialog(
     )
 }
 
-/** Subtitle picker: an Off row plus one row per sidecar track. */
+/**
+ * Subtitle picker: an Off row plus one row per track. Sidecars win — embedded
+ * manifest tracks are only offered when the source carries no sidecars.
+ */
 @Composable
 internal fun TvSubtitlePickerDialog(
     subtitles: List<SubtitleTrack>,
     selected: SubtitleTrack?,
     onDismiss: () -> Unit,
     onSelect: (SubtitleTrack?) -> Unit,
+    embeddedTextTracks: List<EmbeddedTextTrack> = emptyList(),
+    selectedEmbedded: EmbeddedTextTrack? = null,
+    onSelectEmbedded: (EmbeddedTextTrack?) -> Unit = {},
 ) {
+    val showEmbedded = subtitles.isEmpty() && embeddedTextTracks.isNotEmpty()
     TvPickerDialog(
         title = stringResource(R.string.subtitles_cc),
         onDismiss = onDismiss,
@@ -92,16 +100,26 @@ internal fun TvSubtitlePickerDialog(
             items(listOf(Unit), key = { "sub-off" }) {
                 TvListRow(
                     headline = stringResource(R.string.subtitles_off),
-                    selected = selected == null,
-                    onClick = { onSelect(null) },
+                    selected = selected == null && selectedEmbedded == null,
+                    onClick = { onSelect(null); onSelectEmbedded(null) },
                 )
             }
-            items(subtitles, key = { "sub-${it.url}" }) { sub ->
-                TvListRow(
-                    headline = sub.displayName.ifBlank { sub.language },
-                    selected = selected?.url == sub.url,
-                    onClick = { onSelect(sub) },
-                )
+            if (showEmbedded) {
+                items(embeddedTextTracks, key = { "emb-${it.id}" }) { track ->
+                    TvListRow(
+                        headline = track.displayName,
+                        selected = selectedEmbedded?.id == track.id,
+                        onClick = { onSelectEmbedded(track) },
+                    )
+                }
+            } else {
+                items(subtitles, key = { "sub-${it.url}" }) { sub ->
+                    TvListRow(
+                        headline = sub.displayName.ifBlank { sub.language },
+                        selected = selected?.url == sub.url,
+                        onClick = { onSelect(sub) },
+                    )
+                }
             }
         },
     )

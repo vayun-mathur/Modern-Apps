@@ -4,9 +4,13 @@ import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
+import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.TrackSelectionParameters
+import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.HttpDataSource
 import com.vayunmathur.uniflix.domain.DrmInfo
+import com.vayunmathur.uniflix.domain.SubtitleTrack
 
 /**
  * Headers for a Widevine licence request: the stream's own session headers
@@ -122,6 +126,102 @@ internal fun playbackErrorText(errorCode: Int, httpStatus: Int?, isDrm: Boolean)
             "The stream timed out. Check your connection, then retry."
         errorCode in 2000..2999 -> "The stream could not be loaded. Check your connection, then retry."
         else -> "Playback failed. Try another server, or sign in again from Addons and retry."
+    }
+}
+
+/**
+ * One text track embedded in the stream manifest itself (e.g. a DASH
+ * in-manifest caption track), as opposed to a sidecar [SubtitleTrack] fetched
+ * from its own URL. [groupIndex]/[trackIndex] locate the track inside the
+ * player's current [Tracks] so a picker choice can become an exact
+ * [TrackSelectionOverride]; [id] is the stable picker identity.
+ */
+internal data class EmbeddedTextTrack(
+    val id: String,
+    val displayName: String,
+    val language: String,
+    val label: String,
+    val groupIndex: Int,
+    val trackIndex: Int,
+)
+
+/** Picker label for an embedded track: its manifest label, language, or both. */
+internal fun embeddedTextTrackDisplayName(label: String?, language: String?, ordinal: Int): String {
+    val cleanLabel = label?.trim()?.takeIf { it.isNotEmpty() }
+    val cleanLanguage = language?.trim()?.takeIf { it.isNotEmpty() }
+    return when {
+        cleanLabel != null && cleanLanguage != null && !cleanLabel.equals(cleanLanguage, ignoreCase = true) ->
+            "$cleanLabel ($cleanLanguage)"
+        cleanLabel != null -> cleanLabel
+        cleanLanguage != null -> cleanLanguage
+        else -> "Caption $ordinal"
+    }
+}
+
+/** Embedded text tracks in [tracks], in manifest order; non-text groups are ignored. */
+@OptIn(UnstableApi::class)
+internal fun embeddedTextTracks(tracks: Tracks): List<EmbeddedTextTrack> {
+    val result = mutableListOf<EmbeddedTextTrack>()
+    tracks.groups.forEachIndexed { groupIndex, group ->
+        if (group.type != C.TRACK_TYPE_TEXT) return@forEachIndexed
+        for (trackIndex in 0 until group.length) {
+            val format = group.getTrackFormat(trackIndex)
+            val label = format.label ?: format.labels.firstOrNull()?.value
+            result += EmbeddedTextTrack(
+                id = "$groupIndex:$trackIndex:${format.id.orEmpty()}",
+                displayName = embeddedTextTrackDisplayName(label, format.language, result.size + 1),
+                language = format.language?.trim().orEmpty(),
+                label = label?.trim().orEmpty(),
+                groupIndex = groupIndex,
+                trackIndex = trackIndex,
+            )
+        }
+    }
+    return result
+}
+
+/**
+ * Applies the viewer's subtitle choice to a track-selection builder.
+ *
+ * Sidecars win: a selected [selectedSubtitle] enables text and prefers its
+ * language, exactly as before, and with sidecars present but none selected
+ * the text type is disabled (Off). With no sidecars, the text type is never
+ * disabled — embedded manifest tracks must stay selectable — so Off is
+ * expressed with `selectTextByDefault = false` and no override/preference
+ * (nothing is auto-enabled), while a chosen embedded track is applied as an
+ * exact [embeddedOverride] when its group is known, else by language.
+ */
+internal fun TrackSelectionParameters.Builder.applySubtitleSelection(
+    hasSidecarSubtitles: Boolean,
+    selectedSubtitle: SubtitleTrack?,
+    selectedEmbedded: EmbeddedTextTrack?,
+    embeddedOverride: TrackSelectionOverride? = null,
+): TrackSelectionParameters.Builder = apply {
+    clearOverridesOfType(C.TRACK_TYPE_TEXT)
+    when {
+        selectedSubtitle != null -> {
+            setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+            setSelectTextByDefault(true)
+            setPreferredTextLanguage(selectedSubtitle.language)
+        }
+        selectedEmbedded != null -> {
+            setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+            setSelectTextByDefault(true)
+            if (embeddedOverride != null) {
+                addOverride(embeddedOverride)
+            }
+            if (selectedEmbedded.language.isNotBlank()) {
+                setPreferredTextLanguage(selectedEmbedded.language)
+            } else {
+                setPreferredTextLanguages()
+            }
+        }
+        hasSidecarSubtitles -> setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+        else -> {
+            setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+            setSelectTextByDefault(false)
+            setPreferredTextLanguages()
+        }
     }
 }
 

@@ -85,6 +85,7 @@ fun WatchScreen(
     var controlsVisible by remember { mutableStateOf(true) }
     var menusOpen by remember { mutableStateOf(false) }
     var selectedSubtitle by remember(source?.streamUrl) { mutableStateOf<SubtitleTrack?>(null) }
+    var selectedEmbedded by remember(source?.streamUrl) { mutableStateOf<EmbeddedTextTrack?>(null) }
     var selectedHeight by remember(source?.streamUrl) { mutableStateOf<Int?>(null) }
     var retryTicket by remember { mutableIntStateOf(0) }
     var carriedPosition by remember { mutableStateOf<Long?>(null) }
@@ -101,6 +102,7 @@ fun WatchScreen(
         maxHeight = selectedHeight,
         ticket = retryTicket,
         onRelease = onSavePosition,
+        selectedEmbeddedTextTrack = selectedEmbedded,
     )
     val player = playerState.player
 
@@ -238,7 +240,16 @@ fun WatchScreen(
                     onSelectHeight = { selectedHeight = it },
                     subtitles = source?.subtitles ?: emptyList(),
                     selectedSubtitle = selectedSubtitle,
-                    onSelectSubtitle = { selectedSubtitle = it },
+                    onSelectSubtitle = {
+                        selectedSubtitle = it
+                        if (it != null) selectedEmbedded = null
+                    },
+                    embeddedTextTracks = playerState.embeddedTextTracks,
+                    selectedEmbeddedTextTrack = selectedEmbedded,
+                    onSelectEmbeddedTextTrack = {
+                        selectedEmbedded = it
+                        if (it != null) selectedSubtitle = null
+                    },
                     onBack = onBack,
                     onAnyMenuOpen = { menusOpen = it },
                     modifier = Modifier.align(Alignment.TopCenter),

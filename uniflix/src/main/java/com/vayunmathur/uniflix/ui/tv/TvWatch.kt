@@ -47,6 +47,7 @@ import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.uniflix.R
 import com.vayunmathur.uniflix.domain.SubtitleTrack
 import com.vayunmathur.uniflix.platform.DetailViewModel
+import com.vayunmathur.uniflix.ui.EmbeddedTextTrack
 import com.vayunmathur.uniflix.ui.SKIP_MS
 import com.vayunmathur.uniflix.ui.rememberWatchPlayerState
 import kotlinx.coroutines.delay
@@ -89,6 +90,7 @@ fun TvWatchPage(
     var overlayVisible by remember { mutableStateOf(true) }
     var picker by remember { mutableStateOf<WatchPicker?>(null) }
     var selectedSubtitle by remember(source?.streamUrl) { mutableStateOf<SubtitleTrack?>(null) }
+    var selectedEmbedded by remember(source?.streamUrl) { mutableStateOf<EmbeddedTextTrack?>(null) }
     var selectedHeight by remember(source?.streamUrl) { mutableStateOf<Int?>(null) }
     var retryTicket by remember { mutableIntStateOf(0) }
     var carriedPosition by remember { mutableStateOf<Long?>(null) }
@@ -97,6 +99,7 @@ fun TvWatchPage(
         source = source,
         startPositionMs = carriedPosition ?: startPositionMs,
         selectedSubtitle = selectedSubtitle,
+        selectedEmbeddedTextTrack = selectedEmbedded,
         maxHeight = selectedHeight,
         ticket = retryTicket,
         onRelease = { positionMs, durationMs ->
@@ -263,11 +266,9 @@ fun TvWatchPage(
                 showServerPicker = state.servers.size > 1,
                 onOpenServerPicker = { picker = WatchPicker.Server },
                 playerState = playerState,
-                subtitleLabel = run {
-                    val sub = selectedSubtitle
-                    sub?.displayName?.ifBlank { sub.language }
-                } ?: stringResource(R.string.subtitles_cc),
-                showSubtitlePicker = (source?.subtitles ?: emptyList()).isNotEmpty(),
+                subtitleLabel = (selectedSubtitle?.let { it.displayName.ifBlank { it.language } }
+                    ?: selectedEmbedded?.displayName) ?: stringResource(R.string.subtitles_cc),
+                showSubtitlePicker = !source?.subtitles.isNullOrEmpty() || playerState.embeddedTextTracks.isNotEmpty(),
                 onOpenSubtitlePicker = { picker = WatchPicker.Subtitles },
                 qualityLabel = selectedHeight?.let(::resolutionLabel) ?: stringResource(R.string.auto),
                 showQualityPicker = playerState.videoHeights.isNotEmpty(),
@@ -291,7 +292,10 @@ fun TvWatchPage(
                 subtitles = source?.subtitles ?: emptyList(),
                 selected = selectedSubtitle,
                 onDismiss = { picker = null },
-                onSelect = { selectedSubtitle = it; picker = null },
+                onSelect = { selectedSubtitle = it; if (it != null) selectedEmbedded = null; picker = null },
+                embeddedTextTracks = playerState.embeddedTextTracks,
+                selectedEmbedded = selectedEmbedded,
+                onSelectEmbedded = { selectedEmbedded = it; if (it != null) selectedSubtitle = null; picker = null },
             )
             WatchPicker.Quality -> TvQualityPickerDialog(
                 heights = playerState.videoHeights,

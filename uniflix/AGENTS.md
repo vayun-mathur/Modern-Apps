@@ -75,8 +75,8 @@ Watch/Detail link to the addon manager.
 - com/vayunmathur/uniflix/ui/AddonDialogEntries.kt — `DialogPage()` entry for `Route.AddAddonDialog`
 - com/vayunmathur/uniflix/ui/tv/TvAddonDialogEntries.kt — `DialogPage()` entry for `TvRoute.AddAddonDialog`
 - com/vayunmathur/uniflix/ui/AddonsContent.kt, AddonCard.kt — manager list body + signed-in badge
-- com/vayunmathur/uniflix/ui/WatchPlaybackMapping.kt — licence/stream header merge, DRM config, playback failure mapping
-- com/vayunmathur/uniflix/ui/WatchPlayerState.kt, WatchScreen.kt, WatchRoute.kt — player state shared by phone and TV
+- com/vayunmathur/uniflix/ui/WatchPlaybackMapping.kt — licence/stream header merge, DRM config, playback failure mapping, embedded text-track mapping and subtitle track-selection parameters (text stays enabled with no sidecars; Off is select-by-default off, a chosen embedded track is an exact override, sidecars win when present)
+- com/vayunmathur/uniflix/ui/WatchPlayerState.kt, WatchScreen.kt, WatchRoute.kt — player state shared by phone and TV; it surfaces embedded manifest text tracks in the phone/TV subtitle pickers only when the source has no sidecar subtitles, with Off as the default and the embedded choice held in the same per-stream remembered state as the sidecar choice
 - com/vayunmathur/uniflix/ui/tv/TvAddonDetail.kt, TvAddons.kt — TV addon detail/list (sign-in, viewableId, .js import parity with phone)
 - com/vayunmathur/uniflix/ui/tv/TvAddonDetailContent.kt — stateless TV addon detail body (screenshot slice of TvAddonDetailPage); its Settings JSON field is a multiline `TvTextField` (`singleLine = false`, 5–10 lines, Enter inserts a newline, BACK ends editing back to the field pill), while the password field stays single-line and masked
 

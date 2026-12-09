@@ -89,6 +89,9 @@ internal fun WatchTopBar(
     selectedSubtitle: SubtitleTrack?,
     onSelectSubtitle: (SubtitleTrack?) -> Unit,
     onBack: () -> Unit,
+    embeddedTextTracks: List<EmbeddedTextTrack> = emptyList(),
+    selectedEmbeddedTextTrack: EmbeddedTextTrack? = null,
+    onSelectEmbeddedTextTrack: (EmbeddedTextTrack?) -> Unit = {},
     onAnyMenuOpen: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -140,25 +143,48 @@ internal fun WatchTopBar(
             }
         }
 
+        // Sidecars win: embedded manifest tracks are only offered when the
+        // source carries no sidecar subtitles.
+        val showEmbedded = subtitles.isEmpty() && embeddedTextTracks.isNotEmpty()
         PickerChip(
-            label = selectedSubtitle?.displayName?.ifBlank { selectedSubtitle.language } ?: "CC",
+            label = when {
+                subtitles.isNotEmpty() ->
+                    selectedSubtitle?.displayName?.ifBlank { selectedSubtitle.language } ?: "CC"
+                selectedEmbeddedTextTrack != null -> selectedEmbeddedTextTrack.displayName
+                else -> "CC"
+            },
             leadingIcon = { IconLanguage(tint = Color.White, modifier = Modifier.size(16.dp)) },
             onClick = { subtitleMenu = true },
         ) {
             DropdownMenu(expanded = subtitleMenu, onDismissRequest = { subtitleMenu = false }) {
                 SelectableDropdownMenuItem(
-                    selected = selectedSubtitle == null,
-                    onClick = { onSelectSubtitle(null); subtitleMenu = false },
+                    selected = selectedSubtitle == null && selectedEmbeddedTextTrack == null,
+                    onClick = {
+                        onSelectSubtitle(null)
+                        onSelectEmbeddedTextTrack(null)
+                        subtitleMenu = false
+                    },
                     text = { Text("Off") },
                     selectedLeadingIcon = { IconCheck() },
                 )
-                subtitles.forEach { sub ->
-                    SelectableDropdownMenuItem(
-                        selected = selectedSubtitle?.url == sub.url,
-                        onClick = { onSelectSubtitle(sub); subtitleMenu = false },
-                        text = { Text(sub.displayName.ifBlank { sub.language }) },
-                        selectedLeadingIcon = { IconCheck() },
-                    )
+                if (showEmbedded) {
+                    embeddedTextTracks.forEach { track ->
+                        SelectableDropdownMenuItem(
+                            selected = selectedEmbeddedTextTrack?.id == track.id,
+                            onClick = { onSelectEmbeddedTextTrack(track); subtitleMenu = false },
+                            text = { Text(track.displayName) },
+                            selectedLeadingIcon = { IconCheck() },
+                        )
+                    }
+                } else {
+                    subtitles.forEach { sub ->
+                        SelectableDropdownMenuItem(
+                            selected = selectedSubtitle?.url == sub.url,
+                            onClick = { onSelectSubtitle(sub); subtitleMenu = false },
+                            text = { Text(sub.displayName.ifBlank { sub.language }) },
+                            selectedLeadingIcon = { IconCheck() },
+                        )
+                    }
                 }
             }
         }

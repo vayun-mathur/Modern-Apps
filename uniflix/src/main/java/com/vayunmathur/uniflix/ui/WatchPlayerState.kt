@@ -16,6 +16,7 @@ import androidx.core.net.toUri
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import androidx.media3.common.text.Cue
 import androidx.media3.common.text.CueGroup
@@ -53,6 +54,7 @@ internal class WatchPlayerState(
     cuesState: MutableState<List<Cue>>,
     heightsState: MutableState<List<Int>>,
     errorState: MutableState<String?>,
+    textTracksState: MutableState<List<EmbeddedTextTrack>> = mutableStateOf(emptyList()),
 ) {
     var positionMs: Long by positionState
     var bufferedMs: Long by bufferedState
@@ -62,6 +64,9 @@ internal class WatchPlayerState(
     var isDragging: Boolean by draggingState
     var cues: List<Cue> by cuesState
     val videoHeights: List<Int> by heightsState
+
+    /** Embedded manifest text tracks; empty when sidecars are present (they win). */
+    val embeddedTextTracks: List<EmbeddedTextTrack> by textTracksState
     var playerError: String? by errorState
 
     fun togglePlay() {
@@ -89,6 +94,7 @@ internal fun rememberWatchPlayerState(
     maxHeight: Int?,
     ticket: Int,
     onRelease: (positionMs: Long, durationMs: Long) -> Unit,
+    selectedEmbeddedTextTrack: EmbeddedTextTrack? = null,
 ): WatchPlayerState {
     val context = LocalContext.current
 
@@ -139,13 +145,11 @@ internal fun rememberWatchPlayerState(
                         startPositionMs.coerceAtLeast(0L),
                     )
                     trackSelectionParameters = trackSelectionParameters.buildUpon().apply {
-                        val sub = selectedSubtitle
-                        if (sub == null) {
-                            setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
-                        } else {
-                            setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
-                            setPreferredTextLanguage(sub.language)
-                        }
+                        applySubtitleSelection(
+                            hasSidecarSubtitles = source.subtitles.isNotEmpty(),
+                            selectedSubtitle = selectedSubtitle,
+                            selectedEmbedded = selectedEmbeddedTextTrack,
+                        )
                         if (maxHeight != null) setMaxVideoSize(RESOLUTION_MAX_WIDTH, maxHeight)
                     }.build()
                     prepare()
@@ -162,6 +166,7 @@ internal fun rememberWatchPlayerState(
     val draggingState = remember { mutableStateOf(false) }
     val cuesState = remember(source, ticket) { mutableStateOf(emptyList<Cue>()) }
     val heightsState = remember(source, ticket) { mutableStateOf(emptyList<Int>()) }
+    val textTracksState = remember(source, ticket) { mutableStateOf(emptyList<EmbeddedTextTrack>()) }
     val errorState = remember(source, ticket) { mutableStateOf<String?>(null) }
 
     DisposableEffect(player) {
@@ -193,6 +198,10 @@ internal fun rememberWatchPlayerState(
                     .filter { it > 0 }
                     .distinct()
                     .sortedDescending()
+                // Sidecars win: embedded tracks are only surfaced (and only
+                // selectable) when the source carries no sidecar subtitles.
+                textTracksState.value =
+                    if (source?.subtitles.isNullOrEmpty()) embeddedTextTracks(tracks) else emptyList()
             }
 
             override fun onCues(cueGroup: CueGroup) {
@@ -207,16 +216,23 @@ internal fun rememberWatchPlayerState(
         }
     }
 
-    LaunchedEffect(player, selectedSubtitle) {
+    LaunchedEffect(player, selectedSubtitle, selectedEmbeddedTextTrack, textTracksState.value) {
         if (player == null) return@LaunchedEffect
+        // Resolve the exact override once the chosen track's group is in the
+        // player's current tracks; before that, language preference applies.
+        val embedded = selectedEmbeddedTextTrack
+        val override = embedded?.let { chosen ->
+            player.currentTracks.groups.getOrNull(chosen.groupIndex)
+                ?.takeIf { it.type == C.TRACK_TYPE_TEXT && chosen.trackIndex in 0 until it.length }
+                ?.let { TrackSelectionOverride(it.mediaTrackGroup, chosen.trackIndex) }
+        }
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().apply {
-            val sub = selectedSubtitle
-            if (sub == null) {
-                setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
-            } else {
-                setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
-                setPreferredTextLanguage(sub.language)
-            }
+            applySubtitleSelection(
+                hasSidecarSubtitles = source?.subtitles?.isNotEmpty() == true,
+                selectedSubtitle = selectedSubtitle,
+                selectedEmbedded = embedded,
+                embeddedOverride = override,
+            )
         }.build()
     }
 
@@ -254,5 +270,6 @@ internal fun rememberWatchPlayerState(
         cuesState = cuesState,
         heightsState = heightsState,
         errorState = errorState,
+        textTracksState = textTracksState,
     )
 }
