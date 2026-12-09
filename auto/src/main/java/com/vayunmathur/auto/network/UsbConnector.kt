@@ -8,6 +8,7 @@ import android.hardware.usb.UsbManager
 import android.os.ParcelFileDescriptor
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.auto.platform.TransportState
+import com.vayunmathur.auto.platform.UsbReceiver
 import com.vayunmathur.auto.protocol.StreamTransport
 import com.vayunmathur.auto.protocol.TransportKind
 import com.vayunmathur.auto.protocol.UsbSession
@@ -147,7 +148,9 @@ object UsbConnector {
         // UsbReceiver) is the only path -- hence no silent retry here, only
         // the user-driven retryPermission above.
         val manager = context.getSystemService(UsbManager::class.java) ?: return
-        val intent = Intent(ACTION_USB_PERMISSION).setPackage(context.packageName)
+        // Explicit target component: Android 14+ (API 34+) throws IllegalArgumentException
+        // for a FLAG_MUTABLE PendingIntent backed by an implicit Intent.
+        val intent = Intent(context, UsbReceiver::class.java).setAction(ACTION_USB_PERMISSION)
         // Mutable: the system fills in the grant answer on delivery (required on S+).
         val pending = PendingIntent.getBroadcast(
             context,

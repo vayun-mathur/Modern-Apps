@@ -100,15 +100,23 @@ class ProjectionService : Service() {
         connectivityReceiver?.let { runCatching { unregisterReceiver(it) } }
         connectivityReceiver = null
         server?.close()
+        activeConnection?.close()
         worker?.interrupt()
         mediaMonitor?.stop()
         mediaMonitor = null
         super.onDestroy()
     }
 
-    /** The listening socket; kept so [onDestroy] can unblock [serve]. */
+    /** The listening socket; kept so [onDestroy] and [TransportIntake] can unblock [serve]. */
     @Volatile
     private var server: HeadUnitServer? = null
+
+    /** The live session connection; kept so [onDestroy] unblocks [GalConnection.pump]. */
+    @Volatile
+    private var activeConnection: GalConnection? = null
+
+    /** Set when [TransportIntake.offer] deliberately closes the TCP listener to hand off a transport. */
+    private val intakeWokeServer = java.util.concurrent.atomic.AtomicBoolean(false)
 
     /** Backoff between sessions; owns no threads, just the delay policy. */
     private val reconnectBackoff = ReconnectBackoff()
@@ -117,6 +125,12 @@ class ProjectionService : Service() {
     private fun serve() {
         HeadUnitServer().use { server ->
             this.server = server
+            TransportIntake.onOffer = {
+                if (activeConnection == null) {
+                    intakeWokeServer.set(true)
+                    runCatching { server.close() }
+                }
+            }
             try {
                 while (running) {
                     // A clean parting goes straight back to listening; a failed session
@@ -134,6 +148,7 @@ class ProjectionService : Service() {
                     }
                 }
             } finally {
+                TransportIntake.onOffer = null
                 this.server = null
             }
         }
@@ -153,6 +168,7 @@ class ProjectionService : Service() {
     @androidx.car.app.annotations.ExperimentalCarApi
     private fun runSession(server: HeadUnitServer): Boolean {
         TransportIntake.take()?.let { pending ->
+            intakeWokeServer.set(false)
             var failed = false
             runCatching { sessionOnTransport(pending.transport, pending.carName) }
                 .onFailure {
@@ -169,8 +185,13 @@ class ProjectionService : Service() {
         var failed = false
         runCatching { session(server) }
             .onFailure {
-                failed = true
-                if (running) Log.error(TAG, "projection session ended", it)
+                if (intakeWokeServer.getAndSet(false) || TransportIntake.hasPending()) {
+                    // Intentionally unblocked accept() to serve a USB/wireless intake: no backoff.
+                    failed = false
+                } else {
+                    failed = true
+                    if (running) Log.error(TAG, "projection session ended", it)
+                }
             }
         return failed
     }
@@ -244,11 +265,13 @@ class ProjectionService : Service() {
         // off the same snapshot -- duck, mute and unmute follow the 0x13.
         connection.session.onFocusChange = { onSessionFocusChanged(connection) }
 
+        activeConnection = connection
         startSessionScoped()
 
         try {
             pumpUntilGone(connection, carName)
         } finally {
+            activeConnection = null
             tearDownSession(connection)
         }
     }
@@ -411,6 +434,7 @@ class ProjectionService : Service() {
         messaging?.release()
         messaging = null
         input = null
+        inputChannelId = null
         audioSys?.release()
         audioSys = null
         audioMedia?.release()
@@ -418,6 +442,7 @@ class ProjectionService : Service() {
         MusicCaptureSinkHolder.sink = null
         mic?.release()
         mic = null
+        micChannelId = null
         tts?.stop()
         tts = null
         guidanceMonitor?.stop()
@@ -430,6 +455,7 @@ class ProjectionService : Service() {
         // connection above already released everything they hold.
         sensors?.release()
         sensors = null
+        sensorChannelId = null
         guidance?.release()
         guidance = null
         navStatus?.release()

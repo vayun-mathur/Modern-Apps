@@ -43,15 +43,22 @@ private fun MapSurfaceIsland(modifier: Modifier = Modifier) {
     AndroidView(
         factory = { context ->
             CarTextureView(context).apply {
+                var activeSurface: Surface? = null
                 surfaceTextureListener = object : TextureView.SurfaceTextureListener {
                     override fun onSurfaceTextureAvailable(surface: SurfaceTexture, width: Int, height: Int) {
-                        CarLauncherState.mapSurfaceListener?.invoke(Surface(surface), width, height)
+                        val next = Surface(surface)
+                        val prev = activeSurface
+                        activeSurface = next
+                        CarLauncherState.mapSurfaceListener?.invoke(next, width, height)
+                        prev?.release()
                     }
 
                     override fun onSurfaceTextureSizeChanged(surface: SurfaceTexture, width: Int, height: Int) = Unit
 
                     override fun onSurfaceTextureDestroyed(surface: SurfaceTexture): Boolean {
                         CarLauncherState.mapSurfaceListener?.invoke(null, 0, 0)
+                        activeSurface?.release()
+                        activeSurface = null
                         return true
                     }
 

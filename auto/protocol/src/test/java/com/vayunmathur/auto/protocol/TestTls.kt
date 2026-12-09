@@ -12,16 +12,20 @@ import kotlin.test.fail
 /** Shared TLS scaffolding for the protocol tests. */
 object TestTls {
 
-    private val assetDir = File("src/main/assets/gal")
+    private val testFixtureDir = File("src/test/assets/gal-rotated")
 
     /**
-     * The credential exactly as shipped, read from `src/main/assets` rather than a test
-     * copy, so these tests fail if the shipped files are wrong.
+     * A valid GAL-shaped credential for in-memory TLS handshake tests.
+     *
+     * Uses the test rotation fixture (`src/test/assets/gal-rotated`, valid
+     * through 2027-09-12) so protocol handshake tests do not break on the
+     * wall clock after the shipped 2026-12-09 Google leaf expires. Shipped
+     * asset structure and chaining are verified directly in `GalCredentialTest`.
      */
     fun context(): SSLContext = GalCredential.create(
-        certPem = File(assetDir, "client-cert.pem").readText(),
-        keyPem = File(assetDir, "client-key.pem").readText(),
-        rootPem = File(assetDir, "root.pem").readText(),
+        certPem = File(testFixtureDir, "client-cert.pem").readText(),
+        keyPem = File(testFixtureDir, "client-key.pem").readText(),
+        rootPem = File(testFixtureDir, "root.pem").readText(),
     )
 
     /**

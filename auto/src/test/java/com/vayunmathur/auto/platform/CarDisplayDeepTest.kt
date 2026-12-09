@@ -115,9 +115,15 @@ class CarDisplayDeepTest {
     // -- CarDisplayInput -------------------------------------------------------
     private class FakeView(context: android.content.Context) : View(context) {
         val touches = mutableListOf<Int>()
+        val genericMotions = mutableListOf<Triple<Int, Float, Float>>()
         val keys = mutableListOf<Pair<Int, Int>>()
         override fun dispatchTouchEvent(event: MotionEvent): Boolean {
             touches += event.actionMasked
+            return true
+        }
+
+        override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+            genericMotions += Triple(event.actionMasked, event.x, event.y)
             return true
         }
 
@@ -147,7 +153,7 @@ class CarDisplayDeepTest {
     }
 
     @Test fun `input dispatches touch key and scroll to the decor view`() {
-        val view = FakeView(ctx)
+        val view = FakeView(ctx).apply { layout(0, 0, 800, 480) }
         val input = input(view)
         assertTrue(input.injectTouch(MotionEvent.ACTION_DOWN, listOf(Triple(10f, 10f, 0)), 0))
         assertTrue(input.injectTouch(MotionEvent.ACTION_UP, listOf(Triple(10f, 10f, 0)), 0))
@@ -157,7 +163,11 @@ class CarDisplayDeepTest {
         idleMain()
         assertTrue(view.touches.contains(MotionEvent.ACTION_DOWN))
         assertTrue(view.touches.contains(MotionEvent.ACTION_UP))
-        assertTrue(view.touches.contains(MotionEvent.ACTION_SCROLL))
+        assertFalse(view.touches.contains(MotionEvent.ACTION_SCROLL))
+        assertEquals(
+            listOf(Triple(MotionEvent.ACTION_SCROLL, 400f, 240f)),
+            view.genericMotions,
+        )
         assertEquals(
             listOf(24 to KeyEvent.ACTION_DOWN, 24 to KeyEvent.ACTION_UP),
             view.keys,

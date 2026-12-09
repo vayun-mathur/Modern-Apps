@@ -92,4 +92,28 @@ class TlsCodecTest {
         assertTrue(collected.size == 1, "expected one reassembled message")
         assertContentEquals(body, collected.single().payload)
     }
+
+    @Test
+    fun `wrapping a payload larger than one TLS record grows the output buffer`() {
+        val (phone, car) = connected()
+        // Exceeds one TLS 1.2 record (~16 KiB) so wrap() must grow on BUFFER_OVERFLOW.
+        val payload = Random(42).nextBytes(40_000)
+
+        val wrapped = phone.wrap(payload)
+        assertContentEquals(payload, car.unwrap(wrapped))
+    }
+
+    @Test
+    fun `unwrapping without a handshake fails instead of spinning`() {
+        val codec = TlsCodec(GalCredential.serverEngine(TestTls.context()))
+        var threw = false
+        try {
+            codec.unwrap(byteArrayOf(0x17, 0x03, 0x03, 0x00, 0x01, 0x00))
+        } catch (_: IllegalStateException) {
+            threw = true
+        } catch (_: javax.net.ssl.SSLException) {
+            threw = true
+        }
+        assertTrue(threw, "unwrap on a pre-handshake engine must fail rather than spin")
+    }
 }

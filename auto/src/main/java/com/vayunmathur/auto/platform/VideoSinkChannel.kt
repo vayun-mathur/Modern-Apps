@@ -256,10 +256,16 @@ class VideoSinkChannel(
         Log.status(TAG, "starting video ${width}x$height @${frameRate} dpi $density")
         onEvent(VideoEvent.Setup(VideoInfo(width, height, frameRate, configurationIndex)))
 
+        // Clean up any prior render pair if the head unit re-sends setup response.
+        display?.stopFrameInvalidation()
+        display?.release()
+        display = null
+        encoder?.stop()
+        encoder = null
+
         sessionId = 0
         firstFrameSent = false
         val encoder = VideoEncoder(width, height, frameRate, onFrame = ::sendFrame)
-        this.encoder = encoder
         encoder.start()
 
         val surface = checkNotNull(encoder.surface) { "encoder produced no input surface" }
@@ -268,11 +274,18 @@ class VideoSinkChannel(
         val trusted = DisplayRoutePolicy.routeFor(
             holdsProjectionRole = MaosRoleStatus.isProjectionRoleHeld(context),
         ) == DisplayRouteKind.TRUSTED
-        display = CarDisplay(context, width, height, density, trusted = trusted).also {
-            wiring.applyInitial(it)
-            it.show(surface)
-            it.startFrameInvalidation(frameRate)
+        val carDisplay = CarDisplay(context, width, height, density, trusted = trusted)
+        try {
+            wiring.applyInitial(carDisplay)
+            carDisplay.show(surface)
+            carDisplay.startFrameInvalidation(frameRate)
+        } catch (t: Throwable) {
+            runCatching { carDisplay.release() }
+            runCatching { encoder.stop() }
+            throw t
         }
+        this.encoder = encoder
+        display = carDisplay
         // The render pair is up: a private virtual display compositing straight into
         // the encoder's input surface. Validity dump for the Phase 0 probe.
         dumpSurfaces(width, height, density, surface)
@@ -381,7 +394,16 @@ class VideoSinkChannel(
             .putLong(info.presentationTimeUs)
             .put(bytes)
             .array()
-        connection.send(channelId, GalMessage.Media.DATA_WITH_TIMESTAMP, payload)
+        // sendFrame runs on the main-thread Choreographer callback: a sudden
+        // head-unit disconnect raises IOException from the I/O thread, which
+        // must never propagate uncaught onto the Android main thread.
+        runCatching {
+            connection.send(channelId, GalMessage.Media.DATA_WITH_TIMESTAMP, payload)
+        }.onFailure {
+            Log.status(TAG, "video frame send failed; pausing vsync drain", it)
+            choreographer?.removeFrameCallback(vsyncCallback)
+            choreographer = null
+        }
     }
 
     /**
@@ -397,9 +419,14 @@ class VideoSinkChannel(
     fun pumpEncoder() {
         // No encoder yet (channel open but setup/start still in flight): nothing to
         // drain and nothing to count — drains are scoped to the streaming session.
-        if (encoder == null) return
+        val active = encoder ?: return
         framesOutSinceDrain = 0
-        encoder?.drain()
+        runCatching { active.drain() }
+            .onFailure {
+                Log.status(TAG, "video encoder drain failed; pausing vsync drain", it)
+                choreographer?.removeFrameCallback(vsyncCallback)
+                choreographer = null
+            }
         onEvent(VideoEvent.EncoderDrained(framesOut = framesOutSinceDrain))
     }
 

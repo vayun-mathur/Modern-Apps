@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.vayunmathur.auto.service.ProjectionService
+import com.vayunmathur.library.log.Log
 
 /**
  * Re-starts projection after a reboot (or an app update replacing the
@@ -27,6 +28,14 @@ class BootReceiver : BroadcastReceiver() {
             return
         }
         TransportState.publishRole(MaosRoleStatus.isProjectionRoleHeld(context))
-        ProjectionService.start(context)
+        // Android 14+ restricts starting connectedDevice FGS from BOOT_COMPLETED
+        // without an active CDM association or exemption: fail closed rather than
+        // crashing the process on every reboot.
+        runCatching { ProjectionService.start(context) }
+            .onFailure { Log.status(TAG, "could not start ProjectionService on ${intent.action}", it) }
+    }
+
+    private companion object {
+        const val TAG = "MaAuto.Boot"
     }
 }

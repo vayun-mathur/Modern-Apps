@@ -301,5 +301,104 @@ class GalConnectionTest {
         assertEquals(GalVersion(1, 6), a.session.negotiatedVersion)
         assertEquals(null, b.session.negotiatedVersion)
         assertEquals(SessionState.AWAITING_VERSION, b.session.state)
+        a.close()
+        b.close()
+    }
+
+    @Test
+    fun `corrupt encrypted frame tears down session with framing error`() {
+        val transport = FakeTransport()
+        val connection = connection(transport)
+        try {
+            // Encrypted frame with invalid ciphertext before TLS handshake completes.
+            val badFrame = FrameWriter().frame(
+                channelId = 0,
+                payload = byteArrayOf(0x17, 0x03, 0x03, 0x00, 0x05, 0x01, 0x02, 0x03, 0x04, 0x05),
+                isControl = false,
+                encrypted = false,
+            ).single().also {
+                // Flip the ENCRYPTED bit on the frame header so FrameReader routes through decrypt().
+                it[1] = (it[1].toInt() or FrameFlags.ENCRYPTED).toByte()
+            }
+            transport.queue(badFrame)
+
+            assertFalse(connection.pump(), "framing error must terminate the pump loop")
+            assertEquals(SessionState.CLOSED, connection.session.state)
+            assertEquals("framing error", connection.session.failure)
+            assertTrue(transport.written.size() > 0, "0xFFFF framing-error reply should be sent")
+        } finally {
+            connection.close()
+        }
+    }
+
+    @Test
+    fun `truncated frame shorter than type prefix triggers framing error instead of throwing`() {
+        val transport = FakeTransport()
+        val connection = connection(transport)
+        try {
+            val shortFrame = FrameWriter().frame(
+                channelId = 0,
+                payload = byteArrayOf(0x42),
+                isControl = false,
+                encrypted = false,
+            ).single()
+            transport.queue(shortFrame)
+
+            assertFalse(connection.pump(), "short frame must fail cleanly rather than throw")
+            assertEquals(SessionState.CLOSED, connection.session.state)
+            assertEquals("framing error", connection.session.failure)
+        } finally {
+            connection.close()
+        }
+    }
+
+    @Test
+    fun `callback from one connection IO thread sends on another connection own IO thread`() {
+        val transportA = FakeTransport()
+        val writersB = mutableListOf<Thread>()
+        val transportB = object : GalTransport {
+            override fun read(buffer: ByteArray, offset: Int, length: Int): Int = -1
+            override fun write(bytes: ByteArray, offset: Int, length: Int) {
+                synchronized(writersB) { writersB += Thread.currentThread() }
+            }
+            override fun flush() = Unit
+            override fun close() = Unit
+        }
+        val connB = GalConnection(transportB, TestTls.context(), deviceModel = "Pixel 8")
+        var threadInCallback: Thread? = null
+        val connA = GalConnection(
+            transportA,
+            TestTls.context(),
+            deviceModel = "Pixel 8",
+            onChannelMessage = {
+                threadInCallback = Thread.currentThread()
+                connB.send(
+                    OutboundMessage(
+                        type = GalMessage.Control.PING_RESPONSE,
+                        payload = byteArrayOf(0x08, 0x01),
+                        encrypted = false,
+                    ),
+                )
+            },
+        )
+        try {
+            transportA.queue(
+                FrameWriter().frame(
+                    channelId = GalService.VIDEO_SINK.id,
+                    payload = MessageCodec.encode(GalMessage.Video.FOCUS_INDICATION, byteArrayOf(1)),
+                    isControl = false,
+                    encrypted = false,
+                ).single(),
+            )
+            assertTrue(connA.pump())
+            assertTrue(writersB.isNotEmpty(), "connB should have written")
+            assertTrue(
+                writersB.single() !== threadInCallback,
+                "connB must write on its own IO thread, not connA's IO thread",
+            )
+        } finally {
+            connA.close()
+            connB.close()
+        }
     }
 }

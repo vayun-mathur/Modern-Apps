@@ -87,20 +87,16 @@ class MusicCapture(
 
     /** Stops capturing and releases the record. Safe from any thread. */
     fun stop() {
-        val target = handler ?: run {
-            running = false
-            runCatching { record?.stop() }
-            runCatching { record?.release() }
-            record = null
+        running = false
+        // AudioRecord.stop() is thread-safe and unblocks any in-flight read() on
+        // the capture thread; release() then runs serialized on that thread.
+        runCatching { record?.stop() }
+        val target = handler
+        if (target == null) {
+            releaseRecord()
             return
         }
-        target.post {
-            running = false
-            runCatching { record?.stop() }
-            runCatching { record?.release() }
-            record = null
-            Log.status(TAG, "music capture stopped")
-        }
+        target.post { releaseRecord() }
     }
 
     /** Starts the capture thread; called with the session, not per channel grant. */
@@ -112,13 +108,35 @@ class MusicCapture(
         }
     }
 
-    /** Stops the thread; the record is released first via [stop]. */
+    /**
+     * Stops the thread after releasing any active [AudioRecord].
+     *
+     * Pending pump callbacks are cleared BEFORE posting [releaseRecord], then
+     * [HandlerThread.quitSafely] drains that final cleanup task before exiting.
+     */
     fun releaseThread() {
-        stop()
-        handler?.removeCallbacksAndMessages(null)
+        running = false
+        runCatching { record?.stop() }
+        val target = handler
         handler = null
+        if (target != null) {
+            target.removeCallbacksAndMessages(null)
+            target.post { releaseRecord() }
+        } else {
+            releaseRecord()
+        }
         thread?.quitSafely()
         thread = null
+    }
+
+    private fun releaseRecord() {
+        val active = record
+        record = null
+        if (active != null) {
+            runCatching { active.stop() }
+            runCatching { active.release() }
+            Log.status(TAG, "music capture stopped")
+        }
     }
 
     /** Capture-thread loop: read PCM, forward while playing, re-post. */

@@ -63,6 +63,8 @@ internal class CarDisplayInput(
         mainHandler.post {
             val now = android.os.SystemClock.uptimeMillis()
             val coords = MotionEvent.PointerCoords().apply {
+                x = view.width / 2f
+                y = view.height / 2f
                 setAxisValue(MotionEvent.AXIS_VSCROLL, delta.toFloat())
             }
             val event = MotionEvent.obtain(
@@ -74,7 +76,9 @@ internal class CarDisplayInput(
                 0, 0, 1f, 1f, 0, 0,
                 android.view.InputDevice.SOURCE_MOUSE, 0,
             )
-            view.dispatchTouchEvent(event)
+            // ACTION_SCROLL is a generic motion event (not a touch event):
+            // Android/Compose views handle it in dispatchGenericMotionEvent.
+            view.dispatchGenericMotionEvent(event)
             event.recycle()
         }
         return true

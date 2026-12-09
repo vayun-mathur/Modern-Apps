@@ -33,18 +33,42 @@ class MusicCaptureService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val projection = MusicCaptureGrant.projection(this)
-        if (projection == null) {
+        if (!MusicCaptureGrant.hasGrant()) {
             Log.status(TAG, "no projection grant; not capturing")
             stopSelf()
             return START_NOT_STICKY
         }
         val notification = notification()
-        startForeground(
-            NOTIFICATION_ID,
-            notification,
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION,
-        )
+        // On Android 14+ (API 34+), startForeground with FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
+        // MUST run BEFORE MediaProjectionManager.getMediaProjection(), or getMediaProjection()
+        // throws SecurityException.
+        val startedForeground = runCatching {
+            startForeground(
+                NOTIFICATION_ID,
+                notification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION,
+            )
+            true
+        }.getOrElse {
+            Log.status(TAG, "could not promote MusicCaptureService to foreground", it)
+            false
+        }
+        if (!startedForeground) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        val projection = MusicCaptureGrant.projection(this)
+        if (projection == null) {
+            Log.status(TAG, "projection grant could not be redeemed; stopping capture")
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        // Release any previous capture/projection before replacing so repeated starts leak nothing.
+        capture?.releaseThread()
+        capture = null
+        runCatching { activeProjection?.stop() }
+        activeProjection = projection
         capture = MusicCapture(
             this,
             mediaSink = { MusicCaptureSinkHolder.sink },
@@ -54,16 +78,20 @@ class MusicCaptureService : Service() {
             it.startThread()
             it.start(projection)
         }
-        return START_STICKY
+        // MediaProjection grants are in-memory; a sticky process restart has no grant.
+        return START_NOT_STICKY
     }
 
     override fun onDestroy() {
         capture?.releaseThread()
         capture = null
+        runCatching { activeProjection?.stop() }
+        activeProjection = null
         super.onDestroy()
     }
 
     private var capture: MusicCapture? = null
+    private var activeProjection: android.media.projection.MediaProjection? = null
 
     private fun notification(): Notification {
         val manager = getSystemService(NotificationManager::class.java)
@@ -89,11 +117,15 @@ class MusicCaptureService : Service() {
 
         /**
          * Starts capture if a projection grant is stored; no-op otherwise.
-         * Called when the session comes up and when the grant is first stored.
+         * Checks [MusicCaptureGrant.hasGrant] without redeeming the token here:
+         * on Android 14+, `getMediaProjection()` must run only after this
+         * service enters foreground with `FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION`.
          */
         fun startIfGranted(context: Context) {
-            if (MusicCaptureGrant.projection(context) == null) return
-            context.startForegroundService(Intent(context, MusicCaptureService::class.java))
+            if (!MusicCaptureGrant.hasGrant()) return
+            runCatching {
+                context.startForegroundService(Intent(context, MusicCaptureService::class.java))
+            }.onFailure { Log.status(TAG, "could not start MusicCaptureService", it) }
         }
 
         fun stop(context: Context) {

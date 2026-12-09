@@ -74,7 +74,10 @@ class GalConnection(
 
     private val engine = GalCredential.serverEngine(sslContext)
     private val tls = TlsCodec(engine)
-    private val reader = FrameReader(decrypt = tls::unwrap)
+    private val reader = FrameReader(
+        decrypt = tls::unwrap,
+        onFramingError = ::onFramingError,
+    )
     private val writer = FrameWriter(encrypt = tls::wrap)
 
     /**
@@ -86,6 +89,10 @@ class GalConnection(
      */
     private val engineLock = ReentrantLock()
 
+    /** The exact thread instance backing [io], so two connections never collide by name. */
+    @Volatile
+    private var ioThread: Thread? = null
+
     /**
      * The only thread that touches the [SSLEngine] or the socket. Single-threaded,
      * so wraps, unwraps and writes serialize in submission order behind one queue
@@ -95,7 +102,10 @@ class GalConnection(
      * process open.
      */
     private val io: ExecutorService = Executors.newSingleThreadExecutor { runnable ->
-        Thread(runnable, GAL_IO_THREAD_NAME).apply { isDaemon = true }
+        Thread(runnable, GAL_IO_THREAD_NAME).apply {
+            isDaemon = true
+            ioThread = this
+        }
     }
 
     /** Set once [close] parks the I/O thread; late sends are dropped, never run. */
@@ -121,7 +131,7 @@ class GalConnection(
      * thread or throwing [RejectedExecutionException] at the caller.
      */
     private fun runOnIo(block: () -> Unit) {
-        if (Thread.currentThread().name == GAL_IO_THREAD_NAME) {
+        if (Thread.currentThread() === ioThread) {
             engineLock.withLock { block() }
             return
         }
@@ -155,10 +165,17 @@ class GalConnection(
         val count = transport.read(buffer, 0, buffer.size)
         if (count < 0) return false
 
+        var framingFailed = false
         // Processing answers and flushes as one task keeps replies and other
         // threads' queued sends in a single ordered drain, exactly as before.
         runOnIo {
             for (message in reader.offer(buffer, 0, count)) {
+                if (message.payload.size < MessageCodec.TYPE_PREFIX_SIZE) {
+                    trace("ch${message.channelId} short message (${message.payload.size}B); framing error")
+                    onFramingError()
+                    framingFailed = true
+                    break
+                }
                 val decoded = MessageCodec.decode(message.channelId, message.payload)
                 // Channel-open traffic (0x7 out / 0x8 in) rides the TARGET channel,
                 // not channel 0: gearhead's `izd.b()` sends the open via
@@ -196,11 +213,27 @@ class GalConnection(
                     onChannelMessage.onMessage(decoded)
                 }
             }
+            if (session.state == SessionState.CLOSED && session.failure == "framing error") {
+                framingFailed = true
+            }
             // Sends other threads enqueued while we were blocked in read go out now,
             // control-first, under the same lock as the replies above.
             flushSendsLocked()
         }
-        return true
+        return !framingFailed
+    }
+
+    /**
+     * Called on the I/O thread when TLS decryption fails or a frame carries
+     * fewer than 2 bytes: notifies the peer with 0xFFFF and tears down the
+     * session rather than continuing on a desynchronized TLS stream.
+     */
+    private fun onFramingError() {
+        trace("framing error on inbound frame; tearing down session")
+        val replies = session.onMessage(GalMessage.Control.FRAMING_ERROR, ByteArray(0))
+        replies.forEach { reply ->
+            runCatching { enqueue(reply) }
+        }
     }
 
     /**

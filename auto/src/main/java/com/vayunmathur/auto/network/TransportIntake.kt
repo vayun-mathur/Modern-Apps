@@ -25,10 +25,23 @@ object TransportIntake {
 
     private val queue = ArrayDeque<Pending>()
 
-    @Synchronized
+    /**
+     * Optional wake hook set by `ProjectionService` while listening on TCP:
+     * invoked after [offer] enqueues a USB or wireless transport so a blocking
+     * `ServerSocket.accept()` wakes immediately instead of starving intake.
+     */
+    @Volatile
+    var onOffer: (() -> Unit)? = null
+
     fun offer(pending: Pending) {
-        queue.addLast(pending)
+        synchronized(this) {
+            queue.addLast(pending)
+        }
+        onOffer?.invoke()
     }
+
+    @Synchronized
+    fun hasPending(): Boolean = queue.isNotEmpty()
 
     @Synchronized
     fun take(): Pending? = queue.removeFirstOrNull()

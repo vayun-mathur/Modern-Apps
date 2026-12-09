@@ -17,20 +17,30 @@ import javax.net.ssl.SSLEngineResult.Status
  */
 class TlsCodec(private val engine: SSLEngine) {
 
-    /** Encrypts one frame payload into a single TLS record. */
+    /** Encrypts one frame payload into one or more TLS records. */
     fun wrap(plaintext: ByteArray): ByteArray {
         val source = ByteBuffer.wrap(plaintext)
-        val record = ByteBuffer.allocate(engine.session.packetBufferSize)
+        var record = ByteBuffer.allocate(engine.session.packetBufferSize.coerceAtLeast(MIN_BUFFER_SIZE))
         while (source.hasRemaining()) {
             val result = engine.wrap(source, record)
-            check(result.status == Status.OK) { "TLS wrap failed: ${result.status}" }
-            // A pre-handshake engine returns OK with zero bytes consumed AND
-            // produced forever, which spins this loop at 100% CPU (production
-            // ANR; hung the unit-test worker at GalConnectionTest:138). Real
-            // multi-record wraps always make progress per iteration, so
-            // zero/zero is only ever the stuck case: fail loudly instead.
-            check(result.bytesConsumed() != 0 || result.bytesProduced() != 0) {
-                "TLS wrap made no progress -- engine handshake incomplete?"
+            when (result.status) {
+                Status.OK -> {
+                    // A pre-handshake engine returns OK with zero bytes consumed AND
+                    // produced forever, which spins this loop at 100% CPU (production
+                    // ANR; hung the unit-test worker at GalConnectionTest:138). Real
+                    // multi-record wraps always make progress per iteration, so
+                    // zero/zero is only ever the stuck case: fail loudly instead.
+                    check(result.bytesConsumed() != 0 || result.bytesProduced() != 0) {
+                        "TLS wrap made no progress -- engine handshake incomplete?"
+                    }
+                }
+                Status.BUFFER_OVERFLOW -> {
+                    val bigger = ByteBuffer.allocate(record.capacity() * 2)
+                    record.flip()
+                    bigger.put(record)
+                    record = bigger
+                }
+                else -> error("TLS wrap failed: ${result.status}")
             }
         }
         record.flip()
@@ -46,11 +56,15 @@ class TlsCodec(private val engine: SSLEngine) {
      */
     fun unwrap(record: ByteArray): ByteArray {
         val source = ByteBuffer.wrap(record)
-        var plain = ByteBuffer.allocate(engine.session.applicationBufferSize)
+        var plain = ByteBuffer.allocate(engine.session.applicationBufferSize.coerceAtLeast(MIN_BUFFER_SIZE))
         while (source.hasRemaining()) {
             val result = engine.unwrap(source, plain)
             when (result.status) {
-                Status.OK -> Unit
+                Status.OK -> {
+                    check(result.bytesConsumed() != 0 || result.bytesProduced() != 0) {
+                        "TLS unwrap made no progress -- engine handshake incomplete?"
+                    }
+                }
                 Status.BUFFER_OVERFLOW -> {
                     // Grow and retry rather than truncating.
                     val bigger = ByteBuffer.allocate(plain.capacity() * 2)
@@ -63,5 +77,9 @@ class TlsCodec(private val engine: SSLEngine) {
         }
         plain.flip()
         return ByteArray(plain.remaining()).also { plain.get(it) }
+    }
+
+    private companion object {
+        const val MIN_BUFFER_SIZE = 1024
     }
 }

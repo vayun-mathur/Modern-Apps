@@ -71,13 +71,16 @@ class VideoEncoder(
                 index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> Unit
                 index < 0 -> Unit
                 else -> {
-                    val buffer = codec.getOutputBuffer(index)
-                    if (buffer != null && info.size > 0) {
-                        buffer.position(info.offset)
-                        buffer.limit(info.offset + info.size)
-                        onFrame(buffer, info)
+                    try {
+                        val buffer = codec.getOutputBuffer(index)
+                        if (buffer != null && info.size > 0) {
+                            buffer.position(info.offset)
+                            buffer.limit(info.offset + info.size)
+                            onFrame(buffer, info)
+                        }
+                    } finally {
+                        codec.releaseOutputBuffer(index, false)
                     }
-                    codec.releaseOutputBuffer(index, false)
                     if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) return false
                 }
             }
@@ -86,9 +89,11 @@ class VideoEncoder(
 
     /** Asks for a keyframe, which a head unit needs when it (re)gains video focus. */
     fun requestKeyFrame() {
-        codec?.setParameters(
-            android.os.Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0) },
-        )
+        runCatching {
+            codec?.setParameters(
+                android.os.Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0) },
+            )
+        }
     }
 
     fun stop() {

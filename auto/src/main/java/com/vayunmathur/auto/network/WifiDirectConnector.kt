@@ -1,8 +1,8 @@
 package com.vayunmathur.auto.network
 
 import android.annotation.SuppressLint
-import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.content.Intent
 import android.net.ConnectivityManager
@@ -63,6 +63,9 @@ object WifiDirectConnector {
     @Volatile
     private var btPeerAddress: String? = null
 
+    private val callbackLock = Any()
+    private val networkCallbacks = mutableListOf<ConnectivityManager.NetworkCallback>()
+
     /**
      * The WiFi network the head-unit link was negotiated on, once a
      * local-network request satisfies. Sockets bind to it explicitly
@@ -92,6 +95,7 @@ object WifiDirectConnector {
     }
 
     private fun startInternal(context: Context, btAddress: String?) {
+        unregisterNetworkCallbacks()
         cancelled = false
         appContext = context.applicationContext
         btPeerAddress = btAddress
@@ -113,8 +117,42 @@ object WifiDirectConnector {
         worker = null
         btPeerAddress = null
         huNetwork = null
+        unregisterNetworkCallbacks()
         session.reset()
         TransportState.publishWireless(session)
+    }
+
+    private fun registerNetworkCallback(
+        connectivity: ConnectivityManager,
+        request: NetworkRequest,
+        callback: ConnectivityManager.NetworkCallback,
+    ) {
+        synchronized(callbackLock) {
+            networkCallbacks += callback
+        }
+        connectivity.requestNetwork(request, callback)
+    }
+
+    private fun unregisterNetworkCallback(
+        connectivity: ConnectivityManager,
+        callback: ConnectivityManager.NetworkCallback,
+    ) {
+        val removed = synchronized(callbackLock) { networkCallbacks.remove(callback) }
+        if (removed) {
+            runCatching { connectivity.unregisterNetworkCallback(callback) }
+        }
+    }
+
+    private fun unregisterNetworkCallbacks() {
+        val connectivity = appContext?.getSystemService(ConnectivityManager::class.java)
+        val callbacks = synchronized(callbackLock) {
+            networkCallbacks.toList().also { networkCallbacks.clear() }
+        }
+        if (connectivity != null) {
+            for (cb in callbacks) {
+                runCatching { connectivity.unregisterNetworkCallback(cb) }
+            }
+        }
     }
 
     /**
@@ -169,11 +207,17 @@ object WifiDirectConnector {
             channel,
         ) { group ->
             if (cancelled) return@requestGroupInfo
-            val owner = group?.owner
-            if (group == null || !group.isGroupOwner || owner == null) {
+            // When the phone is already a client in the head unit's P2P group,
+            // resolve the group owner's IP via requestConnectionInfo (owner.deviceAddress
+            // is a MAC address, never a socket host). Otherwise form/join the group.
+            if (group == null || group.isGroupOwner) {
                 connect(manager, channel)
             } else {
-                onGroupAddress(owner.deviceAddress)
+                manager.requestConnectionInfo(channel) { info ->
+                    if (cancelled) return@requestConnectionInfo
+                    val host = info?.groupOwnerAddress?.hostAddress
+                    if (host != null) onGroupAddress(host) else connect(manager, channel)
+                }
             }
         }
     }
@@ -239,6 +283,10 @@ object WifiDirectConnector {
             StreamTransport(socket.getInputStream(), socket.getOutputStream()),
             socket,
         )
+        if (cancelled) {
+            runCatching { transport.close() }
+            return
+        }
         TransportIntake.offer(
             TransportIntake.Pending(
                 transport = transport,
@@ -246,13 +294,9 @@ object WifiDirectConnector {
                 kind = TransportKind.WIRELESS,
             ),
         )
-        if (!cancelled) {
-            session.onSocketConnected()
-            TransportState.publishWireless(session)
-            Log.status(TAG, "wireless socket connected to $hostAddress, parked for the service loop")
-        } else {
-            runCatching { transport.close() }
-        }
+        session.onSocketConnected()
+        TransportState.publishWireless(session)
+        Log.status(TAG, "wireless socket connected to $hostAddress, parked for the service loop")
     }
 
     /**
@@ -268,12 +312,15 @@ object WifiDirectConnector {
             val request = NetworkRequest.Builder()
                 .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
                 .build()
-            connectivity.requestNetwork(
+            registerNetworkCallback(
+                connectivity,
                 request,
                 object : ConnectivityManager.NetworkCallback() {
                     override fun onAvailable(network: Network) {
-                        connectivity.bindProcessToNetwork(network)
-                        connectivity.unregisterNetworkCallback(this)
+                        if (!cancelled) {
+                            connectivity.bindProcessToNetwork(network)
+                        }
+                        unregisterNetworkCallback(connectivity, this)
                     }
                 },
             )
@@ -298,12 +345,13 @@ object WifiDirectConnector {
                 .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
                 .removeCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
                 .build()
-            connectivity.requestNetwork(
+            registerNetworkCallback(
+                connectivity,
                 request,
                 object : ConnectivityManager.NetworkCallback() {
                     override fun onAvailable(network: Network) {
                         if (cancelled) {
-                            connectivity.unregisterNetworkCallback(this)
+                            unregisterNetworkCallback(connectivity, this)
                             return
                         }
                         huNetwork = network
@@ -341,12 +389,13 @@ object WifiDirectConnector {
                 .removeCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
                 .setNetworkSpecifier(specifier)
                 .build()
-            connectivity.requestNetwork(
+            registerNetworkCallback(
+                connectivity,
                 request,
                 object : ConnectivityManager.NetworkCallback() {
                     override fun onAvailable(network: Network) {
                         if (cancelled) {
-                            connectivity.unregisterNetworkCallback(this)
+                            unregisterNetworkCallback(connectivity, this)
                             return
                         }
                         huNetwork = network
@@ -383,14 +432,15 @@ object WifiDirectConnector {
             Log.status(TAG, "no BT peer from CDM; skipping RFCOMM fallback (${tcpCause.message})")
             return false
         }
-        val adapter = appContext?.getSystemService(BluetoothAdapter::class.java) ?: run {
+        val context = appContext ?: return false
+        val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter ?: run {
             Log.status(TAG, "no Bluetooth adapter for RFCOMM fallback")
             return false
         }
         // Discovery slows (and often breaks) an outgoing ACL connect; stop it
         // first like every BT connect path must.
         if (androidx.core.content.ContextCompat.checkSelfPermission(
-                appContext!!, android.Manifest.permission.BLUETOOTH_CONNECT,
+                context, android.Manifest.permission.BLUETOOTH_CONNECT,
             ) == android.content.pm.PackageManager.PERMISSION_GRANTED
         ) {
             runCatching { adapter.cancelDiscovery() }

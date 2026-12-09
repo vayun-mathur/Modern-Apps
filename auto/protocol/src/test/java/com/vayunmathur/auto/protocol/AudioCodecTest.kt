@@ -390,6 +390,33 @@ class AudioCodecTest {
         assertNull(AudioCodec.stripWavToPcm16Mono(fiveChannel))
     }
 
+    @Test
+    fun `resampling a single trailing byte returns empty instead of crashing`() {
+        assertContentEquals(ByteArray(0), AudioCodec.resampleLinearMono16(byteArrayOf(0x7F), 16_000, 48_000))
+    }
+
+    @Test
+    fun `wav chunk size integer overflow returns null cleanly`() {
+        val header = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN).apply {
+            put("RIFF".toByteArray())
+            putInt(36)
+            put("WAVE".toByteArray())
+            put("JUNK".toByteArray())
+            putInt(Int.MAX_VALUE) // body + chunkSize overflows signed 32-bit int
+        }.array()
+        assertNull(AudioCodec.stripWavToPcm16Mono(header))
+    }
+
+    @Test
+    fun `mono to stereo duplicates each 16-bit sample into left and right channels`() {
+        val mono = pcmBytes(shortArrayOf(1234, -5678))
+        val stereo = AudioCodec.monoToStereo16(mono)
+        val view = ByteBuffer.wrap(stereo).order(ByteOrder.LITTLE_ENDIAN)
+        val samples = ShortArray(stereo.size / 2) { view.short }
+        assertContentEquals(shortArrayOf(1234, 1234, -5678, -5678), samples)
+        assertContentEquals(ByteArray(0), AudioCodec.monoToStereo16(byteArrayOf(0x11)))
+    }
+
     private fun pcmBytes(samples: ShortArray): ByteArray =
         ByteBuffer.allocate(samples.size * 2).order(ByteOrder.LITTLE_ENDIAN).apply {
             samples.forEach { putShort(it) }

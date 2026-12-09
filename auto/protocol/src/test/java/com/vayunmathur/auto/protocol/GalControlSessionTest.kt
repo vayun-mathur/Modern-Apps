@@ -12,7 +12,6 @@ import com.vayunmathur.auto.protocol.gal.Service
 import com.vayunmathur.auto.protocol.gal.ServiceDiscoveryRequest
 import com.vayunmathur.auto.protocol.gal.ServiceDiscoveryResponse
 import com.vayunmathur.auto.protocol.gal.ServiceDiscoveryUpdate
-import java.io.File
 import java.nio.ByteBuffer
 import javax.net.ssl.SSLEngine
 import javax.net.ssl.SSLEngineResult.HandshakeStatus
@@ -34,13 +33,7 @@ import kotlin.test.fail
  */
 class GalControlSessionTest {
 
-    private val assetDir = File("src/main/assets/gal")
-
-    private fun context() = GalCredential.create(
-        certPem = File(assetDir, "client-cert.pem").readText(),
-        keyPem = File(assetDir, "client-key.pem").readText(),
-        rootPem = File(assetDir, "root.pem").readText(),
-    )
+    private fun context() = TestTls.context()
 
     private fun session(engine: SSLEngine) =
         GalControlSession(engine, deviceModel = "Pixel 8", deviceManufacturer = "Google")

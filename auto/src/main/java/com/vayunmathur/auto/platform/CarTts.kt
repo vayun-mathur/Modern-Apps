@@ -103,17 +103,19 @@ class CarTts(
         }
         val file = File(appContext.cacheDir, "maauto-tts-${UUID.randomUUID()}.wav")
         val utteranceId = file.name
+        // Register under lock BEFORE synthesizeToFile so a fast or synchronous
+        // binder callback (onDone/onError) cannot race and miss the entry.
+        synchronized(pending) {
+            pending[utteranceId] = PendingUtterance(sink, file)
+        }
         val queued = tts.synthesizeToFile(text, null, file, utteranceId)
         if (queued != TextToSpeech.SUCCESS) {
+            synchronized(pending) { pending.remove(utteranceId) }
             Log.status(TAG, "tts synthesize failed ($queued)")
             runCatching { file.delete() }
             onEvent(AudioEvent.TtsDropped("synthesize-failed"))
             return
         }
-        // synthesizeToFile returns before the file lands; the progress
-        // listener feeds the sink on onDone. A stuck utterance stays a stuck
-        // file in the cache dir, which the OS reclaims -- never a stuck call.
-        pending[utteranceId] = PendingUtterance(sink, file)
     }
 
     private data class PendingUtterance(val sink: AudioSinkChannel, val file: File)

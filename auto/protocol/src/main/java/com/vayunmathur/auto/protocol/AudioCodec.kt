@@ -316,7 +316,7 @@ object AudioCodec {
      */
     fun resampleLinearMono16(pcm: ByteArray, fromRateHz: Int, toRateHz: Int): ByteArray {
         require(fromRateHz > 0 && toRateHz > 0) { "rates must be positive" }
-        if (pcm.isEmpty()) return ByteArray(0)
+        if (pcm.size < 2) return ByteArray(0)
         if (fromRateHz == toRateHz) return pcm.copyOf()
         val input = ShortArray(pcm.size / 2) { i ->
             ByteBuffer.wrap(pcm, i * 2, 2).order(ByteOrder.LITTLE_ENDIAN).short
@@ -334,6 +334,24 @@ object AudioCodec {
             // the left sample plus at most 1 LSB instead of the ramp.
             val interpolated = input[index] + (input[nextIndex] - input[index]) * fraction
             out.putShort(kotlin.math.round(interpolated).toInt().toShort())
+        }
+        return out.array()
+    }
+
+    /**
+     * Duplicates 16-bit little-endian mono samples into interleaved stereo (L, R).
+     * Used when the head unit negotiates a 2-channel PCM sink while the phone
+     * supplies mono TTS or mono captured media audio.
+     */
+    fun monoToStereo16(mono: ByteArray): ByteArray {
+        val samples = mono.size / 2
+        if (samples == 0) return ByteArray(0)
+        val input = ByteBuffer.wrap(mono).order(ByteOrder.LITTLE_ENDIAN)
+        val out = ByteBuffer.allocate(samples * STEREO_FRAME_BYTES).order(ByteOrder.LITTLE_ENDIAN)
+        repeat(samples) {
+            val sample = input.short
+            out.putShort(sample)
+            out.putShort(sample)
         }
         return out.array()
     }
@@ -368,7 +386,7 @@ object AudioCodec {
         while (offset + CHUNK_HEADER_SIZE <= wav.size) {
             val chunkSize = header.getInt(offset + CHUNK_SIZE_OFFSET)
             val body = offset + CHUNK_HEADER_SIZE
-            if (chunkSize < 0 || body + chunkSize > wav.size) return null
+            if (chunkSize < 0 || body.toLong() + chunkSize > wav.size) return null
             when (header.getInt(offset)) {
                 FMT_MAGIC -> format = parseFmtChunk(header, body, chunkSize) ?: return null
                 DATA_MAGIC -> {

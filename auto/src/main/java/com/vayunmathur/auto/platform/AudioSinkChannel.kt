@@ -220,11 +220,28 @@ class AudioSinkChannel(
         } else {
             resampled
         }
+        val wirePcm = if (config.config.numberOfChannels == STEREO_CHANNELS) {
+            AudioCodec.monoToStereo16(scaled)
+        } else {
+            scaled
+        }
+        val frameBytes = if (config.config.numberOfChannels == STEREO_CHANNELS) {
+            FRAME_BYTES * STEREO_CHANNELS
+        } else {
+            FRAME_BYTES
+        }
         var offset = 0
-        while (offset < scaled.size) {
-            val end = minOf(offset + FRAME_BYTES, scaled.size)
-            val frame = timestampedFrame(scaled.copyOfRange(offset, end))
-            connection.send(channelId, GalMessage.Media.DATA_WITH_TIMESTAMP, frame)
+        while (offset < wirePcm.size) {
+            val end = minOf(offset + frameBytes, wirePcm.size)
+            val frame = timestampedFrame(wirePcm.copyOfRange(offset, end))
+            val sent = runCatching {
+                connection.send(channelId, GalMessage.Media.DATA_WITH_TIMESTAMP, frame)
+                true
+            }.getOrElse {
+                Log.status(TAG, "$role audio frame send failed; dropping rest of buffer", it)
+                false
+            }
+            if (!sent) break
             onEvent(AudioEvent.FramesSent(role.name, frame.size.toLong()))
             offset = end
         }
@@ -272,9 +289,10 @@ class AudioSinkChannel(
         /** Nanoseconds per microsecond; timestamps ride the wire in micros. */
         const val NANOS_PER_MICRO = 1_000L
 
-        /** Samples per 0x0000 bulk frame: 1024 mono samples at the negotiated rate. */
+        /** Samples per 0x0000 bulk frame: 1024 frames per packet at the negotiated rate. */
         const val FRAMES_PER_PACKET = 1024
         const val FRAME_BYTES = FRAMES_PER_PACKET * 2
+        const val STEREO_CHANNELS = 2
 
         private val sessions = AtomicInteger(0)
         private fun nextSessionId(): Int = sessions.getAndIncrement()

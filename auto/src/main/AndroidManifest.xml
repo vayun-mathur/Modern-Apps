@@ -285,12 +285,11 @@
         </receiver>
 
         <!-- Re-starts the projection listener after a reboot or an app
-             update. Runs in :car like gearhead's init receiver; both the boot
-             and the replaced actions restart plus republish the role. -->
+             update. Runs in the main process so TransportState updates are
+             visible to ProjectionService and MainActivity. -->
         <receiver
             android:name=".platform.BootReceiver"
-            android:exported="true"
-            android:process=":car">
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
@@ -348,16 +347,13 @@
         </service>
 
         <!-- Companion-device trigger for wireless projection (CDM,
-             automotive-projection profile). Fires the BT_START chain on
-             association; runs in :car like gearhead's. The system binds this
-             under the CDM association grant (ASSOCIATE_COMPANION_DEVICES
-             above); no separate bind permission exists for the
-             automotive-projection profile. -->
+             automotive-projection profile). Runs in the main process so
+             WifiDirectConnector parks opened sockets into the same
+             TransportIntake that ProjectionService drains. -->
         <service
             android:name=".platform.CarCompanionDeviceService"
             android:exported="true"
-            android:process=":car"
-            android:permission="android.permission.ASSOCIATE_COMPANION_DEVICES">
+            android:permission="android.permission.BIND_COMPANION_DEVICE_SERVICE">
             <intent-filter>
                 <action android:name="android.companion.CompanionDeviceService" />
             </intent-filter>

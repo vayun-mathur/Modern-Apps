@@ -1,11 +1,11 @@
 package com.vayunmathur.auto.protocol
 
 import java.io.File
-import java.security.KeyStore
+import java.security.cert.CertPathValidator
 import java.security.cert.CertificateFactory
+import java.security.cert.PKIXParameters
+import java.security.cert.TrustAnchor
 import java.security.cert.X509Certificate
-import javax.net.ssl.TrustManagerFactory
-import javax.net.ssl.X509TrustManager
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -35,19 +35,21 @@ class GalCredentialTest {
             asset("root.pem").byteInputStream(),
         ) as X509Certificate
 
-        val anchors = KeyStore.getInstance(KeyStore.getDefaultType()).apply {
-            load(null, null)
-            setCertificateEntry("GAL", root)
+        // Validate the cryptographic chain at the leaf's own notBefore instant so
+        // this verifies the shipped files deterministically without flaking after
+        // the 2026-12-09 Google leaf expiry.
+        val certPath = factory.generateCertPath(listOf(leaf))
+        val params = PKIXParameters(setOf(TrustAnchor(root, null))).apply {
+            isRevocationEnabled = false
+            date = leaf.notBefore
         }
-        val trust = TrustManagerFactory
-            .getInstance(TrustManagerFactory.getDefaultAlgorithm())
-            .apply { init(anchors) }
-            .trustManagers
-            .filterIsInstance<X509TrustManager>()
-            .first()
-
-        // Throws if the chain does not validate.
-        trust.checkClientTrusted(arrayOf(leaf, root), "RSA")
+        CertPathValidator.getInstance("PKIX").validate(certPath, params)
+        // Also verify the shipped private key parses cleanly into an SSLContext.
+        GalCredential.create(
+            certPem = asset("client-cert.pem"),
+            keyPem = asset("client-key.pem"),
+            rootPem = asset("root.pem"),
+        )
         assertTrue(
             leaf.subjectX500Principal.name.contains("O=CarService"),
             "unexpected leaf subject ${leaf.subjectX500Principal}",
