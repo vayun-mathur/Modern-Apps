@@ -397,7 +397,7 @@
         </Group>
       </ListOption>
     </ListConfiguration>
-    <ComplicationSlot slotId="createArc0" x="0" y="0" width="450" height="450" supportedTypes="SHORT_TEXT LONG_TEXT RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="createArc0" x="0" y="0" width="450" height="450" supportedTypes="SHORT_TEXT RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingArc centerX="225" centerY="225" width="448" height="448" thickness="34" startAngle="12" endAngle="78" isRoundEdge="TRUE" />
       <Complication type="SHORT_TEXT">
@@ -432,17 +432,6 @@
             </PartText>
           </Default>
         </Condition>
-      </Complication>
-      <Complication type="LONG_TEXT">
-        <PartText x="0" y="0" width="450" height="450">
-          <Variant mode="AMBIENT" target="alpha" value="220" />
-          <TextCircular centerX="225" centerY="225" width="416" height="416" startAngle="15.0" endAngle="75.0" direction="CLOCKWISE" align="CENTER">
-            <Font family="compfont" size="23" weight="BOLD" color="#FFFFFFFF">
-              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-              </Template>
-            </Font>
-          </TextCircular>
-        </PartText>
       </Complication>
       <Complication type="RANGED_VALUE">
         <Condition>
@@ -683,7 +672,7 @@
         </PartDraw>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="createArc1" x="0" y="0" width="450" height="450" supportedTypes="SHORT_TEXT LONG_TEXT RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="createArc1" x="0" y="0" width="450" height="450" supportedTypes="SHORT_TEXT RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingArc centerX="225" centerY="225" width="448" height="448" thickness="34" startAngle="102" endAngle="168" isRoundEdge="TRUE" />
       <Complication type="SHORT_TEXT">
@@ -718,17 +707,6 @@
             </PartText>
           </Default>
         </Condition>
-      </Complication>
-      <Complication type="LONG_TEXT">
-        <PartText x="0" y="0" width="450" height="450">
-          <Variant mode="AMBIENT" target="alpha" value="220" />
-          <TextCircular centerX="225" centerY="225" width="416" height="416" startAngle="165.0" endAngle="105.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-            <Font family="compfont" size="23" weight="BOLD" color="#FFFFFFFF">
-              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-              </Template>
-            </Font>
-          </TextCircular>
-        </PartText>
       </Complication>
       <Complication type="RANGED_VALUE">
         <Condition>
@@ -969,7 +947,7 @@
         </PartDraw>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="createArc2" x="0" y="0" width="450" height="450" supportedTypes="SHORT_TEXT LONG_TEXT RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="createArc2" x="0" y="0" width="450" height="450" supportedTypes="SHORT_TEXT RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingArc centerX="225" centerY="225" width="448" height="448" thickness="34" startAngle="192" endAngle="258" isRoundEdge="TRUE" />
       <Complication type="SHORT_TEXT">
@@ -1004,17 +982,6 @@
             </PartText>
           </Default>
         </Condition>
-      </Complication>
-      <Complication type="LONG_TEXT">
-        <PartText x="0" y="0" width="450" height="450">
-          <Variant mode="AMBIENT" target="alpha" value="220" />
-          <TextCircular centerX="225" centerY="225" width="416" height="416" startAngle="255.0" endAngle="195.0" direction="COUNTER_CLOCKWISE" align="CENTER">
-            <Font family="compfont" size="23" weight="BOLD" color="#FFFFFFFF">
-              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-              </Template>
-            </Font>
-          </TextCircular>
-        </PartText>
       </Complication>
       <Complication type="RANGED_VALUE">
         <Condition>
@@ -1255,7 +1222,7 @@
         </PartDraw>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="createArc3" x="0" y="0" width="450" height="450" supportedTypes="SHORT_TEXT LONG_TEXT RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="createArc3" x="0" y="0" width="450" height="450" supportedTypes="SHORT_TEXT RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingArc centerX="225" centerY="225" width="448" height="448" thickness="34" startAngle="282" endAngle="348" isRoundEdge="TRUE" />
       <Complication type="SHORT_TEXT">
@@ -1290,17 +1257,6 @@
             </PartText>
           </Default>
         </Condition>
-      </Complication>
-      <Complication type="LONG_TEXT">
-        <PartText x="0" y="0" width="450" height="450">
-          <Variant mode="AMBIENT" target="alpha" value="220" />
-          <TextCircular centerX="225" centerY="225" width="416" height="416" startAngle="285.0" endAngle="345.0" direction="CLOCKWISE" align="CENTER">
-            <Font family="compfont" size="23" weight="BOLD" color="#FFFFFFFF">
-              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-              </Template>
-            </Font>
-          </TextCircular>
-        </PartText>
       </Complication>
       <Complication type="RANGED_VALUE">
         <Condition>

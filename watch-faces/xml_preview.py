@@ -144,7 +144,6 @@ STOCK_SAMPLES = {
     ("adventure", "arc3"): dict(type="SHORT_TEXT", text="FULL", icon="dot"),
     ("weave", "0"): dict(type="MONOCHROMATIC_IMAGE", icon="sparkle"),
     ("weave", "1"): dict(type="MONOCHROMATIC_IMAGE", icon="runner"),
-    ("field", "datewin"): dict(type="SHORT_TEXT", title="THU", text="24", icon=None),
     ("time_in_time", "0"): dict(type="RANGED_VALUE", text="28°", value=65.5, min=0, max=100, ranged_type=1, icon="cloud"),
     ("time_in_time", "1"): dict(type="SHORT_TEXT", title="MAY", text="24", icon="calendar"),
     ("time_in_time", "2"): dict(type="RANGED_VALUE", text="68", value=36.2, min=0, max=100, ranged_type=1, icon="heart"),
@@ -1119,7 +1118,12 @@ class Renderer:
         comp_extra["COMPLICATION.TEXT"] = sample.get("text")
         comp_extra["COMPLICATION.TITLE"] = sample.get("title")
         comp_extra["COMPLICATION.MONOCHROMATIC_IMAGE"] = sample.get("icon")
+        comp_extra["COMPLICATION.MONOCHROMATIC_IMAGE_AMBIENT"] = sample.get("ambient_icon") or sample.get("icon")
         comp_extra["COMPLICATION.SMALL_IMAGE"] = sample.get("small_icon") or sample.get("icon")
+        comp_extra["COMPLICATION.SMALL_IMAGE_AMBIENT"] = sample.get("ambient_small_icon") or sample.get("small_icon") or sample.get("icon")
+        # Wear OS WFF runtime (dwf-runtime.apk LV1/b.w) exposes IMAGE_STYLE (1=PHOTO, 2=ICON),
+        # not SMALL_IMAGE_TYPE; keep SMALL_IMAGE_TYPE only for legacy measurement compatibility.
+        comp_extra["COMPLICATION.IMAGE_STYLE"] = sample.get("image_style", 2)
         comp_extra["COMPLICATION.SMALL_IMAGE_TYPE"] = sample.get("small_image_type", 1)
         comp_extra["COMPLICATION.PHOTO_IMAGE"] = sample.get("photo")
         comp_extra["COMPLICATION.RANGED_VALUE_VALUE"] = sample.get("value", 0)
@@ -1128,10 +1132,15 @@ class Renderer:
         comp_extra["COMPLICATION.RANGED_VALUE_TYPE"] = sample.get("ranged_type", 2)
         comp_extra["COMPLICATION.RANGED_VALUE_COLORS"] = sample.get("ranged_colors")
         comp_extra["COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE"] = sample.get("ranged_interpolate", False)
+        comp_extra["COMPLICATION.RANGED_VALUE_COLOR_INTERPOLATE"] = sample.get("ranged_interpolate", False)
         comp_extra["COMPLICATION.GOAL_PROGRESS_VALUE"] = sample.get("goal_value", sample.get("value", 0))
         comp_extra["COMPLICATION.GOAL_PROGRESS_TARGET_VALUE"] = sample.get("goal_target", sample.get("max", 100))
         comp_extra["COMPLICATION.GOAL_PROGRESS_COLORS"] = sample.get("goal_colors")
         comp_extra["COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE"] = sample.get("goal_interpolate", False)
+        comp_extra["COMPLICATION.GOAL_PROGRESS_COLOR_INTERPOLATE"] = sample.get("goal_interpolate", False)
+        comp_extra["COMPLICATION.WEIGHTED_ELEMENTS_COLORS"] = sample.get("weighted_colors")
+        comp_extra["COMPLICATION.WEIGHTED_ELEMENTS_WEIGHTS"] = sample.get("weighted_weights")
+        comp_extra["COMPLICATION.WEIGHTED_ELEMENTS_BACKGROUND_COLOR"] = sample.get("weighted_bg_color")
         if sample.get("icon_color"):
             comp_extra["_ICON_COLOR"] = sample["icon_color"]
         clip_mask = self._slot_clip_mask(el, canvas.size, sx, sy)

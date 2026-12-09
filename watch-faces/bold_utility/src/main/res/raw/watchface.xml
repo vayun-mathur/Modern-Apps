@@ -451,7 +451,7 @@
         </Font>
       </Text>
     </PartText>
-    <ComplicationSlot slotId="arc0" x="0" y="0" width="450" height="450" supportedTypes="RANGED_VALUE SHORT_TEXT LONG_TEXT GOAL_PROGRESS">
+    <ComplicationSlot slotId="arc0" x="0" y="0" width="450" height="450" supportedTypes="RANGED_VALUE SHORT_TEXT GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="RANGED_VALUE" />
       <BoundingArc centerX="225.0" centerY="225.0" width="450.0" height="450.0" thickness="36.0" startAngle="12.0" endAngle="78.0" isRoundEdge="TRUE" />
       <Complication type="RANGED_VALUE">
@@ -2626,7 +2626,7 @@
           </Default>
         </Condition>
       </Complication>
-      <Complication type="LONG_TEXT">
+      <Complication type="WEIGHTED_ELEMENTS">
         <Condition>
           <Expressions>
             <Expression name="hasIco">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
@@ -2667,9 +2667,14 @@
             </PartText>
           </Default>
         </Condition>
+        <PartDraw x="0" y="0" width="450" height="450">
+          <Arc centerX="225.0" centerY="225.0" width="414.0" height="414.0" startAngle="37.76" endAngle="72.54">
+            <WeightedStroke colors="[COMPLICATION.WEIGHTED_ELEMENTS_COLORS]" weights="[COMPLICATION.WEIGHTED_ELEMENTS_WEIGHTS]" discreteGap="3" thickness="17.75" cap="ROUND" />
+          </Arc>
+        </PartDraw>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="arc1" x="0" y="0" width="450" height="450" supportedTypes="RANGED_VALUE SHORT_TEXT LONG_TEXT GOAL_PROGRESS">
+    <ComplicationSlot slotId="arc1" x="0" y="0" width="450" height="450" supportedTypes="RANGED_VALUE SHORT_TEXT GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="RANGED_VALUE" />
       <BoundingArc centerX="225.0" centerY="225.0" width="450.0" height="450.0" thickness="36.0" startAngle="102.0" endAngle="168.0" isRoundEdge="TRUE" />
       <Complication type="RANGED_VALUE">
@@ -4844,7 +4849,7 @@
           </Default>
         </Condition>
       </Complication>
-      <Complication type="LONG_TEXT">
+      <Complication type="WEIGHTED_ELEMENTS">
         <Condition>
           <Expressions>
             <Expression name="hasIco">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
@@ -4885,9 +4890,14 @@
             </PartText>
           </Default>
         </Condition>
+        <PartDraw x="0" y="0" width="450" height="450">
+          <Arc centerX="225.0" centerY="225.0" width="414.0" height="414.0" startAngle="127.66" endAngle="162.54">
+            <WeightedStroke colors="[COMPLICATION.WEIGHTED_ELEMENTS_COLORS]" weights="[COMPLICATION.WEIGHTED_ELEMENTS_WEIGHTS]" discreteGap="3" thickness="17.75" cap="ROUND" />
+          </Arc>
+        </PartDraw>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="arc2" x="0" y="0" width="450" height="450" supportedTypes="RANGED_VALUE SHORT_TEXT LONG_TEXT GOAL_PROGRESS">
+    <ComplicationSlot slotId="arc2" x="0" y="0" width="450" height="450" supportedTypes="RANGED_VALUE SHORT_TEXT GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="RANGED_VALUE" />
       <BoundingArc centerX="225.0" centerY="225.0" width="450.0" height="450.0" thickness="36.0" startAngle="192.0" endAngle="258.0" isRoundEdge="TRUE" />
       <Complication type="RANGED_VALUE">
@@ -7062,7 +7072,7 @@
           </Default>
         </Condition>
       </Complication>
-      <Complication type="LONG_TEXT">
+      <Complication type="WEIGHTED_ELEMENTS">
         <Condition>
           <Expressions>
             <Expression name="hasIco">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
@@ -7103,9 +7113,14 @@
             </PartText>
           </Default>
         </Condition>
+        <PartDraw x="0" y="0" width="450" height="450">
+          <Arc centerX="225.0" centerY="225.0" width="414.0" height="414.0" startAngle="217.66" endAngle="252.54">
+            <WeightedStroke colors="[COMPLICATION.WEIGHTED_ELEMENTS_COLORS]" weights="[COMPLICATION.WEIGHTED_ELEMENTS_WEIGHTS]" discreteGap="3" thickness="17.75" cap="ROUND" />
+          </Arc>
+        </PartDraw>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="arc3" x="0" y="0" width="450" height="450" supportedTypes="RANGED_VALUE SHORT_TEXT LONG_TEXT GOAL_PROGRESS">
+    <ComplicationSlot slotId="arc3" x="0" y="0" width="450" height="450" supportedTypes="RANGED_VALUE SHORT_TEXT GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="RANGED_VALUE" />
       <BoundingArc centerX="225.0" centerY="225.0" width="450.0" height="450.0" thickness="36.0" startAngle="282.0" endAngle="348.0" isRoundEdge="TRUE" />
       <Complication type="RANGED_VALUE">
@@ -9280,7 +9295,7 @@
           </Default>
         </Condition>
       </Complication>
-      <Complication type="LONG_TEXT">
+      <Complication type="WEIGHTED_ELEMENTS">
         <Condition>
           <Expressions>
             <Expression name="hasIco">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
@@ -9321,6 +9336,11 @@
             </PartText>
           </Default>
         </Condition>
+        <PartDraw x="0" y="0" width="450" height="450">
+          <Arc centerX="225.0" centerY="225.0" width="414.0" height="414.0" startAngle="307.76" endAngle="342.54">
+            <WeightedStroke colors="[COMPLICATION.WEIGHTED_ELEMENTS_COLORS]" weights="[COMPLICATION.WEIGHTED_ELEMENTS_WEIGHTS]" discreteGap="3" thickness="17.75" cap="ROUND" />
+          </Arc>
+        </PartDraw>
       </Complication>
     </ComplicationSlot>
   </Scene>

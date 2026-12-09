@@ -672,8 +672,8 @@ def _cf2_bulb_slot(sid, x, y, d, pfx, disc_col, track_col, ring_col, thick, text
         + f'<Default>{_arc(180, 540, track_col, is_track=True)}{_arc(180, 540, ring_col, f"180 + {gp_frac} * 360")}{g_txt}</Default></Condition>')
     we_body = bg_blk + _arc(gap_a0, gap_a1, track_col, is_track=True) + r_txt + r_img
     comps = [
-        ("SHORT_TEXT", st_body), ("LONG_TEXT", lt_body), ("MONOCHROMATIC_IMAGE", mono_body),
-        ("SMALL_IMAGE", small_body), ("PHOTO_IMAGE", photo_body), ("RANGED_VALUE", rv_body),
+        ("SHORT_TEXT", st_body), ("MONOCHROMATIC_IMAGE", mono_body),
+        ("SMALL_IMAGE", small_body), ("RANGED_VALUE", rv_body),
         ("GOAL_PROGRESS", gp_body), ("WEIGHTED_ELEMENTS", we_body),
     ]
     inner = ""
@@ -684,7 +684,7 @@ def _cf2_bulb_slot(sid, x, y, d, pfx, disc_col, track_col, ring_col, thick, text
             body = f'<Condition><Expressions><Expression name="{en}">[CONFIGURATION.layout.0] == \'{lval}\'</Expression></Expressions><Compare expression="{en}">{body}</Compare></Condition>'
         inner += f'<Complication type="{ct}">{body}</Complication>'
     return _et_norm(
-        f'<ComplicationSlot slotId="{sid}" x="{x}" y="{y}" width="{d}" height="{d}" supportedTypes="{ALL_SLOT_TYPES}">'
+        f'<ComplicationSlot slotId="{sid}" x="{x}" y="{y}" width="{d}" height="{d}" supportedTypes="{BULB_SLOT_TYPES}">'
         f'<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="{dpp}" />'
         f'<BoundingOval x="0" y="0" width="{d}" height="{d}" />{inner}</ComplicationSlot>'
     )
@@ -747,8 +747,8 @@ def _cf2_arc_slot(sid, bo_w, bo_th, a0, a1, ccw, fam, fsz, tcol, icol, isz,
           f'<Compare expression="{sid}_rv_1">{rv_t_no}{_rt_bar(sid+"_rdn")}</Compare>'
           f'<Compare expression="{sid}_rv_2">{rv_img}{rv_t_ico}{_rv_bar()}</Compare>'
           f'<Default>{rv_t_no}{_rv_bar()}</Default></Condition>')
-    comps = f'<Complication type="SHORT_TEXT">{st}</Complication><Complication type="LONG_TEXT">{lt}</Complication><Complication type="RANGED_VALUE">{rv}</Complication>'
-    stypes = "SHORT_TEXT LONG_TEXT RANGED_VALUE"
+    comps = f'<Complication type="SHORT_TEXT">{st}</Complication><Complication type="RANGED_VALUE">{rv}</Complication>'
+    stypes = "SHORT_TEXT RANGED_VALUE"
     if with_gp:
         def _gp_bar(ov_tag):
             base = _arc(track_col, is_track=True) + _arc(prog_col, f"{arc_s:.1f} + {gp_frac} * {sw:.1f}")
@@ -793,13 +793,14 @@ def _cf2_linear_slot(sid, x, y, w, h, tcol, icol, fsz, isz, ix, iy, tx, ty, tw, 
     small = _slot_img((w - isz)//2, iy, isz, "[COMPLICATION.SMALL_IMAGE]", icol, amb=iamb, alpha=ialpha)
     photo = _slot_img((w - h)//2, 0, h, "[COMPLICATION.PHOTO_IMAGE]", None, amb=iamb)
     return _et_norm(
-        f'<ComplicationSlot slotId="{sid}" x="{x}" y="{y}" width="{w}" height="{h}" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS">'
+        f'<ComplicationSlot slotId="{sid}" x="{x}" y="{y}" width="{w}" height="{h}" supportedTypes="{LINEAR_SLOT_TYPES}">'
         f'<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />'
         f'<BoundingBox x="0" y="0" width="{w}" height="{h}" />'
-        f'<Complication type="SHORT_TEXT">{st}</Complication><Complication type="LONG_TEXT">{lt}</Complication>'
-        f'<Complication type="MONOCHROMATIC_IMAGE">{mono}</Complication><Complication type="SMALL_IMAGE">{small}</Complication>'
-        f'<Complication type="PHOTO_IMAGE">{photo}</Complication><Complication type="RANGED_VALUE">{st}</Complication>'
-        f'<Complication type="GOAL_PROGRESS">{st}</Complication></ComplicationSlot>'
+        f'<Complication type="SHORT_TEXT">{st}</Complication>'
+        f'<Complication type="WEIGHTED_ELEMENTS">{st}</Complication>'
+        f'<Complication type="GOAL_PROGRESS">{st}</Complication>'
+        f'<Complication type="RANGED_VALUE">{st}</Complication>'
+        f'<Complication type="MONOCHROMATIC_IMAGE">{mono}</Complication></ComplicationSlot>'
     )
 
 def _cf1_short_cond(d, pfx, title_col, text_col, icon_tint, icon_top=False, fam="facefont"):
@@ -879,7 +880,7 @@ def _cf1_bulb_slot(sid, x, y, d, pfx, disc_col, title_col, text_col, icon_tint,
     cmap = {"SHORT_TEXT": st, "LONG_TEXT": lt, "MONOCHROMATIC_IMAGE": mono, "SMALL_IMAGE": small,
             "PHOTO_IMAGE": photo, "RANGED_VALUE": _rv_track + progress + _ind + rtxt,
             "GOAL_PROGRESS": _rv_track + gp_progress + _gp_ind + rtxt, "WEIGHTED_ELEMENTS": track + wtxt}
-    types = keep_types or list(cmap.keys())
+    types = keep_types or BULB_SLOT_TYPES.split()
     inner = "".join(f'<Complication type="{t}">{cmap[t]}</Complication>' for t in types)
     return _et_norm(
         f'<ComplicationSlot slotId="{sid}" x="{x}" y="{y}" width="{d}" height="{d}" supportedTypes="{" ".join(types)}">'
@@ -1027,12 +1028,12 @@ def _cfv_bulb_slot(sid, x, y, W, bo_off, d_in, disc_x, disc_col, track_col, ring
           f'<WeightedStroke colors="[COMPLICATION.WEIGHTED_ELEMENTS_COLORS]" weights="[COMPLICATION.WEIGHTED_ELEMENTS_WEIGHTS]" discreteGap="4" thickness="{th_s}" cap="ROUND" /></Arc></PartDraw>'
           + _vcond(rv_tx, rv_ty, rv_tw, rv_th))
     return _et_norm(
-        f'<ComplicationSlot slotId="{sid}" x="{x}" y="{y}" width="{W}" height="{W}" supportedTypes="{ALL_SLOT_TYPES}">'
+        f'<ComplicationSlot slotId="{sid}" x="{x}" y="{y}" width="{W}" height="{W}" supportedTypes="{BULB_SLOT_TYPES}">'
         f'<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="{dpp}" />'
         f'<BoundingOval x="{bo_off}" y="{bo_off}" width="{d_in}" height="{d_in}" />'
-        f'<Complication type="SHORT_TEXT">{st}</Complication><Complication type="LONG_TEXT">{lt}</Complication>'
+        f'<Complication type="SHORT_TEXT">{st}</Complication>'
         f'<Complication type="MONOCHROMATIC_IMAGE">{mono}</Complication><Complication type="SMALL_IMAGE">{small}</Complication>'
-        f'<Complication type="PHOTO_IMAGE">{photo}</Complication><Complication type="RANGED_VALUE">{rv}</Complication>'
+        f'<Complication type="RANGED_VALUE">{rv}</Complication>'
         f'<Complication type="GOAL_PROGRESS">{gp}</Complication><Complication type="WEIGHTED_ELEMENTS">{we}</Complication></ComplicationSlot>'
     )
 
@@ -1206,7 +1207,7 @@ def _cfv_arc_slot(sid, x0, size, bo_w, bo_th, start, end, arc_d, thick,
             pd = f'<PartDraw x="0" y="0" width="{size}" height="{size}"><Arc centerX="{c:.1f}" centerY="{c:.1f}" width="{arc_d:.1f}" height="{arc_d:.1f}" startAngle="{start - 1.0:.2f}" endAngle="{end + 1.0:.2f}"><Stroke color="{st_bg_col}" thickness="30.0" cap="ROUND" /></Arc></PartDraw>'
             st_bg = track_wrap(pd, size) if track_wrap is not None else pd
         return st_bg + ico_cond + top_text
-    stypes = "RANGED_VALUE SHORT_TEXT LONG_TEXT GOAL_PROGRESS" + (" WEIGHTED_ELEMENTS" if with_we else "")
+    stypes = "RANGED_VALUE SHORT_TEXT GOAL_PROGRESS" + (" WEIGHTED_ELEMENTS" if with_we else "")
     we_comp = ""
     if with_we == "bare":
         we_comp = (f'<Complication type="WEIGHTED_ELEMENTS">'
@@ -1224,8 +1225,7 @@ def _cfv_arc_slot(sid, x0, size, bo_w, bo_th, start, end, arc_d, thick,
         f'<BoundingArc centerX="{c:.1f}" centerY="{c:.1f}" width="{bo_w:.1f}" height="{bo_w:.1f}" thickness="{bo_th:.1f}" startAngle="{start:.1f}" endAngle="{end:.1f}" />'
         f'<Complication type="RANGED_VALUE">{rv}</Complication>'
         f'<Complication type="GOAL_PROGRESS">{gp}</Complication>'
-        f'<Complication type="SHORT_TEXT">{_st()}</Complication>'
-        f'<Complication type="LONG_TEXT">{_st()}</Complication>{we_comp}</ComplicationSlot>'
+        f'<Complication type="SHORT_TEXT">{_st()}</Complication>{we_comp}</ComplicationSlot>'
     )
 
 def _analog_bulb_slot():
@@ -1284,12 +1284,12 @@ def _analog_bulb_slot():
         + f'<Default>{_arc(180, 540, tc, alpha=51)}{_arc(180, 540, tc, f"180 + {gp_frac} * 360")}{_slot_pt(18, 39, 73, 32, 23, "#FFFFFFFF", "facefont", "[COMPLICATION.TEXT]")}</Default></Condition>')
     we = _arc(180, 540, tc, alpha=51) + _slot_pt(18, 39, 73, 32, 23, "#FFFFFFFF", "facefont", "[COMPLICATION.TEXT]")
     return _et_norm(
-        f'<ComplicationSlot slotId="0" x="170" y="278" width="110" height="110" supportedTypes="{ALL_SLOT_TYPES}">'
+        f'<ComplicationSlot slotId="0" x="170" y="278" width="110" height="110" supportedTypes="{BULB_SLOT_TYPES}">'
         f'<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="RANGED_VALUE" />'
         f'<BoundingOval x="4" y="4" width="102" height="102" />'
-        f'<Complication type="SHORT_TEXT">{st}</Complication><Complication type="LONG_TEXT">{lt}</Complication>'
+        f'<Complication type="SHORT_TEXT">{st}</Complication>'
         f'<Complication type="MONOCHROMATIC_IMAGE">{mono}</Complication><Complication type="SMALL_IMAGE">{small}</Complication>'
-        f'<Complication type="PHOTO_IMAGE">{photo}</Complication><Complication type="RANGED_VALUE">{rv}</Complication>'
+        f'<Complication type="RANGED_VALUE">{rv}</Complication>'
         f'<Complication type="GOAL_PROGRESS">{gp}</Complication><Complication type="WEIGHTED_ELEMENTS">{we}</Complication></ComplicationSlot>'
     )
 
@@ -1335,12 +1335,12 @@ def _track_bulb_slot():
     gp = (_tr(9) + f'<PartDraw x="0" y="0" width="91" height="91"><Arc centerX="45.5" centerY="45.5" width="81.0" height="81.0" startAngle="210.00" endAngle="510.00"><Transform target="endAngle" value="210 + {gp_frac} * 300" /><Stroke color="{tc0}" thickness="8.0" cap="ROUND" /></Arc></PartDraw>' + _rvc + _ric)
     we = ('<PartDraw x="0" y="0" width="91" height="91"><Arc centerX="45.5" centerY="45.5" width="81.0" height="81.0" startAngle="180.00" endAngle="540.00"><WeightedStroke colors="[COMPLICATION.WEIGHTED_ELEMENTS_COLORS]" weights="[COMPLICATION.WEIGHTED_ELEMENTS_WEIGHTS]" discreteGap="4" thickness="8.0" cap="ROUND" /></Arc></PartDraw>' + _rvc)
     return _et_norm(
-        f'<ComplicationSlot slotId="0" x="180" y="67" width="90" height="90" supportedTypes="{ALL_SLOT_TYPES}">'
+        f'<ComplicationSlot slotId="0" x="180" y="67" width="90" height="90" supportedTypes="{BULB_SLOT_TYPES}">'
         f'<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />'
         f'<BoundingOval x="0" y="0" width="90" height="90" />'
-        f'<Complication type="SHORT_TEXT">{st}</Complication><Complication type="LONG_TEXT">{lt}</Complication>'
+        f'<Complication type="SHORT_TEXT">{st}</Complication>'
         f'<Complication type="MONOCHROMATIC_IMAGE">{mono}</Complication><Complication type="SMALL_IMAGE">{small}</Complication>'
-        f'<Complication type="PHOTO_IMAGE">{photo}</Complication><Complication type="RANGED_VALUE">{rv}</Complication>'
+        f'<Complication type="RANGED_VALUE">{rv}</Complication>'
         f'<Complication type="GOAL_PROGRESS">{gp}</Complication><Complication type="WEIGHTED_ELEMENTS">{we}</Complication></ComplicationSlot>'
     )
 def dclock(fmt, x, y, w, h, size, color, weight="BOLD", ambient=False, width=None, align="CENTER", ambient_alpha=190):
@@ -1401,6 +1401,8 @@ def _parttext(x, y, w, h, size, color, template, params, align="CENTER", ambient
             f'{_font_el}</Text></PartText>')
 
 ALL_SLOT_TYPES = "SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS"
+BULB_SLOT_TYPES = "SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS"
+LINEAR_SLOT_TYPES = "SHORT_TEXT WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE MONOCHROMATIC_IMAGE"
 def comp_types(w, h, color="#FFFFFFFF", text_size=26, short_inner=None, framed=False, bulb=None, style="stock", ring_color=None, arc_start=0, arc_sweep=360, bare_mono=False, no_disc=False, disc_color=None, disc_outline=None, icon_tint=None):
     # 1-to-1 translation of the stock ComplicationBulb widget
     # (rwf widgets/complication.css, 92px reference bulb):
@@ -1882,6 +1884,10 @@ def prime_slot():
             if _t == "SHORT_TEXT": _part = _part.replace('<PartImage x="10" y="7" width="18" height="18"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>', '')
             if _t == "MONOCHROMATIC_IMAGE": _part = _part.replace('<PartImage x="101" y="7" width="18" height="18"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>', '<PartImage x="101" y="7" width="18" height="18"><Variant mode="AMBIENT" target="alpha" value="170"/><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>')
             _parts.append(_part)
+        elif _t == "WEIGHTED_ELEMENTS":
+            _st = _all.split('<Complication type="SHORT_TEXT">')[1].split('</Complication>')[0]
+            _st = _st.replace('<PartImage x="10" y="7" width="18" height="18"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>', '')
+            _parts.append(f'<Complication type="WEIGHTED_ELEMENTS">{_st}</Complication>')
     return (f'<ComplicationSlot slotId="0" x="117" y="38" width="220" height="33" supportedTypes="{" ".join(_keep)}">'
             f'<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT"/>'
             f'<BoundingBox x="0" y="0" width="220" height="33"/>{"".join(_parts)}</ComplicationSlot>')
@@ -2603,7 +2609,7 @@ def _wf_bold_utility():
                       tl_widths=[6.0, 10.1, 14.7, 16.0, 18.7], ttl_widths=[9.5, 12.5, 15.0, 20.0], mm_tl3_delta=-1.7,
                       mm_min_shift=-0.1, mm_min_w=9.9, mm_max_w=10.2, mm_td_cw=419.5 if _q == 3 else 420.0, txt_l5_fsz=23,
                       dot_box=15, dot_y=2, dot_o=12.8, dot_o_off=1.1, dot_hollow=False,
-                      gp_mode="none", track_wrap=_bu_tw)
+                      gp_mode="none", track_wrap=_bu_tw, with_we=True)
         for _q in range(4)]
     scene = (
         '<PartImage x="0" y="0" width="450" height="450"><Image resource="bg"/></PartImage>'
@@ -3193,7 +3199,7 @@ def _wf_modular():
                                    tl_widths=[5.5, 9.0, 11.7, 14.4, 17.8], ttl_widths=[9.4, 12.8, 14.6, 20.3], mm_tl3_delta=0.5,
                                    mm_min_shift=-0.5, mm_min_w=9.6, mm_max_w=9.4, txt_l5_fsz=22,
                                    st_bg_col=tc2, dot_box=23, dot_y=-5, dot_o=20.4, dot_o_off=1.3, dot_i=10.4, dot_in_off=6.3,
-                                   gp_mode="dot", gp_dot_o_off=1.4, gp_dot_w=7.2, track_wrap=_mg))
+                                   gp_mode="dot", gp_dot_o_off=1.4, gp_dot_w=7.2, track_wrap=_mg, with_we=True))
     return _et_decl_pretty(
         '<WatchFace width="450" height="450"><Metadata key="CLOCK_TYPE" value="DIGITAL"/><Metadata key="PREVIEW_TIME" value="10:09:36"/>'
         f'<UserConfigurations>{_color_cfg(_PAL_65_MOD, "multicolor")}</UserConfigurations>'
@@ -3826,16 +3832,14 @@ def _wf_curry():
     _inums = "".join(f'<PartText x="{_x}" y="{_y}" width="34" height="22"><Variant mode="AMBIENT" target="alpha" value="150" /><Text align="CENTER"><Font family="facefont" size="18" weight="BOLD" color="{tc2}">{_lab}</Font></Text></PartText>'
                      for _x, _y, _lab in [(284,170,"10"),(296,214,"15"),(284,258,"20"),(252,290,"25"),(208,302,"30"),(164,290,"35"),(132,258,"40"),(120,214,"45"),(132,170,"50")])
     _c_wx = (
-        '<ComplicationSlot slotId="wx" x="174" y="156" width="111" height="28" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS">'
+        f'<ComplicationSlot slotId="wx" x="174" y="156" width="111" height="28" supportedTypes="{LINEAR_SLOT_TYPES}">'
         '<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />'
         '<BoundingBox x="0" y="0" width="111" height="28" />'
         f'<Complication type="SHORT_TEXT">{_slot_pt(0, 0, 111, 28, 26, tc3, "facefont", "[COMPLICATION.TEXT]")}</Complication>'
-        f'<Complication type="LONG_TEXT">{_slot_pt(4, 0, 103, 28, 24, tc3, "facefont", "[COMPLICATION.TEXT]")}</Complication>'
-        f'<Complication type="MONOCHROMATIC_IMAGE">{_slot_img(45, 4, 20, "[COMPLICATION.MONOCHROMATIC_IMAGE]", tc3)}</Complication>'
-        f'<Complication type="SMALL_IMAGE">{_slot_img(45, 4, 20, "[COMPLICATION.SMALL_IMAGE]", tc3)}</Complication>'
-        f'<Complication type="PHOTO_IMAGE">{_slot_img(41, 0, 28, "[COMPLICATION.PHOTO_IMAGE]", None)}</Complication>'
+        f'<Complication type="WEIGHTED_ELEMENTS">{_slot_pt(0, 0, 111, 28, 26, tc3, "facefont", "[COMPLICATION.TEXT]")}</Complication>'
+        f'<Complication type="GOAL_PROGRESS">{_slot_pt(0, 0, 111, 28, 26, tc3, "facefont", "[COMPLICATION.TEXT]")}</Complication>'
         f'<Complication type="RANGED_VALUE">{_slot_pt(0, 0, 111, 28, 26, tc3, "facefont", "[COMPLICATION.TEXT]")}</Complication>'
-        f'<Complication type="GOAL_PROGRESS">{_slot_pt(0, 0, 111, 28, 26, tc3, "facefont", "[COMPLICATION.TEXT]")}</Complication></ComplicationSlot>')
+        f'<Complication type="MONOCHROMATIC_IMAGE">{_slot_img(45, 4, 20, "[COMPLICATION.MONOCHROMATIC_IMAGE]", tc3)}</Complication></ComplicationSlot>')
     _cn = [1]
     def _ctrack(pd, bo_w, arc_s, arc_e, col, arc_th):
         _cn[0] += 1
@@ -3912,14 +3916,12 @@ def _wf_weave():
         rv = _bar("ri", "clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1, 1000000), 0, 1)")
         gp = _bar("gi", "clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)")
         we = f'{scr}<PartDraw x="{ox+3}" y="{oy+3}" width="107" height="107" alpha="77"><Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="0" endAngle="360"><Stroke color="{tc3}" thickness="11" cap="ROUND" /></Arc></PartDraw><PartText x="{ox+14}" y="{oy+36}" width="85" height="40"><Variant mode="AMBIENT" target="alpha" value="200" /><Text align="CENTER"><Font family="compfont" size="34" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></Text></PartText>'
-        return (f'    <ComplicationSlot slotId="{sid}" x="{sx}" y="{sy}" width="{sw}" height="{sh}" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">\n'
+        return (f'    <ComplicationSlot slotId="{sid}" x="{sx}" y="{sy}" width="{sw}" height="{sh}" supportedTypes="{BULB_SLOT_TYPES}">\n'
                 f'      <BoundingOval x="{ox}" y="{oy}" width="113" height="113" />\n'
                 f'      <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />\n'
                 f'      <Complication type="SHORT_TEXT">{st}</Complication>\n'
-                f'      <Complication type="LONG_TEXT">{lt}</Complication>\n'
                 f'      <Complication type="MONOCHROMATIC_IMAGE">{mi}</Complication>\n'
                 f'      <Complication type="SMALL_IMAGE">{si}</Complication>\n'
-                f'      <Complication type="PHOTO_IMAGE">{ph}</Complication>\n'
                 f'      <Complication type="RANGED_VALUE">{rv}</Complication>\n'
                 f'      <Complication type="GOAL_PROGRESS">{gp}</Complication>\n'
                 f'      <Complication type="WEIGHTED_ELEMENTS">{we}</Complication>\n'
@@ -4387,13 +4389,11 @@ def _wf_shapes():
         return f'<Group name="{gn}" x="0" y="0" width="101" height="101" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="{expr}" /><PartDraw x="42" y="-3" width="17" height="17"><Ellipse x="0" y="0" width="17" height="17"><Fill color="#FF000000" /></Ellipse><Ellipse x="3" y="3" width="11" height="11"><Fill color="#FFFFFFFF" /></Ellipse></PartDraw></Group>'
     _s_ico = _slot_img(38, 72, 24, "[COMPLICATION.MONOCHROMATIC_IMAGE]", tc3)
     _sl = (
-        '<ComplicationSlot slotId="0" x="173" y="281" width="101" height="101" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">'
+        f'<ComplicationSlot slotId="0" x="173" y="281" width="101" height="101" supportedTypes="{BULB_SLOT_TYPES}">'
         '<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" /><BoundingOval x="0" y="0" width="101" height="101" />'
         f'<Complication type="SHORT_TEXT">{_s_disc}{_cf1_short_cond(101, "shp0", tc3, "#FFFFFFFF", tc3)}</Complication>'
-        f'<Complication type="LONG_TEXT">{_s_disc}{_slot_pt(8, 20, 85, 24, 20, tc3, "facefont", "[COMPLICATION.TITLE]")}{_slot_pt(8, 44, 85, 40, 26, "#FFFFFFFF", "facefont", "[COMPLICATION.TEXT]")}</Complication>'
         f'<Complication type="MONOCHROMATIC_IMAGE">{_s_disc}{_slot_img(22, 22, 56, "[COMPLICATION.MONOCHROMATIC_IMAGE]", tc3)}</Complication>'
         f'<Complication type="SMALL_IMAGE">{_s_disc}{_slot_img(22, 22, 56, "[COMPLICATION.SMALL_IMAGE]", None)}</Complication>'
-        f'<Complication type="PHOTO_IMAGE">{_slot_img(5, 5, 91, "[COMPLICATION.PHOTO_IMAGE]", None)}</Complication>'
         f'<Complication type="RANGED_VALUE">{_s_blk}<Condition><Expressions>'
         '<Expression name="shp_rv1i">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>'
         '<Expression name="shp_rv1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>'
@@ -4459,9 +4459,7 @@ def _wf_rotation():
         f'<Compare expression="rotShowIndices"><PartDraw x="0" y="0" width="450" height="450" alpha="76">{"".join(_ticks)}</PartDraw></Compare></Condition>{_slots}{_rest}</Scene></WatchFace>', nl=False)
 
 def _wf_bedtime():
-    # Single fixed color (#FFFA3D5F): dwf-runtime drops <=1-option ColorConfigurations
-    # (UserStyleRepositoryHelper logs "failed to parse UserStyleSetting:themeColor").
-    _tc = "#FFFA3D5F"
+    _tc = "[CONFIGURATION.themeColor.0]"
     def _d(x, expr):
         return f'<PartText x="{x}" y="133" width="102" height="170" alpha="157"><Variant mode="AMBIENT" target="alpha" value="140" /><Text align="CENTER"><Font family="facefont" size="131" weight="EXTRA_BOLD" color="{_tc}"><Template>%d<Parameter expression="{expr}" /></Template></Font></Text></PartText>'
     _col = f'<PartText x="207" y="132" width="36" height="170" alpha="157"><Variant mode="AMBIENT" target="alpha" value="140" /><Text align="CENTER"><Font family="facefont" size="131" weight="EXTRA_BOLD" color="{_tc}">:</Font></Text></PartText>'
@@ -4476,21 +4474,19 @@ def _wf_bedtime():
                 f'<Compare expression="bed_{tag}_0">{_slot_img(132, 307, 24, "[COMPLICATION.MONOCHROMATIC_IMAGE]", _tc, amb=125, alpha=139, angle="25.0")}{_t_ico}</Compare>'
                 f'<Default>{_t_no}</Default></Condition></Complication>')
     _slot = (
-        '<ComplicationSlot slotId="bedtimeArc" x="25" y="25" width="400" height="400" supportedTypes="SHORT_TEXT LONG_TEXT RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS MONOCHROMATIC_IMAGE SMALL_IMAGE">'
+        '<ComplicationSlot slotId="bedtimeArc" x="25" y="25" width="400" height="400" supportedTypes="SHORT_TEXT RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">'
         '<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />'
         '<BoundingArc centerX="200" centerY="200" width="258" height="258" thickness="28" startAngle="150" endAngle="212" />'
-        f'{_tcomp("SHORT_TEXT", "st")}<Complication type="LONG_TEXT">{_t_no}</Complication>{_tcomp("RANGED_VALUE", "rv")}{_tcomp("GOAL_PROGRESS", "gp")}{_tcomp("WEIGHTED_ELEMENTS", "we")}'
-        f'<Complication type="MONOCHROMATIC_IMAGE">{_slot_img(188, 316, 24, "[COMPLICATION.MONOCHROMATIC_IMAGE]", _tc, amb=125, alpha=139)}</Complication>'
-        f'<Complication type="SMALL_IMAGE">{_slot_img(188, 316, 24, "[COMPLICATION.SMALL_IMAGE]", _tc, amb=125, alpha=139)}</Complication></ComplicationSlot>')
+        f'{_tcomp("SHORT_TEXT", "st")}{_tcomp("RANGED_VALUE", "rv")}{_tcomp("GOAL_PROGRESS", "gp")}{_tcomp("WEIGHTED_ELEMENTS", "we")}</ComplicationSlot>')
     return _et_decl_pretty(
         '<WatchFace width="450" height="450"><Metadata key="CLOCK_TYPE" value="DIGITAL"/><Metadata key="PREVIEW_TIME" value="10:09:36"/>'
+        '<UserConfigurations><ColorConfiguration id="themeColor" displayName="Color" defaultValue="vermillion"><ColorOption id="vermillion" displayName="Vermillion" colors="#FFFA3D5F"/></ColorConfiguration></UserConfigurations>'
         '<Scene backgroundColor="#FF000000">'
         f'<PartText x="0" y="0" width="450" height="450" alpha="139"><Variant mode="AMBIENT" target="alpha" value="125"/><TextCircular centerX="225" centerY="225" width="287" height="287" startAngle="-35" endAngle="35" direction="CLOCKWISE" align="CENTER"><Font family="arcfont" size="29" weight="EXTRA_BOLD" color="{_tc}" letterSpacing="1.6">BEDTIME</Font></TextCircular></PartText>'
         f'{_clk}{_slot}</Scene></WatchFace>')
 
 def _wf_mode_split(slug, title, opt_id, opt_name, opt_col, arc_ang, arc_wt, clk_wt, qpfx, xs, dw, cw, lin_ia, lin_ta, lin_amb, arc_sid, arc_ls="", arc_w=259):
-    # Single fixed color (opt_col): dwf-runtime drops <=1-option ColorConfigurations.
-    _tc = opt_col
+    _tc = "[CONFIGURATION.themeColor.0]"
     def _d(x, expr):
         return f'<PartText x="{x}" y="133" width="{dw}" height="170"><Variant mode="AMBIENT" target="alpha" value="190" /><Text align="CENTER"><Font family="facefont" size="131" weight="{clk_wt}" color="{_tc}"><Template>%d<Parameter expression="{expr}" /></Template></Font></Text></PartText>'
     _col = f'<PartText x="{xs[2]}" y="133" width="{cw}" height="170"><Variant mode="AMBIENT" target="alpha" value="190" /><Text align="CENTER"><Font family="facefont" size="131" weight="{clk_wt}" color="{_tc}">:</Font></Text></PartText>'
@@ -4504,6 +4500,7 @@ def _wf_mode_split(slug, title, opt_id, opt_name, opt_col, arc_ang, arc_wt, clk_
     _arc = f'<ComplicationSlot slotId="{arc_sid}" x="25" y="25" width="400" height="400" supportedTypes="SHORT_TEXT LONG_TEXT"><DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" /><BoundingArc centerX="200" centerY="200" width="255" height="255" thickness="28" startAngle="152" endAngle="208" /><Complication type="SHORT_TEXT">{_ac}</Complication><Complication type="LONG_TEXT">{_ac}</Complication></ComplicationSlot>'
     return _et_decl_pretty(
         '<WatchFace width="450" height="450"><Metadata key="CLOCK_TYPE" value="DIGITAL"/><Metadata key="PREVIEW_TIME" value="10:09:36"/>'
+        f'<UserConfigurations><ColorConfiguration id="themeColor" displayName="Color" defaultValue="{opt_id}"><ColorOption id="{opt_id}" displayName="{opt_name}" colors="{opt_col}"/></ColorConfiguration></UserConfigurations>'
         '<Scene backgroundColor="#FF000000">'
         f'<PartText x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="220"/><TextCircular centerX="225" centerY="225" width="263" height="263" startAngle="-{arc_ang}" endAngle="{arc_ang}" direction="CLOCKWISE" align="CENTER"><Font family="arcfont" size="26" weight="{arc_wt}" color="{_tc}">{title}</Font></TextCircular></PartText>'
         f'{_clk}{_lin}{_arc}</Scene></WatchFace>')
@@ -7601,7 +7598,7 @@ if (missingReleaseSigningProperties.isNotEmpty()) {
         write(os.path.join(mod, "src/main/res/values/strings.xml"),
               f'<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <string name="watch_face_name">{label.replace("&", "&amp;")}</string>\n</resources>\n')
         _spec0 = SPEC[slug]
-        _editable = "true" if (slug not in ("colorform", "arts_culture") and (_spec0.get("slots") or slug in ARC_SLOTS or _spec0.get("arc_slot") or _spec0.get("flavor_opts") or _spec0.get("flavor") or _spec0.get("layout") or slug in ("reveal", "bedtime", "downtime", "school", "pilot_bold", "analog_bold", "pilot", "field", "curry", "chronograph", "analog_arcs", "vista"))) else "false"
+        _editable = "true" if (slug != "colorform" and (_spec0.get("slots") or slug in ARC_SLOTS or _spec0.get("arc_slot") or _spec0.get("flavor_opts") or _spec0.get("flavor") or _spec0.get("layout") or slug in ("reveal", "bedtime", "downtime", "school", "pilot_bold", "analog_bold", "pilot", "field", "curry", "chronograph", "arts_culture", "analog_arcs", "vista"))) else "false"
         write(os.path.join(mod, "src/main/res/xml/watch_face_info.xml"),
               f'<?xml version="1.0" encoding="utf-8"?>\n<WatchFaceInfo>\n    <Preview value="@drawable/preview" />\n    <Category value="CATEGORY_EMPTY" />\n    <Editable value="{_editable}" />\n</WatchFaceInfo>\n')
         write(os.path.join(mod, "src/main/res/raw/watchface.xml"), watchface(slug, is_digital, accent))
