@@ -73,4 +73,47 @@ interface AddonDao {
 
     @Query("UPDATE AddonEntity SET configJson = :config WHERE dbId = :dbId")
     suspend fun setConfig(dbId: Long, config: String)
+
+    /**
+     * Refresh/re-add identity write: manifest fields only, by [dbId].
+     *
+     * Never writes `enabled`, `priority`, `configJson` or `jsSource`, so a
+     * refresh that started before a concurrent toggle/reorder/config save
+     * cannot revert it (a full-entity upsert of the stale snapshot could,
+     * resurrecting even a signed-out session stored in the config). Returns
+     * the row count: 0 when the addon was deleted mid-refresh, in which case
+     * the caller must not re-insert it.
+     */
+    @Query(
+        "UPDATE AddonEntity SET manifestUrl = :manifestUrl, baseUrl = :baseUrl, " +
+            "addonId = :addonId, name = :name, version = :version, lastError = NULL, " +
+            "updatedAt = :updatedAt WHERE dbId = :dbId",
+    )
+    suspend fun updateManifestIdentity(
+        dbId: Long,
+        manifestUrl: String,
+        baseUrl: String,
+        addonId: String,
+        name: String,
+        version: String,
+        updatedAt: Long,
+    ): Int
+
+    /**
+     * JS re-import write: identity plus plugin source only, by [dbId].
+     * Same targeted-update contract as [updateManifestIdentity]: user state
+     * (config, enabled, priority) survives, and a deleted row stays deleted.
+     */
+    @Query(
+        "UPDATE AddonEntity SET addonId = :addonId, name = :name, version = :version, " +
+            "jsSource = :jsSource, lastError = NULL, updatedAt = :updatedAt WHERE dbId = :dbId",
+    )
+    suspend fun updateJsPlugin(
+        dbId: Long,
+        addonId: String,
+        name: String,
+        version: String,
+        jsSource: String,
+        updatedAt: Long,
+    ): Int
 }

@@ -62,6 +62,27 @@ class UniflixRepository private constructor(context: Context) :
     suspend fun setAddonError(dbId: Long, error: String?) = addonDao.setError(dbId, error)
     suspend fun setAddonConfig(dbId: Long, config: String) = addonDao.setConfig(dbId, config)
 
+    /** Targeted refresh write; returns 0 when the row was deleted mid-refresh. */
+    suspend fun updateAddonManifestIdentity(
+        dbId: Long,
+        manifestUrl: String,
+        baseUrl: String,
+        addonId: String,
+        name: String,
+        version: String,
+        updatedAt: Long,
+    ): Int = addonDao.updateManifestIdentity(dbId, manifestUrl, baseUrl, addonId, name, version, updatedAt)
+
+    /** Targeted JS re-import write; returns 0 when the row was deleted mid-import. */
+    suspend fun updateAddonJsPlugin(
+        dbId: Long,
+        addonId: String,
+        name: String,
+        version: String,
+        jsSource: String,
+        updatedAt: Long,
+    ): Int = addonDao.updateJsPlugin(dbId, addonId, name, version, jsSource, updatedAt)
+
     /** Shared constants and helpers for UniflixRepository. */
     companion object {
         @Volatile

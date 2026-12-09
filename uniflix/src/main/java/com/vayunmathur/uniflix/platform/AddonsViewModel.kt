@@ -366,24 +366,29 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
             adding = true
             runCatching {
                 val (base, manifest) = AddonStreamProvider.fetchManifest(url)
-                val existing = repository.addonByManifestUrl("$base/manifest.json")
-                val count = repository.addonCount()
-                repository.upsertAddon(
-                    (existing ?: AddonEntity(
-                        manifestUrl = "$base/manifest.json",
-                        baseUrl = base,
-                        addonId = manifest.id,
-                        name = manifest.name,
-                        priority = count,
-                    )).copy(
-                        baseUrl = base,
-                        addonId = manifest.id,
-                        name = manifest.name,
-                        version = manifest.version,
-                        lastError = null,
-                        updatedAt = System.currentTimeMillis(),
-                    ),
-                )
+                val manifestUrl = "$base/manifest.json"
+                val existing = repository.addonByManifestUrl(manifestUrl)
+                // Targeted identity update by dbId: a previously read entity
+                // is never upserted whole, so concurrent enable/priority/
+                // config writes survive. 0 rows = deleted mid-add: fall
+                // through to a fresh insert (the user is adding it now).
+                val updated = existing?.let {
+                    repository.updateAddonManifestIdentity(
+                        it.dbId, manifestUrl, base, manifest.id, manifest.name,
+                        manifest.version, System.currentTimeMillis(),
+                    )
+                } ?: 0
+                if (existing == null || updated == 0) {
+                    repository.upsertAddon(
+                        AddonEntity(
+                            manifestUrl = manifestUrl, baseUrl = base,
+                            addonId = manifest.id, name = manifest.name,
+                            version = manifest.version,
+                            priority = repository.addonCount(),
+                            updatedAt = System.currentTimeMillis(),
+                        ),
+                    )
+                }
                 AppMessages.show(string(R.string.addon_added, manifest.name))
             }.onFailure {
                 Log.error(TAG, "Add addon failed: ${it.message}", it)
@@ -402,33 +407,37 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
                 val manifest = JsPluginManifest.parse(source)
                 val key = "js:${manifest.id}"
                 val existing = repository.addonByManifestUrl(key)
-                val count = repository.addonCount()
-                repository.upsertAddon(
-                    (existing ?: AddonEntity(
-                        manifestUrl = key,
-                        baseUrl = "",
-                        addonId = manifest.id,
-                        name = manifest.name,
-                        priority = count,
-                        kind = AddonKind.JS,
-                    )).copy(
-                        addonId = manifest.id,
-                        name = manifest.name,
-                        version = manifest.version,
-                        kind = AddonKind.JS,
-                        jsSource = source,
-                        lastError = null,
-                        updatedAt = System.currentTimeMillis(),
-                    ),
-                )
+                // Targeted re-import update by dbId (source + identity only):
+                // config, enabled state and priority are never rewritten
+                // from the stale snapshot. 0 rows = deleted mid-import:
+                // fall through to a fresh insert.
+                val updated = existing?.let {
+                    repository.updateAddonJsPlugin(
+                        it.dbId, manifest.id, manifest.name, manifest.version,
+                        source, System.currentTimeMillis(),
+                    )
+                } ?: 0
+                if (existing == null || updated == 0) {
+                    repository.upsertAddon(
+                        AddonEntity(
+                            manifestUrl = key, baseUrl = "",
+                            addonId = manifest.id, name = manifest.name,
+                            version = manifest.version,
+                            priority = repository.addonCount(),
+                            kind = AddonKind.JS, jsSource = source,
+                            updatedAt = System.currentTimeMillis(),
+                        ),
+                    )
+                }
                 // Re-importing the same plugin id replaces its source in
-                // place (config, enabled, priority and dbId are preserved
-                // by the copy above), so say so instead of "Added".
+                // place (config, enabled, priority and dbId preserved), so
+                // say so instead of "Added".
+                val reimported = existing != null && updated > 0
                 AppMessages.show(
                     when {
-                        existing != null && manifest.version.isNotBlank() ->
+                        reimported && manifest.version.isNotBlank() ->
                             string(R.string.addon_updated_versioned, manifest.name, manifest.version)
-                        existing != null -> string(R.string.addon_updated, manifest.name)
+                        reimported -> string(R.string.addon_updated, manifest.name)
                         manifest.version.isNotBlank() ->
                             string(R.string.addon_added_versioned, manifest.name, manifest.version)
                         else -> string(R.string.addon_added, manifest.name)
@@ -495,15 +504,11 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
                 if (row.entity.kind == AddonKind.JS) continue
                 runCatching {
                     val (base, manifest) = AddonStreamProvider.fetchManifest(row.entity.manifestUrl)
-                    repository.upsertAddon(
-                        row.entity.copy(
-                            baseUrl = base,
-                            addonId = manifest.id,
-                            name = manifest.name,
-                            version = manifest.version,
-                            lastError = null,
-                            updatedAt = System.currentTimeMillis(),
-                        ),
+                    // Targeted identity update only: 0 rows means the addon
+                    // was deleted mid-refresh and must stay deleted.
+                    repository.updateAddonManifestIdentity(
+                        row.entity.dbId, row.entity.manifestUrl, base, manifest.id,
+                        manifest.name, manifest.version, System.currentTimeMillis(),
                     )
                 }.onFailure {
                     failures++
@@ -530,15 +535,9 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
             refreshing = true
             runCatching {
                 val (base, manifest) = AddonStreamProvider.fetchManifest(row.entity.manifestUrl)
-                repository.upsertAddon(
-                    row.entity.copy(
-                        baseUrl = base,
-                        addonId = manifest.id,
-                        name = manifest.name,
-                        version = manifest.version,
-                        lastError = null,
-                        updatedAt = System.currentTimeMillis(),
-                    ),
+                repository.updateAddonManifestIdentity(
+                    row.entity.dbId, row.entity.manifestUrl, base, manifest.id,
+                    manifest.name, manifest.version, System.currentTimeMillis(),
                 )
                 AppMessages.show(string(R.string.addon_refreshed, manifest.name))
             }.onFailure {
