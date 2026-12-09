@@ -171,6 +171,9 @@ abstract class UniflixDatabase : RoomDatabase() {
                 override suspend fun migrate(connection: SQLiteConnection) {
                     // Addons are new in the public app, so the table starts
                     // empty on every upgrade from the catalog-only v1.
+                    // v2 shape only: kind/jsSource arrive in Migration(2, 3).
+                    // An earlier shipped 1->2 already created them, so 2->3
+                    // below tolerates columns that already exist.
                     connection.execSQL(
                         "CREATE TABLE IF NOT EXISTS AddonEntity (" +
                             "dbId INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
@@ -183,9 +186,7 @@ abstract class UniflixDatabase : RoomDatabase() {
                             "priority INTEGER NOT NULL, " +
                             "configJson TEXT NOT NULL, " +
                             "lastError TEXT, " +
-                            "updatedAt INTEGER NOT NULL, " +
-                            "kind TEXT NOT NULL DEFAULT 'http', " +
-                            "jsSource TEXT NOT NULL DEFAULT '')"
+                            "updatedAt INTEGER NOT NULL)"
                     )
                 }
             },
@@ -193,12 +194,22 @@ abstract class UniflixDatabase : RoomDatabase() {
                 override suspend fun migrate(connection: SQLiteConnection) {
                     // Installable JavaScript plugins: kind + embedded source.
                     // Existing rows stay `http` URL addons.
-                    connection.execSQL(
-                        "ALTER TABLE AddonEntity ADD COLUMN kind TEXT NOT NULL DEFAULT 'http'",
-                    )
-                    connection.execSQL(
-                        "ALTER TABLE AddonEntity ADD COLUMN jsSource TEXT NOT NULL DEFAULT ''",
-                    )
+                    // Devices that crossed the shipped 1->2 already have
+                    // these columns; only add the ones that are missing.
+                    val existing = mutableSetOf<String>()
+                    connection.prepare("PRAGMA table_info(AddonEntity)").use { stmt ->
+                        while (stmt.step()) existing += stmt.getText(1)
+                    }
+                    if ("kind" !in existing) {
+                        connection.execSQL(
+                            "ALTER TABLE AddonEntity ADD COLUMN kind TEXT NOT NULL DEFAULT 'http'",
+                        )
+                    }
+                    if ("jsSource" !in existing) {
+                        connection.execSQL(
+                            "ALTER TABLE AddonEntity ADD COLUMN jsSource TEXT NOT NULL DEFAULT ''",
+                        )
+                    }
                 }
             },
         )

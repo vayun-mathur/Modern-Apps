@@ -42,6 +42,8 @@ dependencies {
 
     // Mocked ExoPlayer for WatchPlayerState transport tests.
     testImplementation(libs.mockito.core)
+    // Raw-SQLite migration tests (BundledSQLiteDriver), same as notes.
+    testImplementation(libs.androidx.sqlite.bundled.jvm)
 }
 
 // Desktop JVM unit tests cannot load the Android QuickJS .so: run them against
