@@ -77,8 +77,10 @@ class BootReceiverTimezoneTest {
             WearClockSnapshot(generatedAtMillis = 1_000L, alarms = listOf(alarm)),
         )
         store.setArming(emptyList(), emptyList())
-        return nextWearAlarmTriggerMillis(
-            target.hour, target.minute, 0, nowMillis, newYork,
+        return requireNotNull(
+            nextWearAlarmTriggerMillis(
+                target.hour, target.minute, 0, nowMillis, newYork,
+            ),
         )
     }
 

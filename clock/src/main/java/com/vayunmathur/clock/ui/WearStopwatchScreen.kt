@@ -15,6 +15,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
@@ -42,18 +45,23 @@ import kotlinx.coroutines.delay
 fun WearStopwatchScreen(
     store: WearClockStore,
     onBack: () -> Unit,
-    contentPadding: PaddingValues = PaddingValues(),
+    contentPadding: PaddingValues = WEAR_DETAIL_LIST_CONTENT_PADDING,
 ) {
     val persisted by store.state.collectAsState()
     val stopwatch = persisted.stopwatch
+    val lifecycleOwner = LocalLifecycleOwner.current
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var elapsedNow by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
-    LaunchedEffect(stopwatch.running) {
-        while (true) {
-            nowMillis = System.currentTimeMillis()
-            elapsedNow = SystemClock.elapsedRealtime()
-            if (!stopwatch.running) break
-            delay(100)
+    LaunchedEffect(lifecycleOwner, stopwatch.running) {
+        nowMillis = System.currentTimeMillis()
+        elapsedNow = SystemClock.elapsedRealtime()
+        if (!stopwatch.running) return@LaunchedEffect
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                nowMillis = System.currentTimeMillis()
+                elapsedNow = SystemClock.elapsedRealtime()
+                delay(100)
+            }
         }
     }
     val elapsed = watchStopwatchElapsedMillis(stopwatch, nowMillis, elapsedNow)

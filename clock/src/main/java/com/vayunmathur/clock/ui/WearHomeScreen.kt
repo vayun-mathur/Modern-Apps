@@ -1,5 +1,6 @@
 package com.vayunmathur.clock.ui
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -10,9 +11,13 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material.Chip
@@ -21,6 +26,7 @@ import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import com.vayunmathur.clock.R
 import com.vayunmathur.clock.domain.formatWearAlarmTime
+import com.vayunmathur.clock.domain.millisUntilNextMinute
 import kotlinx.coroutines.delay
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -38,15 +44,22 @@ fun WearHomeScreen(
     onOpenTimers: () -> Unit,
     onOpenStopwatch: () -> Unit,
 ) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val is24Hour = DateFormat.is24HourFormat(context)
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            nowMillis = System.currentTimeMillis()
-            delay(1_000)
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                val now = System.currentTimeMillis()
+                nowMillis = now
+                delay(millisUntilNextMinute(now) + 50L)
+            }
         }
     }
     WearHomeContent(
         nowMillis = nowMillis,
+        is24Hour = is24Hour,
         contentPadding = contentPadding,
         onOpenPage = onOpenPage,
         onOpenTimers = onOpenTimers,
@@ -63,6 +76,7 @@ fun WearHomeScreen(
 @Composable
 internal fun WearHomeContent(
     nowMillis: Long,
+    is24Hour: Boolean = false,
     contentPadding: PaddingValues = PaddingValues(),
     onOpenPage: (WearClockPage) -> Unit,
     onOpenTimers: () -> Unit,
@@ -78,7 +92,7 @@ internal fun WearHomeContent(
     TransformingLazyColumn(state = listState, contentPadding = contentPadding) {
         item {
             Text(
-                formatWearAlarmTime(local.hour, local.minute),
+                formatWearAlarmTime(local.hour, local.minute, is24Hour),
                 style = MaterialTheme.typography.display1,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),

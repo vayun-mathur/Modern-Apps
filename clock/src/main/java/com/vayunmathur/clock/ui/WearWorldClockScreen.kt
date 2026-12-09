@@ -1,5 +1,6 @@
 package com.vayunmathur.clock.ui
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -11,11 +12,15 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
-import androidx.wear.compose.foundation.lazy.items
+import androidx.wear.compose.foundation.lazy.itemsIndexed
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
@@ -24,6 +29,7 @@ import androidx.wear.compose.material.Text
 import com.vayunmathur.clock.R
 import com.vayunmathur.clock.data.WearClockStore
 import com.vayunmathur.clock.domain.formatWearAlarmTime
+import com.vayunmathur.clock.domain.millisUntilNextMinute
 import com.vayunmathur.library.wearlink.clock.WearWorldClock
 import kotlinx.coroutines.delay
 import kotlinx.datetime.TimeZone
@@ -37,11 +43,17 @@ fun WearWorldClockScreen(
     contentPadding: PaddingValues = PaddingValues(),
 ) {
     val persisted by store.state.collectAsState()
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val is24Hour = DateFormat.is24HourFormat(context)
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            nowMillis = System.currentTimeMillis()
-            delay(10_000)
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                val now = System.currentTimeMillis()
+                nowMillis = now
+                delay(millisUntilNextMinute(now) + 50L)
+            }
         }
     }
     val listState = rememberTransformingLazyColumnState()
@@ -64,8 +76,11 @@ fun WearWorldClockScreen(
                 )
             }
         } else {
-            items(persisted.snapshot.worldClocks, key = { it.city }) { clock ->
-                WearWorldClockRow(clock, nowMillis)
+            itemsIndexed(
+                persisted.snapshot.worldClocks,
+                key = { index, clock -> "$index:${clock.city}" },
+            ) { _, clock ->
+                WearWorldClockRow(clock, nowMillis, is24Hour)
             }
         }
     }
@@ -76,6 +91,7 @@ fun WearWorldClockScreen(
 private fun WearWorldClockRow(
     clock: WearWorldClock,
     nowMillis: Long,
+    is24Hour: Boolean,
 ) {
     val zone =
         remember(clock.timezoneId) {
@@ -90,7 +106,7 @@ private fun WearWorldClockRow(
         enabled = false,
         label = { Text(clock.city, maxLines = 1) },
         secondaryLabel = {
-            Text(formatWearAlarmTime(local.hour, local.minute), maxLines = 1)
+            Text(formatWearAlarmTime(local.hour, local.minute, is24Hour), maxLines = 1)
         },
         colors = ChipDefaults.secondaryChipColors(),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),

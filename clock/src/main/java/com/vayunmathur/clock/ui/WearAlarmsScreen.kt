@@ -1,5 +1,6 @@
 package com.vayunmathur.clock.ui
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -8,6 +9,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -39,10 +41,13 @@ fun WearAlarmsScreen(
     onOpenAlarm: (Long) -> Unit,
 ) {
     val persisted by store.state.collectAsState()
+    val context = LocalContext.current
+    val is24Hour = DateFormat.is24HourFormat(context)
     val nowMillis = remember(persisted) { System.currentTimeMillis() }
     WearAlarmsContent(
         persisted = persisted,
         nowMillis = nowMillis,
+        is24Hour = is24Hour,
         contentPadding = contentPadding,
         onOpenAlarm = onOpenAlarm,
     )
@@ -57,6 +62,7 @@ fun WearAlarmsScreen(
 internal fun WearAlarmsContent(
     persisted: com.vayunmathur.clock.data.WearClockPersisted,
     nowMillis: Long,
+    is24Hour: Boolean = false,
     contentPadding: PaddingValues = PaddingValues(),
     onOpenAlarm: (Long) -> Unit,
 ) {
@@ -88,7 +94,7 @@ internal fun WearAlarmsContent(
                         persisted.armFailures.firstOrNull { it.alarmId == alarm.alarmId },
                         nowMillis,
                     )
-                WearAlarmChip(alarm, state) { onOpenAlarm(alarm.alarmId) }
+                WearAlarmChip(alarm, state, is24Hour) { onOpenAlarm(alarm.alarmId) }
             }
         }
     }
@@ -99,6 +105,7 @@ internal fun WearAlarmsContent(
 private fun WearAlarmChip(
     alarm: WearClockAlarm,
     state: WearAlarmDisplayState,
+    is24Hour: Boolean,
     onClick: () -> Unit,
 ) {
     val status =
@@ -116,7 +123,7 @@ private fun WearAlarmChip(
         onClick = onClick,
         label = {
             Text(
-                "${formatWearAlarmTime(alarm.hour, alarm.minute)} · $status",
+                "${formatWearAlarmTime(alarm.hour, alarm.minute, is24Hour)} · $status",
                 maxLines = 1,
             )
         },

@@ -43,12 +43,12 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - Snapshot + watch-state sync: conduit data items (`/clock/snapshot` phone -> watch, `/clock/watch-state` watch -> phone)
 - Sync request: conduit message (`/clock/request-sync`), watch -> phone only
 - **Transport: Watch conduit client** — phone side `sync/WearClockSync.kt` and watch side `sync/WearLinkBridge.kt` both use `WearLinkClientNode` (Messenger to the Watch app's `watch_conduit` service, appId `clock`); this app owns no RFCOMM link and holds no Bluetooth permission for this channel, so neither entry activity prompts for Bluetooth. With the Watch app absent the node reports `NotInstalled`/`Unavailable` and the sync stays idle; snapshots republish on conduit `Connected` and on alarm/world-clock changes.
-- **Push triggers:** the publish also runs on the phone Watch app's scheduled sync-trigger intent (`sync/ConduitSyncTriggerReceiver`, exported only under the `CONDUIT` signature permission, invoking `WearClockSync.syncNow()` — no UI, no prompt). Data arriving while the receiving process is dead lands in the conduit host's persistent store and replays on registration.
+- **Push triggers:** the publish also runs on the phone Watch app's scheduled sync-trigger intent (`sync/ConduitSyncTriggerReceiver`, exported only under the `CONDUIT` signature permission, inert on watches, invoking `WearClockSync.awaitBoundAndPublish()` — no UI, no prompt). Data arriving while the receiving process is dead lands in the conduit host's persistent store and replays on registration.
 - **Open on phone:** the watch request (`/<appId>/open-on-phone` conduit message; camera: `OPEN_ON_PHONE` op) is handled live by the sync message listener when this app is registered, and otherwise the phone conduit host broadcasts `OpenOnPhoneContract.ACTION` (package-addressed, `CONDUIT` signature permission) to `sync/OpenOnPhoneReceiver`, which launches the main activity as a new task — no phone process needs to be running first.
 
 ## Watch experience (in this module)
 - `ui/WearMainActivity` (a `WearShellActivity`) routes `ui/WearRoute`: the root `Home` is a swipe pager (`ui/WearPagerScreen` + `ui/WearClockPage`: main clock face, world clock, alarms) and `AlarmDetail`, `Timers` and `Stopwatch` push over it on the shell back stack from the main clock page, popping back to the pager page left. World clocks are synced/display-only; alarms are synced and armed on the watch by `platform/WatchAlarmScheduler` (armed proof in `domain/WearAlarmState.kt`); timers + stopwatch are watch-native (`platform/WatchTimerScheduler`, `domain/WatchTimerState.kt`). The pager uses the Material 1 wear generation the repo ships (foundation `HorizontalPager` + Material `Scaffold` TimeText/page-indicator, `TransformingLazyColumn` per page); see `ui/WearPagerScreen.kt` for the Material 3 hierarchy mapping.
-- Watch state persists in `data/WearClockStore` (`wear-clock.json`); `ui/WearRingActivity` + `platform/WatchRingNotifier` are the ringing surface.
+- Watch state persists atomically in device-protected storage via `data/WearClockStore` (`wear-clock.json`, Direct Boot aware); `ui/WearRingActivity` + `service/WearRingService` + `platform/WatchRingNotifier` are the ringing surface.
 - Watch listing screenshots are the `group = "wear"` previews in `src/screenshotTest/.../ui/WearMetadataPreviews.kt`, collected by `:clock:metadata` into `metadata_data/photos/clock/wear/`; phone shots use the `phone` bucket.
 **Gotchas:**
 - Alarm scheduling must work before first unlock — test the boot path, not just in-app
@@ -78,6 +78,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/clock/platform/WorldClockCities.kt
 ### service/ — alarm sound
 - com/vayunmathur/clock/service/AlarmSoundService.kt
+- com/vayunmathur/clock/service/WearRingService.kt — watch ringing foreground service (mediaPlayback, Direct Boot aware)
 ### ui/ + ui/components/ + ui/dialogs/ — tab pages and controls
 - com/vayunmathur/clock/ui/ClockTabs.kt — five route tabs; `CLOCK_SWIPE_PAGES` (clock face, world clock, alarms) is the swipe-between-routes group on its content region
 - com/vayunmathur/clock/ui/ClockPage.kt
@@ -128,4 +129,4 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 ./gradlew :clock:lint
 ./gradlew :clock:checkMetadata
 ```
-- Wear Tile: `service/ClockTileService` (a `MaTileService` in `:library:weartiles`) renders the next enabled alarm (or the time with `No alarms`) from `WearClockStore`; the store requests a tile update on every new snapshot, plus 15-minute freshness. Tap opens `WearMainActivity`.
+- Wear Tile: `service/ClockTileService` (a `MaTileService` in `:library:weartiles`) renders the next enabled alarm (or the time with `No alarms`) from `WearClockStore`; the store requests a tile update on every new snapshot and arming/snooze update, plus 15-minute freshness. Tap opens `WearMainActivity`.

@@ -154,9 +154,10 @@ fun buildWearClockSnapshot(
 /**
  * Next fire instant (epoch millis) for [hour]:[minute] with weekday
  * [daysMask] (bit 0 = Sunday, 0 = one-shot) at or after [nowMillis] in
- * [timeZone]. Calendar-based day stepping, matching the phone scheduler:
- * adding a fixed 24h would land an hour off across DST transitions.
- * An alarm whose time is exactly now fires tomorrow / on its next day.
+ * [timeZone], or `null` if [hour], [minute], or [daysMask] is invalid.
+ * Calendar-based day stepping, matching the phone scheduler: adding a
+ * fixed 24h would land an hour off across DST transitions. An alarm whose
+ * time is exactly now fires tomorrow / on its next day.
  *
  * On a fall-back overlap day the wall time occurs twice; when "now" is
  * already inside the second pass (the earlier-offset instant is past but
@@ -169,7 +170,9 @@ fun nextWearAlarmTriggerMillis(
     daysMask: Int,
     nowMillis: Long,
     timeZone: TimeZone,
-): Long {
+): Long? {
+    if (hour !in 0..23 || minute !in 0..59) return null
+    if (daysMask != 0 && (daysMask and 0x7F) == 0) return null
     val now = Instant.fromEpochMilliseconds(nowMillis)
     val today = now.toLocalDateTime(timeZone).date
     val time = kotlinx.datetime.LocalTime(hour, minute)
@@ -188,8 +191,7 @@ fun nextWearAlarmTriggerMillis(
             if (occurrence > now) return occurrence.toEpochMilliseconds()
         }
     }
-    return LocalDateTime(today.plus(8, DateTimeUnit.DAY), time)
-        .toInstant(timeZone).toEpochMilliseconds()
+    return null
 }
 
 /**

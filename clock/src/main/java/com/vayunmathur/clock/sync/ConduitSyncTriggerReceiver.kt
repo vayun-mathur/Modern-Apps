@@ -3,6 +3,7 @@ package com.vayunmathur.clock.sync
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import com.vayunmathur.clock.platform.FormFactor
 import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
 import com.vayunmathur.library.wearlink.conduit.ConduitSync
 import com.vayunmathur.library.wearlink.clock.WearClockProtocol
@@ -50,6 +51,7 @@ class ConduitSyncTriggerReceiver : BroadcastReceiver() {
         context: Context,
         intent: Intent,
     ) {
+        if (FormFactor.isWatch(context)) return
         val handled =
             ConduitSyncTriggerHandler.handle(
                 intent.action,
@@ -62,12 +64,16 @@ class ConduitSyncTriggerReceiver : BroadcastReceiver() {
                     try {
                         val sync = WearClockSync.get(appContext)
                         sync.start()
-                        sync.syncNow()
+                        sync.awaitBoundAndPublish(timeoutMs = SYNC_TIMEOUT_MS)
                     } finally {
-                        pending.finish()
+                        pending?.finish()
                     }
                 }
             }
         if (!handled) return
+    }
+
+    private companion object {
+        const val SYNC_TIMEOUT_MS = 7_000L
     }
 }

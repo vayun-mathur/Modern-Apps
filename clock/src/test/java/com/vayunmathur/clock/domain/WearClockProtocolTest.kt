@@ -147,4 +147,14 @@ class WearClockProtocolTest {
             nextWearAlarmTriggerMillis(7, 30, 0b0111110, mondayAfter, TimeZone.UTC),
         )
     }
+
+    @Test
+    fun nextTriggerReturnsNullForInvalidWireTimesAndMasks() {
+        val now = utcMillis(LocalDateTime(2026, 1, 5, 6, 0))
+        assertEquals(null, nextWearAlarmTriggerMillis(-1, 30, 0, now, TimeZone.UTC))
+        assertEquals(null, nextWearAlarmTriggerMillis(24, 0, 0, now, TimeZone.UTC))
+        assertEquals(null, nextWearAlarmTriggerMillis(7, 60, 0, now, TimeZone.UTC))
+        assertEquals(null, nextWearAlarmTriggerMillis(7, -5, 0, now, TimeZone.UTC))
+        assertEquals(null, nextWearAlarmTriggerMillis(7, 30, 1 shl 7, now, TimeZone.UTC))
+    }
 }

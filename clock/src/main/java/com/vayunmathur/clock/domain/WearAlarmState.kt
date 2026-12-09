@@ -50,6 +50,21 @@ data class ArmFailureRecord(
     val reason: DisplayOnlyReason = DisplayOnlyReason.SCHEDULING_FAILED,
 )
 
+/**
+ * Proof of one active watch-local snooze, persisted so post-fire one-shot
+ * snapshot syncs do not cancel it and boot restore can re-arm it.
+ */
+@Serializable
+data class ArmedSnoozeRecord(
+    val alarmId: Long,
+    val label: String = "",
+    val triggerMillis: Long,
+    val hour: Int,
+    val minute: Int,
+    val daysMask: Int,
+    val exact: Boolean = true,
+)
+
 /** Outcome of one attempt to arm an alarm with the watch's AlarmManager. */
 sealed interface ArmAttempt {
     data class Armed(val record: ArmedAlarmRecord) : ArmAttempt

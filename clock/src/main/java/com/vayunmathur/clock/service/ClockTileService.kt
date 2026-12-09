@@ -1,7 +1,9 @@
 package com.vayunmathur.clock.service
 
 import android.content.Context
+import android.text.format.DateFormat
 import com.vayunmathur.clock.data.WearClockStore
+import com.vayunmathur.clock.domain.formatWearAlarmTime
 import com.vayunmathur.clock.sync.WearLinkBridge
 import com.vayunmathur.library.wearlink.clock.WearClockAlarm
 import com.vayunmathur.library.wearlink.clock.nextWearAlarmTriggerMillis
@@ -11,7 +13,6 @@ import kotlinx.datetime.toKotlinTimeZone
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 
 private const val MIN_FRESHNESS_MILLIS: Long = 1_000L
 
@@ -26,9 +27,16 @@ class ClockTileService : MaTileService() {
 
     override fun loadSnapshot(context: Context): TileSnapshot {
         WearLinkBridge.get(context)
-        val snapshot = WearClockStore.get(context).state.value.snapshot
+        val persisted = WearClockStore.get(context).state.value
+        val snapshot = persisted.snapshot
         if (snapshot.generatedAtMillis == 0L) return TileSnapshot.empty("Clock")
-        return clockTileSnapshot(snapshot.alarms, System.currentTimeMillis(), ZoneId.systemDefault())
+        val firedOneShotIds = persisted.firedOneShotIdsFor(snapshot.generatedAtMillis)
+        return clockTileSnapshot(
+            alarms = snapshot.alarms.filterNot { it.daysMask == 0 && it.alarmId in firedOneShotIds },
+            nowMillis = System.currentTimeMillis(),
+            zone = ZoneId.systemDefault(),
+            is24Hour = DateFormat.is24HourFormat(context),
+        )
     }
 
     override fun previewSnapshot(): TileSnapshot =
@@ -40,12 +48,16 @@ class ClockTileService : MaTileService() {
 }
 
 /** Pure next-alarm mapping; [nowMillis] is injected so tests stay deterministic. */
-fun clockTileSnapshot(alarms: List<WearClockAlarm>, nowMillis: Long, zone: ZoneId): TileSnapshot {
+fun clockTileSnapshot(
+    alarms: List<WearClockAlarm>,
+    nowMillis: Long,
+    zone: ZoneId,
+    is24Hour: Boolean = false,
+): TileSnapshot {
     val next = alarms.filter { it.enabled }
-        .map { alarm -> nextTriggerMillis(alarm, nowMillis, zone) to alarm }
+        .mapNotNull { alarm -> nextTriggerMillis(alarm, nowMillis, zone)?.let { it to alarm } }
         .minByOrNull { it.first }
         ?: return TileSnapshot(appName = "Clock", primary = "No alarms")
-    val timeFormat = DateTimeFormatter.ofPattern("h:mm a")
     val at = LocalDateTime.ofInstant(Instant.ofEpochMilli(next.first), zone)
     val label = next.second.label.ifEmpty { "Alarm" }
     val freshnessMillis = (next.first - nowMillis).coerceIn(
@@ -54,14 +66,14 @@ fun clockTileSnapshot(alarms: List<WearClockAlarm>, nowMillis: Long, zone: ZoneI
     )
     return TileSnapshot(
         appName = "Clock",
-        primary = at.format(timeFormat),
+        primary = formatWearAlarmTime(at.hour, at.minute, is24Hour),
         secondary = label,
         freshnessMillis = freshnessMillis,
     )
 }
 
 /** Next fire time for [alarm] after [nowMillis]; weekday bit 0 = Sunday, 0 mask = one-shot. */
-fun nextTriggerMillis(alarm: WearClockAlarm, nowMillis: Long, zone: ZoneId): Long =
+fun nextTriggerMillis(alarm: WearClockAlarm, nowMillis: Long, zone: ZoneId): Long? =
     nextWearAlarmTriggerMillis(
         hour = alarm.hour,
         minute = alarm.minute,

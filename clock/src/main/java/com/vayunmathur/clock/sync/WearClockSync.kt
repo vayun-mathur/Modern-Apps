@@ -18,6 +18,7 @@ import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
 import com.vayunmathur.library.wearlink.conduit.OpenOnPhoneLauncher
 import com.vayunmathur.library.wearlink.conduit.WearLinkClientNode
 import java.io.DataInputStream
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -66,8 +67,18 @@ class WearClockSync private constructor(context: Context) {
         private var instance: WearClockSync? = null
 
         /** The process-wide sync (activity and any future settings UI agree on one). */
-        fun get(context: Context): WearClockSync = instance ?: synchronized(this) {
-            instance ?: WearClockSync(context.applicationContext).also { instance = it }
+        fun get(context: Context): WearClockSync {
+            val appContext = context.applicationContext
+            val existing = instance
+            if (existing != null && existing.appContext === appContext) return existing
+            return synchronized(this) {
+                val again = instance
+                if (again != null && again.appContext === appContext) {
+                    again
+                } else {
+                    WearClockSync(appContext).also { instance = it }
+                }
+            }
         }
     }
 
@@ -111,12 +122,11 @@ class WearClockSync private constructor(context: Context) {
         listener,
     )
 
-    private var started = false
+    private val started = AtomicBoolean(false)
     private var pendingPublish: Job? = null
 
     fun start() {
-        if (started) return
-        started = true
+        if (!started.compareAndSet(false, true)) return
         scope.launch {
             node.state.collect { linkState ->
                 val present = linkState is WearLinkState.Connected
@@ -151,9 +161,22 @@ class WearClockSync private constructor(context: Context) {
         scope.launch { publishSnapshot() }
     }
 
+    /**
+     * Wait for the conduit service binding (up to [timeoutMs]) and publish a
+     * fresh snapshot. Used by [ConduitSyncTriggerReceiver] inside `goAsync()`
+     * so the broadcast does not finish before the snapshot reaches the conduit.
+     */
+    suspend fun awaitBoundAndPublish(timeoutMs: Long = 7_000L): Boolean {
+        if (!node.awaitBound(timeoutMs)) {
+            Log.status(TAG, "conduit did not bind within ${timeoutMs}ms")
+            return false
+        }
+        return publishSnapshot()
+    }
+
     /** Build the bounded snapshot from Room + world-clock prefs and publish it. */
-    suspend fun publishSnapshot() {
-        val snapshot = withContext(Dispatchers.IO) { buildSnapshot() } ?: return
+    suspend fun publishSnapshot(): Boolean {
+        val snapshot = withContext(Dispatchers.IO) { buildSnapshot() } ?: return false
         val sent = node.putData(
             WearClockProtocol.SNAPSHOT_PATH,
             WearClockProtocol.json.encodeToString(snapshot).encodeToByteArray(),
@@ -168,6 +191,7 @@ class WearClockSync private constructor(context: Context) {
         } else {
             Log.status(TAG, "publish snapshot not delivered (conduit link not connected)")
         }
+        return sent
     }
 
     private suspend fun buildSnapshot(): WearClockSnapshot? = runCatching {

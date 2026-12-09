@@ -25,6 +25,7 @@
     <string name="wear_paused">Paused</string>
     <string name="wear_pause">Tap to pause</string>
     <string name="wear_resume">Tap to resume</string>
+    <string name="wear_restart">Tap to restart</string>
     <string name="wear_delete">Delete</string>
     <string name="wear_start">Start</string>
     <string name="wear_lap">Lap</string>

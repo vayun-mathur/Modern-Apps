@@ -7,6 +7,7 @@ import kotlinx.coroutines.launch
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import android.text.format.DateFormat
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -41,6 +42,7 @@ import kotlin.time.Instant
 fun WearAlarmDetailScreen(store: WearClockStore, alarmId: Long, onBack: () -> Unit) {
     val persisted by store.state.collectAsState()
     val context = LocalContext.current
+    val is24Hour = DateFormat.is24HourFormat(context)
     val scope = rememberCoroutineScope()
     val alarm = persisted.snapshot.alarms.firstOrNull { it.alarmId == alarmId }
     val nowMillis = System.currentTimeMillis()
@@ -73,7 +75,7 @@ fun WearAlarmDetailScreen(store: WearClockStore, alarmId: Long, onBack: () -> Un
         } else {
             item {
                 Text(
-                    formatWearAlarmTime(alarm.hour, alarm.minute),
+                    formatWearAlarmTime(alarm.hour, alarm.minute, is24Hour),
                     style = MaterialTheme.typography.display2,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
@@ -104,7 +106,7 @@ fun WearAlarmDetailScreen(store: WearClockStore, alarmId: Long, onBack: () -> Un
                     Text(
                         stringResource(
                             R.string.wear_next_ring,
-                            "${next.date} ${formatWearAlarmTime(next.hour, next.minute)}",
+                            "${next.date} ${formatWearAlarmTime(next.hour, next.minute, is24Hour)}",
                         ),
                         style = MaterialTheme.typography.body2,
                         textAlign = TextAlign.Center,

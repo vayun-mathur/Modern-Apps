@@ -63,6 +63,24 @@ fun startWatchTimer(timer: WatchTimer, wallNowMillis: Long, elapsedNowMillis: Lo
         startElapsedMillis = elapsedNowMillis,
     )
 
+/**
+ * Resume a paused [timer], or restart a finished / 0 ms timer from its full
+ * [WatchTimer.totalMillis] so tapping a finished timer never schedules a 0 ms ring.
+ */
+fun resumeOrRestartWatchTimer(
+    timer: WatchTimer,
+    wallNowMillis: Long,
+    elapsedNowMillis: Long?,
+): WatchTimer {
+    val liveRemaining = watchTimerRemainingMillis(timer, wallNowMillis, elapsedNowMillis)
+    val base = if (timer.finished || liveRemaining <= 0L) {
+        timer.copy(remainingMillis = timer.totalMillis, finished = false)
+    } else {
+        timer
+    }
+    return startWatchTimer(base, wallNowMillis, elapsedNowMillis)
+}
+
 /** Pause: bank the live remainder and drop the anchors. */
 fun pauseWatchTimer(timer: WatchTimer, wallNowMillis: Long, elapsedNowMillis: Long?): WatchTimer =
     timer.copy(
@@ -70,6 +88,36 @@ fun pauseWatchTimer(timer: WatchTimer, wallNowMillis: Long, elapsedNowMillis: Lo
         remainingMillis = watchTimerRemainingMillis(timer, wallNowMillis, elapsedNowMillis),
         startElapsedMillis = null,
     )
+
+/**
+ * Rebase a running [timer] across a device reboot using the wall-clock delta
+ * (`elapsedNowMillis = null`) because pre-boot monotonic time is meaningless.
+ * Surviving timers are re-anchored on both the new wall and post-boot monotonic
+ * clocks; expired timers are marked finished at 0 ms.
+ */
+fun rebaseWatchTimerAfterBoot(
+    timer: WatchTimer,
+    wallNowMillis: Long,
+    postBootElapsedMillis: Long,
+): WatchTimer {
+    if (!timer.running || timer.finished) return timer
+    val remaining = watchTimerRemainingMillis(timer, wallNowMillis, elapsedNowMillis = null)
+    return if (remaining <= 0L) {
+        timer.copy(
+            running = false,
+            finished = true,
+            remainingMillis = 0L,
+            startWallMillis = wallNowMillis,
+            startElapsedMillis = null,
+        )
+    } else {
+        timer.copy(
+            remainingMillis = remaining,
+            startWallMillis = wallNowMillis,
+            startElapsedMillis = postBootElapsedMillis,
+        )
+    }
+}
 
 /** A watch-native stopwatch: banked time plus a live dual-base run segment. */
 @Serializable
@@ -113,6 +161,29 @@ fun pauseWatchStopwatch(
     startElapsedMillis = null,
 )
 
+/**
+ * Rebase a running [stopwatch] across a reboot: banks elapsed time strictly on
+ * the wall-clock delta (`elapsedNowMillis = null`) and re-anchors both wall and
+ * post-boot monotonic bases at [wallNowMillis] / [postBootElapsedMillis].
+ */
+fun rebaseWatchStopwatchAfterBoot(
+    stopwatch: WatchStopwatch,
+    wallNowMillis: Long,
+    postBootElapsedMillis: Long,
+): WatchStopwatch {
+    if (!stopwatch.running) return stopwatch
+    val elapsed = watchStopwatchElapsedMillis(stopwatch, wallNowMillis, elapsedNowMillis = null)
+    return stopwatch.copy(
+        bankedMillis = elapsed,
+        startWallMillis = wallNowMillis,
+        startElapsedMillis = postBootElapsedMillis,
+    )
+}
+
+/** Milliseconds from [nowMillis] until the next whole wall-clock minute boundary (1..60_000). */
+fun millisUntilNextMinute(nowMillis: Long): Long =
+    60_000L - Math.floorMod(nowMillis, 60_000L)
+
 /** Preset timer lengths offered on the watch, in millis. */
 val WATCH_TIMER_PRESETS_MILLIS: List<Long> =
     listOf(60_000L, 300_000L, 600_000L, 900_000L, 1_800_000L, 3_600_000L)
@@ -145,8 +216,9 @@ fun formatWatchStopwatch(millis: Long): String {
     return "$base.$tenths"
 }
 
-/** "7:05 AM" for an alarm time. */
-fun formatWearAlarmTime(hour: Int, minute: Int): String {
+/** "7:05 AM" (12-hour) or "07:05" (24-hour) for an alarm or clock time. */
+fun formatWearAlarmTime(hour: Int, minute: Int, is24Hour: Boolean = false): String {
+    if (is24Hour) return "%02d:%02d".format(hour, minute)
     val suffix = if (hour < 12) "AM" else "PM"
     val hour12 = if (hour % 12 == 0) 12 else hour % 12
     return "%d:%02d %s".format(hour12, minute, suffix)
