@@ -1308,7 +1308,7 @@
           <Variant mode="AMBIENT" target="alpha" value="0" />
           <PartDraw x="0" y="0" width="105" height="105">
             <Ellipse x="1.5" y="1.5" width="102.0" height="102.0">
-              <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3.8" />
+              <Stroke color="[CONFIGURATION.themeColor.3]" thickness="3.8" />
             </Ellipse>
           </PartDraw>
         </Group>
@@ -1334,21 +1334,23 @@
             <PartText x="8" y="36" width="87" height="24">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
-                <Font family="facefont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
+                <Font family="facefont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
                   </Template>
                 </Font>
               </Text>
             </PartText>
-            <PartText x="10" y="60" width="83" height="26">
+            <Group name="g_corsa_it_txt_1" x="10" y="60" width="83" height="26" alpha="128">
+  <PartText x="0" y="0" width="83" height="26">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
-                <Font family="facefont" size="24" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+                <Font family="facefont" size="24" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
               </Text>
             </PartText>
+</Group>
           </Compare>
           <Compare expression="c0_t">
             <PartText x="8" y="22" width="87" height="26">
@@ -1403,7 +1405,7 @@
           <Variant mode="AMBIENT" target="alpha" value="0" />
           <PartDraw x="0" y="0" width="105" height="105">
             <Ellipse x="1.5" y="1.5" width="102.0" height="102.0">
-              <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3.8" />
+              <Stroke color="[CONFIGURATION.themeColor.3]" thickness="3.8" />
             </Ellipse>
           </PartDraw>
         </Group>
@@ -1425,7 +1427,7 @@
           <Variant mode="AMBIENT" target="alpha" value="0" />
           <PartDraw x="0" y="0" width="105" height="105">
             <Ellipse x="1.5" y="1.5" width="102.0" height="102.0">
-              <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3.8" />
+              <Stroke color="[CONFIGURATION.themeColor.3]" thickness="3.8" />
             </Ellipse>
           </PartDraw>
         </Group>
@@ -1443,7 +1445,7 @@
         </PartImage>
       </Complication>
       <Complication type="RANGED_VALUE">
-        <Group x="0" y="0" width="105" height="105" alpha="210" name="g_corsa_0_rv_hi">
+        <Group x="0" y="0" width="105" height="105" alpha="179" name="g_corsa_0_rv_hi">
           <Variant mode="AMBIENT" target="alpha" value="110" />
           <PartDraw x="0" y="0" width="105" height="105">
             <Line startX="25.2" startY="85.1" endX="20.1" endY="91.1">
@@ -1633,7 +1635,7 @@
             </Ellipse>
           </PartDraw>
         </Group>
-        <Group x="0" y="0" width="105" height="105" alpha="46" name="g_corsa_0_rv_glow">
+        <Group x="0" y="0" width="105" height="105" alpha="51" name="g_corsa_0_rv_glow">
           <Variant mode="AMBIENT" target="alpha" value="0" />
           <PartDraw x="0" y="0" width="105" height="105">
             <Arc centerX="52.5" centerY="52.5" width="93.0" height="93.0" startAngle="216" endAngle="504">
@@ -1683,7 +1685,7 @@
         </Condition>
       </Complication>
       <Complication type="GOAL_PROGRESS">
-        <Group x="0" y="0" width="105" height="105" alpha="210" name="g_corsa_0_gp_hi">
+        <Group x="0" y="0" width="105" height="105" alpha="179" name="g_corsa_0_gp_hi">
           <Variant mode="AMBIENT" target="alpha" value="110" />
           <PartDraw x="0" y="0" width="105" height="105">
             <Line startX="25.2" startY="85.1" endX="20.1" endY="91.1">
@@ -1873,7 +1875,7 @@
             </Ellipse>
           </PartDraw>
         </Group>
-        <Group x="0" y="0" width="105" height="105" alpha="46" name="g_corsa_0_gp_glow">
+        <Group x="0" y="0" width="105" height="105" alpha="51" name="g_corsa_0_gp_glow">
           <Variant mode="AMBIENT" target="alpha" value="0" />
           <PartDraw x="0" y="0" width="105" height="105">
             <Arc centerX="52.5" centerY="52.5" width="93.0" height="93.0" startAngle="216" endAngle="504">
@@ -2040,7 +2042,7 @@
           <Variant mode="AMBIENT" target="alpha" value="0" />
           <PartDraw x="0" y="0" width="103" height="103">
             <Ellipse x="2.0" y="2.0" width="99.0" height="99.0">
-              <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3.8" />
+              <Stroke color="[CONFIGURATION.themeColor.3]" thickness="3.8" />
             </Ellipse>
           </PartDraw>
         </Group>
@@ -2066,21 +2068,23 @@
             <PartText x="8" y="36" width="87" height="24">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
-                <Font family="facefont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
+                <Font family="facefont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
                   </Template>
                 </Font>
               </Text>
             </PartText>
-            <PartText x="10" y="60" width="83" height="26">
+            <Group name="g_corsa_it_txt_2" x="10" y="60" width="83" height="26" alpha="128">
+  <PartText x="0" y="0" width="83" height="26">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
-                <Font family="facefont" size="24" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+                <Font family="facefont" size="24" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
               </Text>
             </PartText>
+</Group>
           </Compare>
           <Compare expression="c1_t">
             <PartText x="8" y="22" width="87" height="26">
@@ -2135,7 +2139,7 @@
           <Variant mode="AMBIENT" target="alpha" value="0" />
           <PartDraw x="0" y="0" width="103" height="103">
             <Ellipse x="2.0" y="2.0" width="99.0" height="99.0">
-              <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3.8" />
+              <Stroke color="[CONFIGURATION.themeColor.3]" thickness="3.8" />
             </Ellipse>
           </PartDraw>
         </Group>
@@ -2157,7 +2161,7 @@
           <Variant mode="AMBIENT" target="alpha" value="0" />
           <PartDraw x="0" y="0" width="103" height="103">
             <Ellipse x="2.0" y="2.0" width="99.0" height="99.0">
-              <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3.8" />
+              <Stroke color="[CONFIGURATION.themeColor.3]" thickness="3.8" />
             </Ellipse>
           </PartDraw>
         </Group>
@@ -2175,7 +2179,7 @@
         </PartImage>
       </Complication>
       <Complication type="RANGED_VALUE">
-        <Group x="0" y="0" width="103" height="103" alpha="210" name="g_corsa_1_rv_hi">
+        <Group x="0" y="0" width="103" height="103" alpha="179" name="g_corsa_1_rv_hi">
           <Variant mode="AMBIENT" target="alpha" value="110" />
           <PartDraw x="0" y="0" width="103" height="103">
             <Line startX="24.7" startY="83.5" endX="19.7" endY="89.4">
@@ -2365,7 +2369,7 @@
             </Ellipse>
           </PartDraw>
         </Group>
-        <Group x="0" y="0" width="103" height="103" alpha="46" name="g_corsa_1_rv_glow">
+        <Group x="0" y="0" width="103" height="103" alpha="51" name="g_corsa_1_rv_glow">
           <Variant mode="AMBIENT" target="alpha" value="0" />
           <PartDraw x="0" y="0" width="103" height="103">
             <Arc centerX="51.5" centerY="51.5" width="91.0" height="91.0" startAngle="216" endAngle="504">
@@ -2415,7 +2419,7 @@
         </Condition>
       </Complication>
       <Complication type="GOAL_PROGRESS">
-        <Group x="0" y="0" width="103" height="103" alpha="210" name="g_corsa_1_gp_hi">
+        <Group x="0" y="0" width="103" height="103" alpha="179" name="g_corsa_1_gp_hi">
           <Variant mode="AMBIENT" target="alpha" value="110" />
           <PartDraw x="0" y="0" width="103" height="103">
             <Line startX="24.7" startY="83.5" endX="19.7" endY="89.4">
@@ -2605,7 +2609,7 @@
             </Ellipse>
           </PartDraw>
         </Group>
-        <Group x="0" y="0" width="103" height="103" alpha="46" name="g_corsa_1_gp_glow">
+        <Group x="0" y="0" width="103" height="103" alpha="51" name="g_corsa_1_gp_glow">
           <Variant mode="AMBIENT" target="alpha" value="0" />
           <PartDraw x="0" y="0" width="103" height="103">
             <Arc centerX="51.5" centerY="51.5" width="91.0" height="91.0" startAngle="216" endAngle="504">

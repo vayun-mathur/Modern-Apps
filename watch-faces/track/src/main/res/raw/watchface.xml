@@ -515,7 +515,7 @@
               <Variant mode="AMBIENT" target="alpha" value="0" />
               <PartDraw x="0" y="0" width="450" height="450">
                 <Arc centerX="225.0" centerY="225.0" width="422.0" height="422.0" startAngle="193.26" endAngle="346.74">
-                  <Stroke color="[CONFIGURATION.themeColor.0]" thickness="26.0" cap="ROUND" />
+                  <Stroke color="[CONFIGURATION.themeColor.3]" thickness="26.0" cap="ROUND" />
                 </Arc>
               </PartDraw>
             </Group>
@@ -523,7 +523,7 @@
               <Variant mode="AMBIENT" target="alpha" value="51" />
               <PartDraw x="0" y="0" width="450" height="450">
                 <Arc centerX="225.0" centerY="225.0" width="422.0" height="422.0" startAngle="193.26" endAngle="346.74">
-                  <Stroke color="[CONFIGURATION.themeColor.0]" thickness="13.00" cap="ROUND" />
+                  <Stroke color="[CONFIGURATION.themeColor.3]" thickness="13.00" cap="ROUND" />
                 </Arc>
               </PartDraw>
             </Group>
@@ -562,7 +562,7 @@
               <Variant mode="AMBIENT" target="alpha" value="0" />
               <PartDraw x="0" y="0" width="450" height="450">
                 <Arc centerX="225.0" centerY="225.0" width="422.0" height="422.0" startAngle="193.26" endAngle="346.74">
-                  <Stroke color="[CONFIGURATION.themeColor.0]" thickness="26.0" cap="ROUND" />
+                  <Stroke color="[CONFIGURATION.themeColor.3]" thickness="26.0" cap="ROUND" />
                 </Arc>
               </PartDraw>
             </Group>
@@ -570,7 +570,7 @@
               <Variant mode="AMBIENT" target="alpha" value="51" />
               <PartDraw x="0" y="0" width="450" height="450">
                 <Arc centerX="225.0" centerY="225.0" width="422.0" height="422.0" startAngle="193.26" endAngle="346.74">
-                  <Stroke color="[CONFIGURATION.themeColor.0]" thickness="13.00" cap="ROUND" />
+                  <Stroke color="[CONFIGURATION.themeColor.3]" thickness="13.00" cap="ROUND" />
                 </Arc>
               </PartDraw>
             </Group>
@@ -629,14 +629,14 @@
               <Variant mode="AMBIENT" target="alpha" value="0" />
               <Arc centerX="225.0" centerY="225.0" width="422.0" height="422.0" startAngle="13.26" endAngle="166.74">
                 <Transform target="endAngle" value="13.263 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 153.474" />
-                <Stroke color="[CONFIGURATION.themeColor.2]" thickness="26.0" cap="ROUND" />
+                <Stroke color="[CONFIGURATION.themeColor.0]" thickness="26.0" cap="ROUND" />
               </Arc>
             </PartDraw>
             <PartDraw x="0" y="0" width="450" height="450" alpha="0">
               <Variant mode="AMBIENT" target="alpha" value="255" />
               <Arc centerX="225.0" centerY="225.0" width="422.0" height="422.0" startAngle="13.26" endAngle="166.74">
                 <Transform target="endAngle" value="13.263 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 153.474" />
-                <Stroke color="[CONFIGURATION.themeColor.2]" thickness="13.00" cap="ROUND" />
+                <Stroke color="[CONFIGURATION.themeColor.0]" thickness="13.00" cap="ROUND" />
               </Arc>
             </PartDraw>
             <Group name="ind_trackRight_RA" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
@@ -676,14 +676,14 @@
               <Variant mode="AMBIENT" target="alpha" value="0" />
               <Arc centerX="225.0" centerY="225.0" width="422.0" height="422.0" startAngle="13.26" endAngle="166.74">
                 <Transform target="endAngle" value="13.263 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 153.474" />
-                <Stroke color="[CONFIGURATION.themeColor.2]" thickness="26.0" cap="ROUND" />
+                <Stroke color="[CONFIGURATION.themeColor.0]" thickness="26.0" cap="ROUND" />
               </Arc>
             </PartDraw>
             <PartDraw x="0" y="0" width="450" height="450" alpha="0">
               <Variant mode="AMBIENT" target="alpha" value="255" />
               <Arc centerX="225.0" centerY="225.0" width="422.0" height="422.0" startAngle="13.26" endAngle="166.74">
                 <Transform target="endAngle" value="13.263 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 153.474" />
-                <Stroke color="[CONFIGURATION.themeColor.2]" thickness="13.00" cap="ROUND" />
+                <Stroke color="[CONFIGURATION.themeColor.0]" thickness="13.00" cap="ROUND" />
               </Arc>
             </PartDraw>
             <Group name="ind_trackRight_GO" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">

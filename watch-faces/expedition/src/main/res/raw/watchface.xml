@@ -1250,7 +1250,7 @@
             <PartText x="8" y="31" width="71" height="22">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
-                <Font family="monobold" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                <Font family="monobold" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
                   </Template>
                 </Font>
@@ -1270,7 +1270,7 @@
             <PartText x="8" y="18" width="71" height="24">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
-                <Font family="monobold" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                <Font family="monobold" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
                   </Template>
                 </Font>
@@ -1676,7 +1676,7 @@
             <PartText x="8" y="31" width="71" height="22">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
-                <Font family="monobold" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                <Font family="monobold" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
                   </Template>
                 </Font>
@@ -1696,7 +1696,7 @@
             <PartText x="8" y="18" width="71" height="24">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
-                <Font family="monobold" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                <Font family="monobold" size="18" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
                   </Template>
                 </Font>
@@ -2139,7 +2139,7 @@
             <PartText x="0" y="0" width="450" height="450">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <TextCircular centerX="225" centerY="225" width="379.0" height="379.0" startAngle="34.0" endAngle="42.5" direction="CLOCKWISE" align="CENTER">
-                <Font family="monobold" size="19" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+                <Font family="monobold" size="19" weight="BOLD" color="#FFB8B8B8">
                   <Template>%d<Parameter expression="round([COMPLICATION.RANGED_VALUE_MIN])" />
                   </Template>
                 </Font>
@@ -2165,7 +2165,7 @@
             <PartText x="0" y="0" width="450" height="450">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <TextCircular centerX="225" centerY="225" width="379.0" height="379.0" startAngle="67.0" endAngle="75.5" direction="CLOCKWISE" align="CENTER">
-                <Font family="monobold" size="19" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+                <Font family="monobold" size="19" weight="BOLD" color="#FFB8B8B8">
                   <Template>%d<Parameter expression="round([COMPLICATION.RANGED_VALUE_MAX])" />
                   </Template>
                 </Font>
