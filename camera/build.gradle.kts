@@ -166,6 +166,9 @@ dependencies {
     // watch sync code writes through.
     implementation(libs.androidx.wear.compose.material)
     implementation(project(":library:log"))
+    // Android XR: same APK runs flat on phone/watch and as a spatial panel
+    // on headsets; SpatialAppHost decides at runtime.
+    implementation(project(":library:xr"))
     implementation(libs.kotlinx.coroutines.android)
     // Mockito is already a cataloged test dep used the same way by
     // sibling modules (e.g. :office): ContentResolver is final-method

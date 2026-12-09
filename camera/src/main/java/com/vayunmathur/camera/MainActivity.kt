@@ -29,6 +29,7 @@ import com.vayunmathur.library.util.ListPage
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.NavKey
 import com.vayunmathur.library.util.rememberNavBackStack
+import com.vayunmathur.library.xr.ui.SpatialAppHost
 import kotlinx.serialization.Serializable
 
 /**
@@ -105,38 +106,45 @@ class MainActivity : MaActivity() {
         // On a watch this activity is finishing towards WearMainActivity;
         // compose nothing (and touch no phone state) in the meantime.
         if (routedToWear) return
-        AppPermissionsGate(
-            spec = AppPermissionsSpec(
-                title = getString(R.string.grant_camera_permission),
-                requirements = listOf(
-                    PermissionRequirement.Runtime(
-                        arrayOf(
-                            Manifest.permission.CAMERA,
-                            Manifest.permission.RECORD_AUDIO
+        // XR: spatial panel on headsets, direct render everywhere else.
+        // The gate hosts MainNavigation, so wrapping the gate puts the
+        // permission wall and the navigation it guards in the same panel;
+        // on XR no camera device exists, so past the gate the viewfinder
+        // shows its existing bind-failed error/retry state (no fake camera).
+        SpatialAppHost {
+            AppPermissionsGate(
+                spec = AppPermissionsSpec(
+                    title = getString(R.string.grant_camera_permission),
+                    requirements = listOf(
+                        PermissionRequirement.Runtime(
+                            arrayOf(
+                                Manifest.permission.CAMERA,
+                                Manifest.permission.RECORD_AUDIO
+                            )
                         )
                     )
                 )
-            )
-        ) {
-            val backStack = rememberNavBackStack<Route>(Route.Camera)
-            // Land on settings when opened from the system App Info page.
-            backStack.OpenSettingsIfRequested(Route.Settings)
-            MainNavigation(backStack) {
-                // Camera is the list pane and Settings its detail pane: on
-                // medium+ widths the settings form sits beside the live
-                // viewfinder (changes are visible as they are made) instead
-                // of taking over the screen, while phones keep the current
-                // single-pane push. The viewfinder itself stays full-bleed
-                // inside its pane — it is immersive, never split internally.
-                entry<Route.Camera>(metadata = ListPage() + FullscreenPage()) {
-                    CameraScreen(
-                        backStack,
-                        viewModel,
-                        onCaptureResult = if (captureForResult) ::finishWithCaptureResult else null
-                    )
-                }
-                entry<Route.Settings>(metadata = ListDetailPage()) {
-                    SettingsPage(backStack, viewModel)
+            ) {
+                val backStack = rememberNavBackStack<Route>(Route.Camera)
+                // Land on settings when opened from the system App Info page.
+                backStack.OpenSettingsIfRequested(Route.Settings)
+                MainNavigation(backStack) {
+                    // Camera is the list pane and Settings its detail pane: on
+                    // medium+ widths the settings form sits beside the live
+                    // viewfinder (changes are visible as they are made) instead
+                    // of taking over the screen, while phones keep the current
+                    // single-pane push. The viewfinder itself stays full-bleed
+                    // inside its pane — it is immersive, never split internally.
+                    entry<Route.Camera>(metadata = ListPage() + FullscreenPage()) {
+                        CameraScreen(
+                            backStack,
+                            viewModel,
+                            onCaptureResult = if (captureForResult) ::finishWithCaptureResult else null
+                        )
+                    }
+                    entry<Route.Settings>(metadata = ListDetailPage()) {
+                        SettingsPage(backStack, viewModel)
+                    }
                 }
             }
         }

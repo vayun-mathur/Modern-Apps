@@ -6,7 +6,7 @@ _Install: ./install camera (dev by default)._
 - Gradle: :camera / dir: camera/
 - Package roots present: ui, domain, platform, data, sync
 - Entry files: MainActivity.kt (sole launcher; routes watches to WearMainActivity), Route.kt (`Route.Camera` / `Route.Settings`), ui/WearMainActivity.kt
-- Deps: :library:ml, :library:wearlink, :library:log, Wear Compose material
+- Deps: :library:ml, :library:wearlink, :library:log, :library:xr, Wear Compose material
 - Metadata: metadata_data/camera.md (present)
 - Rust: yes / screenshotTest: yes (phone + large-tablet preview-rendered over a screenshot-only fake viewfinder scene)
 
@@ -45,6 +45,9 @@ conduit's signature permission) serve the phone path:
 `sync/ConduitSyncTriggerReceiver` starts the sync so queued conduit
 ops replay, and `sync/OpenOnPhoneReceiver` launches `MainActivity`
 for a direct open-on-phone broadcast.
+
+## Android XR (same APK on headsets)
+The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest); the camera and camera-autofocus features are `required="false"`, so the APK installs on headsets. `MainActivity.Content` wraps the permission gate hosting `MainNavigation` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the camera UI renders in a spatial panel; everywhere else it renders directly, unchanged. XR gives third-party apps no camera frames, Camera2 device or capture, so on a headset the panel shows the permission gate and then the viewfinder's existing bind-failed error/retry state — no fake viewfinder is shown. The watch routing in `MainActivity.onCreate` runs before any of this and the watch companion path is untouched, so the watch experience is unchanged.
 
 ## Wear sync (Watch conduit client)
 **Protocol:** shared wire types live in `:library:wearlink` at `com.vayunmathur.library.wearlink.camera.WearCameraProtocol`; the golden-JSON tests in this module pin the shared code's wire format.
