@@ -110,7 +110,7 @@
     </Condition>
     <ComplicationSlot slotId="bedtimeArc" x="25" y="25" width="400" height="400" supportedTypes="SHORT_TEXT LONG_TEXT RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS MONOCHROMATIC_IMAGE SMALL_IMAGE">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
-      <BoundingArc centerX="200" centerY="200" width="258" height="258" thickness="28" startAngle="150" endAngle="212" />
+      <BoundingArc centerX="200" centerY="200" width="300" height="300" thickness="44" startAngle="148" endAngle="212" isRoundEdge="TRUE" />
       <Complication type="SHORT_TEXT">
         <Condition>
           <Expressions>
@@ -123,7 +123,7 @@
             </PartImage>
             <PartText x="0" y="0" width="400" height="400" alpha="139">
               <Variant mode="AMBIENT" target="alpha" value="125" />
-              <TextCircular centerX="200" centerY="200" width="258" height="258" startAngle="199" endAngle="150" direction="COUNTER_CLOCKWISE" align="CENTER">
+              <TextCircular centerX="200" centerY="200" width="262" height="262" startAngle="199" endAngle="150" direction="COUNTER_CLOCKWISE" align="CENTER">
                 <Font family="arcfont" size="29" weight="BOLD" color="[CONFIGURATION.themeColor.0]" letterSpacing="0.4">
                   <Upper>
                     <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
@@ -136,7 +136,7 @@
           <Default>
             <PartText x="0" y="0" width="400" height="400" alpha="139">
               <Variant mode="AMBIENT" target="alpha" value="125" />
-              <TextCircular centerX="200" centerY="200" width="258" height="258" startAngle="208" endAngle="152" direction="COUNTER_CLOCKWISE" align="CENTER">
+              <TextCircular centerX="200" centerY="200" width="262" height="262" startAngle="208" endAngle="152" direction="COUNTER_CLOCKWISE" align="CENTER">
                 <Font family="arcfont" size="29" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Upper>
                     <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
@@ -151,7 +151,7 @@
       <Complication type="LONG_TEXT">
         <PartText x="0" y="0" width="400" height="400" alpha="139">
           <Variant mode="AMBIENT" target="alpha" value="125" />
-          <TextCircular centerX="200" centerY="200" width="258" height="258" startAngle="208" endAngle="152" direction="COUNTER_CLOCKWISE" align="CENTER">
+          <TextCircular centerX="200" centerY="200" width="262" height="262" startAngle="208" endAngle="152" direction="COUNTER_CLOCKWISE" align="CENTER">
             <Font family="arcfont" size="29" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
               <Upper>
                 <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
@@ -173,7 +173,7 @@
             </PartImage>
             <PartText x="0" y="0" width="400" height="400" alpha="139">
               <Variant mode="AMBIENT" target="alpha" value="125" />
-              <TextCircular centerX="200" centerY="200" width="258" height="258" startAngle="199" endAngle="150" direction="COUNTER_CLOCKWISE" align="CENTER">
+              <TextCircular centerX="200" centerY="200" width="262" height="262" startAngle="199" endAngle="150" direction="COUNTER_CLOCKWISE" align="CENTER">
                 <Font family="arcfont" size="29" weight="BOLD" color="[CONFIGURATION.themeColor.0]" letterSpacing="0.4">
                   <Upper>
                     <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
@@ -186,7 +186,7 @@
           <Default>
             <PartText x="0" y="0" width="400" height="400" alpha="139">
               <Variant mode="AMBIENT" target="alpha" value="125" />
-              <TextCircular centerX="200" centerY="200" width="258" height="258" startAngle="208" endAngle="152" direction="COUNTER_CLOCKWISE" align="CENTER">
+              <TextCircular centerX="200" centerY="200" width="262" height="262" startAngle="208" endAngle="152" direction="COUNTER_CLOCKWISE" align="CENTER">
                 <Font family="arcfont" size="29" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Upper>
                     <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
@@ -210,7 +210,7 @@
             </PartImage>
             <PartText x="0" y="0" width="400" height="400" alpha="139">
               <Variant mode="AMBIENT" target="alpha" value="125" />
-              <TextCircular centerX="200" centerY="200" width="258" height="258" startAngle="199" endAngle="150" direction="COUNTER_CLOCKWISE" align="CENTER">
+              <TextCircular centerX="200" centerY="200" width="262" height="262" startAngle="199" endAngle="150" direction="COUNTER_CLOCKWISE" align="CENTER">
                 <Font family="arcfont" size="29" weight="BOLD" color="[CONFIGURATION.themeColor.0]" letterSpacing="0.4">
                   <Upper>
                     <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
@@ -223,7 +223,7 @@
           <Default>
             <PartText x="0" y="0" width="400" height="400" alpha="139">
               <Variant mode="AMBIENT" target="alpha" value="125" />
-              <TextCircular centerX="200" centerY="200" width="258" height="258" startAngle="208" endAngle="152" direction="COUNTER_CLOCKWISE" align="CENTER">
+              <TextCircular centerX="200" centerY="200" width="262" height="262" startAngle="208" endAngle="152" direction="COUNTER_CLOCKWISE" align="CENTER">
                 <Font family="arcfont" size="29" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Upper>
                     <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
@@ -247,7 +247,7 @@
             </PartImage>
             <PartText x="0" y="0" width="400" height="400" alpha="139">
               <Variant mode="AMBIENT" target="alpha" value="125" />
-              <TextCircular centerX="200" centerY="200" width="258" height="258" startAngle="199" endAngle="150" direction="COUNTER_CLOCKWISE" align="CENTER">
+              <TextCircular centerX="200" centerY="200" width="262" height="262" startAngle="199" endAngle="150" direction="COUNTER_CLOCKWISE" align="CENTER">
                 <Font family="arcfont" size="29" weight="BOLD" color="[CONFIGURATION.themeColor.0]" letterSpacing="0.4">
                   <Upper>
                     <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
@@ -260,7 +260,7 @@
           <Default>
             <PartText x="0" y="0" width="400" height="400" alpha="139">
               <Variant mode="AMBIENT" target="alpha" value="125" />
-              <TextCircular centerX="200" centerY="200" width="258" height="258" startAngle="208" endAngle="152" direction="COUNTER_CLOCKWISE" align="CENTER">
+              <TextCircular centerX="200" centerY="200" width="262" height="262" startAngle="208" endAngle="152" direction="COUNTER_CLOCKWISE" align="CENTER">
                 <Font family="arcfont" size="29" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
                   <Upper>
                     <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
