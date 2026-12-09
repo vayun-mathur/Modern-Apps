@@ -48,6 +48,19 @@ class ArkoseChallengeDialogTest {
         assertTrue(html.contains("onSuppress"), html)
         assertTrue(html.contains("ArkoseBridge.onReady()"), html)
         assertTrue(html.contains("window.onerror"), html)
+        // Load failure of api.js itself is terminal; page/console errors are not.
+        assertTrue(html.contains("""onerror="ArkoseBridge.onError('Arkose failed to load')""""), html)
+        assertTrue(html.contains("ArkoseBridge.onPageError(String(message))"), html)
+        kotlin.test.assertFalse(
+            html.contains("window.onerror = function(message){ ArkoseBridge.onError"),
+            html,
+        )
+        // Official lifecycle parity: dark theme, focus lock, hide, and
+        // onFailed forwarding a non-blank token to the retry path.
+        assertTrue(html.contains("styleTheme: 'dark'"), html)
+        assertTrue(html.contains("lockFocusToModal: true"), html)
+        assertTrue(html.contains("ArkoseBridge.onHide()"), html)
+        assertTrue(html.contains("if (r && r.token) { ArkoseBridge.onToken(r.token); }"), html)
         kotlin.test.assertFalse(html.contains("arkose-verify"), html)
         kotlin.test.assertFalse(html.contains("ArkoseEnforcement"), html)
     }
@@ -95,6 +108,31 @@ class ArkoseChallengeDialogTest {
         assertNull(buildArkoseChallengeHtml("a b", "https://h.example/v2"))
         assertNull(buildArkoseChallengeHtml("", "https://h.example/v2"))
         assertNull(buildArkoseChallengeHtml("abc", ""))
+    }
+
+    @Test fun html_trimsTrailingSlashFromApiDomain() {
+        val html = buildArkoseChallengeHtml("abc123", "https://a4gds3vfh.hbomax.com/v2/")
+        assertNotNull(html)
+        assertTrue(html.contains("""src="https://a4gds3vfh.hbomax.com/v2/abc123/api.js""""), html)
+        kotlin.test.assertFalse(html.contains("v2//abc123"), html)
+    }
+
+    @Test fun navigation_confinedToArkoseHost() {
+        val domain = "https://a4gds3vfh.hbomax.com/v2"
+        assertTrue(isArkoseNavigationAllowed("https://a4gds3vfh.hbomax.com/v2/page", domain))
+        assertTrue(isArkoseNavigationAllowed("data:text/html,hi", domain))
+        assertTrue(isArkoseNavigationAllowed(null, domain))
+        kotlin.test.assertFalse(isArkoseNavigationAllowed("https://evil.example/phish", domain))
+        kotlin.test.assertFalse(
+            isArkoseNavigationAllowed("https://a4gds3vfh.hbomax.com.evil.example/", domain),
+        )
+    }
+
+    @Test fun watchdog_budgetIsThirtySeconds() {
+        // The watchdog effect itself (delay -> error + Retry nonce bump) is
+        // code-level in the dialog; Robolectric cannot run a real Arkose
+        // load, so the budget constant is what is pinned here.
+        assertEquals(30_000L, ARKOSE_WATCHDOG_MS)
     }
 
     @Test fun baseUrl_isOriginWithTrailingSlash() {
