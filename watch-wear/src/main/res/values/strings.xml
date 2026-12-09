@@ -1,6 +1,7 @@
 <resources>
     <string name="app_name">Watch</string>
     <string name="link_state">Link: %1$s</string>
+    <string name="grant_bluetooth_permission">Grant Bluetooth permission</string>
     <string name="registered_apps">Registered apps</string>
     <string name="no_apps">No app registered</string>
     <string name="app_traffic">%1$s: %2$d msgs, %3$d data</string>

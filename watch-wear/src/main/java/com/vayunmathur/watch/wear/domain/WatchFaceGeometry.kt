@@ -42,8 +42,9 @@ object WatchFaceGeometry {
         return seconds / (12f * 3600f)
     }
 
-    /** "H:MM" in 12-hour form with no leading zero, e.g. "9:05". */
-    fun digitalTime(time: ZonedDateTime): String {
+    /** "H:MM" in 12-hour form with no leading zero (e.g. "9:05"), or "HH:MM" in 24-hour form. */
+    fun digitalTime(time: ZonedDateTime, is24Hour: Boolean = false): String {
+        if (is24Hour) return "%02d:%02d".format(time.hour, time.minute)
         val hour12 = when (val h = time.hour % 12) {
             0 -> 12
             else -> h

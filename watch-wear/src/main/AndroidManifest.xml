@@ -30,6 +30,17 @@
     <!-- Watch Face Push: install this app's pushed WFF faces. -->
     <uses-permission android:name="com.google.wear.permission.PUSH_WATCH_FACES" />
 
+    <queries>
+        <intent>
+            <action android:name="android.service.wallpaper.WallpaperService" />
+            <category android:name="com.google.android.wearable.watchface.category.WATCH_FACE" />
+        </intent>
+        <intent>
+            <action android:name="android.service.wallpaper.LIVE_WALLPAPER_CHOOSER" />
+        </intent>
+        <package android:name="com.google.android.wearable.sysui" />
+    </queries>
+
     <permission
         android:name="com.vayunmathur.watch.permissions.CONDUIT"
         android:protectionLevel="signature" />
@@ -41,6 +52,14 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
         android:theme="@style/Theme.WatchWear">
+
+        <!-- androidx.wear.watchfacepush merges wear-sdk with required="true";
+             override to optional so installs succeed on API 31-32 and
+             devices without the wear-sdk library. -->
+        <uses-library
+            android:name="wear-sdk"
+            android:required="false"
+            tools:replace="android:required" />
 
         <meta-data
             android:name="com.google.android.wearable.standalone"

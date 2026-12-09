@@ -112,9 +112,11 @@ Every other watch app reaches the phone through `WearLinkClientNode`.
   An implicit live-wallpaper change intent is never fired: it
   resolves to a per-face editor instead of the all-faces list.
   Phone-initiated requests reach `ui/FacePickerActivity` through
-  `platform/FacePickerRequest` (a pending intent with the API 34+
-  background-activity-start opt-ins, falling back to a tappable
-  notification): a direct activity start from the conduit callback is
+  `platform/FacePickerRequest` (checks process foreground visibility
+  first: posts a tappable notification directly when not foreground so
+  Android 14+ silent BAL aborts never drop the request, and sends the
+  pending intent with API 34+ opt-ins when foreground with notification
+  fallback): a direct activity start from the conduit callback is
   refused by the platform background-activity rules, so no picker
   appears for phone requests without that delivery.
   No third-party app can set the current face directly, and no

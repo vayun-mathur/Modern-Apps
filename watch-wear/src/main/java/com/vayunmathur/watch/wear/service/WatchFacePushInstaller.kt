@@ -1,12 +1,17 @@
 package com.vayunmathur.watch.wear.service
 
 import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import androidx.wear.watchfacepush.WatchFacePushManager
 import androidx.wear.watchfacepush.WatchFacePushManagerFactory
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.watchfaces.PushFace
 import com.vayunmathur.library.wearlink.watchfaces.PushFaces
 import java.io.File
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
 
 /**
@@ -24,46 +29,78 @@ import org.json.JSONObject
  * appears in the system face carousel; nothing is set active here.
  */
 object WatchFacePushInstaller {
+    private const val TAG = "WatchFacePushInstaller"
     private const val TOKENS_ASSET = "tokens.json"
+    private val pushMutex = Mutex()
 
     /** Add [slug]'s face, or update its existing slot when outdated. False when unsupported/unknown. */
-    suspend fun pushFace(context: Context, slug: String): Boolean {
-        if (!WatchFacePushManagerFactory.isSupported()) return false
-        val face = PushFaces.bySlug(slug) ?: return false
+    suspend fun pushFace(context: Context, slug: String): Boolean = pushMutex.withLock {
+        if (!WatchFacePushManagerFactory.isSupported()) return@withLock false
+        val face = PushFaces.bySlug(slug) ?: return@withLock false
         val manager = WatchFacePushManagerFactory.createWatchFacePushManager(context)
-        val listResponse = manager.listWatchFaces()
-        val existing = listResponse.installedWatchFaceDetails
-            .firstOrNull { it.packageName == face.packageName }
-        val bundledVersion = context.packageManager
-            .getPackageInfo(context.packageName, 0).longVersionCode
-        if (existing != null && existing.versionCode >= bundledVersion) return true
         val token = readTokens(context).optString(face.apkAsset).takeIf { it.isNotEmpty() }
-            ?: error("No validation token for ${face.apkAsset}; rebuild watch-faces/apks")
-        val file = copyAsset(context, face)
-        ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
-            if (existing != null) {
-                manager.updateWatchFace(existing.slotId, fd, token)
-                return@use
+            ?: run {
+                Log.error(TAG, "No validation token for ${face.apkAsset}; rebuild watch-faces/apks")
+                error("No validation token for ${face.apkAsset}; rebuild watch-faces/apks")
             }
-            try {
-                manager.addWatchFace(fd, token)
-            } catch (e: WatchFacePushManager.AddWatchFaceException) {
-                if (e.errorCode != WatchFacePushManager.AddWatchFaceException.ERROR_SLOT_LIMIT_REACHED) throw e
-                // Per-app Push slots are few: adding a new face
-                // replaces the oldest pushed face that is not active,
-                // so an Add from the phone always lands in the carousel.
-                val replace = listResponse.installedWatchFaceDetails
-                    .firstOrNull {
-                        runCatching { !manager.isWatchFaceActive(it.packageName) }.getOrDefault(true)
-                    } ?: listResponse.installedWatchFaceDetails.firstOrNull()
-                    ?: throw e
-                // The first fd was consumed by the failed add; reopen.
-                ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { fd2 ->
-                    manager.updateWatchFace(replace.slotId, fd2, token)
+        val file = copyAssetToTemp(context, face)
+        try {
+            val bundledApkVersion = readArchiveVersionCode(context, file)
+            val listResponse = manager.listWatchFaces()
+            val existing = listResponse.installedWatchFaceDetails
+                .firstOrNull { it.packageName == face.packageName }
+            if (existing != null && bundledApkVersion != null && existing.versionCode >= bundledApkVersion) {
+                return@withLock true
+            }
+            ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
+                if (existing != null) {
+                    manager.updateWatchFace(existing.slotId, fd, token)
+                    return@use
+                }
+                try {
+                    manager.addWatchFace(fd, token)
+                } catch (e: WatchFacePushManager.AddWatchFaceException) {
+                    if (e.errorCode != WatchFacePushManager.AddWatchFaceException.ERROR_SLOT_LIMIT_REACHED) {
+                        Log.error(TAG, "addWatchFace failed for ${face.slug} (errorCode=${e.errorCode})", e)
+                        throw e
+                    }
+                    // Re-query slots after slot-limit failure to avoid evicting a stale entry.
+                    // Default isWatchFaceActive failures to true (active) so we never evict the active face.
+                    val currentFaces = manager.listWatchFaces().installedWatchFaceDetails
+                    val replace = currentFaces.firstOrNull { detail ->
+                        val active = runCatching { manager.isWatchFaceActive(detail.packageName) }
+                            .onFailure { err ->
+                                Log.status(TAG, "isWatchFaceActive failed for ${detail.packageName}", err)
+                            }
+                            .getOrDefault(true)
+                        !active
+                    } ?: run {
+                        Log.error(TAG, "Slot limit reached for ${face.slug} and no inactive face can be evicted", e)
+                        throw e
+                    }
+                    // The first fd was consumed by the failed add; reopen.
+                    ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { fd2 ->
+                        manager.updateWatchFace(replace.slotId, fd2, token)
+                    }
                 }
             }
+            true
+        } finally {
+            file.delete()
         }
-        return true
+    }
+
+    private fun readArchiveVersionCode(context: Context, apkFile: File): Long? {
+        val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            context.packageManager.getPackageArchiveInfo(
+                apkFile.absolutePath,
+                PackageManager.PackageInfoFlags.of(0L),
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            context.packageManager.getPackageArchiveInfo(apkFile.absolutePath, 0)
+        }
+        return info?.longVersionCode
     }
 
     private fun readTokens(context: Context): JSONObject {
@@ -71,12 +108,17 @@ object WatchFacePushInstaller {
         return JSONObject(json)
     }
 
-    private fun copyAsset(context: Context, face: PushFace): File {
+    private fun copyAssetToTemp(context: Context, face: PushFace): File {
         val dir = File(context.cacheDir, "watchfaces").apply { mkdirs() }
-        val file = File(dir, face.apkAsset)
-        context.assets.open(face.apkAsset).use { input ->
-            file.outputStream().use { output -> input.copyTo(output) }
+        val file = File.createTempFile("push_${face.slug}_", ".apk", dir)
+        try {
+            context.assets.open(face.apkAsset).use { input ->
+                file.outputStream().use { output -> input.copyTo(output) }
+            }
+            return file
+        } catch (e: Throwable) {
+            file.delete()
+            throw e
         }
-        return file
     }
 }

@@ -16,7 +16,9 @@ abstract class WatchWatchFaceService(private val spec: WatchFaceSpec) : WatchFac
         complicationSlotsManager: ComplicationSlotsManager,
         currentUserStyleRepository: CurrentUserStyleRepository,
     ): WatchFace {
-        val renderer = WatchFaceRenderer(spec, surfaceHolder, currentUserStyleRepository, watchState)
+        val renderer = WatchFaceRenderer(
+            applicationContext, spec, surfaceHolder, currentUserStyleRepository, watchState,
+        )
         return WatchFace(if (spec.isDigital) WatchFaceType.DIGITAL else WatchFaceType.ANALOG, renderer)
     }
 }

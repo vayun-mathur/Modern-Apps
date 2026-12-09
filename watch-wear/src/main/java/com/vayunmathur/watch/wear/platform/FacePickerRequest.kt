@@ -1,5 +1,6 @@
 package com.vayunmathur.watch.wear.platform
 
+import android.app.ActivityManager
 import android.app.ActivityOptions
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -16,13 +17,13 @@ import com.vayunmathur.watch.wear.ui.FacePickerActivity
  *
  * A plain `startActivity` from the conduit callback is refused by the
  * platform background-activity-launch rules (the calling process is a
- * foreground service with no visible window), so the picker never
- * appeared for phone-initiated select requests. This requester instead
- * sends the trampoline intent as a [PendingIntent] with the documented
- * background-activity-start opt-ins (creator opt-in at creation, sender
- * opt-in at send, API 34+); when the send is still refused it posts a
- * tappable notification whose content intent opens the same trampoline,
- * which the user can always launch from the visible notification shade.
+ * foreground service with no visible window), and on Android 14+ a
+ * background `PendingIntent.send()` aborts silently without throwing.
+ * This requester therefore checks process foreground visibility first:
+ * when the app is not foreground it posts a tappable notification whose
+ * content intent opens the trampoline; when foreground it sends the
+ * [PendingIntent] (with the API 34+ opt-ins) and falls back to the same
+ * notification if `send()` fails.
  */
 object FacePickerRequest {
     private const val CHANNEL_ID = "face_picker"
@@ -33,6 +34,10 @@ object FacePickerRequest {
     fun request(context: Context, component: String, label: String) {
         val appContext = context.applicationContext
         val pending = pendingIntent(appContext, component)
+        if (!isProcessForeground()) {
+            notify(appContext, pending, label)
+            return
+        }
         val sent = runCatching {
             pending.send(
                 appContext, 0, null, null, null, null,
@@ -41,6 +46,13 @@ object FacePickerRequest {
         }.isSuccess
         if (!sent) notify(appContext, pending, label)
     }
+
+    private fun isProcessForeground(): Boolean =
+        runCatching {
+            val info = ActivityManager.RunningAppProcessInfo()
+            ActivityManager.getMyMemoryState(info)
+            info.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
+        }.getOrDefault(false)
 
     private fun pendingIntent(context: Context, component: String): PendingIntent {
         val intent = Intent(context, FacePickerActivity::class.java)

@@ -11,8 +11,11 @@ import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.wearlink.WearLinkPermissions
 import com.vayunmathur.library.wearlink.WearLinkRole
 import com.vayunmathur.library.wearlink.conduit.ConduitHost
+import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
+import com.vayunmathur.library.wearlink.conduit.ConduitRuntime
 import com.vayunmathur.library.wearlink.conduit.ConduitStartMode
 import com.vayunmathur.library.wearlink.conduit.ForegroundPromotion
 import com.vayunmathur.library.wearlink.conduit.startWithForegroundFallback
@@ -142,6 +145,16 @@ class ConduitService : Service() {
          */
         fun start(context: Context) {
             val appContext = context.applicationContext
+            if (!WearLinkPermissions.isGranted(appContext)) {
+                if (ConduitRuntime.state.value.linkState == ConduitProtocol.STATUS_STOPPED) {
+                    ConduitRuntime.update(
+                        ConduitRuntime.state.value.copy(
+                            linkState = ConduitProtocol.STATUS_PERMISSION_MISSING,
+                        ),
+                    )
+                }
+                return
+            }
             val intent = Intent(appContext, ConduitService::class.java)
             val mode = startWithForegroundFallback(
                 foregroundStart = { ContextCompat.startForegroundService(appContext, intent) },

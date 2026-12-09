@@ -15,6 +15,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
@@ -36,6 +37,7 @@ object MediaControlsBridge {
     val state: StateFlow<MediaControlsState> = _state.asStateFlow()
 
     private val pendingOps = MediaOpQueue()
+    private val flushGeneration = MutableStateFlow(0L)
 
     @Volatile private var node: WearLinkClientNode? = null
     @Volatile private var observingLink = false
@@ -45,6 +47,10 @@ object MediaControlsBridge {
     private val listener = object : WearLinkListener {
         override fun onData(path: String, body: ByteArray) {
             if (path != WearMediaControlsProtocol.STATE_PATH) return
+            if (node?.isConnected != true) {
+                clearState()
+                return
+            }
             runCatching {
                 val next = WearMediaControlsProtocol.json.decodeFromString<MediaControlsState>(body.decodeToString())
                 _state.value = next
@@ -67,6 +73,12 @@ object MediaControlsBridge {
         observeLink(client)
     }
 
+    private fun clearState() {
+        val empty = MediaControlsState()
+        _state.value = empty
+        appContext?.let { MediaControlsNotifier.update(it, empty) }
+    }
+
     private fun observeLink(client: WearLinkClientNode) {
         synchronized(this) {
             if (observingLink) return
@@ -76,7 +88,11 @@ object MediaControlsBridge {
             var wasConnected = false
             client.state.collect { linkState ->
                 val connected = linkState is WearLinkState.Connected
-                if (connected && !wasConnected) flushPending()
+                if (connected && !wasConnected) {
+                    flushPending()
+                } else if (!connected) {
+                    clearState()
+                }
                 wasConnected = connected
             }
         }
@@ -90,13 +106,21 @@ object MediaControlsBridge {
         flushPending()
     }
 
-    /** Send every queued op in order; ops that fail again stay queued for the next connect. */
+    /** Enqueue [op] and suspend until the pending queue drains (caller bounds with a timeout). */
+    suspend fun sendOpAndFlush(op: MediaControlOp) {
+        sendOp(op)
+        if (pendingOps.size() == 0 && !flushing) return
+        flushGeneration.first { pendingOps.size() == 0 && !flushing }
+    }
+
+    /** Send every queued op in order; ops that fail again stay queued at the head for the next connect. */
     private fun flushPending() {
         synchronized(this) {
             if (flushing) return
             flushing = true
         }
         scope.launch {
+            var hadFailure = false
             try {
                 val client = node ?: return@launch
                 if (!client.isConnected) return@launch
@@ -118,12 +142,24 @@ object MediaControlsBridge {
                         }
                     }
                     if (failedAt >= 0) {
-                        ops.drop(failedAt).forEach { pendingOps.offer(it) }
+                        hadFailure = true
+                        // Preserve FIFO order: place the failed tail ahead of any newer ops
+                        // offered concurrently while this batch was in flight.
+                        synchronized(pendingOps) {
+                            val newer = pendingOps.drain()
+                            ops.drop(failedAt).forEach { pendingOps.offer(it) }
+                            newer.forEach { pendingOps.offer(it) }
+                        }
                         break
                     }
                 }
             } finally {
-                synchronized(this@MediaControlsBridge) { flushing = false }
+                val reschedule = synchronized(this@MediaControlsBridge) {
+                    flushing = false
+                    !hadFailure && pendingOps.size() > 0 && node?.isConnected == true
+                }
+                flushGeneration.value += 1L
+                if (reschedule) flushPending()
             }
         }
     }

@@ -18,6 +18,7 @@ class WatchFaceGeometryTest {
         assertEquals(0f, WatchFaceGeometry.hourAngleDegrees(time))
         assertEquals(0f, WatchFaceGeometry.minuteAngleDegrees(time))
         assertEquals("12:00", WatchFaceGeometry.digitalTime(time))
+        assertEquals("00:00", WatchFaceGeometry.digitalTime(time, is24Hour = true))
     }
 
     @Test
@@ -26,6 +27,10 @@ class WatchFaceGeometryTest {
         assertEquals(195f, WatchFaceGeometry.hourAngleDegrees(time))
         assertEquals(180f, WatchFaceGeometry.minuteAngleDegrees(time))
         assertEquals("6:30", WatchFaceGeometry.digitalTime(time))
+        assertEquals("06:30", WatchFaceGeometry.digitalTime(time, is24Hour = true))
+        val evening = ZonedDateTime.of(2026, 1, 1, 18, 30, 0, 0, zone)
+        assertEquals("6:30", WatchFaceGeometry.digitalTime(evening, is24Hour = false))
+        assertEquals("18:30", WatchFaceGeometry.digitalTime(evening, is24Hour = true))
     }
 
     @Test

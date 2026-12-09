@@ -28,7 +28,7 @@ object MediaControlsNotifier {
             return
         }
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "Media controls", NotificationManager.IMPORTANCE_DEFAULT),
+            NotificationChannel(CHANNEL_ID, "Media controls", NotificationManager.IMPORTANCE_LOW),
         )
         val open = PendingIntent.getActivity(
             context, 0,
@@ -42,6 +42,8 @@ object MediaControlsNotifier {
             .setContentText(listOf(session.artist, session.appLabel).filter { it.isNotEmpty() }.joinToString(" • "))
             .setContentIntent(open)
             .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setSilent(true)
             .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .addAction(

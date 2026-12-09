@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.provider.Settings
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.WearLinkListener
 import com.vayunmathur.library.wearlink.WearLinkState
 import com.vayunmathur.library.wearlink.conduit.WearLinkClientNode
@@ -44,6 +45,7 @@ import kotlinx.serialization.encodeToString
  * the request opens — this bridge cannot and does not set the face.
  */
 object WatchFacesBridge {
+    private const val TAG = "WatchFacesBridge"
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val _state = MutableStateFlow(WatchFacesState())
     val state: StateFlow<WatchFacesState> = _state.asStateFlow()
@@ -129,7 +131,10 @@ object WatchFacesBridge {
             // Add-only from the phone app: push the named face into
             // the system carousel; never sets the active face.
             if (isKnownFaceOp(_state.value, op)) {
-                scope.launch { runCatching { WatchFacePushInstaller.pushFace(context, op.pushSlug) } }
+                scope.launch {
+                    runCatching { WatchFacePushInstaller.pushFace(context, op.pushSlug) }
+                        .onFailure { e -> Log.error(TAG, "PUSH_FACE failed for ${op.pushSlug}", e) }
+                }
             }
             return
         }
