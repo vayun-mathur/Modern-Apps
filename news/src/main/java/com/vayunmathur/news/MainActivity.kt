@@ -8,6 +8,7 @@ import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.util.OfflineAware
+import com.vayunmathur.library.xr.ui.SpatialAppHost
 import com.vayunmathur.news.data.NewsRepository
 import com.vayunmathur.news.platform.NewsViewModel
 import com.vayunmathur.news.platform.NewsViewModelFactory
@@ -33,7 +34,10 @@ class MainActivity : MaActivity() {
     @Composable
     override fun Content() {
         OfflineAware {
-            Navigation(viewModel)
+            // XR: spatial panel on headsets, direct render everywhere else.
+            SpatialAppHost {
+                Navigation(viewModel)
+            }
         }
     }
 }

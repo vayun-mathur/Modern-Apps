@@ -6,7 +6,7 @@ _Install: ./install news_
 - Gradle: :news / dir: news/
 - Package roots present: ui, data, domain, platform, network, intents
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
-- Deps: :library:network, :library:room, :library:image
+- Deps: :library:network, :library:room, :library:image, :library:xr
 - Metadata: metadata_data/news.md (present)
 - Rust: no / screenshotTest: yes (phone + large-tablet)
 
@@ -113,6 +113,9 @@ publisher fetches; the server feed goes through
 `Networking.fetchServerFeedText` → `StaticMirror.getStatic`, R2 only,
 no origin fallback) → `domain/` parsers and extractor (pure, no Android
 imports).
+
+## Android XR (same APK on headsets)
+The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost` inside `OfflineAware`: on headsets with spatial UI the news UI renders in a spatial panel; everywhere else it renders directly, unchanged. News has no watch or TV routing, so no other entry point is affected.
 
 ## Entry points + reading order
 `Route` (`Feed` / `Reader(url)` / `Saved`) → `MainActivity.kt`
