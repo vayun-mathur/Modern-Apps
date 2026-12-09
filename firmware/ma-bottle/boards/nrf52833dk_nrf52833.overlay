@@ -1,15 +1,15 @@
 /*
- * MA Smart Water Bottle — nRF52833 / u-blox ANNA-B402 Devicetree Overlay
+ * MA Smart Water Bottle — nRF52833 / u-blox ANNA-B402-00B Devicetree Overlay
  *
  * Pin assignments match firmware/ma-bottle/hardware/netlist.txt 1:1:
- *   I2C0   SDA=P0.26, SCL=P0.27 (VL53L4CD @ 0x29, LIS2DH12TR @ 0x18)
- *   ToF    XSHUT=P0.06, GPIO1=P0.07
- *   Accel  INT1=P0.08
- *   NTC    AIN0=P0.02, SENSE_EN=P0.04
- *   VBAT   AIN1=P0.03, SENSE_EN=P0.05
- *   TDS    AIN4=P0.28, DRV_A=P0.29, DRV_B=P0.30
- *   Power  CHG_STAT_n=P0.11, VBUS_DET=P0.12
- *   RGB    LED_R_n=P0.13, LED_G_n=P0.14, LED_B_n=P0.15
+ *   I2C0   SDA=P0.26 (U1.33), SCL=P0.27 (U1.31) (LIS2DH12TR @ 0x19, VL53L8CX @ 0x29 via U8 PCA9306)
+ *   ToF    PWR_EN=P0.06 (U1.32 -> U6/U7 LDOs + U8/U9 bias), INT=P0.07 (U1.48 via U9 PCA9306)
+ *   Accel  INT1=P0.08 (U1.50, PORT SENSE via sense-edge-mask)
+ *   NTC    AIN0=P0.02 (U1.20), SENSE_EN=P0.04 (U1.25 -> Q1 BSS138W)
+ *   VBAT   AIN1=P0.03 (U1.19), SENSE_EN=P0.05 (U1.24 -> Q2 BSS138W -> Q3 SI2301CDS high-side P-FET)
+ *   TDS    AIN4=P0.28 (U1.30), DRV_A=P0.29 (U1.29), DRV_B=P0.30 (U1.28)
+ *   Power  CHG_STAT_n=P0.11 (U1.14 -> BQ25101 /CHG), VBUS_DET=P0.12 (U1.15, D3 3.3V Zener clamped)
+ *   RGB    LED_R_n=P0.13 (U1.52), LED_G_n=P0.14 (U1.11), LED_B_n=P0.15 (U1.40)
  */
 
 #include <zephyr/dt-bindings/gpio/gpio.h>
@@ -42,13 +42,13 @@
 
 	bottle_io: bottle_io {
 		compatible = "gpio-keys";
-		tof_xshut: tof_xshut {
+		tof_pwr_en: tof_pwr_en {
 			gpios = <&gpio0 6 GPIO_ACTIVE_HIGH>;
-			label = "VL53L4CD XSHUT";
+			label = "VL53L8CX LDO/Translator Power Enable";
 		};
-		tof_gpio1: tof_gpio1 {
+		tof_int: tof_int {
 			gpios = <&gpio0 7 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
-			label = "VL53L4CD GPIO1 IRQ";
+			label = "VL53L8CX INT IRQ";
 		};
 		accel_int1: accel_int1 {
 			gpios = <&gpio0 8 GPIO_ACTIVE_HIGH>;
@@ -60,7 +60,7 @@
 		};
 		vbat_en: vbat_en {
 			gpios = <&gpio0 5 GPIO_ACTIVE_HIGH>;
-			label = "VBAT NFET Gate";
+			label = "VBAT High-Side P-FET Gate Driver";
 		};
 		tds_drv_a: tds_drv_a {
 			gpios = <&gpio0 29 GPIO_ACTIVE_HIGH>;
@@ -72,7 +72,7 @@
 		};
 		chg_stat: chg_stat {
 			gpios = <&gpio0 11 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
-			label = "BQ25100 CHG_n";
+			label = "BQ25101 CHG_n";
 		};
 		vbus_det: vbus_det {
 			gpios = <&gpio0 12 GPIO_ACTIVE_HIGH>;
@@ -84,6 +84,14 @@
 		io-channels = <&adc 0>, <&adc 1>, <&adc 4>;
 		io-channel-names = "ntc", "vbat", "tds";
 	};
+};
+
+/*
+ * Enable low-power GPIOTE PORT SENSE (~0.5 uA) instead of high-accuracy GPIOTE IN
+ * (~15-450 uA) for P0.08 (ACCEL_INT1) edge interrupts from LIS2DH12TR.
+ */
+&gpio0 {
+	sense-edge-mask = <0x00000100>;
 };
 
 &pinctrl {
@@ -131,7 +139,7 @@
 		zephyr,gain = "ADC_GAIN_1_6";
 		zephyr,reference = "ADC_REF_INTERNAL"; /* 0.6 V -> 3.6 V full-scale */
 		zephyr,acquisition-time = <ADC_ACQ_TIME(ADC_ACQ_TIME_MICROSECONDS, 20)>;
-		zephyr,input-positive = <NRF_SAADC_AIN1>; /* P0.03 VBAT_ADC (1/2 div) */
+		zephyr,input-positive = <NRF_SAADC_AIN1>; /* P0.03 VBAT_ADC (1/2 div via Q3) */
 		zephyr,resolution = <12>;
 	};
 

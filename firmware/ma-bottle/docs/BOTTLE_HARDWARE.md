@@ -6,20 +6,32 @@ Goal: build an **open-hardware, cloud-free IP67 smart bottle lid** that threads 
 standard **53 mm wide-mouth insulated stainless-steel bottles** (Hydro Flask, Nalgene,
 Takeya, ThermoFlask wide-mouth) and measures:
 
-- **Water level & sip volume (`±1 mm ≈ 3–5 mL`):** ST **`VL53L4CD`** 940 nm Time-of-Flight
-  laser ranging sensor mounted on the lid underside behind a sealed optical-grade
-  polycarbonate window looking straight down at the water surface.
+- **Water level & sip volume (`±10–20 mL` realistic liquid accuracy):** ST **`VL53L8CXV0GC/1`**
+  8×8 multizone histogram 940 nm Time-of-Flight sensor (`DS14161`) mounted on the lid underside
+  behind an opaque dual-aperture optical septum and sealed optical-grade polycarbonate window,
+  running ST's **`AN6271` / `STSW-IMG039`** center-zone specular-peak liquid-level algorithm.
+  Unlike single-zone sensors (`VL53L4CD`), multizone histogram selection isolates the center
+  perpendicular water return from `53 mm` bottle sidewalls and shiny stainless bottoms.
 - **Zero-false-sip motion gating:** ST **`LIS2DH12TR`** ultra-low-power 3-axis
-  accelerometer (`2 µA` @ 10 Hz) wakes the MCU on pick-up and waits until the bottle is
-  returned **upright and still for ≥ 2.0 s** before firing a single **15 ms** ToF ranging
-  burst — delivering **weeks to months of battery life** from a `250 mAh` LiPo.
+  accelerometer (`2 µA` @ 10 Hz, `CS = SA0 = +3V0_RAIL` → `0x19`, `0 nA` SA0 leakage) wakes
+  the MCU via low-power GPIOTE PORT SENSE (`sense-edge-mask` on `P0.08`) and waits until the
+  bottle is returned **signed upright (`+Z ≥ 920 mg`) and still for ≥ 2.0 s** before powering
+  the `VL53L8CX` for a ranging burst.
 - **Water / headspace temperature:** Waterproof `10 kΩ` NTC thermistor (`B = 3435 K`)
   potted into a food-grade 316L stainless thermal slug, gated by an NFET (`0 nA` standby).
 - **Optional water quality (TDS):** 2-pin 316L stainless steel probe excited with a
-  capacitively-coupled **1 kHz AC square wave** (zero DC electrolysis / corrosion).
-- **Open BLE 5 GATT protocol:** Pre-certified Nordic module (**`u-blox ANNA-B402`**
-  `nRF52833` primary, or **`Insight SiP ISP1807`** `nRF52840` alternative), advertising
-  `MA-Bottle-XXXX` with service UUID `7d3e2001-8c4a-4b1e-9a2d-5e6f7a8b9c0d`.
+  capacitively-coupled (`10 µF` X5R + `1 MΩ` DC bleed) **1 kHz bipolar AC square wave**
+  (zero DC electrolysis / corrosion).
+- **Open BLE 5.1 GATT protocol:** Pre-certified Nordic module (**`u-blox ANNA-B402-00B`**
+  `nRF52833` 56-pad LGA primary, or **`Insight SiP ISP1807`** `nRF52840` alternative),
+  advertising `MA-Bottle-XXXX` with service UUID `7d3e2001-8c4a-4b1e-9a2d-5e6f7a8b9c0d`.
+
+> **Thermal Safety Limit — HAND-WASH ONLY (`< 60 °C`):**
+> Although the `ANNA-B402` module is rated to `+105 °C`, the **`250 mAh` LiPo pouch cell**
+> is strictly limited to **`0–45 °C` charging** (enforced by `BQ25101` JEITA `TS` + `10 kΩ`
+> NTC `TH2`) and **`< 60 °C` storage / wash temperature**, and the `VL53L8CX` / `LIS2DH12TR`
+> sensors max out at `+85 °C`. **Never place the smart lid in a dishwasher or seal it over
+> boiling liquids (`> 60 °C` headspace).** Hand-wash in warm soapy water (`≤ 50 °C`) only.
 
 ---
 
@@ -28,94 +40,131 @@ Takeya, ThermoFlask wide-mouth) and measures:
 Standard wide-mouth insulated bottles use a `~53 mm` internal mouth bore (`~57–63 mm` outer
 thread diameter). Placing all electronics inside a **`42.0 mm Ø`** 4-layer circular PCB
 housed inside the upper dry chamber of the lid keeps the entire assembly compact, modular,
-and fully washable (IP67).
+and hand-washable (IP67).
 
 ```
                      ┌─── Magnetic 2-pin Pogo Charge Pads (top rim, flush 316L)
                      │          ┌─── Translucent Light-Pipe (RGB Reminder LED)
                ┌─────┴──────────┴─────┐
-               │   ABS/PC Top Cap     │  RF-transparent (no metal/carbon over BLE ant!)
-               │   [ 250 mAh LiPo ]   │  502025 pouch (20 × 25 × 5 mm), offset away from ANT
+               │   PETG/ABS Top Cap   │  RF-transparent (no metal/carbon over BLE ant!)
+               │   [ 250 mAh LiPo ]   │  502025 pouch (20 × 25 × 5 mm), South half (< 60 °C!)
    ╔═══════════╧══════════════════════╧═══════════╗
-   ║  42.0 mm Ø 4-Layer PCB (1.0 mm FR4)          ║  F.Cu: ANNA-B402 (north edge keepout),
-   ║   F.Cu: MCU, BQ25100, TPS63900, LIS2DH12,LED ║        BQ25100, TPS63900, LIS2DH12TR
-   ║   B.Cu: VL53L4CD centered at (0,0)           ║  B.Cu: VL53L4CD looking straight down
+   ║  42.0 mm Ø 4-Layer PCB (1.0 mm FR4)          ║  F.Cu: ANNA-B402 (LGA-56, North keep-out),
+   ║   F.Cu: U1, U3..U9, Q1..Q3, D1..D3, LED1     ║        TPS63900, BQ25101, TLV75518/33, PCA9306
+   ║   B.Cu: VL53L8CX (LGA-16) centered at (0,0)  ║  B.Cu: VL53L8CX looking straight down
    ╚═══════════╤══════════════════════╤═══════════╝
-               │   Optical Baffle     │  Black matte EPDM gasket separates VCSEL & SPAD
+               │ Dual-Aperture Septum │  Opaque black matte septum separates Tx VCSEL & Rx SPAD
        ┌───────┴────[ PC Window ]─────┴───────┐  1.0 mm clear optical polycarbonate (>90% @ 940 nm)
        │  Silicone O-Ring (ID 50 × CS 3.0 mm) │  Radial/axial seal against stainless bottle mouth
        └───────┬──────────────────────┬───────┘
-               │   940 nm ToF Cone    │  18° FoV (spot Ø ≈ 45 mm @ 140 mm, stays inside 53 mm bore)
+               │  >= 40–50 mm Dead-Zone       │  Mandatory headspace below window at max fill!
+               │  Center 4×4 Specular Zones   │  AN6271 selects peak-signal center zone (ignores walls)
                │      ▼  ▼  ▼         │
-               │   ~~~~~~~~~~~~~~~    │  Water surface (±1 mm ≈ 3.8 mL in 70 mm Ø bottle)
+               │   ~~~~~~~~~~~~~~~    │  Water surface (±10–20 mL realistic accuracy in 70 mm Ø bottle)
+               │  [Dark Silicone Pad] │  Recommended matte dark coaster on stainless bottle floor
 ```
 
-### Optical Window & Baffle Rules (Critical for VL53L4CD Accuracy)
+### Optical Window, Septum & Liquid-Level Rules (ST `TN1450`, `AN6271` & `AN5897`)
 
-1. **Window material:** Use `1.0 mm` optical-grade clear **polycarbonate** (Makrolon / Lexan)
-   or **PMMA** (acrylic) — both transmit `> 90%` at `940 nm` and bond cleanly into the lid
-   recess with food-grade neutral-cure silicone (`Dow Corning 732` / `Permatex 80050`) or
-   ultrasonic welding for IP67 immersion.
-2. **Air gap ≤ 0.5 mm:** Keep the VL53L4CD glass face within `0.3–0.5 mm` of the inside
-   surface of the polycarbonate window and surround it with an opaque black matte EPDM
-   gasket with two separate holes (or a septum wall between the VCSEL emitter and SPAD array)
-   so internal window reflections do not create crosstalk.
-3. **Crosstalk (Xtalk) calibration:** Run ST's built-in Xtalk calibration once per lid mold
-   variant against a dull grey target at `100 mm` and store the offset in NVS.
-4. **Condensation mitigation:** Apply a thin anti-fog / hydrophobic coating to the water-facing
-   side of the polycarbonate window; the firmware also flags low-signal / high-sigma frames
-   (`sigma > 4 mm`) and falls back to the last valid distance rather than emitting bogus sips.
-5. **Volume math:** For a cylindrical stainless flask of inner diameter `D = 70 mm`
-   (cross-section `A = π × 35² = 3848 mm²`), `1 mm` of water height equals **`3.85 mL`**.
-   The VL53L4CD's `±1 mm` repeatability therefore resolves sips down to **`~3–5 mL`**.
+1. **Why `VL53L8CX` instead of `VL53L4CD`:** Per ST `TN1450` and `AN6271`, clear still water
+   acts as a specular mirror while some 940 nm photons penetrate to the bottle bottom. A
+   single-zone `VL53L4CD` (`22°` FoV) averages water-surface, sidewall (`53 mm` bore), and
+   reflective stainless-bottom returns into a single biased distance and fails on shallow clear
+   water. The `VL53L8CX` (`8×8` zones, histogram processing) isolates the perpendicular center
+   zones (`12` center zones of the `8×8` array, prioritizing the innermost `2×2`: zones
+   `27, 28, 35, 36`) and picks the specular peak-signal zone per `AN6271` / `STSW-IMG039`.
+2. **Realistic liquid-level accuracy (`±10–20 mL`):** For a `70 mm` ID bottle
+   (`A = π × 35² = 3848 mm²`, `3.85 mL/mm`), real-world liquid-surface accuracy through a
+   `1.0 mm` polycarbonate window with meniscus/condensation effects is **`±2.5–5 mm` (`±10–20 mL`)**.
+   Firmware sets `CONFIG_MA_BOTTLE_MIN_SIP_ML = 25 mL` to reject liquid optical jitter while
+   accumulating smaller sips cleanly against the settled baseline.
+3. **Mandatory `≥ 40–50 mm` top dead-zone:** Cover-glass crosstalk and near-field VCSEL/SPAD
+   parallax degrade accuracy below `40 mm`. Keep the maximum fill line **`≥ 40–50 mm`** below
+   the polycarbonate window face (`CONFIG_MA_BOTTLE_DEFAULT_FULL_MM = 50`).
+4. **Physical dual-aperture opaque optical septum:** `hardware/lid_shell.scad` models an
+   opaque central baffle wall (`0.8 mm` thick) between the `VL53L8CX` Tx VCSEL and Rx SPAD
+   apertures (`x = ±1.65 mm`) with `≤ 0.45 mm` air gap to the `1.0 mm` clear polycarbonate
+   window (`Makrolon` / `Lexan`, `> 90%` @ `940 nm`), preventing internal window crosstalk
+   per `AN5897`.
+5. **Matte dark silicone bottom coaster pad (recommended):** Per ST `AN6271` §5 ("Container
+   reflectivity") and `TN1450` §2.2, a polished stainless-steel bottom strongly reflects
+   photons penetrating shallow clear water (`< 30 mm`). Dropping a thin (`2 mm`) **matte dark
+   food-grade silicone coaster pad** (`PAD1`) onto the inside floor of stainless bottles
+   greatly improves empty/low-level accuracy.
+6. **Condensation mitigation:** Apply a food-safe hydrophobic/anti-fog treatment to the
+   water-facing window surface; firmware rejects high-sigma or low-signal zones and retries
+   after settling.
 
 ---
 
-## 2. Nordic BLE Module Selection (Pre-Certified RF)
+## 2. Nordic BLE Module Selection (`u-blox ANNA-B402-00B`, 56-pad LGA)
 
 | Parameter | Primary: **u-blox `ANNA-B402-00B`** | Alternative: **Insight SiP `ISP1807-LR`** |
 |---|---|---|
 | SoC | Nordic **`nRF52833`** (64 MHz Cortex-M4F) | Nordic **`nRF52840`** (64 MHz Cortex-M4F) |
 | Flash / RAM | `512 kB` / `128 kB` | `1024 kB` / `256 kB` |
-| Footprint | `6.5 × 6.5 × 1.2 mm` LGA-45 | `8.0 × 8.0 × 1.0 mm` LGA-62 |
+| Footprint | `6.5 × 6.5 × 1.2 mm` **56-pad LGA** (`UBX-20032372`) | `8.0 × 8.0 × 1.0 mm` LGA-62 |
 | Antenna | Integrated ceramic 2.4 GHz antenna | Integrated 2.4 GHz antenna |
 | Regulatory | FCC ID `XPYANNAB4`, IC, CE, MIC | FCC ID `2AAQSUP1807`, IC, CE, TELEC |
-| Temp rating | `-40 °C .. +105 °C` (survives hot liquids / dishwasher warm rinse) | `-40 °C .. +85 °C` |
-| Unit cost (qty 10) | `~$6.50` | `~$7.80` |
+| Module temp rating | `-40 °C .. +105 °C` (lid still limited to `< 60 °C` by LiPo!) | `-40 °C .. +85 °C` |
+| Unit cost (qty 10) | `~$6.50` (DigiKey/Mouser; LCSC `C6124130`) | `~$7.80` |
 
-**Why `ANNA-B402` is the default:** `+105 °C` industrial temperature rating handles boiling tea
-or coffee headspace safely, `6.5 × 6.5 mm` leaves maximum room on the `42 mm Ø` lid PCB for
-the LiPo cell and keep-out, and `512 kB` flash / `128 kB` RAM comfortably fits Zephyr BLE
-peripheral + NVS + sensor drivers with > 200 kB headroom.
+### Critical `ANNA-B402` RF & Clock Rules (`UBX-20032372` + SIM `UBX-21000517`)
 
-**RF Keep-Out Rule:** Mount `U1` (`ANNA-B402`) on the **north edge of `F.Cu`** (`y ≈ 84 mm`
-on the `42 mm Ø` PCB centered at `(100, 100)`) with a `10 × 6 mm` all-layer copper keep-out
-extending to `Edge.Cuts`. Place the `250 mAh` LiPo pouch shifted toward the **south half**
-(`y > 100 mm`) so its aluminum laminate pouch never shadows the BLE antenna.
+1. **Internal Antenna Feed Bridge:** Bridge **`Pin 6 (ANT)` directly to `Pin 5 (ANT_INT)`**
+   with a minimal short 50 Ω top-layer trace! Without this bridge the internal chip antenna
+   is completely disconnected.
+2. **Edge Placement Counterpoise (Appendix B.2):** Because `U1` sits along the north edge
+   of the circular PCB (`(100.0, 88.25)`), wire **`Pin 2 (ANT_GND1)`** and **`Pin 3 (ANT_GND2)`**
+   to the u-blox Appendix B.2 edge counterpoise ground strip and leave **`Pin 1 (ANT_PCB)`** NC
+   (corner-only). Keep the all-layer RF keep-out strictly north of `U1` (`y ≤ 84.80 mm`) and
+   strictly inside the `42.0 mm Ø` PCB edge (`R ≤ 20.6 mm`) so it never overlaps `U1` pads or
+   protrudes outside `Edge.Cuts`.
+3. **USB Pins NC:** Leave **`Pin 21 (VBUS)`**, **`Pin 34 (USBDP)`**, and **`Pin 35 (USBDM)`**
+   unconnected (never tie `USBDP`/`USBDM` to `GND` per `ANNA-B4` SIM Fig. 33).
+4. **32.768 kHz LFCLK:** Ground **`Pin 17 (XL1 / P0.00)`** and **`Pin 18 (XL2 / P0.01)`**
+   per `UBX-20032372` Table 4 and enable the calibrated internal RC oscillator in `prj.conf`
+   (`CONFIG_CLOCK_CONTROL_NRF_K32SRC_RC=y`, `500PPM`, `RC_CALIBRATION`). This avoids fragile
+   watch-crystal shock damage when a water bottle is dropped.
 
 ---
 
 ## 3. Power Tree & Battery Life Budget
 
+`VL53L8CX` (`DS14161` Rev 7 Table 10 & Table 12) requires **`AVDD = 3.3 V (3.13–3.47 V)`**,
+**`CORE_1V8 = 1.8 V (1.62–1.98 V)`**, and **`IOVDD = 1.2 V or 1.8 V (Abs Max 1.98 V)`**, and
+draws `55 µA` typ (`390 µA` max) in LP-idle if left powered. Therefore `VL53L8CX` is fed by
+two tiny power-gated LDOs (`U6` `TLV75518PDBVR` + `U7` `TLV75533PDBVR`, `0.1 µA` shutdown)
+enabled simultaneously by `TOF_PWR_EN` (`P0.06`), and isolated from the `3.0 V` I2C/IRQ lines
+by `U8`/`U9` (`PCA9306DCUR`, biased from `TOF_PWR_EN` for `0 nA` sleep leakage).
+
 ```
   Magnetic 2-Pin Pogo Pads (5.0 V VBUS, GND)
-    │  [TVS ESD protection + Schottky reverse-polarity guard]
+    │  [D1 ESD5Z6.0T1G 6.0 V TVS (10 nA @ 6 V) + D2 PMEG2010AEH-QX Schottky]
+    ├──► VBUS_DET: 100k/100k divider + D3 BZT52C3V3S 3.3 V Zener clamp ──► U1.15 (P0.12)
     ▼
-  TI BQ25100YFPR Linear LiPo Charger (DSBGA-6, < 75 nA BAT leakage when unplugged)
-    │  I_CHG = 125 mA (0.5 C for 250 mAh cell; R_ISET = 1.1 kΩ 1%)
-    │  I_TERM = 12.5 mA (10%; R_PRETERM = 2.0 kΩ 1%)
-    │  /CHG open-drain ──► P0.11 (MCU reads live charging state)
+  TI BQ25101YFPR Linear LiPo Charger (DSBGA-6, SLUSBV8C, < 75 nA BAT leak)
+    │  A2=IN, A1=OUT, C2=VSS
+    │  B2=ISET  ──► R11 = 1.1 kΩ 1% ──► I_CHG = 135 / 1100 ≈ 123 mA (~0.5 C)
+    │  Internal fixed 10% termination (~12.3 mA) & 20% precharge (~24.5 mA) (no R12!)
+    │  B1=TS    ──► TH2 10 kΩ B=3435 K NTC coupled to LiPo cell (JEITA 0–45 °C safety)
+    │  C1=/CHG  ──► U1.14 (P0.11, internal pull-up)
     ▼
-  250 mAh 3.7 V LiPo Cell (502025 pouch with integrated Seiko PCM: OV/UV/OC)
-    │  ├──► Gated 100k/100k VBAT divider (BSS138W Q2 on P0.05 → AIN1 / P0.03) = 0 nA idle
+  250 mAh 3.7 V LiPo Cell (502025 pouch w/ Seiko PCM; HAND-WASH ONLY < 60 °C!)
+    ├──► High-Side Gated VBAT Divider: Q3 (SI2301CDS P-FET) + R20 (1 MΩ) + Q2 (BSS138W on P0.05)
+    │    + R7/R8 (100k/100k, R8 directly to GND) ──► U1.19 (AIN1) = 0 nA ESD diode leak!
+    ├──► U7 TLV75533PDBVR (3.3 V 500 mA LDO, EN=TOF_PWR_EN, ~25 mV Vdo @ 50 mA, 0.1 µA shdn)
+    │    └──► VL53L8CX AVDD (C4, 3.3 V; stays >= 3.20 V > 3.13 V down to 3.3 V battery cutoff)
     ▼
-  TI TPS63900DSKR Buck-Boost Regulator (WSON-10, 75 nA Iq!!, 1.8–5.5 V → 3.0 V, 400 mA)
-    │  [2.2 µH DFE201610E-2R2M inductor, 2× 10 µF + 100 µF reservoir]
-    ├──► ANNA-B402 (VDD = 3.0 V, internal nRF52 DC/DC enabled)
-    ├──► VL53L4CD (AVDD/AVDDVCSEL = 3.0 V; XSHUT held LOW in sleep = 1–5 µA)
-    ├──► LIS2DH12TR (VDD/VDD_IO = 3.0 V; 10 Hz low-power mode = 2.0 µA)
-    ├──► Gated NTC divider (BSS138W Q1 on P0.04 → AIN0 / P0.02) = 0 nA idle
-    └──► RGB LED (common anode to 3.0 V; R/G/B sunk by P0.13/P0.14/P0.15 via 1.0–1.5 kΩ)
+  TI TPS63900DSKR Buck-Boost Regulator (WSON-10-EP, 75 nA Iq, SLVSET3D Tables 7-2 & 7-3)
+    │  EN=SEL=VBAT_CELL; CFG1=20.5k (R13), CFG2=0R (R19, Unlimited ILIM), CFG3=13.3k (R14) -> 3.0 V
+    │  L1 = 2.2 µH Murata DFE201610E-2R2M=P2 (Isat = 2.4 A >= 2.0 A), C2/C3 = 22 µF 10 V X5R 0603, C1 = 100 µF
+    ├──► ANNA-B402-00B (U1.9 VCC = 3.0 V, internal nRF52 DC/DC enabled, calibrated RC LFCLK)
+    ├──► U6 TLV75518PDBVR (1.8 V 500 mA LDO, EN=TOF_PWR_EN, 0.1 µA shdn)
+    │    └──► VL53L8CX CORE_1V8 (B7) + IOVDD (A3) + U8/U9 PCA9306 VREF1 (3.0 V <-> 1.8 V)
+    ├──► LIS2DH12TR (U3.9/10 VDD/VDD_IO = 3.0 V; CS=SA0=+3V0_RAIL -> 0x19; 10 Hz LP = 2.0 µA)
+    ├──► Gated NTC divider (R6 10k 0.1% + TH1 10k NTC + Q1 BSS138W on P0.04 -> AIN0) = 0 nA idle
+    └──► RGB LED1 (Everlight 19-337 6-pin wired CA to 3.0 V; R/G/B sunk by P0.13/14/15 via 1k/1.5k)
 ```
 
 ### Power Budget Breakdown (Typical Daily Use: 35 Sips/Day + BLE Sync)
@@ -123,22 +172,22 @@ extending to `Edge.Cuts`. Place the `250 mAh` LiPo pouch shifted toward the **so
 | Operating State | Current | Duty / Duration | Daily Charge (`µAh/day`) |
 |---|---|---|---|
 | `TPS63900` regulator quiescent (`Iq`) | `0.075 µA` | 24 h | `1.8` |
-| `BQ25100` battery leakage (VBUS absent) | `0.075 µA` | 24 h | `1.8` |
-| `LIS2DH12TR` 10 Hz low-power motion wake | `2.0 µA` | 24 h | `48.0` |
-| `VL53L4CD` hardware standby (`XSHUT = 0`) | `2.0 µA` typ (`5 µA` max) | 24 h | `48.0` |
-| `nRF52833` System ON sleep + RTC + 1 s BLE adv | `14.0 µA` | 24 h | `336.0` |
-| Active ToF sip ranging (`25 mA × 20 ms × 35/day`) | `25 mA` | `0.7 s/day` | `4.9` |
-| NTC + VBAT + optional AC TDS (`3 mA × 10 ms × 35/day`) | `3 mA` | `0.35 s/day` | `0.3` |
+| `BQ25101` battery leakage (VBUS absent) | `0.075 µA` | 24 h | `1.8` |
+| `U6` + `U7` (`TLV75518/33`) shutdown (`TOF_PWR_EN = 0`) | `0.20 µA` | 24 h | `4.8` |
+| `LIS2DH12TR` 10 Hz low-power motion wake (`SA0 = VDD`) | `2.0 µA` | 24 h | `48.0` |
+| `nRF52833` System ON sleep + calibrated RC LFCLK + 1 s BLE adv | `16.0 µA` | 24 h | `384.0` |
+| Active `VL53L8CX` boot + ULD load + 3-shot burst (`~95 mA × 150 ms × 35/day`) | `95 mA` | `5.25 s/day` | `138.5` |
+| NTC + VBAT + optional AC TDS (`3 mA × 16 ms × 35/day`) | `3 mA` | `0.56 s/day` | `0.5` |
 | Subtle RGB reminder + sip glow (`1.5 mA × 250 ms × 40/day`) | `1.5 mA` | `10 s/day` | `4.2` |
 | BLE connected telemetry/log sync (5 min/day active) | `60 µA` avg | `5 min/day` | `5.0` |
-| **Total Daily Consumption** | **~18.8 µA avg** | **24 h** | **`~450 µAh/day` (`0.45 mAh/day`)** |
+| **Total Daily Consumption** | **~24.5 µA avg** | **24 h** | **`~589 µAh/day` (`0.59 mAh/day`)** |
 
 - **Usable energy from `250 mAh` LiPo** (80% derated to `3.3 V` cutoff): `200 mAh`.
 - **Expected runtime:**
-  - Typical usage (`0.45 mAh/day`): **~440 days** (14+ months; practical self-discharge of a
-    250 mAh LiPo at 3%/month limits shelf life to ~6–9 months).
-  - Heavy usage (fast 200 ms BLE advertising while connected all day + frequent RGB reminders,
-    `~3 mAh/day`): **~65 days (~9 weeks)** between 2-hour magnetic pogo charges!
+  - Typical usage (`0.59 mAh/day`): **~335 days** (practical LiPo self-discharge at ~3%/month
+    gives ~5–7 months between charges).
+  - Heavy usage (frequent connected sync + RGB reminders, `~3 mAh/day`): **~65 days (~9 weeks)**
+    between ~2.5-hour magnetic pogo charges (`123 mA`).
 
 ---
 
@@ -147,43 +196,50 @@ extending to `Edge.Cuts`. Place the `250 mAh` LiPo pouch shifted toward the **so
 DC excitation of stainless electrodes in tap water causes electrolysis, hydrogen bubbles,
 and rapid chromium/nickel leaching. This design uses **zero-DC bipolar AC excitation**:
 
-1. `P0.29 (TDS_DRV_A)` drives a `1 kHz` 50% duty square wave through a `100 nF` X7R DC-blocking
-   capacitor (`C12`) and `1.0 kΩ 0.1%` precision reference resistor (`R14`) into probe pin 1.
-2. `P0.30 (TDS_DRV_B)` drives the exact inverse (`~TDS_DRV_A`) onto probe pin 2.
-3. At the midpoint of each half-cycle, `P0.28 (AIN4)` samples the divider node between `R14`
+1. `P0.29 (TDS_DRV_A)` drives a `1 kHz` 50% duty square wave through a **`10 µF` 10 V X5R**
+   DC-blocking capacitor (`C12`, reactance `X_C ≈ 15.9 Ω << 1 kΩ` at `1 kHz`, eliminating the
+   phase shift and DC droop of a `100 nF` cap) and `1.0 kΩ 0.1%` precision reference resistor
+   (`R15`) into probe pin 1 (`J3.1`).
+2. `P0.30 (TDS_DRV_B)` drives the exact inverse (`~TDS_DRV_A`) onto probe pin 2 (`J3.2`).
+3. A **`1 MΩ` bleed resistor (`R21`)** across `J3.1`–`J3.2` drains residual cap charge whenever
+   pins return to High-Z so `AIN4` never sees negative excursions or DC electrode bias.
+4. At the midpoint of each half-cycle, `P0.28 (AIN4)` samples the divider node between `R15`
    and the water impedance (`R_water`), computing:
    $$R_{\text{water}} = R_{\text{ref}} \cdot \frac{V_{\text{probe}}}{V_{\text{dd}} - V_{\text{probe}}}$$
-4. After 16 alternating cycles (`16 ms` total), both pins return to High-Z input mode (`0 nA`
-   leakage). Conductance `G = K_cell / R_water` is temperature-compensated at `2.0% / °C` to
-   `25 °C` using the NTC reading, then converted to ppm (`TDS = 0.5 × EC_25`).
-5. **DNP-friendly:** If the two stainless TDS pins are omitted on a simpler lid build,
-   `R_water` reads open-circuit (`> 2 MΩ`), so firmware clears the `TDS_VALID` telemetry bit
-   and sends `0xFFFF` (`tds = null` in `:things`).
+5. After 16 alternating cycles (`16 ms` total), both drive pins return to High-Z input mode
+   (`0 nA` leakage). Conductance `G = K_cell / R_water` is temperature-compensated at
+   `2.0% / °C` to `25 °C` using the NTC reading, then converted to ppm (`TDS = 0.5 × EC_25`).
+6. **DNP-friendly:** If the two stainless TDS pins are omitted, `R_water` reads `~1 MΩ`
+   (open-circuit threshold in firmware), clearing `TDS_VALID` and sending `0xFFFF`.
 
 ---
 
-## 5. Pin Allocation Summary (`ANNA-B402` / `nRF52833`)
+## 5. Pin Allocation Summary (`ANNA-B402-00B` 56-pad LGA / `nRF52833`)
 
-| Function | nRF52833 GPIO | Peripheral / Part | Notes |
-|---|---|---|---|
-| `I2C_SDA` | `P0.26` | `TWI0` → `VL53L4CD` (`0x29`), `LIS2DH12TR` (`0x18`) | `4.7 kΩ` pull-up to `+3V0_RAIL` |
-| `I2C_SCL` | `P0.27` | `TWI0` → `VL53L4CD`, `LIS2DH12TR` | `4.7 kΩ` pull-up to `+3V0_RAIL` |
-| `TOF_XSHUT` | `P0.06` | `VL53L4CD` `XSHUT` (active-low standby) | `10 kΩ` pull-down (off during reset) |
-| `TOF_GPIO1` | `P0.07` | `VL53L4CD` `GPIO1` (data-ready IRQ, active-low) | `10 kΩ` pull-up to `+3V0_RAIL` |
-| `ACCEL_INT1` | `P0.08` | `LIS2DH12TR` `INT1` (motion wake, active-high) | GPIOTE PORT sense wake |
-| `NTC_ADC` | `P0.02` (`AIN0`) | `10 kΩ 0.1%` / `10 kΩ NTC` midpoint | Sampled only when `NTC_SENSE_EN=1` |
-| `NTC_SENSE_EN` | `P0.04` | `Q1` (`BSS138W`) gate | `0 nA` standby |
-| `VBAT_ADC` | `P0.03` (`AIN1`) | `100 kΩ / 100 kΩ` VBAT divider midpoint | Sampled only when `VBAT_SENSE_EN=1` |
-| `VBAT_SENSE_EN` | `P0.05` | `Q2` (`BSS138W`) gate | `0 nA` standby |
-| `TDS_ADC` | `P0.28` (`AIN4`) | Optional AC TDS sense midpoint | DNP-safe |
-| `TDS_DRV_A` | `P0.29` | Optional AC TDS drive A (`100 nF` + `1 kΩ`) | High-Z when idle |
-| `TDS_DRV_B` | `P0.30` | Optional AC TDS drive B (complementary) | High-Z when idle |
-| `CHG_STAT_n` | `P0.11` | `BQ25100` `/CHG` open-drain (active-low) | Internal pull-up |
-| `VBUS_DET` | `P0.12` | `100 kΩ / 100 kΩ` divider from `VBUS_5V` | Detects charger dock even at 100% |
-| `LED_R_n` | `P0.13` | RGB LED Red cathode via `1.0 kΩ` | Active-low |
-| `LED_G_n` | `P0.14` | RGB LED Green cathode via `1.5 kΩ` | Active-low |
-| `LED_B_n` | `P0.15` | RGB LED Blue cathode via `1.5 kΩ` | Active-low |
-| `SWDIO / SWDCLK / nRST` | `SWD / P0.18` | `J2` 5-pad SWD pogo edge connector | `$0` BOM |
+| Function | ANNA-B402 Pin | nRF52833 Port | Peripheral / Part | Notes |
+|---|---|---|---|---|
+| `BLE_ANT_FEED` | `5`, `6` | `ANT_INT` ↔ `ANT` | Internal ceramic antenna | Direct short bridge! |
+| `BLE_ANT_EDGE_GND` | `2`, `3` | `ANT_GND1`, `ANT_GND2` | Appendix B.2 edge strip | Pin `1 (ANT_PCB)` NC |
+| `VCC` | `9` | `VDD` | `+3V0_RAIL` | `100 nF` local cap `C6` |
+| `GND` | `4,7,8,43–46,53–56` | `GND` + `XL1(17)/XL2(18)` | Solid `In1.Cu` GND | `XL1/XL2` grounded (RC LFCLK) |
+| `I2C_SDA` | `33` | `P0.26` | `TWI0` → `LIS2DH12` (`0x19`), `U8` → `VL53L8CX` (`0x29`) | `2.2 kΩ` pull-up (`400 kHz`) |
+| `I2C_SCL` | `31` | `P0.27` | `TWI0` → `LIS2DH12`, `U8` → `VL53L8CX` | `2.2 kΩ` pull-up (`400 kHz`) |
+| `TOF_PWR_EN` | `32` | `P0.06` | `U6/U7` LDO `EN` + `U8/U9` `200 kΩ` bias | `10 kΩ` pull-down (`0.2 µA` sleep) |
+| `TOF_INT_3V0` | `48` | `P0.07` | `U9` ← `VL53L8CX` `A1 (INT)` (active-low) | `47 kΩ` pull-up (`1.8 V` & `3.0 V`) |
+| `ACCEL_INT1` | `50` | `P0.08` | `LIS2DH12TR` `U3.12 (INT1)` (active-high) | `sense-edge-mask` PORT SENSE |
+| `NTC_ADC` | `20` | `P0.02` (`AIN0`) | `10 kΩ 0.1%` / `10 kΩ NTC` midpoint | Sampled only when `NTC_SENSE_EN=1` |
+| `NTC_SENSE_EN` | `25` | `P0.04` | `Q1` (`BSS138W`) gate | `0 nA` standby |
+| `VBAT_ADC` | `19` | `P0.03` (`AIN1`) | High-side `Q3` + `100 kΩ / 100 kΩ` midpoint | `R8` to GND (`0 nA` ESD leak) |
+| `VBAT_SENSE_EN` | `24` | `P0.05` | `Q2` (`BSS138W`) → `Q3` (`SI2301CDS`) gate | `0 nA` standby |
+| `TDS_ADC` | `30` | `P0.28` (`AIN4`) | Optional AC TDS sense midpoint (`1 MΩ` bleed) | DNP-safe |
+| `TDS_DRV_A` | `29` | `P0.29` | Optional AC TDS drive A (`10 µF` + `1 kΩ 0.1%`) | High-Z when idle |
+| `TDS_DRV_B` | `28` | `P0.30` | Optional AC TDS drive B (complementary) | High-Z when idle |
+| `CHG_STAT_n` | `14` | `P0.11` | `BQ25101` `C1 (/CHG)` open-drain (active-low) | Internal pull-up |
+| `VBUS_DET` | `15` | `P0.12` | `100 kΩ / 100 kΩ` + `D3` `3.3 V` Zener clamp | Detects dock even at 100% |
+| `LED_R_n` | `52` | `P0.13` | `LED1` Red cathode via `1.0 kΩ` | Active-low |
+| `LED_G_n` | `11` | `P0.14` | `LED1` Green cathode via `1.5 kΩ` | Active-low |
+| `LED_B_n` | `40` | `P0.15` | `LED1` Blue cathode via `1.5 kΩ` | Active-low |
+| `SWDIO / SWDCLK / nRST` | `42 / 41 / 12` | `SWD / P0.18` | `J2` 5-pad SWD pogo edge connector | `$0` BOM |
 
 ---
 
@@ -191,8 +247,8 @@ and rapid chromium/nickel leaching. This design uses **zero-DC bipolar AC excita
 
 | Subsystem | Components | Est. Cost |
 |---|---|---|
-| BLE MCU | `u-blox ANNA-B402-00B` (DigiKey/Mouser) | `$6.50` |
-| Sensors | `VL53L4CD` (`$2.40`) + `LIS2DH12TR` (`$0.85`) + waterproof NTC (`$0.90`) | `$4.15` |
-| Power | `TPS63900` (`$1.45`) + `BQ25100` (`$0.95`) + `2.2 µH` + passives + `250 mAh` LiPo (`$2.20`) | `$5.30` |
-| UI / Charge / PCB | RGB LED + magnetic pogo contacts + `42 mm Ø` 4-layer ENIG PCB (`$1.50`) | `$2.55` |
-| **Total Electronics BOM (excl. 3D-printed lid shell & O-ring)** | | **`~$18.50`** |
+| BLE MCU | `u-blox ANNA-B402-00B` (DigiKey/Mouser, or LCSC `C6124130`) | `$6.50` |
+| Sensors | `VL53L8CXV0GC/1` (`$8.19`) + `LIS2DH12TR` (`$0.89`) + waterproof NTC (`$0.90`) + `U8/U9` `PCA9306` (`$1.04`) | `$11.02` |
+| Power | `TPS63900` (`$0.99`) + `BQ25101` (`$0.76`) + `TLV75518/33` (`$0.32`) + `2.2 µH` + passives + `250 mAh` LiPo (`$2.20`) | `$5.15` |
+| UI / Charge / PCB | RGB LED + magnetic pogo contacts + `42 mm Ø` 4-layer ENIG PCB (`$1.50`) + silicone pad (`$0.40`) | `$2.95` |
+| **Total Electronics BOM (excl. 3D-printed lid shell & O-ring)** | | **`~$25.60`** |

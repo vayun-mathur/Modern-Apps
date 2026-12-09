@@ -1,54 +1,92 @@
 # MA Smart Water Bottle (IP67 Smart Lid) — Verified Pin-to-Pin Netlist
-# MCU/BLE : u-blox ANNA-B402-00B (Nordic nRF52833, FCC ID XPYANNAB4; alt: Insight SiP ISP1807-LR nRF52840)
-# Sensors : ST VL53L4CD (940nm ToF, B.Cu centered), ST LIS2DH12TR (accel), 10k NTC (gated), optional AC TDS
-# Power   : 2-pin magnetic pogo 5V -> TI BQ25100 (125mA) -> 250mAh LiPo -> TI TPS63900 (75nA Iq, 3.0V rail)
+# MCU/BLE : u-blox ANNA-B402-00B (56-pad LGA, Nordic nRF52833, UBX-20032372; alt: Insight SiP ISP1807-LR)
+# ToF     : ST VL53L8CXV0GC/1 (Optical LGA-16 + center thermal pad, DS14161 Rev 7, B.Cu centered,
+#           AVDD = 3.3 V via U7 TLV75533P, CORE_1V8 + IOVDD = 1.8 V via U6 TLV75518P,
+#           3.0 V <-> 1.8 V translation via U8/U9 PCA9306DCUR; 0.2 uA sleep via TOF_PWR_EN)
+# Accel   : ST LIS2DH12TR (LGA-12, DocID025056, CS=+3V0_RAIL, SA0=+3V0_RAIL -> 0x19, 0 nA leak)
+# Power   : 2-pin magnetic pogo 5V -> ESD5Z6.0T1G TVS -> PMEG2010AEH -> TI BQ25101YFPR (DSBGA-6, 123 mA,
+#           JEITA 10k NTC TH2) -> 250 mAh LiPo -> TI TPS63900DSKR (WSON-10, 75 nA Iq, 3.0 V rail)
 # PCB     : 42.0 mm diameter x 1.0 mm 4-layer circular FR4 (F.Cu / In1.Cu GND / In2.Cu +3V0 / B.Cu ToF)
 
-# Net Name          : Connected Pins
-VBUS_EXT            : J1.1(Pogo 5V+), D1.1(PESD5V0S1BL TVS), D2.A(PMEG2010AEH Schottky)
-VBUS_5V             : D2.K, U5.1(BQ25100 IN), C4.1(10uF), R9.1(100k VBUS_DET top)
-VBUS_DET            : R9.2(100k), R10.1(100k), U1.P0.12(VBUS_DET)
-CHG_STAT_n          : U5.4(BQ25100 /CHG), U1.P0.11(CHG_STAT_n, internal pull-up)
-CHG_ISET            : U5.5(BQ25100 ISET), R11.1(1.1k -> 125mA fast charge)
-CHG_PRETERM         : U5.6(BQ25100 PRETERM), R12.1(2.0k -> 10% termination)
-CHG_TS              : U5.2(BQ25100 TS), R5.1(10k fixed bias to GND)
+# --- Charge Input, ESD/Reverse Protection & BQ25101YFPR LiPo Charger (U5, DSBGA-6, SLUSBV8C) ---
+VBUS_EXT            : J1.1(Pogo 5V+), D1.K(ESD5Z6.0T1G 6.0V TVS), D2.A(PMEG2010AEH-QX Schottky)
+VBUS_5V             : D2.K, U5.A2(BQ25101 IN), C4.1(10uF 10V 0603), R9.1(100k VBUS_DET top)
+VBUS_DET            : R9.2(100k), R10.1(100k), D3.K(BZT52C3V3S 3.3V Zener clamp), U1.15(P0.12 VBUS_DET)
+CHG_STAT_n          : U5.C1(BQ25101 /CHG open-drain), U1.14(P0.11 CHG_STAT_n, internal pull-up)
+CHG_ISET            : U5.B2(BQ25101 ISET), R11.1(1.1k 1% -> 135/1100 = 123 mA fast charge)
+CHG_TS              : U5.B1(BQ25101 TS), TH2.1(10k B=3435K NTC bonded to LiPo for JEITA 0-45C), R5.1(10k DNP fallback)
+# Note: R12 deleted — BQ25101YFPR fixes 10% termination (~12.3 mA) and 20% precharge (~24.5 mA) internally.
 
-VBAT_CELL           : BT1.POS(250mAh LiPo +), U5.3(BQ25100 OUT), C2.1(10uF), U4.VIN(TPS63900), R7.1(100k VBAT sense top)
-BUCK_LX1            : U4.LX1, L1.1(2.2uH DFE201610E-2R2M)
-BUCK_LX2            : U4.LX2, L1.2(2.2uH)
-TPS_CFG1            : U4.RSEL1, R13.1(24.9k -> 3.0V VOUT)
-TPS_CFG2            : U4.RSEL2, R14.1(100k -> 3.0V VOUT / ILIM)
+# --- LiPo Battery & TPS63900DSKR 75 nA Buck-Boost Regulator (U4, WSON-10, SLVSET3D Tables 7-2 & 7-3) ---
+VBAT_CELL           : BT1.POS(250mAh LiPo +), U5.A1(BQ25101 OUT), C10.1(100nF), C2.1(22uF 10V 0603), U4.10(VIN), U4.1(EN), U4.2(SEL), U7.1(TLV75533P IN), Q3.S(SI2301CDS P-FET source), R20.1(1M Q3 gate pull-up)
+BUCK_LX1            : U4.9(LX1), L1.1(2.2uH Murata DFE201610E-2R2M=P2, Isat=2.4A)
+BUCK_LX2            : U4.7(LX2), L1.2(2.2uH)
+TPS_CFG1            : U4.3(CFG1), R13.1(20.5k 1% -> VO2=3.0V per SLVSET3D Table 7-2)
+TPS_CFG2            : U4.4(CFG2), R19.1(0R to GND -> Unlimited ILIM, low VOUT range 1.8-3.3V)
+TPS_CFG3            : U4.5(CFG3), R14.1(13.3k 1% -> VO1=3.0V per SLVSET3D Table 7-3)
 
-+3V0_RAIL           : U4.VOUT, C3.1(10uF), C1.1(100uF reservoir), U1.VDD(ANNA-B402 VDD/VDD_IO), C6.1(100nF), C7.1(100nF), U2.1(VL53L4CD AVDDVCSEL), U2.11(VL53L4CD AVDD), C5.1(4.7uF), C8.1(100nF), U3.9(LIS2DH12 VDD), U3.10(LIS2DH12 VDD_IO), C9.1(100nF), R1.1(4.7k I2C_SDA), R2.1(4.7k I2C_SCL), R4.1(10k TOF_GPIO1 pull-up), R6.1(10k 0.1% NTC top), LED1.A(RGB common anode), J2.4(SWD +3V0)
+# --- Regulated +3V0 System Rail ---
++3V0_RAIL           : U4.6(VOUT), C3.1(22uF 10V 0603), C1.1(100uF 6.3V 1206 reservoir), U1.9(ANNA-B402 VCC), C6.1(100nF), U3.9(LIS2DH12 VDD), U3.10(LIS2DH12 VDD_IO), U3.2(LIS2DH12 CS=I2C), U3.3(LIS2DH12 SA0=1 -> 0x19, 0 nA leak), C9.1(100nF), U6.1(TLV75518P IN), C14.1(100nF), R1.1(2.2k I2C_SDA), R2.1(2.2k I2C_SCL), R4.1(47k TOF_INT_3V0), R28.1(47k TOF_LPN_3V0), R6.1(10k 0.1% NTC ref), LED1.1(R_A), LED1.3(G_A), LED1.5(B_A), J2.4(SWD +3V0)
 
-I2C_SDA             : U1.P0.26(SDA), U2.9(VL53L4CD SDA, addr 0x29), U3.4(LIS2DH12 SDA, addr 0x18), R1.2(4.7k)
-I2C_SCL             : U1.P0.27(SCL), U2.10(VL53L4CD SCL), U3.1(LIS2DH12 SCL), R2.2(4.7k)
-TOF_XSHUT           : U1.P0.06, U2.5(VL53L4CD XSHUT), R3.1(10k pull-down -> 5uA standby across reset)
-TOF_GPIO1           : U1.P0.07, U2.7(VL53L4CD GPIO1, open-drain IRQ), R4.2(10k pull-up)
-ACCEL_INT1          : U1.P0.08, U3.11(LIS2DH12 INT1, motion wake)
+# --- u-blox ANNA-B402-00B RF Internal Chip Antenna (UBX-20032372 Table 4 + SIM Appendix B.2) ---
+BLE_ANT_FEED        : U1.6(ANT), U1.5(ANT_INT)
+BLE_ANT_EDGE_GND    : U1.2(ANT_GND1), U1.3(ANT_GND2)
+# U1.1(ANT_PCB) = NC (corner-only); U1.21(VBUS), U1.34(USBDP), U1.35(USBDM) = NC (never ground USB pins!)
+# U1.22(NFC1/P0.09), U1.23(NFC2/P0.10) = NC; unused GPIOs U1.10/13/16/26/27/36/37/38/39/47/49/51 = NC.
+# U1.17(XL1/P0.00), U1.18(XL2/P0.01) = GND (internal calibrated 32.768 kHz RC oscillator per prj.conf).
 
-NTC_SENSE_EN        : U1.P0.04, Q1.G(BSS138W)
-NTC_ADC             : R6.2(10k 0.1%), TH1.1(10k NTC probe), U1.P0.02(AIN0)
-NTC_RET             : TH1.2(10k NTC probe), Q1.D (Q1.S=GND -> 0 nA standby)
+# --- Power-Gated VL53L8CX Supplies & Level Translators (DS14161 Rev 7: AVDD=3.3V, CORE_1V8=IOVDD=1.8V) ---
+TOF_PWR_EN          : U1.32(P0.06), R3.1(10k pull-down -> OFF across reset), U6.3(TLV75518P EN), U7.3(TLV75533P EN), R22.1(200k U8 bias), R31.1(200k U9 bias)
+TOF_AVDD_3V3        : U7.5(TLV75533P OUT 3.3V), C5.1(4.7uF 10V 0402), C7.1(100nF), U2.C4(VL53L8CX AVDD)
+TOF_1V8             : U6.5(TLV75518P OUT 1.8V), C13.1(4.7uF 10V 0402), C8.1(100nF), C15.1(100nF), U2.B7(VL53L8CX CORE_1V8), U2.A3(VL53L8CX IOVDD), U8.2(PCA9306 VREF1), U9.2(PCA9306 VREF1), R29.1(2.2k TOF_SDA_1V8), R30.1(2.2k TOF_SCL_1V8), R23.1(47k TOF_INT_1V8), R24.1(47k TOF_LPN_1V8), R25.1(47k TOF_SYNC_1V8)
+U8_VREF2_EN         : R22.2(200k), U8.7(PCA9306 VREF2), U8.8(PCA9306 EN), C11.1(100nF)
+U9_VREF2_EN         : R31.2(200k), U9.7(PCA9306 VREF2), U9.8(PCA9306 EN), C16.1(100nF)
 
-VBAT_SENSE_EN       : U1.P0.05, Q2.G(BSS138W)
-VBAT_ADC            : R7.2(100k), R8.1(100k), U1.P0.03(AIN1)
-VBAT_RET            : R8.2(100k), Q2.D (Q2.S=GND -> 0 nA standby)
+# --- I2C Bus (400 kHz Fast Mode, 2.2k pull-ups) & Sensor Control ---
+I2C_SDA             : U1.33(P0.26 SDA), U3.4(LIS2DH12 SDA, addr 0x19), U8.5(PCA9306 SDA2), R1.2(2.2k)
+I2C_SCL             : U1.31(P0.27 SCL), U3.1(LIS2DH12 SCL), U8.6(PCA9306 SCL2), R2.2(2.2k)
+TOF_SDA_1V8         : U8.4(PCA9306 SDA1), U2.A4(VL53L8CX SDA, addr 0x29), R29.2(2.2k)
+TOF_SCL_1V8         : U8.3(PCA9306 SCL1), U2.A5(VL53L8CX SCL), R30.2(2.2k)
+TOF_INT_3V0         : U1.48(P0.07), U9.5(PCA9306 SDA2), R4.2(47k)
+TOF_INT_1V8         : U9.4(PCA9306 SDA1), U2.A1(VL53L8CX INT open-drain), R23.2(47k)
+TOF_LPN_3V0         : U9.6(PCA9306 SCL2), R28.2(47k)
+TOF_LPN_1V8         : U9.3(PCA9306 SCL1), U2.A2(VL53L8CX LPn), R24.2(47k)
+TOF_SYNC_1V8        : U2.B1(VL53L8CX SYNC), R25.2(47k)
+TOF_SPI_I2C_N       : U2.C1(VL53L8CX SPI_I2C_N/I2C_RST), R26.1(47k pull-down -> I2C mode)
+TOF_NCS             : U2.C2(VL53L8CX NCS), R27.1(47k pull-down -> unused in I2C mode)
+# U2.C5(MISO) = NC (Do not connect in I2C mode per DS14161 Table 3).
+ACCEL_INT1          : U1.50(P0.08, PORT SENSE wake), U3.12(LIS2DH12 INT1)
+# U3.11(INT2) = NC (unused).
 
-TDS_DRV_A           : U1.P0.29, C12.1(100nF AC-blocking cap)
-TDS_AC_NODE         : C12.2(100nF), R15.1(1.0k 0.1% ref resistor)
-TDS_ADC             : R15.2(1.0k 0.1%), J3.1(316L SS probe A), U1.P0.28(AIN4)
-TDS_DRV_B           : U1.P0.30, J3.2(316L SS probe B)
+# --- Gated Waterproof NTC Temperature Probe (0 nA standby) ---
+NTC_SENSE_EN        : U1.25(P0.04), Q1.G(BSS138W)
+NTC_ADC             : R6.2(10k 0.1%), TH1.1(10k B=3435K waterproof NTC probe), U1.20(P0.02 AIN0)
+NTC_RET             : TH1.2(10k waterproof NTC probe), Q1.D
 
-LED_R_n             : U1.P0.13, R16.1(1.0k)
-LED_R_K             : R16.2(1.0k), LED1.R(Red cathode)
-LED_G_n             : U1.P0.14, R17.1(1.5k)
-LED_G_K             : R17.2(1.5k), LED1.G(Green cathode)
-LED_B_n             : U1.P0.15, R18.1(1.5k)
-LED_B_K             : R18.2(1.5k), LED1.B(Blue cathode)
+# --- High-Side P-FET Gated VBAT Divider (0 nA ESD clamp leakage!) ---
+VBAT_SENSE_EN       : U1.24(P0.05), Q2.G(BSS138W)
+VBAT_PFET_G         : R20.2(1M pull-up to VBAT_CELL), Q2.D(BSS138W), Q3.G(SI2301CDS P-FET)
+VBAT_DIV_TOP        : Q3.D(SI2301CDS P-FET), R7.1(100k)
+VBAT_ADC            : R7.2(100k), R8.1(100k), U1.19(P0.03 AIN1)
 
-SWD_DIO             : U1.SWDIO, J2.1(SWDIO)
-SWD_CLK             : U1.SWDCLK, J2.2(SWDCLK)
-N_RESET             : U1.P0.18(nRESET), J2.3(nRST)
+# --- Optional 2-Pin AC-Excited 316L Stainless TDS Probe (10 uF DC-blocking + 1 MOhm bleed) ---
+TDS_DRV_A           : U1.29(P0.29), C12.1(10uF 10V X5R 0603 DC-blocking cap)
+TDS_AC_NODE         : C12.2(10uF), R15.1(1.0k 0.1% precision ref resistor)
+TDS_ADC             : R15.2(1.0k 0.1%), J3.1(316L SS probe A), R21.1(1M bleed), U1.30(P0.28 AIN4)
+TDS_DRV_B           : U1.28(P0.30), J3.2(316L SS probe B), R21.2(1M bleed)
 
-GND                 : J1.2(Pogo GND), D1.2, BT1.NEG(LiPo -), U5.VSS, U4.GND/EP, U1.GND/EP, U2.2/3/4/6/12(AVSS/GND), U3.5/6/7/8/12(GND/SA0=0->0x18), Q1.S, Q2.S, R3.2, R5.2, R10.2, R11.2, R12.2, R13.2, R14.2, C1..C11.2, J2.5(GND)
+# --- Subtle Common-Anode RGB Status LED (Everlight 19-337/R6GHBHC-A01/2T, 6-pin) ---
+LED_R_n             : U1.52(P0.13), R16.1(1.0k)
+LED_R_K             : R16.2(1.0k), LED1.2(Red cathode)
+LED_G_n             : U1.11(P0.14), R17.1(1.5k)
+LED_G_K             : R17.2(1.5k), LED1.4(Green cathode)
+LED_B_n             : U1.40(P0.15), R18.1(1.5k)
+LED_B_K             : R18.2(1.5k), LED1.6(Blue cathode)
+
+# --- 5-Pad SWD Debug/Flash Edge Connector (J2, $0 BOM) ---
+SWD_DIO             : U1.42(SWDIO), J2.1(SWDIO)
+SWD_CLK             : U1.41(SWDCLK), J2.2(SWDCLK)
+N_RESET             : U1.12(RESET_N/P0.18), J2.3(nRST)
+
+# --- Ground Reference (Solid In1.Cu plane + north counterpoise via BLE_ANT_EDGE_GND) ---
+GND                 : J1.2(Pogo GND), D1.A(ESD5Z6.0T1G), D3.A(BZT52C3V3S), BT1.NEG(LiPo -), U5.C2(BQ25101 VSS), U4.8(TPS63900 GND), U4.EP(TPS63900 Thermal Pad), U6.2(TLV75518P GND), U7.2(TLV75533P GND), U8.1(PCA9306 GND), U9.1(PCA9306 GND), U1.4(GND), U1.7(GND), U1.8(GND), U1.17(XL1 GND), U1.18(XL2 GND), U1.43(GND), U1.44(GND), U1.45(GND), U1.46(GND), U1.53(GND), U1.54(GND), U1.55(GND), U1.56(GND), U2.A6(RSVD1), U2.A7(RSVD2), U2.B4(THERMALPAD), U2.C3(GND), U2.C6(RSVD3), U2.C7(GND), U3.5(LIS2DH12 Res), U3.6(GND), U3.7(GND), U3.8(GND), Q1.S(BSS138W), Q2.S(BSS138W), TH2.2(10k JEITA NTC), R3.2, R5.2(DNP), R8.2(VBAT div bottom), R10.2, R11.2, R13.2, R14.2, R19.2, R26.2, R27.2, C1.2, C2.2, C3.2, C4.2, C5.2, C6.2, C7.2, C8.2, C9.2, C10.2, C11.2, C13.2, C14.2, C15.2, C16.2, J2.5(GND)

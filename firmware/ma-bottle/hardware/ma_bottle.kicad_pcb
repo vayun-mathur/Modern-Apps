@@ -26,57 +26,81 @@
   (net 4 "VBUS_5V")
   (net 5 "I2C_SDA")
   (net 6 "I2C_SCL")
-  (net 7 "TOF_XSHUT")
-  (net 8 "TOF_GPIO1")
+  (net 7 "TOF_PWR_EN")
+  (net 8 "TOF_INT_3V0")
   (net 9 "ACCEL_INT1")
+  (net 10 "TOF_AVDD_3V3")
+  (net 11 "TOF_1V8")
+  (net 12 "TOF_SDA_1V8")
+  (net 13 "TOF_SCL_1V8")
+  (net 14 "TOF_INT_1V8")
+  (net 15 "BLE_ANT_FEED")
+  (net 16 "BLE_ANT_EDGE_GND")
+  (net 17 "VBUS_DET")
+  (net 18 "CHG_STAT_n")
   ;; 42.0 mm diameter circular smart-lid PCB centered at (100, 100) (radius 21.0 mm)
   (gr_circle (center 100 100) (end 121 100) (stroke (width 0.15) (type solid)) (fill none) (layer "Edge.Cuts"))
-  ;; Four M2 mounting/alignment notches/holes at 45/135/225/315 deg, R = 17.5 mm
+  ;; Four M2 mounting/alignment holes at 45/135/225/315 deg, R = 17.5 mm (2.2 mm dia)
   (gr_circle (center 112.37 87.63) (end 113.47 87.63) (stroke (width 0.15) (type solid)) (fill none) (layer "Edge.Cuts"))
   (gr_circle (center 87.63 87.63) (end 88.73 87.63) (stroke (width 0.15) (type solid)) (fill none) (layer "Edge.Cuts"))
   (gr_circle (center 87.63 112.37) (end 88.73 112.37) (stroke (width 0.15) (type solid)) (fill none) (layer "Edge.Cuts"))
   (gr_circle (center 112.37 112.37) (end 113.47 112.37) (stroke (width 0.15) (type solid)) (fill none) (layer "Edge.Cuts"))
 
   ;; --- F.Cu (Top / Dry Chamber Side) ---
-  ;; North edge: u-blox ANNA-B402 (6.5 x 6.5 mm) at (100, 86.5) with antenna facing North
-  (gr_rect (start 96.75 83.25) (end 103.25 89.75) (stroke (width 0.15) (type solid)) (fill none) (layer "F.CrtYd"))
-  (gr_text "U1: ANNA-B402" (at 100 86.5) (layer "F.SilkS") (effects (font (size 0.8 0.8) (thickness 0.12))))
-  ;; All-layer copper keep-out on North edge for ANNA-B402 integrated 2.4 GHz BLE antenna
+  ;; North edge: u-blox ANNA-B402-00B (56-pad LGA, 6.5 x 6.5 mm) at (100, 88.25) -> y=[85.0..91.5],
+  ;; with internal antenna facing North (pin 6 ANT bridged directly to pin 5 ANT_INT;
+  ;; pins 2/3 ANT_GND1/ANT_GND2 routed to Appendix B.2 edge counterpoise; pins 1/34/35 NC).
+  (gr_rect (start 96.75 85.00) (end 103.25 91.50) (stroke (width 0.15) (type solid)) (fill none) (layer "F.CrtYd"))
+  (gr_text "U1: ANNA-B402 (LGA-56)" (at 100 88.25) (layer "F.SilkS") (effects (font (size 0.7 0.7) (thickness 0.12))))
+  ;; All-layer copper keep-out strictly NORTH of U1 (y <= 84.80) and strictly INSIDE the R=20.6 mm
+  ;; circular edge (chord follows circle arc so keep-out never overlaps U1 pads or protrudes past Edge.Cuts).
   (zone (net 0) (net_name "") (layers "F.Cu" "In1.Cu" "In2.Cu" "B.Cu")
     (keepout (tracks not_allowed) (vias not_allowed) (pads not_allowed) (copperpour not_allowed) (footprints allowed))
-    (polygon (pts (xy 94 79) (xy 106 79) (xy 106 84.5) (xy 94 84.5)))
+    (polygon (pts
+      (xy 94.50 84.80)
+      (xy 94.50 80.15)
+      (xy 96.50 79.70)
+      (xy 100.00 79.40)
+      (xy 103.50 79.70)
+      (xy 105.50 80.15)
+      (xy 105.50 84.80)
+    ))
   )
-  (gr_text "BLE ANT KEEPOUT" (at 100 81.5) (layer "F.SilkS") (effects (font (size 0.7 0.7) (thickness 0.12))))
+  (gr_text "BLE ANT KEEPOUT" (at 100 82.2) (layer "F.SilkS") (effects (font (size 0.65 0.65) (thickness 0.12))))
 
-  ;; West: Power Tree — BQ25100 charger + TPS63900 75nA buck-boost + 2.2uH L1 + 100uF C1
-  (gr_rect (start 83 94) (end 94 106) (stroke (width 0.15) (type solid)) (fill none) (layer "F.CrtYd"))
-  (gr_text "U4:TPS63900" (at 88.5 98) (layer "F.SilkS") (effects (font (size 0.7 0.7) (thickness 0.12))))
-  (gr_text "U5:BQ25100" (at 88.5 102) (layer "F.SilkS") (effects (font (size 0.7 0.7) (thickness 0.12))))
+  ;; West: Power Tree — TPS63900 (U4), BQ25101 (U5), 2.2uH 2.4A L1, 22uF C2/C3, 100uF C1,
+  ;; plus power-gated VL53L8CX LDOs U6 (TLV75518P 1.8V) & U7 (TLV75533P 3.3V)
+  (gr_rect (start 81.5 92.5) (end 96.0 107.0) (stroke (width 0.15) (type solid)) (fill none) (layer "F.CrtYd"))
+  (gr_text "U4:TPS63900" (at 87.5 98.0) (layer "F.SilkS") (effects (font (size 0.65 0.65) (thickness 0.10))))
+  (gr_text "U5:BQ25101" (at 87.5 103.5) (layer "F.SilkS") (effects (font (size 0.65 0.65) (thickness 0.10))))
+  (gr_text "U6:1V8" (at 93.5 96.5) (layer "F.SilkS") (effects (font (size 0.6 0.6) (thickness 0.10))))
+  (gr_text "U7:3V3" (at 93.5 102.0) (layer "F.SilkS") (effects (font (size 0.6 0.6) (thickness 0.10))))
 
-  ;; Center-North (F.Cu): LIS2DH12TR accelerometer + RGB LED1 under top light-pipe
-  (gr_rect (start 98.5 93) (end 101.5 96) (stroke (width 0.15) (type solid)) (fill none) (layer "F.CrtYd"))
-  (gr_text "U3:LIS2DH12" (at 100 94.5) (layer "F.SilkS") (effects (font (size 0.6 0.6) (thickness 0.10))))
-  (gr_rect (start 99 98.5) (end 101 100.5) (stroke (width 0.15) (type solid)) (fill none) (layer "F.CrtYd"))
-  (gr_text "LED1" (at 100 99.5) (layer "F.SilkS") (effects (font (size 0.6 0.6) (thickness 0.10))))
+  ;; Center (F.Cu): LIS2DH12TR accelerometer (U3, +Z up) & RGB LED1 centered under top light-pipe
+  (gr_rect (start 98.8 93.8) (end 101.2 96.2) (stroke (width 0.15) (type solid)) (fill none) (layer "F.CrtYd"))
+  (gr_text "U3:LIS2DH12" (at 100 95.0) (layer "F.SilkS") (effects (font (size 0.55 0.55) (thickness 0.10))))
+  (gr_rect (start 99.0 99.0) (end 101.0 101.0) (stroke (width 0.15) (type solid)) (fill none) (layer "F.CrtYd"))
+  (gr_text "LED1" (at 100 100.0) (layer "F.SilkS") (effects (font (size 0.55 0.55) (thickness 0.10))))
 
-  ;; East: 2-pin Magnetic Pogo Charge Pads (J1) + 5-pad SWD Pogo Edge (J2)
-  (gr_rect (start 108 95) (end 116 105) (stroke (width 0.15) (type solid)) (fill none) (layer "F.CrtYd"))
-  (gr_text "J1:CHG 5V" (at 112 98) (layer "F.SilkS") (effects (font (size 0.7 0.7) (thickness 0.12))))
-  (gr_text "J2:SWD" (at 112 102) (layer "F.SilkS") (effects (font (size 0.7 0.7) (thickness 0.12))))
+  ;; East: PCA9306 translators (U8/U9), D1 ESD5Z6.0T1G, D2 PMEG2010AEH, D3 BZT52C3V3S, J1 Pogo, J2 SWD
+  (gr_rect (start 104.2 93.0) (end 116.5 105.0) (stroke (width 0.15) (type solid)) (fill none) (layer "F.CrtYd"))
+  (gr_text "U8/U9:PCA9306" (at 106.0 98.0) (layer "F.SilkS") (effects (font (size 0.55 0.55) (thickness 0.10))))
+  (gr_text "J1:CHG 5V" (at 113.5 98.0) (layer "F.SilkS") (effects (font (size 0.65 0.65) (thickness 0.12))))
+  (gr_text "J2:SWD" (at 113.5 102.5) (layer "F.SilkS") (effects (font (size 0.65 0.65) (thickness 0.12))))
 
-  ;; South (F.Cu): 250 mAh LiPo battery wire pads + NTC/TDS wire pads (kept clear of North BLE ant)
-  (gr_rect (start 90 106) (end 110 116) (stroke (width 0.15) (type dashed)) (fill none) (layer "F.Fab"))
-  (gr_text "BT1: 250mAh LiPo (South)" (at 100 111) (layer "F.SilkS") (effects (font (size 0.7 0.7) (thickness 0.12))))
-  (gr_text "TH1:NTC  J3:TDS" (at 100 114.5) (layer "F.SilkS") (effects (font (size 0.65 0.65) (thickness 0.10))))
+  ;; South (F.Cu): Q3/Q2 high-side VBAT switch, Q1 NTC gate, TH2 JEITA NTC under LiPo, BT1/TH1/J3 pads
+  (gr_rect (start 89.5 107.0) (end 110.5 117.0) (stroke (width 0.15) (type dashed)) (fill none) (layer "F.Fab"))
+  (gr_text "BT1: 250mAh LiPo (South, <60C)" (at 100 112.5) (layer "F.SilkS") (effects (font (size 0.6 0.6) (thickness 0.10))))
+  (gr_text "TH2:JEITA  TH1:NTC  J3:TDS" (at 100 115.5) (layer "F.SilkS") (effects (font (size 0.55 0.55) (thickness 0.10))))
 
   ;; --- B.Cu (Bottom / Water-Facing Optical Side) ---
-  ;; Centered ST VL53L4CD (4.4 x 2.4 mm LGA-12) at exact PCB center (100, 100)
-  (gr_rect (start 97.8 98.8) (end 102.2 101.2) (stroke (width 0.15) (type solid)) (fill none) (layer "B.CrtYd"))
-  (gr_text "U2: VL53L4CD ToF" (at 100 103.5) (layer "B.SilkS") (effects (font (size 0.8 0.8) (thickness 0.12))))
-  ;; 12.0 mm Ø optical polycarbonate window & EPDM baffle alignment ring on B.Fab
+  ;; Centered ST VL53L8CXV0GC/1 (6.4 x 3.0 mm Optical LGA-16 + center thermal pad) at PCB center (100, 100)
+  (gr_rect (start 96.80 98.50) (end 103.20 101.50) (stroke (width 0.15) (type solid)) (fill none) (layer "B.CrtYd"))
+  (gr_text "U2: VL53L8CX ToF" (at 100 104.2) (layer "B.SilkS") (effects (font (size 0.75 0.75) (thickness 0.12))))
+  ;; 12.0 mm Ø optical polycarbonate window & dual-aperture EPDM septum alignment ring on B.Fab
   (gr_circle (center 100 100) (end 106 100) (stroke (width 0.15) (type dashed)) (fill none) (layer "B.Fab"))
-  (gr_text "12mm OPTICAL WINDOW" (at 100 92.5) (layer "B.SilkS") (effects (font (size 0.7 0.7) (thickness 0.12))))
-  ;; Keep B.Cu clean inside 10 mm Ø optical baffle footprint around U2
+  (gr_text "12mm DUAL-APERTURE WINDOW" (at 100 92.2) (layer "B.SilkS") (effects (font (size 0.65 0.65) (thickness 0.12))))
+  ;; Keep B.Cu clean inside 10 mm Ø optical baffle footprint around U2 (thermal vias only under U2.B4)
   (zone (net 0) (net_name "") (layers "B.Cu")
     (keepout (tracks allowed) (vias not_allowed) (pads allowed) (copperpour not_allowed) (footprints allowed))
     (polygon (pts (xy 95 95) (xy 105 95) (xy 105 105) (xy 95 105)))

@@ -1,14 +1,19 @@
 // MA Smart Water Bottle — Parametric IP67 Smart Lid Enclosure
 // Fits standard 53 mm wide-mouth insulated stainless bottles (Hydro Flask / Nalgene / Takeya).
 // Print in food-safe PETG or ABS/PC (RF-transparent — NO carbon-filled or metallic filament).
+// HAND-WASH ONLY (< 60 C max; do NOT place LiPo smart lid in dishwasher!).
 //
 // Assembly stack (bottom to top):
-//   1. Food-grade silicone O-ring (ID 50 mm x CS 3.0 mm) in radial/axial bottle-mouth groove
-//   2. Laser-cut 12.0 mm Ø x 1.0 mm clear optical polycarbonate window bonded into center recess
-//   3. Black matte EPDM optical baffle ring between window and VL53L4CD on B.Cu
-//   4. 42.0 mm Ø x 1.0 mm 4-layer smart-lid PCB (4x M2 brass heat-set inserts / standoffs)
-//   5. 250 mAh LiPo pouch (20 x 25 x 5 mm) resting on South half of PCB (away from North BLE ant)
-//   6. Snap/ultrasonic-welded top cap with flush 2-pin magnetic pogo charge contacts & LED light-pipe
+//   1. Matte dark food-grade silicone bottom coaster pad inside stainless bottle (suppresses
+//      specular stainless-bottom reflections for shallow < 30 mm clear-water accuracy per AN6271)
+//   2. Food-grade silicone O-ring (ID 50 mm x CS 3.0 mm) in radial/axial bottle-mouth groove
+//   3. Laser-cut 12.0 mm Ø x 1.0 mm clear optical polycarbonate window bonded into center recess
+//   4. Integral opaque dual-aperture optical septum (black matte PETG/EPDM) separating VL53L8CX
+//      Tx VCSEL and Rx SPAD apertures with <= 0.5 mm air gap to cover window (eliminates Xtalk)
+//   5. 42.0 mm Ø x 1.0 mm 4-layer smart-lid PCB (4x M2 brass heat-set inserts / standoffs);
+//      maintain >= 40-50 mm headspace dead-zone below the polycarbonate window at max fill!
+//   6. 250 mAh LiPo pouch (20 x 25 x 5 mm) resting on South half of PCB (away from North BLE ant)
+//   7. Snap/ultrasonic-welded top cap with flush 2-pin magnetic pogo charge contacts & LED light-pipe
 
 $fn = 96;
 
@@ -27,11 +32,21 @@ oring_z          = 4.0;   // Height from plug bottom
 pcb_d            = 42.0;  // Circular 4-layer PCB diameter
 pcb_clearance    = 0.4;   // Radial clearance in PCB bay
 pcb_t            = 1.0;   // PCB thickness
-pcb_bay_h        = 11.0;  // Clears PCB (1 mm) + ANNA-B402 (1.2 mm) + 502025 LiPo (5.5 mm) + gap
+pcb_standoff_h   = 2.2;   // Clears VL53L8CX (1.75 mm height) + <= 0.45 mm air gap to optical window
+pcb_bay_h        = 11.5;  // Clears standoffs + PCB (1 mm) + ANNA-B402 (1.2 mm) + 502025 LiPo (5.5 mm)
 
+// --- VL53L8CX Optical Window & Dual-Aperture Opaque Septum (DS14161 / AN5897 / AN6271) ---
+// Enforce >= 40-50 mm top headspace dead-zone between polycarbonate window and max water fill line!
+tof_deadzone_min = 50.0;  // Reference design rule: max fill line >= 50 mm below window face (min 40 mm)
 window_d         = 12.2;  // Recess for 12.0 mm Ø x 1.0 mm clear optical polycarbonate disc
 window_t         = 1.2;   // Window seat depth (+ silicone adhesive bed)
-aperture_d       = 7.0;   // Clear 18-deg FoV optical aperture below VL53L4CD
+// VL53L8CX package is 6.4 x 3.0 mm along X; Tx VCSEL and Rx SPAD apertures sit at approx x = +/-1.65 mm
+tof_aperture_off = 1.65;  // Center offset of Tx and Rx apertures from sensor center (mm)
+tof_septum_w     = 0.8;   // Opaque central septum wall thickness separating Tx and Rx optical cones
+// Wide 45-deg x 45-deg (65-deg diag) FoV cone requires flared dual apertures through the thin floor
+tof_rx_d_top     = 2.2;   // Upper Rx aperture diameter near VL53L8CX lens
+tof_tx_d_top     = 1.8;   // Upper Tx aperture diameter near VL53L8CX VCSEL
+tof_cone_flare   = 1.8;   // Outward flare toward polycarbonate window (clears 45 deg half-angle)
 
 pogo_pitch       = 2.54;  // 2-pin magnetic pogo charge contact spacing
 pogo_pin_d       = 1.8;   // Waterproof flanged pogo barrel hole diameter
@@ -42,10 +57,13 @@ ntc_port_d       = 3.2;   // Potted waterproof NTC thermal slug port
 tds_pin_d        = 1.6;   // Optional 316L stainless TDS probe pin ports (DNP: leave plugged)
 include_tds      = true;
 
-// --- Lower Lid Body (Bottle Plug + Thread Skirt + Sealed Optical Window + PCB Bay) ---
+// --- Lower Lid Body (Bottle Plug + Thread Skirt + Dual-Aperture Optical Septum + PCB Bay) ---
 module lid_lower_body() {
-    base_z = plug_h;          // Floor separating wet bottle interior from dry PCB chamber
-    floor_t = 3.0;            // Solid divider wall thickness
+    base_z = plug_h;          // Top of inner plug
+    // Keep optical septum wall thin (1.8 mm total including 1.2 mm window recess -> 0.6 mm bridge +
+    // recessed PCB pocket) so VL53L8CX (1.75 mm tall on B.Cu) sits <= 0.45 mm from the window!
+    floor_t = 3.0;            // Structural floor thickness around perimeter
+    window_bridge_t = 1.8;    // Thin center floor (1.2 mm window + 0.6 mm septum bridge)
     total_lower_h = base_z + floor_t + pcb_bay_h;
 
     difference() {
@@ -83,17 +101,38 @@ module lid_lower_body() {
         translate([0, 0, base_z + floor_t])
             cylinder(d = pcb_d + pcb_clearance, h = pcb_bay_h + 0.5);
 
+        // Centered optical well on underside of plug so window sits close to VL53L8CX on B.Cu
+        // (recesses upward from plug bottom up to z = base_z + floor_t - window_bridge_t)
+        window_z = base_z + floor_t - window_bridge_t;
+        translate([0, 0, -0.1])
+            cylinder(d1 = 18.0, d2 = window_d + 1.0, h = window_z + 0.1);
+
+        // Centered optical polycarbonate window seat (12.0 mm Ø x 1.0 mm disc)
+        translate([0, 0, window_z - 0.05])
+            cylinder(d = window_d, h = window_t + 0.05);
+
+        // Dual-aperture flared optical channels through opaque septum bridge (Tx at -X, Rx at +X)
+        // Leaves a solid opaque central wall (tof_septum_w) between emitter & receiver cones
+        // to prevent internal cover-glass crosstalk per ST AN5897 & DS14161.
+        septum_z = window_z + window_t - 0.05;
+        septum_h = floor_t - (window_z - base_z) - window_t + 0.2;
+        difference() {
+            union() {
+                // Tx VCSEL aperture (-X side)
+                translate([-tof_aperture_off, 0, septum_z])
+                    cylinder(d1 = tof_tx_d_top + tof_cone_flare, d2 = tof_tx_d_top, h = septum_h);
+                // Rx SPAD array aperture (+X side)
+                translate([tof_aperture_off, 0, septum_z])
+                    cylinder(d1 = tof_rx_d_top + tof_cone_flare, d2 = tof_rx_d_top, h = septum_h);
+            }
+            // Enforce continuous opaque central septum wall between Tx and Rx cones
+            translate([-tof_septum_w / 2, -4.0, septum_z - 0.1])
+                cube([tof_septum_w, 8.0, septum_h + 0.2]);
+        }
+
         // Top cap lip step for adhesive/ultrasonic IP67 lid weld
         translate([0, 0, total_lower_h - 2.0])
             cylinder(d = lid_outer_d - 6.0, h = 2.5);
-
-        // Centered optical polycarbonate window recess (wet underside)
-        translate([0, 0, -0.1])
-            cylinder(d = window_d, h = window_t + 0.1);
-
-        // Conical 20-deg clear optical tunnel from polycarbonate window up to VL53L4CD on B.Cu
-        translate([0, 0, window_t - 0.1])
-            cylinder(d1 = aperture_d + 1.6, d2 = aperture_d, h = base_z + floor_t - window_t + 0.3);
 
         // Potted NTC thermal probe port (offset at South, y = -15 mm)
         translate([0, -15.0, -0.1])
@@ -108,13 +147,26 @@ module lid_lower_body() {
         }
     }
 
+    // Raised opaque EPDM/printed optical gasket collar + central septum wall on PCB bay floor
+    // Interfaces with VL53L8CX (6.4 x 3.0 x 1.75 mm) on B.Cu to seal Tx from Rx (<= 0.45 mm gap).
+    translate([0, 0, base_z + floor_t]) {
+        difference() {
+            linear_extrude(height = 0.45)
+                square([7.8, 4.4], center = true);
+            translate([-tof_aperture_off, 0, -0.1])
+                cylinder(d = tof_tx_d_top, h = 0.7);
+            translate([tof_aperture_off, 0, -0.1])
+                cylinder(d = tof_rx_d_top, h = 0.7);
+        }
+    }
+
     // Four PCB mounting standoffs (R = 17.5 mm at 45/135/225/315 deg, match ma_bottle.kicad_pcb)
     for (a = [45, 135, 225, 315]) {
         rotate([0, 0, a])
             translate([17.5, 0, base_z + floor_t])
                 difference() {
-                    cylinder(d = 4.6, h = 2.2);
-                    translate([0, 0, -0.1]) cylinder(d = 1.8, h = 2.5); // M2 self-tapping pilot
+                    cylinder(d = 4.6, h = pcb_standoff_h);
+                    translate([0, 0, -0.1]) cylinder(d = 1.8, h = pcb_standoff_h + 0.3); // M2 pilot
                 }
     }
 }
@@ -137,15 +189,15 @@ module lid_top_cap() {
         translate([0, 0, cap_wall - 0.6])
             cylinder(d = pcb_d + 2.0, h = cap_step_h + 1.0);
 
-        // 2-pin magnetic pogo charge contacts (East side, matching J1 at x = +12 mm)
+        // 2-pin magnetic pogo charge contacts (East side, matching J1 at x = +13.5 mm)
         for (sy = [-pogo_pitch / 2, pogo_pitch / 2]) {
-            translate([12.0, sy, -0.1])
+            translate([13.5, sy, -0.1])
                 cylinder(d = pogo_pin_d, h = cap_wall + cap_step_h + 0.3);
         }
 
         // Dual N52 magnetic alignment pockets flanking the pogo pins (blind from outside, 0.5 mm skin)
         for (sy = [-6.5, 6.5]) {
-            translate([12.0, sy, 0.5])
+            translate([13.5, sy, 0.5])
                 cylinder(d = magnet_d, h = magnet_h);
         }
 

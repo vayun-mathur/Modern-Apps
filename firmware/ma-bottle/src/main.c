@@ -2,10 +2,10 @@
  * MA Smart Water Bottle — Main Firmware Loop
  *
  * Ultra-low-power state machine:
- *   SLEEP (LIS2DH12 10 Hz motion wake, VL53L4CD XSHUT=0, ~18 uA avg)
+ *   SLEEP (LIS2DH12 10 Hz motion wake via PORT SENSE, VL53L8CX TOF_PWR_EN=0, ~24 uA avg)
  *     -> ACCEL_INT1 motion wake
- *     -> WAIT_UPRIGHT_STILL (poll LIS2DH12 @ 25 Hz until upright & still >= 2.0 s)
- *     -> MEASURE (15 ms VL53L4CD burst + gated NTC + gated VBAT + optional AC TDS)
+ *     -> WAIT_UPRIGHT_STILL (poll LIS2DH12 @ 25 Hz until signed +Z upright & still >= 2.0 s)
+ *     -> MEASURE (VL53L8CX 8x8 AN6271 center-zone burst + gated NTC + high-side VBAT + AC TDS)
  *     -> SIP/REFILL DETECT -> NVS ring buffer + BLE notify (if connected)
  *     -> SLEEP
  */
@@ -27,8 +27,8 @@
 
 LOG_MODULE_REGISTER(ma_bottle, LOG_LEVEL_INF);
 
-/* ST LIS2DH12TR accelerometer registers (SA0=GND -> 7-bit addr 0x18) */
-#define LIS2DH12_I2C_ADDR     0x18u
+/* ST LIS2DH12TR accelerometer registers (CS=SA0=+3V0_RAIL -> 0 nA leak, 7-bit addr 0x19) */
+#define LIS2DH12_I2C_ADDR     0x19u
 #define LIS2DH12_WHO_AM_I     0x0Fu
 #define LIS2DH12_WHO_AM_I_VAL 0x33u
 #define LIS2DH12_CTRL_REG1    0x20u
@@ -41,19 +41,19 @@ LOG_MODULE_REGISTER(ma_bottle, LOG_LEVEL_INF);
 #define LIS2DH12_INT1_THS     0x32u
 #define LIS2DH12_INT1_DUR     0x33u
 
-/* Upright / still gating constants (mg) */
+/* Upright / still gating constants (mg; LIS2DH12 mounted on F.Cu with +Z pointing UP) */
 #define ACCEL_POLL_MS           200
 #define ACCEL_WAIT_TIMEOUT_MS   60000
-#define ACCEL_UPRIGHT_Z_MIN_MG  920  /* cos(23 deg) * 1000 mg */
+#define ACCEL_UPRIGHT_Z_MIN_MG  920  /* +cos(23 deg) * 1000 mg (signed! rejects upside-down) */
 #define ACCEL_UPRIGHT_XY_MAX_MG 390  /* sin(23 deg) * 1000 mg */
 #define ACCEL_STILL_DELTA_MG    45
 
-/* NTC thermistor B-parameter constants (10k @ 25 C, B=3435 K, 10k top ref) */
+/* NTC thermistor B-parameter constants (10k @ 25 C, B=3435 K, 10k 0.1% top ref) */
 #define NTC_BETA_K              3435.0f
 #define NTC_T0_K                298.15f
 #define ADC_FULL_SCALE_12BIT    4095.0f
 
-/* Optional AC TDS constants (1 kHz bipolar excitation, 1.0 kOhm ref) */
+/* Optional AC TDS constants (1 kHz bipolar excitation, 10 uF C12, 1.0 kOhm ref, 1 MOhm bleed) */
 #define TDS_AC_HALF_PERIOD_US   500
 #define TDS_AC_CYCLES           16
 #define TDS_REF_OHMS            1000.0f
@@ -62,8 +62,8 @@ LOG_MODULE_REGISTER(ma_bottle, LOG_LEVEL_INF);
 
 /* Devicetree handles */
 static const struct device *g_i2c_dev = DEVICE_DT_GET(DT_ALIAS(tof_i2c));
-static const struct gpio_dt_spec g_tof_xshut = GPIO_DT_SPEC_GET(DT_NODELABEL(tof_xshut), gpios);
-static const struct gpio_dt_spec g_tof_gpio1 = GPIO_DT_SPEC_GET(DT_NODELABEL(tof_gpio1), gpios);
+static const struct gpio_dt_spec g_tof_pwr_en = GPIO_DT_SPEC_GET(DT_NODELABEL(tof_pwr_en), gpios);
+static const struct gpio_dt_spec g_tof_int = GPIO_DT_SPEC_GET(DT_NODELABEL(tof_int), gpios);
 static const struct gpio_dt_spec g_accel_int1 = GPIO_DT_SPEC_GET(DT_NODELABEL(accel_int1), gpios);
 static const struct gpio_dt_spec g_ntc_en = GPIO_DT_SPEC_GET(DT_NODELABEL(ntc_en), gpios);
 static const struct gpio_dt_spec g_vbat_en = GPIO_DT_SPEC_GET(DT_NODELABEL(vbat_en), gpios);
@@ -124,7 +124,7 @@ static void led_pulse(bool r, bool g, bool b, uint32_t duration_ms)
 	(void)gpio_pin_set_dt(&g_led_b, 0);
 }
 
-/* --- ST LIS2DH12TR Accelerometer (Motion Wake + Upright/Still Gating) --- */
+/* --- ST LIS2DH12TR Accelerometer (Motion Wake + Signed +Z Upright/Still Gating) --- */
 
 static int lis2dh_write(uint8_t reg, uint8_t val)
 {
@@ -183,9 +183,13 @@ static bool is_upright_mg(int16_t ax, int16_t ay, int16_t az)
 {
 	int16_t abs_x = (ax < 0) ? (int16_t)-ax : ax;
 	int16_t abs_y = (ay < 0) ? (int16_t)-ay : ay;
-	int16_t abs_z = (az < 0) ? (int16_t)-az : az;
 
-	return (abs_z >= ACCEL_UPRIGHT_Z_MIN_MG) &&
+	/*
+	 * Signed +Z check: LIS2DH12TR sits on F.Cu with +Z pointing upward, so an upright
+	 * bottle reads az ~ +1000 mg while an upside-down bottle/lid reads az ~ -1000 mg
+	 * and MUST be rejected (never use abs(az)!).
+	 */
+	return (az >= ACCEL_UPRIGHT_Z_MIN_MG) &&
 	       (abs_x <= ACCEL_UPRIGHT_XY_MAX_MG) &&
 	       (abs_y <= ACCEL_UPRIGHT_XY_MAX_MG);
 }
@@ -246,7 +250,7 @@ static void accel_int1_isr(const struct device *dev, struct gpio_callback *cb, u
 	k_sem_give(&g_wake_sem);
 }
 
-/* --- Gated Analog Sensors (NTC Temperature, VBAT, Optional AC TDS) --- */
+/* --- Gated Analog Sensors (NTC Temperature, High-Side VBAT, Optional AC TDS) --- */
 
 static int read_adc_raw(const struct adc_dt_spec *spec, int16_t *out_raw)
 {
@@ -281,7 +285,7 @@ static bool sample_ntc_deci_c(int16_t *out_deci_c)
 		return false;
 	}
 
-	/* Divider: VDD -> 10k ref -> AIN0 -> 10k NTC -> Q1 -> GND => R_ntc/R_ref = raw/(4095-raw) */
+	/* Divider: VDD -> 10k 0.1% ref -> AIN0 -> 10k NTC -> Q1 -> GND => R_ntc/R_ref = raw/(4095-raw) */
 	float ratio = (float)raw / (ADC_FULL_SCALE_12BIT - (float)raw);
 	float inv_t = (1.0f / NTC_T0_K) + (logf(ratio) / NTC_BETA_K);
 	float temp_c = (1.0f / inv_t) - 273.15f;
@@ -295,6 +299,7 @@ static bool sample_ntc_deci_c(int16_t *out_deci_c)
 
 static uint8_t sample_battery_pct(void)
 {
+	/* Drives Q2 (BSS138W) -> pulls Q3 (SI2301CDS) P-FET gate low -> enables R7/R8 divider. */
 	(void)gpio_pin_set_dt(&g_vbat_en, 1);
 	k_busy_wait(300);
 
@@ -332,7 +337,7 @@ static bool sample_ac_tds_ppm(int16_t temp_deci_c, bool temp_valid, uint16_t *ou
 	int32_t pos_sum = 0;
 	int32_t neg_sum = 0;
 
-	/* Zero-DC bipolar 1 kHz square wave prevents stainless electrode corrosion. */
+	/* Zero-DC bipolar 1 kHz square wave through 10 uF C12 + 1 MOhm bleed prevents corrosion. */
 	for (int i = 0; i < TDS_AC_CYCLES; i++) {
 		int16_t raw_pos = 0;
 		int16_t raw_neg = 0;
@@ -353,14 +358,14 @@ static bool sample_ac_tds_ppm(int16_t temp_deci_c, bool temp_valid, uint16_t *ou
 		neg_sum += raw_neg;
 	}
 
-	/* Return drive pins to High-Z input for 0 nA idle leakage. */
+	/* Return drive pins to High-Z input; R21 (1 MOhm) bleeds C12 to 0 V DC. */
 	(void)gpio_pin_configure_dt(&g_tds_drv_a, GPIO_INPUT);
 	(void)gpio_pin_configure_dt(&g_tds_drv_b, GPIO_INPUT);
 
 	int32_t avg_pos = pos_sum / TDS_AC_CYCLES;
 	int32_t avg_neg = neg_sum / TDS_AC_CYCLES;
 
-	/* Open-circuit (DNP probe or dry lid) pulls pos near VDD and neg near GND. */
+	/* Open-circuit (DNP probe or dry lid -> ~1 MOhm bleed) pulls pos near VDD and neg near GND. */
 	if (avg_pos >= TDS_OPEN_ADC_MAX || avg_pos <= 10) {
 		return false;
 	}
@@ -385,9 +390,15 @@ static bool sample_ac_tds_ppm(int16_t temp_deci_c, bool temp_valid, uint16_t *ou
 #endif
 }
 
-static bool is_charging(void)
+static bool is_vbus_present(void)
 {
-	/* BQ25100 /CHG is active-low (GPIO_ACTIVE_LOW in DT -> 1 when charging). */
+	/* VBUS_DET (P0.12) via R9/R10 divider + D3 3.3V Zener clamp: 1 when pogo charger docked. */
+	return gpio_pin_get_dt(&g_vbus_det) > 0;
+}
+
+static bool is_charging_active(void)
+{
+	/* BQ25101 /CHG (C1) is open-drain active-low (GPIO_ACTIVE_LOW in DT -> 1 while charging). */
 	return gpio_pin_get_dt(&g_chg_stat) > 0;
 }
 
@@ -422,7 +433,8 @@ static void run_measurement_cycle(bool upright_confirmed, uint8_t cal_capture_mo
 	if (tof_err == 0 && tof.valid && cal_capture_mode != 0xFFu) {
 		if (cal_capture_mode == MA_BOTTLE_CAL_TARGET_EMPTY) {
 			geom.empty_dist_mm = tof.distance_mm;
-		} else if (cal_capture_mode == MA_BOTTLE_CAL_TARGET_FULL) {
+		} else if (cal_capture_mode == MA_BOTTLE_CAL_TARGET_FULL &&
+			   tof.distance_mm >= VL53L8CX_MIN_DEADZONE_MM) {
 			geom.full_dist_mm = tof.distance_mm;
 		}
 		if (geom.empty_dist_mm > geom.full_dist_mm) {
@@ -436,7 +448,9 @@ static void run_measurement_cycle(bool upright_confirmed, uint8_t cal_capture_mo
 	uint16_t tds_ppm = MA_BOTTLE_TDS_INVALID;
 	bool tds_ok = sample_ac_tds_ppm(temp_deci_c, temp_ok, &tds_ppm);
 	uint8_t batt_pct = sample_battery_pct();
-	bool chg = is_charging();
+	bool vbus_docked = is_vbus_present();
+	bool chg_active = is_charging_active();
+	bool on_charger = vbus_docked || chg_active;
 
 	struct tof_event ev = tof_sip_tracker_update(&g_sip_tracker, &tof, &geom, upright_confirmed);
 
@@ -487,7 +501,7 @@ static void run_measurement_cycle(bool upright_confirmed, uint8_t cal_capture_mo
 
 	uint8_t t_flags = 0u;
 
-	if (chg) {
+	if (on_charger) {
 		t_flags |= MA_BOTTLE_FLAG_CHARGING;
 	}
 	if (tds_ok) {
@@ -517,6 +531,8 @@ static void run_measurement_cycle(bool upright_confirmed, uint8_t cal_capture_mo
 		.pending_logs = bottle_store_pending_count(),
 		.distance_mm = (tof_err == 0 && tof.valid) ? tof.distance_mm : MA_BOTTLE_DIST_INVALID,
 	};
+	LOG_DBG("Telem: batt=%u%% vbus=%d chg=%d upright=%d dist=%u",
+		batt_pct, vbus_docked, chg_active, upright_confirmed, telem.distance_mm);
 	(void)bottle_ble_notify_telemetry(&telem);
 }
 
@@ -615,9 +631,9 @@ int main(void)
 			     CONFIG_MA_BOTTLE_MIN_SIP_ML,
 			     CONFIG_MA_BOTTLE_MIN_REFILL_ML);
 
-	if (tof_sensor_init(&g_tof, g_i2c_dev, &g_tof_xshut, &g_tof_gpio1,
-			    CONFIG_MA_BOTTLE_TOF_BUDGET_MS) < 0) {
-		LOG_WRN("VL53L4CD not detected (bench/no-sensor mode)");
+	if (tof_sensor_init(&g_tof, g_i2c_dev, &g_tof_pwr_en, &g_tof_int,
+			    CONFIG_MA_BOTTLE_TOF_INTEGRATION_MS) < 0) {
+		LOG_WRN("VL53L8CX not detected (bench/no-sensor mode)");
 	}
 
 	uint8_t whoami = 0;
@@ -626,9 +642,9 @@ int main(void)
 	if (i2c_write_read(g_i2c_dev, LIS2DH12_I2C_ADDR, &reg, 1, &whoami, 1) == 0 &&
 	    whoami == LIS2DH12_WHO_AM_I_VAL) {
 		(void)lis2dh_configure_sleep_wake();
-		LOG_INF("LIS2DH12TR ready (10 Hz motion wake)");
+		LOG_INF("LIS2DH12TR ready @ 0x%02x (10 Hz PORT SENSE wake)", LIS2DH12_I2C_ADDR);
 	} else {
-		LOG_WRN("LIS2DH12TR not detected (0x%02x)", whoami);
+		LOG_WRN("LIS2DH12TR not detected @ 0x%02x (0x%02x)", LIS2DH12_I2C_ADDR, whoami);
 	}
 
 	const struct bottle_ble_callbacks ble_cbs = {
@@ -675,7 +691,8 @@ int main(void)
 			(void)bottle_store_iter_pending(drain_one_cb, NULL);
 		}
 
-		if (rc == -EAGAIN && g_reminder_enabled && g_reminder_interval_min > 0u) {
+		if (rc == -EAGAIN && g_reminder_enabled && g_reminder_interval_min > 0u &&
+		    !is_vbus_present()) {
 			int64_t idle_min = ((k_uptime_get() / 1000) - g_last_sip_uptime_s) / 60;
 
 			if (idle_min >= (int64_t)g_reminder_interval_min) {
