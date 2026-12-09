@@ -169,7 +169,7 @@ interface AddonDao {
      */
     @Query(
         "UPDATE AddonEntity SET addonId = :addonId, name = :name, version = :version, " +
-            "kind = 'js', manifestUrl = :manifestUrl, jsSource = :jsSource, lastError = NULL, " +
+            "kind = 'js', baseUrl = '', manifestUrl = :manifestUrl, jsSource = :jsSource, lastError = NULL, " +
             "updatedAt = :updatedAt WHERE dbId = :dbId",
     )
     suspend fun updateJsPlugin(

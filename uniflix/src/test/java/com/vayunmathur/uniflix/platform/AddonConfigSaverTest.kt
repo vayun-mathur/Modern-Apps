@@ -89,14 +89,15 @@ class AddonConfigSaverTest {
         val store = Store("""{"username":"u","arkoseSiteKey":"site-1"}""")
         val saver = store.saver(this)
         // A plugin save arriving outside sign-in (probe / Detail resolve /
-        // __usaveconfig) must never persist the one-shot token or site key.
+        // __usaveconfig) must never persist the one-shot token; the site
+        // key is a public identifier and persists with the session.
         saver.save(mapOf("arkoseToken" to "one-shot", "ArkoseSiteKey" to "site-2", "cookie" to "c1"))
         advanceUntilIdle()
         var merged = store.config!!
         assertTrue(merged.contains("\"cookie\":\"c1\""), merged)
         assertTrue(!merged.contains("arkoseToken"), merged)
         assertTrue(!merged.contains("one-shot"), merged)
-        assertTrue(!merged.contains("site-2"), merged)
+        assertTrue(merged.contains("site-2"), merged)
         saver.mergeNow(mapOf("arkoseToken" to "one-shot-2", "accessToken" to "a1"))
         merged = store.config!!
         assertTrue(merged.contains("\"accessToken\":\"a1\""), merged)

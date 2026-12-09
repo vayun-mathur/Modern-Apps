@@ -132,10 +132,14 @@ class AddonsRefreshCoverageTest {
                 name = "JS One", kind = "js", jsSource = "// plugin",
             ),
         )
-        uniflixTransport = {
+        uniflixTransport = { url ->
+            // Per-URL plugin ids: two addons returning one id would now
+            // collide on the unique addonId index (correctly) and the
+            // second refresh would fail instead of counting.
+            val id = if ("/g2/" in url) "g2" else "g1"
             fakeHttpResponse(
                 200,
-                """{"id":"g","name":"G","version":"1","resources":["stream"],"types":["movie"]}""",
+                """{"id":"$id","name":"G","version":"1","resources":["stream"],"types":["movie"]}""",
             )
         }
         val seen = mutableListOf<String>()

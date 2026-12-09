@@ -19,6 +19,12 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class AddonTargetedUpdateTest {
 
+    private fun db(): UniflixDatabase {
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        return Room.inMemoryDatabaseBuilder(ctx, UniflixDatabase::class.java)
+            .allowMainThreadQueries().build()
+    }
+
     private fun dao(): AddonDao {
         val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
         val db = Room.inMemoryDatabaseBuilder(ctx, UniflixDatabase::class.java)
