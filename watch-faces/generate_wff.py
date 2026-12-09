@@ -5704,6 +5704,92 @@ def _pad_slot_bounds(xml_str, slug):
                 _shift(ch)
         for ch in slot:
             _shift(ch)
+    # 1. Tighten BoundingArc ComplicationSlot rects from 450x450 / 400x400 to their
+    #    exact dwf-runtime (Ll1/a.e) integer AABB clamped to [0, 450], applying exact
+    #    compensating (-dx, -dy) offsets to BoundingArc centerX/centerY and every
+    #    direct visual child (Group/PartDraw/PartText/PartImage) so rendered pixels
+    #    and BoundingShape screen-space clipping are bit-for-bit unchanged.
+    def _arc_aabb(slot, ba):
+        sx, sy = float(slot.get("x", 0)), float(slot.get("y", 0))
+        cx, cy = float(ba.get("centerX", 0)), float(ba.get("centerY", 0))
+        w, h = float(ba.get("width", 0)), float(ba.get("height", 0))
+        th = float(ba.get("thickness", 0))
+        a0, a1 = float(ba.get("startAngle", 0)), float(ba.get("endAngle", 0))
+        cw = ba.get("direction", "CLOCKWISE") == "CLOCKWISE"
+        re_ = ba.get("isRoundEdge", "FALSE").upper() == "TRUE"
+        rx_o, ry_o = w / 2.0, h / 2.0
+        rx_i, ry_i = max(0.0, rx_o - th), max(0.0, ry_o - th)
+        sweep = ((a1 - a0) % 360.0) or 360.0
+        if not cw:
+            sweep = -(((a0 - a1) % 360.0) or 360.0)
+        xs, ys = [], []
+        n = 120
+        for i in range(n + 1):
+            ang = math.radians(a0 + sweep * i / n - 90.0)
+            ca, sa = math.cos(ang), math.sin(ang)
+            xs.append(sx + cx + rx_o * ca); ys.append(sy + cy + ry_o * sa)
+            xs.append(sx + cx + rx_i * ca); ys.append(sy + cy + ry_i * sa)
+        l, t, r, b = min(xs), min(ys), max(xs), max(ys)
+        if re_:
+            rm_x, rm_y = (rx_o + rx_i) / 2.0, (ry_o + ry_i) / 2.0
+            for a in (a0, a0 + sweep):
+                ang = math.radians(a - 90.0)
+                ex, ey = sx + cx + rm_x * math.cos(ang), sy + cy + rm_y * math.sin(ang)
+                l = min(l, ex - th / 2.0); r = max(r, ex + th / 2.0)
+                t = min(t, ey - th / 2.0); b = max(b, ey + th / 2.0)
+        pad = th / 5.0
+        return (max(0.0, l - pad), max(0.0, t - pad), min(450.0, r + pad), min(450.0, b + pad))
+
+    def _offset_comp_children(el, odx, ody):
+        for ch in el:
+            if ch.tag in ("Condition", "Compare", "Default"):
+                _offset_comp_children(ch, odx, ody)
+            elif ch.tag in ("Group", "PartDraw", "PartText", "PartImage"):
+                if ch.get("x") is not None: ch.set("x", _fmt(ch.get("x"), float(ch.get("x")) + odx))
+                if ch.get("y") is not None: ch.set("y", _fmt(ch.get("y"), float(ch.get("y")) + ody))
+
+    arc_areas = {}
+    for slot in root.iter("ComplicationSlot"):
+        ba = slot.find("BoundingArc")
+        if ba is None:
+            continue
+        l, t, r, b = _arc_aabb(slot, ba)
+        arc_areas[slot] = round((r - l) * (b - t))
+        nx, ny = max(0, int(math.floor(l))), max(0, int(math.floor(t)))
+        nx2, ny2 = min(450, int(math.ceil(r))), min(450, int(math.ceil(b)))
+        nw, nh = max(1, nx2 - nx), max(1, ny2 - ny)
+        ox, oy = int(slot.get("x", 0)), int(slot.get("y", 0))
+        ow, oh = int(slot.get("width", 0)), int(slot.get("height", 0))
+        dx, dy = nx - ox, ny - oy
+        if dx or dy or nw != ow or nh != oh:
+            slot.set("x", str(nx))
+            slot.set("y", str(ny))
+            slot.set("width", str(nw))
+            slot.set("height", str(nh))
+            ba.set("centerX", _fmt(ba.get("centerX"), float(ba.get("centerX")) - dx))
+            ba.set("centerY", _fmt(ba.get("centerY"), float(ba.get("centerY")) - dy))
+            if dx or dy:
+                for comp in slot.findall("Complication"):
+                    _offset_comp_children(comp, -dx, -dy)
+
+    # 2. Editor Z-order: dwf-runtime exports BoundingArc slots as ROUND_RECT with their
+    #    Ll1/a.e AABB in XML document order, and Wear OS CompSelectOverlayUi adds views
+    #    in that order (LAST child = topmost in touch dispatch). Place BoundingArc slots
+    #    (largest AABB first) BEFORE BoundingOval/BoundingBox slots within the Scene's
+    #    ComplicationSlot block so bulbs/boxes always sit on top of enclosing arc AABBs.
+    scene = root.find("Scene")
+    if scene is not None:
+        children = list(scene)
+        slot_indices = [i for i, ch in enumerate(children) if ch.tag == "ComplicationSlot"]
+        if len(slot_indices) > 1:
+            slots_orig = [children[i] for i in slot_indices]
+            slots_sorted = sorted(
+                slots_orig,
+                key=lambda s: (0, -arc_areas.get(s, 0.0)) if s.find("BoundingArc") is not None else (1, 0.0),
+            )
+            if slots_sorted != slots_orig:
+                for idx, el in zip(slot_indices, slots_sorted):
+                    scene[idx] = el
     _ET.indent(root, space="  ")
     if slug in ("colorform", "large_scale", "rotation"):
         return '<?xml version="1.0" encoding="utf-8"?>\n' + _ET.tostring(root, encoding="unicode") + "\n"

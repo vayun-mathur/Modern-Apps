@@ -549,16 +549,16 @@
         </Group>
       </ListOption>
     </ListConfiguration>
-    <ComplicationSlot slotId="createArc0" x="0" y="0" width="450" height="450" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT">
+    <ComplicationSlot slotId="createArc0" x="244" y="0" width="206" height="206" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
-      <BoundingArc centerX="225" centerY="225" width="448" height="448" thickness="34" startAngle="12" endAngle="78" isRoundEdge="TRUE" />
+      <BoundingArc centerX="-19" centerY="225" width="448" height="448" thickness="34" startAngle="12" endAngle="78" isRoundEdge="TRUE" />
       <Complication type="SHORT_TEXT">
         <Condition>
           <Expressions>
             <Expression name="cr_arc_createArc0_1">[CONFIGURATION.layout] == "arcs"</Expression>
           </Expressions>
           <Compare expression="cr_arc_createArc0_1">
-            <Group name="g_cr_arc_createArc0_1" x="0" y="0" width="450" height="450">
+            <Group name="g_cr_arc_createArc0_1" x="-244" y="0" width="450" height="450">
               <Condition>
                 <Expressions>
                   <Expression name="createArc0_st_it">[COMPLICATION.MONOCHROMATIC_IMAGE] != null &amp;&amp; [COMPLICATION.TITLE] != null</Expression>
@@ -630,7 +630,7 @@
             <Expression name="cr_arc_createArc0_2">[CONFIGURATION.layout] == "arcs"</Expression>
           </Expressions>
           <Compare expression="cr_arc_createArc0_2">
-            <Group name="g_cr_arc_createArc0_2" x="0" y="0" width="450" height="450">
+            <Group name="g_cr_arc_createArc0_2" x="-244" y="0" width="450" height="450">
               <Condition>
                 <Expressions>
                   <Expression name="createArc0_rv_0">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
@@ -878,7 +878,7 @@
             <Expression name="cr_arc_createArc0_3">[CONFIGURATION.layout] == "arcs"</Expression>
           </Expressions>
           <Compare expression="cr_arc_createArc0_3">
-            <Group name="g_cr_arc_createArc0_3" x="0" y="0" width="450" height="450">
+            <Group name="g_cr_arc_createArc0_3" x="-244" y="0" width="450" height="450">
               <Condition>
                 <Expressions>
                   <Expression name="createArc0_gp_0">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
@@ -1038,7 +1038,7 @@
             <Expression name="cr_arc_createArc0_4">[CONFIGURATION.layout] == "arcs"</Expression>
           </Expressions>
           <Compare expression="cr_arc_createArc0_4">
-            <Group name="g_cr_arc_createArc0_4" x="0" y="0" width="450" height="450">
+            <Group name="g_cr_arc_createArc0_4" x="-244" y="0" width="450" height="450">
               <Condition>
                 <Expressions>
                   <Expression name="createArc0_we_0">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
@@ -1085,16 +1085,16 @@
         </Condition>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="createArc1" x="0" y="0" width="450" height="450" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT">
+    <ComplicationSlot slotId="createArc1" x="244" y="244" width="206" height="206" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
-      <BoundingArc centerX="225" centerY="225" width="448" height="448" thickness="34" startAngle="102" endAngle="168" isRoundEdge="TRUE" />
+      <BoundingArc centerX="-19" centerY="-19" width="448" height="448" thickness="34" startAngle="102" endAngle="168" isRoundEdge="TRUE" />
       <Complication type="SHORT_TEXT">
         <Condition>
           <Expressions>
             <Expression name="cr_arc_createArc1_5">[CONFIGURATION.layout] == "arcs"</Expression>
           </Expressions>
           <Compare expression="cr_arc_createArc1_5">
-            <Group name="g_cr_arc_createArc1_5" x="0" y="0" width="450" height="450">
+            <Group name="g_cr_arc_createArc1_5" x="-244" y="-244" width="450" height="450">
               <Condition>
                 <Expressions>
                   <Expression name="createArc1_st_it">[COMPLICATION.MONOCHROMATIC_IMAGE] != null &amp;&amp; [COMPLICATION.TITLE] != null</Expression>
@@ -1166,7 +1166,7 @@
             <Expression name="cr_arc_createArc1_6">[CONFIGURATION.layout] == "arcs"</Expression>
           </Expressions>
           <Compare expression="cr_arc_createArc1_6">
-            <Group name="g_cr_arc_createArc1_6" x="0" y="0" width="450" height="450">
+            <Group name="g_cr_arc_createArc1_6" x="-244" y="-244" width="450" height="450">
               <Condition>
                 <Expressions>
                   <Expression name="createArc1_rv_0">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
@@ -1414,7 +1414,7 @@
             <Expression name="cr_arc_createArc1_7">[CONFIGURATION.layout] == "arcs"</Expression>
           </Expressions>
           <Compare expression="cr_arc_createArc1_7">
-            <Group name="g_cr_arc_createArc1_7" x="0" y="0" width="450" height="450">
+            <Group name="g_cr_arc_createArc1_7" x="-244" y="-244" width="450" height="450">
               <Condition>
                 <Expressions>
                   <Expression name="createArc1_gp_0">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
@@ -1574,7 +1574,7 @@
             <Expression name="cr_arc_createArc1_8">[CONFIGURATION.layout] == "arcs"</Expression>
           </Expressions>
           <Compare expression="cr_arc_createArc1_8">
-            <Group name="g_cr_arc_createArc1_8" x="0" y="0" width="450" height="450">
+            <Group name="g_cr_arc_createArc1_8" x="-244" y="-244" width="450" height="450">
               <Condition>
                 <Expressions>
                   <Expression name="createArc1_we_0">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
@@ -1621,16 +1621,16 @@
         </Condition>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="createArc2" x="0" y="0" width="450" height="450" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT">
+    <ComplicationSlot slotId="createArc2" x="0" y="244" width="206" height="206" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
-      <BoundingArc centerX="225" centerY="225" width="448" height="448" thickness="34" startAngle="192" endAngle="258" isRoundEdge="TRUE" />
+      <BoundingArc centerX="225" centerY="-19" width="448" height="448" thickness="34" startAngle="192" endAngle="258" isRoundEdge="TRUE" />
       <Complication type="SHORT_TEXT">
         <Condition>
           <Expressions>
             <Expression name="cr_arc_createArc2_9">[CONFIGURATION.layout] == "arcs"</Expression>
           </Expressions>
           <Compare expression="cr_arc_createArc2_9">
-            <Group name="g_cr_arc_createArc2_9" x="0" y="0" width="450" height="450">
+            <Group name="g_cr_arc_createArc2_9" x="0" y="-244" width="450" height="450">
               <Condition>
                 <Expressions>
                   <Expression name="createArc2_st_it">[COMPLICATION.MONOCHROMATIC_IMAGE] != null &amp;&amp; [COMPLICATION.TITLE] != null</Expression>
@@ -1702,7 +1702,7 @@
             <Expression name="cr_arc_createArc2_10">[CONFIGURATION.layout] == "arcs"</Expression>
           </Expressions>
           <Compare expression="cr_arc_createArc2_10">
-            <Group name="g_cr_arc_createArc2_10" x="0" y="0" width="450" height="450">
+            <Group name="g_cr_arc_createArc2_10" x="0" y="-244" width="450" height="450">
               <Condition>
                 <Expressions>
                   <Expression name="createArc2_rv_0">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
@@ -1950,7 +1950,7 @@
             <Expression name="cr_arc_createArc2_11">[CONFIGURATION.layout] == "arcs"</Expression>
           </Expressions>
           <Compare expression="cr_arc_createArc2_11">
-            <Group name="g_cr_arc_createArc2_11" x="0" y="0" width="450" height="450">
+            <Group name="g_cr_arc_createArc2_11" x="0" y="-244" width="450" height="450">
               <Condition>
                 <Expressions>
                   <Expression name="createArc2_gp_0">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
@@ -2110,7 +2110,7 @@
             <Expression name="cr_arc_createArc2_12">[CONFIGURATION.layout] == "arcs"</Expression>
           </Expressions>
           <Compare expression="cr_arc_createArc2_12">
-            <Group name="g_cr_arc_createArc2_12" x="0" y="0" width="450" height="450">
+            <Group name="g_cr_arc_createArc2_12" x="0" y="-244" width="450" height="450">
               <Condition>
                 <Expressions>
                   <Expression name="createArc2_we_0">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
@@ -2157,7 +2157,7 @@
         </Condition>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="createArc3" x="0" y="0" width="450" height="450" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT">
+    <ComplicationSlot slotId="createArc3" x="0" y="0" width="206" height="206" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingArc centerX="225" centerY="225" width="448" height="448" thickness="34" startAngle="282" endAngle="348" isRoundEdge="TRUE" />
       <Complication type="SHORT_TEXT">

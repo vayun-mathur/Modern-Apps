@@ -103,6 +103,70 @@
         </PartText>
       </Compare>
     </Condition>
+    <ComplicationSlot slotId="nameArc" x="128" y="306" width="194" height="76" supportedTypes="SHORT_TEXT LONG_TEXT">
+      <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
+      <BoundingArc centerX="97" centerY="-81" width="298" height="298" thickness="40" startAngle="148" endAngle="212" isRoundEdge="TRUE" />
+      <Complication type="SHORT_TEXT">
+        <Condition>
+          <Expressions>
+            <Expression name="nameArc_tt">[COMPLICATION.TITLE] != null</Expression>
+          </Expressions>
+          <Compare expression="nameArc_tt">
+            <PartText x="-103" y="-281" width="400" height="400">
+              <Variant mode="AMBIENT" target="alpha" value="180" />
+              <TextCircular centerX="200" centerY="200" width="259" height="259" startAngle="208" endAngle="152" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="arcfont" size="19" weight="BOLD" color="#FFFFD786">
+                  <Template>%s %s<Parameter expression="[COMPLICATION.TITLE]" />
+                    <Parameter expression="[COMPLICATION.TEXT]" />
+                  </Template>
+                </Font>
+              </TextCircular>
+            </PartText>
+          </Compare>
+          <Default>
+            <PartText x="-103" y="-281" width="400" height="400">
+              <Variant mode="AMBIENT" target="alpha" value="180" />
+              <TextCircular centerX="200" centerY="200" width="259" height="259" startAngle="208" endAngle="152" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="arcfont" size="26" weight="BOLD" color="#FFFFD786">
+                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                  </Template>
+                </Font>
+              </TextCircular>
+            </PartText>
+          </Default>
+        </Condition>
+      </Complication>
+      <Complication type="LONG_TEXT">
+        <Condition>
+          <Expressions>
+            <Expression name="nameArc_tt">[COMPLICATION.TITLE] != null</Expression>
+          </Expressions>
+          <Compare expression="nameArc_tt">
+            <PartText x="-103" y="-281" width="400" height="400">
+              <Variant mode="AMBIENT" target="alpha" value="180" />
+              <TextCircular centerX="200" centerY="200" width="259" height="259" startAngle="208" endAngle="152" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="arcfont" size="19" weight="BOLD" color="#FFFFD786">
+                  <Template>%s %s<Parameter expression="[COMPLICATION.TITLE]" />
+                    <Parameter expression="[COMPLICATION.TEXT]" />
+                  </Template>
+                </Font>
+              </TextCircular>
+            </PartText>
+          </Compare>
+          <Default>
+            <PartText x="-103" y="-281" width="400" height="400">
+              <Variant mode="AMBIENT" target="alpha" value="180" />
+              <TextCircular centerX="200" centerY="200" width="259" height="259" startAngle="208" endAngle="152" direction="COUNTER_CLOCKWISE" align="CENTER">
+                <Font family="arcfont" size="26" weight="BOLD" color="#FFFFD786">
+                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                  </Template>
+                </Font>
+              </TextCircular>
+            </PartText>
+          </Default>
+        </Condition>
+      </Complication>
+    </ComplicationSlot>
     <ComplicationSlot slotId="school" x="112" y="118" width="226" height="40" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT MONOCHROMATIC_IMAGE">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingBox x="0" y="0" width="226" height="40" />
@@ -349,70 +413,6 @@
           <Variant mode="AMBIENT" target="alpha" value="170" />
           <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
         </PartImage>
-      </Complication>
-    </ComplicationSlot>
-    <ComplicationSlot slotId="nameArc" x="25" y="25" width="400" height="400" supportedTypes="SHORT_TEXT LONG_TEXT">
-      <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
-      <BoundingArc centerX="200" centerY="200" width="298" height="298" thickness="40" startAngle="148" endAngle="212" isRoundEdge="TRUE" />
-      <Complication type="SHORT_TEXT">
-        <Condition>
-          <Expressions>
-            <Expression name="nameArc_tt">[COMPLICATION.TITLE] != null</Expression>
-          </Expressions>
-          <Compare expression="nameArc_tt">
-            <PartText x="0" y="0" width="400" height="400">
-              <Variant mode="AMBIENT" target="alpha" value="180" />
-              <TextCircular centerX="200" centerY="200" width="259" height="259" startAngle="208" endAngle="152" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="arcfont" size="19" weight="BOLD" color="#FFFFD786">
-                  <Template>%s %s<Parameter expression="[COMPLICATION.TITLE]" />
-                    <Parameter expression="[COMPLICATION.TEXT]" />
-                  </Template>
-                </Font>
-              </TextCircular>
-            </PartText>
-          </Compare>
-          <Default>
-            <PartText x="0" y="0" width="400" height="400">
-              <Variant mode="AMBIENT" target="alpha" value="180" />
-              <TextCircular centerX="200" centerY="200" width="259" height="259" startAngle="208" endAngle="152" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="arcfont" size="26" weight="BOLD" color="#FFFFD786">
-                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-                  </Template>
-                </Font>
-              </TextCircular>
-            </PartText>
-          </Default>
-        </Condition>
-      </Complication>
-      <Complication type="LONG_TEXT">
-        <Condition>
-          <Expressions>
-            <Expression name="nameArc_tt">[COMPLICATION.TITLE] != null</Expression>
-          </Expressions>
-          <Compare expression="nameArc_tt">
-            <PartText x="0" y="0" width="400" height="400">
-              <Variant mode="AMBIENT" target="alpha" value="180" />
-              <TextCircular centerX="200" centerY="200" width="259" height="259" startAngle="208" endAngle="152" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="arcfont" size="19" weight="BOLD" color="#FFFFD786">
-                  <Template>%s %s<Parameter expression="[COMPLICATION.TITLE]" />
-                    <Parameter expression="[COMPLICATION.TEXT]" />
-                  </Template>
-                </Font>
-              </TextCircular>
-            </PartText>
-          </Compare>
-          <Default>
-            <PartText x="0" y="0" width="400" height="400">
-              <Variant mode="AMBIENT" target="alpha" value="180" />
-              <TextCircular centerX="200" centerY="200" width="259" height="259" startAngle="208" endAngle="152" direction="COUNTER_CLOCKWISE" align="CENTER">
-                <Font family="arcfont" size="26" weight="BOLD" color="#FFFFD786">
-                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-                  </Template>
-                </Font>
-              </TextCircular>
-            </PartText>
-          </Default>
-        </Condition>
       </Complication>
     </ComplicationSlot>
   </Scene>
