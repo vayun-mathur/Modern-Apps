@@ -57,7 +57,6 @@ Watch/Detail link to the addon manager.
 - com/vayunmathur/uniflix/data/AddonEntity.kt — installed-addon entity + DAO
 - com/vayunmathur/uniflix/data/UniflixDatabase.kt — Room v4 + Migration(1,2) + Migration(2,3) + Migration(3,4) (dedupe + unique addonId index)
 - com/vayunmathur/uniflix/platform/AddonRefreshGate.kt — refresh serialization (refresh-all mutex + per-addon mutexes)
-- com/vayunmathur/uniflix/platform/AddonConfigStore.kt — `AddonConfigSaver` (extracted from AddonsViewModel)
 - com/vayunmathur/uniflix/data/UniflixRepository.kt — singleton incl. addon flows
 - com/vayunmathur/uniflix/data/AddonPrefs.kt — default addon id (DataStore)
 - com/vayunmathur/uniflix/data/TmdbApi.kt, TmdbImageUrl.kt, UniflixTransport.kt — keyless TMDB proxy client, image URLs, NetworkClient bridge (`NetworkClientBridge`)

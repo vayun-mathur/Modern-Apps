@@ -54,7 +54,10 @@ class UniflixMigrationTest {
     private fun migrate(index: Int) = runBlocking { UniflixDatabase.migrations[index].migrate(conn) }
 
     @Test fun migrationVersionsAreOneToTwoThenTwoToThree() {
-        assertEquals(listOf(1 to 2, 2 to 3), UniflixDatabase.migrations.map { it.startVersion to it.endVersion })
+        assertEquals(
+            listOf(1 to 2, 2 to 3, 3 to 4),
+            UniflixDatabase.migrations.map { it.startVersion to it.endVersion },
+        )
     }
 
     @Test fun oneToTwoCreatesV2ShapeWithoutKindOrJsSource() {

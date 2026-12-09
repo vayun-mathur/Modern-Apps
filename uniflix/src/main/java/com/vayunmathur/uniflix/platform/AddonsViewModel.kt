@@ -22,6 +22,10 @@ import com.vayunmathur.uniflix.data.UniflixRepository
 import com.vayunmathur.uniflix.domain.AddonKind
 import com.vayunmathur.uniflix.domain.JsPluginManifest
 import com.vayunmathur.uniflix.domain.ManifestError
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -52,7 +56,9 @@ internal fun isPersistableConfigEntry(key: String, value: String): Boolean =
         key.none { it.code < 0x20 || it.code == 0x7F } &&
         value.length <= MAX_CONFIG_VALUE_CHARS && value.none { it.code == 0 }
 
-/** Merges [updates] into a config JSON object string; credentials/session stay device-local. */
+/** Merges [updates] into config JSON. Blank keys drop; a blank *value* deletes its key instead of storing
+ * `""` — plugins emit `""` to clear (revoked tokens, `saveSession` padding), and every reader treats `""`
+ * as absent (`configKeys` keeps only non-blank values, JS reads fields as falsy, UI maps missing to `""`). */
 internal fun mergeConfigJson(configJson: String, updates: Map<String, String>): String {
     val base = runCatching {
         configJsonFormat.parseToJsonElement(configJson).jsonObject
@@ -60,6 +66,10 @@ internal fun mergeConfigJson(configJson: String, updates: Map<String, String>): 
     val merged = base.toMutableMap()
     for ((key, value) in updates) {
         if (!isPersistableConfigEntry(key, value)) continue
+        if (value.isBlank()) {
+            merged.remove(key)
+            continue
+        }
         if (key !in merged && merged.size >= MAX_CONFIG_ENTRIES) continue
         merged[key] = JsonPrimitive(value)
         if (JsonObject(merged).toString().length > MAX_CONFIG_JSON_CHARS) merged.remove(key)
@@ -67,36 +77,82 @@ internal fun mergeConfigJson(configJson: String, updates: Map<String, String>): 
     return JsonObject(merged).toString()
 }
 
+/** Serialized best-effort persistence for plugin session saves (`__usaveconfig` / resolve `session`).
+ * [save] only enqueues (the JS callback is synchronous); the read-merge-write runs under a per-addon mutex
+ * against the *current* stored config, and a save for a deleted addon drops instead of resurrecting its row.
+ * Ordering/epoch: [mergeNow] enqueues on the same queue as [save] and awaits, so execution order matches
+ * enqueue order — queued mid-call saves run before a sign-in's final merge, never after it. [save] captures
+ * the sign-out epoch at enqueue and drops if [signOutNow] bumped it before execution; [mergeNow] is not
+ * epoch-filtered, so a sign-in merging after a sign-out during its flight still lands (it postdates it). */
+internal class AddonConfigSaver(
+    private val dbId: Long,
+    private val loadConfig: suspend () -> String?,
+    private val saveConfig: suspend (String) -> Unit,
+    private val scope: CoroutineScope = sharedScope,
+) {
+    /** Enqueues a merge; never throws into the JS call that reported the save. */
+    fun save(updates: Map<String, String>) {
+        val filtered = updates.filterKeys { it.isNotBlank() }
+        if (filtered.isEmpty()) return
+        val epoch = epochFor(dbId).get()
+        scope.launch { runCatching { mergeLocked(filtered, epoch) } }
+    }
+
+    /** Bumps the epoch, then enqueues removal of [keys] behind queued saves and awaits it; an executing
+     * save finishes first, then loses its session keys. Credentials/options kept; gone addon drops. */
+    suspend fun signOutNow(keys: Set<String>) {
+        epochFor(dbId).incrementAndGet()
+        if (keys.isEmpty()) return
+        scope.async {
+            mutexFor(dbId).withLock {
+                val current = loadConfig() ?: return@withLock
+                saveConfig(removeConfigKeys(current, keys))
+            }
+        }.await()
+    }
+
+    /** Final merge queued behind prior [save]s (see class doc); drops when the addon is gone. */
+    suspend fun mergeNow(updates: Map<String, String>) {
+        val filtered = updates.filterKeys { it.isNotBlank() }
+        if (filtered.isEmpty()) return
+        scope.async { mergeLocked(filtered) }.await()
+    }
+
+    /** Write primitive: one read-merge-write under the mutex; epoch-stale queued saves drop. */
+    private suspend fun mergeLocked(updates: Map<String, String>, capturedEpoch: Long? = null) {
+        mutexFor(dbId).withLock {
+            if (capturedEpoch != null && capturedEpoch != epochFor(dbId).get()) return
+            val current = loadConfig() ?: return
+            saveConfig(mergeConfigJson(current, updates))
+        }
+    }
+
+    /** Shared constants and helpers for AddonConfigSaver. */
+    companion object {
+        private val mutexes = java.util.concurrent.ConcurrentHashMap<Long, Mutex>()
+        private val epochs = java.util.concurrent.ConcurrentHashMap<Long, java.util.concurrent.atomic.AtomicLong>()
+        private val sharedScope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
+
+        private fun mutexFor(dbId: Long): Mutex = mutexes.computeIfAbsent(dbId) { Mutex() }
+
+        private fun epochFor(dbId: Long) = epochs.computeIfAbsent(dbId) { java.util.concurrent.atomic.AtomicLong() }
+    }
+}
+
+/** Builds the repository-backed [AddonConfigSaver] for one installed addon. */
+internal fun addonConfigSaver(repository: UniflixRepository, dbId: Long): AddonConfigSaver =
+    AddonConfigSaver(
+        dbId = dbId,
+        loadConfig = { repository.addonById(dbId)?.configJson },
+        saveConfig = { merged -> repository.setAddonConfig(dbId, merged) },
+    )
+
 /** Reads one string field from a config JSON object string, or null. */
 internal fun configString(configJson: String, key: String): String? =
     runCatching {
         configJsonFormat.parseToJsonElement(configJson).jsonObject[key]
             ?.let { (it as? JsonPrimitive)?.content }
     }.getOrNull()
-
-/**
- * Config keys a maintained plugin returns from `login()` (or a refreshed
- * resolve) — as opposed to credentials (`username`/`password`) or user-set
- * options (`viewableId`, `appKey`, …). Presence of any non-blank one means
- * the addon holds a saved session. Union of the four maintained plugins'
- * session tables in `plugins/README.md`.
- */
-internal val ADDON_SESSION_KEYS: Set<String> = setOf(
-    "cookie", "accessToken", "refreshToken", "masterToken", "userIdToken",
-    "esn", "securityLevel", "applicationSessionId", "keyId", "hmacKey",
-    "deviceAssertion", "apiKey", "configJson", "expiresAt", "profileId",
-)
-
-/** Non-blank string keys present in a config JSON object string. */
-internal fun configKeys(configJson: String): Set<String> = runCatching {
-    configJsonFormat.parseToJsonElement(configJson).jsonObject.entries
-        .filter { (it.value as? JsonPrimitive)?.content?.isNotBlank() == true }
-        .map { it.key }.toSet()
-}.getOrDefault(emptySet())
-
-/** True when the config holds any saved session key (see [ADDON_SESSION_KEYS]). */
-internal fun isAddonSignedIn(configJson: String): Boolean =
-    configKeys(configJson).any { it in ADDON_SESSION_KEYS }
 
 /** Returns [configJson] with [keys] removed; other keys (credentials, options) are kept. */
 internal fun removeConfigKeys(configJson: String, keys: Set<String>): String {
@@ -538,10 +594,15 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
                 repository.setAddonError(row.entity.dbId, null)
                 AppMessages.show(string(R.string.addon_works, row.entity.name, result.detail))
             }.onFailure {
-                val message = pluginErrorText(
-                    it, *configSecretValues(row.entity.configJson).toTypedArray(),
-                    fallback = string(R.string.addon_failed_no_message),
-                )
+                // An Arkose marker from a probe (no credentials context, no
+                // dialog here) becomes the named guidance BEFORE any
+                // persistence: the raw marker JSON must never reach lastError.
+                val message = if (parseArkoseChallenge(it.message) != null) {
+                    string(R.string.arkose_needs_security_check)
+                } else {
+                    pluginErrorText(it, *configSecretValues(row.entity.configJson).toTypedArray(),
+                        fallback = string(R.string.addon_failed_no_message))
+                }
                 repository.setAddonError(row.entity.dbId, message)
                 // Redacted text only, no throwable: the raw message/stack
                 // can quote a server reply echoing a stored session secret.
@@ -583,21 +644,18 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * Signs a JS addon in: stores the typed credentials in its config,
-     * runs the plugin's `login()`, and merges the returned session details
-     * (cookie, licence info) back into the config for playback.
-     */
-    /**
-     * Signs a JS addon out locally: clears only the session keys [login]
-     * returned (see [ADDON_SESSION_KEYS]), keeping the saved username /
-     * password and any user-set options (e.g. Netflix `viewableId`) so the
-     * next Sign in or lazy resolve can re-login without re-typing. There is
-     * no server-side logout call in the plugin contract.
+     * Signs a JS addon out locally via the saver (epoch bump + ordered
+     * removal): clears the session keys (see [ADDON_SIGNOUT_KEYS]),
+     * keeping the saved username / password and any user-set options
+     * (e.g. Netflix `viewableId`) so the next Sign in or lazy resolve can
+     * re-login without re-typing. Saves queued before the sign-out are
+     * dropped by the epoch bump, so they cannot resurrect a session.
+     * There is no server-side logout call in the plugin contract.
      */
     fun signOutAddon(dbId: Long) {
         viewModelScope.launch {
             val entity = repository.addonById(dbId) ?: return@launch
-            repository.setAddonConfig(dbId, removeConfigKeys(entity.configJson, ADDON_SESSION_KEYS))
+            addonConfigSaver(repository, dbId).signOutNow(ADDON_SIGNOUT_KEYS)
             repository.setAddonError(dbId, null)
             AppMessages.show(string(R.string.signed_out_of, entity.name))
         }
@@ -616,30 +674,25 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
 
     /**
      * Retries the pending challenge's sign-in with the one-shot solved
-     * [token]. The token and its site key ride only in the transient
-     * provider config; the persisted merge stays credentials + the returned
-     * session, with any Arkose keys stripped.
+     * [token] (transient provider config only; see [launchSignIn]). A blank
+     * token — a suppressed/empty completion — is surfaced, not silent.
      */
     fun signInWithArkoseToken(token: String) {
         val request = arkoseChallenge ?: return
         // Capture first, then clear: the retry must not re-open the dialog,
         // and a rejected/expired token surfaces the plugin's own text below.
         arkoseChallenge = null
-        if (token.isBlank()) return
-        launchSignIn(
-            dbId = request.dbId,
-            username = request.username,
-            password = request.password,
-            arkoseToken = token,
-            arkoseSiteKey = request.siteKey,
-            isTv = false,
-        )
+        if (token.isBlank()) {
+            val message = string(R.string.arkose_security_check_no_token)
+            viewModelScope.launch { repository.setAddonError(request.dbId, message) }
+            AppMessages.show(message)
+            return
+        }
+        launchSignIn(request.dbId, request.username, request.password, token, request.siteKey, isTv = false)
     }
 
     /** Drops the pending challenge without retrying (user cancelled). */
-    fun dismissArkoseChallenge() {
-        arkoseChallenge = null
-    }
+    fun dismissArkoseChallenge() { arkoseChallenge = null }
 
     private fun launchSignIn(
         dbId: Long,
@@ -655,16 +708,12 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
             runCatching {
                 val entity = repository.addonById(dbId) ?: error("Addon not found")
                 storedConfigJson = entity.configJson
-                var providerConfig = mergeConfigJson(
-                    entity.configJson,
-                    mapOf("username" to username, "password" to password),
-                )
+                var providerConfig =
+                    mergeConfigJson(entity.configJson, mapOf("username" to username, "password" to password))
                 if (arkoseToken != null && arkoseSiteKey != null) {
-                    // Transient only: merged into the config handed to this
-                    // login() call, never into the persisted merge below.
+                    // Transient only: handed to this login() call, never persisted below.
                     providerConfig = mergeConfigJson(
-                        providerConfig,
-                        mapOf("arkoseToken" to arkoseToken, "arkoseSiteKey" to arkoseSiteKey),
+                        providerConfig, mapOf("arkoseToken" to arkoseToken, "arkoseSiteKey" to arkoseSiteKey),
                     )
                 }
                 val manifest = JsPluginManifest.parse(entity.jsSource)
@@ -674,21 +723,12 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
                     displayName = entity.name,
                     configJson = providerConfig,
                     network = NetworkClientBridge,
-                    // A login that saves mid-call (refreshed cookie/token)
-                    // persists through the same serialized merge as resolve;
-                    // the one-shot Arkose keys are stripped so a plugin save
-                    // can never persist them either.
+                    // Mid-call saves persist like resolve's; Arkose keys are stripped so they never persist.
                     onSaveConfig = { updates -> saver.save(withoutArkoseKeys(updates)) },
                 )
                 val session = provider.login()
-                // Merge — never overwrite from the stale snapshot — so a
-                // mid-login save that already landed is not clobbered, and
-                // one still queued merges on top when it runs. Arkose keys
-                // are stripped: credentials + returned session only.
-                saver.mergeNow(
-                    mapOf("username" to username, "password" to password) +
-                        withoutArkoseKeys(session),
-                )
+                // mergeNow queues behind mid-login saves, so it wins for its keys; Arkose keys stripped.
+                saver.mergeNow(mapOf("username" to username, "password" to password) + withoutArkoseKeys(session))
                 if (arkoseChallenge?.dbId == dbId) arkoseChallenge = null
                 repository.setAddonError(dbId, null)
                 AppMessages.show(string(R.string.signed_in_to, entity.name))
