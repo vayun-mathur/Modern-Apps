@@ -104,6 +104,10 @@ class PlaybackManager private constructor(context: Context) {
     private val _currentSourceName = MutableStateFlow<String?>(null)
     val currentSourceName = _currentSourceName.asStateFlow()
 
+    private val _playbackRevision = MutableStateFlow(0L)
+    /** Monotonic tick bumped on seek, timeline, state-ready, and track transitions. */
+    val playbackRevision = _playbackRevision.asStateFlow()
+
     private val _player = MutableStateFlow<Player?>(null)
     /** The session player, once the controller has connected. */
     val player = _player.asStateFlow()
@@ -136,8 +140,44 @@ class PlaybackManager private constructor(context: Context) {
                         override fun onIsPlayingChanged(playing: Boolean) {
                             _isPlaying.value = playing
                         }
+
+                        override fun onPlaybackStateChanged(playbackState: Int) {
+                            controller?.let {
+                                _duration.value = it.duration.coerceAtLeast(0L)
+                                _currentPosition.value = it.currentPosition.coerceAtLeast(0L)
+                            }
+                            _playbackRevision.value++
+                        }
+
                         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                             _currentMediaItem.value = mediaItem
+                            controller?.let {
+                                _currentPosition.value = it.currentPosition.coerceAtLeast(0L)
+                                _duration.value = it.duration.coerceAtLeast(0L)
+                            }
+                            _playbackRevision.value++
+                        }
+
+                        override fun onPositionDiscontinuity(
+                            oldPosition: Player.PositionInfo,
+                            newPosition: Player.PositionInfo,
+                            reason: Int,
+                        ) {
+                            controller?.let {
+                                _currentPosition.value = it.currentPosition.coerceAtLeast(0L)
+                                _duration.value = it.duration.coerceAtLeast(0L)
+                            }
+                            _playbackRevision.value++
+                        }
+
+                        override fun onTimelineChanged(
+                            timeline: androidx.media3.common.Timeline,
+                            reason: Int,
+                        ) {
+                            controller?.let {
+                                _duration.value = it.duration.coerceAtLeast(0L)
+                            }
+                            _playbackRevision.value++
                         }
 
                         override fun onShuffleModeEnabledChanged(enabled: Boolean) {
@@ -232,6 +272,7 @@ class PlaybackManager private constructor(context: Context) {
                     MediaMetadata.Builder()
                         .setTitle(song.title)
                         .setArtist(song.artist)
+                        .setAlbumTitle(song.album)
                         .setArtworkUri(artworkFor(song))
                         .build()
                 )
@@ -247,8 +288,10 @@ class PlaybackManager private constructor(context: Context) {
     fun togglePlayPause() = controller?.let { if (it.isPlaying) it.pause() else it.play() }
 
     fun seekTo(pos: Long) {
-        controller?.seekTo(pos)
-        _currentPosition.value = pos
+        val clamped = pos.coerceAtLeast(0L)
+        controller?.seekTo(clamped)
+        _currentPosition.value = clamped
+        _playbackRevision.value++
     }
     fun skipNext() = controller?.seekToNext()
     fun skipPrevious() = controller?.seekToPrevious()

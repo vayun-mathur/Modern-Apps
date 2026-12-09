@@ -106,7 +106,7 @@ data class WearArtist(val id: Long, val name: String, val albumCount: Int = 0)
 @Serializable
 data class WearPlaylist(val id: Long, val name: String, val trackCount: Int = 0)
 
-/** One bounded page snapshot (phone -> watch). [nextCursor] empty = last page. */
+/** One bounded page snapshot (phone -> watch). [nextCursor] empty = last page; [cursor] empty = first page. */
 @Serializable
 data class WearPageSnapshot(
     val page: WearPageId,
@@ -118,6 +118,7 @@ data class WearPageSnapshot(
     val nextCursor: String = "",
     val totalCount: Int = 0,
     val truncated: Boolean = false,
+    val cursor: String = "",
 )
 
 /** Now-playing state streamed phone -> watch; the phone service is the only player. */
@@ -137,6 +138,7 @@ data class WearPlaybackState(
     val queueIndex: Int = -1,
     val sourceName: String = "",
     val lyricsSnippet: String = "",
+    val positionUpdatedAtMs: Long = 0L,
 )
 
 /** What the watch last applied, published at [WearMusicProtocol.WATCH_STATE_PATH]. */
@@ -169,6 +171,8 @@ data class WearMusicOp(
     val positionMs: Long = 0L,
     val text: String = "",
     val sourceName: String = "",
+    val sourceId: String = "",
+    val opId: String = "",
 )
 
 /** Pure playback state machine: applies an op's *result* (as reported by the phone) to prior state. */
@@ -178,13 +182,29 @@ fun reducePlayback(state: WearPlaybackState, op: WearMusicOp, reported: WearPlay
 fun nextWearRepeatMode(mode: Int): Int = when (mode) { 0 -> 2; 2 -> 1; else -> 0 }
 
 /**
+ * Effective start cursor actually served by [paginateWearPage]: empty when
+ * starting at offset 0 (including malformed, negative, or overflow cursors),
+ * or the decimal start offset otherwise.
+ */
+fun effectiveWearPageCursor(totalCount: Int, cursor: String): String {
+    val parsed = cursor.toIntOrNull()
+    return if (parsed != null && parsed in 1 until totalCount) parsed.toString() else ""
+}
+
+/**
  * Builds one bounded page from a full ordered list using an offset cursor.
  * Cursor is the decimal offset of the next item; malformed/overflow cursors
  * restart at the first page rather than crashing the watch.
  */
-fun <T> paginateWearPage(items: List<T>, cursor: String, pageSize: Int = WearMusicProtocol.PAGE_SIZE): Pair<List<T>, String> {
-    val offset = cursor.toIntOrNull()?.coerceIn(0, items.size) ?: 0
-    val slice = items.drop(offset).take(pageSize)
+fun <T> paginateWearPage(
+    items: List<T>,
+    cursor: String,
+    pageSize: Int = WearMusicProtocol.PAGE_SIZE,
+): Pair<List<T>, String> {
+    val effectivePageSize = pageSize.coerceAtLeast(1)
+    val parsed = cursor.toIntOrNull()
+    val offset = if (parsed != null && parsed in 0 until items.size) parsed else 0
+    val slice = items.drop(offset).take(effectivePageSize)
     val next = if (offset + slice.size < items.size) (offset + slice.size).toString() else ""
     return slice to next
 }

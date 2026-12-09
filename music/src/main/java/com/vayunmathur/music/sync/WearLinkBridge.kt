@@ -70,7 +70,10 @@ object WearLinkBridge {
             var wasConnected = false
             created.state.collect { linkState ->
                 val connected = linkState is WearLinkState.Connected
-                if (connected && !wasConnected) flushPending(context)
+                if (connected && !wasConnected) {
+                    flushPending(context)
+                    WearMusicStore.get(context).publishWatchState()
+                }
                 wasConnected = connected
             }
         }

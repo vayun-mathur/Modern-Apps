@@ -11,39 +11,62 @@ import com.vayunmathur.library.wearlink.music.WearPageSnapshot
 import com.vayunmathur.library.wearlink.music.WearPlaybackState
 import com.vayunmathur.library.wearlink.music.WearWatchState
 import com.vayunmathur.music.sync.WearLinkBridge
-import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.encodeToString
+import java.io.File
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.util.UUID
+import java.util.concurrent.Executor
+import java.util.concurrent.Executors
 
 /**
  * The watch's local truth: visited page snapshots + latest playback state,
- * persisted as JSON in app-private storage so the UI renders offline
- * (phone absent, process cold-started) from pages already visited. The
- * whole catalog is never stored — only pages the user opened.
+ * persisted atomically as JSON in app-private storage so the UI renders offline
+ * (phone absent, process cold-started) from pages already visited. Search
+ * snapshots stay in memory only so typing never bloats `wear-music-pages.json`.
+ * The whole catalog is never stored — only pages the user opened.
  */
-class WearMusicStore private constructor(private val context: Context) {
+class WearMusicStore internal constructor(
+    filesDir: File,
+    private val sendOp: (WearMusicOp) -> Unit,
+    private val publishState: (WearWatchState) -> Unit,
+    private val persistExecutor: Executor = defaultPersistExecutor,
+) {
 
     companion object {
         private const val TAG = "WearMusicStore"
+
+        private val defaultPersistExecutor: Executor = Executors.newSingleThreadExecutor { runnable ->
+            Thread(runnable, "WearMusicStore-IO").apply { isDaemon = true }
+        }
 
         @Volatile
         private var instance: WearMusicStore? = null
 
         /** The process-wide store (bridge and UI must agree on one). */
         fun get(context: Context): WearMusicStore = instance ?: synchronized(this) {
-            instance ?: WearMusicStore(context.applicationContext).also { instance = it }
+            instance ?: create(context.applicationContext).also { instance = it }
         }
+
+        private fun create(appContext: Context): WearMusicStore = WearMusicStore(
+            filesDir = appContext.filesDir,
+            sendOp = { op -> WearLinkBridge.sendOp(appContext, op) },
+            publishState = { state -> WearLinkBridge.publishWatchState(appContext, state) },
+        )
     }
 
-    private val pagesFile = File(context.filesDir, "wear-music-pages.json")
-    private val playbackFile = File(context.filesDir, "wear-music-playback.json")
-    private val opsFile = File(context.filesDir, "wear-music-pending-ops.json")
+    private val stateLock = Any()
+    private val pagesFile = File(filesDir, "wear-music-pages.json")
+    private val playbackFile = File(filesDir, "wear-music-playback.json")
+    private val opsFile = File(filesDir, "wear-music-pending-ops.json")
 
     private val _pages = MutableStateFlow(loadPages())
 
-    /** Visited pages keyed by [WearPageId]; first-page snapshots replace, later pages append-merge. */
+    /** Visited pages keyed by [WearPageId]; first-page snapshots replace, cursor pages append-dedupe. */
     val pages: StateFlow<Map<WearPageId, WearPageSnapshot>> = _pages.asStateFlow()
 
     private val _playback = MutableStateFlow(loadPlayback())
@@ -56,71 +79,99 @@ class WearMusicStore private constructor(private val context: Context) {
     /** Ops sent (or queued offline); cleared only when phone state reflects them. */
     val pendingOps: StateFlow<List<WearMusicOp>> = _pendingOps.asStateFlow()
 
-    /** Merge one page snapshot: a fresh first page replaces its page; a cursor page extends it. */
+    /**
+     * Merge one page snapshot: rejects stale generations, replaces when
+     * `cursor` is empty, and appends deduplicated by item id when `cursor`
+     * is non-empty. Search snapshots stay in memory only.
+     */
     fun setPage(snapshot: WearPageSnapshot) {
-        val current = _pages.value.toMutableMap()
-        val existing = current[snapshot.page]
-        current[snapshot.page] = if (existing == null || snapshot.page == existing.page && snapshot.nextCursor.isNotEmpty() && existing.nextCursor.isEmpty()) {
-            snapshot
-        } else if (existing != null && snapshot.generation >= existing.generation) {
-            existing.copy(
-                tracks = existing.tracks + snapshot.tracks,
-                albums = existing.albums + snapshot.albums,
-                artists = existing.artists + snapshot.artists,
-                playlists = existing.playlists + snapshot.playlists,
-                nextCursor = snapshot.nextCursor,
-                generation = snapshot.generation,
-            )
-        } else {
-            snapshot
+        var pagesJson: String? = null
+        var opsJson: String? = null
+        val watchState: WearWatchState
+        synchronized(stateLock) {
+            val current = _pages.value
+            val merged = mergePageSnapshot(current[snapshot.page], snapshot) ?: return
+            val updated = current + (snapshot.page to merged)
+            _pages.value = updated
+            if (snapshot.page.key != WearPageKey.SEARCH) {
+                pagesJson = WearMusicProtocol.json.encodeToString(
+                    updated.values.filter { it.page.key != WearPageKey.SEARCH },
+                )
+            }
+            val kept = pendingOpsAfterPage(_pendingOps.value, merged)
+            if (kept != _pendingOps.value) {
+                _pendingOps.value = kept
+                opsJson = WearMusicProtocol.json.encodeToString(kept)
+            }
+            watchState = currentWatchStateLocked()
         }
-        _pages.value = current
-        persist(pagesFile, WearMusicProtocol.json.encodeToString(current.values.toList()))
-        dropPending(pendingOpsAfterPage(_pendingOps.value, snapshot))
-        publishWatchState()
+        pagesJson?.let { persistAsync(pagesFile, it) }
+        opsJson?.let { persistAsync(opsFile, it) }
+        publishState(watchState)
     }
 
-    /** Replace playback state (phone data item) and drop ops it reflects (any state newer than queue time). */
+    /** Replace playback state (phone data item) and drop ops it reflects. */
     fun setPlayback(state: WearPlaybackState) {
-        _playback.value = state
-        persist(playbackFile, WearMusicProtocol.json.encodeToString(state))
-        dropPending(pendingOpsAfterPlayback(_pendingOps.value))
-        publishWatchState()
+        val playbackJson: String
+        var opsJson: String? = null
+        val watchState: WearWatchState
+        synchronized(stateLock) {
+            _playback.value = state
+            playbackJson = WearMusicProtocol.json.encodeToString(state)
+            val kept = pendingOpsAfterPlayback(_pendingOps.value)
+            if (kept != _pendingOps.value) {
+                _pendingOps.value = kept
+                opsJson = WearMusicProtocol.json.encodeToString(kept)
+            }
+            watchState = currentWatchStateLocked()
+        }
+        persistAsync(playbackFile, playbackJson)
+        opsJson?.let { persistAsync(opsFile, it) }
+        publishState(watchState)
     }
 
-    /** Replace the pending queue with [kept] when it changed, persisting the smaller queue. */
-    private fun dropPending(kept: List<WearMusicOp>) {
-        if (kept == _pendingOps.value) return
-        _pendingOps.value = kept
-        persist(opsFile, WearMusicProtocol.json.encodeToString(kept))
-    }
-
-    /** Queue an op for the phone; persisted so an offline tap is not lost, resent on reconnect. */
+    /** Queue an op for the phone; persisted off the Main thread so an offline tap is not lost. */
     fun enqueueOp(op: WearMusicOp) {
-        _pendingOps.value = _pendingOps.value + op
-        persist(opsFile, WearMusicProtocol.json.encodeToString(_pendingOps.value))
-        WearLinkBridge.sendOp(context, op)
-        publishWatchState()
+        if (op.kind == WearOpKind.CREATE_PLAYLIST && op.text.isBlank()) return
+        val stamped = if (op.opId.isBlank()) op.copy(opId = UUID.randomUUID().toString()) else op
+        val opsJson: String
+        val watchState: WearWatchState
+        synchronized(stateLock) {
+            val updated = _pendingOps.value + stamped
+            _pendingOps.value = updated
+            opsJson = WearMusicProtocol.json.encodeToString(updated)
+            watchState = currentWatchStateLocked()
+        }
+        persistAsync(opsFile, opsJson)
+        sendOp(stamped)
+        publishState(watchState)
     }
 
     /** Publish what this watch holds, so the phone can show last-sync truth. */
     fun publishWatchState() {
-        WearLinkBridge.publishWatchState(
-            context,
-            WearWatchState(
-                appliedGeneration = _pages.value.values.maxOfOrNull { it.generation } ?: 0L,
-                cachedPages = _pages.value.size,
-                pendingOps = _pendingOps.value.size,
-            ),
+        val watchState = synchronized(stateLock) { currentWatchStateLocked() }
+        publishState(watchState)
+    }
+
+    private fun currentWatchStateLocked(): WearWatchState {
+        val persistedPages = _pages.value.values.filter { it.page.key != WearPageKey.SEARCH }
+        return WearWatchState(
+            appliedGeneration = persistedPages.maxOfOrNull { it.generation } ?: 0L,
+            cachedPages = persistedPages.size,
+            pendingOps = _pendingOps.value.size,
         )
     }
 
-    private fun persist(file: File, text: String) {
-        runCatching { file.writeText(text) }.onFailure { Log.status(TAG, "persist failed: ${it.message}") }
+    private fun persistAsync(file: File, text: String) {
+        persistExecutor.execute {
+            runCatching { writeFileAtomically(file, text) }
+                .onFailure { Log.status(TAG, "persist failed: ${it.message}") }
+        }
     }
 
     private fun loadPages(): Map<WearPageId, WearPageSnapshot> = runCatching {
         WearMusicProtocol.json.decodeFromString<List<WearPageSnapshot>>(pagesFile.readText())
+            .filter { it.page.key != WearPageKey.SEARCH }
             .associateBy { it.page }
     }.getOrDefault(emptyMap())
 
@@ -131,6 +182,51 @@ class WearMusicStore private constructor(private val context: Context) {
     private fun loadOps(): List<WearMusicOp> = runCatching {
         WearMusicProtocol.json.decodeFromString<List<WearMusicOp>>(opsFile.readText())
     }.getOrDefault(emptyList())
+}
+
+/**
+ * Pure merge rule for incoming [WearPageSnapshot]s:
+ * - Rejects stale snapshots whose [WearPageSnapshot.generation] is below [existing]'s.
+ * - Replaces the cached page when [incoming] is a first page (`cursor` is empty) or nothing is cached.
+ * - Appends and deduplicates items by id when [incoming] is a cursor continuation (`cursor` non-empty),
+ *   updating `nextCursor`, `totalCount`, `generation`, `cursor`, and `truncated`.
+ */
+internal fun mergePageSnapshot(
+    existing: WearPageSnapshot?,
+    incoming: WearPageSnapshot,
+): WearPageSnapshot? {
+    if (existing != null && incoming.generation < existing.generation) return null
+    if (existing == null || incoming.cursor.isEmpty()) return incoming
+    return existing.copy(
+        generation = incoming.generation,
+        cursor = incoming.cursor,
+        tracks = (existing.tracks + incoming.tracks).distinctBy { it.id },
+        albums = (existing.albums + incoming.albums).distinctBy { it.id },
+        artists = (existing.artists + incoming.artists).distinctBy { it.id },
+        playlists = (existing.playlists + incoming.playlists).distinctBy { it.id },
+        nextCursor = incoming.nextCursor,
+        totalCount = incoming.totalCount,
+        truncated = incoming.truncated,
+    )
+}
+
+/** Writes [text] to a sibling temp file and atomically renames it over [file]. */
+internal fun writeFileAtomically(file: File, text: String) {
+    val parent = file.parentFile
+    if (parent != null && !parent.exists()) parent.mkdirs()
+    val tmp = File(parent, "${file.name}.tmp")
+    tmp.writeText(text)
+    if (tmp.renameTo(file)) return
+    try {
+        Files.move(
+            tmp.toPath(),
+            file.toPath(),
+            StandardCopyOption.REPLACE_EXISTING,
+            StandardCopyOption.ATOMIC_MOVE,
+        )
+    } catch (_: IOException) {
+        Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
+    }
 }
 
 /** Op kinds the phone reports back only through page snapshots, never through playback state. */
@@ -164,7 +260,7 @@ internal fun pendingOpsAfterPage(pending: List<WearMusicOp>, snapshot: WearPageS
             WearOpKind.CREATE_PLAYLIST ->
                 snapshot.page.key == WearPageKey.PLAYLISTS &&
                     op.text.isNotBlank() &&
-                    snapshot.playlists.any { it.name == op.text }
+                    snapshot.playlists.any { it.name == op.text.trim() }
             else -> false
         }
     }

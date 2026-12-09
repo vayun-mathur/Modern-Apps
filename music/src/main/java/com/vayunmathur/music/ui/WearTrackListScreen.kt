@@ -3,14 +3,18 @@ package com.vayunmathur.music.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
-import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
+import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
+import com.vayunmathur.library.wearlink.WearLinkState
+import com.vayunmathur.library.wearlink.music.WearMusicOp
+import com.vayunmathur.library.wearlink.music.WearPageId
+import com.vayunmathur.library.wearlink.music.WearPageSnapshot
+import com.vayunmathur.library.wearlink.music.WearPlaybackState
+import com.vayunmathur.music.data.WearMusicStore
 import com.vayunmathur.music.sync.WearLinkBridge
 import kotlinx.coroutines.launch
-import com.vayunmathur.music.data.WearMusicStore
-import com.vayunmathur.library.wearlink.music.WearPageId
 
 /** Watch-sized track list for album / artist / playlist detail pages. */
 @Composable
@@ -19,12 +23,21 @@ fun WearTrackListScreen(
     page: WearPageId,
     title: String,
     onRoute: (WearRoute) -> Unit,
-    onBack: () -> Unit,
 ) {
+    val context = LocalContext.current
     WearPageLoader(store, page)
     val pages by store.pages.collectAsState()
     val playback by store.playback.collectAsState()
-    WearTrackListContent(page = page, title = title, snapshot = pages[page], playback = playback, onEnqueueOp = store::enqueueOp, onRoute = onRoute, onBack = onBack)
+    val linkState by WearLinkBridge.get(context).state.collectAsState()
+    WearTrackListContent(
+        page = page,
+        title = title,
+        snapshot = pages[page],
+        playback = playback,
+        onEnqueueOp = store::enqueueOp,
+        onRoute = onRoute,
+        linkState = linkState,
+    )
 }
 
 /** Stateless track-list body behind [WearTrackListScreen]: snapshot/playback are parameters for previews. */
@@ -32,17 +45,27 @@ fun WearTrackListScreen(
 internal fun WearTrackListContent(
     page: WearPageId,
     title: String,
-    snapshot: com.vayunmathur.library.wearlink.music.WearPageSnapshot?,
-    playback: com.vayunmathur.library.wearlink.music.WearPlaybackState,
-    onEnqueueOp: (com.vayunmathur.library.wearlink.music.WearMusicOp) -> Unit,
+    snapshot: WearPageSnapshot?,
+    playback: WearPlaybackState,
+    onEnqueueOp: (WearMusicOp) -> Unit,
     onRoute: (WearRoute) -> Unit,
-    onBack: () -> Unit,
+    linkState: WearLinkState = WearLinkState.Connected(""),
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     ScalingLazyColumn(state = rememberScalingLazyListState()) {
         item { WearTitle(title) }
-        wearTrackItems(onEnqueueOp, page, snapshot, playback, onRoute)
-        wearBackItem { scope.launch { WearLinkBridge.get(context).sendMessage("/music/open-on-phone", ByteArray(0)) } }
+        wearTrackItems(
+            onEnqueueOp = onEnqueueOp,
+            page = page,
+            snapshot = snapshot,
+            playback = playback,
+            onRoute = onRoute,
+            linkState = linkState,
+            sourceTitle = title,
+        )
+        wearBackItem {
+            scope.launch { WearLinkBridge.get(context).sendMessage("/music/open-on-phone", ByteArray(0)) }
+        }
     }
 }

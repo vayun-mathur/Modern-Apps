@@ -60,7 +60,7 @@ class ConduitSyncTriggerReceiver : BroadcastReceiver() {
                 val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
                 scope.launch {
                     try {
-                        WearMusicSync.triggerPush(appContext)
+                        WearMusicSync.triggerPushAndWait(appContext)
                     } finally {
                         pending.finish()
                     }

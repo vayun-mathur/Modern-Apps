@@ -11,6 +11,13 @@
     <string name="wear_repeat">Repeat</string>
     <string name="wear_queue">Queue</string>
     <string name="wear_search">Search your library</string>
+    <string name="wear_search_hint">Search</string>
+    <string name="wear_watch_app_missing">Install the Watch app to sync with your phone</string>
+    <string name="wear_bluetooth_off">Turn on Bluetooth to sync with your phone</string>
+    <string name="wear_no_paired_phone">No paired phone found</string>
+    <string name="wear_repeat_off">off</string>
+    <string name="wear_repeat_one">one</string>
+    <string name="wear_repeat_all">all</string>
     <string name="wear_now_playing">Now playing on your phone</string>
     <string name="wear_songs">Songs</string>
     <string name="wear_albums">Albums</string>

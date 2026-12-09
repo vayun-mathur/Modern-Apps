@@ -128,7 +128,6 @@ class WearMetadataPreviews {
                 playback = fixturePlayback,
                 onEnqueueOp = {},
                 onRoute = {},
-                onBack = {},
             )
         }
     }

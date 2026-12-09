@@ -18,13 +18,13 @@ sealed interface WearRoute {
     data object NowPlaying : WearRoute
 
     /** Phone Route.AlbumDetail. */
-    data class AlbumDetail(val albumId: Long) : WearRoute
+    data class AlbumDetail(val albumId: Long, val albumName: String = "") : WearRoute
 
     /** Phone Route.ArtistDetail. */
-    data class ArtistDetail(val artistId: Long) : WearRoute
+    data class ArtistDetail(val artistId: Long, val artistName: String = "") : WearRoute
 
     /** Phone Route.PlaylistDetail. */
-    data class PlaylistDetail(val playlistId: Long) : WearRoute
+    data class PlaylistDetail(val playlistId: Long, val playlistName: String = "") : WearRoute
 
     /** Phone Route.AddToPlaylistDialog, as a watch sheet. */
     data class AddToPlaylist(val musicId: Long) : WearRoute
