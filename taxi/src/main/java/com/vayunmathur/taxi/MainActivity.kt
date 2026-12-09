@@ -8,6 +8,7 @@ import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.util.IntentLauncher
+import com.vayunmathur.library.xr.ui.SpatialAppHost
 import com.vayunmathur.taxi.data.BookingTrip
 import com.vayunmathur.library.image.fetchers.HttpImageFetcher
 import com.vayunmathur.taxi.intents.RideHandoffContract
@@ -50,7 +51,10 @@ class MainActivity : MaActivity() {
 
     @Composable
     override fun Content() {
-        Navigation(trackRideId, bookingTrip)
+        // XR: spatial panel on headsets, direct render everywhere else.
+        SpatialAppHost {
+            Navigation(trackRideId, bookingTrip)
+        }
     }
 
     override fun onNewIntent(intent: Intent) {

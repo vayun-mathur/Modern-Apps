@@ -6,7 +6,7 @@ _Install: ./install taxi (dev by default)._
 - Gradle: :taxi / dir: taxi/
 - Package roots present: ui, data, platform, network, intents, provider, notifications
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
-- Deps: :library:network, :library:map, :library:image
+- Deps: :library:network, :library:map, :library:image, :library:xr
 - Metadata: metadata_data/taxi.md (present)
 - Rust: no / screenshotTest: yes
 
@@ -18,6 +18,10 @@ _Install: ./install taxi (dev by default)._
 - Cards tokenised straight to Stripe (`LyftCardTokenizer`) — numbers never touch the app backend
 **Architecture / data-flow:** `ui/RideScreen` inputs → `provider/` quotes → results → booking → `notifications/` live tracking; `network/uber/` + `network/lyft/` own provider APIs/auth/parsers; `ipc/` directions + ride-handoff contracts bridge maps/assistant.
 **Entry points + reading order:** `Route` → `MainActivity.kt` → `Navigation.kt` → `ui/RideScreen.kt` → `provider/QuoteRepository.kt` → `provider/RideProvider.kt` → `network/lyft/LyftProvider.kt` / `network/uber/UberProvider.kt`.
+
+## Android XR (same APK on headsets)
+The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the taxi UI renders in a spatial panel; everywhere else it renders directly, unchanged.
+
 **Gotchas:**
 - `ipc/` is NOT a closed package root — don't add more files there
 - Unofficial-provider APIs are brittle — isolate Uber/Lyft failures from each other and from the quote UI
