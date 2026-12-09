@@ -6,7 +6,7 @@ _Install: ./install passwords (dev by default)._
 - Gradle: :passwords / dir: passwords/
 - Package roots present: ui, data, domain, platform, sync
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
-- Deps: :library:biometric, :library:room, :library:network
+- Deps: :library:biometric, :library:room, :library:network, :library:xr
 - Metadata: metadata_data/passwords.md (present)
 - Rust: yes / screenshotTest: yes
 
@@ -18,6 +18,10 @@ _Install: ./install passwords (dev by default)._
 - KDBX sync to a user-chosen file (`KdbxSyncEngine` + scheduler/worker over the Rust KDBX core); caBLE tunnel turns the phone into a desktop security key (only network use)
 **Architecture / data-flow:** `ui/` vault + passkey + settings → `platform/PasswordsViewModel` → `data/PasswordRepository` over SQLCipher Room (`Password`/`Passkey`/`SyncSnapshot`); `domain/` holds pure credential logic (CBOR, merge, TOTP, domain-match); composition stays locked (`MaFragmentActivity`, `autoSetContent=false`) until the biometric gate passes; everysync relays vault snapshots via `sync/EntryMapper`.
 **Entry points + reading order:** `Route` → `MainActivity.kt` (biometric gate first) → `Navigation.kt` → `platform/PasswordsViewModel.kt` → `data/PasswordRepository.kt` → `sync/KdbxSyncEngine.kt`.
+
+## Android XR (same APK on headsets)
+The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `OfflineAware { Navigation }` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the passwords UI renders in a spatial panel; everywhere else it renders directly, unchanged. The biometric gate in `MainActivity.onCreateBeforeContent` runs before any of this and composition still waits for it (`autoSetContent=false`), so the unlock flow is untouched.
+
 **Gotchas:**
 - Biometric-gated `MaFragmentActivity` pattern (shared with photos): never render vault content before unlock succeeds
 - caBLE is a full FIDO stack (`platform/cable/` Noise/P-256/CTAP) — touch it only with the spec beside you

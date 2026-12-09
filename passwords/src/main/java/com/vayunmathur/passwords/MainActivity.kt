@@ -11,6 +11,7 @@ import com.vayunmathur.library.ui.MaFragmentActivity
 import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.library.util.DatabaseHelper
 import com.vayunmathur.library.util.OfflineAware
+import com.vayunmathur.library.xr.ui.SpatialAppHost
 import com.vayunmathur.passwords.data.PasswordRepository
 import com.vayunmathur.passwords.platform.PasswordsViewModel
 import com.vayunmathur.passwords.platform.PasswordsViewModelFactory
@@ -57,8 +58,11 @@ class MainActivity : MaFragmentActivity() {
 
     @Composable
     override fun Content() {
-        OfflineAware {
-            Navigation(passwordsViewModel)
+        // XR: spatial panel on headsets, direct render everywhere else.
+        SpatialAppHost {
+            OfflineAware {
+                Navigation(passwordsViewModel)
+            }
         }
     }
 }
