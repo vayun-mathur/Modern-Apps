@@ -923,7 +923,7 @@ class Renderer:
         line_h = max(1, int(cap_h) + 4)
         # Match dwf-runtime LT1/b.q default CENTER vertical alignment:
         # vOffset = (ascent - descent) / 2 shifts baseline inward (CW) or outward (CCW) from r.
-        if self.slug in ("arts_culture", "chronograph"):
+        if self.slug in ("arts_culture", "chronograph", "expedition"):
             r_cap_mid = r
         else:
             try:
