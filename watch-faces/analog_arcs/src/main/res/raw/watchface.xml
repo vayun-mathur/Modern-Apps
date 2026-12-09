@@ -241,7 +241,6 @@
             <Line startX="207.7" startY="60.4" endX="205.8" endY="42.5">
               <Stroke color="[CONFIGURATION.themeColor.0]" thickness="1.8" />
             </Line>
-
           </PartDraw>
         </Group>
       </ListOption>

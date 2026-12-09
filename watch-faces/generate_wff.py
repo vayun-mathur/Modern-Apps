@@ -1042,13 +1042,13 @@ def _cfv_arc_slot(sid, x0, size, bo_w, bo_th, start, end, arc_d, thick,
                   gap=2.60, st_bg_col=None,
                   dot_box=19, dot_y=-3, dot_o=17.0, dot_i=11.2, dot_in_off=3.9,
                   dot_o_off=1.0, dot_col=None, dot_hollow=True,
-                  gp_mode="dot", gp_over_col="#FFFFC5F4", gp_over_bg_th=16.0, gp_over_alpha=None,
+                  gp_mode="dot", gp_over_col="#FFFFC5F4", gp_over_bg_th=16.0,
                   gp_dot_o_off=1.2, gp_dot_w=7.5,
                   ico_off=2.0, ico_y=-4, s_off_cw=6.0, s_off_ccw=None, e_off_cw=1.0, e_off_ccw=None,
                   tl_widths=None, ttl_widths=None, ccw_a0_shift=0.0, mm_tl3_delta=0.0,
                   mm_min_shift=0.0, mm_min_w=8.0, mm_max_w=8.0, mm_fsz=None, mm_td_cw=None, mm_td_ccw=None,
                   txt_l5_fsz=None, track_wrap=None, arc_amb=None, with_we=False, we_a0_off=14.0,
-                  rv_title_col=None, gp_over_hi=None, ccw_tl3_w=None, ccw_mm_tl3_w=None, ccw_mm_min_shift=0.0, ccw_ind_shift=0.0):
+                  rv_title_col=None, gp_over_hi=None, gp_over_alpha=None, ccw_tl3_w=None, ccw_mm_tl3_w=None, ccw_mm_min_shift=0.0, ccw_ind_shift=0.0):
     c = size / 2.0
     ccw = 90 < (start + end) / 2 < 270
     text_d = text_d_ccw if ccw else text_d_cw
@@ -3120,7 +3120,7 @@ def _wf_concentric():
                                    tl_widths=[6.5, 10.8, 13.5, 17.0, 19.5], ttl_widths=[10.5, 13.5, 16.5, 21.5], mm_tl3_delta=0.1,
                                    mm_min_shift=-1.5, mm_min_w=11.0, mm_max_w=12.6, mm_fsz=23 if _q == 0 else 20, mm_td_cw=360.5 if _q == 0 else 358.0, mm_td_ccw=353.0,
                                    dot_box=21, dot_y=2, dot_o=19.0, dot_i=11.2, dot_in_off=4.9, dot_col=tc3,
-                                   gp_mode="overgoal", gp_over_col=tc3, gp_over_bg_th=6.50, gp_over_alpha=196, with_we=True, we_a0_off=14.0))
+                                   gp_mode="overgoal", gp_over_col=tc3, gp_over_alpha=196, gp_over_bg_th=6.50, with_we=True, we_a0_off=14.0))
     _mt = ['<Variant mode="AMBIENT" target="alpha" value="140" />']
     for _m in range(60):
         if _m % 5 == 0: continue
@@ -3544,16 +3544,16 @@ def _wf_chronograph():
             out.append(f'<PartText x="0" y="0" width="450" height="450"><TextCircular centerX="225" centerY="225" width="{_hw}" height="{_hw}" startAngle="{_a0:.1f}" endAngle="{_a1:.1f}" direction="{_dir}" align="CENTER"><Font family="facefont" size="26" weight="BOLD" color="{col}">{_h}</Font></TextCircular></PartText>')
         return "".join(out)
     def _subs(fill_col, maj_col, min_col):
-        out_maj, out_min = [], []
+        maj_out, min_out = [], []
         for _cx, _cy in [(123.75, 225.0), (326.25, 225.0), (225.0, 326.25)]:
-            out_maj.append(f'<Ellipse x="{_cx - 56.0:.2f}" y="{_cy - 56.0:.2f}" width="112.00" height="112.00"><Fill color="{fill_col}" /></Ellipse>')
+            maj_out.append(f'<Ellipse x="{_cx - 56.0:.2f}" y="{_cy - 56.0:.2f}" width="112.00" height="112.00"><Fill color="{fill_col}" /></Ellipse>')
             for _i in range(36):
                 _a = math.radians(_i * 10); _s, _c = math.sin(_a), -math.cos(_a)
                 if _i % 3 == 0:
-                    out_maj.append(f'<Line startX="{_cx + 42.2 * _s:.1f}" startY="{_cy + 42.2 * _c:.1f}" endX="{_cx + 55.5 * _s:.1f}" endY="{_cy + 55.5 * _c:.1f}"><Stroke color="{maj_col}" thickness="3.2" cap="BUTT" /></Line>')
+                    maj_out.append(f'<Line startX="{_cx + 42.2 * _s:.1f}" startY="{_cy + 42.2 * _c:.1f}" endX="{_cx + 55.5 * _s:.1f}" endY="{_cy + 55.5 * _c:.1f}"><Stroke color="{maj_col}" thickness="3.2" cap="BUTT" /></Line>')
                 else:
-                    out_min.append(f'<Line startX="{_cx + 49.7 * _s:.1f}" startY="{_cy + 49.7 * _c:.1f}" endX="{_cx + 55.5 * _s:.1f}" endY="{_cy + 55.5 * _c:.1f}"><Stroke color="{min_col}" thickness="2.3" cap="BUTT" /></Line>')
-        return f'<PartDraw x="0" y="0" width="450" height="450">{"".join(out_maj)}</PartDraw><PartDraw x="0" y="0" width="450" height="450">{"".join(out_min)}</PartDraw>'
+                    min_out.append(f'<Line startX="{_cx + 49.7 * _s:.1f}" startY="{_cy + 49.7 * _c:.1f}" endX="{_cx + 55.5 * _s:.1f}" endY="{_cy + 55.5 * _c:.1f}"><Stroke color="{min_col}" thickness="2.3" cap="BUTT" /></Line>')
+        return f'<PartDraw x="0" y="0" width="450" height="450">{"".join(maj_out)}</PartDraw><PartDraw x="0" y="0" width="450" height="450">{"".join(min_out)}</PartDraw>'
     def _sub_txt(col):
         return "".join(f'<PartText x="{_x}" y="{_y}" width="32" height="24"><Text align="CENTER"><Font family="facefont" size="22" weight="BOLD" color="{col}">{_lab}</Font></Text></PartText>'
                        for _x, _y, _lab in [(107,185,"12"),(134,213,"3"),(108,239,"6"),(81,213,"9"),(310,187,"30"),(330,226,"10"),(289,226,"20"),(208,285,"60"),(236,314,"15"),(207,341,"30"),(181,314,"45")])
@@ -4682,7 +4682,7 @@ def _wf_analog_bold():
 
 _SLOT_BOUNDS_PAD = {
     "abstract": {"0": ("oval", 5)},
-    "active": {"0": ("oval", 3), "1": ("oval", 3), "2": ("oval", 4), "3": ("oval", 3), "4": ("oval", 3),
+    "active": {"0": ("oval", 3), "1": ("oval", 3), "2": ("oval", 4), "3": ("oval", 3), "4": ("oval", 5),
                "arc0": ("arc", "444.0", "30.0", -3.0, 3.0), "arc2": ("arc", "444.0", "30.0", -3.0, 3.0), "arc3": ("arc", "444.0", "30.0", -3.0, 3.0)},
     "adventure": {"0": ("oval", 6), "1": ("oval", 6),
                   "arc0": ("arc", "414", "34", -3, 3), "arc1": ("arc", "414", "34", -3, 3), "arc2": ("arc", "414", "34", -3, 3), "arc3": ("arc", "414", "34", -3, 3)},
@@ -4811,9 +4811,6 @@ def _pad_slot_bounds(xml_str, slug):
         return '<?xml version="1.0" encoding="utf-8"?>\n' + _ET.tostring(root, encoding="unicode") + "\n"
     nl = "\n" if slug in ("adventure", "analog_arcs", "chronograph", "create", "expedition", "ink", "modular", "reveal", "track") else ""
     out = _ET.tostring(root, encoding="unicode", xml_declaration=True) + nl
-    if slug == "analog_arcs":
-        out = out.replace("            </Line>\n          </PartDraw>\n        </Group>\n      </ListOption>",
-                          "            </Line>\n\n          </PartDraw>\n        </Group>\n      </ListOption>", 1)
     if slug == "concentric":
         for _gname in ("g_n14_concentric_1", "g_n14_concentric_2"):
             _s = out.find(f'    <Group name="{_gname}" ')
