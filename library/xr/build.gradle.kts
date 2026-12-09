@@ -17,4 +17,8 @@ dependencies {
     api(libs.androidx.xr.compose)
     api(libs.androidx.xr.runtime)
     api(libs.androidx.xr.scenecore)
+    // Perception (planes/anchors/raycast/device pose) for apps whose core
+    // feature is measuring the real world; still only this module names
+    // androidx.xr.* — consumers use the pure snapshots in domain/.
+    api(libs.androidx.xr.arcore)
 }

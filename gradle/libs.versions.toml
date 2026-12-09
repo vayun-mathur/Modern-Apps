@@ -75,6 +75,7 @@ tv = "1.1.0"
 xrCompose = "1.0.0-rc01"
 xrRuntime = "1.0.0"
 xrScenecore = "1.0.0"
+xrArcore = "1.0.0"
 
 # AndroidX – A2UI (agent-to-UI protocol v0.9: model + engine; no renderer is published)
 a2ui = "1.0.0-alpha02"
@@ -291,6 +292,7 @@ androidx-tv-material = { group = "androidx.tv", name = "tv-material", version.re
 androidx-xr-compose = { group = "androidx.xr.compose", name = "compose", version.ref = "xrCompose" }
 androidx-xr-runtime = { group = "androidx.xr.runtime", name = "runtime", version.ref = "xrRuntime" }
 androidx-xr-scenecore = { group = "androidx.xr.scenecore", name = "scenecore", version.ref = "xrScenecore" }
+androidx-xr-arcore = { group = "androidx.xr.arcore", name = "arcore", version.ref = "xrArcore" }
 
 # AndroidX – navigation
 androidx-navigation3-runtime = { group = "androidx.navigation3", name = "navigation3-runtime", version.ref = "navigation3" }
