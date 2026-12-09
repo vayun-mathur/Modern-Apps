@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.disneyplus name="Disney+" version=0.3.4
+// @uniflix-plugin id=com.vayunmathur.uniflix.disneyplus name="Disney+" version=0.3.5
 //
 // Disney+ for UniFlix. Sign in with only your Disney+ email + password in
 // the addon settings. Flow (reverse-engineered from com.disney.disneyplus
@@ -526,6 +526,18 @@ function walkFind(o, want, depth, found, kind) {
         for (var k in o) walkFind(o[k], want, depth + 1, found, kind);
     }
 }
+// The only search errors that may fall through to the next stage are
+// the anonymous-session shapes established by live probing: explore
+// 400 invalid-request (the explore service rejecting a profile-less
+// session) and 404 explore-not-supported / plain 404 on the content
+// endpoints with a device token. Anything else (5xx, auth, quota) is
+// a real failure for a signed-in session and surfaces verbatim
+// instead of silently degrading to an anonymous-shaped search that
+// can play the wrong title or region.
+function isSearchFallthroughError(e) {
+    var m = String((e && e.message) || e);
+    return /invalid-request/.test(m) || /explore-not-supported/.test(m) || /\(404\)/.test(m);
+}
 function findTitle(doc, c, title, kind) {
     var want = String(title || "").toLowerCase();
     var found = { value: null };
@@ -564,7 +576,7 @@ function findTitle(doc, c, title, kind) {
                 var res2 = fetchJson(href + "?variables=" + enc(JSON.stringify({ queryText: title })), edgeHeaders(c, ep));
                 walkFind(res2, want, 0, found, kind); if (!found.value && found.fallback) found.value = found.fallback;
             }
-        } catch (e) { /* try content search below */ }
+        } catch (e) { if (!isSearchFallthroughError(e)) throw e; /* try content search below */ }
     }
     if (found.value) return found.value;
     // Site search (verified live): hits carry encodedSeriesId /
@@ -582,24 +594,27 @@ function findTitle(doc, c, title, kind) {
                 // Anonymous hits carry no title text (texts is empty and
                 // there is no title/name field, probed live), so title
                 // matching is only possible with an account token, where
-                // texts is populated. Anonymously, and as a last resort,
-                // prefer the first hit whose type matches the requested
-                // kind (DmcSeries for series, DmcVideo for movies) over
-                // blindly taking hits[0].
-                var chosen = null, firstHit = null;
+                // texts is populated. Only when NO hit carries title
+                // text (the anonymous shape) may the first kind-matching
+                // hit stand in for the requested title; when hits do
+                // carry titles and none matched, taking the first would
+                // silently play the wrong title for a signed-in viewer,
+                // so leave the search unmatched instead.
+                var chosen = null, firstHit = null, anyText = false;
                 for (var hi = 0; hi < hits.length; hi++) {
                     var hh = hits[hi].hit || hits[hi];
+                    if (textOf(hh)) anyText = true;
                     if (!firstHit) firstHit = hh;
                     if (kindMatches(hh.type || "", kind)) { chosen = hh; break; }
                 }
-                chosen = chosen || firstHit;
+                chosen = anyText ? null : (chosen || firstHit);
                 if (chosen) {
                     var hid2 = chosen.encodedSeriesId || ((chosen.family || {}).encodedFamilyId) || chosen.contentId || "";
                     if (hid2) found.value = { id: String(hid2), playbackId: String(chosen.contentId || hid2),
                         title: textOf(chosen) || title, type: chosen.type || "" };
                 }
             }
-        } catch (e) { /* try suggest search below */ }
+        } catch (e) { if (!isSearchFallthroughError(e)) throw e; /* try suggest search below */ }
     }
     if (found.value) return found.value;
     // Content REST search: context selects the endpoint key; variables fill the href template.
@@ -611,7 +626,7 @@ function findTitle(doc, c, title, kind) {
                 queryType: "suggest", pageSize: "50", query: title });
             var cres = fetchJson(chref, edgeHeaders(c, cep));
             walkFind(cres, want, 0, found, kind); if (!found.value && found.fallback) found.value = found.fallback;
-        } catch (e) { /* fall through to the no-match error below */ }
+        } catch (e) { if (!isSearchFallthroughError(e)) throw e; /* fall through to the no-match error below */ }
     }
     if (!found.value) throw new Error("Disney+ has no match for '" + title + "'" +
         (found.truncated ? " (search response exceeded the " + WALK_MAX_NODES + "-node scan cap)" : ""));

@@ -19,7 +19,7 @@ class DisneyPlusPluginTest {
         return file.readText()
     }
 
-    private class StubBridge(var exploreMiss: Boolean = false, var mixedSiteHits: Boolean = false, var hugeExplore: Boolean = false, var loginPayload: String? = null, var refreshRotated: Boolean = false, var tokenRegion: Boolean = false, var seriesIsMovie: Boolean = false, var switchProfileFails: Boolean = false, var mediaProfileMissing: Boolean = false, var refreshRegion: String? = null, var noProfiles: Boolean = false, var createDoesNotActivate: Boolean = false, var noStreamingToken: Boolean = false, var mediaPayload: String? = null) : NetworkBridge {
+    private class StubBridge(var exploreMiss: Boolean = false, var mixedSiteHits: Boolean = false, var hugeExplore: Boolean = false, var loginPayload: String? = null, var refreshRotated: Boolean = false, var tokenRegion: Boolean = false, var seriesIsMovie: Boolean = false, var switchProfileFails: Boolean = false, var mediaProfileMissing: Boolean = false, var refreshRegion: String? = null, var noProfiles: Boolean = false, var createDoesNotActivate: Boolean = false, var noStreamingToken: Boolean = false, var mediaPayload: String? = null, var exploreFailStatus: Int = 0, var exploreFailBody: String = "") : NetworkBridge {
         val urls = mutableListOf<String>()
         val bodies = mutableListOf<String>()
         val headersSeen = mutableListOf<Map<String, String>>()
@@ -33,6 +33,9 @@ class DisneyPlusPluginTest {
             headersSeen += headers
             val text = body?.decodeToString() ?: ""
             bodies += text
+            if ("explore.example" in url && exploreFailStatus != 0) {
+                return FetchResult(status = exploreFailStatus, bytes = exploreFailBody.toByteArray())
+            }
             val payload = when {
                 "client-sdk-configs" in url ->
                     """{"commonValues":{"platformId":"android"},"services":{""" +
@@ -311,6 +314,40 @@ class DisneyPlusPluginTest {
         val source = provider(bridge, """{"accessToken":"dss-tok","expiresAt":9999999999999}""")
             .resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
         assertEquals("https://cdn.example/main.mpd?sig=abc&exp=123", source.streamUrl)
+    }
+    }
+
+    @Test
+    fun explore_server_error_surfaces_verbatim_without_site_fallback() { runBlocking {
+        // A 5xx from explore is not one of the probed anonymous-session
+        // shapes: a signed-in session must see it, not silently degrade
+        // to site search and possibly play the wrong title.
+        val bridge = StubBridge(exploreFailStatus = 500, exploreFailBody = """{"errors":[{"code":"internal","description":"explore backend down"}]}""")
+        val failure = assertFailsWith<IllegalStateException> {
+            provider(bridge, """{"accessToken":"dss-tok","expiresAt":9999999999999}""")
+                .resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        }
+        assertTrue(failure.message!!.contains("(500)"), failure.message)
+        assertTrue(failure.message!!.contains("explore backend down"), failure.message)
+        assertTrue(bridge.urls.none { "sitesearch" in it || "svc/search" in it }, bridge.urls.toString())
+    }
+    }
+
+    @Test
+    fun explore_anonymous_rejection_falls_through_to_site_search_with_session_region() { runBlocking {
+        // The probed anonymous shape (400 invalid-request) still falls
+        // through, and the search carries the session region instead
+        // of defaulting to US.
+        val bridge = StubBridge(
+            exploreFailStatus = 400,
+            exploreFailBody = """{"errors":[{"code":"invalid-request","description":"The request was malformed or invalid."}]}""",
+        )
+        val source = provider(bridge, """{"accessToken":"dss-tok","expiresAt":9999999999999,"region":"CA"}""")
+            .resolve(tmdbId = 44, mediaType = MediaType.MOVIE)
+        assertEquals("https://cdn.example/disney.mpd", source.streamUrl)
+        assertTrue(bridge.urls.any { "explore.example" in it && "region=CA" in it }, bridge.urls.toString())
+        assertTrue(bridge.urls.any { "sitesearch" in it }, bridge.urls.toString())
+        assertTrue(bridge.bodies.any { "\"playbackId\":\"cid-9\"" in it }, bridge.bodies.toString())
     }
     }
 
