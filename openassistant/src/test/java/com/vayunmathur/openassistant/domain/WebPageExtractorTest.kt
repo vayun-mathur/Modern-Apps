@@ -70,10 +70,17 @@ class WebPageExtractorTest {
         assertTrue(WebReadUrlPolicy.validate("https://example.com/page") is UrlCheck.Ok)
         assertTrue(WebReadUrlPolicy.validate("http://example.com/") is UrlCheck.Ok)
         assertTrue(WebReadUrlPolicy.validate("https://8.8.8.8/") is UrlCheck.Ok)
+        assertTrue(WebReadUrlPolicy.validate("https://[2606:4700:4700::1111]/") is UrlCheck.Ok)
+        assertTrue(WebReadUrlPolicy.validate("https://[::ffff:8.8.8.8]/") is UrlCheck.Ok)
         for (bad in listOf(
             "ftp://example.com/", "file:///etc/passwd", "https://127.0.0.1/admin",
             "https://10.1.2.3/", "https://192.168.1.1/", "https://172.16.0.5/",
             "https://169.254.169.254/latest", "https://[::1]/", "https://localhost:8080/",
+            "https://sub.localhost/", "https://localhost.localdomain/",
+            "https://[0:0:0:0:0:0:0:1]/", "https://[0000::1]/", "https://[::0:1]/",
+            "https://[0:0:0:0:0:0:0:0]/", "https://[::ffff:7f00:1]/", "https://[::ffff:a00:1]/",
+            "https://[::ffff:c0a8:101]/", "https://[::7f00:1]/", "https://[fe80::1%25eth0]/",
+            "http://127.1/", "http://2130706433/", "http://0x7f000001/", "http://0177.0.0.1/",
             "https://printer.local/", "not a url", "",
         )) {
             assertTrue(WebReadUrlPolicy.validate(bad) is UrlCheck.Refused, bad)

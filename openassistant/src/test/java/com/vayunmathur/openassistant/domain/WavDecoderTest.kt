@@ -49,4 +49,16 @@ class WavDecoderTest {
         assertNull(decodeWavMono16k(ByteArray(10)))
         assertNull(decodeWavMono16k("RIFF0000WAVE".toByteArray()))
     }
+
+    @Test
+    fun handlesHugeChunkSizeWithoutIntegerOverflowOrHang() {
+        // Chunk size near Int.MAX_VALUE used to overflow 32-bit `body + size + (size and 1)`
+        // negative or wrap back into the buffer and spin forever.
+        for (badSize in listOf(Int.MAX_VALUE, Int.MAX_VALUE - 19, 0x7ffffff0)) {
+            val buf = ByteBuffer.allocate(32).order(ByteOrder.LITTLE_ENDIAN)
+            buf.put("RIFF".toByteArray()).putInt(24).put("WAVE".toByteArray())
+            buf.put("JUNK".toByteArray()).putInt(badSize)
+            assertNull(decodeWavMono16k(buf.array()), "badSize=$badSize must return null")
+        }
+    }
 }

@@ -102,8 +102,14 @@ class A2uiController(
     }
 
     private fun openUrl(url: String) {
+        val uri = runCatching { url.trim().toUri() }.getOrNull() ?: return
+        val scheme = uri.scheme?.lowercase()
+        if (scheme != "http" && scheme != "https") {
+            Log.status(TAG, "Refused non-web URL scheme '$scheme' from A2UI surface")
+            return
+        }
         try {
-            appContext.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            appContext.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } catch (expected: Exception) {
             Log.status(TAG, "Failed to open $url", expected)
         }

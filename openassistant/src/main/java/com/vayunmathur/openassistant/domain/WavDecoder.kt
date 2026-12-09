@@ -38,7 +38,9 @@ fun decodeWavMono16k(bytes: ByteArray, maxSamples: Int = WAV_SAMPLE_RATE * WAV_M
                 dataBytes = minOf(size, bytes.size - body)
             }
         }
-        at = body + size + (size and 1)
+        val nextAt = body.toLong() + size.toLong() + (size and 1).toLong()
+        if (nextAt > bytes.size.toLong()) break
+        at = nextAt.toInt()
     }
     if (!described || dataAt < 0) return null
     val count = minOf(dataBytes / 2, maxSamples)

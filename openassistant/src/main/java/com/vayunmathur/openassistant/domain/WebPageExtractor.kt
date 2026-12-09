@@ -177,12 +177,19 @@ object WebReadUrlPolicy {
         }
         val host = uri.host?.lowercase()?.trimEnd('.')
             ?: return UrlCheck.Refused(UrlRefusal("invalid_url", "url has no host"))
-        if (host == "localhost" || host.endsWith(".local")) {
+        if (
+            host == "localhost" ||
+            host.endsWith(".localhost") ||
+            host == "localhost.localdomain" ||
+            host.endsWith(".local")
+        ) {
             return UrlCheck.Refused(UrlRefusal("blocked_url", "internal hostnames are not allowed"))
         }
         val literal = host.removePrefix("[").removeSuffix("]")
-        if (isIpv4Literal(literal) && !isPublicIpv4(literal)) {
-            return UrlCheck.Refused(UrlRefusal("blocked_url", "host is a non-public address"))
+        if (isNumericIpv4Like(literal)) {
+            if (!isCanonicalIpv4Literal(literal) || !isPublicIpv4(literal)) {
+                return UrlCheck.Refused(UrlRefusal("blocked_url", "host is a non-public address"))
+            }
         }
         if (literal.contains(':') && !isPublicIpv6(literal)) {
             return UrlCheck.Refused(UrlRefusal("blocked_url", "host is a non-public address"))
@@ -196,12 +203,34 @@ object WebReadUrlPolicy {
         is UrlCheck.Refused -> r.refusal
     }
 
-    private fun isIpv4Literal(host: String): Boolean =
-        host.split('.').let { it.size == 4 && it.all { p -> p.isNotEmpty() && p.all(Char::isDigit) } }
+    /** Matches canonical dotted-quad IPv4 as well as shorthand/decimal/hex/octal IPv4 forms. */
+    private fun isNumericIpv4Like(host: String): Boolean {
+        val parts = host.split('.')
+        if (parts.size !in 1..4) return false
+        return parts.all { part ->
+            if (part.isEmpty()) return@all false
+            if (part.startsWith("0x")) {
+                part.length > 2 && part.drop(2).all { it in '0'..'9' || it in 'a'..'f' }
+            } else {
+                part.all(Char::isDigit)
+            }
+        }
+    }
+
+    private fun isCanonicalIpv4Literal(host: String): Boolean =
+        host.split('.').let { parts ->
+            parts.size == 4 && parts.all { p ->
+                p.isNotEmpty() && p.all(Char::isDigit) && (p.length == 1 || !p.startsWith('0'))
+            }
+        }
 
     private fun isPublicIpv4(host: String): Boolean {
         val o = host.split('.').map { it.toIntOrNull() ?: return false }
-        if (o.any { it !in 0..255 }) return false
+        return isPublicIpv4Octets(o)
+    }
+
+    private fun isPublicIpv4Octets(o: List<Int>): Boolean {
+        if (o.size != 4 || o.any { it !in 0..255 }) return false
         if (o[0] == 0 || o[0] == 10 || o[0] == 127) return false
         if (o[0] == 172 && o[1] in 16..31) return false
         if (o[0] == 192 && o[1] == 168) return false
@@ -216,15 +245,75 @@ object WebReadUrlPolicy {
     }
 
     private fun isPublicIpv6(host: String): Boolean {
-        val h = host.lowercase()
-        if (h == "::" || h == "::1") return false
-        if (h.startsWith("fe8") || h.startsWith("fe9") || h.startsWith("fea") || h.startsWith("feb")) return false
-        if (h.startsWith("fc") || h.startsWith("fd")) return false
-        if (h.startsWith("2001:db8")) return false
-        if (h.startsWith("ff")) return false
-        // IPv4-mapped: judge by the embedded v4 tail.
-        val tail = h.substringAfterLast(':')
-        if (isIpv4Literal(tail)) return isPublicIpv4(tail)
+        // Zone-scoped IPv6 literals (e.g. fe80::1%eth0) are never globally routable.
+        if ('%' in host) return false
+        val bytes = parseIpv6Bytes(host.lowercase()) ?: return false
+        val b = IntArray(16) { bytes[it].toInt() and 0xFF }
+        // Unspecified :: and loopback ::1.
+        val first15Zero = (0 until 15).all { b[it] == 0 }
+        if (first15Zero && (b[15] == 0 || b[15] == 1)) return false
+        // IPv4-mapped ::ffff:0:0/96 (both dotted and hex forms) & IPv4-compatible ::/96.
+        val first10Zero = (0 until 10).all { b[it] == 0 }
+        if (first10Zero && b[10] == 0xFF && b[11] == 0xFF) {
+            return isPublicIpv4Octets(listOf(b[12], b[13], b[14], b[15]))
+        }
+        if (first10Zero && b[10] == 0 && b[11] == 0) {
+            return isPublicIpv4Octets(listOf(b[12], b[13], b[14], b[15]))
+        }
+        // IPv4-translated ::ffff:0:0:0/96 and NAT64 well-known 64:ff9b::/96.
+        val first8Zero = (0 until 8).all { b[it] == 0 }
+        if (first8Zero && b[8] == 0xFF && b[9] == 0xFF && b[10] == 0 && b[11] == 0) {
+            return isPublicIpv4Octets(listOf(b[12], b[13], b[14], b[15]))
+        }
+        if (b[0] == 0x00 && b[1] == 0x64 && b[2] == 0xFF && b[3] == 0x9B && (4 until 12).all { b[it] == 0 }) {
+            return isPublicIpv4Octets(listOf(b[12], b[13], b[14], b[15]))
+        }
+        // Unique-local fc00::/7, link-local fe80::/10, site-local fec0::/10, multicast ff00::/8.
+        if ((b[0] and 0xFE) == 0xFC) return false
+        if (b[0] == 0xFE && (b[1] and 0xC0) == 0x80) return false
+        if (b[0] == 0xFE && (b[1] and 0xC0) == 0xC0) return false
+        if (b[0] == 0xFF) return false
+        // Documentation 2001:db8::/32 and discard-only 100::/64.
+        if (b[0] == 0x20 && b[1] == 0x01 && b[2] == 0x0D && b[3] == 0xB8) return false
+        if (b[0] == 0x01 && b[1] == 0x00 && (2 until 8).all { b[it] == 0 }) return false
         return true
+    }
+
+    /** Parses a literal IPv6 address (with optional `::` and dotted-IPv4 tail) into 16 bytes. */
+    private fun parseIpv6Bytes(raw: String): ByteArray? {
+        val normalized = expandEmbeddedIpv4(raw) ?: return null
+        val halves = normalized.split("::")
+        if (halves.size > 2) return null
+        val left = if (halves[0].isEmpty()) emptyList() else halves[0].split(':')
+        val right = if (halves.size == 2 && halves[1].isNotEmpty()) halves[1].split(':') else emptyList()
+        val missing = if (halves.size == 2) 8 - (left.size + right.size) else 0
+        if (missing < 0 || (halves.size == 1 && left.size != 8)) return null
+        val groups = ArrayList<Int>(8)
+        for (part in left) groups += parseHexGroup(part) ?: return null
+        repeat(missing) { groups += 0 }
+        for (part in right) groups += parseHexGroup(part) ?: return null
+        if (groups.size != 8) return null
+        return ByteArray(16) { i ->
+            val group = groups[i / 2]
+            if (i % 2 == 0) (group ushr 8).toByte() else (group and 0xFF).toByte()
+        }
+    }
+
+    private fun expandEmbeddedIpv4(raw: String): String? {
+        if ('.' !in raw) return raw
+        val lastColon = raw.lastIndexOf(':')
+        if (lastColon < 0) return null
+        val v4 = raw.substring(lastColon + 1)
+        if (!isCanonicalIpv4Literal(v4)) return null
+        val o = v4.split('.').map { it.toIntOrNull() ?: return null }
+        if (o.any { it !in 0..255 }) return null
+        val hi = ((o[0] shl 8) or o[1]).toString(16)
+        val lo = ((o[2] shl 8) or o[3]).toString(16)
+        return raw.substring(0, lastColon + 1) + "$hi:$lo"
+    }
+
+    private fun parseHexGroup(part: String): Int? {
+        if (part.isEmpty() || part.length > 4) return null
+        return part.toIntOrNull(16)?.takeIf { it in 0..0xFFFF }
     }
 }

@@ -42,19 +42,30 @@ class InferenceServiceFakeEngineTest {
     class FakeMessageDao : MessageDao {
         val messages = mutableListOf<Message>()
         private var nextId = 1L
-        override suspend fun upsert(value: Message): Long {
+        override suspend fun upsert(value: Message): Long = synchronized(this) {
             val id = if (value.id == 0L) nextId++ else value.id
-            messages.removeAll { it.id == id }; messages += value.copy(id = id); return id
+            messages.removeAll { it.id == id }
+            messages += value.copy(id = id)
+            id
         }
-        override suspend fun getById(id: Long): Message? = messages.firstOrNull { it.id == id }
-        override suspend fun getByConversation(id: Long): List<Message> =
-            messages.filter { it.conversationId == id }.sortedBy { it.timestamp }
-        override fun getByConversationFlow(id: Long): Flow<List<Message>> =
-            MutableStateFlow(messages.filter { it.conversationId == id })
-        override suspend fun deleteById(id: Long) { messages.removeAll { it.id == id } }
-        override suspend fun delete(value: Message): Int =
+        override suspend fun getById(id: Long): Message? = synchronized(this) {
+            messages.firstOrNull { it.id == id }
+        }
+        override suspend fun getByConversation(conversationId: Long): List<Message> = synchronized(this) {
+            messages.filter { it.conversationId == conversationId }.sortedBy { it.timestamp }
+        }
+        override fun getByConversationFlow(conversationId: Long): Flow<List<Message>> = synchronized(this) {
+            MutableStateFlow(messages.filter { it.conversationId == conversationId })
+        }
+        override suspend fun deleteById(id: Long) {
+            synchronized(this) { messages.removeAll { it.id == id } }
+        }
+        override suspend fun delete(value: Message): Int = synchronized(this) {
             if (messages.removeAll { it.id == value.id }) 1 else 0
-        fun assistantTexts(conv: Long) = synchronized(this) { messages.filter { it.conversationId == conv && it.role == "assistant" }.map { it.text } }
+        }
+        fun assistantTexts(conv: Long) = synchronized(this) {
+            messages.filter { it.conversationId == conv && it.role == "assistant" }.map { it.text }
+        }
     }
 
     class FakeConversationDao : ConversationDao {
@@ -252,6 +263,25 @@ class InferenceServiceFakeEngineTest {
         fake.chatBehavior = { _, _ -> ChatResult.Reply("back again", false) }
         service.onStartCommand(standardIntent(21L, "again"), 0, 2)
         await("loop survives timeout") { messageDao.assistantTexts(21L).contains("back again") }
+    }
+
+    @Test fun streamingTimeoutIsNotOverwrittenByLateWriterFlush() {
+        val fake = FakeEngine(chatBehavior = { _, onText ->
+            onText("partial streamed text")
+            kotlinx.coroutines.delay(60_000)
+            ChatResult.Reply("never arrives", false)
+        })
+        val service = startService(fake)
+        service.standardInferenceTimeoutMillis = 250L
+        service.onStartCommand(standardIntent(23L, "stream then hang"), 0, 1)
+        await("timeout error stored") {
+            messageDao.assistantTexts(23L).any { it.contains("timed out", ignoreCase = true) }
+        }
+        // Give any stray writer ticks time to fire; the timeout error must stay intact.
+        Thread.sleep(300)
+        val finalTexts = messageDao.assistantTexts(23L)
+        assertEquals(1, finalTexts.size, "expected single terminal message, got $finalTexts")
+        assertTrue(finalTexts.single().contains("timed out", ignoreCase = true), "writer overwrote timeout: $finalTexts")
     }
 
     @Test fun blankReplyResolvesPlaceholderToError() {

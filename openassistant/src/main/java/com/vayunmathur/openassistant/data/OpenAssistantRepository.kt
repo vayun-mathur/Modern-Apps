@@ -24,7 +24,11 @@ class OpenAssistantRepository private constructor(context: Context) :
     fun conversationByIdFlow(id: Long): Flow<Conversation?> = conversationDao.getByIdFlow(id)
     suspend fun getConversation(id: Long): Conversation? = conversationDao.getById(id)
     suspend fun upsertConversation(value: Conversation): Long = conversationDao.upsert(value)
-    suspend fun deleteConversation(value: Conversation): Int = conversationDao.delete(value)
+    suspend fun deleteConversation(value: Conversation): Int {
+        messageDao.getByConversation(value.id).forEach { messageDao.delete(it) }
+        pendingToolCallDao.getByConversation(value.id).forEach { pendingToolCallDao.deleteById(it.id) }
+        return conversationDao.delete(value)
+    }
 
     // ------------------------------------------------------------------
     // Message

@@ -1,8 +1,11 @@
 package com.vayunmathur.openassistant.domain
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicInteger
@@ -70,5 +73,23 @@ class TurnGateTest {
         jobs.awaitAll()
         assertEquals(6, done.get())
         assertTrue(maxSeen.get() <= 2, "maxSeen=${maxSeen.get()}")
+    }
+
+    @Test fun cancelledTurnsCleanUpTrackedKeyLocks() = runBlocking<Unit> {
+        val gate = TurnGate(maxConcurrent = 1)
+        val entered = CompletableDeferred<Unit>()
+        val holder = launch {
+            gate.withTurn("k1") {
+                entered.complete(Unit)
+                delay(60_000)
+            }
+        }
+        entered.await()
+        // Queue a second waiter on the same key, cancel both, and verify zero leaked keyLocks.
+        val waiter = launch { gate.withTurn("k1") { } }
+        delay(20)
+        waiter.cancelAndJoin()
+        holder.cancelAndJoin()
+        assertEquals(0, gate.trackedKeys(), "cancelled turns must release key lock refs cleanly")
     }
 }

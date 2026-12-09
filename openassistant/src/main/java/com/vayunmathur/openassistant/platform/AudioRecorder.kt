@@ -21,44 +21,79 @@ import java.nio.ByteOrder
 /** Wav Recorder: a context implementation for wav recorder. */
 class WavRecorder(val context: Context, val outputFile: File, val scope: CoroutineScope) {
     private var audioRecord: AudioRecord? = null
-    private var isRecording = false
+    @Volatile private var isRecording = false
     private var writer: Job? = null
     private val sampleRate = 16000
     private val channelConfig = AudioFormat.CHANNEL_IN_MONO
     private val audioFormat = AudioFormat.ENCODING_PCM_16BIT
-    private val bufferSize = AudioRecord.getMinBufferSize(sampleRate, channelConfig, audioFormat)
 
     @SuppressLint("MissingPermission")
     fun start() {
-        audioRecord = AudioRecord(MediaRecorder.AudioSource.MIC, sampleRate, channelConfig, audioFormat, bufferSize)
-        if (audioRecord?.state != AudioRecord.STATE_INITIALIZED) return
+        val minBuffer = AudioRecord.getMinBufferSize(sampleRate, channelConfig, audioFormat)
+        check(minBuffer > 0) { "Unsupported AudioRecord configuration (minBuffer=$minBuffer)" }
+        val record = AudioRecord(MediaRecorder.AudioSource.MIC, sampleRate, channelConfig, audioFormat, minBuffer)
+        if (record.state != AudioRecord.STATE_INITIALIZED) {
+            record.release()
+            throw IllegalStateException("AudioRecord failed to initialize (state=${record.state})")
+        }
 
+        audioRecord = record
         isRecording = true
-        audioRecord?.startRecording()
+        try {
+            record.startRecording()
+        } catch (e: IllegalStateException) {
+            isRecording = false
+            audioRecord = null
+            record.release()
+            throw e
+        }
 
         writer = scope.launch(Dispatchers.IO) {
             val tempRaw = File(context.cacheDir, "temp_${System.currentTimeMillis()}.raw")
-            FileOutputStream(tempRaw).use { fos ->
-                val buffer = ByteArray(bufferSize)
-                while (isRecording) {
-                    val read = audioRecord?.read(buffer, 0, bufferSize) ?: 0
-                    if (read > 0) fos.write(buffer, 0, read)
+            try {
+                FileOutputStream(tempRaw).use { fos ->
+                    val buffer = ByteArray(minBuffer)
+                    while (isRecording) {
+                        val read = record.read(buffer, 0, minBuffer)
+                        if (read > 0) {
+                            fos.write(buffer, 0, read)
+                        } else if (read < 0) {
+                            Log.status("WavRecorder", "AudioRecord.read returned error $read; stopping capture")
+                            isRecording = false
+                            break
+                        }
+                    }
                 }
+                writeWavFile(tempRaw, outputFile)
+            } finally {
+                tempRaw.delete()
+                if (record.state == AudioRecord.STATE_INITIALIZED) {
+                    try {
+                        record.stop()
+                    } catch (_: IllegalStateException) {
+                    }
+                }
+                record.release()
+                if (audioRecord === record) audioRecord = null
             }
-            writeWavFile(tempRaw, outputFile)
-            tempRaw.delete()
         }
     }
 
     fun stop() {
         isRecording = false
-        audioRecord?.apply {
-            if (state == AudioRecord.STATE_INITIALIZED) {
-                try { stop() } catch(_: Exception) {}
+        val record = audioRecord ?: return
+        if (record.state == AudioRecord.STATE_INITIALIZED) {
+            try {
+                record.stop()
+            } catch (_: IllegalStateException) {
             }
-            release()
         }
-        audioRecord = null
+        // When the IO writer is active, it owns record.release() in its finally block once
+        // read() returns — releasing here concurrently with read() crashes native AudioRecord.
+        if (writer == null) {
+            record.release()
+            audioRecord = null
+        }
     }
 
     /**
@@ -83,8 +118,7 @@ class WavRecorder(val context: Context, val outputFile: File, val scope: Corouti
     }
 
     private fun writeWavFile(rawFile: File, wavFile: File) {
-        val rawData = rawFile.readBytes()
-        val totalAudioLen = rawData.size.toLong()
+        val totalAudioLen = rawFile.length()
         val totalDataLen = totalAudioLen + RIFF_SIZE_OFFSET
         val byteRate = (BITS_PER_SAMPLE * sampleRate * CHANNELS / BITS_PER_BYTE).toLong()
 
@@ -104,7 +138,9 @@ class WavRecorder(val context: Context, val outputFile: File, val scope: Corouti
             header.put("data".toByteArray(Charsets.US_ASCII))
             header.putInt(totalAudioLen.toInt())
             out.write(header.array())
-            out.write(rawData)
+            rawFile.inputStream().use { input ->
+                input.copyTo(out, COPY_BUFFER_BYTES)
+            }
         }
     }
 
@@ -112,6 +148,7 @@ class WavRecorder(val context: Context, val outputFile: File, val scope: Corouti
     companion object {
         /** The canonical PCM WAV header this writes, and the size a silent file will be. */
         const val WAV_HEADER_BYTES = 44
+        private const val COPY_BUFFER_BYTES = 8 * 1024
         private const val RIFF_SIZE_OFFSET = 36
         private const val BITS_PER_SAMPLE = 16
         private const val CHANNELS = 1

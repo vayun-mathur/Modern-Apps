@@ -1,8 +1,10 @@
 package com.vayunmathur.openassistant.domain
 
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /**
  * Bounds how many assistant turns run at once, and serialises turns that
@@ -46,9 +48,11 @@ class TurnGate(private val maxConcurrent: Int = MAX_CONCURRENT_TURNS) {
                 }
             }
         } finally {
-            guard.withLock {
-                lock.refs--
-                if (lock.refs == 0) keyLocks.remove(key)
+            withContext(NonCancellable) {
+                guard.withLock {
+                    lock.refs--
+                    if (lock.refs == 0) keyLocks.remove(key)
+                }
             }
         }
     }

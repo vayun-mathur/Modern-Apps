@@ -29,6 +29,8 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * One stored message. A user turn keeps the paths of the photos attached to
@@ -77,6 +79,7 @@ open class MamlChatEngine(private val modelDir: File) : AutoCloseable {
     private val engineThread = executor.asCoroutineDispatcher()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val mutex = Mutex()
+    private val closed = AtomicBoolean(false)
 
     private var handle: TextModel? = null
 
@@ -188,8 +191,19 @@ open class MamlChatEngine(private val modelDir: File) : AutoCloseable {
     internal var lastTiming: TtftTiming? = null
         private set
 
+    private suspend fun <T> onEngineThread(fallback: T, block: () -> T): T {
+        if (closed.get()) return fallback
+        return try {
+            withContext(engineThread) {
+                if (closed.get()) fallback else block()
+            }
+        } catch (_: RejectedExecutionException) {
+            fallback
+        }
+    }
+
     /** Loads the model if needed; false when it cannot come up. */
-    open suspend fun load(): Boolean = mutex.withLock { withContext(engineThread) { model() != null } }
+    open suspend fun load(): Boolean = mutex.withLock { onEngineThread(false) { model() != null } }
 
     /**
      * Prepares the fixed system header off the send path, at service
@@ -208,8 +222,8 @@ open class MamlChatEngine(private val modelDir: File) : AutoCloseable {
      */
     open suspend fun preparePrefix(system: String, tools: List<Gemma4Handle.ToolDeclaration>) {
         mutex.withLock {
-            withContext(engineThread) {
-                val model = model() ?: return@withContext
+            onEngineThread(Unit) {
+                val model = model() ?: return@onEngineThread
                 seedPrefix(model, system, tools, warmIfNoBaked = true)
             }
         }
@@ -232,15 +246,19 @@ open class MamlChatEngine(private val modelDir: File) : AutoCloseable {
         // encoding kept photos with the vision tower and measuring the
         // prompt all touch handles that are not thread-safe.
         val prepared = mutex.withLock {
-            val model = withContext(engineThread) { model() } ?: run {
+            val model = onEngineThread(null) { model() } ?: run {
                 tools.consumePendingRenderUi()
                 return ChatResult.Unavailable
             }
-            val (current, history) = withContext(engineThread) {
+            val turns = onEngineThread(null) {
                 val builtHistory = request.history.map { historyTurn(it) }
                 currentTurn(request) to builtHistory
+            } ?: run {
+                tools.consumePendingRenderUi()
+                return ChatResult.Unavailable
             }
-            val conversation = withContext(engineThread) {
+            val (current, history) = turns
+            val conversation = onEngineThread(null) {
                 seedPrefix(model, request.system, declarations)
                 val ceiling = Gemma4Handle.promptCeiling(CHAT_REPLY_LIMIT)
                 fitConversation(history, current, { it.role == Gemma4Handle.Role.USER }) {
@@ -248,7 +266,7 @@ open class MamlChatEngine(private val modelDir: File) : AutoCloseable {
                 }
             } ?: run {
                 tools.consumePendingRenderUi()
-                return ChatResult.TooLong
+                return if (closed.get()) ChatResult.Unavailable else ChatResult.TooLong
             }
             Triple(model, conversation, history)
         }
@@ -263,7 +281,7 @@ open class MamlChatEngine(private val modelDir: File) : AutoCloseable {
             // (below) runs unlocked so other turns can generate meanwhile.
             timing.markPrefillStart()
             mutex.withLock {
-                withContext(engineThread) {
+                onEngineThread(null) {
                     model.generate(
                         conversation, request.system, declarations, CHAT_REPLY_LIMIT, continuation, sampling,
                     ) { raw ->
@@ -335,8 +353,8 @@ open class MamlChatEngine(private val modelDir: File) : AutoCloseable {
         onText: (String) -> Boolean,
     ): String? =
         mutex.withLock {
-            withContext(engineThread) {
-                val model = model() ?: return@withContext null
+            onEngineThread(null) {
+                val model = model() ?: return@onEngineThread null
                 val turn = currentTurn(ChatRequest(system, emptyList(), userText, imagePaths))
                 model.generate(listOf(turn), system, emptyList(), EXTRACT_REPLY_LIMIT, "", Sampling.Greedy, onText)
             }
@@ -446,9 +464,16 @@ open class MamlChatEngine(private val modelDir: File) : AutoCloseable {
         // before giving up, and log whichever way it ends.
         try {
             towerEncoder?.let { encode -> return encodeWithBudgetFallback(path) { encode(bitmap, it) } }
-            val tower = vision?.takeIf { it.isAvailable }
-                ?: Gemma4VisionHandle.inDirectory(modelDir).also { vision = it }
+            val existingVision = vision
+            val tower = if (existingVision != null && existingVision.isAvailable) {
+                existingVision
+            } else {
+                existingVision?.close()
+                Gemma4VisionHandle.inDirectory(modelDir).also { vision = it }
+            }
             if (!tower.isAvailable) {
+                tower.close()
+                vision = null
                 Log.status(TAG, "vision tower unavailable; dropping image $path")
                 return null
             }
@@ -482,9 +507,16 @@ open class MamlChatEngine(private val modelDir: File) : AutoCloseable {
             Log.status(TAG, "$path is not 16 kHz mono 16-bit PCM")
             return null
         }
-        val tower = audio?.takeIf { it.isAvailable }
-            ?: Gemma4AudioHandle.inDirectory(modelDir).also { audio = it }
+        val existingAudio = audio
+        val tower = if (existingAudio != null && existingAudio.isAvailable) {
+            existingAudio
+        } else {
+            existingAudio?.close()
+            Gemma4AudioHandle.inDirectory(modelDir).also { audio = it }
+        }
         if (!tower.isAvailable) {
+            tower.close()
+            audio = null
             Log.status(TAG, "audio tower unavailable; dropping the clip")
             return null
         }
@@ -496,7 +528,7 @@ open class MamlChatEngine(private val modelDir: File) : AutoCloseable {
         towerIdleJob = scope.launch {
             delay(TOWER_IDLE_MILLIS)
             mutex.withLock {
-                withContext(engineThread) {
+                onEngineThread(Unit) {
                     vision?.close()
                     vision = null
                     audio?.close()
@@ -507,14 +539,19 @@ open class MamlChatEngine(private val modelDir: File) : AutoCloseable {
     }
 
     open override fun close() {
+        if (!closed.compareAndSet(false, true)) return
         scope.cancel()
-        executor.execute {
-            vision?.close()
-            audio?.close()
-            handle?.close()
-            vision = null
-            audio = null
-            handle = null
+        try {
+            executor.execute {
+                vision?.close()
+                audio?.close()
+                handle?.close()
+                vision = null
+                audio = null
+                handle = null
+            }
+        } catch (_: RejectedExecutionException) {
+            // Executor already shut down.
         }
         executor.shutdown()
     }

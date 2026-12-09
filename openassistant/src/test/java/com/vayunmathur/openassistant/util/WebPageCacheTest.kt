@@ -58,4 +58,74 @@ class WebPageCacheTest {
         tools.webRead("https://example.com/p0")
         assertEquals(before + 1, fetches.get(), "evicted oldest page must be re-fetched")
     }
+
+    @Test fun pagingPastCacheCapRefetchesFullTail() = runBlocking {
+        val fetches = AtomicInteger(0)
+        // Build a 30,000-char page (> CACHE_TEXT_CHARS = 24,000) with a distinct tail marker.
+        val bodyText = "a".repeat(24_000) + "TAIL_MARKER_" + "b".repeat(5_988)
+        val tools = AssistantWebTools(
+            transport = { """{"type":"text","query":"q","text":[]}""" },
+            pageTransport = { url ->
+                fetches.incrementAndGet()
+                FetchedPage(body = html("Long", bodyText), contentType = "text/html", finalUrl = url)
+            },
+            nowMillis = { 1_000L },
+        )
+        // First 4 pages (0..24000) are served from the single cached fetch.
+        val p0 = tools.webRead("https://example.com/long", offset = 0)
+        val p3 = tools.webRead("https://example.com/long", offset = 18_000)
+        assertEquals(1, fetches.get())
+        assertTrue(p0.contains("offset 6000"), p0.takeLast(80))
+        assertTrue(p3.contains("offset 24000"), "boundary page must advertise next offset 24000: ${p3.takeLast(80)}")
+
+        // Page 5 (offset 24000) sits beyond CACHE_TEXT_CHARS and must re-fetch to deliver the tail.
+        val p4 = tools.webRead("https://example.com/long", offset = 24_000)
+        assertEquals(2, fetches.get(), "offset past cached prefix must re-fetch on demand")
+        assertTrue(p4.contains("TAIL_MARKER_"), p4.take(120))
+    }
+
+    @Test fun validatedRedirectsBlockPrivateHopsBeforeConnecting() = runBlocking {
+        val requested = mutableListOf<String>()
+        val tools = AssistantWebTools(
+            transport = { """{"type":"text","query":"q","text":[]}""" },
+            pageTransport = { initialUrl ->
+                AssistantWebTools.followValidatedRedirects(initialUrl) { hopUrl ->
+                    requested += hopUrl
+                    when (hopUrl) {
+                        "https://public.example/start" -> AssistantWebTools.HopResponse(
+                            status = 302,
+                            location = "http://127.0.0.1:8080/internal",
+                            url = hopUrl,
+                        )
+                        "https://public.example/rel" -> AssistantWebTools.HopResponse(
+                            status = 301,
+                            location = "/article",
+                            url = hopUrl,
+                        )
+                        "https://public.example/article" -> AssistantWebTools.HopResponse(
+                            status = 200,
+                            body = html("Redirected", "safe content"),
+                            contentType = "text/html",
+                            url = hopUrl,
+                        )
+                        else -> error("unexpected hop: $hopUrl")
+                    }
+                }
+            },
+            nowMillis = { 1_000L },
+        )
+
+        val blocked = tools.webRead("https://public.example/start")
+        assertTrue(blocked.contains("blocked_url"), blocked)
+        assertEquals(
+            listOf("https://public.example/start"),
+            requested,
+            "redirect to private host must be refused BEFORE connecting to it",
+        )
+
+        requested.clear()
+        val ok = tools.webRead("https://public.example/rel")
+        assertTrue(ok.contains("safe content"), ok)
+        assertEquals(listOf("https://public.example/rel", "https://public.example/article"), requested)
+    }
 }

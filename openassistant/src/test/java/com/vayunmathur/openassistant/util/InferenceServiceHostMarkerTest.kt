@@ -172,4 +172,31 @@ class InferenceServiceHostMarkerTest {
         }
         assertTrue(runBlocking { pendingDao.getByConversation(15L) }.isEmpty())
     }
+
+    @Test fun retryAfterHostConfirmDoesNotReexecuteOrReportConsumedFailure() {
+        val firstEngine = InferenceServiceFakeEngineTest.FakeEngine(
+            chatBehavior = { _, _ -> throw IllegalStateException("transient engine failure") },
+        )
+        val secondEngine = InferenceServiceFakeEngineTest.FakeEngine(
+            chatBehavior = { _, _ -> com.vayunmathur.openassistant.platform.ChatResult.Reply("confirmed ok", false) },
+        )
+        val service = startService(firstEngine, secondEngine)
+        service.onStartCommand(intent(16L, sendMarker("retry check")), 0, 1)
+        await("pending persisted") { pendingDao.rows.isNotEmpty() }
+        val id = pendingDao.rows.values.single().id
+
+        service.onStartCommand(intent(16L, "[HostConfirm $id]"), 0, 2)
+        await("retry reply stored") { messageDao.assistantTexts(16L).contains("confirmed ok") }
+
+        assertEquals(1, auditDao.records.size, "confirmed tool must execute and audit exactly once across retries")
+        val retryText = assertNotNull(secondEngine.lastRequest).userText
+        assertTrue(
+            retryText.startsWith("[Confirmed \"send_message_v2\":"),
+            "retry engine must keep original confirmed result, got: $retryText",
+        )
+        assertTrue(
+            !retryText.contains("could not be completed"),
+            "retry must not report already-consumed failure, got: $retryText",
+        )
+    }
 }

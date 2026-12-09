@@ -34,8 +34,6 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.openassistant.R
 import com.vayunmathur.openassistant.Route
-import com.vayunmathur.openassistant.data.Conversation
-import com.vayunmathur.openassistant.data.Message
 import com.vayunmathur.openassistant.platform.AssistantViewModel
 import com.vayunmathur.openassistant.ui.ChatActions
 import com.vayunmathur.openassistant.ui.ChatUiState
@@ -47,7 +45,6 @@ import com.vayunmathur.openassistant.platform.copyUriToFile
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -99,8 +96,10 @@ fun LiteRTChatUi(
 
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
         uris.forEach { uri ->
-            selectedImageUris.add(uri)
-            selectedImageCopies.add(scope.async(Dispatchers.IO) { copyUriToFile(context, uri) })
+            if (uri !in selectedImageUris) {
+                selectedImageUris.add(uri)
+                selectedImageCopies.add(scope.async(Dispatchers.IO) { copyUriToFile(context, uri) })
+            }
         }
     }
 
@@ -151,30 +150,24 @@ fun LiteRTChatUi(
         }
 
         override fun send() {
-            if (isRecording) assistantViewModel.stopRecording()
             val newConv = resources.getString(R.string.new_conversation)
-            // Snapshot the pending copies at click time: awaiting them below
-            // binds exactly the photos shown in the composer to this message,
-            // however long their copies take (#929).
+            // Snapshot and clear composer state synchronously on tap so a double-tap
+            // cannot dispatch duplicate messages, and run persistence + inference in
+            // viewModelScope so navigating away from ConversationPage(0) never cancels it.
             val pendingImageCopies = selectedImageCopies.toList()
             val textToSend = inputText
-            scope.launch {
-                // Awaited rather than read: the WAV is written after stopRecording() returns, so
-                // reading the path here would dispatch one to a file that does not exist yet.
-                val audioPath = assistantViewModel.awaitRecordedAudio()
-                val imagePaths = pendingImageCopies.awaitAll().filterNotNull().map { it.absolutePath }
-                var currentId = conversationId
-                if (currentId == 0L) {
-                    currentId = assistantViewModel.upsertConversation(Conversation(newConv))
-                    backStack.reset(Route.ConversationPage(currentId))
-                }
-                val userMessageId = assistantViewModel.upsertMessage(
-                    Message(currentId, textToSend, "user", imagePaths, audioPath != null),
-                )
-                assistantViewModel.requestInference(currentId, textToSend, imagePaths, audioPath, userMessageId)
-                inputText = ""; selectedImageCopies.clear(); selectedImageUris.clear()
-                assistantViewModel.consumeRecordedAudio()
-            }
+            inputText = ""
+            selectedImageCopies.clear()
+            selectedImageUris.clear()
+            assistantViewModel.submitChatMessage(
+                conversationId = conversationId,
+                newConversationTitle = newConv,
+                text = textToSend,
+                pendingImageCopies = pendingImageCopies,
+                onConversationCreated = { createdId ->
+                    backStack.reset(Route.ConversationPage(createdId))
+                },
+            )
         }
     }
 

@@ -31,8 +31,13 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.File
 import kotlin.time.Clock
+import com.vayunmathur.openassistant.domain.hostCancelId
+import com.vayunmathur.openassistant.domain.hostConfirmId
+import com.vayunmathur.openassistant.domain.hostSendMsgJson
 import com.vayunmathur.openassistant.network.AssistantWebTools
 import com.vayunmathur.openassistant.util.InferenceService
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.awaitAll
 
 /**
  * ViewModel for the OpenAssistant app.
@@ -131,9 +136,10 @@ class AssistantViewModel(
         context: Map<String, Any?>,
     ): Boolean = when (eventName) {
         "msg.send" -> handleHostSendMessage(conversationId, context)
-        "handoff.shop_checkout", "handoff.food_checkout" -> openUrlFromContext(context, "deepLink")
+        "handoff.shop_checkout", "handoff.food_checkout" ->
+            openUrlFromContext(context, "deepLink", HANDOFF_URL_SCHEMES)
         "open.conversation" -> openConversationFromContext(context)
-        "web.open" -> openUrlFromContext(context, "url")
+        "web.open" -> openUrlFromContext(context, "url", WEB_URL_SCHEMES)
         "web.read" -> handleHostWebRead(conversationId, context)
         "confirm.tool", "cancel.tool" -> handleHostToolGate(conversationId, eventName, context)
         else -> false
@@ -162,9 +168,18 @@ class AssistantViewModel(
         return true
     }
 
-    private fun openUrlFromContext(context: Map<String, Any?>, key: String): Boolean {
-        val url = context[key]?.toString().orEmpty()
+    private fun openUrlFromContext(
+        context: Map<String, Any?>,
+        key: String,
+        allowedSchemes: Set<String>,
+    ): Boolean {
+        val url = context[key]?.toString().orEmpty().trim()
         if (url.isBlank()) return false
+        val scheme = runCatching { url.toUri().scheme?.lowercase() }.getOrNull()
+        if (scheme == null || scheme !in allowedSchemes) {
+            Log.status(TAG, "Refused disallowed URL scheme '$scheme' from A2UI action")
+            return false
+        }
         openUrl(url)
         return true
     }
@@ -336,16 +351,55 @@ class AssistantViewModel(
         return _recordedAudioPath.value
     }
 
-    /** Stops recording and discards the pending audio file path. */
+    /** Stops recording and discards the pending audio file path and file on disk. */
     fun cancelRecording() {
-        stopRecording()
+        val recorder = audioRecorder
+        val path = _recordedAudioPath.value
         audioRecorder = null
         _recordedAudioPath.value = null
+        _isRecording.value = false
+        recorder?.stop()
+        if (recorder != null || path != null) {
+            viewModelScope.launch(Dispatchers.IO) {
+                recorder?.finish()
+                if (path != null) File(path).delete()
+            }
+        }
     }
 
     /** Clears the recorded-audio reference without stopping a live recording. */
     fun consumeRecordedAudio() {
         _recordedAudioPath.value = null
+    }
+
+    /**
+     * Persists a chat message (creating a new conversation when [conversationId] is 0),
+     * dispatches inference, and only then notifies [onConversationCreated] so navigating
+     * away from ConversationPage(0) never cancels the send coroutine mid-flight.
+     */
+    fun submitChatMessage(
+        conversationId: Long,
+        newConversationTitle: String,
+        text: String,
+        pendingImageCopies: List<Deferred<File?>>,
+        onConversationCreated: (Long) -> Unit,
+    ) {
+        if (_isRecording.value) stopRecording()
+        viewModelScope.launch {
+            val audioPath = awaitRecordedAudio()
+            val imagePaths = pendingImageCopies.awaitAll().filterNotNull().map { it.absolutePath }
+            var currentId = conversationId
+            val isNew = currentId == 0L
+            if (isNew) {
+                currentId = upsertConversation(Conversation(newConversationTitle))
+            }
+            val userMessageId = upsertMessage(
+                Message(currentId, text, "user", imagePaths, audioPath != null),
+            )
+            requestInference(currentId, text, imagePaths, audioPath, userMessageId)
+            consumeRecordedAudio()
+            if (isNew) onConversationCreated(currentId)
+        }
     }
 
     /**
@@ -363,8 +417,14 @@ class AssistantViewModel(
         // load instead of matching by text. Null for senders with no row.
         userMessageId: Long? = null,
     ) {
-        val screenContext = pendingScreenContext
-        pendingScreenContext = null
+        val isHostMarker = hostSendMsgJson(userText) != null ||
+            hostConfirmId(userText) != null ||
+            hostCancelId(userText) != null
+        val screenContext = if (isHostMarker) {
+            null
+        } else {
+            pendingScreenContext.also { pendingScreenContext = null }
+        }
         val effectiveText = if (screenContext != null) {
             "Current screen contents:\n$screenContext\n\nUser request: $userText"
         } else {
@@ -426,6 +486,8 @@ class AssistantViewModel(
     /** Shared constants and helpers for AssistantViewModel. */
     companion object {
         private const val TAG = "AssistantViewModel"
+        private val WEB_URL_SCHEMES = setOf("http", "https")
+        private val HANDOFF_URL_SCHEMES = setOf("http", "https", "shop", "fooddelivery")
         private val LEGACY_SIGLIP_FILES = listOf(
             "siglip2_vision_model_fp16.onnx",
             "siglip2_text_model_int8.onnx",

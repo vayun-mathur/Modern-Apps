@@ -168,14 +168,24 @@ class AssistantWebTools(
             is UrlCheck.Ok -> c.url
             is UrlCheck.Refused -> return "Error: could not read page: ${c.refusal.code}: ${c.refusal.message}"
         }
-        cachedPage(checked)?.let { page ->
-            val (slice, truncated, nextOffset) = paginate(page.text, offset.coerceAtLeast(0))
-            return formatReadResult(page.title, checked, slice, truncated, nextOffset)
+        val safeOffset = offset.coerceAtLeast(0)
+        cachedPage(checked)?.let { entry ->
+            val cachedLen = entry.page.text.length
+            val exceedsCachedPrefix = entry.fullLength > cachedLen && safeOffset + MAX_READ_CHARS > cachedLen
+            if (!exceedsCachedPrefix) {
+                val (slice, sliceTruncated, sliceNext) = paginate(entry.page.text, safeOffset)
+                val hasMoreBeyondCache = entry.fullLength > cachedLen && safeOffset + slice.length >= cachedLen
+                val truncated = sliceTruncated || hasMoreBeyondCache
+                val nextOffset = sliceNext ?: if (hasMoreBeyondCache) cachedLen else null
+                return formatReadResult(entry.page.title, entry.finalUrl, slice, truncated, nextOffset)
+            }
         }
         val fetched = try {
             pageTransport(checked)
         } catch (e: CancellationException) {
             throw e
+        } catch (e: BlockedRedirectException) {
+            return "Error: could not read page: ${e.refusal.code}: ${e.refusal.message}"
         } catch (expected: Exception) {
             return "Error: could not read page: fetch_failed: ${expected.message ?: "network error"}"
         }
@@ -197,19 +207,26 @@ class AssistantWebTools(
             ContentKind.PlainText -> WebPageExtractor.extractPlainText(fetched.body)
             ContentKind.Html -> WebPageExtractor.extract(fetched.body)
         }
-        storeCachedPage(checked, page)
-        if (finalUrl != checked) storeCachedPage(finalUrl, page)
-        val (slice, truncated, nextOffset) = paginate(page.text, offset.coerceAtLeast(0))
+        storeCachedPage(checked, page, finalUrl)
+        if (finalUrl != checked) storeCachedPage(finalUrl, page, finalUrl)
+        val (slice, truncated, nextOffset) = paginate(page.text, safeOffset)
         return formatReadResult(page.title, finalUrl, slice, truncated, nextOffset)
     }
 
-    private fun cachedPage(url: String): WebPageExtractor.ExtractedPage? = PageCache.get(url)
+    private fun cachedPage(url: String): PageCache.Entry? = PageCache.get(url)
 
-    private fun storeCachedPage(url: String, page: WebPageExtractor.ExtractedPage) {
+    private fun storeCachedPage(url: String, page: WebPageExtractor.ExtractedPage, finalUrl: String) {
         // Only the extract the model can actually page through is kept:
-        // four 6000-char pages. Longer extracts are re-fetched on demand
-        // rather than pinning hundreds of KB per page in memory.
-        PageCache.put(url, WebPageExtractor.ExtractedPage(page.title, page.text.take(CACHE_TEXT_CHARS)))
+        // four 6000-char pages. Longer extracts record their fullLength so
+        // requests past CACHE_TEXT_CHARS re-fetch on demand instead of stopping early.
+        PageCache.put(
+            url,
+            PageCache.Entry(
+                page = WebPageExtractor.ExtractedPage(page.title, page.text.take(CACHE_TEXT_CHARS)),
+                fullLength = page.text.length,
+                finalUrl = finalUrl,
+            ),
+        )
     }
 
     suspend fun webReadResult(index: Int, offset: Int = 0): String {
@@ -251,6 +268,8 @@ class AssistantWebTools(
         /** Pages retained process-wide, shared by every conversation. */
         const val CACHE_MAX_PAGES = 4
         const val FETCH_TIMEOUT_MS = 10_000L
+        const val MAX_REDIRECTS = 5
+        private val REDIRECT_STATUSES = setOf(301, 302, 303, 307, 308)
 
         private val json = Json { ignoreUnknownKeys = true; isLenient = true }
 
@@ -291,26 +310,64 @@ class AssistantWebTools(
          * Fetches an arbitrary web page. useSystemTrust is required: the
          * page host is not a first-party host, so the narrow FIRST_PARTY
          * bundle (set in MainActivity for /api/search) cannot validate it.
+         * Redirects are followed manually with [WebReadUrlPolicy] checked
+         * BEFORE each hop so a 3xx redirect cannot reach localhost/LAN hosts.
          */
-        suspend fun defaultPageTransport(url: String): FetchedPage {
-            val response = NetworkClient.execute(
-                url,
-                headers = mapOf(
-                    "User-Agent" to "Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0",
-                    "Accept" to "text/html,application/xhtml+xml,text/plain",
-                    "Accept-Language" to "en-US,en;q=0.9",
-                ),
-                followRedirects = true,
-                connectTimeoutMs = FETCH_TIMEOUT_MS,
-                readTimeoutMs = FETCH_TIMEOUT_MS,
-                useSystemTrust = true,
-            )
-            return FetchedPage(
-                body = response.text,
-                contentType = response.header("Content-Type"),
-                finalUrl = response.url,
-                status = response.status,
-            )
+        suspend fun defaultPageTransport(url: String): FetchedPage =
+            followValidatedRedirects(url) { hopUrl ->
+                val response = NetworkClient.execute(
+                    hopUrl,
+                    headers = mapOf(
+                        "User-Agent" to "Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0",
+                        "Accept" to "text/html,application/xhtml+xml,text/plain",
+                        "Accept-Language" to "en-US,en;q=0.9",
+                    ),
+                    followRedirects = false,
+                    connectTimeoutMs = FETCH_TIMEOUT_MS,
+                    readTimeoutMs = FETCH_TIMEOUT_MS,
+                    useSystemTrust = true,
+                )
+                HopResponse(
+                    body = response.text,
+                    contentType = response.header("Content-Type"),
+                    location = response.header("Location"),
+                    url = response.url.ifBlank { hopUrl },
+                    status = response.status,
+                )
+            }
+
+        /** Follows up to [maxHops] 3xx redirects, validating every target BEFORE fetching it. */
+        internal suspend fun followValidatedRedirects(
+            initialUrl: String,
+            maxHops: Int = MAX_REDIRECTS,
+            singleHop: suspend (String) -> HopResponse,
+        ): FetchedPage {
+            var currentUrl = initialUrl
+            for (hop in 0..maxHops) {
+                val res = singleHop(currentUrl)
+                val location = res.location?.trim()
+                if (res.status !in REDIRECT_STATUSES || location.isNullOrEmpty()) {
+                    return FetchedPage(
+                        body = res.body,
+                        contentType = res.contentType,
+                        finalUrl = res.url.ifBlank { currentUrl },
+                        status = res.status,
+                    )
+                }
+                if (hop == maxHops) {
+                    throw java.io.IOException("too many redirects")
+                }
+                val nextUrl = try {
+                    URI(currentUrl).resolve(location).toString()
+                } catch (expected: Exception) {
+                    throw java.io.IOException("invalid redirect target: ${expected.message}")
+                }
+                when (val check = WebReadUrlPolicy.validate(nextUrl)) {
+                    is UrlCheck.Ok -> currentUrl = check.url
+                    is UrlCheck.Refused -> throw BlockedRedirectException(check.refusal)
+                }
+            }
+            throw java.io.IOException("too many redirects")
         }
 
         fun domainOf(url: String): String =
@@ -372,14 +429,30 @@ class AssistantWebTools(
      * of extracted text (titles excluded, negligible) - under 100 KB total,
      * never the raw HTML.
      */
+    internal data class HopResponse(
+        val body: String = "",
+        val contentType: String? = null,
+        val location: String? = null,
+        val url: String = "",
+        val status: Int = 200,
+    )
+
+    internal class BlockedRedirectException(
+        val refusal: com.vayunmathur.openassistant.domain.UrlRefusal,
+    ) : java.io.IOException("${refusal.code}: ${refusal.message}")
+
     internal object PageCache {
-        private data class Entry(val page: WebPageExtractor.ExtractedPage)
+        data class Entry(
+            val page: WebPageExtractor.ExtractedPage,
+            val fullLength: Int,
+            val finalUrl: String,
+        )
         private val entries = object : LinkedHashMap<String, Entry>(CACHE_MAX_PAGES, 0.75f, true) {
             override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Entry>?): Boolean =
                 size > CACHE_MAX_PAGES
         }
-        @Synchronized fun get(url: String): WebPageExtractor.ExtractedPage? = entries[url]?.page
-        @Synchronized fun put(url: String, page: WebPageExtractor.ExtractedPage) { entries[url] = Entry(page) }
+        @Synchronized fun get(url: String): Entry? = entries[url]
+        @Synchronized fun put(url: String, entry: Entry) { entries[url] = entry }
         @Synchronized fun clear() = entries.clear()
         @Synchronized fun size(): Int = entries.size
     }

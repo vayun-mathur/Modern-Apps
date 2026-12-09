@@ -96,4 +96,19 @@ class MamlConcurrencyTest {
         assertTrue(e.cachedImageCount() <= MamlChatEngine.MAX_CACHED_IMAGES)
         e.close()
     }
+
+    @Test fun closeIsIdempotentAndPostCloseCallsDegradeCleanly() = runBlocking<Unit> {
+        val model = FakeModel { _, _, onToken -> onToken("ok"); "ok" }
+        val e = engine(model)
+        assertTrue(e.load())
+        // Double close must never throw RejectedExecutionException.
+        e.close()
+        e.close()
+        assertEquals(false, e.load())
+        assertEquals(
+            ChatResult.Unavailable,
+            e.chat(ChatRequest("sys", emptyList(), "after close"), AssistantTools(ctx, InferenceServiceFakeEngineTest.FakeMemoryDao())) { true },
+        )
+        assertEquals(null, e.extract("sys", "after close", emptyList()) { true })
+    }
 }

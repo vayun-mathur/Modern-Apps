@@ -4,7 +4,6 @@ package com.vayunmathur.openassistant.util
 
 import android.annotation.SuppressLint
 import android.app.Service
-import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -49,15 +48,12 @@ import com.vayunmathur.openassistant.data.ConversationDao
 import com.vayunmathur.openassistant.data.MemoryDao
 import com.vayunmathur.openassistant.data.MessageDao
 import com.vayunmathur.openassistant.data.PendingToolCallDao
-import com.vayunmathur.openassistant.data.PendingToolCallEntity
 import com.vayunmathur.openassistant.domain.ParsedToolCall
 import com.vayunmathur.openassistant.domain.historyForCurrentTurn
 import com.vayunmathur.openassistant.domain.PendingToolCall
 import com.vayunmathur.openassistant.domain.redactedArgsSummary
 import com.vayunmathur.openassistant.platform.A2uiTemplates
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import com.vayunmathur.openassistant.data.Message as DbMessage
@@ -90,8 +86,8 @@ class InferenceService : Service() {
 
     /** Shared constants and helpers for InferenceService. */
     companion object {
-        var newTitle: String? = null
-        var halt: Boolean = false
+        @Volatile var newTitle: String? = null
+        @Volatile var halt: Boolean = false
 
         /** DataStore key holding the user-editable chat system prompt. */
         const val KEY_SYSTEM_PROMPT = "system_prompt"
@@ -416,27 +412,36 @@ class InferenceService : Service() {
             .map { HistoryTurn(it.role != "assistant", withA2uiBlock(it.text, it.a2ui), it.imagePaths) }
 
     private suspend fun executeStandardInference(job: InferenceJob.Standard) {
+        // Resolve host markers once before the retry boundary so a confirmed write never re-runs.
+        if (handleHostSendMarker(job.conversationId, job.userText)) return
+        val effectiveUserText = handleHostMarker(job.conversationId, job.userText) ?: job.userText
+        var activeEngine: MamlChatEngine? = null
         try {
-            ensureEngineInitialized()
-            runInferenceLoop(job.conversationId, job.userText, job.imagePaths, job.audioPath, job.userMessageId, job.enqueuedTime)
+            activeEngine = ensureEngineInitialized()
+            runInferenceLoop(job, effectiveUserText, activeEngine)
         } catch (e: CancellationException) {
             throw e
         } catch (expected: Exception) {
             Log.error("InferenceService", "Inference failed, resetting engine for retry", expected)
-            retryStandardInference(job)
+            retryStandardInference(job, effectiveUserText, activeEngine)
         }
     }
 
     // Last-resort retry: any engine failure is logged and surfaced, so the catch stays broad.
     @Suppress("TooGenericExceptionCaught")
-    private suspend fun retryStandardInference(job: InferenceJob.Standard) {
+    private suspend fun retryStandardInference(
+        job: InferenceJob.Standard,
+        effectiveUserText: String,
+        failedEngine: MamlChatEngine?,
+    ) {
         engineLock.withLock {
-            engine?.close()
-            engine = null
+            if (failedEngine == null || engine === failedEngine) {
+                engine?.close()
+                engine = null
+            }
         }
         try {
-            ensureEngineInitialized()
-            runInferenceLoop(job.conversationId, job.userText, job.imagePaths, job.audioPath, job.userMessageId, job.enqueuedTime)
+            runInferenceLoop(job, effectiveUserText, ensureEngineInitialized())
         } catch (e: CancellationException) {
             throw e
         } catch (retryExpected: Exception) {
@@ -495,8 +500,8 @@ class InferenceService : Service() {
     private fun failEngine(): Nothing =
         throw IllegalStateException(getString(R.string.error_ai_engine_failed))
 
-    private suspend fun ensureEngineInitialized() = engineLock.withLock {
-        if (engine != null) return@withLock
+    private suspend fun ensureEngineInitialized(): MamlChatEngine = engineLock.withLock {
+        engine?.let { return@withLock it }
         val dir = ModelUrls.GemmaMaml.modelDir(applicationContext)
         // Factory/load failure can be an Error (native linkage), not Exception (#928/#917).
         val created = runCatching { engineFactory(dir) }.getOrElse {
@@ -517,6 +522,7 @@ class InferenceService : Service() {
         // Pay the header cost at pre-warm, not first send (see preparePrefix); never fatal.
         runCatching { created.preparePrefix(systemPrompt(), tools.declarations) }
             .onFailure { Log.error("InferenceService", "Prefix pre-warm failed", it) }
+        created
     }
 
     /** The typed load failure for [dir], classified from what is on disk (#917). */
@@ -628,22 +634,17 @@ class InferenceService : Service() {
     // The chat call needs cleanup-and-rethrow on any engine failure, so the catch stays broad.
     @Suppress("TooGenericExceptionCaught")
     private suspend fun runInferenceLoop(
-        conversationId: Long,
-        userText: String,
-        imagePaths: Array<String>,
-        audioPath: String?,
-        userMessageId: Long = -1L,
-        sendTimeMillis: Long = nowMillis(),
+        turn: InferenceJob.Standard,
+        effectiveUserText: String,
+        chat: MamlChatEngine,
     ) {
-        if (handleHostSendMarker(conversationId, userText)) return
-        val chat = engine ?: failEngine()
-        val effectiveUserText = handleHostMarker(conversationId, userText) ?: userText
+        val conversationId = turn.conversationId
         val request = ChatRequest(
             system = systemPrompt(),
-            history = loadHistory(conversationId, userText, userMessageId),
+            history = loadHistory(conversationId, turn.userText, turn.userMessageId),
             userText = effectiveUserText,
-            imagePaths = imagePaths.toList(),
-            audioPath = audioPath?.takeIf { File(it).exists() },
+            imagePaths = turn.imagePaths.toList(),
+            audioPath = turn.audioPath?.takeIf { File(it).exists() },
         )
 
         val aiMsgId = store.upsert(
@@ -660,30 +661,32 @@ class InferenceService : Service() {
         // First chunk wakes the writer at once (see launchReplyWriter); later chunks keep its cadence.
         val firstChunkSignal = Channel<Unit>(Channel.CONFLATED)
         val timing = TtftTiming { nowMillis() }
-        timing.markSend(sendTimeMillis)
+        timing.markSend(turn.enqueuedTime)
         timing.markEngineReady()
         val firstChunkSeen = AtomicBoolean(false)
         val writer = launchReplyWriter(conversationId, aiMsgId, stream, firstChunkSignal)
         val result = try {
-            withTimeout(standardInferenceTimeoutMillis) {
-                chat.chat(request, tools) { text ->
-                    if (halt || job?.isActive == false) {
-                        false
-                    } else {
-                        // Chunk-at-a-time: queue a delta for the writer
-                        // instead of re-splitting the whole reply per token.
-                        stream.offer(text)
-                        if (firstChunkSeen.compareAndSet(false, true)) {
-                            timing.markFirstToken()
-                            Log.status("InferenceService", timing.summary())
-                            firstChunkSignal.trySend(Unit)
+            // Stop writer before writing a timeout error or deleting aiMsgId.
+            try {
+                withTimeout(standardInferenceTimeoutMillis) {
+                    chat.chat(request, tools) { text ->
+                        if (halt || job?.isActive == false) {
+                            false
+                        } else {
+                            stream.offer(text)
+                            if (firstChunkSeen.compareAndSet(false, true)) {
+                                timing.markFirstToken()
+                                Log.status("InferenceService", timing.summary())
+                                firstChunkSignal.trySend(Unit)
+                            }
+                            true
                         }
-                        true
                     }
                 }
+            } finally {
+                withContext(NonCancellable) { writer.cancelAndJoin() }
             }
         } catch (e: TimeoutCancellationException) {
-            // Terminal guard: resolve the "..." placeholder with an error, never leave it spinning.
             Log.error("InferenceService", "Standard inference timed out", e)
             withContext(NonCancellable) {
                 store.updateMessage(
@@ -695,8 +698,6 @@ class InferenceService : Service() {
         } catch (e: Exception) {
             withContext(NonCancellable) { messageDao.deleteById(aiMsgId) }
             throw e
-        } finally {
-            withContext(NonCancellable) { writer.cancelAndJoin() }
         }
         flushTitle(conversationId)
         handleInferenceResult(conversationId, aiMsgId, result)
@@ -789,8 +790,9 @@ class InferenceService : Service() {
 
     override fun onDestroy() {
         serviceScope.cancel()
-        engine?.close()
+        val toClose = engine
         engine = null
+        toClose?.close()
         super.onDestroy()
     }
 }

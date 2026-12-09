@@ -75,6 +75,44 @@ class AssistantViewModelFakeDataTest {
         assertTrue(intent.getStringExtra("user_text")!!.contains("screen text"))
     }
 
+    @Test fun hostMarkersBypassScreenContextAndKeepItForUserTurn() = runTest {
+        vm.setScreenContext("sensitive screen text")
+        vm.requestInference(1L, "[HostConfirm abc-123]", emptyList(), null)
+        val confirmIntent = Shadows.shadowOf(app).nextStartedService
+        assertEquals("[HostConfirm abc-123]", confirmIntent.getStringExtra("user_text"))
+
+        // Pending screen context is preserved for the next normal user request.
+        vm.requestInference(1L, "what is on my screen?", emptyList(), null)
+        val userIntent = Shadows.shadowOf(app).nextStartedService
+        assertTrue(userIntent.getStringExtra("user_text")!!.contains("sensitive screen text"))
+    }
+
+    @Test fun submitChatMessagePersistsAndDispatchesBeforeNavigationCallback() = runTest {
+        val events = mutableListOf<String>()
+        val orderedVm = AssistantViewModel(
+            app, OpenAssistantRepository.get(app),
+            conversationUpserter = { events += "conv"; 42L },
+            messageUpserter = { m -> events += "msg:${m.conversationId}:${m.text}"; 99L },
+        )
+        Shadows.shadowOf(app).clearStartedServices()
+        val navigated = kotlinx.coroutines.CompletableDeferred<Long>()
+        orderedVm.submitChatMessage(
+            conversationId = 0L,
+            newConversationTitle = "New chat",
+            text = "hello world",
+            pendingImageCopies = emptyList(),
+            onConversationCreated = { id ->
+                events += "nav:$id"
+                navigated.complete(id)
+            },
+        )
+        assertEquals(42L, navigated.await())
+        assertEquals(listOf("conv", "msg:42:hello world", "nav:42"), events)
+        val started = Shadows.shadowOf(app).nextStartedService
+        assertEquals(42L, started.getLongExtra("conversation_id", -1L))
+        assertEquals("hello world", started.getStringExtra("user_text"))
+    }
+
     @Test fun legacyModelCleanupDeletesOnlyStaleFiles() {
         val ctx = app
         val external = ctx.getExternalFilesDir(null)!!
