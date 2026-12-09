@@ -105,6 +105,22 @@ class ReceiverRestoreTest {
         assertEquals(2.minutes, paused.remainingLength, "paused timers are not the boot receiver's business")
     }
 
+    @Test fun packageReplacedRearmsFutureTimersAndCompletesExpiredOnes() {
+        // Android 15 unarchive (and an app update) wipes AlarmManager but
+        // fires MY_PACKAGE_REPLACED, never a boot broadcast: the restore
+        // pass must run exactly as it does for BOOT_COMPLETED.
+        val futureId = runBlocking { repo.upsertTimer(timer("future", true, 5.minutes)) }
+        val expiredId = runBlocking {
+            repo.upsertTimer(timer("expired", true, 1.seconds, startedAgo = 10.minutes))
+        }
+
+        BootReceiver().onReceive(ctx, Intent(Intent.ACTION_MY_PACKAGE_REPLACED))
+
+        awaitWithMainIdle("expired timer completed on package replaced") { runCatching { val expired = runBlocking { repo.getTimer(expiredId) }; !expired.isRunning && expired.remainingLength == Duration.ZERO }.getOrDefault(false) }
+        val future = runBlocking { repo.getTimer(futureId) }
+        assertTrue(future.isRunning, "a timer still in the future must stay running after package replaced")
+    }
+
     @Test fun bootClearsSpentSnoozesAndKeepsFutureOnes() {
         val now = Clock.System.now()
         val spentId = runBlocking {

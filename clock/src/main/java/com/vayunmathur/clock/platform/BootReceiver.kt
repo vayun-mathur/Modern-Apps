@@ -18,7 +18,12 @@ import kotlin.time.Duration
  * meaning what the database says: after a reboot (AlarmManager is wiped),
  * and after the timezone or the wall clock changes (AlarmManager entries are
  * absolute epoch millis, so a 07:00 alarm computed in the old zone would
- * otherwise fire at 07:00-old-zone in the new one). Timers are durations
+ * otherwise fire at 07:00-old-zone in the new one). An app update or an
+ * Android 15 unarchive also wipes AlarmManager without firing any boot
+ * broadcast (unarchive fires only MY_PACKAGE_REPLACED), so that broadcast
+ * re-arms the same way. Re-arming is idempotent: every schedule goes
+ * through the same PendingIntent request code with FLAG_UPDATE_CURRENT,
+ * so a replace pass overwrites rather than duplicates. Timers are durations
  * measured on the dual (prefer-monotonic) base in `restoreTimers`, so a
  * zone/wall change does not move their end either; that pass exists for
  * reboot, where AlarmManager is wiped and the monotonic base resets.
@@ -33,6 +38,7 @@ class BootReceiver : BroadcastReceiver() {
         when (intent.action) {
             Intent.ACTION_BOOT_COMPLETED,
             Intent.ACTION_LOCKED_BOOT_COMPLETED,
+            Intent.ACTION_MY_PACKAGE_REPLACED,
             Intent.ACTION_TIMEZONE_CHANGED,
             Intent.ACTION_TIME_CHANGED,
             "android.intent.action.QUICKBOOT_POWERON" -> {

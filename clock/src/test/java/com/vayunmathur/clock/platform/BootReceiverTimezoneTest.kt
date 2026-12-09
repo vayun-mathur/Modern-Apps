@@ -100,6 +100,18 @@ class BootReceiverTimezoneTest {
     }
 
     @Test
+    fun packageReplacedRearmsSyncedAlarmInNewZone() {
+        // Unarchive/update fires MY_PACKAGE_REPLACED, never a boot
+        // broadcast, and AlarmManager is wiped: the watch must take the
+        // full boot restore path, not the timezone-only one.
+        val expected = seedAlarmInNewYork(alarmId = 7_303L)
+        WearBootReceiver().onReceive(ctx, Intent(Intent.ACTION_MY_PACKAGE_REPLACED))
+        val trigger = scheduledTriggerMillis()
+        assertNotNull(trigger, "package replaced should re-arm the synced alarm")
+        assertEquals(expected, trigger)
+    }
+
+    @Test
     fun timeSetRearmsSyncedAlarmInNewZone() {
         val expected = seedAlarmInNewYork(alarmId = 7_302L)
         WearBootReceiver().onReceive(ctx, Intent(Intent.ACTION_TIME_CHANGED))

@@ -69,7 +69,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/clock/platform/AlarmScheduler.kt
 - com/vayunmathur/clock/platform/AlarmReceiver.kt
 - com/vayunmathur/clock/platform/AlarmActivity.kt
-- com/vayunmathur/clock/platform/BootReceiver.kt — re-arm alarms on boot (gated to phones)
+- com/vayunmathur/clock/platform/BootReceiver.kt — re-arm alarms on boot and on MY_PACKAGE_REPLACED (app update / Android 15 unarchive, which fires no boot broadcast) (gated to phones)
 - com/vayunmathur/clock/platform/NotificationUtils.kt
 - com/vayunmathur/clock/platform/StopwatchActionReceiver.kt
 - com/vayunmathur/clock/platform/StopwatchNotificationHelper.kt
@@ -112,7 +112,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/clock/ui/WearMainActivity.kt — watch entry (WearShellActivity)
 - com/vayunmathur/clock/ui/WearRoute.kt, WearClockPage.kt, WearPagerScreen.kt, WearHomeScreen.kt, WearWorldClockScreen.kt, WearAlarmsScreen.kt, WearAlarmDetailScreen.kt, WearTimersScreen.kt, WearStopwatchScreen.kt, WearRingActivity.kt
 - com/vayunmathur/clock/platform/FormFactor.kt — watch detection (`FEATURE_WATCH`)
-- com/vayunmathur/clock/platform/WearBootReceiver.kt — watch boot/timezone restore (gated to watches)
+- com/vayunmathur/clock/platform/WearBootReceiver.kt — watch boot/package-replaced/timezone restore (gated to watches)
 - com/vayunmathur/clock/platform/WatchAlarmScheduler.kt, WatchAlarmReceiver.kt, WatchTimerScheduler.kt, WatchTimerReceiver.kt, WatchRingNotifier.kt
 - com/vayunmathur/clock/data/WearClockStore.kt
 - com/vayunmathur/clock/domain/WearAlarmState.kt, WatchTimerState.kt

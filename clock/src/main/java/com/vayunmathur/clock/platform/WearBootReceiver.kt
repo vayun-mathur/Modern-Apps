@@ -13,6 +13,11 @@ import com.vayunmathur.clock.domain.watchTimerRemainingMillis
  * persisted anchors. A timer that expired while the watch was off is
  * marked finished and rung immediately rather than silently lost.
  *
+ * An app update or an Android 15 unarchive wipes AlarmManager without
+ * firing any boot broadcast (unarchive fires only MY_PACKAGE_REPLACED),
+ * so that broadcast takes the same full restore path as a reboot;
+ * re-arming overwrites the same PendingIntents rather than duplicating.
+ *
  * A timezone or wall-clock change leaves the schedules in place but makes
  * them mean a different local time: each synced alarm is armed as an
  * absolute epoch instant computed in the zone in force when it was armed,
@@ -32,7 +37,11 @@ class WearBootReceiver : BroadcastReceiver() {
             rearmAlarms(context)
             return
         }
-        if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
+        if (intent.action != Intent.ACTION_BOOT_COMPLETED &&
+            intent.action != Intent.ACTION_MY_PACKAGE_REPLACED
+        ) {
+            return
+        }
         val store = WearClockStore.get(context)
         val persisted = store.state.value
         val now = System.currentTimeMillis()
