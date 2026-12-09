@@ -377,7 +377,7 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
                     val (base, manifest) = AddonStreamProvider.fetchManifest(url)
                     // Atomic install/update by plugin id in one DAO
                     // transaction; never a stale whole-entity upsert.
-                    repository.installAddon(
+                    val result = repository.installAddon(
                         AddonEntity(
                             manifestUrl = "$base/manifest.json", baseUrl = base,
                             addonId = manifest.id, name = manifest.name,
@@ -385,7 +385,19 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
                             updatedAt = System.currentTimeMillis(),
                         ),
                     )
-                    AppMessages.show(string(R.string.addon_added, manifest.name))
+                    // Re-adding an installed URL replaces its identity in
+                    // place (config/enabled/priority preserved), so report
+                    // Updated, not Added.
+                    AppMessages.show(
+                        when {
+                            !result.created && manifest.version.isNotBlank() ->
+                                string(R.string.addon_updated_versioned, manifest.name, manifest.version)
+                            !result.created -> string(R.string.addon_updated, manifest.name)
+                            manifest.version.isNotBlank() ->
+                                string(R.string.addon_added_versioned, manifest.name, manifest.version)
+                            else -> string(R.string.addon_added, manifest.name)
+                        },
+                    )
                 }.onFailure {
                     Log.error(TAG, "Add addon failed: ${it.message}", it)
                     AppMessages.show(getApplication<Application>().friendlyError(it))

@@ -16,6 +16,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.setMain
@@ -95,6 +96,41 @@ class AddonInstallConversionTest {
         assertEquals("https://addons.example.com/shared", row.baseUrl)
         assertEquals("2.0", row.version)
         assertEquals("""{"username":"u"}""", row.configJson)
+    }
+
+    @Test fun addByUrl_firstAddReportsAdded_reAddReportsUpdated() {
+        uniflixTransport = {
+            fakeHttpResponse(
+                200,
+                """{"id":"shared.id","name":"Converted","version":"1.0",""" +
+                    """"resources":["stream"],"types":["movie","series"]}""",
+            )
+        }
+        val seen = mutableListOf<String>()
+        val collectJob = kotlinx.coroutines.CoroutineScope(Dispatchers.Main).launch {
+            com.vayunmathur.library.util.AppMessages.messages.collect { seen += it.text }
+        }
+        try {
+            val vm = AddonsViewModel(app)
+            vm.addByUrl("https://addons.example.com/shared/manifest.json")
+            assertTrue(awaitDb { repo().addonByAddonId("shared.id") != null })
+            assertTrue(awaitMessage(seen, "Added Converted v1.0"))
+            vm.addByUrl("https://addons.example.com/shared/manifest.json")
+            assertTrue(awaitMessage(seen, "Updated Converted v1.0"))
+            assertEquals(1, runBlocking { repo().addonCount() })
+        } finally {
+            collectJob.cancel()
+        }
+    }
+
+    private fun awaitMessage(seen: List<String>, text: String): Boolean {
+        val deadline = System.currentTimeMillis() + 10_000
+        while (System.currentTimeMillis() < deadline) {
+            ShadowLooper.idleMainLooper()
+            if (text in seen) return true
+            Thread.sleep(20)
+        }
+        return text in seen
     }
 
     @Test fun urlThenJsSameId_convertsSingleRowToJs() {
