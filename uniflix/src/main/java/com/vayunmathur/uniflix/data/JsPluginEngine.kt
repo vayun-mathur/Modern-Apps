@@ -29,6 +29,18 @@ import javax.crypto.spec.SecretKeySpec
 private const val ENGINE_TIMEOUT_MS = 30_000L
 private const val MAX_RANDOM_BYTES = 1024
 private const val GCM_TAG_BITS = 128
+
+/**
+ * QuickJS heap cap for one plugin call. Generous above maintained-plugin
+ * needs (an 8 MiB fetch body plus its base64 and text copies and JSON
+ * working set peaks well under this) so legitimate plugins never trip it,
+ * while a plugin allocating without bound fails with a JS memory error
+ * instead of OOMing the whole app process.
+ */
+private const val JS_MEMORY_LIMIT_BYTES = 128L * 1024 * 1024
+
+/** QuickJS stack cap: deep JS recursion errors instead of overflowing. */
+private const val JS_MAX_STACK_BYTES = 1024L * 1024
 private const val NANOS_PER_MS = 1_000_000L
 
 private val bridgeJson = Json { ignoreUnknownKeys = true }
@@ -180,6 +192,10 @@ class JsPluginEngine(
     private val widevineKeyRequest: () -> String = { WidevineBridge.keyRequestJson() },
     /** CDM crypto-session bridge for `__uwv_*`; injectable so unit tests can supply a software fake. */
     private val widevineCrypto: WidevineCrypto = WidevineBridgeCrypto,
+    /** QuickJS heap cap for this engine's calls; see JS_MEMORY_LIMIT_BYTES. */
+    private val memoryLimitBytes: Long = JS_MEMORY_LIMIT_BYTES,
+    /** QuickJS stack cap for this engine's calls; see JS_MAX_STACK_BYTES. */
+    private val maxStackBytes: Long = JS_MAX_STACK_BYTES,
 ) {
     /** Calls `resolve(args)`; returns the plugin's JSON string. */
     suspend fun resolve(argsJson: String): String = call("resolve", argsJson)
@@ -224,6 +240,8 @@ class JsPluginEngine(
         // the invoke share it (see remainingMs()).
         val deadlineNanos = System.nanoTime() + timeoutMs * NANOS_PER_MS
         try {
+            qjs.memoryLimit = memoryLimitBytes
+            qjs.maxStackSize = maxStackBytes
             qjs.evaluationTimeoutMillis = timeoutMs
             val wasm = WasmTable()
             defineFetch(qjs, deadlineNanos)

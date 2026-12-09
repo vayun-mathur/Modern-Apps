@@ -24,6 +24,37 @@ private val instantBridge = object : NetworkBridge {
     ): FetchResult = FetchResult(status = 200, bytes = "{}".toByteArray())
 }
 
+/** E3: QuickJS heap/stack caps. */
+class JsEngineMemoryLimitTest {
+
+    @Test
+    fun allocation_past_memory_limit_fails_as_plugin_error_not_oom() {
+        runBlocking {
+            val engine = JsPluginEngine(
+                hardeningManifest(
+                    "function resolve(a){ var s=''; for (var i=0;i<64;i++) s += 'x'.repeat(1024*1024); return '{}'; }",
+                ),
+                instantBridge,
+                memoryLimitBytes = 8L * 1024 * 1024,
+            )
+            val failure = assertFailsWith<IllegalStateException> { engine.resolve("{}") }
+            assertTrue(failure.message!!.contains("'Hardening'"), failure.message)
+        }
+    }
+
+    @Test
+    fun deep_recursion_hits_stack_limit_as_plugin_error() {
+        runBlocking {
+            val engine = JsPluginEngine(
+                hardeningManifest("function f(){ return f(); } function resolve(a){ f(); return '{}'; }"),
+                instantBridge,
+                maxStackBytes = 64L * 1024,
+            )
+            assertFailsWith<IllegalStateException> { engine.resolve("{}") }
+        }
+    }
+}
+
 /** Hardening regressions: cancellation, deadlines, caps (E1+). */
 class JsEngineFetchBudgetTest {
 
