@@ -284,16 +284,16 @@
         <Group name="noTicks" x="0" y="0" width="1" height="1" />
       </ListOption>
     </ListConfiguration>
-    <PartText x="145" y="29" width="160" height="130">
+    <PartText x="135" y="29" width="180" height="130">
       <Variant mode="AMBIENT" target="alpha" value="0" />
       <Text align="CENTER">
-        <Font family="facefont" size="113" weight="BOLD" color="[CONFIGURATION.themeColor.0]">12</Font>
+        <Font family="facefont" size="112" weight="BOLD" color="[CONFIGURATION.themeColor.0]">12</Font>
       </Text>
     </PartText>
-    <PartText x="145" y="29" width="160" height="130" alpha="0">
+    <PartText x="135" y="29" width="180" height="130" alpha="0">
       <Variant mode="AMBIENT" target="alpha" value="200" />
       <Text align="CENTER">
-        <Font family="aodfont" size="113" weight="EXTRA_LIGHT" color="[CONFIGURATION.themeColor.0]">12</Font>
+        <Font family="aodfont" size="112" weight="EXTRA_LIGHT" color="[CONFIGURATION.themeColor.0]">12</Font>
       </Text>
     </PartText>
     <Condition>
@@ -305,13 +305,13 @@
           <PartText x="165" y="293" width="120" height="130">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Text align="CENTER">
-              <Font family="facefont" size="113" weight="BOLD" color="[CONFIGURATION.themeColor.0]">6</Font>
+              <Font family="facefont" size="112" weight="BOLD" color="[CONFIGURATION.themeColor.0]">6</Font>
             </Text>
           </PartText>
           <PartText x="165" y="293" width="120" height="130" alpha="0">
             <Variant mode="AMBIENT" target="alpha" value="200" />
             <Text align="CENTER">
-              <Font family="aodfont" size="113" weight="EXTRA_LIGHT" color="[CONFIGURATION.themeColor.0]">6</Font>
+              <Font family="aodfont" size="112" weight="EXTRA_LIGHT" color="[CONFIGURATION.themeColor.0]">6</Font>
             </Text>
           </PartText>
         </Group>
@@ -323,16 +323,16 @@
       </Expressions>
       <Compare expression="pbShow9">
         <Group name="pbNum9Grp" x="0" y="0" width="450" height="450">
-          <PartText x="24" y="160" width="120" height="130">
+          <PartText x="23" y="160" width="120" height="130">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Text align="CENTER">
-              <Font family="facefont" size="113" weight="BOLD" color="[CONFIGURATION.themeColor.0]">9</Font>
+              <Font family="facefont" size="112" weight="BOLD" color="[CONFIGURATION.themeColor.0]">9</Font>
             </Text>
           </PartText>
-          <PartText x="24" y="160" width="120" height="130" alpha="0">
+          <PartText x="23" y="160" width="120" height="130" alpha="0">
             <Variant mode="AMBIENT" target="alpha" value="200" />
             <Text align="CENTER">
-              <Font family="aodfont" size="113" weight="EXTRA_LIGHT" color="[CONFIGURATION.themeColor.0]">9</Font>
+              <Font family="aodfont" size="112" weight="EXTRA_LIGHT" color="[CONFIGURATION.themeColor.0]">9</Font>
             </Text>
           </PartText>
         </Group>
@@ -344,16 +344,16 @@
       </Expressions>
       <Compare expression="pbShow3">
         <Group name="pbNum3Grp" x="0" y="0" width="450" height="450">
-          <PartText x="306" y="160" width="120" height="130">
+          <PartText x="307" y="160" width="120" height="130">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Text align="CENTER">
-              <Font family="facefont" size="113" weight="BOLD" color="[CONFIGURATION.themeColor.0]">3</Font>
+              <Font family="facefont" size="112" weight="BOLD" color="[CONFIGURATION.themeColor.0]">3</Font>
             </Text>
           </PartText>
-          <PartText x="306" y="160" width="120" height="130" alpha="0">
+          <PartText x="307" y="160" width="120" height="130" alpha="0">
             <Variant mode="AMBIENT" target="alpha" value="200" />
             <Text align="CENTER">
-              <Font family="aodfont" size="113" weight="EXTRA_LIGHT" color="[CONFIGURATION.themeColor.0]">3</Font>
+              <Font family="aodfont" size="112" weight="EXTRA_LIGHT" color="[CONFIGURATION.themeColor.0]">3</Font>
             </Text>
           </PartText>
         </Group>

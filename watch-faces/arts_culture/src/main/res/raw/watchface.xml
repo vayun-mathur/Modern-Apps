@@ -18,7 +18,8 @@
           <PartText x="0" y="0" width="450" height="450">
             <TextCircular centerX="225" centerY="225" width="404" height="404" startAngle="10" endAngle="38" direction="CLOCKWISE" align="CENTER">
               <Font family="facefont" size="50" weight="BOLD" color="#FFCDE8A0">
-                <Template>%d<Parameter expression="[HOUR_1_12]" />
+                <Template>%d%d<Parameter expression="floor([HOUR_1_12]/10)" />
+                  <Parameter expression="[HOUR_1_12]%10" />
                 </Template>
               </Font>
             </TextCircular>
@@ -62,8 +63,10 @@
       <Variant mode="AMBIENT" target="alpha" value="0" />
       <Text align="END">
         <Font family="facefont" size="24" weight="BOLD" color="#FFBFE8F5">
-          <Template>%s<Parameter expression="[MONTH_S]" />
-          </Template>
+          <Upper>
+            <Template>%s<Parameter expression="[MONTH_S]" />
+            </Template>
+          </Upper>
         </Font>
       </Text>
     </PartText>
@@ -71,8 +74,10 @@
       <Variant mode="AMBIENT" target="alpha" value="220" />
       <Text align="END">
         <Font family="facefont" size="24" weight="BOLD" color="#FFBFE8F5">
-          <Template>%s<Parameter expression="[MONTH_S]" />
-          </Template>
+          <Upper>
+            <Template>%s<Parameter expression="[MONTH_S]" />
+            </Template>
+          </Upper>
         </Font>
       </Text>
     </PartText>
@@ -80,7 +85,7 @@
       <Variant mode="AMBIENT" target="alpha" value="0" />
       <Text align="END">
         <Font family="facefont" size="24" weight="BOLD" color="#FFBFE8F5">
-          <Template>%s<Parameter expression="[DAY_Z]" />
+          <Template>%s<Parameter expression="[DAY]" />
           </Template>
         </Font>
       </Text>
@@ -89,7 +94,7 @@
       <Variant mode="AMBIENT" target="alpha" value="220" />
       <Text align="END">
         <Font family="facefont" size="24" weight="BOLD" color="#FFBFE8F5">
-          <Template>%s<Parameter expression="[DAY_Z]" />
+          <Template>%s<Parameter expression="[DAY]" />
           </Template>
         </Font>
       </Text>
@@ -98,8 +103,10 @@
       <Variant mode="AMBIENT" target="alpha" value="0" />
       <Text align="START">
         <Font family="facefont" size="24" weight="BOLD" color="#FFC8E88A">
-          <Template>%s<Parameter expression="[DAY_OF_WEEK_S]" />
-          </Template>
+          <Upper>
+            <Template>%s<Parameter expression="[DAY_OF_WEEK_S]" />
+            </Template>
+          </Upper>
         </Font>
       </Text>
     </PartText>
@@ -107,15 +114,17 @@
       <Variant mode="AMBIENT" target="alpha" value="220" />
       <Text align="START">
         <Font family="facefont" size="24" weight="BOLD" color="#FFC8E88A">
-          <Template>%s<Parameter expression="[DAY_OF_WEEK_S]" />
-          </Template>
+          <Upper>
+            <Template>%s<Parameter expression="[DAY_OF_WEEK_S]" />
+            </Template>
+          </Upper>
         </Font>
       </Text>
     </PartText>
-    <PartText x="195" y="396" width="60" height="52">
+    <PartText x="195" y="399" width="60" height="50">
       <Variant mode="AMBIENT" target="alpha" value="220" />
       <Text align="CENTER">
-        <Font family="facefont" size="44" weight="BOLD" color="#FF6E7A54">&amp;</Font>
+        <Font family="facefont" size="46" weight="BOLD" color="#FF6E7A54">&amp;</Font>
       </Text>
     </PartText>
   </Scene>

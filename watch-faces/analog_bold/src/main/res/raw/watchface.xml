@@ -271,44 +271,44 @@
       </Expressions>
       <Compare expression="abFontStd">
         <Group name="abNumsStdGrp" x="0" y="0" width="450" height="450">
-          <PartText x="115" y="15" width="220" height="194">
+          <PartText x="115" y="19" width="220" height="194">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Text align="CENTER">
-              <Font family="facefont_standard" size="172" weight="BLACK" color="[CONFIGURATION.themeColor.0]">12</Font>
+              <Font family="facefont_standard" size="166" weight="BLACK" color="[CONFIGURATION.themeColor.0]">12</Font>
             </Text>
           </PartText>
-          <PartText x="115" y="15" width="220" height="194" alpha="0">
+          <PartText x="115" y="19" width="220" height="194" alpha="0">
             <Variant mode="AMBIENT" target="alpha" value="166" />
             <Text align="CENTER">
-              <Font family="facefont_standard" size="172" weight="BLACK" color="#FF000000">
+              <Font family="facefont_standard" size="166" weight="BLACK" color="#FF000000">
                 <Outline color="[CONFIGURATION.themeColor.0]" width="4">12</Outline>
               </Font>
             </Text>
           </PartText>
-          <PartText x="21" y="128" width="140" height="194">
+          <PartText x="24" y="133" width="140" height="194">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Text align="CENTER">
-              <Font family="facefont_standard" size="172" weight="BLACK" color="[CONFIGURATION.themeColor.0]">9</Font>
+              <Font family="facefont_standard" size="166" weight="BLACK" color="[CONFIGURATION.themeColor.0]">9</Font>
             </Text>
           </PartText>
-          <PartText x="21" y="128" width="140" height="194" alpha="0">
+          <PartText x="24" y="133" width="140" height="194" alpha="0">
             <Variant mode="AMBIENT" target="alpha" value="166" />
             <Text align="CENTER">
-              <Font family="facefont_standard" size="172" weight="BLACK" color="#FF000000">
+              <Font family="facefont_standard" size="166" weight="BLACK" color="#FF000000">
                 <Outline color="[CONFIGURATION.themeColor.0]" width="4">9</Outline>
               </Font>
             </Text>
           </PartText>
-          <PartText x="155" y="241" width="140" height="194">
+          <PartText x="155" y="242" width="140" height="194">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Text align="CENTER">
-              <Font family="facefont_standard" size="172" weight="BLACK" color="[CONFIGURATION.themeColor.0]">6</Font>
+              <Font family="facefont_standard" size="166" weight="BLACK" color="[CONFIGURATION.themeColor.0]">6</Font>
             </Text>
           </PartText>
-          <PartText x="155" y="241" width="140" height="194" alpha="0">
+          <PartText x="155" y="242" width="140" height="194" alpha="0">
             <Variant mode="AMBIENT" target="alpha" value="166" />
             <Text align="CENTER">
-              <Font family="facefont_standard" size="172" weight="BLACK" color="#FF000000">
+              <Font family="facefont_standard" size="166" weight="BLACK" color="#FF000000">
                 <Outline color="[CONFIGURATION.themeColor.0]" width="4">6</Outline>
               </Font>
             </Text>
@@ -317,44 +317,44 @@
       </Compare>
       <Default>
         <Group name="g_abFontStd_def" x="0" y="0" width="450" height="450">
-          <PartText x="115" y="15" width="220" height="194">
+          <PartText x="115" y="19" width="220" height="194">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Text align="CENTER">
-              <Font family="facefont" size="172" weight="BLACK" color="[CONFIGURATION.themeColor.0]">12</Font>
+              <Font family="facefont" size="166" weight="BLACK" color="[CONFIGURATION.themeColor.0]">12</Font>
             </Text>
           </PartText>
-          <PartText x="115" y="15" width="220" height="194" alpha="0">
+          <PartText x="115" y="19" width="220" height="194" alpha="0">
             <Variant mode="AMBIENT" target="alpha" value="166" />
             <Text align="CENTER">
-              <Font family="facefont" size="172" weight="BLACK" color="#FF000000">
+              <Font family="facefont" size="166" weight="BLACK" color="#FF000000">
                 <Outline color="[CONFIGURATION.themeColor.0]" width="4">12</Outline>
               </Font>
             </Text>
           </PartText>
-          <PartText x="21" y="128" width="140" height="194">
+          <PartText x="24" y="133" width="140" height="194">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Text align="CENTER">
-              <Font family="facefont" size="172" weight="BLACK" color="[CONFIGURATION.themeColor.0]">9</Font>
+              <Font family="facefont" size="166" weight="BLACK" color="[CONFIGURATION.themeColor.0]">9</Font>
             </Text>
           </PartText>
-          <PartText x="21" y="128" width="140" height="194" alpha="0">
+          <PartText x="24" y="133" width="140" height="194" alpha="0">
             <Variant mode="AMBIENT" target="alpha" value="166" />
             <Text align="CENTER">
-              <Font family="facefont" size="172" weight="BLACK" color="#FF000000">
+              <Font family="facefont" size="166" weight="BLACK" color="#FF000000">
                 <Outline color="[CONFIGURATION.themeColor.0]" width="4">9</Outline>
               </Font>
             </Text>
           </PartText>
-          <PartText x="155" y="241" width="140" height="194">
+          <PartText x="155" y="242" width="140" height="194">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Text align="CENTER">
-              <Font family="facefont" size="172" weight="BLACK" color="[CONFIGURATION.themeColor.0]">6</Font>
+              <Font family="facefont" size="166" weight="BLACK" color="[CONFIGURATION.themeColor.0]">6</Font>
             </Text>
           </PartText>
-          <PartText x="155" y="241" width="140" height="194" alpha="0">
+          <PartText x="155" y="242" width="140" height="194" alpha="0">
             <Variant mode="AMBIENT" target="alpha" value="166" />
             <Text align="CENTER">
-              <Font family="facefont" size="172" weight="BLACK" color="#FF000000">
+              <Font family="facefont" size="166" weight="BLACK" color="#FF000000">
                 <Outline color="[CONFIGURATION.themeColor.0]" width="4">6</Outline>
               </Font>
             </Text>
@@ -372,13 +372,13 @@
           <PartText x="289" y="128" width="140" height="194">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Text align="CENTER">
-              <Font family="facefont_standard" size="172" weight="BLACK" color="[CONFIGURATION.themeColor.0]">3</Font>
+              <Font family="facefont_standard" size="166" weight="BLACK" color="[CONFIGURATION.themeColor.0]">3</Font>
             </Text>
           </PartText>
           <PartText x="289" y="128" width="140" height="194" alpha="0">
             <Variant mode="AMBIENT" target="alpha" value="166" />
             <Text align="CENTER">
-              <Font family="facefont_standard" size="172" weight="BLACK" color="#FF000000">
+              <Font family="facefont_standard" size="166" weight="BLACK" color="#FF000000">
                 <Outline color="[CONFIGURATION.themeColor.0]" width="4">3</Outline>
               </Font>
             </Text>
@@ -390,13 +390,13 @@
           <PartText x="289" y="128" width="140" height="194">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Text align="CENTER">
-              <Font family="facefont" size="172" weight="BLACK" color="[CONFIGURATION.themeColor.0]">3</Font>
+              <Font family="facefont" size="166" weight="BLACK" color="[CONFIGURATION.themeColor.0]">3</Font>
             </Text>
           </PartText>
           <PartText x="289" y="128" width="140" height="194" alpha="0">
             <Variant mode="AMBIENT" target="alpha" value="166" />
             <Text align="CENTER">
-              <Font family="facefont" size="172" weight="BLACK" color="#FF000000">
+              <Font family="facefont" size="166" weight="BLACK" color="#FF000000">
                 <Outline color="[CONFIGURATION.themeColor.0]" width="4">3</Outline>
               </Font>
             </Text>
@@ -410,7 +410,7 @@
       </Expressions>
       <Compare expression="abDateRect">
         <PartDraw x="328" y="200" width="81" height="53">
-          <RoundRectangle x="0" y="0" width="81" height="53" cornerRadiusX="12" cornerRadiusY="12">
+          <RoundRectangle x="0" y="0" width="81" height="53" cornerRadiusX="9" cornerRadiusY="9">
             <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4" />
           </RoundRectangle>
         </PartDraw>
@@ -423,16 +423,16 @@
       <HourHand resource="hour_hand_aod" x="207" y="85" width="36" height="155" pivotX="0.5" pivotY="0.90323" tintColor="[CONFIGURATION.themeColor.1]" alpha="0">
         <Variant mode="AMBIENT" target="alpha" value="255" />
       </HourHand>
-      <MinuteHand resource="minute_hand" x="222" y="27" width="7" height="218" pivotX="0.5" pivotY="0.90826">
+      <MinuteHand resource="minute_hand" x="221" y="27" width="9" height="204" pivotX="0.5" pivotY="0.97059">
         <Variant mode="AMBIENT" target="alpha" value="160" />
       </MinuteHand>
-      <SecondHand resource="second_hand" x="224" y="19" width="2" height="241" pivotX="0.5" pivotY="0.85477" tintColor="[CONFIGURATION.themeColor.2]">
+      <SecondHand resource="second_hand" x="224" y="19" width="3" height="208" pivotX="0.5" pivotY="0.99038" tintColor="[CONFIGURATION.themeColor.2]">
         <Variant mode="AMBIENT" target="alpha" value="0" />
       </SecondHand>
     </AnalogClock>
-    <PartDraw x="219" y="219" width="12" height="12">
+    <PartDraw x="220" y="220" width="10" height="10">
       <Variant mode="AMBIENT" target="alpha" value="0" />
-      <Ellipse x="0" y="0" width="12" height="12">
+      <Ellipse x="0" y="0" width="10" height="10">
         <Fill color="[CONFIGURATION.themeColor.2]" />
       </Ellipse>
     </PartDraw>

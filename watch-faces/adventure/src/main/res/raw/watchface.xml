@@ -399,41 +399,41 @@
         <Line startX="225" startY="240" endX="225" endY="384">
           <Stroke color="[CONFIGURATION.themeColor.3]" thickness="2.0" />
         </Line>
-        <Ellipse x="186.4" y="31.9" width="11.0" height="11.0">
+        <Ellipse x="186.2" y="29.0" width="12.0" height="12.0">
           <Fill color="[CONFIGURATION.themeColor.3]" />
         </Ellipse>
-        <Ellipse x="252.6" y="31.9" width="11.0" height="11.0">
+        <Ellipse x="251.8" y="29.0" width="12.0" height="12.0">
           <Fill color="[CONFIGURATION.themeColor.3]" />
         </Ellipse>
-        <Ellipse x="407.1" y="186.4" width="11.0" height="11.0">
+        <Ellipse x="409.4" y="188.8" width="12.0" height="12.0">
           <Fill color="[CONFIGURATION.themeColor.3]" />
         </Ellipse>
-        <Ellipse x="407.1" y="252.6" width="11.0" height="11.0">
+        <Ellipse x="409.4" y="249.2" width="12.0" height="12.0">
           <Fill color="[CONFIGURATION.themeColor.3]" />
         </Ellipse>
-        <Ellipse x="252.6" y="407.1" width="11.0" height="11.0">
+        <Ellipse x="251.8" y="409.0" width="12.0" height="12.0">
           <Fill color="[CONFIGURATION.themeColor.3]" />
         </Ellipse>
-        <Ellipse x="186.4" y="407.1" width="11.0" height="11.0">
+        <Ellipse x="186.2" y="409.0" width="12.0" height="12.0">
           <Fill color="[CONFIGURATION.themeColor.3]" />
         </Ellipse>
-        <Ellipse x="31.9" y="252.6" width="11.0" height="11.0">
+        <Ellipse x="28.6" y="249.2" width="12.0" height="12.0">
           <Fill color="[CONFIGURATION.themeColor.3]" />
         </Ellipse>
-        <Ellipse x="31.9" y="186.4" width="11.0" height="11.0">
+        <Ellipse x="28.6" y="188.8" width="12.0" height="12.0">
           <Fill color="[CONFIGURATION.themeColor.3]" />
         </Ellipse>
       </PartDraw>
     </Group>
     <PartDraw x="0" y="0" width="450" height="450">
       <Variant mode="AMBIENT" target="alpha" value="0" />
-      <Ellipse x="410.5" y="219.0" width="12.0" height="12.0">
+      <Ellipse x="410.5" y="218.5" width="13.0" height="13.0">
         <Fill color="[CONFIGURATION.themeColor.3]" />
       </Ellipse>
-      <Ellipse x="219.0" y="410.5" width="12.0" height="12.0">
+      <Ellipse x="218.5" y="410.5" width="13.0" height="13.0">
         <Fill color="[CONFIGURATION.themeColor.3]" />
       </Ellipse>
-      <Ellipse x="27.5" y="219.0" width="12.0" height="12.0">
+      <Ellipse x="26.5" y="218.5" width="13.0" height="13.0">
         <Fill color="[CONFIGURATION.themeColor.3]" />
       </Ellipse>
     </PartDraw>

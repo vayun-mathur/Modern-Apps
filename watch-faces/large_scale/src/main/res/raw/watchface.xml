@@ -3,16 +3,35 @@
   <Metadata key="CLOCK_TYPE" value="DIGITAL" />
   <Metadata key="PREVIEW_TIME" value="10:09:36" />
   <Scene backgroundColor="#FF000000">
-    <DigitalClock x="0" y="0" width="450" height="450">
-      <TimeText format="h:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="84" width="450" height="139">
-        <Variant mode="AMBIENT" target="alpha" value="0" />
-        <Font family="facefont" size="152" weight="BOLD" color="#FFC7FF81" />
-      </TimeText>
-      <TimeText format="h:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="84" width="450" height="139" alpha="0">
-        <Variant mode="AMBIENT" target="alpha" value="220" />
-        <Font family="aodfont" size="152" weight="LIGHT" color="#FFC7FF81" />
-      </TimeText>
-    </DigitalClock>
+    <Condition>
+      <Expressions>
+        <Expression name="ls24">[IS_24_HOUR_MODE] == 1</Expression>
+      </Expressions>
+      <Compare expression="ls24">
+        <DigitalClock x="0" y="0" width="450" height="450">
+          <TimeText format="hh:mm" hourFormat="24" align="CENTER" x="0" y="84" width="450" height="139">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Font family="facefont" size="152" weight="NORMAL" color="#FFC7FF81" />
+          </TimeText>
+          <TimeText format="hh:mm" hourFormat="24" align="CENTER" x="0" y="84" width="450" height="139" alpha="0">
+            <Variant mode="AMBIENT" target="alpha" value="220" />
+            <Font family="aodfont" size="152" weight="LIGHT" color="#FFC7FF81" />
+          </TimeText>
+        </DigitalClock>
+      </Compare>
+      <Default>
+        <DigitalClock x="0" y="0" width="450" height="450">
+          <TimeText format="h:mm" hourFormat="12" align="CENTER" x="0" y="84" width="450" height="139">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Font family="facefont" size="152" weight="NORMAL" color="#FFC7FF81" />
+          </TimeText>
+          <TimeText format="h:mm" hourFormat="12" align="CENTER" x="0" y="84" width="450" height="139" alpha="0">
+            <Variant mode="AMBIENT" target="alpha" value="220" />
+            <Font family="aodfont" size="152" weight="LIGHT" color="#FFC7FF81" />
+          </TimeText>
+        </DigitalClock>
+      </Default>
+    </Condition>
     <ComplicationSlot slotId="0" x="130" y="223" width="190" height="190" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingOval x="0" y="0" width="190" height="190" />
@@ -102,8 +121,8 @@
       </Complication>
       <Complication type="LONG_TEXT">
         <PartDraw x="0" y="0" width="190" height="190">
-          <Arc centerX="95.0" centerY="95.0" width="156.5" height="156.5" startAngle="180" endAngle="540">
-            <Stroke color="#1E80FDD5" thickness="15.5" cap="ROUND" />
+          <Arc centerX="95.0" centerY="95.0" width="157.0" height="157.0" startAngle="180" endAngle="540">
+            <Stroke color="#1E80FDD5" thickness="16.2" cap="ROUND" />
           </Arc>
         </PartDraw>
         <PartText x="29" y="46" width="132" height="42">
@@ -162,8 +181,8 @@
           </Expressions>
           <Compare expression="ls0_rv_0">
             <PartDraw x="0" y="0" width="190" height="190">
-              <Arc centerX="95.0" centerY="95.0" width="156.5" height="156.5" startAngle="212" endAngle="508">
-                <Stroke color="#FF80FDD5" thickness="15.5" cap="ROUND" />
+              <Arc centerX="95.0" centerY="95.0" width="157.0" height="157.0" startAngle="212" endAngle="508">
+                <Stroke color="#FF80FDD5" thickness="16.2" cap="ROUND" />
               </Arc>
             </PartDraw>
             <Group name="ls0_ri" x="0" y="0" width="190" height="190" pivotX="0.5" pivotY="0.5">
@@ -186,15 +205,15 @@
                 </Font>
               </Text>
             </PartText>
-            <PartImage x="74" y="138" width="42" height="42" tintColor="#FF80FDD5">
+            <PartImage x="72" y="135" width="46" height="46" tintColor="#FF80FDD5">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
           </Compare>
           <Compare expression="ls0_rv_1">
             <PartDraw x="0" y="0" width="190" height="190">
-              <Arc centerX="95.0" centerY="95.0" width="156.5" height="156.5" startAngle="180" endAngle="540">
-                <Stroke color="#FF80FDD5" thickness="15.5" cap="ROUND" />
+              <Arc centerX="95.0" centerY="95.0" width="157.0" height="157.0" startAngle="180" endAngle="540">
+                <Stroke color="#FF80FDD5" thickness="16.2" cap="ROUND" />
               </Arc>
             </PartDraw>
             <Group name="ls0_rn" x="0" y="0" width="190" height="190" pivotX="0.5" pivotY="0.5">
@@ -220,14 +239,14 @@
           </Compare>
           <Compare expression="ls0_rv_2">
             <PartDraw x="0" y="0" width="190" height="190">
-              <Arc centerX="95.0" centerY="95.0" width="156.5" height="156.5" startAngle="212" endAngle="508">
-                <Stroke color="#1E80FDD5" thickness="15.5" cap="ROUND" />
+              <Arc centerX="95.0" centerY="95.0" width="157.0" height="157.0" startAngle="212" endAngle="508">
+                <Stroke color="#1E80FDD5" thickness="16.2" cap="ROUND" />
               </Arc>
             </PartDraw>
             <PartDraw x="0" y="0" width="190" height="190">
-              <Arc centerX="95.0" centerY="95.0" width="156.5" height="156.5" startAngle="212" endAngle="508">
+              <Arc centerX="95.0" centerY="95.0" width="157.0" height="157.0" startAngle="212" endAngle="508">
                 <Transform target="endAngle" value="212 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 296" />
-                <Stroke color="#FF80FDD5" thickness="15.5" cap="ROUND" />
+                <Stroke color="#FF80FDD5" thickness="16.2" cap="ROUND" />
               </Arc>
             </PartDraw>
             <PartText x="25" y="61" width="139" height="66">
@@ -239,21 +258,21 @@
                 </Font>
               </Text>
             </PartText>
-            <PartImage x="74" y="138" width="42" height="42" tintColor="#FF80FDD5">
+            <PartImage x="72" y="135" width="46" height="46" tintColor="#FF80FDD5">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
           </Compare>
           <Default>
             <PartDraw x="0" y="0" width="190" height="190">
-              <Arc centerX="95.0" centerY="95.0" width="156.5" height="156.5" startAngle="180" endAngle="540">
-                <Stroke color="#1E80FDD5" thickness="15.5" cap="ROUND" />
+              <Arc centerX="95.0" centerY="95.0" width="157.0" height="157.0" startAngle="180" endAngle="540">
+                <Stroke color="#1E80FDD5" thickness="16.2" cap="ROUND" />
               </Arc>
             </PartDraw>
             <PartDraw x="0" y="0" width="190" height="190">
-              <Arc centerX="95.0" centerY="95.0" width="156.5" height="156.5" startAngle="180" endAngle="540">
+              <Arc centerX="95.0" centerY="95.0" width="157.0" height="157.0" startAngle="180" endAngle="540">
                 <Transform target="endAngle" value="180 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 360" />
-                <Stroke color="#FF80FDD5" thickness="15.5" cap="ROUND" />
+                <Stroke color="#FF80FDD5" thickness="16.2" cap="ROUND" />
               </Arc>
             </PartDraw>
             <PartText x="25" y="61" width="139" height="66">
@@ -275,14 +294,14 @@
           </Expressions>
           <Compare expression="ls0_gp_0">
             <PartDraw x="0" y="0" width="190" height="190">
-              <Arc centerX="95.0" centerY="95.0" width="156.5" height="156.5" startAngle="212" endAngle="508">
-                <Stroke color="#1E80FDD5" thickness="15.5" cap="ROUND" />
+              <Arc centerX="95.0" centerY="95.0" width="157.0" height="157.0" startAngle="212" endAngle="508">
+                <Stroke color="#1E80FDD5" thickness="16.2" cap="ROUND" />
               </Arc>
             </PartDraw>
             <PartDraw x="0" y="0" width="190" height="190">
-              <Arc centerX="95.0" centerY="95.0" width="156.5" height="156.5" startAngle="212" endAngle="508">
+              <Arc centerX="95.0" centerY="95.0" width="157.0" height="157.0" startAngle="212" endAngle="508">
                 <Transform target="endAngle" value="212 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1) * 296" />
-                <Stroke color="#FF80FDD5" thickness="15.5" cap="ROUND" />
+                <Stroke color="#FF80FDD5" thickness="16.2" cap="ROUND" />
               </Arc>
             </PartDraw>
             <PartText x="25" y="64" width="139" height="59">
@@ -294,21 +313,21 @@
                 </Font>
               </Text>
             </PartText>
-            <PartImage x="74" y="138" width="42" height="42" tintColor="#FF80FDD5">
+            <PartImage x="72" y="135" width="46" height="46" tintColor="#FF80FDD5">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
           </Compare>
           <Default>
             <PartDraw x="0" y="0" width="190" height="190">
-              <Arc centerX="95.0" centerY="95.0" width="156.5" height="156.5" startAngle="180" endAngle="540">
-                <Stroke color="#1E80FDD5" thickness="15.5" cap="ROUND" />
+              <Arc centerX="95.0" centerY="95.0" width="157.0" height="157.0" startAngle="180" endAngle="540">
+                <Stroke color="#1E80FDD5" thickness="16.2" cap="ROUND" />
               </Arc>
             </PartDraw>
             <PartDraw x="0" y="0" width="190" height="190">
-              <Arc centerX="95.0" centerY="95.0" width="156.5" height="156.5" startAngle="180" endAngle="540">
+              <Arc centerX="95.0" centerY="95.0" width="157.0" height="157.0" startAngle="180" endAngle="540">
                 <Transform target="endAngle" value="180 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1) * 360" />
-                <Stroke color="#FF80FDD5" thickness="15.5" cap="ROUND" />
+                <Stroke color="#FF80FDD5" thickness="16.2" cap="ROUND" />
               </Arc>
             </PartDraw>
             <PartText x="25" y="64" width="139" height="59">
@@ -325,8 +344,8 @@
       </Complication>
       <Complication type="WEIGHTED_ELEMENTS">
         <PartDraw x="0" y="0" width="190" height="190">
-          <Arc centerX="95.0" centerY="95.0" width="156.5" height="156.5" startAngle="212" endAngle="508">
-            <Stroke color="#1E80FDD5" thickness="15.5" cap="ROUND" />
+          <Arc centerX="95.0" centerY="95.0" width="157.0" height="157.0" startAngle="212" endAngle="508">
+            <Stroke color="#1E80FDD5" thickness="16.2" cap="ROUND" />
           </Arc>
         </PartDraw>
         <PartText x="25" y="61" width="139" height="66">
@@ -338,7 +357,7 @@
             </Font>
           </Text>
         </PartText>
-        <PartImage x="74" y="138" width="42" height="42" tintColor="#FF80FDD5">
+        <PartImage x="72" y="135" width="46" height="46" tintColor="#FF80FDD5">
           <Variant mode="AMBIENT" target="alpha" value="170" />
           <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
         </PartImage>
