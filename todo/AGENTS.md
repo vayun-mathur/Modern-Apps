@@ -7,7 +7,7 @@ _Install: ./install todo (dev by default)._
 - Package roots present: ui, data, domain, platform, sync, notifications, widget, service, intents
 - Entry files: MainActivity.kt (sole launcher; routes watches to WearMainActivity), Route.kt, Navigation.kt, TodoApplication.kt, ui/WearMainActivity.kt
 - Dialog routes: `Route` dialog destinations (list edit/delete, todo delete/move, bulk move/date, import confirm, digest time) are `DialogPage()` entries in Navigation.kt rendering stateless content from `ui/dialogs/`; sheet-nested pickers and the quick-add paste confirm remain local (see DIALOG LOCAL EXCEPTION markers in those files)
-- Deps: :library:room, :library:widgets, :library:wearlink, :library:log, Wear Compose (material + foundation)
+- Deps: :library:room, :library:widgets, :library:wearlink, :library:log, :library:xr, Wear Compose (material + foundation)
 - Metadata: metadata_data/todo.md (present)
 - Rust: no / screenshotTest: yes
 
@@ -31,6 +31,9 @@ sole launcher entry) forwards watches to `ui/WearMainActivity` before
 any phone state loads; phones get the list UI. Phone-only work gates
 on the same signal: `TodoApplication` skips `TodoBackground` on a
 watch, and `notifications/BootReceiver` early-returns there.
+
+## Android XR (same APK on headsets)
+The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the todo UI renders in a spatial panel; everywhere else it renders directly, unchanged. The watch routing in `MainActivity.onCreate` runs before any of this, so the watch experience is untouched.
 
 ## Wear sync (Watch conduit client)
 **Protocol:** shared wire types live in `:library:wearlink` at `com.vayunmathur.library.wearlink.todo.WearTodoProtocol`; the golden-JSON tests in this module pin the shared code's wire format.

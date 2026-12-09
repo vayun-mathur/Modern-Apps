@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
 import com.vayunmathur.library.ui.MaActivity
+import com.vayunmathur.library.xr.ui.SpatialAppHost
 import com.vayunmathur.todo.data.TodoRepository
 import com.vayunmathur.todo.data.TodoSettings
 import com.vayunmathur.todo.platform.FormFactor
@@ -61,6 +62,9 @@ class MainActivity : MaActivity() {
         // On a watch this activity is finishing towards WearMainActivity;
         // compose nothing (and touch no phone state) in the meantime.
         if (routedToWear) return
-        Navigation(todoViewModel)
+        // XR: spatial panel on headsets, direct render everywhere else.
+        SpatialAppHost {
+            Navigation(todoViewModel)
+        }
     }
 }
