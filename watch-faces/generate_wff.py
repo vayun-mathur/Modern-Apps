@@ -548,31 +548,12 @@ def _wrap_cdata_expr(s):
                lambda m: m.group(1) + '<![CDATA[' + m.group(2).replace('&amp;', '&').replace('&lt;', '<').replace('&gt;', '>') + ']]>' + m.group(3), s)
     return s.replace(" />", "/>")
 
-def _slot_pt(x, y, w, h, sz, col, fam, param, align="CENTER", amb=220, alpha=None, fmt="%s", max_lines=None, upper=False):
+def _slot_pt(x, y, w, h, sz, col, fam, param, align="CENTER", amb=220, alpha=None, fmt="%s"):
     al = f' alpha="{alpha}"' if alpha is not None else ""
-    ml = f' maxLines="{max_lines}"' if max_lines is not None else ""
-    tpl = f'<Template>{fmt}<Parameter expression="{param}" /></Template>'
-    if upper:
-        tpl = f'<Upper>{tpl}</Upper>'
-    return (f'<PartText x="{x}" y="{y}" width="{w}" height="{h}"{al}>'
-            f'<Variant mode="AMBIENT" target="alpha" value="{amb}" />'
-            f'<Text align="{align}"{ml}><Font family="{fam}" size="{sz}" weight="BOLD" color="{col}">'
-            f'{tpl}</Font></Text></PartText>')
-
-def _slot_pt2(x, y, w, h, sz, col, fam, p1, p2, align="CENTER", amb=220, alpha=None, fmt="%s %s", upper=False):
-    al = f' alpha="{alpha}"' if alpha is not None else ""
-    tpl = f'<Template>{fmt}<Parameter expression="{p1}" /><Parameter expression="{p2}" /></Template>'
-    if upper:
-        tpl = f'<Upper>{tpl}</Upper>'
     return (f'<PartText x="{x}" y="{y}" width="{w}" height="{h}"{al}>'
             f'<Variant mode="AMBIENT" target="alpha" value="{amb}" />'
             f'<Text align="{align}"><Font family="{fam}" size="{sz}" weight="BOLD" color="{col}">'
-            f'{tpl}</Font></Text></PartText>')
-
-def _slot_pt_len(x, y, w, h, sz_s, sz_l, col, fam, pfx, align="CENTER", amb=220, alpha=None):
-    return (f'<Condition><Expressions><Expression name="{pfx}_ln">textLength([COMPLICATION.TEXT]) &gt; 3</Expression></Expressions>'
-            f'<Compare expression="{pfx}_ln">{_slot_pt(x, y, w, h, sz_l, col, fam, "[COMPLICATION.TEXT]", align=align, amb=amb, alpha=alpha)}</Compare>'
-            f'<Default>{_slot_pt(x, y, w, h, sz_s, col, fam, "[COMPLICATION.TEXT]", align=align, amb=amb, alpha=alpha)}</Default></Condition>')
+            f'<Template>{fmt}<Parameter expression="{param}" /></Template></Font></Text></PartText>')
 
 def _slot_img(x, y, sz, res, tint=None, amb=170, alpha=None, angle=None, pivot=False):
     tt = f' tintColor="{tint}"' if tint else ""
@@ -599,8 +580,7 @@ def _cf2_bulb_slot(sid, x, y, d, pfx, disc_col, track_col, ring_col, thick, text
                    rv_sz=None, rv_y=None, rv_isz=None, rv_iy=None,
                    gp_sz=None, gp_y=None,
                    dot_o=None, dot_i=None, dot_y=None, dot_outer_col="#FF000000", dot_inner_col="#FFFFFFFF",
-                   layout_wrap=None, disc_wrap=None, track_wrap=None, disc_alpha=None, track_alpha=None,
-                   t2_full=False):
+                   layout_wrap=None, disc_wrap=None, track_wrap=None, disc_alpha=None, track_alpha=None):
     c = d / 2
     aw = float(arc_w) if arc_w is not None else float(d - thick)
     bg_blk = f'<PartDraw x="0" y="0" width="{d}" height="{d}"><Ellipse x="0" y="0" width="{d}" height="{d}"><Fill color="#FF000000" /></Ellipse></PartDraw>' if black_bg else ""
@@ -618,10 +598,6 @@ def _cf2_bulb_slot(sid, x, y, d, pfx, disc_col, track_col, ring_col, thick, text
     tsz = st_title_sz if st_title_sz is not None else round(d * 0.32)
     tsub = round(d * 0.195)
     vsz = st_val_sz if st_val_sz is not None else round(d * 0.30)
-    vsz_l = max(12, round(vsz * 0.76))
-    st_i_txt = _slot_pt_len(round(d*0.08), round(d*0.44), round(d*0.84), round(d*0.36), vsz, vsz_l, text_col, fam, f"{pfx}_sti") if t2_full else _slot_pt(round(d*0.08), round(d*0.44), round(d*0.84), round(d*0.36), vsz, text_col, fam, "[COMPLICATION.TEXT]")
-    st_d_txt = _slot_pt_len(round(d*0.08), round(d*0.30), round(d*0.84), round(d*0.40), vsz, vsz_l, text_col, fam, f"{pfx}_std") if t2_full else _slot_pt(round(d*0.08), round(d*0.30), round(d*0.84), round(d*0.40), vsz, text_col, fam, "[COMPLICATION.TEXT]")
-    st_t_val = _slot_pt_len(round(d*0.10), round(d*0.50), round(d*0.80), round(d*0.30), vsz, vsz_l, text_col, fam, f"{pfx}_stt") if t2_full else _slot_pt(round(d*0.10), round(d*0.50), round(d*0.80), round(d*0.30), tsz, text_col, fam, "[COMPLICATION.TEXT]")
     st_body = (_disc()
         + f'<Condition><Expressions>'
           f'<Expression name="{pfx}_st_0">[COMPLICATION.MONOCHROMATIC_IMAGE] != null &amp;&amp; [COMPLICATION.TITLE] != null</Expression>'
@@ -633,73 +609,33 @@ def _cf2_bulb_slot(sid, x, y, d, pfx, disc_col, track_col, ring_col, thick, text
           + _slot_pt(round(d*0.08), round(d*0.64), round(d*0.84), round(d*0.21), tsub, text_col, fam, "[COMPLICATION.TEXT]")
         + '</Compare>'
         + f'<Compare expression="{pfx}_st_1">'
-          + _slot_pt(round(d*0.10), round(d*0.20), round(d*0.80), round(d*0.28) if t2_full else round(d*0.30), round(d*0.24) if t2_full else tsz, icon_tint if t2_full else text_col, fam, "[COMPLICATION.TITLE]")
-          + st_t_val
+          + _slot_pt(round(d*0.10), round(d*0.20), round(d*0.80), round(d*0.30), tsz, text_col, fam, "[COMPLICATION.TITLE]")
+          + _slot_pt(round(d*0.10), round(d*0.50), round(d*0.80), round(d*0.30), tsz, text_col, fam, "[COMPLICATION.TEXT]")
         + '</Compare>'
         + f'<Compare expression="{pfx}_st_2">'
           + _slot_img(ix, i2_y, isz, "[COMPLICATION.MONOCHROMATIC_IMAGE]", icon_tint)
-          + st_i_txt
+          + _slot_pt(round(d*0.08), round(d*0.44), round(d*0.84), round(d*0.36), vsz, text_col, fam, "[COMPLICATION.TEXT]")
         + '</Compare>'
         + '<Default>'
-          + st_d_txt
+          + _slot_pt(round(d*0.08), round(d*0.30), round(d*0.84), round(d*0.40), vsz, text_col, fam, "[COMPLICATION.TEXT]")
         + '</Default></Condition>')
     def _arc(a0, a1, col, expr=None, is_track=False):
         tr = f'<Transform target="endAngle" value="{expr}" />' if expr else ""
         _ta = f' alpha="{track_alpha}"' if (is_track and track_alpha is not None) else ""
         pd = f'<PartDraw x="0" y="0" width="{d}" height="{d}"{_ta}><Arc centerX="{c}" centerY="{c}" width="{aw}" height="{aw}" startAngle="{a0}" endAngle="{a1}">{tr}<Stroke color="{col}" thickness="{thick}" cap="ROUND" /></Arc></PartDraw>'
         return track_wrap(pd) if (is_track and track_wrap is not None) else pd
-    def _ramp_arc(a0, a1, kind, expr=None, rtag="r"):
-        if not t2_full:
-            return _arc(a0, a1, ring_col, expr)
-        tr = f'<Transform target="endAngle" value="{expr}" />' if expr else ""
-        en = f"{pfx}_rmp_{rtag}"
-        return (f'<Condition><Expressions><Expression name="{en}">[COMPLICATION.{kind}_COLORS] != null</Expression></Expressions>'
-                f'<Compare expression="{en}"><PartDraw x="0" y="0" width="{d}" height="{d}"><Arc centerX="{c}" centerY="{c}" width="{aw}" height="{aw}" startAngle="{a0}" endAngle="{a1}">{tr}'
-                f'<WeightedStroke colors="[COMPLICATION.{kind}_COLORS]" interpolate="[COMPLICATION.{kind}_COLORS_INTERPOLATE]" thickness="{thick}" cap="ROUND" /></Arc></PartDraw></Compare>'
-                f'<Default>{_arc(a0, a1, ring_col, expr)}</Default></Condition>')
-    if t2_full:
-        lt_body = (_disc()
-            + f'<Condition><Expressions>'
-              f'<Expression name="{pfx}_lt_0">[COMPLICATION.MONOCHROMATIC_IMAGE] != null &amp;&amp; [COMPLICATION.TITLE] != null</Expression>'
-              f'<Expression name="{pfx}_lt_1">[COMPLICATION.TITLE] != null</Expression>'
-              f'<Expression name="{pfx}_lt_2">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
-            + f'<Compare expression="{pfx}_lt_0">'
-              + _slot_img(ix, i0_y, isz, "[COMPLICATION.MONOCHROMATIC_IMAGE]", icon_tint)
-              + _slot_pt(round(d*0.10), round(d*0.36), round(d*0.80), round(d*0.22), round(d*0.18), icon_tint, fam, "[COMPLICATION.TITLE]")
-              + _slot_pt(round(d*0.10), round(d*0.58), round(d*0.80), round(d*0.28), round(d*0.20), text_col, fam, "[COMPLICATION.TEXT]", max_lines=2)
-            + '</Compare>'
-            + f'<Compare expression="{pfx}_lt_1">'
-              + _slot_pt(round(d*0.12), round(d*0.20), round(d*0.76), round(d*0.24), round(d*0.20), icon_tint, fam, "[COMPLICATION.TITLE]")
-              + _slot_pt(round(d*0.10), round(d*0.45), round(d*0.80), round(d*0.36), round(d*0.22), text_col, fam, "[COMPLICATION.TEXT]", max_lines=2)
-            + '</Compare>'
-            + f'<Compare expression="{pfx}_lt_2">'
-              + _slot_img(ix, i2_y, isz, "[COMPLICATION.MONOCHROMATIC_IMAGE]", icon_tint)
-              + _slot_pt(round(d*0.10), round(d*0.46), round(d*0.80), round(d*0.36), round(d*0.22), text_col, fam, "[COMPLICATION.TEXT]", max_lines=2)
-            + '</Compare>'
-            + '<Default>'
-              + _slot_pt(round(d*0.10), round(d*0.26), round(d*0.80), round(d*0.48), round(d*0.22), text_col, fam, "[COMPLICATION.TEXT]", max_lines=2)
-            + '</Default></Condition>')
-    else:
-        lt_body = (bg_blk
-            + _arc(180, 540, track_col, is_track=True)
-            + _slot_pt(round(d*0.12), round(d*0.22), round(d*0.76), round(d*0.24), round(d*0.20), text_col, fam, "[COMPLICATION.TITLE]")
-            + _slot_pt(round(d*0.12), round(d*0.46), round(d*0.76), round(d*0.34), round(d*0.24), text_col, fam, "[COMPLICATION.TEXT]"))
-    msz = round(d * (0.54 if t2_full else 0.46)); mo = (d - msz) // 2
+    lt_body = (bg_blk
+        + _arc(180, 540, track_col, is_track=True)
+        + _slot_pt(round(d*0.12), round(d*0.22), round(d*0.76), round(d*0.24), round(d*0.20), text_col, fam, "[COMPLICATION.TITLE]")
+        + _slot_pt(round(d*0.12), round(d*0.46), round(d*0.76), round(d*0.34), round(d*0.24), text_col, fam, "[COMPLICATION.TEXT]"))
+    msz = round(d * 0.46); mo = (d - msz) // 2
     mono_body = _disc() + _slot_img(mo, mo, msz, "[COMPLICATION.MONOCHROMATIC_IMAGE]", icon_tint)
-    if t2_full:
-        small_body = (_disc()
-            + f'<Condition><Expressions><Expression name="{pfx}_si_ph">[COMPLICATION.SMALL_IMAGE_TYPE] == 2</Expression></Expressions>'
-            + f'<Compare expression="{pfx}_si_ph">{_slot_img(0, 0, d, "[COMPLICATION.SMALL_IMAGE]", None)}</Compare>'
-            + f'<Default>{_slot_img(mo, mo, msz, "[COMPLICATION.SMALL_IMAGE]", None)}</Default></Condition>')
-        photo_body = _slot_img(0, 0, d, "[COMPLICATION.PHOTO_IMAGE]", None)
-    else:
-        small_body = _disc() + _slot_img(mo, mo, msz, "[COMPLICATION.SMALL_IMAGE]", icon_tint)
-        psz = round(d * 0.707); po = (d - psz) // 2
-        photo_body = _slot_img(po, po, psz, "[COMPLICATION.PHOTO_IMAGE]", None)
+    small_body = _disc() + _slot_img(mo, mo, msz, "[COMPLICATION.SMALL_IMAGE]", icon_tint)
+    psz = round(d * 0.707); po = (d - psz) // 2
+    photo_body = _slot_img(po, po, psz, "[COMPLICATION.PHOTO_IMAGE]", None)
 
     rv_frac = "clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1)"
     gp_frac = "clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)"
-    gp_ov_frac = "clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)"
     sw_gap = gap_a1 - gap_a0
     do = dot_o if dot_o is not None else round(d * 0.238)
     di = dot_i if dot_i is not None else round(do * 0.6)
@@ -713,59 +649,28 @@ def _cf2_bulb_slot(sid, x, y, d, pfx, disc_col, track_col, ring_col, thick, text
                 f'<Ellipse x="0" y="0" width="{do}" height="{do}"><Fill color="{dot_outer_col}" /></Ellipse>'
                 f'<Ellipse x="{dpad}" y="{dpad}" width="{di}" height="{di}"><Fill color="{dot_inner_col}" /></Ellipse></PartDraw></Group>')
     r_sz = rv_sz if rv_sz is not None else tsz
-    r_sz_l = max(12, round(r_sz * 0.74))
     r_y = rv_y if rv_y is not None else round(d * 0.30)
     r_isz = rv_isz if rv_isz is not None else round(d * 0.27)
     r_iy = rv_iy if rv_iy is not None else round(d * 0.72)
-    def _ring_txt(rtag, sz_s, sz_l, ty):
-        if not t2_full:
-            return _slot_pt(round(d*0.10), ty, round(d*0.80), round(d*0.38), sz_s, text_col, fam, "[COMPLICATION.TEXT]")
-        return (f'<Condition><Expressions><Expression name="{pfx}_rt_{rtag}">[COMPLICATION.TITLE] != null</Expression></Expressions>'
-                f'<Compare expression="{pfx}_rt_{rtag}">'
-                + _slot_pt(round(d*0.14), round(d*0.21), round(d*0.72), round(d*0.22), max(12, round(d*0.19)), icon_tint, fam, "[COMPLICATION.TITLE]")
-                + _slot_pt_len(round(d*0.12), round(d*0.43), round(d*0.76), round(d*0.30), max(14, round(sz_s*0.82)), max(12, round(sz_l*0.82)), text_col, fam, f"{pfx}_rtv_{rtag}")
-                + f'</Compare><Default>'
-                + _slot_pt_len(round(d*0.10), ty, round(d*0.80), round(d*0.38), sz_s, sz_l, text_col, fam, f"{pfx}_rv_{rtag}")
-                + '</Default></Condition>')
     r_txt = _slot_pt(round(d*0.10), r_y, round(d*0.80), round(d*0.38), r_sz, text_col, fam, "[COMPLICATION.TEXT]")
     r_img = _slot_img((d - r_isz)//2, r_iy, r_isz, "[COMPLICATION.MONOCHROMATIC_IMAGE]", icon_tint)
     rv_body = (bg_blk
         + f'<Condition><Expressions>'
-          f'<Expression name="{pfx}_rv_0">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>'
-          f'<Expression name="{pfx}_rv_1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>'
+          f'<Expression name="{pfx}_rv_0">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>'
+          f'<Expression name="{pfx}_rv_1">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>'
           f'<Expression name="{pfx}_rv_2">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
-        + f'<Compare expression="{pfx}_rv_0">{_ramp_arc(gap_a0, gap_a1, "RANGED_VALUE", None, "rv0")}{_dot(pfx+"_ri", gap_a0, sw_gap)}{_ring_txt("rv0", r_sz, r_sz_l, r_y)}{r_img}</Compare>'
-        + f'<Compare expression="{pfx}_rv_1">{_ramp_arc(180, 540, "RANGED_VALUE", None, "rv1")}{_dot(pfx+"_rn", 180, 360)}{_ring_txt("rv1", r_sz, r_sz_l, r_y)}</Compare>'
-        + f'<Compare expression="{pfx}_rv_2">{_arc(gap_a0, gap_a1, track_col, is_track=True)}{_ramp_arc(gap_a0, gap_a1, "RANGED_VALUE", f"{gap_a0} + {rv_frac} * {sw_gap}", "rv2")}{_ring_txt("rv2", r_sz, r_sz_l, r_y)}{r_img}</Compare>'
-        + f'<Default>{_arc(180, 540, track_col, is_track=True)}{_ramp_arc(180, 540, "RANGED_VALUE", f"180 + {rv_frac} * 360", "rv3")}{_ring_txt("rv3", r_sz, r_sz_l, r_y)}</Default></Condition>')
+        + f'<Compare expression="{pfx}_rv_0">{_arc(gap_a0, gap_a1, ring_col)}{_dot(pfx+"_ri", gap_a0, sw_gap)}{r_txt}{r_img}</Compare>'
+        + f'<Compare expression="{pfx}_rv_1">{_arc(180, 540, ring_col)}{_dot(pfx+"_rn", 180, 360)}{r_txt}</Compare>'
+        + f'<Compare expression="{pfx}_rv_2">{_arc(gap_a0, gap_a1, track_col, is_track=True)}{_arc(gap_a0, gap_a1, ring_col, f"{gap_a0} + {rv_frac} * {sw_gap}")}{r_txt}{r_img}</Compare>'
+        + f'<Default>{_arc(180, 540, track_col, is_track=True)}{_arc(180, 540, ring_col, f"180 + {rv_frac} * 360")}{r_txt}</Default></Condition>')
     g_sz = gp_sz if gp_sz is not None else round(d * 0.24)
-    g_sz_l = max(12, round(g_sz * 0.80))
     g_y = gp_y if gp_y is not None else round(d * 0.32)
-    def _gp_over(a0, a1, otag):
-        if not t2_full:
-            return ""
-        sw = a1 - a0
-        en = f"{pfx}_gpov_{otag}"
-        return (f'<Condition><Expressions><Expression name="{en}">[COMPLICATION.GOAL_PROGRESS_VALUE] &gt; [COMPLICATION.GOAL_PROGRESS_TARGET_VALUE]</Expression></Expressions>'
-                f'<Compare expression="{en}">'
-                f'<PartDraw x="0" y="0" width="{d}" height="{d}"><Arc centerX="{c}" centerY="{c}" width="{aw}" height="{aw}" startAngle="{a0}" endAngle="{a1}"><Transform target="endAngle" value="{a0} + {gp_ov_frac} * {sw}" /><Stroke color="#FF000000" thickness="{thick + 3}" cap="ROUND" /></Arc></PartDraw>'
-                f'<PartDraw x="0" y="0" width="{d}" height="{d}"><Arc centerX="{c}" centerY="{c}" width="{aw}" height="{aw}" startAngle="{a0}" endAngle="{a1}"><Transform target="endAngle" value="{a0} + {gp_ov_frac} * {sw}" /><Stroke color="{text_col}" thickness="{thick}" cap="ROUND" /></Arc></PartDraw>'
-                f'</Compare></Condition>')
     g_txt = _slot_pt(round(d*0.10), g_y, round(d*0.80), round(d*0.34), g_sz, text_col, fam, "[COMPLICATION.TEXT]")
     gp_body = (bg_blk
         + f'<Condition><Expressions><Expression name="{pfx}_gp_0">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
-        + f'<Compare expression="{pfx}_gp_0">{_arc(gap_a0, gap_a1, track_col, is_track=True)}{_ramp_arc(gap_a0, gap_a1, "GOAL_PROGRESS", f"{gap_a0} + {gp_frac} * {sw_gap}", "gp0")}{_gp_over(gap_a0, gap_a1, "0")}{_ring_txt("gp0", g_sz, g_sz_l, g_y) if t2_full else g_txt}{r_img}</Compare>'
-        + f'<Default>{_arc(180, 540, track_col, is_track=True)}{_ramp_arc(180, 540, "GOAL_PROGRESS", f"180 + {gp_frac} * 360", "gp1")}{_gp_over(180, 540, "1")}{_ring_txt("gp1", g_sz, g_sz_l, g_y) if t2_full else g_txt}</Default></Condition>')
-    if t2_full:
-        def _we_arc(a0, a1):
-            return (f'<PartDraw x="0" y="0" width="{d}" height="{d}"><Arc centerX="{c}" centerY="{c}" width="{aw}" height="{aw}" startAngle="{a0}" endAngle="{a1}">'
-                    f'<WeightedStroke colors="[COMPLICATION.WEIGHTED_ELEMENTS_COLORS]" weights="[COMPLICATION.WEIGHTED_ELEMENTS_WEIGHTS]" discreteGap="4" thickness="{thick}" cap="ROUND" /></Arc></PartDraw>')
-        we_body = (bg_blk
-            + f'<Condition><Expressions><Expression name="{pfx}_we_0">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
-            + f'<Compare expression="{pfx}_we_0">{_we_arc(gap_a0, gap_a1)}{_ring_txt("we0", r_sz, r_sz_l, r_y)}{r_img}</Compare>'
-            + f'<Default>{_we_arc(180, 540)}{_ring_txt("we1", r_sz, r_sz_l, r_y)}</Default></Condition>')
-    else:
-        we_body = bg_blk + _arc(gap_a0, gap_a1, track_col, is_track=True) + r_txt + r_img
+        + f'<Compare expression="{pfx}_gp_0">{_arc(gap_a0, gap_a1, track_col, is_track=True)}{_arc(gap_a0, gap_a1, ring_col, f"{gap_a0} + {gp_frac} * {sw_gap}")}{g_txt}{r_img}</Compare>'
+        + f'<Default>{_arc(180, 540, track_col, is_track=True)}{_arc(180, 540, ring_col, f"180 + {gp_frac} * 360")}{g_txt}</Default></Condition>')
+    we_body = bg_blk + _arc(gap_a0, gap_a1, track_col, is_track=True) + r_txt + r_img
     comps = [
         ("SHORT_TEXT", st_body), ("LONG_TEXT", lt_body), ("MONOCHROMATIC_IMAGE", mono_body),
         ("SMALL_IMAGE", small_body), ("PHOTO_IMAGE", photo_body), ("RANGED_VALUE", rv_body),
@@ -789,7 +694,7 @@ def _cf2_arc_slot(sid, bo_w, bo_th, a0, a1, ccw, fam, fsz, tcol, icol, isz,
                   arc_s, arc_e, arc_th, track_col, prog_col,
                   dot_o=None, dot_i=None, dot_y=None, dot_outer_col="#FF000000", dot_inner_col="#FFFFFFFF",
                   rt_prog_col=None, with_gp=True, track_wrap=None, gp_overflow_col=None, rd_dot_i=None,
-                  rt_ramp=False, we_stroke=False, t2_full=False):
+                  rt_ramp=False, we_stroke=False):
     r = bo_w / 2.0
     def _icon_el(deg):
         rad = math.radians(deg)
@@ -797,122 +702,77 @@ def _cf2_arc_slot(sid, bo_w, bo_th, a0, a1, ccw, fam, fsz, tcol, icol, isz,
         iy = int(round(225 - r * math.cos(rad) - isz / 2))
         rot = deg - 180.0 if ccw else deg
         return _slot_img(ix, iy, isz, "[COMPLICATION.MONOCHROMATIC_IMAGE]", icol, angle=f"{rot:.1f}")
-    def _tc2(sa, sb, p1, p2, col=tcol, sz=fsz):
-        d = "COUNTER_CLOCKWISE" if ccw else "CLOCKWISE"
-        return (f'<PartText x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="220" />'
-                f'<TextCircular centerX="225" centerY="225" width="{bo_w}" height="{bo_w}" startAngle="{sa:.1f}" endAngle="{sb:.1f}" direction="{d}" align="CENTER">'
-                f'<Font family="{fam}" size="{sz}" weight="BOLD" color="{col}"><Template>%s %s<Parameter expression="{p1}" /><Parameter expression="{p2}" /></Template></Font></TextCircular></PartText>')
     st_img = _icon_el(st_ia)
     rv_img = _icon_el(rv_ia)
-    fa0, fa1 = (a1, a0) if ccw else (a0, a1)
-    st_t_full = _slot_tc(450, 225, 225, bo_w, fa0, fa1, ccw, fam, fsz, tcol, a_fmt=".1f")
+    st_t_full = _slot_tc(450, 225, 225, bo_w, a1 if ccw else a0, a0 if ccw else a1, ccw, fam, fsz, tcol, a_fmt=".1f")
     st_t_ico = _slot_tc(450, 225, 225, bo_w, st_ta0, st_ta1, ccw, fam, fsz, tcol, a_fmt=".1f")
-    if t2_full:
-        st = (f'<Condition><Expressions>'
-              f'<Expression name="{sid}_st_it">[COMPLICATION.MONOCHROMATIC_IMAGE] != null &amp;&amp; [COMPLICATION.TITLE] != null</Expression>'
-              f'<Expression name="{sid}_st_i">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>'
-              f'<Expression name="{sid}_st_t">[COMPLICATION.TITLE] != null</Expression></Expressions>'
-              f'<Compare expression="{sid}_st_it">{st_img}{_tc2(st_ta0, st_ta1, "[COMPLICATION.TITLE]", "[COMPLICATION.TEXT]", sz=fsz - 2)}</Compare>'
-              f'<Compare expression="{sid}_st_i">{st_img}{st_t_ico}</Compare>'
-              f'<Compare expression="{sid}_st_t">{_tc2(fa0, fa1, "[COMPLICATION.TITLE]", "[COMPLICATION.TEXT]", sz=fsz - 2)}</Compare>'
-              f'<Default>{st_t_full}</Default></Condition>')
-        lt = st
-    else:
-        st = (f'<Condition><Expressions><Expression name="{sid}_st_0">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
-              f'<Compare expression="{sid}_st_0">{st_img}{st_t_ico}</Compare><Default>{st_t_full}</Default></Condition>')
-        lt = st_t_full
+    st = (f'<Condition><Expressions><Expression name="{sid}_st_0">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
+          f'<Compare expression="{sid}_st_0">{st_img}{st_t_ico}</Compare><Default>{st_t_full}</Default></Condition>')
+    lt = st_t_full
     rv_frac = "clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1)"
     gp_frac = "clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)"
     sw = arc_e - arc_s
-    def _arc(col, expr=None, is_track=False, sa=arc_s, se=arc_e):
+    def _arc(col, expr=None, is_track=False):
         tr = f'<Transform target="endAngle" value="{expr}" />' if expr else ""
-        pd = f'<PartDraw x="0" y="0" width="450" height="450"><Arc centerX="225" centerY="225" width="{bo_w}" height="{bo_w}" startAngle="{sa:.1f}" endAngle="{se:.1f}">{tr}<Stroke color="{col}" thickness="{arc_th}" cap="ROUND" /></Arc></PartDraw>'
-        return track_wrap(pd, bo_w, sa, se, col, arc_th) if (is_track and track_wrap is not None) else pd
-    def _ramp_arc(kind, tag, expr=None, sa=arc_s, se=arc_e):
-        tr = f'<Transform target="endAngle" value="{expr}" />' if expr else ""
-        return (f'<Condition><Expressions><Expression name="{sid}_{tag}_rc">[COMPLICATION.{kind}_COLORS] != null</Expression></Expressions>'
-                f'<Compare expression="{sid}_{tag}_rc"><PartDraw x="0" y="0" width="450" height="450">'
-                f'<Arc centerX="225" centerY="225" width="{bo_w}" height="{bo_w}" startAngle="{sa:.1f}" endAngle="{se:.1f}">{tr}'
-                f'<WeightedStroke colors="[COMPLICATION.{kind}_COLORS]" interpolate="[COMPLICATION.{kind}_COLORS_INTERPOLATE]" thickness="{arc_th}" cap="ROUND" /></Arc></PartDraw></Compare>'
-                f'<Default>{_arc(prog_col, expr, sa=sa, se=se)}</Default></Condition>')
+        pd = f'<PartDraw x="0" y="0" width="450" height="450"><Arc centerX="225" centerY="225" width="{bo_w}" height="{bo_w}" startAngle="{arc_s:.1f}" endAngle="{arc_e:.1f}">{tr}<Stroke color="{col}" thickness="{arc_th}" cap="ROUND" /></Arc></PartDraw>'
+        return track_wrap(pd, bo_w, arc_s, arc_e, col, arc_th) if (is_track and track_wrap is not None) else pd
     rv_t_ico = _slot_tc(450, 225, 225, bo_w, rv_t0, rv_t1, ccw, fam, fsz, tcol, a_fmt=".1f")
     rv_t_no = _slot_tc(450, 225, 225, bo_w, rv_tn0, rv_tn1, ccw, fam, fsz, tcol, a_fmt=".1f")
-    def _rt_bar(gname, di_override=None, sa=arc_s, se=arc_e):
+    def _rt_bar(gname, di_override=None):
         if rt_prog_col:
-            return _arc(prog_col, sa=sa, se=se) + _arc(rt_prog_col, f"{sa:.1f} + {rv_frac} * {se - sa:.1f}", sa=sa, se=se)
+            return _arc(prog_col) + _arc(rt_prog_col, f"{arc_s:.1f} + {rv_frac} * {sw:.1f}")
         di = di_override if di_override is not None else dot_i
         dpad = (dot_o - di) / 2 if (dot_o - di) % 2 else (dot_o - di) // 2
-        bar = _ramp_arc("RANGED_VALUE", gname, None, sa=sa, se=se) if rt_ramp else _arc(prog_col, sa=sa, se=se)
+        if rt_ramp:
+            bar = (f'<Condition><Expressions><Expression name="{gname}_rc">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression></Expressions>'
+                   f'<Compare expression="{gname}_rc"><PartDraw x="0" y="0" width="450" height="450">'
+                   f'<Arc centerX="225" centerY="225" width="{bo_w}" height="{bo_w}" startAngle="{arc_s:.1f}" endAngle="{arc_e:.1f}">'
+                   f'<WeightedStroke colors="[COMPLICATION.RANGED_VALUE_COLORS]" interpolate="[COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE]" thickness="{arc_th}" cap="ROUND" /></Arc></PartDraw></Compare>'
+                   f'<Default>{_arc(prog_col)}</Default></Condition>')
+        else:
+            bar = _arc(prog_col)
         return (bar
                 + f'<Group name="{gname}" x="0" y="0" width="450" height="450" pivotX="0.50000" pivotY="0.50000">'
-                  f'<Transform target="angle" value="{sa:.1f} + {rv_frac} * {se - sa:.1f}" />'
+                  f'<Transform target="angle" value="{arc_s:.1f} + {rv_frac} * {sw:.1f}" />'
                   f'<PartDraw x="{(450 - dot_o)//2}" y="{dot_y}" width="{dot_o}" height="{dot_o}">'
                   f'<Ellipse x="0" y="0" width="{dot_o}" height="{dot_o}"><Fill color="{dot_outer_col}" /></Ellipse>'
                   f'<Ellipse x="{dpad}" y="{dpad}" width="{di}" height="{di}"><Fill color="{dot_inner_col}" /></Ellipse></PartDraw></Group>')
-    def _rv_bar(tag="rv"):
-        if t2_full and rt_ramp:
-            return _arc(track_col, is_track=True) + _ramp_arc("RANGED_VALUE", tag, f"{arc_s:.1f} + {rv_frac} * {sw:.1f}")
+    def _rv_bar():
         return _arc(track_col, is_track=True) + _arc(prog_col, f"{arc_s:.1f} + {rv_frac} * {sw:.1f}")
-    if t2_full:
-        mm_sa, mm_se = arc_s + 7.5, arc_e - 7.5
-        mm_min = _slot_tc(450, 225, 225, bo_w, arc_s + 7.0 if ccw else arc_s, arc_s if ccw else arc_s + 7.0, ccw, fam, max(14, fsz - 6), tcol, "round([COMPLICATION.RANGED_VALUE_MIN])", fmt="%d", a_fmt=".1f")
-        mm_max = _slot_tc(450, 225, 225, bo_w, arc_e if ccw else arc_e - 7.0, arc_e - 7.0 if ccw else arc_e, ccw, fam, max(14, fsz - 6), tcol, "round([COMPLICATION.RANGED_VALUE_MAX])", fmt="%d", a_fmt=".1f")
-        rv = (f'<Condition><Expressions>'
-              f'<Expression name="{sid}_rv_0">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>'
-              f'<Expression name="{sid}_rv_mm">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>'
-              f'<Expression name="{sid}_rv_1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>'
-              f'<Expression name="{sid}_rv_2">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
-              f'<Compare expression="{sid}_rv_0">{rv_img}{rv_t_ico}{_rt_bar(sid+"_rd", rd_dot_i)}</Compare>'
-              f'<Compare expression="{sid}_rv_mm">{rv_t_no}{mm_min}{mm_max}{_rt_bar(sid+"_rmm", rd_dot_i, sa=mm_sa, se=mm_se)}</Compare>'
-              f'<Compare expression="{sid}_rv_1">{rv_t_no}{_rt_bar(sid+"_rdn")}</Compare>'
-              f'<Compare expression="{sid}_rv_2">{rv_img}{rv_t_ico}{_rv_bar("rvi")}</Compare>'
-              f'<Default>{rv_t_no}{_rv_bar("rvd")}</Default></Condition>')
-    else:
-        rv = (f'<Condition><Expressions>'
-              f'<Expression name="{sid}_rv_0">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>'
-              f'<Expression name="{sid}_rv_1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>'
-              f'<Expression name="{sid}_rv_2">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
-              f'<Compare expression="{sid}_rv_0">{rv_img}{rv_t_ico}{_rt_bar(sid+"_rd", rd_dot_i)}</Compare>'
-              f'<Compare expression="{sid}_rv_1">{rv_t_no}{_rt_bar(sid+"_rdn")}</Compare>'
-              f'<Compare expression="{sid}_rv_2">{rv_img}{rv_t_ico}{_rv_bar()}</Compare>'
-              f'<Default>{rv_t_no}{_rv_bar()}</Default></Condition>')
+    rv = (f'<Condition><Expressions>'
+          f'<Expression name="{sid}_rv_0">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>'
+          f'<Expression name="{sid}_rv_1">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>'
+          f'<Expression name="{sid}_rv_2">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
+          f'<Compare expression="{sid}_rv_0">{rv_img}{rv_t_ico}{_rt_bar(sid+"_rd", rd_dot_i)}</Compare>'
+          f'<Compare expression="{sid}_rv_1">{rv_t_no}{_rt_bar(sid+"_rdn")}</Compare>'
+          f'<Compare expression="{sid}_rv_2">{rv_img}{rv_t_ico}{_rv_bar()}</Compare>'
+          f'<Default>{rv_t_no}{_rv_bar()}</Default></Condition>')
     comps = f'<Complication type="SHORT_TEXT">{st}</Complication><Complication type="LONG_TEXT">{lt}</Complication><Complication type="RANGED_VALUE">{rv}</Complication>'
-    stypes = "SHORT_TEXT LONG_TEXT RANGED_VALUE"
+    stypes = "RANGED_VALUE SHORT_TEXT LONG_TEXT"
     if with_gp:
         def _gp_bar(ov_tag):
-            prog = _ramp_arc("GOAL_PROGRESS", ov_tag, f"{arc_s:.1f} + {gp_frac} * {sw:.1f}") if (t2_full and rt_ramp) else _arc(prog_col, f"{arc_s:.1f} + {gp_frac} * {sw:.1f}")
-            base = _arc(track_col, is_track=True) + prog
+            base = _arc(track_col, is_track=True) + _arc(prog_col, f"{arc_s:.1f} + {gp_frac} * {sw:.1f}")
             if not gp_overflow_col:
                 return base
             ov_expr = f"{arc_s:.1f} + clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1) * {sw:.1f}"
             ov_name = f"{sid}_ov_{ov_tag}"
-            ov_bg_th = arc_th + 5 if t2_full else 17.5
-            ov_gname = f"g_ov_{ov_name}" if t2_full else f"g_curry_{ov_name}"
             return (base
                     + f'<Condition><Expressions><Expression name="{ov_name}">[COMPLICATION.GOAL_PROGRESS_VALUE] &gt; [COMPLICATION.GOAL_PROGRESS_TARGET_VALUE]</Expression></Expressions>'
                       f'<Compare expression="{ov_name}">'
-                      f'<PartDraw x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="0" /><Arc centerX="225" centerY="225" width="{bo_w}" height="{bo_w}" startAngle="{arc_s:.1f}" endAngle="{arc_e:.1f}"><Transform target="endAngle" value="{ov_expr}" /><Stroke color="#FF000000" thickness="{ov_bg_th}" cap="ROUND" /></Arc></PartDraw>'
+                      f'<PartDraw x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="0" /><Arc centerX="225" centerY="225" width="{bo_w}" height="{bo_w}" startAngle="{arc_s:.1f}" endAngle="{arc_e:.1f}"><Transform target="endAngle" value="{ov_expr}" /><Stroke color="#FF000000" thickness="17.5" cap="ROUND" /></Arc></PartDraw>'
                       f'<PartDraw x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="0" /><Arc centerX="225" centerY="225" width="{bo_w}" height="{bo_w}" startAngle="{arc_s:.1f}" endAngle="{arc_e:.1f}"><Transform target="endAngle" value="{ov_expr}" /><Stroke color="{prog_col}" thickness="{arc_th}" cap="ROUND" /></Arc></PartDraw>'
-                      f'<Group x="0" y="0" width="450" height="450" alpha="115" name="{ov_gname}"><Variant mode="AMBIENT" target="alpha" value="0" /><PartDraw x="0" y="0" width="450" height="450"><Arc centerX="225" centerY="225" width="{bo_w}" height="{bo_w}" startAngle="{arc_s:.1f}" endAngle="{arc_e:.1f}"><Transform target="endAngle" value="{ov_expr}" /><Stroke color="{gp_overflow_col}" thickness="{arc_th}" cap="ROUND" /></Arc></PartDraw></Group>'
+                      f'<Group x="0" y="0" width="450" height="450" alpha="115" name="g_curry_{ov_name}"><Variant mode="AMBIENT" target="alpha" value="0" /><PartDraw x="0" y="0" width="450" height="450"><Arc centerX="225" centerY="225" width="{bo_w}" height="{bo_w}" startAngle="{arc_s:.1f}" endAngle="{arc_e:.1f}"><Transform target="endAngle" value="{ov_expr}" /><Stroke color="{gp_overflow_col}" thickness="{arc_th}" cap="ROUND" /></Arc></PartDraw></Group>'
                       f'</Compare></Condition>')
         gp = (f'<Condition><Expressions><Expression name="{sid}_gp_0">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
               f'<Compare expression="{sid}_gp_0">{rv_img}{rv_t_ico}{_gp_bar(sid + "_gp_0")}</Compare>'
               f'<Default>{rv_t_no}{_gp_bar("def")}</Default></Condition>')
-        if t2_full and we_stroke:
-            we_bar = (f'<PartDraw x="0" y="0" width="450" height="450">'
-                      f'<Arc centerX="225" centerY="225" width="{bo_w}" height="{bo_w}" startAngle="{arc_s:.1f}" endAngle="{arc_e:.1f}">'
-                      f'<WeightedStroke colors="[COMPLICATION.WEIGHTED_ELEMENTS_COLORS]" weights="[COMPLICATION.WEIGHTED_ELEMENTS_WEIGHTS]" thickness="{arc_th}" cap="ROUND" discreteGap="4" /></Arc></PartDraw>')
-            we = (f'<Condition><Expressions><Expression name="{sid}_we_0">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
-                  f'<Compare expression="{sid}_we_0">{rv_img}{rv_t_ico}{we_bar}</Compare>'
-                  f'<Default>{rv_t_no}{we_bar}</Default></Condition>')
-        else:
-            we = rv_img + rv_t_ico + _arc(track_col, is_track=True)
-            if we_stroke:
-                we += (f'<PartDraw x="0" y="0" width="450" height="450">'
-                       f'<Arc centerX="225" centerY="225" width="{bo_w}" height="{bo_w}" startAngle="{arc_s:.1f}" endAngle="{arc_e:.1f}">'
-                       f'<WeightedStroke colors="[COMPLICATION.WEIGHTED_ELEMENTS_COLORS]" weights="[COMPLICATION.WEIGHTED_ELEMENTS_WEIGHTS]" thickness="{arc_th}" cap="ROUND" discreteGap="4" /></Arc></PartDraw>')
+        we = rv_img + rv_t_ico + _arc(track_col, is_track=True)
+        if we_stroke:
+            we += (f'<PartDraw x="0" y="0" width="450" height="450">'
+                   f'<Arc centerX="225" centerY="225" width="{bo_w}" height="{bo_w}" startAngle="{arc_s:.1f}" endAngle="{arc_e:.1f}">'
+                   f'<WeightedStroke colors="[COMPLICATION.WEIGHTED_ELEMENTS_COLORS]" weights="[COMPLICATION.WEIGHTED_ELEMENTS_WEIGHTS]" thickness="{arc_th}" cap="ROUND" discreteGap="4" /></Arc></PartDraw>')
         comps += f'<Complication type="GOAL_PROGRESS">{gp}</Complication><Complication type="WEIGHTED_ELEMENTS">{we}</Complication>'
-        stypes += " GOAL_PROGRESS WEIGHTED_ELEMENTS"
+        stypes = "WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT LONG_TEXT"
     return _et_norm(
         f'<ComplicationSlot slotId="{sid}" x="0" y="0" width="450" height="450" supportedTypes="{stypes}">'
         f'<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />'
@@ -921,76 +781,44 @@ def _cf2_arc_slot(sid, bo_w, bo_th, a0, a1, ccw, fam, fsz, tcol, icol, isz,
     )
 
 def _cf2_linear_slot(sid, x, y, w, h, tcol, icol, fsz, isz, ix, iy, tx, ty, tw, th, fam="compfont", ialpha=None, talpha=None, tamb=220, iamb=170):
-    def _txt_cond(pfx):
-        return (f'<Condition><Expressions>'
-                f'<Expression name="{sid}_{pfx}_i">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>'
-                f'<Expression name="{sid}_{pfx}_t">[COMPLICATION.TITLE] != null</Expression></Expressions>'
-                f'<Compare expression="{sid}_{pfx}_i">'
-                + _slot_img(ix, iy, isz, "[COMPLICATION.MONOCHROMATIC_IMAGE]", icol, amb=iamb, alpha=ialpha)
-                + _slot_pt(tx, ty, tw, th, fsz, tcol, fam, "[COMPLICATION.TEXT]", align="START", alpha=talpha, amb=tamb)
-                + f'</Compare><Compare expression="{sid}_{pfx}_t">'
-                + _slot_pt2(0, ty, w, th, fsz, tcol, fam, "[COMPLICATION.TITLE]", "[COMPLICATION.TEXT]", align="CENTER", alpha=talpha, amb=tamb)
-                + '</Compare><Default>'
-                + _slot_pt(0, ty, w, th, fsz, tcol, fam, "[COMPLICATION.TEXT]", align="CENTER", alpha=talpha, amb=tamb)
-                + '</Default></Condition>')
-    st = _txt_cond("st")
-    lt = (f'<Condition><Expressions>'
-          f'<Expression name="{sid}_lt_i">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>'
-          f'<Expression name="{sid}_lt_t">[COMPLICATION.TITLE] != null</Expression></Expressions>'
-          f'<Compare expression="{sid}_lt_i">'
-          + _slot_img(10, iy, isz, "[COMPLICATION.MONOCHROMATIC_IMAGE]", icol, amb=iamb, alpha=ialpha)
-          + _slot_pt(16 + isz, ty, w - 20 - isz, th, fsz - 2, tcol, fam, "[COMPLICATION.TEXT]", align="START", alpha=talpha, amb=tamb)
-          + f'</Compare><Compare expression="{sid}_lt_t">'
-          + _slot_pt2(4, ty, w - 8, th, fsz - 2, tcol, fam, "[COMPLICATION.TITLE]", "[COMPLICATION.TEXT]", align="CENTER", alpha=talpha, amb=tamb)
+    st = (f'<Condition><Expressions><Expression name="{sid}_lin_0">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
+          f'<Compare expression="{sid}_lin_0">'
+          + _slot_img(ix, iy, isz, "[COMPLICATION.MONOCHROMATIC_IMAGE]", icol, amb=iamb, alpha=ialpha)
+          + _slot_pt(tx, ty, tw, th, fsz, tcol, fam, "[COMPLICATION.TEXT]", align="START", alpha=talpha, amb=tamb)
           + '</Compare><Default>'
-          + _slot_pt(4, ty, w - 8, th, fsz - 2, tcol, fam, "[COMPLICATION.TEXT]", align="CENTER", alpha=talpha, amb=tamb)
+          + _slot_pt(0, ty, w, th, fsz, tcol, fam, "[COMPLICATION.TEXT]", align="CENTER", alpha=talpha, amb=tamb)
           + '</Default></Condition>')
+    lt = _slot_pt(4, ty, w - 8, th, fsz - 2, tcol, fam, "[COMPLICATION.TEXT]", align="CENTER", alpha=talpha, amb=tamb)
     mono = _slot_img((w - isz)//2, iy, isz, "[COMPLICATION.MONOCHROMATIC_IMAGE]", icol, amb=iamb, alpha=ialpha)
-    small = (f'<Condition><Expressions><Expression name="{sid}_si_ph">[COMPLICATION.SMALL_IMAGE_TYPE] == 2</Expression></Expressions>'
-             f'<Compare expression="{sid}_si_ph">{_slot_img((w - (h - 4))//2, 2, h - 4, "[COMPLICATION.SMALL_IMAGE]", None, amb=iamb)}</Compare>'
-             f'<Default>{_slot_img((w - isz)//2, iy, isz, "[COMPLICATION.SMALL_IMAGE]", None, amb=iamb)}</Default></Condition>')
+    small = _slot_img((w - isz)//2, iy, isz, "[COMPLICATION.SMALL_IMAGE]", icol, amb=iamb, alpha=ialpha)
     photo = _slot_img((w - h)//2, 0, h, "[COMPLICATION.PHOTO_IMAGE]", None, amb=iamb)
-    rv_frac = "clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1)"
-    gp_frac = "clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)"
-    by = h // 2
-    bx0, bx1 = 14, w - 14
-    bw = bx1 - bx0
-    _la = f' alpha="{talpha}"' if talpha is not None else ""
-    rv_bar = (f'<PartDraw x="0" y="0" width="{w}" height="{h}" alpha="64"><Line startX="{bx0}" startY="{by}" endX="{bx1}" endY="{by}"><Stroke color="{tcol}" thickness="8" cap="ROUND" /></Line></PartDraw>'
-              f'<PartDraw x="0" y="0" width="{w}" height="{h}"{_la}><Line startX="{bx0}" startY="{by}" endX="{bx1}" endY="{by}"><Transform target="endX" value="{bx0} + {rv_frac} * {bw}" /><Stroke color="{tcol}" thickness="8" cap="ROUND" /></Line></PartDraw>')
-    gp_bar = (f'<PartDraw x="0" y="0" width="{w}" height="{h}" alpha="64"><Line startX="{bx0}" startY="{by}" endX="{bx1}" endY="{by}"><Stroke color="{tcol}" thickness="8" cap="ROUND" /></Line></PartDraw>'
-              f'<PartDraw x="0" y="0" width="{w}" height="{h}"{_la}><Line startX="{bx0}" startY="{by}" endX="{bx1}" endY="{by}"><Transform target="endX" value="{bx0} + {gp_frac} * {bw}" /><Stroke color="{tcol}" thickness="8" cap="ROUND" /></Line></PartDraw>')
-    we_bar = (f'<PartDraw x="0" y="0" width="{w}" height="{h}"{_la}><Line startX="{bx0}" startY="{by}" endX="{bx1}" endY="{by}">'
-              f'<WeightedStroke colors="[COMPLICATION.WEIGHTED_ELEMENTS_COLORS]" weights="[COMPLICATION.WEIGHTED_ELEMENTS_WEIGHTS]" discreteGap="6" thickness="8" cap="ROUND" /></Line></PartDraw>')
-    rv = (f'<Condition><Expressions><Expression name="{sid}_rv_tx">[COMPLICATION.TEXT] != null || [COMPLICATION.TITLE] != null</Expression></Expressions>'
-          f'<Compare expression="{sid}_rv_tx">{_txt_cond("rv")}</Compare><Default>{rv_bar}</Default></Condition>')
-    gp = (f'<Condition><Expressions><Expression name="{sid}_gp_tx">[COMPLICATION.TEXT] != null || [COMPLICATION.TITLE] != null</Expression></Expressions>'
-          f'<Compare expression="{sid}_gp_tx">{_txt_cond("gp")}</Compare><Default>{gp_bar}</Default></Condition>')
-    we = (f'<Condition><Expressions><Expression name="{sid}_we_tx">[COMPLICATION.TEXT] != null || [COMPLICATION.TITLE] != null</Expression></Expressions>'
-          f'<Compare expression="{sid}_we_tx">{_txt_cond("we")}</Compare><Default>{we_bar}</Default></Condition>')
     return _et_norm(
-        f'<ComplicationSlot slotId="{sid}" x="{x}" y="{y}" width="{w}" height="{h}" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">'
+        f'<ComplicationSlot slotId="{sid}" x="{x}" y="{y}" width="{w}" height="{h}" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS">'
         f'<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />'
         f'<BoundingBox x="0" y="0" width="{w}" height="{h}" />'
         f'<Complication type="SHORT_TEXT">{st}</Complication><Complication type="LONG_TEXT">{lt}</Complication>'
         f'<Complication type="MONOCHROMATIC_IMAGE">{mono}</Complication><Complication type="SMALL_IMAGE">{small}</Complication>'
-        f'<Complication type="PHOTO_IMAGE">{photo}</Complication><Complication type="RANGED_VALUE">{rv}</Complication>'
-        f'<Complication type="GOAL_PROGRESS">{gp}</Complication><Complication type="WEIGHTED_ELEMENTS">{we}</Complication></ComplicationSlot>'
+        f'<Complication type="PHOTO_IMAGE">{photo}</Complication><Complication type="RANGED_VALUE">{st}</Complication>'
+        f'<Complication type="GOAL_PROGRESS">{st}</Complication></ComplicationSlot>'
     )
 
-def _cf1_short_cond(d, pfx, title_col, text_col, icon_tint, icon_top=True, fam="facefont"):
-    # Stock Jan ikb.java fill-style SHORT_TEXT: icon always at top when present;
-    # text sizes step down for >3 chars so long values stay inside BoundingOval.
+def _cf1_short_cond(d, pfx, title_col, text_col, icon_tint, icon_top=False, fam="facefont"):
     isz = round(d * 0.24); ix = (d - isz) // 2; tw = d - 12
-    vsz_s, vsz_l = round(d * 0.30), round(d * 0.22)
-    c_t = (_slot_pt(6, round(d*0.19), tw, round(d*0.26), round(d*0.22), title_col, fam, "[COMPLICATION.TITLE]")
-           + _slot_pt_len(6, round(d*0.46), tw, round(d*0.36), vsz_s, vsz_l, text_col, fam, f"{pfx}_st"))
-    c_d = _slot_pt_len(6, round(d*0.30), tw, round(d*0.40), round(d*0.32), round(d*0.23), text_col, fam, f"{pfx}_sd")
-    c_it = (_slot_img(ix, round(d*0.10), isz, "[COMPLICATION.MONOCHROMATIC_IMAGE]", icon_tint)
-            + _slot_pt(6, round(d*0.34), tw, round(d*0.26), round(d*0.24), title_col, fam, "[COMPLICATION.TITLE]")
-            + _slot_pt_len(6, round(d*0.60), tw, round(d*0.28), round(d*0.22), round(d*0.18), text_col, fam, f"{pfx}_sit"))
-    c_i = (_slot_img(ix, round(d*0.17), isz, "[COMPLICATION.MONOCHROMATIC_IMAGE]", icon_tint)
-           + _slot_pt_len(6, round(d*0.45), tw, round(d*0.36), vsz_s, vsz_l, text_col, fam, f"{pfx}_si"))
+    c_t = (_slot_pt(6, round(d*0.20), tw, round(d*0.26), round(d*0.22), title_col, fam, "[COMPLICATION.TITLE]")
+           + _slot_pt(6, round(d*0.46), tw, round(d*0.36), round(d*0.30), text_col, fam, "[COMPLICATION.TEXT]"))
+    c_d = _slot_pt(6, round(d*0.30), tw, round(d*0.40), round(d*0.32), text_col, fam, "[COMPLICATION.TEXT]")
+    if icon_top:
+        c_it = (_slot_img(ix, round(d*0.10), isz, "[COMPLICATION.MONOCHROMATIC_IMAGE]", icon_tint)
+                + _slot_pt(6, round(d*0.33), tw, round(d*0.26), round(d*0.22), title_col, fam, "[COMPLICATION.TITLE]")
+                + _slot_pt(6, round(d*0.58), tw, round(d*0.30), round(d*0.27), text_col, fam, "[COMPLICATION.TEXT]"))
+        c_i = (_slot_img(ix, round(d*0.16), isz, "[COMPLICATION.MONOCHROMATIC_IMAGE]", icon_tint)
+               + _slot_pt(6, round(d*0.44), tw, round(d*0.38), round(d*0.30), text_col, fam, "[COMPLICATION.TEXT]"))
+    else:
+        c_it = (_slot_pt(6, round(d*0.12), tw, round(d*0.24), round(d*0.20), title_col, fam, "[COMPLICATION.TITLE]")
+                + _slot_pt(6, round(d*0.34), tw, round(d*0.34), round(d*0.28), text_col, fam, "[COMPLICATION.TEXT]")
+                + _slot_img(ix, round(d*0.70), isz, "[COMPLICATION.MONOCHROMATIC_IMAGE]", icon_tint))
+        c_i = (_slot_pt(6, round(d*0.20), tw, round(d*0.40), round(d*0.30), text_col, fam, "[COMPLICATION.TEXT]")
+               + _slot_img(ix, round(d*0.64), isz, "[COMPLICATION.MONOCHROMATIC_IMAGE]", icon_tint))
     return (f'<Condition><Expressions>'
             f'<Expression name="{pfx}_it">[COMPLICATION.MONOCHROMATIC_IMAGE] != null &amp;&amp; [COMPLICATION.TITLE] != null</Expression>'
             f'<Expression name="{pfx}_t">[COMPLICATION.TITLE] != null</Expression>'
@@ -1001,113 +829,64 @@ def _cf1_short_cond(d, pfx, title_col, text_col, icon_tint, icon_top=True, fam="
             f'<Default>{c_d}</Default></Condition>')
 
 def _cf1_bulb_slot(sid, x, y, d, pfx, disc_col, title_col, text_col, icon_tint,
-                   icon_top=True, dpp="SHORT_TEXT",
-                   ring_col=None, track_col=None, ring_th=None, arc_w=None,
-                   arc_start=0, arc_sweep=360, clamp_rv=True,
+                   icon_top=False, dpp="SHORT_TEXT",
+                   ring_col="#FFFFFFFF", track_col=None, ring_th=None, arc_w=None,
+                   arc_start=0, arc_sweep=360, clamp_rv=False,
                    mono_disc_col=None, mono_tint=None, rv_text_col="#FFFFFFFF", lt_text_col="#FFFFFFFF", we_text_col=None,
-                   ind_outer_col="#FF000000", ind_inner_col="#FFFFFFFF",
-                   keep_types=None, disc_alpha=None, track_alpha=None, black_bg=False, dot_y=0):
-    _rcol = ring_col or disc_col
+                   ind_outer_col="#FF000000", ind_inner_col=None,
+                   keep_types=None, disc_alpha=None):
     _da = f' alpha="{disc_alpha}"' if disc_alpha is not None else ""
-    _ta = f' alpha="{track_alpha if track_alpha is not None else (disc_alpha if disc_alpha is not None else 51)}"'
-    blk = f'<PartDraw x="0" y="0" width="{d}" height="{d}"><Ellipse x="0" y="0" width="{d}" height="{d}"><Fill color="#FF000000" /></Ellipse></PartDraw>' if black_bg else ""
     disc = f'<PartDraw x="0" y="0" width="{d}" height="{d}"{_da}><Ellipse x="0" y="0" width="{d}" height="{d}"><Fill color="{disc_col}" /></Ellipse></PartDraw>'
     mdisc = f'<PartDraw x="0" y="0" width="{d}" height="{d}"{_da}><Ellipse x="0" y="0" width="{d}" height="{d}"><Fill color="{mono_disc_col or disc_col}" /></Ellipse></PartDraw>'
-    st = disc + _cf1_short_cond(d, pfx, title_col, text_col, icon_tint, icon_top=True)
-    rth = ring_th if ring_th is not None else max(6, round(d * 4 / 43))
-    tcol = track_col if track_col is not None else _rcol
-    _aw = float(arc_w) if arc_w is not None else float(d - rth - 2)
-    _ac = d / 2.0
-    def _t_arc(a0, a1):
-        return f'<PartDraw x="0" y="0" width="{d}" height="{d}"{_ta}><Arc centerX="{_ac}" centerY="{_ac}" width="{_aw}" height="{_aw}" startAngle="{a0}" endAngle="{a1}"><Stroke color="{tcol}" thickness="{rth}" cap="ROUND" /></Arc></PartDraw>'
-    def _p_arc(a0, a1, kind, rtag, expr=None):
+    st = disc + _cf1_short_cond(d, pfx, title_col, text_col, icon_tint, icon_top=icon_top)
+    rth = ring_th if ring_th is not None else max(3, round(d * 9 / 101))
+    _aw = arc_w if arc_w is not None else (d - rth)
+    _ac = d / 2
+    def _cf1_arc(a0, a1, col, expr=None, alpha=None):
         tr = f'<Transform target="endAngle" value="{expr}" />' if expr else ""
-        en = f"{pfx}_rmp_{rtag}"
-        return (f'<Condition><Expressions><Expression name="{en}">[COMPLICATION.{kind}_COLORS] != null</Expression></Expressions>'
-                f'<Compare expression="{en}"><PartDraw x="0" y="0" width="{d}" height="{d}"><Arc centerX="{_ac}" centerY="{_ac}" width="{_aw}" height="{_aw}" startAngle="{a0}" endAngle="{a1}">{tr}'
-                f'<WeightedStroke colors="[COMPLICATION.{kind}_COLORS]" interpolate="[COMPLICATION.{kind}_COLORS_INTERPOLATE]" thickness="{rth}" cap="ROUND" /></Arc></PartDraw></Compare>'
-                f'<Default><PartDraw x="0" y="0" width="{d}" height="{d}"><Arc centerX="{_ac}" centerY="{_ac}" width="{_aw}" height="{_aw}" startAngle="{a0}" endAngle="{a1}">{tr}'
-                f'<Stroke color="{_rcol}" thickness="{rth}" cap="ROUND" /></Arc></PartDraw></Default></Condition>')
-    rv_frac = "clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1)"
-    gp_frac = "clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)"
-    gp_ov_frac = "clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)"
-    do = max(14, round(d * 0.17))
-    di = max(8, round(do * 0.62))
-    dpad = (do - di) // 2
-    def _ind(gname, a0, sw):
-        return (f'<Group name="{gname}" x="0" y="0" width="{d}" height="{d}" pivotX="0.5" pivotY="0.5">'
-                f'<Transform target="angle" value="{a0} + {rv_frac} * {sw}" />'
-                f'<PartDraw x="{(d - do)//2}" y="{dot_y}" width="{do}" height="{do}">'
-                f'<Ellipse x="0" y="0" width="{do}" height="{do}"><Fill color="{ind_outer_col}" /></Ellipse>'
-                f'<Ellipse x="{dpad}" y="{dpad}" width="{di}" height="{di}"><Fill color="{ind_inner_col}" /></Ellipse></PartDraw></Group>')
-    def _gp_over(a0, a1, otag):
-        sw = a1 - a0
-        en = f"{pfx}_gpov_{otag}"
-        return (f'<Condition><Expressions><Expression name="{en}">[COMPLICATION.GOAL_PROGRESS_VALUE] &gt; [COMPLICATION.GOAL_PROGRESS_TARGET_VALUE]</Expression></Expressions>'
-                f'<Compare expression="{en}">'
-                f'<PartDraw x="0" y="0" width="{d}" height="{d}"><Arc centerX="{_ac}" centerY="{_ac}" width="{_aw}" height="{_aw}" startAngle="{a0}" endAngle="{a1}"><Transform target="endAngle" value="{a0} + {gp_ov_frac} * {sw}" /><Stroke color="#FF000000" thickness="{rth + 3}" cap="ROUND" /></Arc></PartDraw>'
-                f'<PartDraw x="0" y="0" width="{d}" height="{d}"><Arc centerX="{_ac}" centerY="{_ac}" width="{_aw}" height="{_aw}" startAngle="{a0}" endAngle="{a1}"><Transform target="endAngle" value="{a0} + {gp_ov_frac} * {sw}" /><Stroke color="{rv_text_col}" thickness="{rth}" cap="ROUND" /></Arc></PartDraw>'
-                f'</Compare></Condition>')
-    isz = round(d * 0.24); ix = (d - isz) // 2
-    r_isz = round(d * 0.26); r_ix = (d - r_isz) // 2; r_iy = round(d * 0.72)
-    r_img = _slot_img(r_ix, r_iy, r_isz, "[COMPLICATION.MONOCHROMATIC_IMAGE]", icon_tint)
-    ts_s = max(18, round(d * 0.30)); ts_l = max(14, round(d * 0.22))
-    def _ring_txt(rtag, sz_s=ts_s, sz_l=ts_l, col=rv_text_col):
-        return (f'<Condition><Expressions><Expression name="{pfx}_rt_{rtag}">[COMPLICATION.TITLE] != null</Expression></Expressions>'
-                f'<Compare expression="{pfx}_rt_{rtag}">'
-                + _slot_pt(round(d*0.14), round(d*0.21), round(d*0.72), round(d*0.22), max(12, round(d*0.19)), title_col, "facefont", "[COMPLICATION.TITLE]")
-                + _slot_pt_len(round(d*0.12), round(d*0.43), round(d*0.76), round(d*0.30), max(14, round(sz_s*0.84)), max(12, round(sz_l*0.84)), col, "facefont", f"{pfx}_rtv_{rtag}")
-                + f'</Compare><Default>'
-                + _slot_pt_len(round(d*0.12), round(d*0.30), round(d*0.76), round(d*0.40), sz_s, sz_l, col, "facefont", f"{pfx}_rv_{rtag}")
-                + '</Default></Condition>')
-    lt = (disc
-          + f'<Condition><Expressions>'
-            f'<Expression name="{pfx}_lt_0">[COMPLICATION.MONOCHROMATIC_IMAGE] != null &amp;&amp; [COMPLICATION.TITLE] != null</Expression>'
-            f'<Expression name="{pfx}_lt_1">[COMPLICATION.TITLE] != null</Expression>'
-            f'<Expression name="{pfx}_lt_2">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
-          + f'<Compare expression="{pfx}_lt_0">'
-            + _slot_img(ix, round(d*0.10), isz, "[COMPLICATION.MONOCHROMATIC_IMAGE]", icon_tint)
-            + _slot_pt(8, round(d*0.35), d - 16, round(d*0.22), max(12, round(d*0.18)), title_col, "facefont", "[COMPLICATION.TITLE]")
-            + _slot_pt(8, round(d*0.57), d - 16, round(d*0.30), max(14, round(d*0.21)), lt_text_col, "facefont", "[COMPLICATION.TEXT]", max_lines=2)
-          + f'</Compare><Compare expression="{pfx}_lt_1">'
-            + _slot_pt(8, round(d*0.20), d - 16, round(d*0.24), max(13, round(d*0.20)), title_col, "facefont", "[COMPLICATION.TITLE]")
-            + _slot_pt(8, round(d*0.44), d - 16, round(d*0.38), max(15, round(d*0.23)), lt_text_col, "facefont", "[COMPLICATION.TEXT]", max_lines=2)
-          + f'</Compare><Compare expression="{pfx}_lt_2">'
-            + _slot_img(ix, round(d*0.16), isz, "[COMPLICATION.MONOCHROMATIC_IMAGE]", icon_tint)
-            + _slot_pt(8, round(d*0.45), d - 16, round(d*0.38), max(15, round(d*0.23)), lt_text_col, "facefont", "[COMPLICATION.TEXT]", max_lines=2)
-          + '</Compare><Default>'
-            + _slot_pt(8, round(d*0.26), d - 16, round(d*0.48), max(15, round(d*0.23)), lt_text_col, "facefont", "[COMPLICATION.TEXT]", max_lines=2)
-          + '</Default></Condition>')
+        al = f' alpha="{alpha}"' if alpha is not None else ""
+        return f'<PartDraw x="0" y="0" width="{d}" height="{d}"{al}><Arc centerX="{_ac}" centerY="{_ac}" width="{_aw}" height="{_aw}" startAngle="{a0}" endAngle="{a1}">{tr}<Stroke color="{col}" thickness="{rth}" cap="ROUND" /></Arc></PartDraw>'
+    _rv_frac = "clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1)"
+    _gp_frac = "clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)"
+    _do = max(12, round(d * 18 / 101)); _di = max(8, round(d * 12 / 101)); _dpad = (_do - _di) // 2
+    _dy = max(0, int(round((d - _aw) / 2 - _do / 2)))
+    _icol = ind_inner_col or "#FFFFFFFF"
+    def _cf1_dot(gname, a0, sw):
+        return (f'<Group name="{gname}" x="0" y="0" width="{d}" height="{d}" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="{a0} + {_rv_frac} * {sw}" />'
+                f'<PartDraw x="{(d - _do)//2}" y="{_dy}" width="{_do}" height="{_do}"><Ellipse x="0" y="0" width="{_do}" height="{_do}"><Fill color="{ind_outer_col}" /></Ellipse>'
+                f'<Ellipse x="{_dpad}" y="{_dpad}" width="{_di}" height="{_di}"><Fill color="{_icol}" /></Ellipse></PartDraw></Group>')
+    ts = max(18, min(46, round(d * 30 / 101)))
+    lt = (_cf1_arc(180, 540, ring_col, alpha=51)
+          + _slot_pt(0, int(d*0.20), d, int(d*0.24), max(13, round(d*20/92)), lt_text_col, "facefont", "[COMPLICATION.TITLE]")
+          + _slot_pt(0, int(d*0.44), d, int(d*0.40), max(16, round(d*26/92)), lt_text_col, "facefont", "[COMPLICATION.TEXT]"))
     ms = int(d * 0.56); mo = (d - ms) // 2
     mono = mdisc + _slot_img(mo, mo, ms, "[COMPLICATION.MONOCHROMATIC_IMAGE]", mono_tint or icon_tint)
-    small = (mdisc
-             + f'<Condition><Expressions><Expression name="{pfx}_si_ph">[COMPLICATION.SMALL_IMAGE_TYPE] == 2</Expression></Expressions>'
-             + f'<Compare expression="{pfx}_si_ph">{_slot_img(0, 0, d, "[COMPLICATION.SMALL_IMAGE]", None)}</Compare>'
-             + f'<Default>{_slot_img(mo, mo, ms, "[COMPLICATION.SMALL_IMAGE]", None)}</Default></Condition>')
-    photo = _slot_img(0, 0, d, "[COMPLICATION.PHOTO_IMAGE]", None)
-    rv = (blk
-          + f'<Condition><Expressions>'
-            f'<Expression name="{pfx}_rv_0">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>'
-            f'<Expression name="{pfx}_rv_1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>'
-            f'<Expression name="{pfx}_rv_2">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
-          + f'<Compare expression="{pfx}_rv_0">{_p_arc(210, 510, "RANGED_VALUE", "rv0")}{_ind(pfx+"_ri", 210, 300)}{_ring_txt("rv0")}{r_img}</Compare>'
-          + f'<Compare expression="{pfx}_rv_1">{_p_arc(180, 540, "RANGED_VALUE", "rv1")}{_ind(pfx+"_rn", 180, 360)}{_ring_txt("rv1")}</Compare>'
-          + f'<Compare expression="{pfx}_rv_2">{_t_arc(210, 510)}{_p_arc(210, 510, "RANGED_VALUE", "rv2", f"210 + {rv_frac} * 300")}{_ring_txt("rv2")}{r_img}</Compare>'
-          + f'<Default>{_t_arc(180, 540)}{_p_arc(180, 540, "RANGED_VALUE", "rv3", f"180 + {rv_frac} * 360")}{_ring_txt("rv3")}</Default></Condition>')
-    gp_s, gp_l = max(16, round(d * 0.25)), max(13, round(d * 0.20))
-    gp = (blk
-          + f'<Condition><Expressions><Expression name="{pfx}_gp_0">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
-          + f'<Compare expression="{pfx}_gp_0">{_t_arc(210, 510)}{_p_arc(210, 510, "GOAL_PROGRESS", "gp0", f"210 + {gp_frac} * 300")}{_gp_over(210, 510, "0")}{_ring_txt("gp0", gp_s, gp_l)}{r_img}</Compare>'
-          + f'<Default>{_t_arc(180, 540)}{_p_arc(180, 540, "GOAL_PROGRESS", "gp1", f"180 + {gp_frac} * 360")}{_gp_over(180, 540, "1")}{_ring_txt("gp1", gp_s, gp_l)}</Default></Condition>')
-    def _we_arc(a0, a1):
-        return (f'<PartDraw x="0" y="0" width="{d}" height="{d}"><Arc centerX="{_ac}" centerY="{_ac}" width="{_aw}" height="{_aw}" startAngle="{a0}" endAngle="{a1}">'
-                f'<WeightedStroke colors="[COMPLICATION.WEIGHTED_ELEMENTS_COLORS]" weights="[COMPLICATION.WEIGHTED_ELEMENTS_WEIGHTS]" discreteGap="4" thickness="{rth}" cap="ROUND" /></Arc></PartDraw>')
-    we = (blk
-          + f'<Condition><Expressions><Expression name="{pfx}_we_0">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
-          + f'<Compare expression="{pfx}_we_0">{_we_arc(210, 510)}{_ring_txt("we0", ts_s, ts_l, we_text_col or rv_text_col)}{r_img}</Compare>'
-          + f'<Default>{_we_arc(180, 540)}{_ring_txt("we1", ts_s, ts_l, we_text_col or rv_text_col)}</Default></Condition>')
-    cmap = {"SHORT_TEXT": st, "LONG_TEXT": lt, "MONOCHROMATIC_IMAGE": mono, "SMALL_IMAGE": small,
-            "PHOTO_IMAGE": photo, "RANGED_VALUE": rv, "GOAL_PROGRESS": gp, "WEIGHTED_ELEMENTS": we}
+    small = mdisc + _slot_img(mo, mo, ms, "[COMPLICATION.SMALL_IMAGE]", None)
+    ps = int(d * 0.707); po = (d - ps) // 2
+    photo = _slot_img(po, po, ps, "[COMPLICATION.PHOTO_IMAGE]", None)
+    _risz = round(d * 0.25); _riy = round(d * 0.71)
+    _rico = _slot_img((d - _risz)//2, _riy, _risz, "[COMPLICATION.MONOCHROMATIC_IMAGE]", icon_tint)
+    rtxt = _slot_pt(round(d*0.10), round(d*0.30), round(d*0.80), round(d*0.38), ts, rv_text_col, "facefont", "[COMPLICATION.TEXT]")
+    gtxt = _slot_pt(round(d*0.10), round(d*0.32), round(d*0.80), round(d*0.36), round(d * 24 / 101), rv_text_col, "facefont", "[COMPLICATION.TEXT]")
+    wtxt = _slot_pt(round(d*0.10), round(d*0.30), round(d*0.80), round(d*0.38), ts, we_text_col or rv_text_col, "facefont", "[COMPLICATION.TEXT]")
+    rv = (f'<Condition><Expressions>'
+          f'<Expression name="{pfx}_rv_0">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>'
+          f'<Expression name="{pfx}_rv_1">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>'
+          f'<Expression name="{pfx}_rv_2">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
+          f'<Compare expression="{pfx}_rv_0">{_cf1_arc(210, 510, ring_col)}{_cf1_dot(pfx+"_ri", 210, 300)}{rtxt}{_rico}</Compare>'
+          f'<Compare expression="{pfx}_rv_1">{_cf1_arc(180, 540, ring_col)}{_cf1_dot(pfx+"_rn", 180, 360)}{rtxt}</Compare>'
+          f'<Compare expression="{pfx}_rv_2">{_cf1_arc(210, 510, ring_col, alpha=51)}{_cf1_arc(210, 510, ring_col, f"210 + {_rv_frac} * 300")}{rtxt}{_rico}</Compare>'
+          f'<Default>{_cf1_arc(180, 540, ring_col, alpha=51)}{_cf1_arc(180, 540, ring_col, f"180 + {_rv_frac} * 360")}{rtxt}</Default></Condition>')
+    gp = (f'<Condition><Expressions><Expression name="{pfx}_gp_0">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
+          f'<Compare expression="{pfx}_gp_0">{_cf1_arc(210, 510, ring_col, alpha=51)}{_cf1_arc(210, 510, ring_col, f"210 + {_gp_frac} * 300")}{gtxt}{_rico}</Compare>'
+          f'<Default>{_cf1_arc(180, 540, ring_col, alpha=51)}{_cf1_arc(180, 540, ring_col, f"180 + {_gp_frac} * 360")}{gtxt}</Default></Condition>')
+    we = (_cf1_arc(210, 510, ring_col, alpha=51)
+          + f'<PartDraw x="0" y="0" width="{d}" height="{d}"><Arc centerX="{_ac}" centerY="{_ac}" width="{_aw}" height="{_aw}" startAngle="210" endAngle="510">'
+          f'<WeightedStroke colors="[COMPLICATION.WEIGHTED_ELEMENTS_COLORS]" weights="[COMPLICATION.WEIGHTED_ELEMENTS_WEIGHTS]" discreteGap="4" thickness="{rth}" cap="ROUND" /></Arc></PartDraw>'
+          + wtxt)
+    cmap = {"WEIGHTED_ELEMENTS": we, "GOAL_PROGRESS": gp, "RANGED_VALUE": rv,
+            "SHORT_TEXT": st, "LONG_TEXT": lt, "MONOCHROMATIC_IMAGE": mono,
+            "SMALL_IMAGE": small, "PHOTO_IMAGE": photo}
     types = keep_types or list(cmap.keys())
     inner = "".join(f'<Complication type="{t}">{cmap[t]}</Complication>' for t in types)
     return _et_norm(
@@ -1209,7 +988,8 @@ def _cfv_bulb_slot(sid, x, y, W, bo_off, d_in, disc_x, disc_col, track_col, ring
     def _ramp_arc(a0, a1, kind="RANGED_VALUE", expr=None):
         tr = f'<Transform target="endAngle" value="{expr}" />' if expr else ""
         dvar = avar if (expr is not None or arc_amb_default) else ""
-        return (f'<Condition><Expressions><Expression name="hasRamp">[COMPLICATION.{kind}_COLORS] != null</Expression></Expressions>'
+        ramp_expr = f'([CONFIGURATION.themeColor.0] == #FFEBF1FF || ([COMPLICATION.{kind}_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.{kind}_COLORS]) &gt; 12)) &amp;&amp; [COMPLICATION.{kind}_COLORS] != null'
+        return (f'<Condition><Expressions><Expression name="hasRamp">{ramp_expr}</Expression></Expressions>'
                 f'<Compare expression="hasRamp"><PartDraw x="0" y="0" width="{W}" height="{W}">{avar}<Arc centerX="{c:.1f}" centerY="{c:.1f}" width="{arc_d:.1f}" height="{arc_d:.1f}" startAngle="{a0:.2f}" endAngle="{a1:.2f}">{tr}'
                 f'<WeightedStroke colors="[COMPLICATION.{kind}_COLORS]" interpolate="[COMPLICATION.{kind}_COLORS_INTERPOLATE]" thickness="{th_s}" cap="ROUND" /></Arc></PartDraw></Compare>'
                 f'<Default><PartDraw x="0" y="0" width="{W}" height="{W}">{dvar}<Arc centerX="{c:.1f}" centerY="{c:.1f}" width="{arc_d:.1f}" height="{arc_d:.1f}" startAngle="{a0:.2f}" endAngle="{a1:.2f}">{tr}'
@@ -1239,8 +1019,8 @@ def _cfv_bulb_slot(sid, x, y, W, bo_off, d_in, disc_x, disc_col, track_col, ring
         return ""
     rv_ico = _slot_img(round((W - rv_isz) / 2), rv_iy, rv_isz, "[COMPLICATION.MONOCHROMATIC_IMAGE]", rv_icon_tint)
     rv = ('<Condition><Expressions>'
-          '<Expression name="rvMM">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] == null</Expression>'
-          '<Expression name="rvRt">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>'
+          '<Expression name="rvMM">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] == null</Expression>'
+          '<Expression name="rvRt">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>'
           '<Expression name="rvIc">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
         + f'<Compare expression="rvMM">{_ramp_arc(254, 466)}{_big_dot(f"rvmm_{sid}", 254, 212, rv_frac, dot_ang_off)}{_vcond(rv_mm_tx, rv_mm_ty, rv_mm_tw, rv_mm_th, tiers=v_mm_tiers or v_tiers)}'
           + _slot_pt(rv_mm_lx, rv_mm_ly, rv_mm_lw, rv_mm_lh, rv_mm_lsz, text_col, fam, "round([COMPLICATION.RANGED_VALUE_MIN])", align="START", fmt="%d")
@@ -1323,7 +1103,8 @@ def _cfv_arc_slot(sid, x0, size, bo_w, bo_th, start, end, arc_d, thick,
     def _ramp(a0, a1, kind="RANGED_VALUE", expr=None):
         tr = f'<Transform target="endAngle" value="{expr}" />' if expr else ""
         dvar = avar if expr is not None else ""
-        return (f'<Condition><Expressions><Expression name="hasRamp">[COMPLICATION.{kind}_COLORS] != null</Expression></Expressions>'
+        ramp_expr = f'([CONFIGURATION.themeColor.0] == #FFEBF1FF || ([COMPLICATION.{kind}_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.{kind}_COLORS]) &gt; 12)) &amp;&amp; [COMPLICATION.{kind}_COLORS] != null'
+        return (f'<Condition><Expressions><Expression name="hasRamp">{ramp_expr}</Expression></Expressions>'
                 f'<Compare expression="hasRamp"><PartDraw x="0" y="0" width="{size}" height="{size}">{avar}<Arc centerX="{c:.1f}" centerY="{c:.1f}" width="{arc_d:.1f}" height="{arc_d:.1f}" startAngle="{a0:.2f}" endAngle="{a1:.2f}">{tr}'
                 f'<WeightedStroke colors="[COMPLICATION.{kind}_COLORS]" interpolate="[COMPLICATION.{kind}_COLORS_INTERPOLATE]" thickness="{th_s}" cap="ROUND" /></Arc></PartDraw></Compare>'
                 f'<Default><PartDraw x="0" y="0" width="{size}" height="{size}">{dvar}<Arc centerX="{c:.1f}" centerY="{c:.1f}" width="{arc_d:.1f}" height="{arc_d:.1f}" startAngle="{a0:.2f}" endAngle="{a1:.2f}">{tr}'
@@ -1412,9 +1193,9 @@ def _cfv_arc_slot(sid, x0, size, bo_w, bo_th, start, end, arc_d, thick,
     rv_def = _tl_cond(lambda w: _rv_prog_bar(start + s_off + w + cap_deg + a0_sh, end), tiers=_eff_tl_tiers)
     rv = (ico_cond + top_text
           + '<Condition><Expressions>'
-            '<Expression name="rvRtTtl">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.TITLE] != null</Expression>'
-            '<Expression name="rvRtMM">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>'
-            '<Expression name="rvRt">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression></Expressions>'
+            '<Expression name="rvRtTtl">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.TITLE] != null</Expression>'
+            '<Expression name="rvRtMM">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>'
+            '<Expression name="rvRt">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression></Expressions>'
           + f'<Compare expression="rvRtTtl">{rv_ttl}</Compare>'
           + f'<Compare expression="rvRtMM">{rv_mm}</Compare>'
           + f'<Compare expression="rvRt">{rv_rt}</Compare>'
@@ -1435,7 +1216,7 @@ def _cfv_arc_slot(sid, x0, size, bo_w, bo_th, start, end, arc_d, thick,
             pd = f'<PartDraw x="0" y="0" width="{size}" height="{size}"><Arc centerX="{c:.1f}" centerY="{c:.1f}" width="{arc_d:.1f}" height="{arc_d:.1f}" startAngle="{start - 1.0:.2f}" endAngle="{end + 1.0:.2f}"><Stroke color="{st_bg_col}" thickness="30.0" cap="ROUND" /></Arc></PartDraw>'
             st_bg = track_wrap(pd, size) if track_wrap is not None else pd
         return st_bg + ico_cond + top_text
-    stypes = "RANGED_VALUE SHORT_TEXT LONG_TEXT GOAL_PROGRESS" + (" WEIGHTED_ELEMENTS" if with_we else "")
+    stypes = ("WEIGHTED_ELEMENTS " if with_we else "") + "GOAL_PROGRESS RANGED_VALUE SHORT_TEXT LONG_TEXT"
     we_comp = ""
     if with_we == "bare":
         we_comp = (f'<Complication type="WEIGHTED_ELEMENTS">'
@@ -1467,97 +1248,51 @@ def _analog_bulb_slot():
           '<Expression name="stT">[COMPLICATION.TITLE] != null</Expression></Expressions>'
         + '<Compare expression="stIT">'
           + _slot_img(44, 13, 22, "[COMPLICATION.MONOCHROMATIC_IMAGE]", tc)
-          + _slot_pt(12, 37, 86, 32, 26, "#FFFFFFFF", "facefont", "[COMPLICATION.TITLE]")
-          + _slot_pt_len(18, 69, 74, 24, 19, 16, "#FFB8B8B8", "facefont", "an_sit")
+          + _slot_pt(12, 37, 86, 36, 26, "#FFFFFFFF", "facefont", "[COMPLICATION.TITLE]")
+          + _slot_pt(18, 70, 73, 25, 18, "#FFB8B8B8", "facefont", "[COMPLICATION.TEXT]")
         + '</Compare><Compare expression="stI">'
-          + _slot_img(42, 18, 26, "[COMPLICATION.MONOCHROMATIC_IMAGE]", tc)
-          + _slot_pt_len(14, 48, 82, 38, 30, 22, "#FFFFFFFF", "facefont", "an_si")
+          + _slot_img(42, 19, 26, "[COMPLICATION.MONOCHROMATIC_IMAGE]", tc)
+          + _slot_pt(14, 48, 82, 36, 30, "#FFFFFFFF", "facefont", "[COMPLICATION.TEXT]")
         + '</Compare><Compare expression="stT">'
-          + _slot_pt(16, 22, 78, 25, 20, "#FFB8B8B8", "facefont", "[COMPLICATION.TITLE]")
-          + _slot_pt_len(14, 50, 82, 38, 30, 22, "#FFFFFFFF", "facefont", "an_st")
+          + _slot_pt(18, 28, 73, 26, 19, "#FFB8B8B8", "facefont", "[COMPLICATION.TITLE]")
+          + _slot_pt(14, 31, 82, 46, 33, "#FFFFFFFF", "facefont", "[COMPLICATION.TEXT]")
         + '</Compare><Default>'
-          + _slot_pt_len(12, 33, 86, 44, 32, 23, "#FFFFFFFF", "facefont", "an_sd")
+          + _slot_pt(12, 31, 86, 46, 33, "#FFFFFFFF", "facefont", "[COMPLICATION.TEXT]")
         + '</Default></Condition>')
     lt = (disc
-        + '<Condition><Expressions>'
-          '<Expression name="an_lt_it">[COMPLICATION.MONOCHROMATIC_IMAGE] != null &amp;&amp; [COMPLICATION.TITLE] != null</Expression>'
-          '<Expression name="an_lt_t">[COMPLICATION.TITLE] != null</Expression>'
-          '<Expression name="an_lt_i">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
-        + '<Compare expression="an_lt_it">'
-          + _slot_img(44, 13, 22, "[COMPLICATION.MONOCHROMATIC_IMAGE]", tc)
-          + _slot_pt(16, 37, 78, 22, 18, "#FFB8B8B8", "facefont", "[COMPLICATION.TITLE]")
-          + _slot_pt(14, 60, 82, 30, 20, "#FFFFFFFF", "facefont", "[COMPLICATION.TEXT]", max_lines=2)
-        + '</Compare><Compare expression="an_lt_t">'
-          + _slot_pt(16, 23, 78, 24, 19, "#FFB8B8B8", "facefont", "[COMPLICATION.TITLE]")
-          + _slot_pt(14, 48, 82, 36, 22, "#FFFFFFFF", "facefont", "[COMPLICATION.TEXT]", max_lines=2)
-        + '</Compare><Compare expression="an_lt_i">'
-          + _slot_img(42, 18, 26, "[COMPLICATION.MONOCHROMATIC_IMAGE]", tc)
-          + _slot_pt(14, 48, 82, 36, 22, "#FFFFFFFF", "facefont", "[COMPLICATION.TEXT]", max_lines=2)
-        + '</Compare><Default>'
-          + _slot_pt(14, 30, 82, 48, 22, "#FFFFFFFF", "facefont", "[COMPLICATION.TEXT]", max_lines=2)
-        + '</Default></Condition>')
+        + _slot_pt(18, 27, 73, 26, 19, "#FFB8B8B8", "facefont", "[COMPLICATION.TITLE]")
+        + _slot_pt(14, 53, 82, 32, 23, "#FFFFFFFF", "facefont", "[COMPLICATION.TEXT]"))
     mono = disc + _slot_img(26, 26, 57, "[COMPLICATION.MONOCHROMATIC_IMAGE]", tc)
-    small = (disc
-        + '<Condition><Expressions><Expression name="an_si_ph">[COMPLICATION.SMALL_IMAGE_TYPE] == 2</Expression></Expressions>'
-        + '<Compare expression="an_si_ph">' + _slot_img(4, 4, 102, "[COMPLICATION.SMALL_IMAGE]", None) + '</Compare>'
-        + '<Default>' + _slot_img(26, 26, 57, "[COMPLICATION.SMALL_IMAGE]", None) + '</Default></Condition>')
-    photo = _slot_img(4, 4, 102, "[COMPLICATION.PHOTO_IMAGE]", None)
+    small = disc + _slot_img(26, 26, 57, "[COMPLICATION.SMALL_IMAGE]", None)
+    photo = _slot_img(5, 5, 100, "[COMPLICATION.PHOTO_IMAGE]", None)
     rv_frac = "clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1)"
     gp_frac = "clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1)"
-    gp_ov_frac = "clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)"
     def _arc(a0, a1, col, expr=None, alpha=None):
         tr = f'<Transform target="endAngle" value="{expr}" />' if expr else ""
         al = f' alpha="{alpha}"' if alpha is not None else ""
         return f'<PartDraw x="0" y="0" width="110" height="110"{al}><Arc centerX="55.0" centerY="55.0" width="90.0" height="90.0" startAngle="{a0:.1f}" endAngle="{a1:.1f}">{tr}<Stroke color="{col}" thickness="10.5" cap="ROUND" /></Arc></PartDraw>'
-    def _ramp(a0, a1, kind, rtag, expr=None):
-        tr = f'<Transform target="endAngle" value="{expr}" />' if expr else ""
-        en = f"an_rmp_{rtag}"
-        return (f'<Condition><Expressions><Expression name="{en}">[COMPLICATION.{kind}_COLORS] != null</Expression></Expressions>'
-                f'<Compare expression="{en}"><PartDraw x="0" y="0" width="110" height="110"><Arc centerX="55.0" centerY="55.0" width="90.0" height="90.0" startAngle="{a0:.1f}" endAngle="{a1:.1f}">{tr}'
-                f'<WeightedStroke colors="[COMPLICATION.{kind}_COLORS]" interpolate="[COMPLICATION.{kind}_COLORS_INTERPOLATE]" thickness="10.5" cap="ROUND" /></Arc></PartDraw></Compare>'
-                f'<Default>{_arc(a0, a1, tc, expr)}</Default></Condition>')
     def _dot(gname, a0, sw):
         return (f'<Group name="{gname}" x="0" y="0" width="110" height="110" pivotX="0.5" pivotY="0.5">'
                 f'<Transform target="angle" value="{a0} + {rv_frac} * {sw}" />'
                 f'<PartDraw x="46" y="0" width="17" height="17"><Ellipse x="0" y="0" width="17" height="17"><Fill color="#FF000000" /></Ellipse>'
                 f'<Ellipse x="3.0" y="3.0" width="11" height="11"><Fill color="#FFFFFFFF" /></Ellipse></PartDraw></Group>')
-    def _gp_over(a0, a1, otag):
-        sw = a1 - a0
-        en = f"an_gpov_{otag}"
-        return (f'<Condition><Expressions><Expression name="{en}">[COMPLICATION.GOAL_PROGRESS_VALUE] &gt; [COMPLICATION.GOAL_PROGRESS_TARGET_VALUE]</Expression></Expressions>'
-                f'<Compare expression="{en}">'
-                f'<PartDraw x="0" y="0" width="110" height="110"><Arc centerX="55.0" centerY="55.0" width="90.0" height="90.0" startAngle="{a0:.1f}" endAngle="{a1:.1f}"><Transform target="endAngle" value="{a0:.1f} + {gp_ov_frac} * {sw:.1f}" /><Stroke color="#FF000000" thickness="13.5" cap="ROUND" /></Arc></PartDraw>'
-                f'<PartDraw x="0" y="0" width="110" height="110"><Arc centerX="55.0" centerY="55.0" width="90.0" height="90.0" startAngle="{a0:.1f}" endAngle="{a1:.1f}"><Transform target="endAngle" value="{a0:.1f} + {gp_ov_frac} * {sw:.1f}" /><Stroke color="#FFFFFFFF" thickness="10.5" cap="ROUND" /></Arc></PartDraw>'
-                f'</Compare></Condition>')
-    def _rtxt(rtag, sz_s=33, sz_l=24, ty=31, th=46):
-        return (f'<Condition><Expressions><Expression name="an_rt_{rtag}">[COMPLICATION.TITLE] != null</Expression></Expressions>'
-                f'<Compare expression="an_rt_{rtag}">'
-                + _slot_pt(18, 22, 74, 22, 18, "#FFB8B8B8", "facefont", "[COMPLICATION.TITLE]")
-                + _slot_pt_len(18, 44, 74, 30, min(26, sz_s), min(20, sz_l), "#FFFFFFFF", "facefont", f"an_rtv_{rtag}")
-                + f'</Compare><Default>'
-                + _slot_pt_len(18, ty, 73, th, sz_s, sz_l, "#FFFFFFFF", "facefont", f"an_rv_{rtag}")
-                + '</Default></Condition>')
+    rv_txt = _slot_pt(18, 31, 73, 46, 33, "#FFFFFFFF", "facefont", "[COMPLICATION.TEXT]")
     rv_ico = _slot_img(41, 75, 28, "[COMPLICATION.MONOCHROMATIC_IMAGE]", tc)
     rv = ('<Condition><Expressions>'
-          '<Expression name="rvRtIc">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>'
-          '<Expression name="rvRt">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>'
+          '<Expression name="rvRtIc">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>'
+          '<Expression name="rvRt">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>'
           '<Expression name="rvIc">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
-        + f'<Compare expression="rvRtIc">{_ramp(210, 510, "RANGED_VALUE", "rv0")}{_dot("dot_rv1_0", 210, 300)}{_rtxt("rv0")}{rv_ico}</Compare>'
-        + f'<Compare expression="rvRt">{_ramp(254, 466, "RANGED_VALUE", "rv1")}{_dot("dot_rv2_0", 254, 212)}{_rtxt("rv1")}'
-          + _slot_pt(9, 75, 41, 26, 19, "#FFB8B8B8", "facefont", "round([COMPLICATION.RANGED_VALUE_MIN])", align="START", fmt="%d")
-          + _slot_pt(60, 75, 41, 26, 19, "#FFB8B8B8", "facefont", "round([COMPLICATION.RANGED_VALUE_MAX])", align="END", fmt="%d")
+        + f'<Compare expression="rvRtIc">{_arc(210, 510, tc)}{_dot("dot_rv1_0", 210, 300)}{rv_txt}{rv_ico}</Compare>'
+        + f'<Compare expression="rvRt">{_arc(254, 466, tc)}{_dot("dot_rv2_0", 254, 212)}{rv_txt}'
+          + _slot_pt(9, 75, 41, 26, 19, "#FFB8B8B8", "facefont", "round([COMPLICATION.RANGED_VALUE_MIN])", align="START")
+          + _slot_pt(60, 75, 41, 26, 19, "#FFB8B8B8", "facefont", "round([COMPLICATION.RANGED_VALUE_MAX])", align="END")
         + '</Compare>'
-        + f'<Compare expression="rvIc">{_arc(210, 510, tc, alpha=51)}{_ramp(210, 510, "RANGED_VALUE", "rv2", f"210 + {rv_frac} * 300")}{_rtxt("rv2")}{rv_ico}</Compare>'
-        + f'<Default>{_arc(180, 540, tc, alpha=51)}{_ramp(180, 540, "RANGED_VALUE", "rv3", f"180 + {rv_frac} * 360")}{_rtxt("rv3")}</Default></Condition>')
+        + f'<Compare expression="rvIc">{_arc(210, 510, tc, alpha=51)}{_arc(210, 510, tc, f"210 + {rv_frac} * 300")}{rv_txt}{rv_ico}</Compare>'
+        + f'<Default>{_arc(180, 540, tc, alpha=51)}{_arc(180, 540, tc, f"180 + {rv_frac} * 360")}{rv_txt}</Default></Condition>')
     gp = ('<Condition><Expressions><Expression name="gpIc">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
-        + f'<Compare expression="gpIc">{_arc(210, 510, tc, alpha=51)}{_ramp(210, 510, "GOAL_PROGRESS", "gp0", f"210 + {gp_frac} * 300")}{_gp_over(210, 510, "0")}{_rtxt("gp0", 25, 20, 36, 36)}{rv_ico}</Compare>'
-        + f'<Default>{_arc(180, 540, tc, alpha=51)}{_ramp(180, 540, "GOAL_PROGRESS", "gp1", f"180 + {gp_frac} * 360")}{_gp_over(180, 540, "1")}{_rtxt("gp1", 25, 20, 36, 36)}</Default></Condition>')
-    def _we_arc(a0, a1):
-        return (f'<PartDraw x="0" y="0" width="110" height="110"><Arc centerX="55.0" centerY="55.0" width="90.0" height="90.0" startAngle="{a0:.1f}" endAngle="{a1:.1f}">'
-                f'<WeightedStroke colors="[COMPLICATION.WEIGHTED_ELEMENTS_COLORS]" weights="[COMPLICATION.WEIGHTED_ELEMENTS_WEIGHTS]" discreteGap="4" thickness="10.5" cap="ROUND" /></Arc></PartDraw>')
-    we = ('<Condition><Expressions><Expression name="an_we_i">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
-        + f'<Compare expression="an_we_i">{_we_arc(210, 510)}{_rtxt("we0", 26, 20, 36, 36)}{rv_ico}</Compare>'
-        + f'<Default>{_we_arc(180, 540)}{_rtxt("we1", 26, 20, 36, 36)}</Default></Condition>')
+        + f'<Compare expression="gpIc">{_arc(210, 510, tc, alpha=51)}{_arc(210, 510, tc, f"210 + {gp_frac} * 300")}{_slot_pt(18, 38, 73, 32, 23, "#FFFFFFFF", "facefont", "[COMPLICATION.TEXT]")}{rv_ico}</Compare>'
+        + f'<Default>{_arc(180, 540, tc, alpha=51)}{_arc(180, 540, tc, f"180 + {gp_frac} * 360")}{_slot_pt(18, 39, 73, 32, 23, "#FFFFFFFF", "facefont", "[COMPLICATION.TEXT]")}</Default></Condition>')
+    we = _arc(180, 540, tc, alpha=51) + _slot_pt(18, 39, 73, 32, 23, "#FFFFFFFF", "facefont", "[COMPLICATION.TEXT]")
     return _et_norm(
         f'<ComplicationSlot slotId="0" x="170" y="278" width="110" height="110" supportedTypes="{ALL_SLOT_TYPES}">'
         f'<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="RANGED_VALUE" />'
@@ -1602,13 +1337,30 @@ def _track_bulb_slot():
     photo = _slot_img(0, 0, 91, "[COMPLICATION.PHOTO_IMAGE]", None)
     rv_frac = "clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1)"
     gp_frac = "clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1)"
-    def _tr(n):
-        return _g(n, f'<PartDraw x="0" y="0" width="91" height="91"><Arc centerX="45.5" centerY="45.5" width="81.0" height="81.0" startAngle="210.00" endAngle="510.00"><Stroke color="{tc0}" thickness="8.0" cap="ROUND" /></Arc></PartDraw>', 51, 0, 0, 91, 91)
-    _ric = _slot_img(34, 65, 22, "[COMPLICATION.MONOCHROMATIC_IMAGE]", tc0)
-    _rvc = _vc(10, 29, 71, 32, 22, 26)
-    rv = (_tr(8) + f'<PartDraw x="0" y="0" width="91" height="91"><Arc centerX="45.5" centerY="45.5" width="81.0" height="81.0" startAngle="210.00" endAngle="510.00"><Transform target="endAngle" value="210 + {rv_frac} * 300" /><Stroke color="{tc0}" thickness="8.0" cap="ROUND" /></Arc></PartDraw>' + _rvc + _ric)
-    gp = (_tr(9) + f'<PartDraw x="0" y="0" width="91" height="91"><Arc centerX="45.5" centerY="45.5" width="81.0" height="81.0" startAngle="210.00" endAngle="510.00"><Transform target="endAngle" value="210 + {gp_frac} * 300" /><Stroke color="{tc0}" thickness="8.0" cap="ROUND" /></Arc></PartDraw>' + _rvc + _ric)
-    we = ('<PartDraw x="0" y="0" width="91" height="91"><Arc centerX="45.5" centerY="45.5" width="81.0" height="81.0" startAngle="180.00" endAngle="540.00"><WeightedStroke colors="[COMPLICATION.WEIGHTED_ELEMENTS_COLORS]" weights="[COMPLICATION.WEIGHTED_ELEMENTS_WEIGHTS]" discreteGap="4" thickness="8.0" cap="ROUND" /></Arc></PartDraw>' + _rvc)
+    def _tr(n, a0=210.0, a1=510.0):
+        return _g(n, f'<PartDraw x="0" y="0" width="90" height="90"><Arc centerX="45.0" centerY="45.0" width="78.0" height="78.0" startAngle="{a0:.2f}" endAngle="{a1:.2f}"><Stroke color="{tc0}" thickness="8.0" cap="ROUND" /></Arc></PartDraw>', 51, 0, 0, 90, 90)
+    def _tarc(a0, a1, expr=None):
+        tr = f'<Transform target="endAngle" value="{expr}" />' if expr else ""
+        return f'<PartDraw x="0" y="0" width="90" height="90"><Arc centerX="45.0" centerY="45.0" width="78.0" height="78.0" startAngle="{a0:.2f}" endAngle="{a1:.2f}">{tr}<Stroke color="{tc0}" thickness="8.0" cap="ROUND" /></Arc></PartDraw>'
+    def _tdot(gname, a0, sw):
+        return (f'<Group name="{gname}" x="0" y="0" width="90" height="90" pivotX="0.5" pivotY="0.5">'
+                f'<Transform target="angle" value="{a0} + {rv_frac} * {sw}" />'
+                f'<PartDraw x="38" y="-1" width="14" height="14"><Ellipse x="0" y="0" width="14" height="14"><Fill color="#FF000000" /></Ellipse>'
+                f'<Ellipse x="2.5" y="2.5" width="9" height="9"><Fill color="#FFFFFFFF" /></Ellipse></PartDraw></Group>')
+    _ric = _slot_img(34, 64, 22, "[COMPLICATION.MONOCHROMATIC_IMAGE]", tc0)
+    _rvc = _vc(10, 29, 70, 32, 22, 26)
+    rv = ('<Condition><Expressions>'
+          '<Expression name="trRvRtI">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>'
+          '<Expression name="trRvRt">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>'
+          '<Expression name="trRvI">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
+          f'<Compare expression="trRvRtI">{_tarc(210, 510)}{_tdot("tr_dot_i", 210, 300)}{_rvc}{_ric}</Compare>'
+          f'<Compare expression="trRvRt">{_tarc(180, 540)}{_tdot("tr_dot_n", 180, 360)}{_rvc}</Compare>'
+          f'<Compare expression="trRvI">{_tr(8, 210, 510)}{_tarc(210, 510, f"210 + {rv_frac} * 300")}{_rvc}{_ric}</Compare>'
+          f'<Default>{_tr(81, 180, 540)}{_tarc(180, 540, f"180 + {rv_frac} * 360")}{_rvc}</Default></Condition>')
+    gp = ('<Condition><Expressions><Expression name="trGpI">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
+          f'<Compare expression="trGpI">{_tr(9, 210, 510)}{_tarc(210, 510, f"210 + {gp_frac} * 300")}{_rvc}{_ric}</Compare>'
+          f'<Default>{_tr(91, 180, 540)}{_tarc(180, 540, f"180 + {gp_frac} * 360")}{_rvc}</Default></Condition>')
+    we = ('<PartDraw x="0" y="0" width="90" height="90"><Arc centerX="45.0" centerY="45.0" width="78.0" height="78.0" startAngle="180.00" endAngle="540.00"><WeightedStroke colors="[COMPLICATION.WEIGHTED_ELEMENTS_COLORS]" weights="[COMPLICATION.WEIGHTED_ELEMENTS_WEIGHTS]" discreteGap="4" thickness="8.0" cap="ROUND" /></Arc></PartDraw>' + _rvc)
     return _et_norm(
         f'<ComplicationSlot slotId="0" x="180" y="67" width="90" height="90" supportedTypes="{ALL_SLOT_TYPES}">'
         f'<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />'
@@ -1675,7 +1427,7 @@ def _parttext(x, y, w, h, size, color, template, params, align="CENTER", ambient
     return (f'<PartText x="{x}" y="{y}" width="{w}" height="{h}"{ang}><Variant mode="AMBIENT" target="alpha" value="{ambient}"/><Text align="{align}">'
             f'{_font_el}</Text></PartText>')
 
-ALL_SLOT_TYPES = "SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS"
+ALL_SLOT_TYPES = "WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE"
 def comp_types(w, h, color="#FFFFFFFF", text_size=26, short_inner=None, framed=False, bulb=None, style="stock", ring_color=None, arc_start=0, arc_sweep=360, bare_mono=False, no_disc=False, disc_color=None, disc_outline=None, icon_tint=None):
     # 1-to-1 translation of the stock ComplicationBulb widget
     # (rwf widgets/complication.css, 92px reference bulb):
@@ -2132,7 +1884,7 @@ def _track_slot(slot_id, aw, thick, a0, a1, prog_col, dot_sz, dot_in, dot_off, l
                      if layout_value == "stacked" else f'[CONFIGURATION.layout] == "{layout_value}"')
         return (f'<Condition><Expressions><Expression name="lay_{slot_id}">{_lay_expr}</Expression></Expressions>'
                 f'<Compare expression="lay_{slot_id}">{inner}</Compare></Condition>')
-    return (f'<ComplicationSlot slotId="{slot_id}" x="0" y="0" width="450" height="450" supportedTypes="RANGED_VALUE GOAL_PROGRESS">'
+    return (f'<ComplicationSlot slotId="{slot_id}" x="0" y="0" width="450" height="450" supportedTypes="GOAL_PROGRESS RANGED_VALUE">'
             f'<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="RANGED_VALUE" />'
             f'<BoundingArc centerX="225.0" centerY="225.0" width="{bo_w:.1f}" height="{bo_w:.1f}" thickness="{thick:.1f}" startAngle="{a0}" endAngle="{a1}" />'
             f'<Complication type="RANGED_VALUE">{_body(rv_frac, "RA", gn_ra)}</Complication>'
@@ -2143,89 +1895,23 @@ def track_dual_slots():
     return (_track_slot("trackLeft", 422.0, 26.0, 193.263, 346.737, "[CONFIGURATION.themeColor.3]", 21, 19.0, 1.0, "linear", 12, 13, dot_y=4)
             + _track_slot("trackRight", 422.0, 26.0, 13.263, 166.737, "[CONFIGURATION.themeColor.2]", 21, 19.0, 1.0, "linear", 14, 15, dot_y=4))
 def prime_slot():
-    # Stock top linear slot (APK res/HY.xml watch_face_wordclock + iki.java/ikg.java):
+    # Stock top linear slot (APK res/HY.xml watch_face_wordclock):
     # bounds left50 top16 right144 bottom30 on 192 grid -> 117,38,220x33;
     # types SHORT_TEXT|WEIGHTED_ELEMENTS|GOAL_PROGRESS|RANGED_VALUE|
     # MONOCHROMATIC_IMAGE (linear_supported_types). EMPTY by repo rule.
-    tc = "[CONFIGURATION.themeColor.0]"
-    w, h = 220, 33
-    rv_frac = "clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1)"
-    gp_frac = "clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)"
-    gp_ov_frac = "clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)"
-    def _txt_cond(pfx):
-        # iki.java: icon+text suppresses title; no-icon+title shows title+text; else centered text
-        return (f'<Condition><Expressions>'
-                f'<Expression name="pr_{pfx}_i">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>'
-                f'<Expression name="pr_{pfx}_t">[COMPLICATION.TITLE] != null</Expression></Expressions>'
-                f'<Compare expression="pr_{pfx}_i">'
-                + _slot_img(52, 4, 24, "[COMPLICATION.MONOCHROMATIC_IMAGE]", tc)
-                + _slot_pt(82, 1, 134, 31, 24, "#FFFFFFFF", "facefont", "[COMPLICATION.TEXT]", align="START")
-                + f'</Compare><Compare expression="pr_{pfx}_t">'
-                + _slot_pt2(4, 1, 212, 31, 24, "#FFFFFFFF", "facefont", "[COMPLICATION.TITLE]", "[COMPLICATION.TEXT]", align="CENTER")
-                + '</Compare><Default>'
-                + _slot_pt(4, 1, 212, 31, 26, "#FFFFFFFF", "facefont", "[COMPLICATION.TEXT]", align="CENTER")
-                + '</Default></Condition>')
-    def _bar_line(x0, x1, kind, tag, expr=None):
-        tr = f'<Transform target="endX" value="{expr}" />' if expr else ""
-        en = f"pr_rmp_{tag}"
-        return (f'<Condition><Expressions><Expression name="{en}">[COMPLICATION.{kind}_COLORS] != null</Expression></Expressions>'
-                f'<Compare expression="{en}"><PartDraw x="0" y="0" width="{w}" height="{h}"><Line startX="{x0}" startY="16.5" endX="{x1}" endY="16.5">{tr}'
-                f'<WeightedStroke colors="[COMPLICATION.{kind}_COLORS]" interpolate="[COMPLICATION.{kind}_COLORS_INTERPOLATE]" thickness="10" cap="ROUND" /></Line></PartDraw></Compare>'
-                f'<Default><PartDraw x="0" y="0" width="{w}" height="{h}"><Line startX="{x0}" startY="16.5" endX="{x1}" endY="16.5">{tr}'
-                f'<Stroke color="{tc}" thickness="10" cap="ROUND" /></Line></PartDraw></Default></Condition>')
-    def _track_line(x0, x1):
-        return f'<PartDraw x="0" y="0" width="{w}" height="{h}" alpha="77"><Line startX="{x0}" startY="16.5" endX="{x1}" endY="16.5"><Stroke color="{tc}" thickness="10" cap="ROUND" /></Line></PartDraw>'
-    def _rdot(gname, x0, span):
-        return (f'<Group name="{gname}" x="{x0 - 9}" y="7" width="18" height="18">'
-                f'<Transform target="x" value="{x0 - 9} + {rv_frac} * {span}" />'
-                f'<PartDraw x="0" y="0" width="18" height="18"><Ellipse x="0" y="0" width="18" height="18"><Fill color="#FF000000" /></Ellipse>'
-                f'<Ellipse x="3" y="3" width="12" height="12"><Fill color="#FFFFFFFF" /></Ellipse></PartDraw></Group>')
-    def _rv_bar(x0, x1, tag):
-        sp = x1 - x0
-        return (f'<Condition><Expressions><Expression name="pr_rvrt_{tag}">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression></Expressions>'
-                f'<Compare expression="pr_rvrt_{tag}">{_bar_line(x0, x1, "RANGED_VALUE", f"rt_{tag}")}{_rdot(f"pr_dot_{tag}", x0, sp)}</Compare>'
-                f'<Default>{_track_line(x0, x1)}{_bar_line(x0, x1, "RANGED_VALUE", f"pg_{tag}", f"{x0} + {rv_frac} * {sp}")}</Default></Condition>')
-    def _gp_bar(x0, x1, tag):
-        sp = x1 - x0
-        return (_track_line(x0, x1) + _bar_line(x0, x1, "GOAL_PROGRESS", f"gp_{tag}", f"{x0} + {gp_frac} * {sp}")
-                + f'<Condition><Expressions><Expression name="pr_gpov_{tag}">[COMPLICATION.GOAL_PROGRESS_VALUE] &gt; [COMPLICATION.GOAL_PROGRESS_TARGET_VALUE]</Expression></Expressions>'
-                f'<Compare expression="pr_gpov_{tag}">'
-                f'<PartDraw x="0" y="0" width="{w}" height="{h}"><Line startX="{x0}" startY="16.5" endX="{x1}" endY="16.5"><Transform target="endX" value="{x0} + {gp_ov_frac} * {sp}" /><Stroke color="#FF000000" thickness="14" cap="ROUND" /></Line></PartDraw>'
-                f'<PartDraw x="0" y="0" width="{w}" height="{h}"><Line startX="{x0}" startY="16.5" endX="{x1}" endY="16.5"><Transform target="endX" value="{x0} + {gp_ov_frac} * {sp}" /><Stroke color="#FFFFFFFF" thickness="10" cap="ROUND" /></Line></PartDraw>'
-                f'</Compare></Condition>')
-    def _we_bar(x0, x1):
-        return (f'<PartDraw x="0" y="0" width="{w}" height="{h}"><Line startX="{x0}" startY="16.5" endX="{x1}" endY="16.5">'
-                f'<WeightedStroke colors="[COMPLICATION.WEIGHTED_ELEMENTS_COLORS]" weights="[COMPLICATION.WEIGHTED_ELEMENTS_WEIGHTS]" discreteGap="6" thickness="10" cap="ROUND" /></Line></PartDraw>')
-    st = _txt_cond("st")
-    mono = _slot_img(97, 3, 26, "[COMPLICATION.MONOCHROMATIC_IMAGE]", tc)
-    rv = (f'<Condition><Expressions>'
-          f'<Expression name="pr_rv_tx">[COMPLICATION.TEXT] != null || [COMPLICATION.TITLE] != null</Expression>'
-          f'<Expression name="pr_rv_bi">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
-          f'<Compare expression="pr_rv_tx">{_txt_cond("rv")}</Compare>'
-          f'<Compare expression="pr_rv_bi">{_slot_img(8, 4, 24, "[COMPLICATION.MONOCHROMATIC_IMAGE]", tc)}{_rv_bar(42, 206, "bi")}</Compare>'
-          f'<Default>{_rv_bar(14, 206, "bn")}</Default></Condition>')
-    gp = (f'<Condition><Expressions>'
-          f'<Expression name="pr_gp_tx">[COMPLICATION.TEXT] != null || [COMPLICATION.TITLE] != null</Expression>'
-          f'<Expression name="pr_gp_bi">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
-          f'<Compare expression="pr_gp_tx">{_txt_cond("gp")}</Compare>'
-          f'<Compare expression="pr_gp_bi">{_slot_img(8, 4, 24, "[COMPLICATION.MONOCHROMATIC_IMAGE]", tc)}{_gp_bar(42, 206, "bi")}</Compare>'
-          f'<Default>{_gp_bar(14, 206, "bn")}</Default></Condition>')
-    we = (f'<Condition><Expressions>'
-          f'<Expression name="pr_we_tx">[COMPLICATION.TEXT] != null || [COMPLICATION.TITLE] != null</Expression>'
-          f'<Expression name="pr_we_bi">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
-          f'<Compare expression="pr_we_tx">{_txt_cond("we")}</Compare>'
-          f'<Compare expression="pr_we_bi">{_slot_img(8, 4, 24, "[COMPLICATION.MONOCHROMATIC_IMAGE]", tc)}{_we_bar(42, 206)}</Compare>'
-          f'<Default>{_we_bar(14, 206)}</Default></Condition>')
-    return _et_norm(
-        '<ComplicationSlot slotId="0" x="117" y="38" width="220" height="33" supportedTypes="SHORT_TEXT WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE MONOCHROMATIC_IMAGE">'
-        '<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />'
-        '<BoundingBox x="0" y="0" width="220" height="33" />'
-        f'<Complication type="SHORT_TEXT">{st}</Complication>'
-        f'<Complication type="WEIGHTED_ELEMENTS">{we}</Complication>'
-        f'<Complication type="GOAL_PROGRESS">{gp}</Complication>'
-        f'<Complication type="RANGED_VALUE">{rv}</Complication>'
-        f'<Complication type="MONOCHROMATIC_IMAGE">{mono}</Complication></ComplicationSlot>'
-    )
+    _all = comp_types(220, 33, "#FFFFFFFF", 26)
+    _keep = ("SHORT_TEXT", "WEIGHTED_ELEMENTS", "GOAL_PROGRESS", "RANGED_VALUE", "MONOCHROMATIC_IMAGE")
+    _parts = []
+    for _t in _keep:
+        _m = _all.split(f'<Complication type="{_t}">')
+        if len(_m) > 1:
+            _part = f'<Complication type="{_t}">' + _m[1].split('</Complication>')[0] + '</Complication>'
+            if _t == "SHORT_TEXT": _part = _part.replace('<PartImage x="10" y="7" width="18" height="18"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>', '')
+            if _t == "MONOCHROMATIC_IMAGE": _part = _part.replace('<PartImage x="101" y="7" width="18" height="18"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>', '<PartImage x="101" y="7" width="18" height="18"><Variant mode="AMBIENT" target="alpha" value="170"/><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/></PartImage>')
+            _parts.append(_part)
+    return (f'<ComplicationSlot slotId="0" x="117" y="38" width="220" height="33" supportedTypes="{" ".join(_keep)}">'
+            f'<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT"/>'
+            f'<BoundingBox x="0" y="0" width="220" height="33"/>{"".join(_parts)}</ComplicationSlot>')
 ARC_SLOTS = {
     # slug: (outer size, stroke thickness, progress colour) on the 450 canvas,
     # scaled from the stock ComplicationArc geometry (start 15, sweep 60
@@ -3010,7 +2696,7 @@ def _wf_expedition():
             t = f'<Transform target="endAngle" value="{ex}" />' if ex else ""
             return f'<PartDraw x="0" y="0" width="87" height="87"><Variant mode="AMBIENT" target="alpha" value="180" /><Arc centerX="43.5" centerY="43.5" width="80.5" height="80.5" startAngle="{a0}" endAngle="{a1}">{t}<Stroke color="{tc2}" thickness="6.0" cap="ROUND" /></Arc></PartDraw>'
         def _ramp(en, a0, a1):
-            return (f'<Condition><Expressions><Expression name="{en}">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression></Expressions>'
+            return (f'<Condition><Expressions><Expression name="{en}">[COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12</Expression></Expressions>'
                     f'<Compare expression="{en}"><PartDraw x="0" y="0" width="87" height="87"><Variant mode="AMBIENT" target="alpha" value="180" /><Arc centerX="43.5" centerY="43.5" width="80.5" height="80.5" startAngle="{a0}" endAngle="{a1}"><WeightedStroke colors="[COMPLICATION.RANGED_VALUE_COLORS]" interpolate="[COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE]" thickness="6.0" cap="ROUND" /></Arc></PartDraw></Compare>'
                     f'<Default>{_pa(a0, a1)}</Default></Condition>')
         def _rv_txt(en):
@@ -3030,8 +2716,8 @@ def _wf_expedition():
               f'<Default>{_slot_pt(8, 28, 71, 30, 23, tc0, "monobold", "[COMPLICATION.TEXT]")}</Default></Condition>')
         mono = _tr(0, 360) + _slot_img(24, 24, 39, "[COMPLICATION.MONOCHROMATIC_IMAGE]", tc3)
         sm = _tr(0, 360) + _slot_img(24, 24, 39, "[COMPLICATION.SMALL_IMAGE]", None)
-        rv = (f'<Condition><Expressions><Expression name="{pfx}_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>'
-              f'<Expression name="{pfx}_r1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression><Expression name="{pfx}_ri">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
+        rv = (f'<Condition><Expressions><Expression name="{pfx}_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>'
+              f'<Expression name="{pfx}_r1">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression><Expression name="{pfx}_ri">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
               f'<Compare expression="{pfx}_r1i">{_ramp(pfx+"_1_ramp", 210, 510)}{_dot(pfx+"_di", 210, 300)}{_rv_txt(pfx+"_rv1i_short")}{_ico_b}</Compare>'
               f'<Compare expression="{pfx}_r1">{_ramp(pfx+"_2_ramp", 0, 360)}{_dot(pfx+"_d", 0, 360)}{_rv_txt(pfx+"_rv1_short")}</Compare>'
               f'<Compare expression="{pfx}_ri">{_tr(210, 510, pfx+"_rvtr1")}{_pa(210, 510, f"210 + {rv_f} * 300")}{_rv_txt(pfx+"_rvi_short")}{_ico_b}</Compare>'
@@ -3042,7 +2728,7 @@ def _wf_expedition():
         we = (_tr(210, 510)
               + '<PartDraw x="0" y="0" width="87" height="87"><Variant mode="AMBIENT" target="alpha" value="180" /><Arc centerX="43.5" centerY="43.5" width="80.5" height="80.5" startAngle="210" endAngle="510"><WeightedStroke colors="[COMPLICATION.WEIGHTED_ELEMENTS_COLORS]" weights="[COMPLICATION.WEIGHTED_ELEMENTS_WEIGHTS]" thickness="6.0" cap="ROUND" discreteGap="4" /></Arc></PartDraw>'
               + _slot_pt(8, 30, 71, 26, 20, tc0, "monobold", "[COMPLICATION.TEXT]"))
-        return (f'<ComplicationSlot slotId="{sid}" x="{x}" y="{y}" width="87" height="87" supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">'
+        return (f'<ComplicationSlot slotId="{sid}" x="{x}" y="{y}" width="87" height="87" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE">'
                 '<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" /><BoundingOval x="0" y="0" width="87" height="87" />'
                 f'<Complication type="SHORT_TEXT">{st}</Complication><Complication type="MONOCHROMATIC_IMAGE">{mono}</Complication>'
                 f'<Complication type="SMALL_IMAGE">{sm}</Complication><Complication type="RANGED_VALUE">{rv}</Complication>'
@@ -3066,7 +2752,7 @@ def _wf_expedition():
             ea = a1 if end_a is None else end_a
             return f'<Group name="{nm}" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="{s0:.1f} + {rv_f} * {ea - s0:.1f}" /><PartDraw x="219" y="{dy}" width="12" height="12"><Ellipse x="0" y="0" width="12" height="12"><Fill color="#FF000000" /></Ellipse><Ellipse x="2" y="2" width="8" height="8"><Fill color="{tc3}" /></Ellipse></PartDraw></Group>'
         st = f'<Condition><Expressions><Expression name="{pfx}_sti">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions><Compare expression="{pfx}_sti">{_img}{_t_txt}</Compare><Default>{_t_full}</Default></Condition>'
-        _mm_ex = f'<Expression name="{pfx}_r1mm">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>' if sid == "arc0" else ""
+        _mm_ex = f'<Expression name="{pfx}_r1mm">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS] != null &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>' if sid == "arc0" else ""
         _mm_cmp = (f'<Compare expression="{pfx}_r1mm">'
                    f'<PartImage x="{ix}" y="{iy - 2}" width="21" height="21" angle="{iang:.1f}" tintColor="{tc3}"><Variant mode="AMBIENT" target="alpha" value="170" /><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" /></PartImage>'
                    f'{_tc(22.0, 34.0, fsz=21, w="386.0")}{_tc(35.0, 44.0, "%d", "<Parameter expression=&quot;round([COMPLICATION.RANGED_VALUE_MIN])&quot; />", fsz=21, w="386.0")}'
@@ -3074,9 +2760,9 @@ def _wf_expedition():
                    f'{_dot(pfx+"_dmm", 47.0, 64.0, dy=29)}'
                    f'{_tc(68.0, 77.0, "%d", "<Parameter expression=&quot;round([COMPLICATION.RANGED_VALUE_MAX])&quot; />", fsz=21, w="386.0")}</Compare>').replace("&quot;", '"') if sid == "arc0" else ""
         rv = (f'<Condition><Expressions>{_mm_ex}'
-              f'<Expression name="{pfx}_r1ti">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.TITLE] != null &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>'
-              f'<Expression name="{pfx}_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>'
-              f'<Expression name="{pfx}_r1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>'
+              f'<Expression name="{pfx}_r1ti">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.TITLE] != null &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>'
+              f'<Expression name="{pfx}_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>'
+              f'<Expression name="{pfx}_r1">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>'
               f'<Expression name="{pfx}_ri">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
               f'{_mm_cmp}'
               f'<Compare expression="{pfx}_r1ti">{_img}{_t_ttl}{_pa(as_ti)}{_dot(pfx+"_dti", as_ti)}</Compare>'
@@ -3098,7 +2784,7 @@ def _wf_expedition():
               f'<Default>{_t_txt}{_tr(as_r)}{_pa(as_r, f"{as_r:.1f} + {gp_f} * {a1 - as_r:.1f}")}{_gp_ov("def")}</Default></Condition>')
         we = (_t_txt + _tr(as_r)
               + f'<PartDraw x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="180" /><Arc centerX="225" centerY="225" width="379.0" height="379.0" startAngle="{as_r:.1f}" endAngle="{a1:.1f}"><WeightedStroke colors="[COMPLICATION.WEIGHTED_ELEMENTS_COLORS]" weights="[COMPLICATION.WEIGHTED_ELEMENTS_WEIGHTS]" thickness="6.0" cap="ROUND" discreteGap="4" /></Arc></PartDraw>')
-        return (f'<ComplicationSlot slotId="{sid}" x="0" y="0" width="450" height="450" supportedTypes="SHORT_TEXT RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">'
+        return (f'<ComplicationSlot slotId="{sid}" x="0" y="0" width="450" height="450" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT">'
                 f'<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />'
                 f'<BoundingArc centerX="225" centerY="225" width="385" height="385" thickness="24" startAngle="{a0}" endAngle="{a1}" />'
                 f'<Complication type="SHORT_TEXT">{st}</Complication><Complication type="RANGED_VALUE">{rv}</Complication>'
@@ -3121,7 +2807,7 @@ def _wf_expedition():
     _a1 = _earc("arc1", 105, 165, True, 397, 271, -73.0, 123.0, 110.5, 126.0, 110.5, 130.0, 126.5)
     _a2 = _earc("arc2", 195, 255, True, 161, 397, 17.0, 218.0, 201.0, 221.0, 201.0, 225.0, 221.0)
     _a3 = _earc("arc3", 285, 345, False, 35, 161, 287.0, 291.5, 300.5, 291.5, 305.0, 308.0, 303.5)
-    _a8 = ('<ComplicationSlot slotId="arc8" x="0" y="0" width="450" height="450" supportedTypes="SHORT_TEXT RANGED_VALUE GOAL_PROGRESS MONOCHROMATIC_IMAGE WEIGHTED_ELEMENTS">'
+    _a8 = ('<ComplicationSlot slotId="arc8" x="0" y="0" width="450" height="450" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT MONOCHROMATIC_IMAGE">'
            '<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />'
            '<BoundingArc centerX="225" centerY="225" width="264" height="264" thickness="30" startAngle="325" endAngle="37" />'
            f'<Complication type="SHORT_TEXT">{_a8_txt("a8_st_i")}</Complication>'
@@ -3363,8 +3049,8 @@ def _wf_analog_arcs():
               f'<Default>{_slot_pt(8, 30, 85, 40, 29, "#FFFFFFFF", "facefont", "[COMPLICATION.TEXT]")}</Default></Condition>')
         mono = _disc() + _slot_img(28, 28, 45, "[COMPLICATION.MONOCHROMATIC_IMAGE]", tc0)
         sm = _disc() + _slot_img(28, 28, 45, "[COMPLICATION.SMALL_IMAGE]", None)
-        rv = (f'<Condition><Expressions><Expression name="{pfx}_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>'
-              f'<Expression name="{pfx}_r1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression><Expression name="{pfx}_ri">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
+        rv = (f'<Condition><Expressions><Expression name="{pfx}_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>'
+              f'<Expression name="{pfx}_r1">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression><Expression name="{pfx}_ri">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
               f'<Compare expression="{pfx}_r1i">{_pa(209, 511)}{_dot(pfx+"_doti", 209, 302)}{_ico_b}{_slot_pt(8, 34, 85, 34, 30, "#FFFFFFFF", "facefont", "[COMPLICATION.TEXT]")}</Compare>'
               f'<Compare expression="{pfx}_r1">{_pa(0, 360)}{_dot(pfx+"_dot", 0, 360)}{_slot_pt(8, 34, 85, 34, 30, "#FFFFFFFF", "facefont", "[COMPLICATION.TEXT]")}</Compare>'
               f'<Compare expression="{pfx}_ri">{_tr(209, 511)}{_pa(209, 511, f"209 + {rv_f} * 302")}{_ico_b}{_slot_pt(8, 34, 85, 34, 26, "#FFFFFFFF", "facefont", "[COMPLICATION.TEXT]")}</Compare>'
@@ -3375,7 +3061,7 @@ def _wf_analog_arcs():
         we = (_tr(209, 511)
               + '<PartDraw x="0" y="0" width="101" height="101"><Variant mode="AMBIENT" target="alpha" value="180" /><Arc centerX="50.5" centerY="50.5" width="91.0" height="91.0" startAngle="209" endAngle="511"><WeightedStroke colors="[COMPLICATION.WEIGHTED_ELEMENTS_COLORS]" weights="[COMPLICATION.WEIGHTED_ELEMENTS_WEIGHTS]" thickness="9.0" cap="ROUND" discreteGap="4" /></Arc></PartDraw>'
               + _slot_pt(8, 33, 85, 34, 24, "#FFFFFFFF", "facefont", "[COMPLICATION.TEXT]"))
-        return (f'<ComplicationSlot slotId="{sid}" x="{x}" y="{y}" width="101" height="101" supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">'
+        return (f'<ComplicationSlot slotId="{sid}" x="{x}" y="{y}" width="101" height="101" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE">'
                 f'<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="{dpp}" /><BoundingOval x="0" y="0" width="101" height="101" />'
                 f'<Complication type="SHORT_TEXT">{st}</Complication><Complication type="MONOCHROMATIC_IMAGE">{mono}</Complication>'
                 f'<Complication type="SMALL_IMAGE">{sm}</Complication><Complication type="RANGED_VALUE">{rv}</Complication>'
@@ -3407,8 +3093,8 @@ def _wf_analog_arcs():
         gp_e = f"{as0:.1f} + {gp_f} * {sw:.1f}"
         st = f'<Condition><Expressions><Expression name="{pfx}_sti">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions><Compare expression="{pfx}_sti">{_img(st_i)}{_t_st}</Compare><Default>{_t_full}</Default></Condition>'
         rv = (f'<Condition><Expressions>'
-              f'<Expression name="{pfx}_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>'
-              f'<Expression name="{pfx}_r1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>'
+              f'<Expression name="{pfx}_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>'
+              f'<Expression name="{pfx}_r1">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>'
               f'<Expression name="{pfx}_ri">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
               f'<Compare expression="{pfx}_r1i">{_ri}{_t_rv}{_ramp(pfx+"_di_rc")}{_dot(pfx+"_di", rv_e)}</Compare>'
               f'<Compare expression="{pfx}_r1">{_t_rv}{_ramp(pfx+"_d_rc")}{_dot(pfx+"_d", rv_e)}</Compare>'
@@ -3419,7 +3105,7 @@ def _wf_analog_arcs():
               f'<Default>{_t_rv}{_tr()}{_pa(gp_e)}</Default></Condition>')
         we = (_t_rv + _tr()
               + f'<PartDraw x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="180" /><Arc centerX="225" centerY="225" width="412.0" height="412.0" startAngle="{as0:.1f}" endAngle="{a1:.1f}"><WeightedStroke colors="[COMPLICATION.WEIGHTED_ELEMENTS_COLORS]" weights="[COMPLICATION.WEIGHTED_ELEMENTS_WEIGHTS]" thickness="13.5" cap="ROUND" discreteGap="4" /></Arc></PartDraw>')
-        return (f'<ComplicationSlot slotId="{sid}" x="0" y="0" width="450" height="450" supportedTypes="SHORT_TEXT RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">'
+        return (f'<ComplicationSlot slotId="{sid}" x="0" y="0" width="450" height="450" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT">'
                 f'<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />'
                 f'<BoundingArc centerX="225" centerY="225" width="428" height="428" thickness="28" startAngle="{a0:.1f}" endAngle="{a1:.1f}" />'
                 f'<Complication type="SHORT_TEXT">{st}</Complication><Complication type="RANGED_VALUE">{rv}</Complication>'
@@ -3707,8 +3393,8 @@ def _wf_adventure():
               f'<Default>{_slot_pt(10, 32, 88, 44, 29, tc1, "monofont", "[COMPLICATION.TEXT]")}</Default></Condition>')
         mono = _disc() + _slot_img(29, 29, 50, "[COMPLICATION.MONOCHROMATIC_IMAGE]", tc1)
         sm = _disc() + _slot_img(29, 29, 50, "[COMPLICATION.SMALL_IMAGE]", None)
-        rv = (f'<Condition><Expressions><Expression name="{pfx}_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>'
-              f'<Expression name="{pfx}_r1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression><Expression name="{pfx}_ri">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
+        rv = (f'<Condition><Expressions><Expression name="{pfx}_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>'
+              f'<Expression name="{pfx}_r1">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression><Expression name="{pfx}_ri">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
               f'<Compare expression="{pfx}_r1i">{_pa(210, 510)}{_dot(pfx+"_di", 210, 300)}{_slot_pt(10, 34, 88, 38, 30, tc1, "monofont", "[COMPLICATION.TEXT]")}{_ico_b}</Compare>'
               f'<Compare expression="{pfx}_r1">{_pa(180, 540)}{_dot(pfx+"_d", 180, 360)}{_slot_pt(10, 34, 88, 38, 30, tc1, "monofont", "[COMPLICATION.TEXT]")}</Compare>'
               f'<Compare expression="{pfx}_ri">{_tr(210, 510)}{_pa(210, 510, f"210 + {rv_f} * 300")}{_slot_pt(10, 34, 88, 38, 28, tc1, "monofont", "[COMPLICATION.TEXT]")}{_ico_b}</Compare>'
@@ -3719,7 +3405,7 @@ def _wf_adventure():
         we = (_tr(210, 510)
               + '<PartDraw x="0" y="0" width="108" height="108"><Variant mode="AMBIENT" target="alpha" value="180" /><Arc centerX="54.0" centerY="54.0" width="103.5" height="103.5" startAngle="210" endAngle="510"><WeightedStroke colors="[COMPLICATION.WEIGHTED_ELEMENTS_COLORS]" weights="[COMPLICATION.WEIGHTED_ELEMENTS_WEIGHTS]" thickness="4.5" cap="ROUND" discreteGap="4" /></Arc></PartDraw>'
               + _slot_pt(10, 34, 88, 38, 25, tc1, "monofont", "[COMPLICATION.TEXT]"))
-        return (f'<ComplicationSlot slotId="{sid}" x="{x}" y="{y}" width="108" height="108" supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">'
+        return (f'<ComplicationSlot slotId="{sid}" x="{x}" y="{y}" width="108" height="108" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE">'
                 '<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" /><BoundingOval x="0" y="0" width="108" height="108" />'
                 f'<Complication type="SHORT_TEXT">{st}</Complication><Complication type="MONOCHROMATIC_IMAGE">{mono}</Complication>'
                 f'<Complication type="SMALL_IMAGE">{sm}</Complication><Complication type="RANGED_VALUE">{rv}</Complication>'
@@ -3748,8 +3434,8 @@ def _wf_adventure():
         gp_e = f"{as0:.1f} + {gp_f} * {sw:.1f}"
         st = f'<Condition><Expressions><Expression name="{sid}_sti">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions><Compare expression="{sid}_sti">{_img(st_i)}{_t_st}</Compare><Default>{_t_full}</Default></Condition>'
         rv = (f'<Condition><Expressions>'
-              f'<Expression name="{sid}_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>'
-              f'<Expression name="{sid}_r1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>'
+              f'<Expression name="{sid}_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>'
+              f'<Expression name="{sid}_r1">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>'
               f'<Expression name="{sid}_ri">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
               f'<Compare expression="{sid}_r1i">{_ri}{_t_rv}{_pa()}{_dot(sid+"_di", rv_e, tc1, 8.0, 1.7, 4.6)}</Compare>'
               f'<Compare expression="{sid}_r1">{_t_rv}{_pa()}{_dot(sid+"_d", rv_e, tc1, 8.0, 1.7, 4.6)}</Compare>'
@@ -3761,7 +3447,7 @@ def _wf_adventure():
               f'<Default>{_t_rv}{_tr()}{_pa(gp_e)}{_dot(sid+"_g_ed", gp_e, tc3, 8.2, 2.3, 3.6)}</Default></Condition>')
         we = (_t_rv + _tr()
               + f'<PartDraw x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="180" /><Arc centerX="225" centerY="225" width="382.0" height="382.0" startAngle="{as0:.1f}" endAngle="{a1:.1f}"><WeightedStroke colors="[COMPLICATION.WEIGHTED_ELEMENTS_COLORS]" weights="[COMPLICATION.WEIGHTED_ELEMENTS_WEIGHTS]" thickness="2.4" cap="ROUND" discreteGap="4" /></Arc></PartDraw>')
-        return (f'<ComplicationSlot slotId="{sid}" x="0" y="0" width="450" height="450" supportedTypes="SHORT_TEXT RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">'
+        return (f'<ComplicationSlot slotId="{sid}" x="0" y="0" width="450" height="450" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT">'
                 f'<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />'
                 f'<BoundingArc centerX="225" centerY="225" width="382" height="382" thickness="20" startAngle="{a0}" endAngle="{a1}" />'
                 f'<Complication type="SHORT_TEXT">{st}</Complication><Complication type="RANGED_VALUE">{rv}</Complication>'
@@ -3920,40 +3606,20 @@ def _wf_chronograph():
               + _subs("#26D9E4D8", tc1, "#80D9E4D8") + _sub_txt(tc1)
               + f'<PartDraw x="0" y="0" width="450" height="450"><Ellipse x="118.2" y="219.4" width="11.2" height="11.2"><Fill color="{tc0}" /></Ellipse><Ellipse x="320.6" y="219.4" width="11.2" height="11.2"><Fill color="{tc0}" /></Ellipse><Ellipse x="219.4" y="320.6" width="11.2" height="11.2"><Fill color="{tc0}" /></Ellipse></PartDraw>'
               + _dtime("g_chronograph_3", 220, tc1, "a") + '</Group>')
-    def _wx_pair(pfx, g1, g2, bar_kind=None):
-        rv_f = "clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1)"
-        gp_f = "clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)"
-        def _bar(col):
-            if bar_kind == "rv":
-                return (f'<PartDraw x="0" y="0" width="111" height="28" alpha="77"><Line startX="8" startY="14" endX="103" endY="14"><Stroke color="{col}" thickness="6" cap="ROUND" /></Line></PartDraw>'
-                        f'<PartDraw x="0" y="0" width="111" height="28"><Line startX="8" startY="14" endX="103" endY="14"><Transform target="endX" value="8 + {rv_f} * 95" /><Stroke color="{col}" thickness="6" cap="ROUND" /></Line></PartDraw>')
-            if bar_kind == "gp":
-                return (f'<PartDraw x="0" y="0" width="111" height="28" alpha="77"><Line startX="8" startY="14" endX="103" endY="14"><Stroke color="{col}" thickness="6" cap="ROUND" /></Line></PartDraw>'
-                        f'<PartDraw x="0" y="0" width="111" height="28"><Line startX="8" startY="14" endX="103" endY="14"><Transform target="endX" value="8 + {gp_f} * 95" /><Stroke color="{col}" thickness="6" cap="ROUND" /></Line></PartDraw>')
-            if bar_kind == "we":
-                return '<PartDraw x="0" y="0" width="111" height="28"><Line startX="8" startY="14" endX="103" endY="14"><WeightedStroke colors="[COMPLICATION.WEIGHTED_ELEMENTS_COLORS]" weights="[COMPLICATION.WEIGHTED_ELEMENTS_WEIGHTS]" discreteGap="4" thickness="6" cap="ROUND" /></Line></PartDraw>'
-            return ""
+    def _wx_pair(pfx, g1, g2):
         def _one(gn, a, amb, col, sfx):
-            txt_cond = (f'<Condition><Expressions>'
-                        f'<Expression name="wx_{pfx}_{sfx}_i">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>'
-                        f'<Expression name="wx_{pfx}_{sfx}_t">[COMPLICATION.TITLE] != null</Expression></Expressions>'
-                        f'<Compare expression="wx_{pfx}_{sfx}_i"><PartImage x="24" y="1" width="30" height="27" tintColor="{col}"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" /></PartImage>'
-                        f'<PartText x="51" y="0" width="58" height="27"><Text align="START"><Font family="compfont" size="27" weight="BOLD" color="{col}"><Upper><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Upper></Font></Text></PartText></Compare>'
-                        f'<Compare expression="wx_{pfx}_{sfx}_t"><PartText x="0" y="0" width="111" height="27"><Text align="CENTER"><Font family="compfont" size="24" weight="BOLD" color="{col}"><Upper><Template>%s %s<Parameter expression="[COMPLICATION.TITLE]" /><Parameter expression="[COMPLICATION.TEXT]" /></Template></Upper></Font></Text></PartText></Compare>'
-                        f'<Default><PartText x="0" y="0" width="111" height="27"><Text align="CENTER"><Font family="compfont" size="27" weight="BOLD" color="{col}"><Upper><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Upper></Font></Text></PartText></Default></Condition>')
-            if bar_kind:
-                body = (f'<Condition><Expressions><Expression name="wx_{pfx}_{sfx}_tx">[COMPLICATION.TEXT] != null || [COMPLICATION.TITLE] != null</Expression></Expressions>'
-                        f'<Compare expression="wx_{pfx}_{sfx}_tx">{txt_cond}</Compare><Default>{_bar(col)}</Default></Condition>')
-            else:
-                body = txt_cond
-            return f'<Group x="0" y="0" width="111" height="28" alpha="{a}" name="g_chronograph_{gn}"><Variant mode="AMBIENT" target="alpha" value="{amb}" />{body}</Group>'
+            return (f'<Group x="0" y="0" width="111" height="28" alpha="{a}" name="g_chronograph_{gn}"><Variant mode="AMBIENT" target="alpha" value="{amb}" />'
+                    f'<Condition><Expressions><Expression name="wx_{pfx}_{sfx}">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
+                    f'<Compare expression="wx_{pfx}_{sfx}"><PartImage x="24" y="1" width="30" height="27" tintColor="{col}"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" /></PartImage>'
+                    f'<PartText x="51" y="0" width="58" height="27"><Text align="START"><Font family="compfont" size="27" weight="BOLD" color="{col}"><Upper><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Upper></Font></Text></PartText></Compare>'
+                    f'<Default><PartText x="0" y="0" width="111" height="27"><Text align="CENTER"><Font family="compfont" size="27" weight="BOLD" color="{col}"><Upper><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Upper></Font></Text></PartText></Default></Condition></Group>')
         return _one(g1, 204, 0, tc2, "i") + _one(g2, 0, 220, tc1, "a")
     _wx = ('<ComplicationSlot slotId="wx" x="170" y="160" width="111" height="28" supportedTypes="SHORT_TEXT WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE MONOCHROMATIC_IMAGE">'
            '<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" /><BoundingBox x="0" y="0" width="111" height="28" />'
            f'<Complication type="SHORT_TEXT">{_wx_pair("st", 4, 5)}</Complication>'
-           f'<Complication type="RANGED_VALUE">{_wx_pair("rv", 6, 7, "rv")}</Complication>'
-           f'<Complication type="GOAL_PROGRESS">{_wx_pair("gp", 8, 9, "gp")}</Complication>'
-           f'<Complication type="WEIGHTED_ELEMENTS">{_wx_pair("we", 10, 11, "we")}</Complication>'
+           f'<Complication type="RANGED_VALUE">{_wx_pair("rv", 6, 7)}</Complication>'
+           f'<Complication type="GOAL_PROGRESS">{_wx_pair("gp", 8, 9)}</Complication>'
+           f'<Complication type="WEIGHTED_ELEMENTS">{_wx_pair("we", 10, 11)}</Complication>'
            f'<Complication type="MONOCHROMATIC_IMAGE">'
            f'<Group x="0" y="0" width="111" height="28" alpha="204" name="g_chronograph_12"><Variant mode="AMBIENT" target="alpha" value="0" /><PartImage x="43" y="3" width="24" height="22" tintColor="{tc2}"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" /></PartImage></Group>'
            f'<Group x="0" y="0" width="111" height="28" alpha="0" name="g_chronograph_13"><Variant mode="AMBIENT" target="alpha" value="220" /><PartImage x="43" y="3" width="24" height="22" tintColor="{tc1}"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" /></PartImage></Group>'
@@ -4025,7 +3691,6 @@ def _wf_corsa():
         return _gwrap(body, f"g_corsa_{_gn[0]}", a, 0, 0, w, w, name_first=False, amb=amb)
     rv_f = "clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1)"
     gp_f = "clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1)"
-    gp_ov_f = "clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)"
     def _cbulb(sid, x, y, w, pfx, dpp, r_off, r_d, f_off, f_d, m_off, m_sz):
         cx = w / 2.0; aw = w - 12.0
         _gticks = (
@@ -4035,6 +3700,8 @@ def _wf_corsa():
         def _disc():
             return (_cg(f'<PartDraw x="0" y="0" width="{w}" height="{w}"><Ellipse x="{r_off:.1f}" y="{r_off:.1f}" width="{r_d:.1f}" height="{r_d:.1f}"><Stroke color="{tc1}" thickness="3.8" /></Ellipse></PartDraw>', 77, w, 0)
                     + _cg(f'<PartDraw x="0" y="0" width="{w}" height="{w}"><Ellipse x="{f_off:.1f}" y="{f_off:.1f}" width="{f_d:.1f}" height="{f_d:.1f}"><Fill color="{tc3}" /></Ellipse></PartDraw>', 26, w, 0))
+        def _ticks():
+            return _cg(f'<PartDraw x="0" y="0" width="{w}" height="{w}">{_tlines}</PartDraw>', 110, w, 80)
         def _gauge(kind, ex):
             _gn[0] += 2
             return (f'<Group x="0" y="0" width="{w}" height="{w}" alpha="210" name="g_corsa_{sid}_{kind}_hi"><Variant mode="AMBIENT" target="alpha" value="110" /><PartDraw x="0" y="0" width="{w}" height="{w}">{_gticks}</PartDraw></Group>'
@@ -4044,70 +3711,30 @@ def _wf_corsa():
         def _dot(nm, ex):
             dx = (w - 13) // 2
             return f'<Group name="{nm}" x="0" y="0" width="{w}" height="{w}" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="{ex}" /><PartDraw x="{dx}" y="0" width="13" height="13"><Ellipse x="0" y="0" width="13" height="13"><Fill color="{tc3}" /></Ellipse></PartDraw></Group>'
-        def _ramp(a0, a1, kind, expr=None):
-            tr = f'<Transform target="endAngle" value="{expr}" />' if expr else ""
-            return (f'<PartDraw x="0" y="0" width="{w}" height="{w}"><Arc centerX="{cx:.1f}" centerY="{cx:.1f}" width="{aw:.1f}" height="{aw:.1f}" startAngle="{a0}" endAngle="{a1}">{tr}'
-                    f'<WeightedStroke colors="[COMPLICATION.{kind}_COLORS]" interpolate="[COMPLICATION.{kind}_COLORS_INTERPOLATE]" thickness="9.4" cap="ROUND" /></Arc></PartDraw>')
-        def _rtxt(tag, sz_s=26, sz_l=20):
-            return (f'<Condition><Expressions><Expression name="{pfx}_rt_{tag}">[COMPLICATION.TITLE] != null</Expression></Expressions>'
-                    f'<Compare expression="{pfx}_rt_{tag}">'
-                    + _slot_pt(12, 22, w - 24, 22, 18, tc1, "facefont", "[COMPLICATION.TITLE]")
-                    + _slot_pt_len(10, 44, w - 20, 30, min(24, sz_s), min(18, sz_l), tc0, "facefont", f"{pfx}_rtv_{tag}")
-                    + f'</Compare><Default>'
-                    + _slot_pt_len(10, 34, w - 20, 34, sz_s, sz_l, tc0, "facefont", f"{pfx}_rv_{tag}")
-                    + '</Default></Condition>')
-        _ico_b = _slot_img(round(cx - 10), w - 20, 20, "[COMPLICATION.MONOCHROMATIC_IMAGE]", tc3)
-        # rushhour/main.css:215-224: icon+title+text (icon top 21%, title color-a, text color-d alpha 50%);
-        # icon+text (icon top y=34% -> y=23, text y=66% -> y=51 color-a)
-        _st_isz = round(w * 0.21); _st_ix = (w - _st_isz) // 2
+        _ico_b = _slot_img(42, 83, 20, "[COMPLICATION.MONOCHROMATIC_IMAGE]", tc3)
         st = (_disc()
               + f'<Condition><Expressions><Expression name="{pfx}_it">[COMPLICATION.MONOCHROMATIC_IMAGE] != null &amp;&amp; [COMPLICATION.TITLE] != null</Expression>'
               f'<Expression name="{pfx}_t">[COMPLICATION.TITLE] != null</Expression><Expression name="{pfx}_i">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
-              f'<Compare expression="{pfx}_it">{_slot_img(_st_ix, 11, _st_isz, "[COMPLICATION.MONOCHROMATIC_IMAGE]", tc3)}{_slot_pt(10, 35, w - 20, 28, 24, tc0, "facefont", "[COMPLICATION.TITLE]")}{_slot_pt(14, 65, w - 28, 22, 18, tc3, "facefont", "[COMPLICATION.TEXT]", alpha=128)}</Compare>'
-              f'<Compare expression="{pfx}_t">{_slot_pt(10, 22, w - 20, 26, 22, tc1, "facefont", "[COMPLICATION.TITLE]")}{_slot_pt_len(10, 49, w - 20, 30, 26, 20, tc0, "facefont", f"{pfx}_st")}</Compare>'
-              f'<Compare expression="{pfx}_i">{_slot_img(_st_ix, 23, _st_isz, "[COMPLICATION.MONOCHROMATIC_IMAGE]", tc3)}{_slot_pt_len(10, 50, w - 20, 32, 26, 20, tc0, "facefont", f"{pfx}_si")}</Compare>'
-              f'<Default>{_slot_pt_len(10, 33, w - 20, 36, 28, 21, tc0, "facefont", f"{pfx}_sd")}</Default></Condition>')
+              f'<Compare expression="{pfx}_it">{_slot_img(41, 13, 21, "[COMPLICATION.MONOCHROMATIC_IMAGE]", tc3)}{_slot_pt(8, 36, 87, 24, 21, tc1, "facefont", "[COMPLICATION.TITLE]")}{_slot_pt(10, 60, 83, 26, 24, tc0, "facefont", "[COMPLICATION.TEXT]")}</Compare>'
+              f'<Compare expression="{pfx}_t">{_slot_pt(8, 22, 87, 26, 22, tc1, "facefont", "[COMPLICATION.TITLE]")}{_slot_pt(10, 49, 83, 30, 26, tc0, "facefont", "[COMPLICATION.TEXT]")}</Compare>'
+              f'<Compare expression="{pfx}_i">{_ico_b}{_slot_pt(10, 32, 83, 34, 26, tc0, "facefont", "[COMPLICATION.TEXT]")}</Compare>'
+              f'<Default>{_slot_pt(10, 33, 83, 36, 28, tc0, "facefont", "[COMPLICATION.TEXT]")}</Default></Condition>')
         mono = _disc() + _slot_img(m_off, m_off, m_sz, "[COMPLICATION.MONOCHROMATIC_IMAGE]", tc3)
-        sm = (_disc()
-              + f'<Condition><Expressions><Expression name="{pfx}_si_ph">[COMPLICATION.SMALL_IMAGE_TYPE] == 2</Expression></Expressions>'
-              + f'<Compare expression="{pfx}_si_ph">{_slot_img(0, 0, w, "[COMPLICATION.SMALL_IMAGE]", None)}</Compare>'
-              + f'<Default>{_slot_img(m_off, m_off, m_sz, "[COMPLICATION.SMALL_IMAGE]", None)}</Default></Condition>')
+        sm = _disc() + _slot_img(m_off, m_off, m_sz, "[COMPLICATION.SMALL_IMAGE]", None)
         rv_e = f"216 + {rv_f} * 288"
-        rv_mm_e = f"254 + {rv_f} * 212"
         gp_e = f"216 + {gp_f} * 288"
-        gp_ov_e = f"216 + {gp_ov_f} * 288"
-        _rv_mm_bar = (f'<Condition><Expressions><Expression name="{pfx}_mm_rc">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression></Expressions>'
-                      f'<Compare expression="{pfx}_mm_rc">{_ramp(254, 466, "RANGED_VALUE")}</Compare>'
-                      f'<Default><PartDraw x="0" y="0" width="{w}" height="{w}"><Arc centerX="{cx:.1f}" centerY="{cx:.1f}" width="{aw:.1f}" height="{aw:.1f}" startAngle="254" endAngle="466"><Stroke color="{tc3}" thickness="9.4" cap="ROUND" /></Arc></PartDraw></Default></Condition>')
-        _rv_bar = (f'<Condition><Expressions><Expression name="{pfx}_rv_rc">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression></Expressions>'
-                   f'<Compare expression="{pfx}_rv_rc">{_ramp(216, 504, "RANGED_VALUE")}</Compare>'
-                   f'<Default>{_gauge("rv", rv_e)}</Default></Condition>')
-        rv = (f'<Condition><Expressions>'
-              f'<Expression name="{pfx}_rv_mm">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] == null</Expression>'
-              f'<Expression name="{pfx}_rvi">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
-              f'<Compare expression="{pfx}_rv_mm">{_rv_mm_bar}{_dot(pfx+"_rvmm", rv_mm_e)}{_rtxt("rvmm", 26, 20)}'
-              + _slot_pt(10, w - 36, 38, 22, 15, tc1, "facefont", "round([COMPLICATION.RANGED_VALUE_MIN])", align="START", fmt="%d")
-              + _slot_pt(w - 48, w - 36, 38, 22, 15, tc1, "facefont", "round([COMPLICATION.RANGED_VALUE_MAX])", align="END", fmt="%d")
-              + f'</Compare><Compare expression="{pfx}_rvi">{_rv_bar}{_dot(pfx+"_rvd", rv_e)}{_rtxt("rvi", 26, 20)}{_ico_b}</Compare>'
-              f'<Default>{_rv_bar}{_dot(pfx+"_rvdn", rv_e)}{_rtxt("rvd", 28, 21)}</Default></Condition>')
-        _gp_bar = (f'<Condition><Expressions><Expression name="{pfx}_gp_rc">[COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression></Expressions>'
-                   f'<Compare expression="{pfx}_gp_rc"><PartDraw x="0" y="0" width="{w}" height="{w}" alpha="77"><Arc centerX="{cx:.1f}" centerY="{cx:.1f}" width="{aw:.1f}" height="{aw:.1f}" startAngle="216" endAngle="504"><Stroke color="{tc3}" thickness="9.4" cap="ROUND" /></Arc></PartDraw>{_ramp(216, 504, "GOAL_PROGRESS", gp_e)}</Compare>'
-                   f'<Default>{_gauge("gp", gp_e)}</Default></Condition>'
-                   + f'<Condition><Expressions><Expression name="{pfx}_gp_ov">[COMPLICATION.GOAL_PROGRESS_VALUE] &gt; [COMPLICATION.GOAL_PROGRESS_TARGET_VALUE]</Expression></Expressions>'
-                   f'<Compare expression="{pfx}_gp_ov"><Group x="0" y="0" width="{w}" height="{w}" alpha="178" name="g_corsa_{sid}_gp_ov"><Variant mode="AMBIENT" target="alpha" value="0" />'
-                   f'<PartDraw x="0" y="0" width="{w}" height="{w}"><Arc centerX="{cx:.1f}" centerY="{cx:.1f}" width="{aw:.1f}" height="{aw:.1f}" startAngle="216" endAngle="504"><Transform target="endAngle" value="{gp_ov_e}" /><Stroke color="{tc3}" thickness="9.4" cap="BUTT" /></Arc></PartDraw></Group></Compare></Condition>')
-        gp = (_gp_bar + _dot(pfx+"_gpd", gp_e)
+        rv = (_gauge("rv", rv_e) + _dot(pfx+"_rvd", rv_e)
+              + f'<Condition><Expressions><Expression name="{pfx}_rvi">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
+              f'<Compare expression="{pfx}_rvi">{_slot_pt(10, 34, 83, 32, 26, tc0, "facefont", "[COMPLICATION.TEXT]")}{_ico_b}</Compare>'
+              f'<Default>{_slot_pt(10, 34, 83, 34, 28, tc0, "facefont", "[COMPLICATION.TEXT]")}</Default></Condition>')
+        gp = (_gauge("gp", gp_e) + _dot(pfx+"_gpd", gp_e)
               + f'<Condition><Expressions><Expression name="{pfx}_gpi">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
-              f'<Compare expression="{pfx}_gpi">{_rtxt("gpi", 24, 19)}{_ico_b}</Compare>'
-              f'<Default>{_rtxt("gpd", 26, 20)}</Default></Condition>')
-        def _we_arc(a0, a1):
-            return (f'<PartDraw x="0" y="0" width="{w}" height="{w}"><Variant mode="AMBIENT" target="alpha" value="180" />'
-                    f'<Arc centerX="{cx:.1f}" centerY="{cx:.1f}" width="{aw:.1f}" height="{aw:.1f}" startAngle="{a0}" endAngle="{a1}">'
-                    f'<WeightedStroke colors="[COMPLICATION.WEIGHTED_ELEMENTS_COLORS]" weights="[COMPLICATION.WEIGHTED_ELEMENTS_WEIGHTS]" thickness="9.4" cap="ROUND" discreteGap="4" /></Arc></PartDraw>')
-        we = (f'<Condition><Expressions><Expression name="{pfx}_wei">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
-              f'<Compare expression="{pfx}_wei">{_we_arc(216, 504)}{_rtxt("wei", 24, 19)}{_ico_b}</Compare>'
-              f'<Default>{_we_arc(180, 540)}{_rtxt("wed", 26, 20)}</Default></Condition>')
-        return (f'<ComplicationSlot slotId="{sid}" x="{x}" y="{y}" width="{w}" height="{w}" supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">'
+              f'<Compare expression="{pfx}_gpi">{_slot_pt(10, 34, 83, 32, 24, tc0, "facefont", "[COMPLICATION.TEXT]")}{_ico_b}</Compare>'
+              f'<Default>{_slot_pt(10, 34, 83, 34, 26, tc0, "facefont", "[COMPLICATION.TEXT]")}</Default></Condition>')
+        we = (_ticks()
+              + f'<PartDraw x="0" y="0" width="{w}" height="{w}"><Variant mode="AMBIENT" target="alpha" value="180" /><Arc centerX="51.5" centerY="51.5" width="90.0" height="90.0" startAngle="216" endAngle="504"><WeightedStroke colors="[COMPLICATION.WEIGHTED_ELEMENTS_COLORS]" weights="[COMPLICATION.WEIGHTED_ELEMENTS_WEIGHTS]" thickness="9.4" cap="ROUND" discreteGap="4" /></Arc></PartDraw>'
+              + _slot_pt(10, 34, 83, 32, 24, tc0, "facefont", "[COMPLICATION.TEXT]"))
+        return (f'<ComplicationSlot slotId="{sid}" x="{x}" y="{y}" width="{w}" height="{w}" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE">'
                 f'<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="{dpp}" /><BoundingOval x="0" y="0" width="{w}" height="{w}" />'
                 f'<Complication type="SHORT_TEXT">{st}</Complication><Complication type="MONOCHROMATIC_IMAGE">{mono}</Complication>'
                 f'<Complication type="SMALL_IMAGE">{sm}</Complication><Complication type="RANGED_VALUE">{rv}</Complication>'
@@ -4171,10 +3798,10 @@ def _wf_create():
         _trn[0] += 1
         return f'<Group name="g_create_tr_{_trn[0]}" x="0" y="0" width="450" height="450" alpha="51"><Variant mode="AMBIENT" target="alpha" value="40" />{pd}</Group>'
     _arcs_et = "".join([
-        _cf2_arc_slot("createArc0", 416, 22, 15, 75, False, "compfont", 23, "#FFFFFFFF", tc1, 20, 32.0, 38.0, 66.0, 17.0, 22.0, 40.0, 16.0, 40.0, 44.0, 75.0, 9.4, tc0, tc0, 18, 12, 8, "#FF000000", tc1, with_gp=True, track_wrap=_ctrack, gp_overflow_col=tc1, rt_ramp=True, we_stroke=True, t2_full=True),
-        _cf2_arc_slot("createArc1", 416, 22, 105, 165, True, "compfont", 23, "#FFFFFFFF", tc1, 20, 148.0, 142.0, 114.0, 107.0, 130.0, 112.0, 130.0, 106.0, 134.0, 165.0, 9.4, tc0, tc0, 18, 12, 8, "#FF000000", tc1, with_gp=True, track_wrap=_ctrack, gp_overflow_col=tc1, rt_ramp=True, we_stroke=True, t2_full=True),
-        _cf2_arc_slot("createArc2", 416, 22, 195, 255, True, "compfont", 23, "#FFFFFFFF", tc1, 20, 238.0, 232.0, 204.0, 197.0, 220.0, 202.0, 220.0, 196.0, 224.0, 255.0, 9.4, tc0, tc0, 18, 12, 8, "#FF000000", tc1, with_gp=True, track_wrap=_ctrack, gp_overflow_col=tc1, rt_ramp=True, we_stroke=True, t2_full=True),
-        _cf2_arc_slot("createArc3", 416, 22, 285, 345, False, "compfont", 23, "#FFFFFFFF", tc1, 20, 302.0, 308.0, 336.0, 287.0, 292.0, 310.0, 286.0, 310.0, 314.0, 345.0, 9.4, tc0, tc0, 18, 12, 8, "#FF000000", tc1, with_gp=True, track_wrap=_ctrack, gp_overflow_col=tc1, rt_ramp=True, we_stroke=True, t2_full=True),
+        _cf2_arc_slot("createArc0", 416, 22, 15, 75, False, "compfont", 23, "#FFFFFFFF", tc1, 20, 32.0, 38.0, 66.0, 17.0, 22.0, 40.0, 16.0, 40.0, 44.0, 75.0, 9.4, tc0, tc0, 18, 12, 8, "#FF000000", tc1, with_gp=True, track_wrap=_ctrack, rt_ramp=True, we_stroke=True),
+        _cf2_arc_slot("createArc1", 416, 22, 105, 165, True, "compfont", 23, "#FFFFFFFF", tc1, 20, 148.0, 142.0, 114.0, 107.0, 130.0, 112.0, 130.0, 106.0, 134.0, 165.0, 9.4, tc0, tc0, 18, 12, 8, "#FF000000", tc1, with_gp=True, track_wrap=_ctrack, rt_ramp=True, we_stroke=True),
+        _cf2_arc_slot("createArc2", 416, 22, 195, 255, True, "compfont", 23, "#FFFFFFFF", tc1, 20, 238.0, 232.0, 204.0, 197.0, 220.0, 202.0, 220.0, 196.0, 224.0, 255.0, 9.4, tc0, tc0, 18, 12, 8, "#FF000000", tc1, with_gp=True, track_wrap=_ctrack, rt_ramp=True, we_stroke=True),
+        _cf2_arc_slot("createArc3", 416, 22, 285, 345, False, "compfont", 23, "#FFFFFFFF", tc1, 20, 302.0, 308.0, 336.0, 287.0, 292.0, 310.0, 286.0, 310.0, 314.0, 345.0, 9.4, tc0, tc0, 18, 12, 8, "#FF000000", tc1, with_gp=True, track_wrap=_ctrack, rt_ramp=True, we_stroke=True),
     ])
     def _fd(x, y, w, h, fam, sz, expr):
         return f'<PartText x="{x}" y="{y}" width="{w}" height="{h}"><Text align="CENTER"><BitmapFont family="{fam}" size="{sz}" color="#FFFFFFFF"><Template>%d<Parameter expression="{expr}" /></Template></BitmapFont></Text></PartText>'
@@ -4292,84 +3919,44 @@ def _wf_weave():
               f'<Compare expression="{pfx}_it"><PartImage x="{ox+42}" y="{oy+9}" width="29" height="29" tintColor="#FFFFFFFF"><Variant mode="AMBIENT" target="alpha" value="180" /><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" /></PartImage>'
               f'<PartText x="{ox+6}" y="{oy+38}" width="101" height="36"><Variant mode="AMBIENT" target="alpha" value="200" /><Text align="CENTER"><Font family="compfont" size="30" color="{tc2}"><Template>%s<Parameter expression="[COMPLICATION.TITLE]" /></Template></Font></Text></PartText>'
               f'<PartText x="{ox+6}" y="{oy+72}" width="101" height="26" alpha="128"><Variant mode="AMBIENT" target="alpha" value="128" /><Text align="CENTER"><Font family="compfont" size="22" color="{tc2}"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></Text></PartText></Compare>'
-              f'<Compare expression="{pfx}_t"><PartText x="{ox+6}" y="{oy+20}" width="101" height="32"><Variant mode="AMBIENT" target="alpha" value="200" /><Text align="CENTER"><Font family="compfont" size="26" color="{tc2}"><Template>%s<Parameter expression="[COMPLICATION.TITLE]" /></Template></Font></Text></PartText>'
-              f'{_slot_pt_len(ox+6, oy+54, 101, 36, 30, 22, tc2, "compfont", f"{pfx}_st", amb=200)}</Compare>'
+              f'<Compare expression="{pfx}_t"><PartText x="{ox+6}" y="{oy+20}" width="101" height="36"><Variant mode="AMBIENT" target="alpha" value="200" /><Text align="CENTER"><Font family="compfont" size="30" color="{tc2}"><Template>%s<Parameter expression="[COMPLICATION.TITLE]" /></Template></Font></Text></PartText>'
+              f'<PartText x="{ox+6}" y="{oy+56}" width="101" height="36"><Variant mode="AMBIENT" target="alpha" value="200" /><Text align="CENTER"><Font family="compfont" size="30" color="{tc2}"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></Text></PartText></Compare>'
               f'<Compare expression="{pfx}_i"><PartImage x="{ox+42}" y="{oy+16}" width="29" height="29" tintColor="#FFFFFFFF"><Variant mode="AMBIENT" target="alpha" value="180" /><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" /></PartImage>'
-              f'{_slot_pt_len(ox+6, oy+50, 101, 40, 34, 24, tc2, "compfont", f"{pfx}_si", amb=200)}</Compare>'
-              f'<Default>{_slot_pt_len(ox+6, oy+36, 101, 42, 34, 24, tc2, "compfont", f"{pfx}_sd", amb=200)}</Default></Condition>')
-        lt = (f'{bg}<Condition><Expressions>'
-              f'<Expression name="{pfx}_lt_it">[COMPLICATION.MONOCHROMATIC_IMAGE] != null &amp;&amp; [COMPLICATION.TITLE] != null</Expression>'
-              f'<Expression name="{pfx}_lt_t">[COMPLICATION.TITLE] != null</Expression>'
-              f'<Expression name="{pfx}_lt_i">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
-              f'<Compare expression="{pfx}_lt_it"><PartImage x="{ox+44}" y="{oy+10}" width="25" height="25" tintColor="#FFFFFFFF"><Variant mode="AMBIENT" target="alpha" value="180" /><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" /></PartImage>'
-              f'{_slot_pt(ox+10, oy+37, 93, 24, 20, tc2, "compfont", "[COMPLICATION.TITLE]", amb=200)}'
-              f'{_slot_pt(ox+8, oy+61, 97, 34, 22, tc2, "compfont", "[COMPLICATION.TEXT]", amb=200, max_lines=2)}</Compare>'
-              f'<Compare expression="{pfx}_lt_t">{_slot_pt(ox+10, oy+22, 93, 26, 22, tc2, "compfont", "[COMPLICATION.TITLE]", amb=200)}'
-              f'{_slot_pt(ox+8, oy+49, 97, 40, 24, tc2, "compfont", "[COMPLICATION.TEXT]", amb=200, max_lines=2)}</Compare>'
-              f'<Compare expression="{pfx}_lt_i"><PartImage x="{ox+44}" y="{oy+16}" width="25" height="25" tintColor="#FFFFFFFF"><Variant mode="AMBIENT" target="alpha" value="180" /><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" /></PartImage>'
-              f'{_slot_pt(ox+8, oy+48, 97, 42, 24, tc2, "compfont", "[COMPLICATION.TEXT]", amb=200, max_lines=2)}</Compare>'
-              f'<Default>{_slot_pt(ox+8, oy+30, 97, 52, 24, tc2, "compfont", "[COMPLICATION.TEXT]", amb=200, max_lines=2)}</Default></Condition>')
+              f'<PartText x="{ox+6}" y="{oy+50}" width="101" height="40"><Variant mode="AMBIENT" target="alpha" value="200" /><Text align="CENTER"><Font family="compfont" size="34" color="{tc2}"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></Text></PartText></Compare>'
+              f'<Default><PartText x="{ox+6}" y="{oy+36}" width="101" height="42"><Variant mode="AMBIENT" target="alpha" value="200" /><Text align="CENTER"><Font family="compfont" size="34" color="{tc2}"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></Text></PartText></Default></Condition>')
+        lt = f'{bg}<PartText x="{ox+8}" y="{oy+34}" width="97" height="44"><Variant mode="AMBIENT" target="alpha" value="200" /><Text align="CENTER" maxLines="2"><Font family="compfont" size="24" color="{tc2}"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></Text></PartText>'
         mi = f'{bg}<PartImage x="{ox+27}" y="{oy+27}" width="58" height="58" tintColor="#FFFFFFFF"><Variant mode="AMBIENT" target="alpha" value="180" /><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" /></PartImage>'
-        si = (f'{bg}<Condition><Expressions><Expression name="{pfx}_si_ph">[COMPLICATION.SMALL_IMAGE_TYPE] == 2</Expression></Expressions>'
-              f'<Compare expression="{pfx}_si_ph"><PartImage x="{ox+2}" y="{oy+2}" width="109" height="109"><Variant mode="AMBIENT" target="alpha" value="170" /><Image resource="[COMPLICATION.SMALL_IMAGE]" /></PartImage></Compare>'
-              f'<Default><PartImage x="{ox+27}" y="{oy+27}" width="58" height="58"><Variant mode="AMBIENT" target="alpha" value="180" /><Image resource="[COMPLICATION.SMALL_IMAGE]" /></PartImage></Default></Condition>')
+        si = f'{bg}<PartImage x="{ox+27}" y="{oy+27}" width="58" height="58" tintColor="#FFFFFFFF"><Variant mode="AMBIENT" target="alpha" value="180" /><Image resource="[COMPLICATION.SMALL_IMAGE]" /></PartImage>'
         ph = f'{scr}<PartImage x="{ox+2}" y="{oy+2}" width="109" height="109"><Variant mode="AMBIENT" target="alpha" value="170" /><Image resource="[COMPLICATION.PHOTO_IMAGE]" /></PartImage>'
-        rv_f = "clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1)"
-        gp_f = "clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)"
-        gp_ov_f = "clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)"
-        def _w_track(a0, a1):
-            return f'<PartDraw x="{ox+3}" y="{oy+3}" width="107" height="107" alpha="77"><Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="{a0}" endAngle="{a1}"><Stroke color="{tc3}" thickness="11" cap="ROUND" /></Arc></PartDraw>'
-        def _w_ramp(a0, a1, kind, tag, expr=None):
-            tr = f'<Transform target="endAngle" value="{expr}" />' if expr else ""
-            en = f"{pfx}_rmp_{tag}"
-            return (f'<Condition><Expressions><Expression name="{en}">[COMPLICATION.{kind}_COLORS] != null</Expression></Expressions>'
-                    f'<Compare expression="{en}"><PartDraw x="{ox+3}" y="{oy+3}" width="107" height="107"><Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="{a0}" endAngle="{a1}">{tr}'
-                    f'<WeightedStroke colors="[COMPLICATION.{kind}_COLORS]" interpolate="[COMPLICATION.{kind}_COLORS_INTERPOLATE]" thickness="11" cap="ROUND" /></Arc></PartDraw></Compare>'
-                    f'<Default><PartDraw x="{ox+3}" y="{oy+3}" width="107" height="107"><Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="{a0}" endAngle="{a1}">{tr}<Stroke color="{tc3}" thickness="11" cap="ROUND" /></Arc></PartDraw></Default></Condition>')
-        def _w_bdot(gname, a0, sw, frac):
-            return (f'<Group name="{gname}" x="{ox}" y="{oy}" width="113" height="113" pivotX="0.5" pivotY="0.5">'
-                    f'<Transform target="angle" value="{a0} + ({frac}) * {sw}" />'
-                    f'<PartDraw x="48" y="0" width="17" height="17"><Ellipse x="0" y="0" width="17" height="17"><Fill color="#FF000000" /></Ellipse>'
-                    f'<Ellipse x="2.5" y="2.5" width="12" height="12"><Fill color="{tc2}" /></Ellipse></PartDraw></Group>')
-        def _w_sdot(gname, a0, sw, frac):
-            return (f'<Group name="{gname}" x="{ox}" y="{oy}" width="113" height="113" pivotX="0.5" pivotY="0.5">'
-                    f'<Transform target="angle" value="{a0} + ({frac}) * {sw}" />'
-                    f'<PartDraw x="52" y="4" width="9" height="9"><Ellipse x="0" y="0" width="9" height="9"><Fill color="#FF000000" /></Ellipse></PartDraw></Group>')
-        def _w_rtxt(tag):
-            return (f'<Condition><Expressions><Expression name="{pfx}_rt_{tag}">[COMPLICATION.TITLE] != null</Expression></Expressions>'
-                    f'<Compare expression="{pfx}_rt_{tag}">'
-                    + _slot_pt(ox+16, oy+22, 81, 24, 20, tc2, "compfont", "[COMPLICATION.TITLE]", amb=200)
-                    + _slot_pt_len(ox+14, oy+46, 85, 32, 26, 20, "#FFFFFFFF", "compfont", f"{pfx}_rtv_{tag}", amb=200)
-                    + f'</Compare><Default>'
-                    + _slot_pt_len(ox+14, oy+36, 85, 40, 34, 24, "#FFFFFFFF", "compfont", f"{pfx}_rv_{tag}", amb=200)
-                    + '</Default></Condition>')
-        _w_ico = f'<PartImage x="{ox+43}" y="{oy+85}" width="27" height="27" tintColor="{tc3}"><Variant mode="AMBIENT" target="alpha" value="180" /><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" /></PartImage>'
+        def _bar(tag, frac):
+            return (f'{blk}<Condition><Expressions><Expression name="{pfx}_{tag}">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
+                    f'<Compare expression="{pfx}_{tag}"><PartDraw x="{ox+3}" y="{oy+3}" width="107" height="107" alpha="77"><Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="210" endAngle="510"><Stroke color="{tc3}" thickness="11" cap="ROUND" /></Arc></PartDraw>'
+                    f'<PartDraw x="{ox+3}" y="{oy+3}" width="107" height="107"><Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="210" endAngle="510"><Transform target="endAngle" value="210 + ({frac}) * 300" /><Stroke color="{tc3}" thickness="11" cap="ROUND" /></Arc></PartDraw>'
+                    f'<PartImage x="{ox+43}" y="{oy+85}" width="27" height="27" tintColor="{tc3}"><Variant mode="AMBIENT" target="alpha" value="180" /><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" /></PartImage></Compare>'
+                    f'<Default><PartDraw x="{ox+3}" y="{oy+3}" width="107" height="107" alpha="77"><Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="180" endAngle="540"><Stroke color="{tc3}" thickness="11" cap="ROUND" /></Arc></PartDraw>'
+                    f'<PartDraw x="{ox+3}" y="{oy+3}" width="107" height="107"><Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="180" endAngle="540"><Transform target="endAngle" value="180 + ({frac}) * 360" /><Stroke color="{tc3}" thickness="11" cap="ROUND" /></Arc></PartDraw></Default></Condition>'
+                    f'<PartText x="{ox+14}" y="{oy+36}" width="85" height="40"><Variant mode="AMBIENT" target="alpha" value="200" /><Text align="CENTER"><Font family="compfont" size="34" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></Text></PartText>')
+        _rvf = "clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1)"
+        def _wdot(gn, a0, sw):
+            return (f'<Group name="{gn}" x="{ox+3}" y="{oy+3}" width="107" height="107" pivotX="0.5" pivotY="0.5">'
+                    f'<Transform target="angle" value="{a0} + ({_rvf}) * {sw}" />'
+                    f'<PartDraw x="45" y="-2" width="17" height="17"><Ellipse x="0" y="0" width="17" height="17"><Fill color="#FF000000" /></Ellipse>'
+                    f'<Ellipse x="2.5" y="2.5" width="12" height="12"><Fill color="#FFFFFFFF" /></Ellipse></PartDraw></Group>')
+        _wtxt = f'<PartText x="{ox+14}" y="{oy+36}" width="85" height="40"><Variant mode="AMBIENT" target="alpha" value="200" /><Text align="CENTER"><Font family="compfont" size="34" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></Text></PartText>'
+        _wico = f'<PartImage x="{ox+43}" y="{oy+85}" width="27" height="27" tintColor="{tc3}"><Variant mode="AMBIENT" target="alpha" value="180" /><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" /></PartImage>'
         rv = (f'{blk}<Condition><Expressions>'
-              f'<Expression name="{pfx}_rv_mm">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] == null</Expression>'
-              f'<Expression name="{pfx}_rv_rt">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>'
-              f'<Expression name="{pfx}_rv_ic">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
-              f'<Compare expression="{pfx}_rv_mm">{_w_ramp(254, 466, "RANGED_VALUE", "rvmm")}{_w_bdot(f"{pfx}_d_rvmm", 254, 212, rv_f)}{_w_rtxt("rvmm")}'
-              + _slot_pt(ox+6, oy+77, 42, 24, 18, tc2, "compfont", "round([COMPLICATION.RANGED_VALUE_MIN])", align="START", amb=200, fmt="%d")
-              + _slot_pt(ox+65, oy+77, 42, 24, 18, tc2, "compfont", "round([COMPLICATION.RANGED_VALUE_MAX])", align="END", amb=200, fmt="%d")
-              + f'</Compare><Compare expression="{pfx}_rv_rt">{_w_ramp(210, 510, "RANGED_VALUE", "rvrt")}{_w_bdot(f"{pfx}_d_rvrt", 210, 300, rv_f)}{_w_rtxt("rvrt")}{_w_ico}</Compare>'
-              f'<Compare expression="{pfx}_rv_ic">{_w_track(210, 510)}{_w_ramp(210, 510, "RANGED_VALUE", "rvic", f"210 + ({rv_f}) * 300")}{_w_sdot(f"{pfx}_d_rvic", 210, 300, rv_f)}{_w_rtxt("rvic")}{_w_ico}</Compare>'
-              f'<Default>{_w_track(180, 540)}{_w_ramp(180, 540, "RANGED_VALUE", "rvdf", f"180 + ({rv_f}) * 360")}{_w_sdot(f"{pfx}_d_rvdf", 180, 360, rv_f)}{_w_rtxt("rvdf")}</Default></Condition>')
-        def _w_gpov(a0, a1, tag):
-            sw_a = a1 - a0
-            return (f'<Condition><Expressions><Expression name="{pfx}_gpov_{tag}">[COMPLICATION.GOAL_PROGRESS_VALUE] &gt; [COMPLICATION.GOAL_PROGRESS_TARGET_VALUE]</Expression></Expressions>'
-                    f'<Compare expression="{pfx}_gpov_{tag}">'
-                    f'<PartDraw x="{ox+3}" y="{oy+3}" width="107" height="107"><Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="{a0}" endAngle="{a1}"><Transform target="endAngle" value="{a0} + ({gp_ov_f}) * {sw_a}" /><Stroke color="#FF000000" thickness="15" cap="ROUND" /></Arc></PartDraw>'
-                    f'<PartDraw x="{ox+3}" y="{oy+3}" width="107" height="107"><Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="{a0}" endAngle="{a1}"><Transform target="endAngle" value="{a0} + ({gp_ov_f}) * {sw_a}" /><Stroke color="#FFFFFFFF" thickness="11" cap="ROUND" /></Arc></PartDraw></Compare></Condition>')
-        gp = (f'{blk}<Condition><Expressions><Expression name="{pfx}_gi">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
-              f'<Compare expression="{pfx}_gi">{_w_track(210, 510)}{_w_ramp(210, 510, "GOAL_PROGRESS", "gpic", f"210 + ({gp_f}) * 300")}{_w_gpov(210, 510, "0")}{_w_sdot(f"{pfx}_d_gpic", 210, 300, gp_f)}{_w_rtxt("gpic")}{_w_ico}</Compare>'
-              f'<Default>{_w_track(180, 540)}{_w_ramp(180, 540, "GOAL_PROGRESS", "gpdf", f"180 + ({gp_f}) * 360")}{_w_gpov(180, 540, "1")}{_w_sdot(f"{pfx}_d_gpdf", 180, 360, gp_f)}{_w_rtxt("gpdf")}</Default></Condition>')
-        def _w_we(a0, a1):
-            return (f'<PartDraw x="{ox+3}" y="{oy+3}" width="107" height="107"><Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="{a0}" endAngle="{a1}">'
-                    f'<WeightedStroke colors="[COMPLICATION.WEIGHTED_ELEMENTS_COLORS]" weights="[COMPLICATION.WEIGHTED_ELEMENTS_WEIGHTS]" discreteGap="4" thickness="11" cap="ROUND" /></Arc></PartDraw>')
-        we = (f'{blk}<Condition><Expressions><Expression name="{pfx}_wi">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
-              f'<Compare expression="{pfx}_wi">{_w_we(210, 510)}{_w_rtxt("wei")}{_w_ico}</Compare>'
-              f'<Default>{_w_we(180, 540)}{_w_rtxt("wed")}</Default></Condition>')
-        return (f'    <ComplicationSlot slotId="{sid}" x="{sx}" y="{sy}" width="{sw}" height="{sh}" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">\n'
+              f'<Expression name="{pfx}_r1i">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>'
+              f'<Expression name="{pfx}_r1">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>'
+              f'<Expression name="{pfx}_ri">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
+              f'<Compare expression="{pfx}_r1i"><PartDraw x="{ox+3}" y="{oy+3}" width="107" height="107"><Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="210" endAngle="510"><Stroke color="{tc3}" thickness="11" cap="ROUND" /></Arc></PartDraw>{_wdot(pfx+"_di", 210, 300)}{_wico}</Compare>'
+              f'<Compare expression="{pfx}_r1"><PartDraw x="{ox+3}" y="{oy+3}" width="107" height="107"><Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="180" endAngle="540"><Stroke color="{tc3}" thickness="11" cap="ROUND" /></Arc></PartDraw>{_wdot(pfx+"_dn", 180, 360)}</Compare>'
+              f'<Compare expression="{pfx}_ri"><PartDraw x="{ox+3}" y="{oy+3}" width="107" height="107" alpha="77"><Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="210" endAngle="510"><Stroke color="{tc3}" thickness="11" cap="ROUND" /></Arc></PartDraw>'
+              f'<PartDraw x="{ox+3}" y="{oy+3}" width="107" height="107"><Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="210" endAngle="510"><Transform target="endAngle" value="210 + ({_rvf}) * 300" /><Stroke color="{tc3}" thickness="11" cap="ROUND" /></Arc></PartDraw>{_wico}</Compare>'
+              f'<Default><PartDraw x="{ox+3}" y="{oy+3}" width="107" height="107" alpha="77"><Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="180" endAngle="540"><Stroke color="{tc3}" thickness="11" cap="ROUND" /></Arc></PartDraw>'
+              f'<PartDraw x="{ox+3}" y="{oy+3}" width="107" height="107"><Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="180" endAngle="540"><Transform target="endAngle" value="180 + ({_rvf}) * 360" /><Stroke color="{tc3}" thickness="11" cap="ROUND" /></Arc></PartDraw></Default></Condition>{_wtxt}')
+        gp = _bar("gi", "clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)")
+        we = f'{scr}<PartDraw x="{ox+3}" y="{oy+3}" width="107" height="107" alpha="77"><Arc centerX="53.5" centerY="53.5" width="96" height="96" startAngle="0" endAngle="360"><Stroke color="{tc3}" thickness="11" cap="ROUND" /></Arc></PartDraw><PartText x="{ox+14}" y="{oy+36}" width="85" height="40"><Variant mode="AMBIENT" target="alpha" value="200" /><Text align="CENTER"><Font family="compfont" size="34" color="#FFFFFFFF"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></Text></PartText>'
+        return (f'    <ComplicationSlot slotId="{sid}" x="{sx}" y="{sy}" width="{sw}" height="{sh}" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE">\n'
                 f'      <BoundingOval x="{ox}" y="{oy}" width="113" height="113" />\n'
                 f'      <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />\n'
                 f'      <Complication type="SHORT_TEXT">{st}</Complication>\n'
@@ -4605,7 +4192,7 @@ def _wf_abstract():
         '<Compare expression="absShowSec"><AnalogClock x="0" y="0" width="450" height="450">'
         f'<SecondHand resource="second_hand" x="213" y="6" width="24" height="242" pivotX="0.5" pivotY="0.90496" tintColor="{tc3}"><Variant mode="AMBIENT" target="alpha" value="0"/></SecondHand>'
         '</AnalogClock></Compare></Condition>')
-    scene = _ticks + _cf1_bulb_slot("0", 175, 281, 101, "abs0", tc0, tc0, "#FFFFFFFF", tc0, icon_top=True, disc_alpha=30) + _ac
+    scene = _ticks + _cf1_bulb_slot("0", 175, 281, 101, "abs0", tc0, tc0, "#FFFFFFFF", tc0, ring_col=tc0, icon_top=True, disc_alpha=30) + _ac
     return _et_decl_pretty(
         '<WatchFace width="450" height="450"><Metadata key="CLOCK_TYPE" value="ANALOG"/><Metadata key="PREVIEW_TIME" value="10:09:36"/>'
         f'<UserConfigurations>{_color_cfg(_PAL_51, "graphite")}<ListConfiguration id="tickStyle" displayName="Styles" defaultValue="none"><ListOption id="none" displayName="None"/><ListOption id="numerals" displayName="Numerals"/></ListConfiguration>'
@@ -4712,7 +4299,7 @@ def _wf_large_scale():
             f'<TimeText format="h:mm" hourFormat="12" align="CENTER" x="0" y="86" width="450" height="139"><Variant mode="AMBIENT" target="alpha" value="0"/><Font family="facefont" size="152" weight="NORMAL" color="{tc0}"/></TimeText>'
             f'<TimeText format="h:mm" hourFormat="12" align="CENTER" x="0" y="86" width="450" height="139" alpha="0"><Variant mode="AMBIENT" target="alpha" value="220"/><Font family="aodfont" size="152" weight="LIGHT" color="{tc0}"/></TimeText>'
             '</DigitalClock></Default></Condition>')
-    _sl = _cf2_bulb_slot("0", 138, 231, 174, "ls0", tc1, tc1, tc1, 16.2, "#FFFFFFFF", tc1, black_bg=False, arc_w=157.0, gap_a0=212, gap_a1=508, st_val_sz=50, rv_sz=53, rv_y=54, rv_isz=46, rv_iy=127, dot_o=34, dot_i=22, dot_y=-8, disc_alpha=30, track_alpha=30, t2_full=True)
+    _sl = _cf2_bulb_slot("0", 138, 231, 174, "ls0", tc1, tc1, tc1, 16.2, "#FFFFFFFF", tc1, black_bg=False, arc_w=157.0, gap_a0=212, gap_a1=508, st_val_sz=50, rv_sz=53, rv_y=54, rv_isz=46, rv_iy=127, dot_o=34, dot_i=22, dot_y=-8, disc_alpha=30, track_alpha=30)
     return _et_decl_pretty(
         '<WatchFace width="450" height="450"><Metadata key="CLOCK_TYPE" value="DIGITAL"/><Metadata key="PREVIEW_TIME" value="10:09:36"/>'
         f'<UserConfigurations>{_color_cfg(_PAL_51, "spring")}</UserConfigurations>'
@@ -4741,9 +4328,9 @@ def _wf_time_in_time():
              f'<SecondHand resource="second_hand" x="147" y="100" width="2" height="160" pivotX="0.5" pivotY="0.78125" tintColor="{tc2}"><Variant mode="AMBIENT" target="alpha" value="0" /></SecondHand></AnalogClock>'
              f'<PartDraw x="145" y="222" width="6" height="6"><Variant mode="AMBIENT" target="alpha" value="0" /><Ellipse x="0" y="0" width="6" height="6"><Fill color="{tc2}" /></Ellipse></PartDraw></Group></Compare></Condition>')
     _sl = (
-        _cf2_bulb_slot("0", 257, 46, 102, "tit0", "#FF1E181C", "#FF1E181C", tc0, 9.0, "#FFF2F2F2", tc0, arc_w=91.0, gap_a0=206, gap_a1=514, st_i0_y=7, st_title_sz=34, st_val_sz=29, rv_sz=31, rv_y=32, rv_isz=26, rv_iy=75, dot_o=16, dot_i=10, dot_y=-2, t2_full=True)
-        + _cf2_bulb_slot("1", 311, 175, 100, "tit1", "#FF1E181C", "#FF1E181C", tc0, 9.0, "#FFF2F2F2", tc0, arc_w=89.0, gap_a0=210, gap_a1=510, st_i0_y=7, st_title_sz=33, st_val_sz=28, rv_sz=30, rv_y=31, rv_isz=25, rv_iy=74, dot_o=16, dot_i=10, dot_y=-2, t2_full=True)
-        + _cf2_bulb_slot("2", 257, 301, 102, "tit2", "#FF1E181C", "#FF1E181C", tc0, 9.0, "#FFF2F2F2", tc0, arc_w=91.0, gap_a0=212, gap_a1=508, st_i0_y=7, st_title_sz=34, st_val_sz=29, rv_sz=31, rv_y=32, rv_isz=26, rv_iy=75, dot_o=16, dot_i=10, dot_y=-2, t2_full=True)
+        _cf2_bulb_slot("0", 257, 46, 102, "tit0", "#FF1E181C", "#FF1E181C", tc0, 9.0, "#FFF2F2F2", tc0, arc_w=91.0, gap_a0=206, gap_a1=514, st_i0_y=7, st_title_sz=34, st_val_sz=29, rv_sz=31, rv_y=32, rv_isz=26, rv_iy=75, dot_o=16, dot_i=10, dot_y=-2)
+        + _cf2_bulb_slot("1", 311, 175, 100, "tit1", "#FF1E181C", "#FF1E181C", tc0, 9.0, "#FFF2F2F2", tc0, arc_w=89.0, gap_a0=210, gap_a1=510, st_i0_y=7, st_title_sz=33, st_val_sz=28, rv_sz=30, rv_y=31, rv_isz=25, rv_iy=74, dot_o=16, dot_i=10, dot_y=-2)
+        + _cf2_bulb_slot("2", 257, 301, 102, "tit2", "#FF1E181C", "#FF1E181C", tc0, 9.0, "#FFF2F2F2", tc0, arc_w=91.0, gap_a0=212, gap_a1=508, st_i0_y=7, st_title_sz=34, st_val_sz=29, rv_sz=31, rv_y=32, rv_isz=26, rv_iy=75, dot_o=16, dot_i=10, dot_y=-2)
     )
     return _et_decl_pretty(
         '<WatchFace width="450" height="450"><Metadata key="CLOCK_TYPE" value="ANALOG"/><Metadata key="PREVIEW_TIME" value="10:09:36"/>'
@@ -4789,7 +4376,7 @@ def _wf_ink():
         f'<Compare expression="ink_hours_ii"><Group name="inkHours2" x="0" y="0" width="450" height="450">{_n18_ticks(225, 225, 60, _c, 206.0, 221.0, "2.3", 213.0, "1.4")}{_n18_nums("inkHours2Txt", 225, 225, 187, 57, 41, 26, _c)}</Group></Compare>'
         f'<Default><Group name="inkCard1" x="0" y="0" width="450" height="450">{_c1}</Group></Default></Condition>')
     _slots = "".join(
-        _cf2_bulb_slot(str(i), x, y, 101, f"ink{i}", tc0, tc0, tc0, 9, "#FFFFFFFF", tc0, dpp="SHORT_TEXT", dot_o=24, dot_i=16, dot_y=-8, rv_iy=73, disc_alpha=30, track_alpha=30, t2_full=True)
+        _cf2_bulb_slot(str(i), x, y, 101, f"ink{i}", tc0, tc0, tc0, 9, "#FFFFFFFF", tc0, dpp="SHORT_TEXT", dot_o=24, dot_i=16, dot_y=-8, rv_iy=73, disc_alpha=30, track_alpha=30)
         for i, (x, y) in enumerate([(175, 68), (175, 281), (68, 175), (281, 175)]))
     _hands = ('<Condition><Expressions><Expression name="inkSolidHour">[CONFIGURATION.solidHourHand] == "TRUE"</Expression></Expressions>'
               '<Compare expression="inkSolidHour"><AnalogClock x="0" y="0" width="450" height="450">'
@@ -4833,9 +4420,36 @@ def _wf_shapes():
         '<PartDraw x="212" y="407" width="27" height="27"><Arc centerX="13.5" centerY="13.5" width="20" height="20" startAngle="90" endAngle="405"><Stroke color="#FFFFFFFF" thickness="5" cap="BUTT" /></Arc><Rectangle x="13" y="11" width="12" height="5"><Fill color="#FFFFFFFF" /></Rectangle></PartDraw>'
         '<PartDraw x="14" y="215" width="20" height="20" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="45" /><RoundRectangle x="0" y="0" width="20" height="20" cornerRadiusX="3" cornerRadiusY="3"><Fill color="#FFF28B82" /></RoundRectangle></PartDraw>'
         f'<Condition><Expressions><Expression name="isHours">[CONFIGURATION.layout] == "hours"</Expression></Expressions><Compare expression="isHours"><Group name="shapesNonCardinal" x="0" y="0" width="450" height="450">{_noncard}</Group></Compare></Condition></Group>')
-    _sl = _cf1_bulb_slot("0", 173, 281, 101, "shp0", tc3, tc3, "#FFFFFFFF", tc3,
-                         ring_col=tc3, track_col=tc3, ring_th=8, arc_w=90,
-                         disc_alpha=30, track_alpha=51, black_bg=True, dot_y=-3)
+    _rv_f = "clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1)"
+    _gp_f = "clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1)"
+    _s_disc = f'<PartDraw x="0" y="0" width="101" height="101" alpha="30"><Ellipse x="0" y="0" width="101" height="101"><Fill color="{tc3}" /></Ellipse></PartDraw>'
+    _s_blk = '<PartDraw x="0" y="0" width="101" height="101"><Ellipse x="0" y="0" width="101" height="101"><Fill color="#FF000000" /></Ellipse></PartDraw>'
+    def _s_arc(a0, a1, col, tr="", alpha=None):
+        al = f' alpha="{alpha}"' if alpha is not None else ""
+        return f'<PartDraw x="0" y="0" width="101" height="101"{al}><Arc centerX="50.5" centerY="50.5" width="90" height="90" startAngle="{a0}" endAngle="{a1}">{tr}<Stroke color="{col}" thickness="8" cap="ROUND" /></Arc></PartDraw>'
+    def _s_ind(gn, expr):
+        return f'<Group name="{gn}" x="0" y="0" width="101" height="101" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="{expr}" /><PartDraw x="42" y="-3" width="17" height="17"><Ellipse x="0" y="0" width="17" height="17"><Fill color="#FF000000" /></Ellipse><Ellipse x="3" y="3" width="11" height="11"><Fill color="#FFFFFFFF" /></Ellipse></PartDraw></Group>'
+    _s_ico = _slot_img(38, 72, 24, "[COMPLICATION.MONOCHROMATIC_IMAGE]", tc3)
+    _sl = (
+        '<ComplicationSlot slotId="0" x="173" y="281" width="101" height="101" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE">'
+        '<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" /><BoundingOval x="0" y="0" width="101" height="101" />'
+        f'<Complication type="SHORT_TEXT">{_s_disc}{_cf1_short_cond(101, "shp0", tc3, "#FFFFFFFF", tc3)}</Complication>'
+        f'<Complication type="LONG_TEXT">{_s_disc}{_slot_pt(8, 20, 85, 24, 20, tc3, "facefont", "[COMPLICATION.TITLE]")}{_slot_pt(8, 44, 85, 40, 26, "#FFFFFFFF", "facefont", "[COMPLICATION.TEXT]")}</Complication>'
+        f'<Complication type="MONOCHROMATIC_IMAGE">{_s_disc}{_slot_img(22, 22, 56, "[COMPLICATION.MONOCHROMATIC_IMAGE]", tc3)}</Complication>'
+        f'<Complication type="SMALL_IMAGE">{_s_disc}{_slot_img(22, 22, 56, "[COMPLICATION.SMALL_IMAGE]", None)}</Complication>'
+        f'<Complication type="PHOTO_IMAGE">{_slot_img(5, 5, 91, "[COMPLICATION.PHOTO_IMAGE]", None)}</Complication>'
+        f'<Complication type="RANGED_VALUE">{_s_blk}<Condition><Expressions>'
+        '<Expression name="shp_rv1i">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>'
+        '<Expression name="shp_rv1">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>'
+        '<Expression name="shp_rvi">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
+        f'<Compare expression="shp_rv1i">{_s_arc(210, 510, tc3)}{_s_ind("shp_ind1", f"210 + {_rv_f} * 300")}{_slot_pt(14, 28, 73, 42, 30, "#FFFFFFFF", "facefont", "[COMPLICATION.TEXT]")}{_s_ico}</Compare>'
+        f'<Compare expression="shp_rv1">{_s_arc(0, 360, tc3)}{_s_ind("shp_ind2", f"{_rv_f} * 360")}{_slot_pt(14, 30, 73, 42, 30, "#FFFFFFFF", "facefont", "[COMPLICATION.TEXT]")}</Compare>'
+        f'<Compare expression="shp_rvi">{_s_arc(210, 510, tc3, alpha=51)}{_s_arc(210, 510, tc3, f"<Transform target=&quot;endAngle&quot; value=&quot;210 + {_rv_f} * 300&quot; />")}{_slot_pt(14, 28, 73, 42, 30, "#FFFFFFFF", "facefont", "[COMPLICATION.TEXT]")}{_s_ico}</Compare>'
+        f'<Default>{_s_arc(0, 360, tc3, alpha=51)}{_s_arc(0, 360, tc3, f"<Transform target=&quot;endAngle&quot; value=&quot;{_rv_f} * 360&quot; />")}{_slot_pt(14, 30, 73, 42, 30, "#FFFFFFFF", "facefont", "[COMPLICATION.TEXT]")}</Default></Condition></Complication>'
+        f'<Complication type="GOAL_PROGRESS">{_s_blk}<Condition><Expressions><Expression name="shp_gpi">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
+        f'<Compare expression="shp_gpi">{_s_arc(210, 510, tc3, alpha=51)}{_s_arc(210, 510, tc3, f"<Transform target=&quot;endAngle&quot; value=&quot;210 + {_gp_f} * 300&quot; />")}{_slot_pt(14, 32, 73, 36, 25, "#FFFFFFFF", "facefont", "[COMPLICATION.TEXT]")}{_s_ico}</Compare>'
+        f'<Default>{_s_arc(0, 360, tc3, alpha=51)}{_s_arc(0, 360, tc3, f"<Transform target=&quot;endAngle&quot; value=&quot;{_gp_f} * 360&quot; />")}{_slot_pt(14, 32, 73, 36, 25, "#FFFFFFFF", "facefont", "[COMPLICATION.TEXT]")}</Default></Condition></Complication>'
+        f'<Complication type="WEIGHTED_ELEMENTS">{_s_arc(0, 360, tc3, alpha=51)}{_slot_pt(14, 32, 73, 36, 28, "#FFFFFFFF", "facefont", "[COMPLICATION.TEXT]")}</Complication></ComplicationSlot>').replace("&quot;", '"')
     _hands = ('<AnalogClock x="0" y="0" width="450" height="450">'
               f'<HourHand resource="hour_hand" x="206" y="90" width="39" height="152" pivotX="0.5" pivotY="0.88816" tintColor="{tc0}"><Variant mode="AMBIENT" target="alpha" value="0" /></HourHand>'
               f'<HourHand resource="hour_hand_aod" x="206" y="90" width="39" height="152" pivotX="0.5" pivotY="0.88816" tintColor="{tc0}" alpha="0"><Variant mode="AMBIENT" target="alpha" value="255" /></HourHand>'
@@ -4854,9 +4468,9 @@ def _wf_rotation():
         _a = math.radians(_h * 30)
         _s, _c = math.sin(_a), -math.cos(_a)
         _ticks.append(f'<Line startX="{225 + 169.0 * _s:.1f}" startY="{225 + 169.0 * _c:.1f}" endX="{225 + 225.0 * _s:.1f}" endY="{225 + 225.0 * _c:.1f}"><Stroke color="{tc1}" thickness="11" cap="ROUND" /></Line>')
-    _keep = ["SHORT_TEXT", "MONOCHROMATIC_IMAGE", "SMALL_IMAGE", "RANGED_VALUE", "GOAL_PROGRESS", "WEIGHTED_ELEMENTS"]
+    _keep = ["WEIGHTED_ELEMENTS", "GOAL_PROGRESS", "RANGED_VALUE", "SHORT_TEXT", "MONOCHROMATIC_IMAGE", "SMALL_IMAGE"]
     _slots = "".join(
-        _cf1_bulb_slot(str(i), x, y, 103, f"rot{i}", tc1, tc1, "#FFFFFFFF", tc1, ind_outer_col="#FF000000", ind_inner_col="#FFFFFFFF", keep_types=_keep, disc_alpha=30)
+        _cf1_bulb_slot(str(i), x, y, 103, f"rot{i}", tc1, tc1, "#FFFFFFFF", tc1, ring_col=tc1, ind_outer_col="#FF000000", ind_inner_col="#FFFFFFFF", keep_types=_keep, disc_alpha=30)
         for i, (x, y) in enumerate([(84, 173), (173, 84), (263, 173), (173, 263)]))
     _rest = (
         '<Condition><Expressions><Expression name="rotShowDisc">[CONFIGURATION.layout] != "minimal"</Expression></Expressions><Compare expression="rotShowDisc">'
@@ -4898,68 +4512,18 @@ def _wf_bedtime():
             f'<Compare expression="bed12">{_d(10, "floor([HOUR_1_12]/10)")}{_d(105, "[HOUR_1_12]%10")}{_col}{_m}</Compare>'
             f'<Compare expression="bed24">{_d(10, "floor([HOUR_0_23]/10)")}{_d(105, "[HOUR_0_23]%10")}{_col}{_m}</Compare></Condition>')
     _t_ico = f'<PartText x="0" y="0" width="400" height="400" alpha="139"><Variant mode="AMBIENT" target="alpha" value="125" /><TextCircular centerX="200" centerY="200" width="262" height="262" startAngle="199" endAngle="150" direction="COUNTER_CLOCKWISE" align="CENTER"><Font family="arcfont" size="29" weight="BOLD" color="{_tc}" letterSpacing="0.4"><Upper><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Upper></Font></TextCircular></PartText>'
-    _t_ico_tt = f'<PartText x="0" y="0" width="400" height="400" alpha="139"><Variant mode="AMBIENT" target="alpha" value="125" /><TextCircular centerX="200" centerY="200" width="262" height="262" startAngle="199" endAngle="150" direction="COUNTER_CLOCKWISE" align="CENTER"><Font family="arcfont" size="25" weight="BOLD" color="{_tc}"><Upper><Template>%s %s<Parameter expression="[COMPLICATION.TITLE]" /><Parameter expression="[COMPLICATION.TEXT]" /></Template></Upper></Font></TextCircular></PartText>'
     _t_no = f'<PartText x="0" y="0" width="400" height="400" alpha="139"><Variant mode="AMBIENT" target="alpha" value="125" /><TextCircular centerX="200" centerY="200" width="262" height="262" startAngle="208" endAngle="152" direction="COUNTER_CLOCKWISE" align="CENTER"><Font family="arcfont" size="29" weight="BOLD" color="{_tc}"><Upper><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Upper></Font></TextCircular></PartText>'
-    _t_no_tt = f'<PartText x="0" y="0" width="400" height="400" alpha="139"><Variant mode="AMBIENT" target="alpha" value="125" /><TextCircular centerX="200" centerY="200" width="262" height="262" startAngle="208" endAngle="152" direction="COUNTER_CLOCKWISE" align="CENTER"><Font family="arcfont" size="25" weight="BOLD" color="{_tc}"><Upper><Template>%s %s<Parameter expression="[COMPLICATION.TITLE]" /><Parameter expression="[COMPLICATION.TEXT]" /></Template></Upper></Font></TextCircular></PartText>'
-    _ico_l = _slot_img(132, 307, 24, "[COMPLICATION.MONOCHROMATIC_IMAGE]", _tc, amb=125, alpha=139, angle="25.0")
-    def _st_comp(tag):
-        return (f'<Condition><Expressions>'
-                f'<Expression name="bed_{tag}_it">[COMPLICATION.MONOCHROMATIC_IMAGE] != null &amp;&amp; [COMPLICATION.TITLE] != null</Expression>'
-                f'<Expression name="bed_{tag}_i">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>'
-                f'<Expression name="bed_{tag}_t">[COMPLICATION.TITLE] != null</Expression></Expressions>'
-                f'<Compare expression="bed_{tag}_it">{_ico_l}{_t_ico_tt}</Compare>'
-                f'<Compare expression="bed_{tag}_i">{_ico_l}{_t_ico}</Compare>'
-                f'<Compare expression="bed_{tag}_t">{_t_no_tt}</Compare>'
-                f'<Default>{_t_no}</Default></Condition>')
-    # Bottom arc progress/rating/weighted bar occupies right segment (174..152 CCW -> 152..174 CW) at r=131 (width=262) inside BoundingArc (width=300, thickness=44 -> r=106..150)
-    _rv_f = "clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1)"
-    _gp_f = "clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)"
-    _gp_ov_f = "clamp(([COMPLICATION.GOAL_PROGRESS_VALUE] % clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000)) / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1)"
-    _bt_ico = f'<PartText x="0" y="0" width="400" height="400" alpha="139"><Variant mode="AMBIENT" target="alpha" value="125" /><TextCircular centerX="200" centerY="200" width="262" height="262" startAngle="199" endAngle="177" direction="COUNTER_CLOCKWISE" align="CENTER"><Font family="arcfont" size="24" weight="BOLD" color="{_tc}"><Upper><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Upper></Font></TextCircular></PartText>'
-    _bt_no = f'<PartText x="0" y="0" width="400" height="400" alpha="139"><Variant mode="AMBIENT" target="alpha" value="125" /><TextCircular centerX="200" centerY="200" width="262" height="262" startAngle="208" endAngle="177" direction="COUNTER_CLOCKWISE" align="CENTER"><Font family="arcfont" size="24" weight="BOLD" color="{_tc}"><Upper><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Upper></Font></TextCircular></PartText>'
-    _b_track = f'<PartDraw x="0" y="0" width="400" height="400" alpha="56"><Variant mode="AMBIENT" target="alpha" value="45" /><Arc centerX="200" centerY="200" width="262" height="262" startAngle="152" endAngle="174"><Stroke color="{_tc}" thickness="8" cap="ROUND" /></Arc></PartDraw>'
-    def _b_ramp(kind, tag, expr=None):
-        tr = f'<Transform target="endAngle" value="{expr}" />' if expr else ""
-        return (f'<Condition><Expressions><Expression name="bed_rmp_{tag}">[COMPLICATION.{kind}_COLORS] != null</Expression></Expressions>'
-                f'<Compare expression="bed_rmp_{tag}"><PartDraw x="0" y="0" width="400" height="400" alpha="170"><Variant mode="AMBIENT" target="alpha" value="125" /><Arc centerX="200" centerY="200" width="262" height="262" startAngle="152" endAngle="174">{tr}'
-                f'<WeightedStroke colors="[COMPLICATION.{kind}_COLORS]" interpolate="[COMPLICATION.{kind}_COLORS_INTERPOLATE]" thickness="8" cap="ROUND" /></Arc></PartDraw></Compare>'
-                f'<Default><PartDraw x="0" y="0" width="400" height="400" alpha="170"><Variant mode="AMBIENT" target="alpha" value="125" /><Arc centerX="200" centerY="200" width="262" height="262" startAngle="152" endAngle="174">{tr}<Stroke color="{_tc}" thickness="8" cap="ROUND" /></Arc></PartDraw></Default></Condition>')
-    def _b_dot(gname):
-        return (f'<Group name="{gname}" x="0" y="0" width="400" height="400" pivotX="0.5" pivotY="0.5">'
-                f'<Transform target="angle" value="152 + {_rv_f} * 22" />'
-                f'<PartDraw x="193" y="62" width="14" height="14"><Ellipse x="0" y="0" width="14" height="14"><Fill color="#FF000000" /></Ellipse>'
-                f'<Ellipse x="3" y="3" width="8" height="8"><Fill color="{_tc}" /></Ellipse></PartDraw></Group>')
-    _rv_body = (f'<Condition><Expressions>'
-                '<Expression name="bed_rv_0">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>'
-                '<Expression name="bed_rv_1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>'
-                '<Expression name="bed_rv_2">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
-                f'<Compare expression="bed_rv_0">{_ico_l}{_bt_ico}{_b_ramp("RANGED_VALUE", "rv0")}{_b_dot("bed_rvd0")}</Compare>'
-                f'<Compare expression="bed_rv_1">{_bt_no}{_b_ramp("RANGED_VALUE", "rv1")}{_b_dot("bed_rvd1")}</Compare>'
-                f'<Compare expression="bed_rv_2">{_ico_l}{_bt_ico}{_b_track}{_b_ramp("RANGED_VALUE", "rv2", f"152 + {_rv_f} * 22")}</Compare>'
-                f'<Default>{_bt_no}{_b_track}{_b_ramp("RANGED_VALUE", "rv3", f"152 + {_rv_f} * 22")}</Default></Condition>')
-    _gp_ov = (f'<Condition><Expressions><Expression name="bed_gp_ov">[COMPLICATION.GOAL_PROGRESS_VALUE] &gt; [COMPLICATION.GOAL_PROGRESS_TARGET_VALUE]</Expression></Expressions>'
-              f'<Compare expression="bed_gp_ov"><PartDraw x="0" y="0" width="400" height="400" alpha="200"><Variant mode="AMBIENT" target="alpha" value="125" /><Arc centerX="200" centerY="200" width="262" height="262" startAngle="152" endAngle="174"><Transform target="endAngle" value="152 + {_gp_ov_f} * 22" /><Stroke color="#FFFFFFFF" thickness="8" cap="ROUND" /></Arc></PartDraw></Compare></Condition>')
-    _gp_body = (f'<Condition><Expressions><Expression name="bed_gp_i">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
-                f'<Compare expression="bed_gp_i">{_ico_l}{_bt_ico}{_b_track}{_b_ramp("GOAL_PROGRESS", "gp0", f"152 + {_gp_f} * 22")}{_gp_ov}</Compare>'
-                f'<Default>{_bt_no}{_b_track}{_b_ramp("GOAL_PROGRESS", "gp1", f"152 + {_gp_f} * 22")}{_gp_ov}</Default></Condition>')
-    _we_arc = '<PartDraw x="0" y="0" width="400" height="400" alpha="170"><Variant mode="AMBIENT" target="alpha" value="125" /><Arc centerX="200" centerY="200" width="262" height="262" startAngle="152" endAngle="174"><WeightedStroke colors="[COMPLICATION.WEIGHTED_ELEMENTS_COLORS]" weights="[COMPLICATION.WEIGHTED_ELEMENTS_WEIGHTS]" discreteGap="3" thickness="8" cap="ROUND" /></Arc></PartDraw>'
-    _we_body = (f'<Condition><Expressions><Expression name="bed_we_i">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
-                f'<Compare expression="bed_we_i">{_ico_l}{_bt_ico}{_we_arc}</Compare>'
-                f'<Default>{_bt_no}{_we_arc}</Default></Condition>')
-    _si_body = (f'<Condition><Expressions><Expression name="bed_si_ph">[COMPLICATION.SMALL_IMAGE_TYPE] == 2</Expression></Expressions>'
-                f'<Compare expression="bed_si_ph">{_slot_img(184, 312, 32, "[COMPLICATION.SMALL_IMAGE]", None, amb=125, alpha=139)}</Compare>'
-                f'<Default>{_slot_img(188, 316, 24, "[COMPLICATION.SMALL_IMAGE]", None, amb=125, alpha=139)}</Default></Condition>')
+    def _tcomp(ctype, tag):
+        return (f'<Complication type="{ctype}"><Condition><Expressions><Expression name="bed_{tag}_0">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
+                f'<Compare expression="bed_{tag}_0">{_slot_img(132, 307, 24, "[COMPLICATION.MONOCHROMATIC_IMAGE]", _tc, amb=125, alpha=139, angle="25.0")}{_t_ico}</Compare>'
+                f'<Default>{_t_no}</Default></Condition></Complication>')
     _slot = (
         '<ComplicationSlot slotId="bedtimeArc" x="25" y="25" width="400" height="400" supportedTypes="SHORT_TEXT LONG_TEXT RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS MONOCHROMATIC_IMAGE SMALL_IMAGE">'
         '<DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />'
         '<BoundingArc centerX="200" centerY="200" width="258" height="258" thickness="28" startAngle="150" endAngle="212" />'
-        f'<Complication type="SHORT_TEXT">{_st_comp("st")}</Complication>'
-        f'<Complication type="LONG_TEXT">{_st_comp("lt")}</Complication>'
-        f'<Complication type="RANGED_VALUE">{_rv_body}</Complication>'
-        f'<Complication type="GOAL_PROGRESS">{_gp_body}</Complication>'
-        f'<Complication type="WEIGHTED_ELEMENTS">{_we_body}</Complication>'
+        f'{_tcomp("SHORT_TEXT", "st")}<Complication type="LONG_TEXT">{_t_no}</Complication>{_tcomp("RANGED_VALUE", "rv")}{_tcomp("GOAL_PROGRESS", "gp")}{_tcomp("WEIGHTED_ELEMENTS", "we")}'
         f'<Complication type="MONOCHROMATIC_IMAGE">{_slot_img(188, 316, 24, "[COMPLICATION.MONOCHROMATIC_IMAGE]", _tc, amb=125, alpha=139)}</Complication>'
-        f'<Complication type="SMALL_IMAGE">{_si_body}</Complication></ComplicationSlot>')
+        f'<Complication type="SMALL_IMAGE">{_slot_img(188, 316, 24, "[COMPLICATION.SMALL_IMAGE]", _tc, amb=125, alpha=139)}</Complication></ComplicationSlot>')
     return _et_decl_pretty(
         '<WatchFace width="450" height="450"><Metadata key="CLOCK_TYPE" value="DIGITAL"/><Metadata key="PREVIEW_TIME" value="10:09:36"/>'
         '<UserConfigurations><ColorConfiguration id="themeColor" displayName="Color" defaultValue="vermillion"><ColorOption id="vermillion" displayName="Vermillion" colors="#FFFA3D5F"/></ColorConfiguration></UserConfigurations>'
@@ -4978,9 +4542,7 @@ def _wf_mode_split(slug, title, opt_id, opt_name, opt_col, arc_ang, arc_wt, clk_
     _clk = f'<Condition><Expressions><Expression name="{qpfx}12">[IS_24_HOUR_MODE] == 0</Expression><Expression name="{qpfx}24">[IS_24_HOUR_MODE] == 1</Expression></Expressions><Compare expression="{qpfx}12">{_c12}</Compare><Compare expression="{qpfx}24">{_c24}</Compare></Condition>'
     _lin = _cf2_linear_slot(slug, 112, 118, 226, 40, _tc, _tc, 25, 20, 71, 7, 92, 4, 120, 26, ialpha=lin_ia, talpha=lin_ta, tamb=lin_amb, iamb=128 if slug == "downtime" else 170)
     _ls = f' letterSpacing="{arc_ls}"' if arc_ls else ""
-    _ac = (f'<Condition><Expressions><Expression name="{arc_sid}_tt">[COMPLICATION.TITLE] != null</Expression></Expressions>'
-           f'<Compare expression="{arc_sid}_tt"><PartText x="0" y="0" width="400" height="400"><Variant mode="AMBIENT" target="alpha" value="180" /><TextCircular centerX="200" centerY="200" width="{arc_w}" height="{arc_w}" startAngle="208" endAngle="152" direction="COUNTER_CLOCKWISE" align="CENTER"><Font family="arcfont" size="19" weight="BOLD" color="{_tc}"><Template>%s %s<Parameter expression="[COMPLICATION.TITLE]" /><Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></TextCircular></PartText></Compare>'
-           f'<Default><PartText x="0" y="0" width="400" height="400"><Variant mode="AMBIENT" target="alpha" value="180" /><TextCircular centerX="200" centerY="200" width="{arc_w}" height="{arc_w}" startAngle="208" endAngle="152" direction="COUNTER_CLOCKWISE" align="CENTER"><Font family="arcfont" size="26" weight="BOLD" color="{_tc}"{_ls}><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></TextCircular></PartText></Default></Condition>')
+    _ac = f'<PartText x="0" y="0" width="400" height="400"><Variant mode="AMBIENT" target="alpha" value="180" /><TextCircular centerX="200" centerY="200" width="{arc_w}" height="{arc_w}" startAngle="208" endAngle="152" direction="COUNTER_CLOCKWISE" align="CENTER"><Font family="arcfont" size="26" weight="BOLD" color="{_tc}"{_ls}><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></TextCircular></PartText>'
     _arc = f'<ComplicationSlot slotId="{arc_sid}" x="25" y="25" width="400" height="400" supportedTypes="SHORT_TEXT LONG_TEXT"><DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" /><BoundingArc centerX="200" centerY="200" width="255" height="255" thickness="28" startAngle="152" endAngle="208" /><Complication type="SHORT_TEXT">{_ac}</Complication><Complication type="LONG_TEXT">{_ac}</Complication></ComplicationSlot>'
     return _et_decl_pretty(
         '<WatchFace width="450" height="450"><Metadata key="CLOCK_TYPE" value="DIGITAL"/><Metadata key="PREVIEW_TIME" value="10:09:36"/>'
