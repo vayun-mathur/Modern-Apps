@@ -22,6 +22,9 @@ dependencies {
     implementation(project(":library:network"))
 
     implementation(project(":library:image"))
+    // Android XR: same APK runs flat on phones and as a spatial panel
+    // on headsets; SpatialAppHost decides at runtime.
+    implementation(project(":library:xr"))
     implementation(libs.stripe.android)
     // stripe-android doesn't publish kotlin-parcelize-runtime in its POM (see fooddelivery).
     implementation(libs.kotlin.parcelize.runtime)

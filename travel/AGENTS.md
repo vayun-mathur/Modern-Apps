@@ -8,7 +8,7 @@ _Install: ./install travel (dev by default)._
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
 - Package roots present: ui, data, network, intents, domain, platform
 - Entry files: MainActivity.kt (no Route.kt — search/results/booking/manage flow with pages)
-- Deps: :library:room, :library:network, :library:image, Stripe Android SDK (payment sheet)
+- Deps: :library:room, :library:network, :library:image, :library:xr, Stripe Android SDK (payment sheet)
 - Metadata: metadata_data/travel.md (present)
 - Rust: no / screenshotTest: yes
 
@@ -31,6 +31,9 @@ _Install: ./install travel (dev by default)._
 - Booking is money-moving — price/availability must be re-confirmed server-side before payment, never trusted from cached offers
 - Offline readability is a feature (stored trips), offline booking is not — gate write paths on connectivity
 - Payment: `POST /trips/:id/checkout` returns a payment-intent `clientSecret` + `publishableKey` (the provider's processor account, per environment); present it with `platform/StripeCheckout.kt`, then `POST /trips/:id/confirm` books it. Never book before the sheet reports Completed
+
+## Android XR (same APK on headsets)
+The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost`, inside the existing `OfflineAware` host: on headsets with spatial UI the travel UI renders in a spatial panel; everywhere else it renders directly, unchanged. This module has no watch or TV routing, so no other entry path is affected.
 
 ## Key files
 ### Root — entry + navigation

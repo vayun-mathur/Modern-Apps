@@ -20,6 +20,7 @@ import kotlinx.coroutines.withContext
 import com.vayunmathur.library.image.ImageLoader
 import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.network.TrustBundle
+import com.vayunmathur.library.xr.ui.SpatialAppHost
 
 /** Main Activity: a ma activity implementation for main activity. */
 class MainActivity : MaActivity() {
@@ -64,7 +65,10 @@ class MainActivity : MaActivity() {
         // Trips stored in Room stay readable offline; the banner explains
         // why search/booking writes are gated while offline.
         OfflineAware {
-            if (ready) Navigation(viewModel)
+            // XR: spatial panel on headsets, direct render everywhere else.
+            SpatialAppHost {
+                if (ready) Navigation(viewModel)
+            }
         }
     }
 }
