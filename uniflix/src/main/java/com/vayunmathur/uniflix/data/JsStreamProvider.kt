@@ -105,6 +105,30 @@ private data class JsSubtitle(
 
 private val pluginJson = Json { ignoreUnknownKeys = true }
 
+/**
+ * Named text replacing the raw `ARKOSE_CHALLENGE {json}` marker outside the
+ * sign-in path. Probe/resolve failures have no credentials context and must
+ * never surface the marker JSON (it carries the one-time blob); the detail
+ * screen's Sign in is where the challenge is completed.
+ */
+internal const val ARKOSE_CHALLENGE_REQUIRED_MESSAGE =
+    "Max needs a security check — open the Max addon and Sign in again to complete it"
+
+/** True when [message] carries a parseable Arkose challenge marker. */
+internal fun isArkoseChallengeMarker(message: String?): Boolean {
+    val text = message ?: return false
+    val markerIndex = text.indexOf("ARKOSE_CHALLENGE ")
+    if (markerIndex < 0) return false
+    val obj = runCatching {
+        pluginJson.parseToJsonElement(
+            text.substring(markerIndex + "ARKOSE_CHALLENGE ".length).trim(),
+        ) as? kotlinx.serialization.json.JsonObject
+    }.getOrNull() ?: return false
+    fun field(key: String) =
+        (obj[key] as? kotlinx.serialization.json.JsonPrimitive)?.content?.trim().orEmpty()
+    return field("siteKey").isNotBlank() && field("apiDomain").isNotBlank()
+}
+
 private val FORBIDDEN_SESSION_KEYS = setOf("__proto__", "__definegetter__", "__definesetter__", "constructor", "prototype")
 
 /**
@@ -200,7 +224,7 @@ class JsStreamProvider(
         server: String?,
     ): VideoSource {
         val args = argsJson(tmdbId, mediaType, season, episode, server)
-        val raw = runCatching { engine().resolve(args) }.getOrElse { failResolve(wrap(it)) }
+        val raw = runCatching { engine().resolve(args) }.getOrElse { failResolve(wrap(it, replaceArkoseMarker = true)) }
         val result = runCatching {
             pluginJson.decodeFromString(JsResolveResult.serializer(), raw)
         }.getOrElse { failResolve(wrap("returned malformed result: ${it.message}")) }
@@ -227,7 +251,7 @@ class JsStreamProvider(
     }
 
     override suspend fun servers(): List<String> {
-        val raw = runCatching { engine().servers() }.getOrElse { failResolve(wrap(it)) }
+        val raw = runCatching { engine().servers() }.getOrElse { failResolve(wrap(it, replaceArkoseMarker = true)) }
         return runCatching {
             pluginJson.decodeFromString<List<String>>(raw)
         }.getOrElse { failResolve(wrap("returned malformed servers: ${it.message}")) }
@@ -242,7 +266,7 @@ class JsStreamProvider(
      * else `servers()`. Runs under the engine's 30 s cap, like `resolve`.
      */
     override suspend fun probe(): ProbeResult {
-        val raw = runCatching { engine().probe(configJson) }.getOrElse { failResolve(wrap(it)) }
+        val raw = runCatching { engine().probe(configJson) }.getOrElse { failResolve(wrap(it, replaceArkoseMarker = true)) }
         if (raw.isNotBlank()) {
             val decoded = runCatching {
                 pluginJson.decodeFromString(JsProbeResult.serializer(), raw)
@@ -251,8 +275,12 @@ class JsStreamProvider(
             return ProbeResult(
                 ok = decoded.ok,
                 stage = decoded.stage.ifBlank { "probe" },
-                detail = decoded.detail.ifBlank {
-                    if (decoded.ok) "health check passed" else "health check failed"
+                detail = if (isArkoseChallengeMarker(decoded.detail)) {
+                    ARKOSE_CHALLENGE_REQUIRED_MESSAGE
+                } else {
+                    decoded.detail.ifBlank {
+                        if (decoded.ok) "health check passed" else "health check failed"
+                    }
                 },
             )
         }
@@ -334,12 +362,18 @@ class JsStreamProvider(
         return text
     }
 
-    private fun wrap(cause: Throwable): Throwable =
-        if (cause.message?.startsWith("'$displayName'") == true) {
+    private fun wrap(cause: Throwable, replaceArkoseMarker: Boolean = false): Throwable {
+        // Login keeps the raw marker (the sign-in path parses and completes
+        // it); every other path surfaces the named text, never the JSON.
+        if (replaceArkoseMarker && isArkoseChallengeMarker(cause.message)) {
+            return IllegalStateException(ARKOSE_CHALLENGE_REQUIRED_MESSAGE, cause)
+        }
+        return if (cause.message?.startsWith("'$displayName'") == true) {
             IllegalStateException(redacted(cause.message) ?: cause.message, cause)
         } else {
             IllegalStateException("'$displayName' failed: ${redacted(cause.message)}", cause)
         }
+    }
 
     private fun wrap(message: String): Throwable =
         IllegalStateException("'$displayName' ${redacted(message)}")

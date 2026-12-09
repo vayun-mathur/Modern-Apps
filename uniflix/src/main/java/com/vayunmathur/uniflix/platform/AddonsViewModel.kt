@@ -593,10 +593,15 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
                 repository.setAddonError(row.entity.dbId, null)
                 AppMessages.show(string(R.string.addon_works, row.entity.name, result.detail))
             }.onFailure {
-                val message = pluginErrorText(
-                    it, *configSecretValues(row.entity.configJson).toTypedArray(),
-                    fallback = string(R.string.addon_failed_no_message),
-                )
+                // An Arkose marker from a probe (no credentials context, no
+                // dialog here) becomes the named guidance BEFORE any
+                // persistence: the raw marker JSON must never reach lastError.
+                val message = if (parseArkoseChallenge(it.message) != null) {
+                    string(R.string.arkose_needs_security_check)
+                } else {
+                    pluginErrorText(it, *configSecretValues(row.entity.configJson).toTypedArray(),
+                        fallback = string(R.string.addon_failed_no_message))
+                }
                 repository.setAddonError(row.entity.dbId, message)
                 // Redacted text only, no throwable: the raw message/stack
                 // can quote a server reply echoing a stored session secret.

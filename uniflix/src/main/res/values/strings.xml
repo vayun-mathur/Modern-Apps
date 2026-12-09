@@ -124,5 +124,6 @@
     <string name="arkose_security_check_failed">Security check failed: %1$s</string>
     <string name="arkose_security_check_unavailable">The security check could not be shown on this device. Sign in not completed.</string>
     <string name="arkose_security_check_no_token">Max\'s security check finished without a token — try Sign in again</string>
+    <string name="arkose_needs_security_check">Max needs a security check — open the Max addon and Sign in again to complete it</string>
     <string name="arkose_tv_phone_sign_in">Max asked for a security check. Complete Max sign-in in UniFlix on your phone, then this TV can use the saved session.</string>
 </resources>
