@@ -184,7 +184,8 @@ class JsStreamProvider(
             .filter { (key, value) ->
                 key.isNotBlank() && key.length <= 128 &&
                     key.lowercase() !in FORBIDDEN_SESSION_KEYS &&
-                    key != "username" && key != "password" &&
+                    !key.equals("username", ignoreCase = true) &&
+                    !key.equals("password", ignoreCase = true) &&
                     value.length <= 262_144
             }
             .take(64)
@@ -323,7 +324,8 @@ class JsStreamProvider(
             .filter { (key, value) ->
                 key.isNotBlank() && key.length <= 128 &&
                     key.lowercase() !in FORBIDDEN_SESSION_KEYS &&
-                    key != "username" && key != "password" &&
+                    !key.equals("username", ignoreCase = true) &&
+                    !key.equals("password", ignoreCase = true) &&
                     value.length <= 262_144
             }
             .take(64)

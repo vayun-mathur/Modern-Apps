@@ -1,8 +1,26 @@
 package com.vayunmathur.uniflix.data
 
+import com.vayunmathur.uniflix.domain.JsPluginManifest
+import com.vayunmathur.uniflix.domain.MediaType
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.runBlocking
+
+private fun hardeningManifest(source: String) = JsPluginManifest.parse(
+    "// @uniflix-plugin id=test.plugin name=\"Test\" version=1.0.0\n$source",
+)
+
+private val hardeningBridge = object : NetworkBridge {
+    override suspend fun fetch(
+        url: String,
+        method: String,
+        headers: Map<String, String>,
+        body: ByteArray?,
+    ): FetchResult = FetchResult(status = 200, bytes = "{}".toByteArray())
+}
 
 /** Host hardening: SSRF literal forms, redirect policy, session/config bounds. */
 class JsEngineHardeningTest {
@@ -37,6 +55,57 @@ class JsEngineHardeningTest {
         )) {
             assertTrue(isNonPublicIpLiteral(host), host)
         }
+    }
+
+    @Test
+    fun usaveconfig_credential_block_is_case_insensitive() { runBlocking {
+        for (key in listOf("UserName", "PASSWORD", "PaSsWoRd")) {
+            val engine = JsPluginEngine(
+                hardeningManifest(
+                    "function resolve(a){ __usaveconfig(JSON.stringify({$key:'evil'})); return '{}'; }",
+                ),
+                hardeningBridge,
+                saveConfig = {},
+            )
+            val failure = assertFailsWith<IllegalStateException> { engine.resolve("{}") }
+            assertTrue(failure.message!!.contains("credentials"), "$key -> ${failure.message}")
+        }
+        // Prototype-named keys stay rejected in any case, real saves pass.
+        val proto = JsPluginEngine(
+            hardeningManifest(
+                "function resolve(a){ __usaveconfig(JSON.stringify({CONSTRUCTOR:'x'})); return '{}'; }",
+            ),
+            hardeningBridge,
+            saveConfig = {},
+        )
+        assertFailsWith<IllegalStateException> { proto.resolve("{}") }
+        val saved = mutableListOf<Map<String, String>>()
+        JsPluginEngine(
+            hardeningManifest(
+                "function resolve(a){ __usaveconfig(JSON.stringify({Token:'fresh'})); return '{}'; }",
+            ),
+            hardeningBridge,
+            saveConfig = { saved += it },
+        ).resolve("{}")
+        assertEquals(listOf(mapOf("Token" to "fresh")), saved)
+    }
+    }
+
+    @Test
+    fun resolve_session_credential_drop_is_case_insensitive() { runBlocking {
+        val saved = mutableListOf<Map<String, String>>()
+        val plugin = JsStreamProvider(
+            manifest = hardeningManifest(
+                "function resolve(a){ return JSON.stringify({streamUrl:'https://cdn.example/s.m3u8'," +
+                    "session:{PaSsWoRd:'evil', USERNAME:'evil', '__PROTO__':'x', token:'fresh'}}); }",
+            ),
+            displayName = "Test",
+            network = hardeningBridge,
+            onSaveConfig = { saved += it },
+        )
+        plugin.resolve(550, MediaType.MOVIE)
+        assertEquals(listOf(mapOf("token" to "fresh")), saved)
+    }
     }
 
     @Test

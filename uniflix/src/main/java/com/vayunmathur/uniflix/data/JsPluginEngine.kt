@@ -488,7 +488,11 @@ class JsPluginEngine(
                 }
                 // A session save must never rewrite the stored credentials:
                 // the host alone writes username/password at sign-in.
-                if (key == "username" || key == "password") {
+                // Config keys are matched case-insensitively everywhere
+                // else in these bounds, so the credential names are too.
+                if (key.equals("username", ignoreCase = true) ||
+                    key.equals("password", ignoreCase = true)
+                ) {
                     error("__usaveconfig: session saves must not overwrite credentials")
                 }
             }
