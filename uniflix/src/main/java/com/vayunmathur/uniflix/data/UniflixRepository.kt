@@ -40,8 +40,35 @@ class UniflixRepository private constructor(context: Context) :
     suspend fun clearPosition(key: String) = continueDao.deleteByKey(key)
 
     suspend fun upsertList(value: UserList): Long = listDao.upsertList(value)
-    suspend fun upsertListItem(value: UserListItem): Long = listDao.upsertItem(value)
-    suspend fun deleteList(value: UserList) = listDao.deleteList(value)
+
+    /** Idempotent: filing the same title in the same list twice is a no-op. */
+    suspend fun upsertListItem(value: UserListItem): Long = listDao.upsertItemIdempotent(value)
+
+    suspend fun addToList(listId: Long, tmdbId: Int, mediaType: String, title: String, posterPath: String?): Long =
+        listDao.upsertItemIdempotent(
+            UserListItem(listId = listId, tmdbId = tmdbId, mediaType = mediaType, title = title, posterPath = posterPath),
+        )
+
+    /** Creates a new list with the title already filed in it; returns the new list id. */
+    suspend fun createListAndAdd(
+        name: String,
+        tmdbId: Int,
+        mediaType: String,
+        title: String,
+        posterPath: String?,
+    ): Long = listDao.createListWithItem(
+        name = name,
+        createdAt = System.currentTimeMillis(),
+        tmdbId = tmdbId,
+        mediaType = mediaType,
+        title = title,
+        posterPath = posterPath,
+    )
+
+    suspend fun renameList(listId: Long, name: String) = listDao.renameList(listId, name)
+
+    /** Deletes the list together with all of its items (no orphans). */
+    suspend fun deleteList(value: UserList) = listDao.deleteListWithItems(value)
     suspend fun deleteListItem(value: UserListItem) = listDao.deleteItem(value)
 
     suspend fun upsertNote(value: TitleNote): Long = listDao.upsertNote(value)

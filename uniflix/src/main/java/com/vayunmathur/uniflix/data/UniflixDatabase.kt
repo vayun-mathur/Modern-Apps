@@ -8,6 +8,7 @@ import androidx.room3.Entity
 import androidx.room3.PrimaryKey
 import androidx.room3.Query
 import androidx.room3.RoomDatabase
+import androidx.room3.Transaction
 import androidx.room3.Upsert
 import androidx.room3.migration.Migration
 import androidx.sqlite.SQLiteConnection
@@ -120,6 +121,58 @@ interface UserListDao {
 
     @Upsert
     suspend fun upsertItem(value: UserListItem): Long
+
+    @Query("SELECT * FROM UserListItem WHERE listId = :listId AND tmdbId = :tmdbId AND mediaType = :mediaType LIMIT 1")
+    suspend fun getItem(listId: Long, tmdbId: Int, mediaType: String): UserListItem?
+
+    @Query("DELETE FROM UserListItem WHERE listId = :listId")
+    suspend fun deleteItemsForList(listId: Long)
+
+    @Query("UPDATE UserList SET name = :name WHERE id = :listId")
+    suspend fun renameList(listId: Long, name: String)
+
+    /**
+     * Idempotent add: a title already filed in the list is returned as-is
+     * instead of inserting a duplicate row. No schema uniqueness exists
+     * (the DB version is owned elsewhere), so the existence check and the
+     * insert run in one transaction.
+     */
+    @Transaction
+    suspend fun upsertItemIdempotent(value: UserListItem): Long {
+        val existing = getItem(value.listId, value.tmdbId, value.mediaType)
+        if (existing != null) return existing.id
+        return upsertItem(value)
+    }
+
+    /** Deletes the list and every item filed in it, atomically. */
+    @Transaction
+    suspend fun deleteListWithItems(value: UserList) {
+        deleteItemsForList(value.id)
+        deleteList(value)
+    }
+
+    /** Creates a list and files one title in it, atomically; returns the new list id. */
+    @Transaction
+    suspend fun createListWithItem(
+        name: String,
+        createdAt: Long,
+        tmdbId: Int,
+        mediaType: String,
+        title: String,
+        posterPath: String?,
+    ): Long {
+        val listId = upsertList(UserList(name = name, createdAt = createdAt))
+        upsertItem(
+            UserListItem(
+                listId = listId,
+                tmdbId = tmdbId,
+                mediaType = mediaType,
+                title = title,
+                posterPath = posterPath,
+            ),
+        )
+        return listId
+    }
 
     @Delete
     suspend fun deleteList(value: UserList)

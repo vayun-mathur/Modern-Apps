@@ -32,8 +32,11 @@ class UniflixRepositoryTest {
         suspend fun positionFor(key: String) = db.continueWatchingDao().getPosition(key) ?: 0L
         suspend fun clearPosition(key: String) = db.continueWatchingDao().deleteByKey(key)
         suspend fun upsertList(v: UserList) = db.userListDao().upsertList(v)
-        suspend fun upsertListItem(v: UserListItem) = db.userListDao().upsertItem(v)
-        suspend fun deleteList(v: UserList) = db.userListDao().deleteList(v)
+        suspend fun upsertListItem(v: UserListItem) = db.userListDao().upsertItemIdempotent(v)
+        suspend fun deleteList(v: UserList) = db.userListDao().deleteListWithItems(v)
+        suspend fun renameList(id: Long, name: String) = db.userListDao().renameList(id, name)
+        suspend fun createListAndAdd(name: String, tmdbId: Int, mediaType: String, title: String, posterPath: String?) =
+            db.userListDao().createListWithItem(name, 2L, tmdbId, mediaType, title, posterPath)
         suspend fun deleteListItem(v: UserListItem) = db.userListDao().deleteItem(v)
         suspend fun upsertNote(v: TitleNote) = db.userListDao().upsertNote(v)
         suspend fun deleteNote(v: TitleNote) = db.userListDao().deleteNote(v)
@@ -110,6 +113,48 @@ class UniflixRepositoryTest {
         assertTrue(repo.listItems(listId).first().isEmpty())
         repo.deleteList(UserList(id = listId, name = "Favourites", createdAt = 1L))
         assertTrue(repo.userLists.first().none { it.id == listId })
+    }
+
+    @Test fun deleteList_removesItsItems_noOrphans() = runTest {
+        val repo = repo()
+        val listId = repo.upsertList(UserList(name = "Doomed", createdAt = 1L))
+        repo.upsertListItem(
+            UserListItem(listId = listId, tmdbId = 11, mediaType = "movie", title = "A", posterPath = null))
+        repo.upsertListItem(
+            UserListItem(listId = listId, tmdbId = 12, mediaType = "tv", title = "B", posterPath = null))
+        val otherId = repo.upsertList(UserList(name = "Kept", createdAt = 1L))
+        repo.upsertListItem(
+            UserListItem(listId = otherId, tmdbId = 11, mediaType = "movie", title = "A", posterPath = null))
+        repo.deleteList(UserList(id = listId, name = "Doomed", createdAt = 1L))
+        assertTrue(repo.userLists.first().none { it.id == listId })
+        assertTrue(repo.listItems(listId).first().isEmpty(), "orphaned items remain")
+        assertEquals(1, repo.listItems(otherId).first().size, "other list must be untouched")
+    }
+
+    @Test fun addItem_isIdempotentPerListTitleType() = runTest {
+        val repo = repo()
+        val listId = repo.upsertList(UserList(name = "Dupes", createdAt = 1L))
+        val first = repo.upsertListItem(
+            UserListItem(listId = listId, tmdbId = 21, mediaType = "movie", title = "Once", posterPath = null))
+        val second = repo.upsertListItem(
+            UserListItem(listId = listId, tmdbId = 21, mediaType = "movie", title = "Once", posterPath = null))
+        assertEquals(first, second)
+        assertEquals(1, repo.listItems(listId).first().size)
+        // Same title id under a different media type is a different entry.
+        repo.upsertListItem(
+            UserListItem(listId = listId, tmdbId = 21, mediaType = "tv", title = "Once", posterPath = null))
+        assertEquals(2, repo.listItems(listId).first().size)
+    }
+
+    @Test fun renameAndCreateListWithItem() = runTest {
+        val repo = repo()
+        val listId = repo.createListAndAdd("Fresh", 31, "movie", "Seeded", null)
+        assertTrue(listId > 0)
+        assertEquals(listOf("Seeded"), repo.listItems(listId).first().map { it.title })
+        repo.renameList(listId, "Renamed")
+        assertEquals("Renamed", repo.userLists.first().single { it.id == listId }.name)
+        repo.renameList(listId, "Renamed") // no-op rename keeps the row
+        assertEquals(1, repo.userLists.first().size)
     }
 
     @Test fun addonCrudOrderingAndFlags() = runTest {
