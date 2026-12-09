@@ -401,6 +401,7 @@ class JsStreamProvider(
         } else {
             IllegalStateException("'$displayName' failed: ${redacted(cause.message)}", cause)
         }
+    }
 
     private fun wrap(message: String): Throwable =
         IllegalStateException("'$displayName' ${redacted(message)}")
