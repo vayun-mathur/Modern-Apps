@@ -3,6 +3,7 @@
 package com.vayunmathur.vpn.service
 
 import kotlin.concurrent.atomics.AtomicBoolean
+import kotlin.concurrent.atomics.AtomicLong
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import android.app.Notification
 import android.app.NotificationChannel
@@ -31,6 +32,7 @@ import java.io.Closeable
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
+import java.net.DatagramSocket
 import java.net.InetSocketAddress
 import java.nio.ByteBuffer
 import java.nio.channels.DatagramChannel
@@ -38,11 +40,17 @@ import java.nio.channels.FileChannel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 
 /**
@@ -55,6 +63,14 @@ import kotlinx.serialization.json.Json
  * DNS snooping, SNI, per-app attribution via getConnectionOwnerUid).
  */
 class VpnTunnelService : VpnService() {
+
+    /** Snapshot of the tunnel service's current lifecycle state. */
+    data class TunnelState(
+        val configId: Long? = null,
+        val configName: String = "",
+        val isRunning: Boolean = false,
+        val isConnecting: Boolean = false,
+    )
 
     /** Shared constants and helpers for VpnTunnelService. */
     companion object {
@@ -86,13 +102,28 @@ class VpnTunnelService : VpnService() {
         private const val UDP_BUFFER_SIZE = 65535
         @Volatile var isRunning: Boolean = false
         @Volatile var runningConfigName: String = ""
+        @Volatile var runningConfigId: Long? = null
+        @Volatile var isConnecting: Boolean = false
+
+        private val _tunnelState = MutableStateFlow(TunnelState())
+        val tunnelState: StateFlow<TunnelState> = _tunnelState.asStateFlow()
+
+        internal fun publishState(configId: Long?, configName: String, running: Boolean, connecting: Boolean) {
+            runningConfigId = configId
+            runningConfigName = configName
+            isRunning = running
+            isConnecting = connecting
+            _tunnelState.value = TunnelState(configId, configName, running, connecting)
+        }
     }
 
     private var tunPfd: ParcelFileDescriptor? = null
     private var job: Job? = null
+    private var restoreJob: Job? = null
     private var flushJob: Job? = null
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private val stopFlag = AtomicBoolean(false)
+    private val activeGeneration = AtomicLong(0L)
 
     override fun onCreate() {
         super.onCreate()
@@ -115,23 +146,28 @@ class VpnTunnelService : VpnService() {
                 // system will not wait for it before enforcing the background-start timeout.
                 Log.status(TAG, "onStartCommand system start — attempting Always-On restore")
                 goForeground(notification("VPN (WireGuard/gotatun)", "Connecting…"))
-                scope.launch {
-                    try {
-                        val all = VpnDatabase.get(this@VpnTunnelService).vpnConfigDao().getAll()
-                        val lastUsed = all.maxByOrNull { it.lastUsed }
-                        if (lastUsed != null) {
-                            Log.status(TAG, "Always-On restoring ${lastUsed.name}")
-                            startVpn(lastUsed.toModel())
-                        } else {
-                            Log.status(TAG, "Always-On restore: no configs found")
-                            stopVpn()
+                if (job?.isActive != true) {
+                    val restoreGeneration = activeGeneration.addAndFetch(1L)
+                    restoreJob?.cancel()
+                    restoreJob = scope.launch {
+                        try {
+                            val all = VpnDatabase.get(this@VpnTunnelService).vpnConfigDao().getAll()
+                            if (activeGeneration.load() != restoreGeneration) return@launch
+                            val lastUsed = all.maxByOrNull { it.lastUsed }
+                            if (lastUsed != null) {
+                                Log.status(TAG, "Always-On restoring ${lastUsed.name}")
+                                startVpn(lastUsed.toModel())
+                            } else {
+                                Log.status(TAG, "Always-On restore: no configs found")
+                                stopVpn(restoreGeneration)
+                            }
+                        } catch (expected: SQLiteException) {
+                            Log.error(TAG, "Always-On restore failed", expected)
+                            stopVpn(restoreGeneration)
+                        } catch (expected: IllegalStateException) {
+                            Log.error(TAG, "Always-On restore failed", expected)
+                            stopVpn(restoreGeneration)
                         }
-                    } catch (expected: SQLiteException) {
-                        Log.error(TAG, "Always-On restore failed", expected)
-                        stopVpn()
-                    } catch (expected: IllegalStateException) {
-                        Log.error(TAG, "Always-On restore failed", expected)
-                        stopVpn()
                     }
                 }
                 START_STICKY
@@ -149,7 +185,11 @@ class VpnTunnelService : VpnService() {
         }
     }
 
-    override fun onDestroy() { stopVpn(); super.onDestroy() }
+    override fun onDestroy() {
+        stopVpn()
+        scope.cancel()
+        super.onDestroy()
+    }
     override fun onRevoke() { Log.status(TAG, "onRevoke"); stopVpn() }
 
     private fun notification(title: String, text: String): Notification {
@@ -170,92 +210,123 @@ class VpnTunnelService : VpnService() {
         }
     }
 
-    private fun startVpn(config: VpnConfig) {
-        if (isRunning) stopVpn()
-        stopFlag.store(false)
-        runningConfigName = config.name
-        goForeground(notification("VPN (WireGuard/gotatun) — ${config.name}", config.peerEndpoint))
-
-        job = scope.launch { runBlocking { runTunnel(config) } }
-    }
-
-    private fun stopVpn() {
-        stopFlag.store(true)
-        job?.cancel(); job = null
-        flushJob?.cancel(); flushJob = null
-        isRunning = false
-        runningConfigName = ""
+    private fun closeTunPfd() {
+        val pfd = tunPfd
+        tunPfd = null
         try {
-            tunPfd?.close()
+            pfd?.close()
         } catch (expected: IOException) {
             Log.status(TAG, "close tun", expected)
         }
-        tunPfd = null
+    }
+
+    private fun startVpn(config: VpnConfig) {
+        restoreJob?.cancel()
+        restoreJob = null
+        val generation = activeGeneration.addAndFetch(1L)
+        val previousJob = job
+        // Tear down the previous tunnel without stopSelf()/stopForeground() so switching
+        // keeps the foreground service alive and awaits old TUN/UDP/native release.
+        stopFlag.store(true)
+        previousJob?.cancel()
+        flushJob?.cancel()
+        flushJob = null
+        closeTunPfd()
+        publishState(configId = config.id, configName = config.name, running = false, connecting = true)
+        goForeground(notification("VPN (WireGuard/gotatun) — ${config.name}", config.peerEndpoint))
+
+        job = scope.launch {
+            previousJob?.join()
+            if (activeGeneration.load() != generation) return@launch
+            stopFlag.store(false)
+            runTunnel(config, generation)
+        }
+    }
+
+    private fun stopVpn(expectedGeneration: Long? = null) {
+        if (expectedGeneration != null && activeGeneration.load() != expectedGeneration) return
+        activeGeneration.addAndFetch(1L)
+        restoreJob?.cancel()
+        restoreJob = null
+        stopFlag.store(true)
+        job?.cancel()
+        job = null
+        flushJob?.cancel()
+        flushJob = null
+        publishState(configId = null, configName = "", running = false, connecting = false)
+        closeTunPfd()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
 
-    private suspend fun runTunnel(config: VpnConfig) {
-        isRunning = true
-
-        // Without the .so every native call below throws
-        // UnsatisfiedLinkError out of the tunnel coroutine.
+    private suspend fun runTunnel(config: VpnConfig, generation: Long) {
         if (!VpnNative.isLoaded) {
             Log.error(TAG, "newTunnel skipped: native lib missing")
-            stopVpn()
+            stopVpn(generation)
             return
         }
-
         val handle = VpnNative.newTunnel(
             config.privateKey, config.peerPublicKey, config.peerPresharedKey, config.peerKeepalive
         )
         if (handle <= 0) {
             Log.error(TAG, "newTunnel failed $handle")
-            stopVpn()
+            stopVpn(generation)
             return
         }
-
-        val session = TunnelSession(config, handle)
+        val session = TunnelSession(config, handle, generation)
         try {
             session.run()
         } finally {
             VpnNative.freeTunnel(handle)
+            if (activeGeneration.load() == generation) stopVpn(generation)
         }
     }
 
-    internal inner class TunnelSession(val config: VpnConfig, val handle: Long) {
+    internal inner class TunnelSession(
+        val config: VpnConfig,
+        val handle: Long,
+        private val generation: Long = activeGeneration.load(),
+    ) {
         val dnsCache = DnsCache()
         val tracker = ConnectionTracker.getOrCreate()
         lateinit var appResolver: AppResolver
         lateinit var logDao: ConnectionLogDao
         var sessionFlushJob: Job? = null
 
+        private fun isCurrentGeneration(): Boolean = activeGeneration.load() == generation
+
         suspend fun run() {
-            val pfd = buildTun()
-            if (pfd == null) {
+            // Resolve the peer BEFORE buildTun() so DNS uses the physical network
+            // instead of routing into a newly established TUN with no pumpLoop yet.
+            val endpoint = resolveEndpoint()
+            if (endpoint == null || endpoint.isUnresolved) {
+                if (endpoint != null) Log.error(TAG, "unresolved endpoint ${endpoint.hostString}")
+                stopVpn(generation)
+                return
+            }
+            val pfd = buildTun() ?: run {
                 Log.error(TAG, "establish null")
-                stopVpn()
+                stopVpn(generation)
                 return
             }
+            if (!isCurrentGeneration()) { closeQuietly(pfd); return }
             tunPfd = pfd
-            val endpoint = resolveEndpoint() ?: run {
-                closeQuietly(pfd)
-                stopVpn()
-                return
-            }
             val channel = openUdpChannel(endpoint) ?: run {
                 closeQuietly(pfd)
-                stopVpn()
+                if (isCurrentGeneration()) tunPfd = null
+                stopVpn(generation)
                 return
             }
             tracker.setDnsCache(dnsCache)
             appResolver = AppResolver(this@VpnTunnelService)
             logDao = VpnDatabase.get(this@VpnTunnelService).connectionLogDao()
+            if (!isCurrentGeneration()) { closeQuietly(channel); closeQuietly(pfd); return }
+            publishState(configId = config.id, configName = config.name, running = true, connecting = false)
             startFlushJob()
             try {
                 pumpLoop(pfd, channel, endpoint)
             } finally {
-                stopSession(pfd, channel)
+                withContext(NonCancellable) { stopSession(pfd, channel) }
             }
         }
 
@@ -390,25 +461,40 @@ class VpnTunnelService : VpnService() {
             return InetSocketAddress(host, port)
         }
 
-        fun openUdpChannel(endpoint: InetSocketAddress): DatagramChannel? {
+        internal fun openUdpChannel(
+            endpoint: InetSocketAddress,
+            protectSocket: (DatagramSocket) -> Boolean = { protect(it) },
+        ): DatagramChannel? {
+            if (endpoint.isUnresolved) {
+                Log.error(TAG, "UDP connect unresolved $endpoint")
+                return null
+            }
+            var ch: DatagramChannel? = null
             return try {
-                val ch = DatagramChannel.open()
+                ch = DatagramChannel.open()
                 ch.configureBlocking(false)
-                try {
-                    protect(ch.socket())
-                } catch (expected: IllegalStateException) {
-                    Log.status(TAG, "protect socket", expected)
+                if (!protectSocket(ch.socket())) {
+                    Log.error(TAG, "protect socket failed for $endpoint")
+                    closeQuietly(ch)
+                    return null
                 }
                 ch.connect(endpoint)
                 ch
             } catch (expected: IOException) {
+                ch?.let(::closeQuietly)
                 Log.error(TAG, "UDP connect $endpoint", expected)
                 null
             } catch (expected: SecurityException) {
+                ch?.let(::closeQuietly)
                 Log.error(TAG, "UDP connect $endpoint", expected)
                 null
             } catch (expected: IllegalArgumentException) {
+                ch?.let(::closeQuietly)
                 Log.error(TAG, "UDP connect $endpoint", expected)
+                null
+            } catch (expected: IllegalStateException) {
+                ch?.let(::closeQuietly)
+                Log.error(TAG, "protect socket failed for $endpoint", expected)
                 null
             }
         }
@@ -417,7 +503,7 @@ class VpnTunnelService : VpnService() {
             // Batched Room upsert job (1.5s) — tracker keeps cumulative TX/RX in memory,
             // so each drain returns full accumulated totals for dirty flows.
             sessionFlushJob = scope.launch(Dispatchers.IO) {
-                while (isActive && !stopFlag.load()) {
+                while (isActive && !stopFlag.load() && isCurrentGeneration()) {
                     delay(FLUSH_INTERVAL_MS)
                     try {
                         flushOnce()
@@ -436,8 +522,12 @@ class VpnTunnelService : VpnService() {
             if (batch.isEmpty()) return
             val toUpsert = batch.map { mergeWithExisting(it) }
             if (toUpsert.isNotEmpty()) {
-                logDao.upsertAll(toUpsert)
-                tracker.updateIds(toUpsert)
+                val upsertedIds = logDao.upsertAll(toUpsert)
+                val resolved = toUpsert.mapIndexed { index, entity ->
+                    val returnedId = upsertedIds.getOrNull(index) ?: -1L
+                    if (returnedId > 0L) entity.copy(id = returnedId) else entity
+                }
+                tracker.updateIds(resolved)
             }
         }
 
@@ -534,7 +624,7 @@ class VpnTunnelService : VpnService() {
                 val udpBuf = ByteBuffer.allocate(UDP_BUFFER_SIZE)
                 val tunBuf = ByteBuffer.allocate(UDP_BUFFER_SIZE)
                 var lastTimer = System.currentTimeMillis()
-                while (!stopFlag.load() && scope.isActive) {
+                while (!stopFlag.load() && currentCoroutineContext().isActive && isCurrentGeneration()) {
                     pumpTunToNet(tunIn, tunBuf, channel)
                     pumpNetToTun(channel, udpBuf, tunOut)
                     lastTimer = fireTimers(channel, lastTimer)
@@ -555,6 +645,7 @@ class VpnTunnelService : VpnService() {
 
         fun pumpTunToNet(tunIn: FileChannel, tunBuf: ByteBuffer, channel: DatagramChannel) {
             try {
+                tunBuf.clear()
                 while (tunIn.read(tunBuf) > 0) {
                     tunBuf.flip()
                     val ip = ByteArray(tunBuf.remaining())
@@ -639,26 +730,34 @@ class VpnTunnelService : VpnService() {
 
         suspend fun stopSession(pfd: ParcelFileDescriptor, channel: DatagramChannel) {
             try {
-                val finalBatch = tracker.drainDirty()
-                if (finalBatch.isNotEmpty()) logDao.upsertAll(finalBatch)
+                flushOnce()
             } catch (expected: SQLiteException) {
                 Log.status(TAG, "final flush", expected)
             } catch (expected: IllegalStateException) {
                 Log.status(TAG, "final flush", expected)
             }
             sessionFlushJob?.cancel()
+            if (flushJob === sessionFlushJob) {
+                flushJob = null
+            }
             sessionFlushJob = null
-            flushJob = null
             closeQuietly(channel)
             closeQuietly(pfd)
-            isRunning = false
-            try {
-                getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION_ID)
-            } catch (expected: SecurityException) {
-                Log.status(TAG, "cancel notification", expected)
+            if (tunPfd === pfd) {
+                tunPfd = null
             }
-            stopForeground(STOP_FOREGROUND_REMOVE)
-            stopSelf()
+            // Only clear service-wide state and stop the service if no newer
+            // tunnel session has already replaced this one.
+            if (isCurrentGeneration()) {
+                publishState(configId = null, configName = "", running = false, connecting = false)
+                try {
+                    getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION_ID)
+                } catch (expected: SecurityException) {
+                    Log.status(TAG, "cancel notification", expected)
+                }
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                stopSelf()
+            }
         }
 
         fun closeQuietly(c: Closeable) {

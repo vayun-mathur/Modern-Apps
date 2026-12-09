@@ -142,6 +142,29 @@ class WgConfigParserTest {
         assertEquals("vpn.example.com:65535", ok.peerEndpoint)
     }
 
+    @Test fun repeatedMultiValueKeysAreMergedInsteadOfOverwritten() {
+        val conf = """
+            [Interface]
+            PrivateKey = priv=
+            Address = 10.64.0.1/32
+            Address = fc00:bbbb::1/128
+            Address =
+            DNS = 10.64.0.1
+            DNS = 2606:4700:4700::1111
+
+            [Peer]
+            PublicKey = peer=
+            AllowedIPs = 0.0.0.0/0
+            AllowedIPs = ::/0
+            Endpoint = vpn.example.com:51820
+        """.trimIndent()
+        val imp = WgConfigParser.parse(conf).getOrThrow()
+        assertEquals("10.64.0.1/32, fc00:bbbb::1/128", imp.address)
+        assertEquals("10.64.0.1, 2606:4700:4700::1111", imp.dns)
+        assertEquals("0.0.0.0/0, ::/0", imp.peerAllowedIps)
+        assertEquals(1234, VpnConfig(peerEndpoint = "  vpn.example.com:1234  ").endpointPort())
+    }
+
     @Test fun entityModelRoundTripAndDefaults() {
         val cfg = VpnConfig(id = 5, name = "n", privateKey = "a", publicKey = "b", address = "c", dns = "d", mtu = 1400, peerPublicKey = "e", peerPresharedKey = "f", peerAllowedIPs = "g", peerEndpoint = "h:1", peerKeepalive = 9, lastUsed = 42)
         assertEquals(cfg, cfg.toEntity().toModel())

@@ -89,6 +89,8 @@ object WgConfigParser {
     private fun isSectionHeader(line: String): Boolean =
         line.startsWith("[") && line.endsWith("]")
 
+    private val multiValueKeys = setOf("address", "dns", "allowedips")
+
     private fun storeEntry(
         line: String,
         cur: String,
@@ -97,7 +99,20 @@ object WgConfigParser {
         val idx = line.indexOf('=')
         if (idx <= 0 || cur.isEmpty()) return
         val key = line.substring(0, idx).trim().lowercase()
-        sections[cur]?.set(key, line.substring(idx + 1).trim())
+        val value = line.substring(idx + 1).trim()
+        val section = sections[cur] ?: return
+        val existing = section[key]
+        // wg-quick permits repeated Address, DNS, and AllowedIPs lines (e.g.
+        // IPv4 on one line and IPv6 on the next). Overwriting the earlier line
+        // silently drops routes/addresses/DNS — notably dropping 0.0.0.0/0 when
+        // followed by ::/0 and leaking all IPv4 traffic outside the tunnel.
+        if (key in multiValueKeys && !existing.isNullOrBlank()) {
+            if (value.isNotEmpty()) {
+                section[key] = "$existing, $value"
+            }
+        } else {
+            section[key] = value
+        }
     }
 
     private fun buildImport(sections: Map<String, Map<String, String>>): WgQuickImport {
@@ -153,7 +168,7 @@ fun endpointHostOf(peerEndpoint: String): String {
     }
     return ep.substringBefore(':').trim()
 }
-fun VpnConfig.endpointPort(): Int = peerEndpoint.substringAfterLast(':').toIntOrNull() ?: DEFAULT_WG_PORT
+fun VpnConfig.endpointPort(): Int = peerEndpoint.trim().substringAfterLast(':').toIntOrNull() ?: DEFAULT_WG_PORT
 
 /**
  * Whether [peerEndpoint] carries a numeric port outside the UDP port range.

@@ -36,7 +36,6 @@ import com.vayunmathur.vpn.service.ConnectionTracker
 import com.vayunmathur.vpn.service.VpnTunnelService
 import com.vayunmathur.vpn.util.VpnNative
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -63,8 +62,18 @@ class VpnViewModel(
         dao.flowAll().map { list -> list.map { it.toModel() } }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyList())
 
-    private val _connectingId = MutableStateFlow<Long?>(null)
+    private val _connectingId = MutableStateFlow<Long?>(
+        VpnTunnelService.tunnelState.value.takeIf { it.isConnecting }?.configId,
+    )
     val connectingId: StateFlow<Long?> = _connectingId.asStateFlow()
+
+    val activeConfigId: StateFlow<Long?> = VpnTunnelService.tunnelState
+        .map { state -> if (state.isRunning) state.configId else null }
+        .stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+            VpnTunnelService.tunnelState.value.takeIf { it.isRunning }?.configId,
+        )
 
     private val _status = MutableStateFlow<String?>(null)
     val status: StateFlow<String?> = _status.asStateFlow()
@@ -91,9 +100,22 @@ class VpnViewModel(
 
     init {
         viewModelScope.launch {
-            while (true) {
-                delay(POLL_RUNNING_MS)
-                if (!VpnTunnelService.isRunning) _connectingId.value = null
+            var sawServiceActive = VpnTunnelService.tunnelState.value.let { it.isRunning || it.isConnecting }
+            VpnTunnelService.tunnelState.collect { state ->
+                when {
+                    state.isConnecting -> {
+                        sawServiceActive = true
+                        _connectingId.value = state.configId
+                    }
+                    state.isRunning -> {
+                        sawServiceActive = true
+                        _connectingId.value = null
+                    }
+                    sawServiceActive -> {
+                        sawServiceActive = false
+                        _connectingId.value = null
+                    }
+                }
             }
         }
         backfillAppNames()
@@ -163,6 +185,10 @@ class VpnViewModel(
 
     fun delete(config: VpnConfig) {
         viewModelScope.launch(Dispatchers.IO) {
+            val tunnel = VpnTunnelService.tunnelState.value
+            if (tunnel.configId == config.id && (tunnel.isRunning || tunnel.isConnecting)) {
+                stopVpn()
+            }
             // The database row goes first and is authoritative: the bundle's
             // files are removed only once no config references the bundle any
             // more, and a failed file cleanup never undoes the delete.
@@ -323,7 +349,6 @@ class VpnViewModel(
     /** Shared constants and helpers for VpnViewModel. */
     companion object {
         private const val STOP_TIMEOUT_MS = 5_000L
-        private const val POLL_RUNNING_MS = 500L
 
         /** WireGuard configs and .mavpn bundles are small; anything larger is not one. */
         private const val MAX_IMPORT_BYTES = 1_048_576

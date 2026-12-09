@@ -59,7 +59,8 @@ class MainActivity : MaActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        handleIntent(intent)
+        setIntent(intent)
+        if (ready) handleIntent(intent)
     }
 
     private fun handleIntent(intent: Intent?) {

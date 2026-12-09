@@ -109,4 +109,52 @@ class PageCallbacksTest {
         // lands in the VM's IOException catch ("Failed to read file").
         Unit
     } }
+
+    @Test fun tappingConnectOnSecondTunnelWhileFirstActiveStartsInsteadOfDisconnecting() { runBlocking {
+        val dao = VpnViewModelTest.FakeConfigDao()
+        dao.rows.value = listOf(
+            VpnConfigEntity(id = 1, name = "Alpha", peerEndpoint = "a.example:51820"),
+            VpnConfigEntity(id = 2, name = "Beta", peerEndpoint = "b.example:51820"),
+        )
+        try {
+            com.vayunmathur.vpn.service.VpnTunnelService.publishState(
+                configId = 1L,
+                configName = "Alpha",
+                running = true,
+                connecting = false,
+            )
+            val vm = VpnViewModel(app, dao, VpnViewModelTest.FakeLogDao())
+            rule.setContent {
+                DynamicTheme {
+                    val bs = rememberNavBackStack<Route>(Route.Tunnels)
+                    ConfigListPage(bs, vm)
+                }
+            }
+            rule.waitUntil(timeoutMillis = 10000) {
+                rule.onAllNodes(hasText("Disconnect")).fetchSemanticsNodes().isNotEmpty() &&
+                    rule.onAllNodes(hasText("Connect")).fetchSemanticsNodes().isNotEmpty()
+            }
+            // Clicking "Connect" on Beta while Alpha is active must start Beta (asking for
+            // VPN permission under Robolectric), not disconnect Alpha.
+            rule.onNodeWithText("Connect").performClick()
+            rule.waitForIdle()
+            val started = Shadows.shadowOf(app).nextStartedService
+            assertTrue(
+                started == null || started.action != com.vayunmathur.vpn.service.VpnTunnelService.ACTION_DISCONNECT,
+                "tapping Connect on a second tunnel must not dispatch ACTION_DISCONNECT",
+            )
+            assertTrue(
+                vm.status.value?.contains("Disconnected") != true,
+                "status=${vm.status.value}",
+            )
+        } finally {
+            com.vayunmathur.vpn.service.VpnTunnelService.publishState(
+                configId = null,
+                configName = "",
+                running = false,
+                connecting = false,
+            )
+        }
+        Unit
+    } }
 }

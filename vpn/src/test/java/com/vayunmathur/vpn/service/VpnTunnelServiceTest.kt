@@ -188,4 +188,128 @@ class VpnTunnelServiceTest {
         Shadows.shadowOf(ctx as android.app.Application)
         assertNotNull(VpnDatabase::class.java) // compile-time reference only; DB open needs KeyStore ( Robolectric limit)
     }
+
+    @Test fun openUdpChannelRejectsUnprotectedAndUnresolvedEndpoints() {
+        assertTrue(nativeAvailable(), "host vpn_wireguard lib unavailable: cargoBuildHost must produce libvpn_wireguard for JVM tests")
+        val svc = service()
+        val s = session(svc)
+        try {
+            val resolved = java.net.InetSocketAddress("127.0.0.1", 51820)
+            // protect() returning false or throwing must fail cleanly instead of creating a routing loop.
+            assertNull(s.openUdpChannel(resolved) { false })
+            assertNull(s.openUdpChannel(resolved) { throw IllegalStateException("vpn revoked") })
+            // Unresolved endpoint is rejected before opening a socket.
+            val unresolved = java.net.InetSocketAddress.createUnresolved("vpn.example.invalid", 51820)
+            assertNull(s.openUdpChannel(unresolved) { true })
+            // Protected + resolved succeeds and opens a non-blocking connected channel.
+            val ch = s.openUdpChannel(resolved) { true }
+            assertNotNull(ch)
+            assertTrue(ch.isOpen && ch.isConnected && !ch.isBlocking)
+            ch.close()
+        } finally {
+            VpnNative.freeTunnel(s.handle)
+        }
+    }
+
+    @Test fun sessionRunRejectsUnresolvedEndpointBeforeBuildingTun() { runBlocking {
+        assertTrue(nativeAvailable(), "host vpn_wireguard lib unavailable: cargoBuildHost must produce libvpn_wireguard for JVM tests")
+        val svc = service()
+        // A non-empty address/allowed list would throw NoSuchMethodError inside
+        // VpnService.Builder under Robolectric if buildTun() ran before
+        // resolveEndpoint(). Failing on an unresolved host first proves
+        // endpoint resolution happens prior to TUN establishment.
+        val cfg = VpnConfig(
+            id = 9,
+            name = "Unresolved",
+            address = "10.0.0.2/32",
+            peerAllowedIPs = "0.0.0.0/0",
+            peerEndpoint = "nonexistent.invalid:51820",
+        )
+        val s = session(svc, cfg)
+        try {
+            s.run()
+            assertTrue(!VpnTunnelService.isRunning)
+            assertNull(VpnTunnelService.runningConfigId)
+        } finally {
+            VpnNative.freeTunnel(s.handle)
+        }
+    } }
+
+    @Test fun flushOncePropagatesGeneratedIdsAndStopSessionAvoidsDuplicates() { runBlocking {
+        assertTrue(nativeAvailable(), "host vpn_wireguard lib unavailable: cargoBuildHost must produce libvpn_wireguard for JVM tests")
+        val svc = service()
+        val s = session(svc)
+        val dao = object : ConnectionLogDao {
+            val upserted = mutableListOf<ConnectionLogEntity>()
+            var nextId = 42L
+            override fun flowTopApps(): Flow<List<com.vayunmathur.vpn.data.AppUsageSummary>> = kotlinx.coroutines.flow.emptyFlow()
+            override fun flowDomainsByCount(): Flow<List<com.vayunmathur.vpn.data.DomainCountSummary>> = kotlinx.coroutines.flow.emptyFlow()
+            override fun flowDomainsByBytes(): Flow<List<com.vayunmathur.vpn.data.DomainBytesSummary>> = kotlinx.coroutines.flow.emptyFlow()
+            override suspend fun unnamedUids(): List<Int> = emptyList()
+            override suspend fun nameUid(uid: Int, packageName: String, appLabel: String) {}
+            override suspend fun upsertAll(entities: List<ConnectionLogEntity>): List<Long> {
+                upserted.addAll(entities)
+                return entities.map { if (it.id == 0L) nextId++ else -1L }
+            }
+            override suspend fun deleteAll() {}
+            override suspend fun findIdentical(remoteIp: String, remotePort: Int, protocol: String, localPort: Int): ConnectionLogEntity? = null
+        }
+        s.logDao = dao
+        s.appResolver = AppResolver(ctx)
+        s.tracker.clear()
+        val pfd = android.os.ParcelFileDescriptor.open(
+            File(ctx.cacheDir, "flush-id-test.tmp").apply { createNewFile() },
+            android.os.ParcelFileDescriptor.MODE_READ_WRITE,
+        )
+        val ch = java.nio.channels.DatagramChannel.open()
+        try {
+            val parsed = PacketInspector.ParsedPacket(17, "UDP", "10.0.0.2", "8.8.8.8", 40000, 53, 28, 0, 28)
+            s.tracker.onPacket(parsed, ConnectionTracker.Direction.TX, 100, uid = 10, packageName = "com.a", appLabel = "A")
+            s.flushOnce()
+            // Room returned generated id 42; tracker must adopt it instead of leaving id = 0.
+            assertEquals(42L, s.tracker.snapshot().single().id)
+            // A second packet followed by stopSession must update row 42, not insert a duplicate with id = 0.
+            s.tracker.onPacket(parsed, ConnectionTracker.Direction.TX, 50, uid = 10, packageName = "com.a", appLabel = "A")
+            s.stopSession(pfd, ch)
+            assertEquals(2, dao.upserted.size)
+            assertEquals(0L, dao.upserted[0].id)
+            assertEquals(42L, dao.upserted[1].id)
+            assertEquals(150L, dao.upserted[1].txBytes)
+        } finally {
+            VpnNative.freeTunnel(s.handle)
+            s.tracker.clear()
+        }
+    } }
+
+    @Test fun supersededSessionStopDoesNotClobberNewTunnelState() { runBlocking {
+        assertTrue(nativeAvailable(), "host vpn_wireguard lib unavailable: cargoBuildHost must produce libvpn_wireguard for JVM tests")
+        val svc = service()
+        val oldSession = svc.TunnelSession(
+            VpnConfig(id = 1, name = "OldTun", peerEndpoint = "127.0.0.1:51820"),
+            handle(),
+            generation = 1L,
+        )
+        oldSession.logDao = FakeLogDao()
+        oldSession.appResolver = AppResolver(ctx)
+        oldSession.tracker.clear()
+        val pfd = android.os.ParcelFileDescriptor.open(
+            File(ctx.cacheDir, "superseded-test.tmp").apply { createNewFile() },
+            android.os.ParcelFileDescriptor.MODE_READ_WRITE,
+        )
+        val ch = java.nio.channels.DatagramChannel.open()
+        try {
+            // Simulate a newer tunnel (different generation) already active on the service.
+            VpnTunnelService.publishState(configId = 2L, configName = "NewTun", running = true, connecting = false)
+            oldSession.stopSession(pfd, ch)
+            // Old session closed its own channel, but left the replacement tunnel's state untouched.
+            assertTrue(!ch.isOpen)
+            assertTrue(VpnTunnelService.isRunning)
+            assertEquals(2L, VpnTunnelService.runningConfigId)
+            assertEquals("NewTun", VpnTunnelService.runningConfigName)
+        } finally {
+            VpnNative.freeTunnel(oldSession.handle)
+            VpnTunnelService.publishState(configId = null, configName = "", running = false, connecting = false)
+            oldSession.tracker.clear()
+        }
+    } }
 }

@@ -225,11 +225,54 @@ class VpnViewModelTest {
 
     @Test fun initPollClearsConnectingWhenServiceStopped() {
         val vm = vm()
-        // The init loop polls VpnTunnelService.isRunning every 500ms and clears
-        // a stale connecting id; advancing the Robolectric clock runs iterations.
-        Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(1200, java.util.concurrent.TimeUnit.MILLISECONDS)
+        // Reactive state tracking clears connectingId once the tunnel service transitions to stopped.
+        com.vayunmathur.vpn.service.VpnTunnelService.publishState(
+            configId = 5L,
+            configName = "T",
+            running = false,
+            connecting = true,
+        )
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+        com.vayunmathur.vpn.service.VpnTunnelService.publishState(
+            configId = null,
+            configName = "",
+            running = false,
+            connecting = false,
+        )
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
         assertNull(vm.connectingId.value)
     }
+
+    @Test fun activeConfigIdReflectsRunningServiceAndDeleteStopsIt() { runBlocking {
+        val dao = FakeConfigDao()
+        dao.rows.value = listOf(VpnConfigEntity(id = 7, name = "AlwaysOn", peerEndpoint = "1.2.3.4:51820"))
+        try {
+            com.vayunmathur.vpn.service.VpnTunnelService.publishState(
+                configId = 7L,
+                configName = "AlwaysOn",
+                running = true,
+                connecting = false,
+            )
+            val vm = vm(dao)
+            // Reopening the app while Always-On VPN is already running immediately surfaces its config id.
+            assertEquals(7L, withTimeout(5000) { vm.activeConfigId.first { it == 7L } })
+            assertNull(vm.connectingId.value)
+            // Deleting the currently active config dispatches ACTION_DISCONNECT.
+            vm.delete(VpnConfig(id = 7, name = "AlwaysOn", peerEndpoint = "1.2.3.4:51820"))
+            withTimeout(5000) { while (dao.rows.value.isNotEmpty()) delay(20) }
+            Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            val started = Shadows.shadowOf(app).nextStartedService
+            assertNotNull(started)
+            assertEquals(com.vayunmathur.vpn.service.VpnTunnelService.ACTION_DISCONNECT, started.action)
+        } finally {
+            com.vayunmathur.vpn.service.VpnTunnelService.publishState(
+                configId = null,
+                configName = "",
+                running = false,
+                connecting = false,
+            )
+        }
+    } }
 
     @Test fun factoryCreatesAndRejects() {
         val factory = VpnViewModelFactory(app, FakeConfigDao(), FakeLogDao())

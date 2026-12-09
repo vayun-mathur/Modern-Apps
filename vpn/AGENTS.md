@@ -27,7 +27,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - Tunnel state lives in the service + Rust core — UI reflects, never drives; reconnect races come from driving twice
 - VPN permission + always-on/blocking modes are system-mediated; test grant/revoke, not just in-app toggles
 - WireGuard import (`WgConfigParser`, also used for `.mavpn` servers) is single-peer: configs with multiple `[Peer]` sections are rejected rather than merged into one tunnel
-- An `Endpoint` (or `.mavpn` manifest endpoint override) with a numeric port outside 1-65535 is rejected at import; already-stored configs with such a port fail cleanly at tunnel start (established TUN closed, service stopped) instead of throwing out of the tunnel coroutine
+- An `Endpoint` (or `.mavpn` manifest endpoint override) with a numeric port outside 1-65535 is rejected at import; already-stored configs with an invalid or unresolvable endpoint fail cleanly at tunnel start before `buildTun()` establishes a TUN interface, and the service stops cleanly instead of throwing out of the tunnel coroutine
 
 ## Key files
 ### Root — entry + navigation

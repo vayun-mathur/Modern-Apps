@@ -19,7 +19,6 @@ import com.vayunmathur.library.ui.SnackbarHostState
 import com.vayunmathur.vpn.R
 import com.vayunmathur.vpn.Route
 import com.vayunmathur.vpn.data.VpnConfig
-import com.vayunmathur.vpn.service.VpnTunnelService
 import com.vayunmathur.vpn.platform.VpnViewModel
 import kotlinx.coroutines.launch
 
@@ -27,6 +26,7 @@ import kotlinx.coroutines.launch
 fun ConfigListPage(backStack: NavBackStack<Route>, vm: VpnViewModel) {
     val configs by vm.configs.collectAsState()
     val connectingId by vm.connectingId.collectAsState()
+    val activeId by vm.activeConfigId.collectAsState()
     val status by vm.status.collectAsState()
     val context = LocalContext.current
     val activity = context as? Activity
@@ -66,15 +66,13 @@ fun ConfigListPage(backStack: NavBackStack<Route>, vm: VpnViewModel) {
     ConfigListContent(
         configs = configs,
         connectingId = connectingId,
-        // A tunnel only counts as connected once the service is actually up; between the tap
-        // and that point the row shows the spinner instead.
-        activeId = connectingId?.takeIf { VpnTunnelService.isRunning },
+        activeId = activeId,
         snackbar = snackbar,
         // Open a .conf or .mavpn bundle file via SAF; the ViewModel sniffs which it is.
         onImport = { filePicker.launch(arrayOf("*/*")) },
         onGeoPicker = { backStack.add(Route.GeoPicker) },
         onToggleConnect = { cfg ->
-            if (connectingId != null && VpnTunnelService.isRunning) {
+            if (activeId == cfg.id) {
                 vm.stopVpn()
             } else {
                 if (activity != null) {
