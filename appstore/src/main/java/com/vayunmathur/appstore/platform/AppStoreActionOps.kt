@@ -37,6 +37,25 @@ internal fun AppStoreViewModel.installImpl(app: UnifiedApp) {
     }
 }
 
+internal fun AppStoreViewModel.restoreAppImpl(packageName: String) {
+    // The system drives any confirmation and the reinstall itself
+    // (through UnarchiveReceiver); the installed sweep is re-read so
+    // the page settles once the package returns.
+    AppArchiving.requestUnarchive(context, packageName)
+    viewModelScope.launch {
+        delay(AppStoreViewModel.INSTALL_SETTLE_MS)
+        installedRepo.refresh()
+    }
+}
+
+internal fun AppStoreViewModel.archiveAppImpl(packageName: String) {
+    AppArchiving.requestArchive(context, packageName)
+    viewModelScope.launch {
+        delay(AppStoreViewModel.INSTALL_SETTLE_MS)
+        installedRepo.refresh()
+    }
+}
+
 internal fun AppStoreViewModel.openAppImpl(packageName: String) {
     val launchIntent = runCatching {
         context.packageManager.getLaunchIntentForPackage(packageName)

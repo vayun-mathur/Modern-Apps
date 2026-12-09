@@ -117,8 +117,12 @@ data class AppDetailUiState(
 ) {
     val isInstalled: Boolean get() = installedInfo != null
 
+    /** Archived (API 35+): installed record kept, APK gone, data retained. */
+    val isArchived: Boolean get() = installedInfo?.isArchived == true
+
     val hasUpdate: Boolean
-        get() = installedInfo != null && (app?.versionCode ?: 0L) > installedInfo.versionCode
+        get() = installedInfo != null && !isArchived &&
+            (app?.versionCode ?: 0L) > installedInfo.versionCode
 }
 
 /** Everything the updates screen draws. */
@@ -219,6 +223,10 @@ interface AppDetailActions : AppActions {
     fun sendToWatch(app: UnifiedApp) {}
     /** Ask the watch to surface its Install action; the tap still happens on the watch. */
     fun requestWatchInstall(packageName: String) {}
+    /** Restore an archived app via the platform unarchive flow (API 35+). */
+    fun restoreApp(packageName: String) {}
+    /** Archive an installed app via the platform archive flow (API 35+). */
+    fun archiveApp(packageName: String) {}
 
     /** Provides a no-op AppDetailActions for previews and defaults. */
     companion object {

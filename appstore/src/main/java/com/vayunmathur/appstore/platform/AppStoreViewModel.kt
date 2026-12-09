@@ -649,6 +649,10 @@ class AppStoreViewModel(
     override fun requestWatchInstall(packageName: String) =
         wearSync.requestInstall(packageName)
 
+    override fun restoreApp(packageName: String) = restoreAppImpl(packageName)
+
+    override fun archiveApp(packageName: String) = archiveAppImpl(packageName)
+
     // --- Updates ----------------------------------------------------------------------
     // Bodies live in AppStoreUpdateOps.kt; these overrides keep interface conformance.
 

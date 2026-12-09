@@ -100,6 +100,7 @@ rustNativeTests {
             "com.vayunmathur.appstore.tv.TvLibraryOpsPlayTest",
             "com.vayunmathur.appstore.tv.TvLibraryTest",
             "com.vayunmathur.appstore.tv.TvLoadHomePlayAccrescentTest",
+            "com.vayunmathur.appstore.tv.TvMainActivityTest",
             "com.vayunmathur.appstore.tv.TvSearchLiveSourcesTest",
             "com.vayunmathur.appstore.tv.TvSearchOpsTest",
             "com.vayunmathur.appstore.tv.TvStoreLoadHomeTest",

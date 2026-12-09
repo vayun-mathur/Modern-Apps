@@ -211,6 +211,12 @@ data class InstalledInfo(
      * unset. Survives another store touching the package after us.
      */
     val updateOwnerPackage: String? = null,
+    /**
+     * Archived on API 35+ (`PackageManager.getArchivedPackage`): the APK is
+     * gone but user data is kept, and the app restores via unarchive rather
+     * than a fresh install. Always false below API 35.
+     */
+    val isArchived: Boolean = false,
 )
 
 /** A fixed, signed F-Droid-format repository consumed by this store. */

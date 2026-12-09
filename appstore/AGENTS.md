@@ -17,6 +17,7 @@ _Install: ./install appstore (dev by default)._
 - Multi-source catalogs: F-Droid (developer-signed reproducible builds only — apps signed with an F-Droid-held per-app key are never imported), Accrescent (Signify trust), anonymous Play (no Google account), GrapheneOS bundle one-tap
 - Top filters filter by source (search/library) or category (home); there is no TV filter chip — catalogue results are limited to TV-compatible apps only when the device itself is a TV (`DeviceAttributesProvider.isTv`, applied by `CatalogRepository` on every read)
 - Install pipeline: `InstallCoordinator` → `SessionInstaller` → `InstallStatusReceiver`, verified by `InstallVerifier` (APK certs, signed-jar index, source stamps) before the system installer sees anything
+- App archiving (API 35+): `platform/AppArchiving` is the only seam onto the archiving APIs (all gated on API 35, no reflection); `data/installer/UnarchiveReceiver` (exported, provenance-checked against the OS installer record and archived state) answers the system's `ACTION_UNARCHIVE_PACKAGE` by reporting `UNARCHIVAL_OK` and reinstalling through the ordinary verified pipeline with `SessionParams.setUnarchiveId`, so the system restores archived user data — the platform supplies no APK. Archived apps appear in the installed sweep (`InstalledInfo.isArchived`, restored not updated) and the detail page offers Restore (and Archive for an installed app) instead of Open/Install
 - `UpdateCheckWorker` background checks; outdated-target-API apps refused, not hidden
 - OpenAssistant tools (read-only, in `intents/` behind the signature `ACCESS_APPSTORE` permission): `appstore_search_apps` searches the local catalogue (query, limit clamped to 10, summary capped at 120 chars) and `appstore_get_updates` returns an update count plus at most 10 app names; no install/update/uninstall action is exposed
 **Architecture / data-flow:** `ui/` home/search/detail/library/updates/sources (+ `ui/dialogs/` stateless dialog contents for the `Route.UninstallDialog` / TV `UninstallDialog` routes) → `platform/AppStoreViewModel` (+ per-area `*Ops`, `AppStoreUiContract`) → `data/` providers per source (`*Repository`, Play/F-Droid/Accrescent clients) + `data/installer/` + `data/security/`; `domain/SearchRanking` is pure ranking. The F-Droid provider additionally downloads the same repo's signed `index-v1.jar` (`FDroidAllowedSigners` in `data/FDroidVerification.kt`, verified against the descriptor's pinned fingerprint and streamed, not loaded whole) and drops every F-Droid app whose advertised version signer is not one of that package's `allowedAPKSigningKeys` before any row is written — index-v2 alone cannot tell a developer key from an F-Droid-generated per-app key. That gate is F-Droid-only; the other F-Droid-format repos keep their own trust rules.
@@ -107,6 +108,7 @@ stays outside it, so the watch and TV experiences are untouched.
 - com/vayunmathur/appstore/data/installer/InstallCoordinator.kt
 - com/vayunmathur/appstore/data/installer/SessionInstaller.kt
 - com/vayunmathur/appstore/data/installer/InstallStatusReceiver.kt
+- com/vayunmathur/appstore/data/installer/UnarchiveReceiver.kt — system `ACTION_UNARCHIVE_PACKAGE` restore (exported, provenance-guarded) + verdicts of our own archive/unarchive requests
 - com/vayunmathur/appstore/data/security/InstallVerifier.kt
 - com/vayunmathur/appstore/data/security/ApkCertificates.kt
 - com/vayunmathur/appstore/data/security/SignedJarIndex.kt
@@ -121,10 +123,12 @@ stays outside it, so the watch and TV experiences are untouched.
 - com/vayunmathur/appstore/intents/AppStoreAssistantBackend.kt — backend seam over `CatalogRepository.searchLocal`/`updatesFor` + the provider-side caps
 ### domain/ — pure ranking (no Android)
 - com/vayunmathur/appstore/domain/SearchRanking.kt
+- com/vayunmathur/appstore/domain/UnarchiveRequest.kt — archived-restore broadcast parsing + provenance decision (platform contract pinned in its doc)
 ### sync/ — wear sync (both sides)
 - com/vayunmathur/appstore/sync/WearSyncManager.kt — phone side: catalog publish, APK offer/stream, install requests
 - com/vayunmathur/appstore/sync/WearLinkBridge.kt — watch side: catalog/offer/stream receive, watch-state publish, install results
 ### platform/ — ViewModel + per-area ops
+- com/vayunmathur/appstore/platform/AppArchiving.kt — API-35 app-archiving seam (`requestArchive`/`requestUnarchive`/status reporting, archived-state queries; gated, no-ops below API 35)
 - com/vayunmathur/appstore/platform/FormFactor.kt — watch detection (`FEATURE_WATCH`)
 - com/vayunmathur/appstore/platform/AppStoreViewModel.kt
 - com/vayunmathur/appstore/platform/AppStoreUiContract.kt

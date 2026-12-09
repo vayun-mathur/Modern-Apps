@@ -191,6 +191,28 @@
             </intent-filter>
         </receiver>
 
+        <!-- App archiving (API 35+): the system sends ACTION_UNARCHIVE_PACKAGE
+             to the responsible installer (this store, for apps it installed)
+             when a user taps an archived app. Exported because the sender is
+             the system/another uid; the receiver re-checks provenance and
+             archived state before acting, so a spoofed broadcast installs
+             nothing. Verdicts of our own archive/unarchive requests land on
+             the second, unexported receiver. -->
+        <receiver
+            android:name=".data.installer.UnarchiveReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.UNARCHIVE_PACKAGE" />
+            </intent-filter>
+        </receiver>
+        <receiver
+            android:name=".data.installer.UnarchiveStatusReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.vayunmathur.appstore.UNARCHIVE_STATUS" />
+            </intent-filter>
+        </receiver>
+
 
         <!-- Watch "Open on phone" wake: the phone Watch conduit host fires
              OpenOnPhoneContract.ACTION (signature permission, package-addressed)

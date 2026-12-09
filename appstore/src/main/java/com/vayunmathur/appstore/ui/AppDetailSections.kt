@@ -1,5 +1,6 @@
 package com.vayunmathur.appstore.ui
 import com.vayunmathur.appstore.R
+import com.vayunmathur.appstore.platform.AppArchiving
 import com.vayunmathur.appstore.platform.AppDetailActions
 import com.vayunmathur.appstore.platform.AppDetailUiState
 import com.vayunmathur.appstore.platform.reason
@@ -27,9 +28,11 @@ import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.FilledTonalButton
 import com.vayunmathur.library.ui.HorizontalDivider
+import com.vayunmathur.library.ui.IconArchive
 import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.ui.IconDownload
 import com.vayunmathur.library.ui.IconGlobe
+import com.vayunmathur.library.ui.IconUnarchive
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.Text
@@ -62,6 +65,17 @@ internal fun AppInstallActions(
                     Text(stageLabel(stage))
                 }
 
+                state.isArchived -> {
+                    Button(
+                        onClick = { actions.restoreApp(app.packageName) },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        IconUnarchive()
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.action_restore))
+                    }
+                }
+
                 state.hasUpdate -> {
                     Button(onClick = { actions.install(app) }, modifier = Modifier.weight(1f)) {
                         IconDownload()
@@ -80,6 +94,13 @@ internal fun AppInstallActions(
                     ) {
                         Text(stringResource(UiR.string.open))
                     }
+                    // Archiving (API 35+) frees the APK's space but keeps
+                    // the app's data; it restores from this same page.
+                    if (AppArchiving.isSupported()) {
+                        OutlinedButton(onClick = { actions.archiveApp(app.packageName) }) {
+                            IconArchive()
+                        }
+                    }
                     OutlinedButton(onClick = onUninstall) { IconDelete() }
                 }
 
@@ -92,6 +113,15 @@ internal fun AppInstallActions(
                     Text(stringResource(R.string.action_install))
                 }
             }
+        }
+
+        if (state.isArchived) {
+            Text(
+                stringResource(R.string.archived_data_kept),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            )
         }
 
         if (state.isInstalled && state.installedInfo?.versionName != null && !state.hasUpdate) {

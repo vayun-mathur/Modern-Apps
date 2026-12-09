@@ -137,7 +137,7 @@ class InstallCoordinator(
     // Last-resort catch-all: specific failures are handled above, and any other
     // failure from gRPC, auth dispensers or Room must fail the row, never crash (#812).
     @Suppress("TooGenericExceptionCaught")
-    suspend fun install(app: UnifiedApp): SessionInstaller.Outcome {
+    suspend fun install(app: UnifiedApp, unarchiveId: Int? = null): SessionInstaller.Outcome {
         if (isBusy(app.packageName)) {
             return SessionInstaller.Outcome(false, VerificationResult.Rejected("already installing"))
         }
@@ -154,9 +154,9 @@ class InstallCoordinator(
         stage(app.packageName, InstallStage.Preparing)
         return try {
             val outcome = when (app.source) {
-                AppSource.PLAYSTORE -> installFromPlay(app)
-                AppSource.ACCRESCENT -> installFromAccrescent(app)
-                else -> installFromUrl(app)
+                AppSource.PLAYSTORE -> installFromPlay(app, unarchiveId)
+                AppSource.ACCRESCENT -> installFromAccrescent(app, unarchiveId)
+                else -> installFromUrl(app, unarchiveId)
             }
             record(app.packageName, outcome.verification)
             finishInstall(app.packageName, outcome)
@@ -208,7 +208,7 @@ class InstallCoordinator(
 
     // --- Direct APK: Modern Apps and F-Droid ---------------------------------------
 
-    private suspend fun installFromUrl(app: UnifiedApp): SessionInstaller.Outcome =
+    private suspend fun installFromUrl(app: UnifiedApp, unarchiveId: Int? = null): SessionInstaller.Outcome =
         withContext(Dispatchers.IO) {
             val apkUrl = app.apkUrl
                 ?: return@withContext SessionInstaller.Outcome(
@@ -285,7 +285,7 @@ class InstallCoordinator(
                 }
 
                 stage(app.packageName, InstallStage.Verifying)
-                sessionInstaller.installSplits(app.packageName, files, requirement, files.sumOf { it.length() })
+                sessionInstaller.installSplits(app.packageName, files, requirement, files.sumOf { it.length() }, unarchiveId)
             } finally {
                 DownloadCache.deleteStagedApks(context.cacheDir, app.packageName)
             }
@@ -392,7 +392,7 @@ class InstallCoordinator(
      * [InstallVerifier] (correct signer + version code >= minimum). Accrescent publishes no
      * per-file hashes, so there is no `expectedSha256` — signature + min-version is the guarantee.
      */
-    private suspend fun installFromAccrescent(app: UnifiedApp): SessionInstaller.Outcome =
+    private suspend fun installFromAccrescent(app: UnifiedApp, unarchiveId: Int? = null): SessionInstaller.Outcome =
         withContext(Dispatchers.IO) {
             // Refresh the signed allowlist (best effort — a cached, previously-verified copy is
             // fine), then read this app's trust anchor. No anchor, no install.
@@ -451,7 +451,7 @@ class InstallCoordinator(
 
                 stage(app.packageName, InstallStage.Verifying)
                 sessionInstaller.installSplits(
-                    app.packageName, files, requirement, files.sumOf { it.length() }
+                    app.packageName, files, requirement, files.sumOf { it.length() }, unarchiveId
                 )
             } finally {
                 // Same deal as the direct path: the session owns its copy once
@@ -462,7 +462,7 @@ class InstallCoordinator(
 
     // --- Play ----------------------------------------------------------------------
 
-    private suspend fun installFromPlay(app: UnifiedApp): SessionInstaller.Outcome =
+    private suspend fun installFromPlay(app: UnifiedApp, unarchiveId: Int? = null): SessionInstaller.Outcome =
         withContext(Dispatchers.IO) {
             // The listing that got the user here may be a cluster entry with no version
             // code, and purchase() needs one that matches what Play will serve.
@@ -534,7 +534,7 @@ class InstallCoordinator(
                 )
 
                 sessionInstaller.installSplits(
-                    app.packageName, localFiles, requirement, localFiles.sumOf { it.length() }
+                    app.packageName, localFiles, requirement, localFiles.sumOf { it.length() }, unarchiveId
                 )
             } finally {
                 DownloadCache.deletePlayDownloads(context.cacheDir, app.packageName)

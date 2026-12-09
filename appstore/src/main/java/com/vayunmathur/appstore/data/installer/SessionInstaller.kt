@@ -39,7 +39,8 @@ class SessionInstaller(
         packageName: String,
         files: List<File>,
         requirement: InstallRequirement,
-        totalSize: Long = -1L
+        totalSize: Long = -1L,
+        unarchiveId: Int? = null
     ): Outcome {
         if (files.isEmpty()) {
             Log.status(TAG, "No files to install for $packageName")
@@ -53,7 +54,7 @@ class SessionInstaller(
             return Outcome(false, verification)
         }
 
-        val started = commit(packageName, files, totalSize)
+        val started = commit(packageName, files, totalSize, unarchiveId)
         return Outcome(started, verification)
     }
 
@@ -77,7 +78,12 @@ class SessionInstaller(
         ) == PackageManager.PERMISSION_GRANTED
     }.getOrDefault(false)
 
-    private fun commit(packageName: String, files: List<File>, totalSize: Long): Boolean {
+    private fun commit(
+        packageName: String,
+        files: List<File>,
+        totalSize: Long,
+        unarchiveId: Int? = null,
+    ): Boolean {
         val computedSize = if (totalSize > 0) totalSize else files.sumOf { it.length() }
         return try {
             val pm = context.packageManager
@@ -91,7 +97,7 @@ class SessionInstaller(
             // requests"). Multi-split installs (e.g. Accrescent) hit this most, being slower.
             abandonPendingSessions(installer, packageName)
 
-            val params = sessionParams(computedSize, packageName)
+            val params = sessionParams(computedSize, packageName, unarchiveId)
 
             val sessionId = installer.createSession(params)
             val session = installer.openSession(sessionId)
@@ -149,10 +155,20 @@ class SessionInstaller(
     private fun sessionParams(
         computedSize: Long,
         packageName: String,
+        unarchiveId: Int? = null,
     ): PackageInstaller.SessionParams {
         return PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
             if (computedSize > 0) setSize(computedSize)
             setAppPackageName(packageName)
+            // Unarchival (API 35+): stamping the session with the system's
+            // unarchive id is what restores the archived user data on
+            // commit instead of installing fresh. Gated, like every other
+            // versioned call here, so older devices never touch the API.
+            if (unarchiveId != null &&
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM
+            ) {
+                setUnarchiveId(unarchiveId)
+            }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                 // API 34+. Below that the system fills the installer package
                 // in from the calling UID anyway.

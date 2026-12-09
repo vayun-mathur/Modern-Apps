@@ -130,6 +130,8 @@
     <!-- Install actions and progress. -->
     <string name="action_install">Install</string>
     <string name="action_update">Update</string>
+    <string name="action_restore">Restore</string>
+    <string name="archived_data_kept">Archived — the app is removed but its data is kept on this device</string>
     <string name="action_dismiss">Dismiss</string>
     <!-- Wear OS sync (detail screen). Installs are never silent: the watch
          always asks its wearer to confirm. -->
