@@ -1,10 +1,17 @@
 package com.vayunmathur.findfamily.ui
 
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Bundle
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.core.content.ContextCompat
 import com.vayunmathur.findfamily.data.WearFindFamilyStore
-import com.vayunmathur.findfamily.sync.WearLinkBridge
 import com.vayunmathur.findfamily.sync.WatchLocationPublisher
 import com.vayunmathur.findfamily.sync.WatchLocationWorker
+import com.vayunmathur.findfamily.sync.WearLinkBridge
 import com.vayunmathur.library.wearlink.WearShellActivity
 
 /**
@@ -13,6 +20,26 @@ import com.vayunmathur.library.wearlink.WearShellActivity
  * snapshot so it works standalone (phone absent, cold start).
  */
 class WearMainActivity : WearShellActivity<WearRoute, WearFindFamilyStore>(WearRoute.People) {
+
+    private val permissionsLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) { results ->
+        val locationGranted = results[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+            results[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        if (locationGranted) {
+            WatchLocationPublisher.publishNow(this, force = true)
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) {
+            val missing = missingWatchPermissions(this)
+            if (missing.isNotEmpty()) {
+                permissionsLauncher.launch(missing.toTypedArray())
+            }
+        }
+    }
 
     override fun createStore() = WearFindFamilyStore.get(this).also {
         WearLinkBridge.get(this)
@@ -39,5 +66,29 @@ class WearMainActivity : WearShellActivity<WearRoute, WearFindFamilyStore>(WearR
                 onOpenPerson = { navigate(WearRoute.Person(it)) },
             )
         }
+    }
+}
+
+/** Permissions the watch companion needs for watch location reporting and ring Stop notifications. */
+internal fun missingWatchPermissions(context: Context): List<String> = buildList {
+    val hasFine = ContextCompat.checkSelfPermission(
+        context,
+        Manifest.permission.ACCESS_FINE_LOCATION,
+    ) == PackageManager.PERMISSION_GRANTED
+    val hasCoarse = ContextCompat.checkSelfPermission(
+        context,
+        Manifest.permission.ACCESS_COARSE_LOCATION,
+    ) == PackageManager.PERMISSION_GRANTED
+    if (!hasFine && !hasCoarse) {
+        add(Manifest.permission.ACCESS_FINE_LOCATION)
+        add(Manifest.permission.ACCESS_COARSE_LOCATION)
+    }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.POST_NOTIFICATIONS,
+        ) != PackageManager.PERMISSION_GRANTED
+    ) {
+        add(Manifest.permission.POST_NOTIFICATIONS)
     }
 }

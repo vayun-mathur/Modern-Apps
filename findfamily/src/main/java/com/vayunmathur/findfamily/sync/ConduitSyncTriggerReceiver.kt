@@ -3,6 +3,8 @@ package com.vayunmathur.findfamily.sync
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import com.vayunmathur.findfamily.platform.FormFactor
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
 import com.vayunmathur.library.wearlink.conduit.ConduitSync
 import com.vayunmathur.library.wearlink.findfamily.WearFindFamilyProtocol
@@ -42,14 +44,15 @@ object ConduitSyncTriggerHandler {
  * "push your current snapshot to your watch counterpart now". The
  * response is the existing conduit publish — the same path the
  * Connected and data-change triggers use — never a UI or a user
- * prompt. When this process was dead, the sync's Connected trigger
- * republishes as soon as the conduit bind reports the link up.
+ * prompt. When this process was dead, [WearFindFamilySync.awaitBoundAndPublish]
+ * waits for the conduit service binding before finishing [goAsync].
  */
 class ConduitSyncTriggerReceiver : BroadcastReceiver() {
     override fun onReceive(
         context: Context,
         intent: Intent,
     ) {
+        if (FormFactor.isWatch(context)) return
         val handled =
             ConduitSyncTriggerHandler.handle(
                 intent.action,
@@ -62,12 +65,19 @@ class ConduitSyncTriggerReceiver : BroadcastReceiver() {
                     try {
                         val sync = WearFindFamilySync.get(appContext)
                         sync.start()
-                        sync.triggerPush()
+                        sync.awaitBoundAndPublish(timeoutMs = AWAIT_BOUND_TIMEOUT_MS)
+                    } catch (e: Exception) {
+                        Log.status(TAG, "conduit sync trigger failed", e)
                     } finally {
                         pending.finish()
                     }
                 }
             }
         if (!handled) return
+    }
+
+    companion object {
+        private const val TAG = "ConduitSyncTrigger"
+        internal const val AWAIT_BOUND_TIMEOUT_MS = 7_000L
     }
 }

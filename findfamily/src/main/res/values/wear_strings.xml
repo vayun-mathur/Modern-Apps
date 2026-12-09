@@ -15,4 +15,7 @@
     <string name="wear_back">Back</string>
     <string name="wear_no_location">No location yet</string>
     <string name="wear_you">You</string>
+    <string name="wear_stop_finding">Stop finding</string>
+    <string name="wear_allow_location">Allow watch location</string>
+    <string name="wear_uwb_permission_needed">Ranging permission is needed to find your phone</string>
 </resources>

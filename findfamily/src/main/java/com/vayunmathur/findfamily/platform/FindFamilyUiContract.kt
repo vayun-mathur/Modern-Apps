@@ -35,6 +35,7 @@ data class FamilyListUiState(
     /** Owner's paired watch companion fix (conduit, local only — never published to members). */
     val watchLocation: WearWatchLocation? = null,
     val isRinging: Boolean = false,
+    val companionPresent: Boolean = false,
 )
 
 /**

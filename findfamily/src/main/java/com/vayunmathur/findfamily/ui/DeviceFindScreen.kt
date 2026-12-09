@@ -1,56 +1,81 @@
 package com.vayunmathur.findfamily.ui
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.vayunmathur.findfamily.R
 import com.vayunmathur.findfamily.Route
 import com.vayunmathur.findfamily.domain.DeviceUwbSmoothing
-import com.vayunmathur.findfamily.domain.DeviceUwbState
+import com.vayunmathur.findfamily.platform.AndroidDeviceUwbRanger
+import com.vayunmathur.findfamily.platform.UwbSessionManager
 import com.vayunmathur.findfamily.sync.DeviceUwbCoordinator
 import com.vayunmathur.findfamily.sync.WearFindFamilySync
-import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
-import com.vayunmathur.library.ui.IconNavigationArrow
-import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.rememberPermissionRequest
 import com.vayunmathur.library.util.NavBackStack
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 
 /** Live UWB finding of the owner's paired watch. Device-only; no member is ever ranged from here. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DeviceFindScreen(backStack: NavBackStack<Route>) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val samples by DeviceUwbCoordinator.samples.collectAsState()
-    val available = DeviceUwbCoordinator.isAvailable(context)
+    val uwbError by DeviceUwbCoordinator.error.collectAsState()
+    val hardwareAvailable = UwbSessionManager.isAvailable(context)
+    var hasRangingPermission by remember {
+        mutableStateOf(AndroidDeviceUwbRanger.hasRangingPermission(context))
+    }
+    var permissionRequested by remember { mutableStateOf(false) }
+    var permissionDenied by remember { mutableStateOf(false) }
+    val requestRangingPermission = rememberPermissionRequest(
+        AndroidDeviceUwbRanger.RANGING_PERMISSION,
+    ) { granted ->
+        hasRangingPermission = granted
+        permissionDenied = !granted
+    }
+
+    LaunchedEffect(hasRangingPermission) {
+        if (DeviceUwbCoordinator.ranger === AndroidDeviceUwbRanger && hardwareAvailable && !hasRangingPermission) {
+            if (!permissionRequested) {
+                permissionRequested = true
+                requestRangingPermission()
+            }
+        } else if (DeviceUwbCoordinator.isAvailable(context)) {
+            WearFindFamilySync.get(context).startFindingWatch()
+        }
+    }
+
+    var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
-        scope.launch { WearFindFamilySync.get(context).startFindingWatch() }
+        while (true) {
+            nowMillis = System.currentTimeMillis()
+            delay(1_000L)
+        }
     }
+
     DisposableEffect(Unit) {
-        onDispose { DeviceUwbCoordinator.stopLocal() }
+        onDispose {
+            if (DeviceUwbCoordinator.hasActiveSession()) {
+                WearFindFamilySync.get(context).stopFindingWatch()
+            } else {
+                DeviceUwbCoordinator.stopLocal()
+            }
+        }
     }
-    val state = DeviceUwbSmoothing.state(samples, System.currentTimeMillis(), available)
+
+    val awaitingPermission =
+        DeviceUwbCoordinator.ranger === AndroidDeviceUwbRanger &&
+            hardwareAvailable &&
+            !hasRangingPermission &&
+            !permissionDenied
+    val available = uwbError == null && (awaitingPermission || DeviceUwbCoordinator.isAvailable(context))
+    val state = DeviceUwbSmoothing.state(samples, nowMillis, available)
     DeviceFindContent(state = state, onBack = { backStack.pop() })
 }

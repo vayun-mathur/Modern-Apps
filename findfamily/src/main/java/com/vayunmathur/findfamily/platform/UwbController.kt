@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.onCompletion
 import java.util.UUID
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -51,7 +52,8 @@ class UwbController(context: Context) {
 
     private val manager: RangingManager? =
         context.getSystemService(RangingManager::class.java)
-    private val executor: ExecutorService = Executors.newSingleThreadExecutor()
+    private val lifecycleLock = Any()
+    private var executor: ExecutorService? = null
 
     private var session: RangingSession? = null
     private val _state: MutableStateFlow<State> = MutableStateFlow(State.Idle)
@@ -172,6 +174,10 @@ class UwbController(context: Context) {
         val startTier = if (lastWorkingTier >= 0) (lastWorkingTier + 1).coerceAtMost(2) else 2
         Log.status(TAG, "stream: opening session at tier=$startTier (last working was $lastWorkingTier)")
         var currentTier = startTier
+        val streamExecutor = synchronized(lifecycleLock) {
+            executor?.shutdown()
+            Executors.newSingleThreadExecutor().also { executor = it }
+        }
 
         val callback = object : RangingSession.Callback {
             override fun onOpened() {
@@ -194,7 +200,7 @@ class UwbController(context: Context) {
                     }
                     if (newConfig != null) {
                         val newSession = try {
-                            mgr.createRangingSession(executor, this)
+                            mgr.createRangingSession(streamExecutor, this)
                         } catch (e: Exception) {
                             Log.error(TAG, "Failed to create RangingSession during retry", e)
                             null
@@ -269,7 +275,7 @@ class UwbController(context: Context) {
         }
 
         val newSession = try {
-            mgr.createRangingSession(executor, callback)
+            mgr.createRangingSession(streamExecutor, callback)
         } catch (e: Exception) {
             Log.error(TAG, "Failed to create RangingSession", e)
             null
@@ -290,10 +296,10 @@ class UwbController(context: Context) {
         }
 
         awaitClose {
-            runCatching { session?.stop() }
-            runCatching { session?.close() }
-            session = null
+            stop()
         }
+    }.onCompletion {
+        stop()
     }
 
     /**
@@ -422,12 +428,22 @@ class UwbController(context: Context) {
     }
 
     fun stop() {
-        runCatching { session?.stop() }
-        runCatching { session?.close() }
-        session = null
-        executor.shutdown()
+        val sessionToClose: RangingSession?
+        val executorToShutdown: ExecutorService?
+        synchronized(lifecycleLock) {
+            sessionToClose = session
+            session = null
+            executorToShutdown = executor
+            executor = null
+        }
+        runCatching { sessionToClose?.stop() }
+        runCatching { sessionToClose?.close() }
+        runCatching { executorToShutdown?.shutdown() }
         _state.value = State.Idle
     }
+
+    internal val isExecutorShutdownForTest: Boolean
+        get() = synchronized(lifecycleLock) { executor?.isShutdown ?: true }
 
     /** Local FiRa parameters generated for an initiator session. */
     data class ControllerInfo(

@@ -42,4 +42,43 @@ class WatchDeviceCardTest {
         rule.onNodeWithText("Your watch").assertIsDisplayed()
         rule.onNodeWithText("Watch location not yet received").assertIsDisplayed()
     }
+
+    @Test
+    fun familyListSheetShowsWatchCardWhenRingingOrCompanionPresentWithoutWatchLocation() {
+        var stopped = 0
+        rule.setContent {
+            FamilyListSheet(
+                state = com.vayunmathur.findfamily.platform.FamilyListUiState(
+                    watchLocation = null,
+                    isRinging = true,
+                    companionPresent = false,
+                ),
+                actions = object : com.vayunmathur.findfamily.platform.FamilyListActions {
+                    override fun stopRinging() {
+                        stopped++
+                    }
+                },
+            )
+        }
+        rule.onNodeWithText("Your watch").assertIsDisplayed()
+        rule.onNodeWithText("Stop ringing").assertIsDisplayed()
+        rule.onNodeWithText("Stop ringing").performClick()
+        assertTrue(stopped == 1)
+    }
+
+    @Test
+    fun familyListSheetShowsWatchCardWhenCompanionPresentEvenBeforeFirstWatchFix() {
+        rule.setContent {
+            FamilyListSheet(
+                state = com.vayunmathur.findfamily.platform.FamilyListUiState(
+                    watchLocation = null,
+                    isRinging = false,
+                    companionPresent = true,
+                ),
+                actions = com.vayunmathur.findfamily.platform.FamilyListActions.Noop,
+            )
+        }
+        rule.onNodeWithText("Your watch").assertIsDisplayed()
+        rule.onNodeWithText("Ring watch").assertIsDisplayed()
+    }
 }

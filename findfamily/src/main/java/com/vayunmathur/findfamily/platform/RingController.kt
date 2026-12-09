@@ -8,7 +8,9 @@ import android.content.Intent
 import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.media.RingtoneManager
+import android.net.Uri
 import android.os.Build
+import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -34,50 +36,93 @@ interface RingAudioPlayer {
 }
 
 /** Plays the default ringtone on the alarm stream (proper DND-aware audio attributes, no volume hacks), looping. */
-class AndroidRingAudioPlayer(private val context: Context) : RingAudioPlayer {
+class AndroidRingAudioPlayer(
+    private val context: Context,
+    private val mediaPlayerFactory: () -> MediaPlayer = { MediaPlayer() },
+    private val ringtoneUriProvider: (Int) -> Uri? = { RingtoneManager.getDefaultUri(it) },
+    private val vibratorOverride: (() -> Vibrator?)? = null,
+) : RingAudioPlayer {
+    private val lock = Any()
     private var player: MediaPlayer? = null
-    override val isPlaying: Boolean get() = player?.isPlaying == true
+    private var vibrating: Boolean = false
+    override val isPlaying: Boolean
+        get() = synchronized(lock) { runCatching { player?.isPlaying == true }.getOrDefault(false) || vibrating }
 
     override fun start() {
-        stop()
-        val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
-            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM) ?: return
-        player = MediaPlayer().apply {
-            setDataSource(context, uri)
-            setAudioAttributes(
+        synchronized(lock) {
+            stopLocked()
+            // Start vibration independently so any ringtone/MediaPlayer failure never skips haptics.
+            vibrateLocked()
+            val candidateUris = listOfNotNull(
+                runCatching { ringtoneUriProvider(RingtoneManager.TYPE_RINGTONE) }.getOrNull(),
+                runCatching { ringtoneUriProvider(RingtoneManager.TYPE_ALARM) }.getOrNull(),
+            ).distinct()
+            for (uri in candidateUris) {
+                val started = tryStartMediaPlayer(uri)
+                if (started != null) {
+                    player = started
+                    break
+                }
+            }
+        }
+    }
+
+    override fun stop() {
+        synchronized(lock) {
+            stopLocked()
+        }
+    }
+
+    private fun stopLocked() {
+        runCatching { player?.stop() }
+        runCatching { player?.release() }
+        player = null
+        vibrating = false
+        runCatching { vibrator()?.cancel() }
+    }
+
+    // Broad catch is deliberate: MediaPlayer.setDataSource/prepare/start throw checked and
+    // runtime exceptions depending on ROM/ringtone provider; always release and try fallback.
+    @Suppress("TooGenericExceptionCaught")
+    private fun tryStartMediaPlayer(uri: Uri): MediaPlayer? {
+        val mp = mediaPlayerFactory()
+        return try {
+            mp.setDataSource(context, uri)
+            mp.setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_ALARM)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                     .build(),
             )
-            isLooping = true
-            prepare()
-            start()
+            mp.isLooping = true
+            mp.prepare()
+            mp.start()
+            mp
+        } catch (e: Exception) {
+            Log.status(TAG, "ringtone setup failed for $uri", e)
+            runCatching { mp.release() }
+            null
         }
-        vibrate()
     }
 
-    override fun stop() {
-        runCatching { player?.stop() }
-        runCatching { player?.release() }
-        player = null
+    private fun vibrator(): Vibrator? =
+        vibratorOverride?.invoke() ?: if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+        }
+
+    private fun vibrateLocked() {
         runCatching {
-            val vibrator = vibrator()
-            vibrator?.cancel()
+            val v = vibrator() ?: return
+            v.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 600, 400, 600, 400), 0))
+            vibrating = true
         }
     }
 
-    private fun vibrator(): Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
-    } else {
-        @Suppress("DEPRECATION")
-        context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
-    }
-
-    private fun vibrate() {
-        runCatching {
-            vibrator()?.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 600, 400, 600, 400), 0))
-        }
+    companion object {
+        private const val TAG = "AndroidRingAudioPlayer"
     }
 }
 
@@ -100,37 +145,63 @@ object RingController {
     @Volatile
     var audioPlayerFactory: (Context) -> RingAudioPlayer = { AndroidRingAudioPlayer(it.applicationContext) }
 
+    internal var elapsedRealtimeProvider: () -> Long = { SystemClock.elapsedRealtime() }
+    internal var autoStopDelayMs: Long = RingPolicy.AUTO_STOP_MS
+
+    private val lock = Any()
     private var player: RingAudioPlayer? = null
     private var autoStopJob: Job? = null
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private var ringToken: Long = 0L
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
     @Volatile
-    var startedAtMillis: Long = 0L
+    var startedAtElapsedMs: Long = 0L
         private set
 
     fun start(context: Context) {
         val appContext = context.applicationContext
-        player?.stop()
-        player = audioPlayerFactory(appContext)
-        runCatching { player?.start() }.onFailure { Log.status(TAG, "ring start failed", it) }
-        startedAtMillis = System.currentTimeMillis()
-        _ringing.value = true
-        showNotification(appContext)
-        autoStopJob?.cancel()
-        autoStopJob = scope.launch {
-            delay(RingPolicy.AUTO_STOP_MS)
-            if (RingPolicy.shouldAutoStop(startedAtMillis, System.currentTimeMillis())) stop(appContext)
+        synchronized(lock) {
+            autoStopJob?.cancel()
+            autoStopJob = null
+            runCatching { player?.stop() }
+            val token = ++ringToken
+            val newPlayer = audioPlayerFactory(appContext)
+            player = newPlayer
+            runCatching { newPlayer.start() }.onFailure { Log.status(TAG, "ring start failed", it) }
+            startedAtElapsedMs = elapsedRealtimeProvider()
+            _ringing.value = true
+            showNotification(appContext)
+            autoStopJob = scope.launch {
+                delay(autoStopDelayMs)
+                stopIfTokenMatches(appContext, token)
+            }
         }
     }
 
     fun stop(context: Context) {
+        val appContext = context.applicationContext
+        synchronized(lock) {
+            ringToken++
+            stopLocked(appContext)
+        }
+    }
+
+    private fun stopIfTokenMatches(appContext: Context, token: Long) {
+        synchronized(lock) {
+            if (ringToken != token) return
+            stopLocked(appContext)
+        }
+    }
+
+    private fun stopLocked(appContext: Context) {
         autoStopJob?.cancel()
         autoStopJob = null
         runCatching { player?.stop() }
         player = null
-        startedAtMillis = 0L
+        startedAtElapsedMs = 0L
         _ringing.value = false
         runCatching {
-            (context.applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager)
+            (appContext.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager)
                 ?.cancel(NOTIFICATION_ID)
         }
     }

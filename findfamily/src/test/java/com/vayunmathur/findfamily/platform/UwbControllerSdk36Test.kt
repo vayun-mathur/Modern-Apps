@@ -111,4 +111,26 @@ class UwbControllerSdk36Test {
         assertEquals(false, s.peerDisconnected)
         assertNotNull(s.distanceMeters)
     }
+
+    @Test fun streamShutsDownExecutorWhenCancelledWithoutExplicitStop() = runBlocking {
+        val ctrl = UwbController(ctx)
+        val job = async {
+            runCatching {
+                ctrl.stream(
+                    role = UwbController.Role.Initiator,
+                    localAddress = byteArrayOf(1, 2),
+                    peerAddress = byteArrayOf(3, 4),
+                    sessionId = 99,
+                    sessionKey = ByteArray(8) { 1 },
+                    channelNumber = 9,
+                    preambleIndex = 10,
+                ).collect { }
+            }
+        }
+        delay(200)
+        job.cancel()
+        job.join()
+        // awaitClose / onCompletion must shut down the executor without requiring an explicit stop().
+        assertTrue(ctrl.isExecutorShutdownForTest)
+    }
 }

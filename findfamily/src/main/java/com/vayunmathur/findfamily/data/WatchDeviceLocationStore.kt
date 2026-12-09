@@ -2,6 +2,7 @@ package com.vayunmathur.findfamily.data
 
 import android.content.Context
 import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.wearlink.AtomicJsonFile
 import com.vayunmathur.library.wearlink.findfamily.WearFindFamilyProtocol
 import com.vayunmathur.library.wearlink.findfamily.WearWatchLocation
 import java.io.File
@@ -12,11 +13,16 @@ import kotlinx.serialization.encodeToString
 
 /**
  * Phone-side latest fix from the paired watch companion, received over the
- * conduit ([WearFindFamilyProtocol.WATCH_LOCATION_PATH]). Persisted as JSON
- * so the tracking service can merge it after a process restart. This is the
- * same member's companion device — never a separate person row.
+ * conduit ([WearFindFamilyProtocol.WATCH_LOCATION_PATH]). Persisted atomically
+ * as JSON so the tracking service can merge it after a process restart. This
+ * is the same member's companion device — never a separate person row.
  */
-class WatchDeviceLocationStore private constructor(context: Context) {
+class WatchDeviceLocationStore internal constructor(
+    filesDir: File,
+    private val clock: () -> Long = { System.currentTimeMillis() },
+) {
+    private constructor(context: Context) : this(context.filesDir)
+
     companion object {
         private const val TAG = "WatchDeviceLocationStore"
 
@@ -28,15 +34,25 @@ class WatchDeviceLocationStore private constructor(context: Context) {
         }
     }
 
-    private val file = File(context.filesDir, "watch-device-location.json")
+    private val lock = Any()
+    private val file = File(filesDir, "watch-device-location.json")
     private val _latest = MutableStateFlow(load())
     val latest: StateFlow<WearWatchLocation?> = _latest.asStateFlow()
 
-    fun set(location: WearWatchLocation) {
-        if (location.updatedAtMillis <= (_latest.value?.updatedAtMillis ?: 0L)) return
-        _latest.value = location
-        runCatching { file.writeText(WearFindFamilyProtocol.json.encodeToString(location)) }
-            .onFailure { Log.status(TAG, "persist failed: ${it.message}") }
+    fun set(location: WearWatchLocation, nowMillis: Long = clock()): Boolean {
+        val clamped = if (location.updatedAtMillis > nowMillis) {
+            location.copy(updatedAtMillis = nowMillis)
+        } else {
+            location
+        }
+        synchronized(lock) {
+            if (clamped.updatedAtMillis <= (_latest.value?.updatedAtMillis ?: 0L)) return false
+            _latest.value = clamped
+            if (!AtomicJsonFile.writeTextAtomic(file, WearFindFamilyProtocol.json.encodeToString(clamped))) {
+                Log.status(TAG, "persist failed")
+            }
+            return true
+        }
     }
 
     private fun load(): WearWatchLocation? = runCatching {

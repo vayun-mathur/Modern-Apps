@@ -54,6 +54,17 @@ class WatchDeviceFeaturesTest {
     }
 
     @Test
+    fun ringFreshnessAllowsBoundedSenderAheadClockSkew() {
+        val now = 200_000L
+        assertTrue(wearRingIsFresh(WearRingRequest(WearDeviceKind.WATCH, now + 1L, "s1"), now))
+        assertTrue(wearRingIsFresh(WearRingRequest(WearDeviceKind.WATCH, now + RingPolicy.MAX_CLOCK_SKEW_MS, "s2"), now))
+        assertFalse(wearRingIsFresh(WearRingRequest(WearDeviceKind.WATCH, now + RingPolicy.MAX_CLOCK_SKEW_MS + 1L, "s3"), now))
+        assertTrue(RingPolicy.isFresh(now + 10_000L, now))
+        assertTrue(RingPolicy.isFresh(now + RingPolicy.MAX_CLOCK_SKEW_MS, now))
+        assertFalse(RingPolicy.isFresh(now + RingPolicy.MAX_CLOCK_SKEW_MS + 1L, now))
+    }
+
+    @Test
     fun ringAutoStopAfterSixtySeconds() {
         assertFalse(RingPolicy.shouldAutoStop(1_000L, 1_000L + RingPolicy.AUTO_STOP_MS - 1L))
         assertTrue(RingPolicy.shouldAutoStop(1_000L, 1_000L + RingPolicy.AUTO_STOP_MS))

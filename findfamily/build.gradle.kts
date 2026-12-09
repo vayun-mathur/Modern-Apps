@@ -95,6 +95,7 @@ rustNativeTests {
             "com.vayunmathur.findfamily.platform.PlatformServicesTest",
             "com.vayunmathur.findfamily.platform.UwbSessionManagerSdk36Test",
             "com.vayunmathur.findfamily.service.TilesBootAndChannelsTest",
+            "com.vayunmathur.findfamily.sync.WearFindFamilySyncWatchTest",
             "com.vayunmathur.findfamily.ui.DialogsWithVmTest",
             "com.vayunmathur.findfamily.ui.FirstRunSheetTest",
             "com.vayunmathur.findfamily.ui.MainPageActionsRealRepoTest",

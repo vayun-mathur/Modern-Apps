@@ -120,6 +120,7 @@ import com.vayunmathur.findfamily.platform.MainPageUiState
 import com.vayunmathur.findfamily.network.Networking
 import com.vayunmathur.findfamily.data.WatchDeviceLocationStore
 import com.vayunmathur.findfamily.platform.RingController
+import com.vayunmathur.findfamily.sync.WearFindFamilySync
 import com.vayunmathur.findfamily.platform.PersonActions
 import com.vayunmathur.findfamily.platform.PersonUiState
 import com.vayunmathur.findfamily.platform.Platform
@@ -197,6 +198,7 @@ fun MainPage(
     val context = LocalContext.current
     val watchLocation by WatchDeviceLocationStore.get(context).latest.collectAsState()
     val isRinging by RingController.ringing.collectAsState()
+    val wearSyncState by WearFindFamilySync.get(context).state.collectAsState()
 
     // The selected contact (from the sheet route on top of the stack),
     // resolved from the full user list. Drives the map highlight.
@@ -225,7 +227,8 @@ fun MainPage(
             locationByUser = userPositions,
             userNamesByLocationName = usersByLocationName,
             watchLocation = watchLocation,
-            isRinging = isRinging
+            isRinging = isRinging,
+            companionPresent = wearSyncState.companionPresent,
         ),
     )
 

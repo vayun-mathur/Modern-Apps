@@ -131,7 +131,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/findfamily/sync/WearLinkBridge.kt — watch conduit client node; snapshot receive into `data/WearFindFamilyStore`, watch-state publish, stop-sharing/refresh/request-sync messages to the phone
 ### Watch experience (ui/ + data/ + domain/)
 - com/vayunmathur/findfamily/ui/WearMainActivity.kt — watch entry (WearShellActivity, exported=false)
-- com/vayunmathur/findfamily/ui/WearRoute.kt, WearPeopleScreen.kt, WearPersonScreen.kt, WearAllMapScreen.kt, WearRelativeCanvas.kt
+- com/vayunmathur/findfamily/ui/WearRoute.kt, WearPeopleScreen.kt, WearPeopleContent.kt, WearPersonScreen.kt, WearAllMapScreen.kt, WearRelativeCanvas.kt
 - com/vayunmathur/findfamily/data/WearFindFamilyStore.kt
 - com/vayunmathur/findfamily/domain/WearRelative.kt
 ### intents/ — assistant IPC

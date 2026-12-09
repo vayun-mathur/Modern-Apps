@@ -92,25 +92,42 @@ object WearLinkBridge {
             listener,
         )
         scope.launch {
+            var wasConnected = false
             created.state.collect { linkState ->
-                store.setConnected(linkState is WearLinkState.Connected)
+                val connected = linkState is WearLinkState.Connected
+                store.setConnected(connected)
+                if (connected && !wasConnected) {
+                    publishWatchStateWith(created, store)
+                    WatchLocationPublisher.publishNow(context, force = false)
+                }
+                wasConnected = connected
             }
         }
         created.start()
         return created
     }
 
-    fun publishWatchState(context: Context) {
-        val snapshot = WearFindFamilyStore.get(context).snapshot.value
+    private suspend fun publishWatchStateWith(client: WearLinkClientNode, store: WearFindFamilyStore) {
+        val snapshot = store.snapshot.value
         val state = WearWatchState(
             appliedGeneratedAtMillis = snapshot.generatedAtMillis,
             peopleCount = snapshot.people.size,
         )
-        scope.launch {
-            get(context).putData(
+        runCatching {
+            client.putData(
                 WearFindFamilyProtocol.WATCH_STATE_PATH,
                 WearFindFamilyProtocol.json.encodeToString(state).encodeToByteArray(),
             )
+        }
+    }
+
+    fun publishWatchState(context: Context) {
+        val appContext = context.applicationContext
+        val store = WearFindFamilyStore.get(appContext)
+        scope.launch {
+            val client = get(appContext)
+            if (!client.awaitBound()) return@launch
+            publishWatchStateWith(client, store)
         }
     }
 
@@ -130,6 +147,20 @@ object WearLinkBridge {
     /** Start UWB finding of the paired phone (device-only); false when UWB/conduit unavailable. */
     suspend fun startFindingPhone(context: Context): Boolean = DeviceUwbCoordinator.startFinding(context) { out ->
         get(context).sendMessage(WearFindFamilyProtocol.DEVICE_UWB_PATH, WearFindFamilyProtocol.json.encodeToString(out).encodeToByteArray(), requireAck = true)
+    }
+
+    /** Stop UWB finding of the paired phone and notify the phone via FIND_STOP. */
+    fun stopFindingPhone(context: Context) {
+        val appContext = context.applicationContext
+        scope.launch {
+            DeviceUwbCoordinator.stopFinding { out ->
+                get(appContext).sendMessage(
+                    WearFindFamilyProtocol.DEVICE_UWB_PATH,
+                    WearFindFamilyProtocol.json.encodeToString(out).encodeToByteArray(),
+                    requireAck = true,
+                )
+            }
+        }
     }
 
     /** Ask the phone for a fresh snapshot; false when no session is live. */

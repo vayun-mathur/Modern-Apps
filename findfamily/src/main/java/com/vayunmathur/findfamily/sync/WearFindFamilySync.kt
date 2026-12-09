@@ -23,6 +23,7 @@ import com.vayunmathur.library.wearlink.findfamily.wearMotionFor
 import com.vayunmathur.findfamily.network.Networking
 import com.vayunmathur.findfamily.platform.LocationServiceController
 import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.util.DataStoreUtils
 import com.vayunmathur.library.wearlink.WearLinkListener
 import com.vayunmathur.library.wearlink.WearLinkState
 import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
@@ -86,7 +87,8 @@ class WearFindFamilySync private constructor(context: Context) {
 
     private val appContext = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val repository get() = FindFamilyRepository.get(appContext)
+    internal var repositoryOverride: FindFamilyRepository? = null
+    private val repository get() = repositoryOverride ?: FindFamilyRepository.get(appContext)
 
     private val _state = MutableStateFlow(WearFindFamilySyncState())
     val state: StateFlow<WearFindFamilySyncState> = _state.asStateFlow()
@@ -155,7 +157,9 @@ class WearFindFamilySync private constructor(context: Context) {
         ConduitProtocol.routeKey(WearFindFamilyProtocol.SNAPSHOT_PATH),
         listener,
     )
+    @Volatile
     private var started = false
+    internal val isStarted: Boolean get() = started
     private var pendingPublish: Job? = null
 
     fun start() {
@@ -167,7 +171,8 @@ class WearFindFamilySync private constructor(context: Context) {
                 val wasPresent = _state.value.companionPresent
                 _state.update { it.copy(companionPresent = present) }
                 if (present && !wasPresent) {
-                    publishSnapshot()
+                    runCatching { publishSnapshot() }
+                        .onFailure { Log.status(TAG, "publish on connect failed", it) }
                     startLiveCollectorsOnce()
                 }
             }
@@ -180,14 +185,6 @@ class WearFindFamilySync private constructor(context: Context) {
         node.start()
     }
 
-    /**
-     * Push the all-people snapshot now, on request from outside this
-     * process's own triggers: the Watch app's scheduled sync-trigger
-     * intent (see [ConduitSyncTriggerReceiver]). The same publish path
-     * as the Connected and Room-change triggers; a snapshot that cannot
-     * be built yet (store not yet opened) is retried by the Connected
-     * trigger once the conduit link is up.
-     */
     /** Ring the paired watch (own companion device only); false when no conduit session is live. */
     suspend fun ringWatch(): Boolean = node.sendMessage(
         WearFindFamilyProtocol.RING_PATH,
@@ -209,25 +206,49 @@ class WearFindFamilySync private constructor(context: Context) {
         return DeviceUwbCoordinator.startFinding(appContext, sender)
     }
 
+    /** Stop UWB finding of the paired watch and notify the watch via FIND_STOP. */
+    fun stopFindingWatch() {
+        val sender: suspend (WearDeviceUwbMessage) -> Boolean = { out: WearDeviceUwbMessage ->
+            node.sendMessage(WearFindFamilyProtocol.DEVICE_UWB_PATH, WearFindFamilyProtocol.json.encodeToString(out).encodeToByteArray(), requireAck = true)
+        }
+        scope.launch { DeviceUwbCoordinator.stopFinding(sender) }
+    }
+
+    /**
+     * Wait for the conduit service binding up to [timeoutMs], then build and
+     * publish the snapshot before returning. Used by [ConduitSyncTriggerReceiver]
+     * inside `goAsync()` so a cold-started process finishes publishing before
+     * `pending.finish()`.
+     */
+    suspend fun awaitBoundAndPublish(timeoutMs: Long = 7_000L): Boolean {
+        if (!node.awaitBound(timeoutMs)) {
+            Log.status(TAG, "conduit not bound within ${timeoutMs}ms; skipping push")
+            return false
+        }
+        return publishSnapshot()
+    }
+
     fun triggerPush() {
-        scope.launch { runCatching { publishSnapshot() } }
+        scope.launch { runCatching { awaitBoundAndPublish() } }
     }
 
     private var liveCollectorsStarted = false
 
     /** Debounced live republishing, started only after a watch actually connects. */
-    private fun startLiveCollectorsOnce() {
+    internal fun startLiveCollectorsOnce() {
         if (liveCollectorsStarted) return
         liveCollectorsStarted = true
         fun republishSoon() {
             pendingPublish?.cancel()
             pendingPublish = scope.launch {
                 delay(1_000)
-                publishSnapshot()
+                runCatching { publishSnapshot() }
             }
         }
         scope.launch { runCatching { repository.users.collect { republishSoon() } } }
         scope.launch { runCatching { repository.latestLocationByUser.collect { republishSoon() } } }
+        scope.launch { runCatching { repository.noShowAlerts.collect { republishSoon() } } }
+        scope.launch { runCatching { LocationServiceController.globalSharingEnabledFlow(appContext).collect { republishSoon() } } }
     }
 
     /** Applies one watch op on the phone (source of truth). Visible for tests. */
@@ -241,7 +262,7 @@ class WearFindFamilySync private constructor(context: Context) {
     }
 
     /** Build the all-people snapshot from Room and publish it as a data item. */
-    suspend fun publishSnapshot() {
+    suspend fun publishSnapshot(): Boolean {
         val snapshot = buildPhoneSnapshot()
         val sent = node.putData(
             WearFindFamilyProtocol.SNAPSHOT_PATH,
@@ -257,14 +278,17 @@ class WearFindFamilySync private constructor(context: Context) {
         } else {
             Log.status(TAG, "publish snapshot not delivered (conduit link not connected)")
         }
+        return sent
     }
 
     /** Room -> wire snapshot. Pure mapping except for the repository reads. */
     internal suspend fun buildPhoneSnapshot() = run {
+        val selfId = Networking.userid.takeIf { it != 0L }
+            ?: runCatching { DataStoreUtils.getInstance(appContext).getLongAwait("userid") }.getOrDefault(0L)
         val users = repository.getAllUsers().filter {
             it.requestStatus == RequestStatus.MUTUAL_CONNECTION ||
                 it.requestStatus == RequestStatus.AWAITING_RESPONSE ||
-                it.id == Networking.userid
+                (selfId != 0L && it.id == selfId)
         }
         val latest = repository.latestLocationsOnce().associateBy { it.userid }
         val waypoints = runCatching { repository.waypointStore.getAll() }.getOrDefault(emptyList())
@@ -286,7 +310,7 @@ class WearFindFamilySync private constructor(context: Context) {
                 motion = wearMotionFor(loc?.speed, loc != null && !sighting),
                 source = loc?.source?.name.orEmpty(),
                 sharingEnabled = user.sendingEnabled,
-                isSelf = Networking.userid != 0L && user.id == Networking.userid,
+                isSelf = selfId != 0L && user.id == selfId,
             )
         }
         val alerts = buildList {

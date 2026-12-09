@@ -3,6 +3,7 @@ package com.vayunmathur.library.wearlink.findfamily
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlin.io.encoding.Base64
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
@@ -65,8 +66,14 @@ object WearFindFamilyProtocol {
     /** A ring request older than this is stale and must be ignored (conduit may replay queued messages). */
     const val RING_TTL_MS = 60_000L
 
+    /** Maximum sender-ahead clock skew tolerated on TTL-checked ring and UWB messages. */
+    const val MAX_CLOCK_SKEW_MS = 30_000L
+
     /** A started ring auto-stops after this long. */
     const val RING_AUTO_STOP_MS = 60_000L
+
+    /** A UWB coordination request/accept older than this is stale and must be ignored. */
+    const val UWB_REQUEST_TTL_MS = 60_000L
 
     /** Largest snapshot JSON in UTF-8 bytes; summarise/drop-oldest to fit. */
     const val MAX_JSON_BYTES = 90_000
@@ -207,9 +214,10 @@ data class WearRingRequest(
     val ringId: String = "",
 )
 
-/** True when a ring request is fresh enough to act on. */
+/** True when a ring request is fresh enough to act on (allows bounded sender-ahead clock skew). */
 fun wearRingIsFresh(request: WearRingRequest, nowMillis: Long): Boolean =
-    request.requestedAtMillis > 0L && nowMillis - request.requestedAtMillis in 0..WearFindFamilyProtocol.RING_TTL_MS
+    request.requestedAtMillis > 0L &&
+        nowMillis - request.requestedAtMillis in -WearFindFamilyProtocol.MAX_CLOCK_SKEW_MS..WearFindFamilyProtocol.RING_TTL_MS
 
 /** UWB device-finding session coordination over the conduit. */
 @Serializable
@@ -232,6 +240,44 @@ data class WearDeviceUwbMessage(
     val localAddressB64: String = "",
     val requestedAtMillis: Long = 0L,
 )
+
+/** True when a UWB coordination message is fresh enough to act on (allows bounded sender-ahead clock skew). */
+fun wearUwbIsFresh(message: WearDeviceUwbMessage, nowMillis: Long): Boolean =
+    message.requestedAtMillis > 0L &&
+        nowMillis - message.requestedAtMillis in -WearFindFamilyProtocol.MAX_CLOCK_SKEW_MS..WearFindFamilyProtocol.UWB_REQUEST_TTL_MS
+
+/**
+ * Validates a [WearDeviceUwbMessage]'s radio parameters before acting or replying.
+ * - [WearDeviceUwbKind.FIND_STOP] requires no address or key.
+ * - [WearDeviceUwbKind.FIND_REQUEST] requires positive channel/preamble, valid base64
+ *   FiRa UWB address (2 or 8 bytes), and valid base64 session key (8, 16, or 32 bytes).
+ * - [WearDeviceUwbKind.FIND_ACCEPT] requires a valid base64 FiRa UWB address (2 or 8 bytes)
+ *   and, when non-empty, a valid base64 session key (8, 16, or 32 bytes).
+ */
+fun validateWearDeviceUwbMessage(message: WearDeviceUwbMessage): Boolean = when (message.kind) {
+    WearDeviceUwbKind.FIND_STOP -> true
+    WearDeviceUwbKind.FIND_REQUEST -> {
+        if (message.channel <= 0 || message.preamble <= 0) {
+            false
+        } else {
+            val addr = decodeBase64OrNull(message.localAddressB64)
+            val key = decodeBase64OrNull(message.sessionKeyB64)
+            addr != null && (addr.size == 2 || addr.size == 8) &&
+                key != null && (key.size == 8 || key.size == 16 || key.size == 32)
+        }
+    }
+    WearDeviceUwbKind.FIND_ACCEPT -> {
+        val addr = decodeBase64OrNull(message.localAddressB64)
+        val keyOk = message.sessionKeyB64.isEmpty() ||
+            decodeBase64OrNull(message.sessionKeyB64)?.let { it.size == 8 || it.size == 16 || it.size == 32 } == true
+        addr != null && (addr.size == 2 || addr.size == 8) && keyOk
+    }
+}
+
+private fun decodeBase64OrNull(encoded: String): ByteArray? {
+    if (encoded.isEmpty()) return null
+    return runCatching { Base64.decode(encoded) }.getOrNull()
+}
 
 /** Watch-originated actions; the phone remains the source of truth for both. */
 @Serializable
@@ -262,8 +308,8 @@ fun wearSnapshotIsStale(snapshot: WearFindFamilySnapshot?, nowMillis: Long): Boo
 /** Haversine distance (m) between two E7 positions. */
 fun wearDistanceMeters(lat1E7: Int, lon1E7: Int, lat2E7: Int, lon2E7: Int): Double {
     val r = 6_371_000.0
-    val dLat = Math.toRadians((lat2E7 - lat1E7) / 1e7)
-    val dLon = Math.toRadians((lon2E7 - lon1E7) / 1e7)
+    val dLat = Math.toRadians((lat2E7.toLong() - lat1E7.toLong()) / 1e7)
+    val dLon = Math.toRadians((lon2E7.toLong() - lon1E7.toLong()) / 1e7)
     val a = sin(dLat / 2) * sin(dLat / 2) +
         cos(Math.toRadians(lat1E7 / 1e7)) * cos(Math.toRadians(lat2E7 / 1e7)) *
         sin(dLon / 2) * sin(dLon / 2)
@@ -274,7 +320,7 @@ fun wearDistanceMeters(lat1E7: Int, lon1E7: Int, lat2E7: Int, lon2E7: Int): Doub
 fun wearBearingDegrees(lat1E7: Int, lon1E7: Int, lat2E7: Int, lon2E7: Int): Int {
     val lat1 = Math.toRadians(lat1E7 / 1e7)
     val lat2 = Math.toRadians(lat2E7 / 1e7)
-    val dLon = Math.toRadians((lon2E7 - lon1E7) / 1e7)
+    val dLon = Math.toRadians((lon2E7.toLong() - lon1E7.toLong()) / 1e7)
     val y = sin(dLon) * cos(lat2)
     val x = cos(lat1) * sin(lat2) - sin(lat1) * cos(lat2) * cos(dLon)
     val deg = Math.toDegrees(atan2(y, x))
@@ -294,8 +340,11 @@ fun wearRelativeOffsetMeters(
     latE7: Int,
     lonE7: Int,
 ): Pair<Double, Double> {
-    val east = (lonE7 - originLonE7) / 1e7 * 111_320.0 * cos(Math.toRadians(originLatE7 / 1e7))
-    val north = (latE7 - originLatE7) / 1e7 * 110_540.0
+    var dLonDeg = (lonE7.toLong() - originLonE7.toLong()) / 1e7
+    while (dLonDeg > 180.0) dLonDeg -= 360.0
+    while (dLonDeg <= -180.0) dLonDeg += 360.0
+    val east = dLonDeg * 111_320.0 * cos(Math.toRadians(originLatE7 / 1e7))
+    val north = (latE7.toLong() - originLatE7.toLong()) / 1e7 * 110_540.0
     return east to north
 }
 

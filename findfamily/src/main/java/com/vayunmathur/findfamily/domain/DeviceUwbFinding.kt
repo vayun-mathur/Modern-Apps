@@ -5,6 +5,7 @@ data class DeviceUwbSample(
     val distanceMeters: Double?,
     val azimuthDeg: Double?,
     val atMillis: Long,
+    val peerDisconnected: Boolean = false,
 )
 
 /** UI state for finding an own device (phone <-> watch) over UWB. Device-only, never a member feature. */
@@ -27,13 +28,15 @@ object DeviceUwbSmoothing {
 
     fun state(samples: List<DeviceUwbSample>, nowMillis: Long, available: Boolean): DeviceUwbState {
         if (!available) return DeviceUwbState.Unavailable
+        val latest = samples.lastOrNull() ?: return DeviceUwbState.Searching
         val last = samples.lastOrNull { it.distanceMeters != null } ?: return DeviceUwbState.Searching
         val distance = smoothedDistance(samples) ?: return DeviceUwbState.Searching
         val azimuth = samples.lastOrNull { it.azimuthDeg != null }?.azimuthDeg
+        val stale = latest.peerDisconnected || nowMillis - last.atMillis > STALE_AFTER_MS
         return DeviceUwbState.Ranging(
             distanceMeters = distance,
             azimuthDeg = azimuth,
-            stale = nowMillis - last.atMillis > STALE_AFTER_MS,
+            stale = stale,
         )
     }
 }

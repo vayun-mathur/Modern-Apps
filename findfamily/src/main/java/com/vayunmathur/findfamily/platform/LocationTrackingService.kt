@@ -77,6 +77,7 @@ import com.vayunmathur.findfamily.platform.PoweredOffScanner
 import com.vayunmathur.findfamily.domain.poweredOffGrantSigningBytes
 import com.vayunmathur.findfamily.platform.TrackerBeaconScanner
 import com.vayunmathur.findfamily.sync.TrackerReporting
+import com.vayunmathur.findfamily.sync.WearFindFamilySync
 import com.vayunmathur.findfamily.data.TrackerStore
 import com.vayunmathur.findfamily.MainActivity
 import com.vayunmathur.findfamily.R
@@ -322,6 +323,9 @@ class LocationTrackingService : Service(), SensorEventListener {
         // Runtime registration is not a style choice: neither ACTION_SHUTDOWN nor
         // ACTION_BATTERY_LOW reaches a manifest-declared receiver.
         FinalLocationReporter.start(this, { lastKnownLocation }, { publishRoster })
+        if (!FormFactor.isWatch(this)) {
+            WearFindFamilySync.get(this).start()
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {

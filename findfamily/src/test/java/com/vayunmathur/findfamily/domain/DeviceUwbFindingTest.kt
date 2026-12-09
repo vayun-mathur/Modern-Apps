@@ -78,4 +78,19 @@ class DeviceUwbFindingTest {
         assertEquals(1.5, state.distanceMeters)
         assertEquals(null, state.azimuthDeg)
     }
+
+    @Test
+    fun peerDisconnectedMarksRangingStaleImmediately() {
+        val samples = listOf(
+            DeviceUwbSample(2.0, 15.0, 5_000L),
+            DeviceUwbSample(null, null, 5_200L, peerDisconnected = true),
+        )
+        val state = DeviceUwbSmoothing.state(samples, nowMillis = 5_300L, available = true) as DeviceUwbState.Ranging
+        assertEquals(2.0, state.distanceMeters)
+        assertTrue(state.stale)
+
+        // Disconnected before any distance stays Searching rather than fabricating distance.
+        val beforeFix = listOf(DeviceUwbSample(null, null, 5_200L, peerDisconnected = true))
+        assertEquals(DeviceUwbState.Searching, DeviceUwbSmoothing.state(beforeFix, nowMillis = 5_300L, available = true))
+    }
 }

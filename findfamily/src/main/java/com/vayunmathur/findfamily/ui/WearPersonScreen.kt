@@ -26,12 +26,9 @@ import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import com.vayunmathur.findfamily.R
 import com.vayunmathur.findfamily.data.WearFindFamilyStore
-import com.vayunmathur.library.wearlink.findfamily.WearMotion
+import com.vayunmathur.findfamily.domain.wearPersonDetailLines
 import com.vayunmathur.library.wearlink.findfamily.WearPerson
 import com.vayunmathur.library.wearlink.findfamily.wearRegionFor
-import com.vayunmathur.findfamily.domain.wearAgeLabel
-import com.vayunmathur.findfamily.domain.wearDistanceSummary
-import com.vayunmathur.findfamily.domain.wearStaleLabel
 
 /**
  * Per-person detail (Route carries [personId]): precise fix age,
@@ -63,29 +60,7 @@ internal fun WearPersonContent(
     val lines: List<String> = if (person == null) {
         emptyList()
     } else {
-        buildList {
-            add(person.placeLabel.ifBlank { noLocationText })
-            wearDistanceSummary(self, person).takeIf { it.isNotBlank() }?.let { add(it) }
-            val age = wearAgeLabel(person.updatedAtMillis, now)
-            if (age.isNotBlank()) add("Updated $age")
-            wearStaleLabel(person, now).takeIf { it.isNotBlank() }?.let { add(it) }
-            if (person.accuracyMeters >= 0) add("Accuracy ±${person.accuracyMeters} m")
-            if (person.source == "NETWORK_SIGHTING") add("Seen nearby by another phone — approximate")
-            if (person.source == "SHUTDOWN") add("Last fix before that phone switched off")
-            if (person.source == "BATTERY_LOW") add("Last fix before that phone ran low")
-            if (person.batteryPercent >= 0) add("Battery ${person.batteryPercent}%")
-            add(
-                when (person.motion) {
-                    WearMotion.MOVING -> "Moving"
-                    WearMotion.STATIONARY -> "Stationary"
-                    WearMotion.UNKNOWN -> "Motion unknown"
-                },
-            )
-            if (person.placeSinceMillis > 0L && person.placeLabel.isNotBlank()) {
-                val since = wearAgeLabel(person.placeSinceMillis, now)
-                if (since.isNotBlank()) add("At this place since $since")
-            }
-        }
+        wearPersonDetailLines(person, self, now, noLocationText)
     }
 
     val context = LocalContext.current

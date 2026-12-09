@@ -226,6 +226,42 @@ class WearFindFamilyProtocolTest {
         assertEquals(100f to 0f, projection.project(0.0, 100.0))
         assertTrue(projection.inside(60.0, 60.0))
         assertFalse(projection.inside(90.0, 90.0))
+
+        // Inset projection keeps rim markers (plus stroke) inside the viewport bounds.
+        val inset = WearRelativeProjection(200f, 200f, 100, insetPx = 15f)
+        assertEquals(185f to 100f, inset.project(100.0, 0.0))
+        assertEquals(100f to 15f, inset.project(0.0, 100.0))
+        assertEquals(15f to 100f, inset.project(-100.0, 0.0))
+        assertEquals(100f to 185f, inset.project(0.0, -100.0))
+    }
+
+    @Test
+    fun watchPersonTextDeduplicatesNoLocationAndStaleAge() {
+        val now = 1_700_000_000_000L
+        val self = person(1L, now - 60_000L).copy(isSelf = true)
+
+        val unlocated = WearPerson(id = 2L, name = "Bob", placeLabel = "", latE7 = null, lonE7 = null, updatedAtMillis = 0L)
+        val summaryNoLoc = wearPersonSecondarySummary(self, unlocated, now)
+        assertEquals(1, Regex("No location yet").findAll(summaryNoLoc).count(), summaryNoLoc)
+        val linesNoLoc = wearPersonDetailLines(unlocated, self, now)
+        assertEquals(1, linesNoLoc.count { it == "No location yet" }, linesNoLoc.toString())
+
+        val stale = person(3L, now - 2 * 3_600_000L, name = "Cara", place = "Home")
+        val summaryStale = wearPersonSecondarySummary(self, stale, now)
+        assertEquals(1, Regex("2h ago").findAll(summaryStale).count(), summaryStale)
+        assertTrue(summaryStale.contains("Stale · 2h ago"), summaryStale)
+        val linesStale = wearPersonDetailLines(stale, self, now)
+        assertEquals(1, linesStale.count { it.contains("2h ago") }, linesStale.toString())
+        assertTrue(linesStale.contains("Stale · 2h ago"), linesStale.toString())
+    }
+
+    @Test
+    fun antimeridianE7MathDoesNotOverflow() {
+        val dist = wearDistanceMeters(0, 1_790_000_000, 0, -1_790_000_000)
+        assertTrue(dist in 221_000.0..224_000.0, "dist=$dist")
+        assertEquals(90, wearBearingDegrees(0, 1_790_000_000, 0, -1_790_000_000))
+        val (east, north) = wearRelativeOffsetMeters(0, 1_790_000_000, 0, -1_790_000_000)
+        assertTrue(east in 221_000.0..224_000.0 && north == 0.0, "offset=$east/$north")
     }
 
     @Test

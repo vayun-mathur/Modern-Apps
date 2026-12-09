@@ -14,6 +14,9 @@
       decrypted people summaries, regenerated from Room via the conduit.
       Excluded so decrypted location state never rides a raw file copy; the
       phone re-publishes it and the watch re-derives it after restore.
+    * files/watch-device-location.json — latest paired-watch location fix on
+      the phone; device-local and regenerated via the conduit. Excluded so
+      raw watch coordinates never ride a backup/transfer file copy.
 
   The raw database file must never be copied on either channel: its
   passphrase is wrapped by the old device's keystore key, which never
@@ -52,6 +55,7 @@
         <exclude domain="file" path="datastore_default.preferences_pb" />
         <exclude domain="file" path="datastore/datastore_default.preferences_pb" />
         <exclude domain="file" path="wear-findfamily-snapshot.json" />
+        <exclude domain="file" path="watch-device-location.json" />
         <include domain="sharedpref" path="." />
         <exclude domain="sharedpref" path="secure_prefs.xml" />
         <include domain="external" path="." />
@@ -67,6 +71,7 @@
         <exclude domain="file" path="datastore_default.preferences_pb" />
         <exclude domain="file" path="datastore/datastore_default.preferences_pb" />
         <exclude domain="file" path="wear-findfamily-snapshot.json" />
+        <exclude domain="file" path="watch-device-location.json" />
         <include domain="sharedpref" path="." />
         <exclude domain="sharedpref" path="secure_prefs.xml" />
         <include domain="external" path="." />

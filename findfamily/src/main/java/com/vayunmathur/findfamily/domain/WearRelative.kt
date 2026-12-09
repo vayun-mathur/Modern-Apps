@@ -1,5 +1,6 @@
 package com.vayunmathur.findfamily.domain
 
+import com.vayunmathur.library.wearlink.findfamily.WearMotion
 import com.vayunmathur.library.wearlink.findfamily.WearPerson
 import com.vayunmathur.library.wearlink.findfamily.wearBearingDegrees
 import com.vayunmathur.library.wearlink.findfamily.wearCompass
@@ -48,17 +49,95 @@ fun wearDistanceSummary(self: WearPerson?, person: WearPerson): String {
 }
 
 /**
+ * Compact secondary line for a person chip on the watch home list, without
+ * duplicating "No location yet" or repeating the fix age beside a stale label.
+ */
+fun wearPersonSecondarySummary(
+    self: WearPerson?,
+    person: WearPerson,
+    nowMillis: Long,
+    noLocationText: String = "No location yet",
+): String {
+    val hasFix = person.latE7 != null && person.lonE7 != null
+    val staleRaw = wearStaleLabel(person, nowMillis)
+    val stale = if (staleRaw.isNotEmpty() && person.updatedAtMillis <= 0L) noLocationText else staleRaw
+    val place = when {
+        person.placeLabel.isNotBlank() -> person.placeLabel
+        !hasFix && stale.isEmpty() -> noLocationText
+        else -> ""
+    }
+    val distance = wearDistanceSummary(self, person)
+    val age = if (stale.isEmpty()) wearAgeLabel(person.updatedAtMillis, nowMillis) else ""
+    val battery = if (person.batteryPercent >= 0) "${person.batteryPercent}%" else ""
+    val motion = when (person.motion) {
+        WearMotion.MOVING -> "Moving"
+        WearMotion.STATIONARY -> "Still"
+        WearMotion.UNKNOWN -> ""
+    }
+    return listOf(place, distance, age, stale, battery, motion)
+        .filter { it.isNotBlank() }
+        .joinToString(" · ")
+}
+
+/**
+ * Detail lines for a person on the watch person screen, without duplicating
+ * "No location yet" or repeating the age on both "Updated …" and "Stale · …".
+ */
+fun wearPersonDetailLines(
+    person: WearPerson,
+    self: WearPerson?,
+    nowMillis: Long,
+    noLocationText: String = "No location yet",
+): List<String> = buildList {
+    val hasFix = person.latE7 != null && person.lonE7 != null
+    val staleRaw = wearStaleLabel(person, nowMillis)
+    val stale = if (staleRaw.isNotEmpty() && person.updatedAtMillis <= 0L) noLocationText else staleRaw
+    when {
+        person.placeLabel.isNotBlank() -> add(person.placeLabel)
+        !hasFix && stale.isEmpty() -> add(noLocationText)
+    }
+    wearDistanceSummary(self, person).takeIf { it.isNotBlank() }?.let { add(it) }
+    if (stale.isNotBlank()) {
+        add(stale)
+    } else {
+        val age = wearAgeLabel(person.updatedAtMillis, nowMillis)
+        if (age.isNotBlank()) add("Updated $age")
+    }
+    if (person.accuracyMeters >= 0) add("Accuracy ±${person.accuracyMeters} m")
+    if (person.source == "NETWORK_SIGHTING") add("Seen nearby by another phone — approximate")
+    if (person.source == "SHUTDOWN") add("Last fix before that phone switched off")
+    if (person.source == "BATTERY_LOW") add("Last fix before that phone ran low")
+    if (person.batteryPercent >= 0) add("Battery ${person.batteryPercent}%")
+    add(
+        when (person.motion) {
+            WearMotion.MOVING -> "Moving"
+            WearMotion.STATIONARY -> "Stationary"
+            WearMotion.UNKNOWN -> "Motion unknown"
+        },
+    )
+    if (person.placeSinceMillis > 0L && person.placeLabel.isNotBlank()) {
+        val since = wearAgeLabel(person.placeSinceMillis, nowMillis)
+        if (since.isNotBlank()) add("At this place since $since")
+    }
+}
+
+/**
  * North-up relative projection for the watch Canvas: centre at the
- * region centre, radius fits half the smaller viewport side. Pure so
- * the relative-view math is unit-testable without a Canvas.
+ * region centre, radius fits half the smaller viewport side minus [insetPx]
+ * so rim markers are never clipped. Pure so the relative-view math is
+ * unit-testable without a Canvas.
  */
 data class WearRelativeProjection(
     val viewportWidthPx: Float,
     val viewportHeightPx: Float,
     val radiusM: Int,
+    val insetPx: Float = 0f,
 ) {
+    val plotRadiusPx: Float
+        get() = (minOf(viewportWidthPx, viewportHeightPx) / 2f - insetPx).coerceAtLeast(1f)
+
     val pixelsPerMeter: Double
-        get() = (minOf(viewportWidthPx, viewportHeightPx) / 2.0 / radiusM.coerceAtLeast(1))
+        get() = plotRadiusPx.toDouble() / radiusM.coerceAtLeast(1)
 
     /** Screen (x, y) for metres east/north of the centre. North is up. */
     fun project(eastM: Double, northM: Double): Pair<Float, Float> {
