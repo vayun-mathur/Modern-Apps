@@ -1327,23 +1327,66 @@ class NetflixPluginTest {
     fun probe_with_stored_session_is_presence_only() { runBlocking {
         val tokenData = b64("""{"expiration":9999999999,"renewalwindow":9999999999}""".toByteArray())
         val master = "{\"tokendata\":\"" + tokenData + "\",\"signature\":\"c2ln\"}"
-        val config = "{\"masterToken\":\"" + master.replace("\"", "\\\"") + "\",\"userIdToken\":\"dXQ=\"}"
+        val config = "{\"masterToken\":\"" + master.replace("\"", "\\\"") + "\",\"userIdToken\":\"dXQ=\"," +
+            "\"appKey\":\"dGVzdC1hcHAta2V5\",\"appId\":\"com.example.app\",\"appKeyVersion\":\"1\"}"
+        val bridge = RecordingBridge { FetchResult(status = 500, bytes = ByteArray(0)) }
         val provider = JsStreamProvider(
             manifest = manifest(),
             displayName = "Netflix",
             configJson = config,
-            network = object : NetworkBridge {
-                override suspend fun fetch(
-                    url: String,
-                    method: String,
-                    headers: Map<String, String>,
-                    body: ByteArray?,
-                ): FetchResult = FetchResult(status = 500, bytes = ByteArray(0))
-            },
+            network = bridge,
+            widevineKeyRequest = { widevineFixture },
+            widevineCrypto = fakeCrypto(),
         )
         val result = provider.probe()
         assertTrue(result.ok, result.detail)
         assertEquals("session", result.stage)
+        assertTrue(bridge.bodies.isEmpty(), "valid-token fast path must make no network call")
+    }
+    }
+
+    @Test
+    fun probe_with_valid_token_but_missing_app_key_names_each_missing_key() { runBlocking {
+        val tokenData = b64("""{"expiration":9999999999,"renewalwindow":9999999999}""".toByteArray())
+        val master = "{\"tokendata\":\"" + tokenData + "\",\"signature\":\"c2ln\"}"
+        val full = mapOf(
+            "appKey" to "dGVzdC1hcHAta2V5",
+            "appId" to "com.example.app",
+            "appKeyVersion" to "1",
+        )
+        for (omitted in full.keys) {
+            val bridge = RecordingBridge { ok("{}") }
+            val config = buildJsonObject {
+                put("masterToken", master)
+                for ((key, value) in full) if (key != omitted) put(key, value)
+            }.toString()
+            val provider = JsStreamProvider(
+                manifest = manifest(), displayName = "Netflix", configJson = config,
+                network = bridge,
+                widevineKeyRequest = { widevineFixture }, widevineCrypto = fakeCrypto(),
+            )
+            val result = provider.probe()
+            assertEquals(false, result.ok, omitted)
+            assertEquals("config", result.stage, omitted)
+            assertTrue(result.detail.contains(omitted), result.detail)
+            for ((_, value) in full) {
+                assertTrue(!result.detail.contains(value), "detail must never carry values: ${result.detail}")
+            }
+            assertTrue(bridge.bodies.isEmpty(), "config probe must not use network: $omitted")
+        }
+        // All three missing names all three keys.
+        val bridge = RecordingBridge { ok("{}") }
+        val provider = JsStreamProvider(
+            manifest = manifest(), displayName = "Netflix",
+            configJson = buildJsonObject { put("masterToken", master) }.toString(),
+            network = bridge,
+            widevineKeyRequest = { widevineFixture }, widevineCrypto = fakeCrypto(),
+        )
+        val result = provider.probe()
+        assertEquals(false, result.ok)
+        assertEquals("config", result.stage)
+        for (key in full.keys) assertTrue(result.detail.contains(key), result.detail)
+        assertTrue(bridge.bodies.isEmpty())
     }
     }
 

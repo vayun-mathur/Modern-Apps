@@ -830,6 +830,21 @@ function resolve(args) {
         if (c) closeSession(c);
     }
 }
+// App-key keys the next sign-in/resolve needs, named (never valued) when
+// any of them is missing from the saved config.
+function missingAppKeys(c) {
+    var missing = [];
+    if (!c.appKey) missing.push("appKey");
+    if (!c.appId) missing.push("appId");
+    if (!c.appKeyVersion) missing.push("appKeyVersion");
+    return missing;
+}
+function appKeyConfigFailure(missing) {
+    return JSON.stringify({ ok: false, stage: "config",
+        detail: "Netflix app key configuration incomplete: missing " + missing.join(", ") +
+            "; add the missing key(s) in Advanced settings (JSON), then Save settings" });
+}
+
 // Health probe (host Test button): stored-session presence/expiry only.
 // No network or CDM call: a Netflix session's keys live in the CDM session
 // that minted them, so presence is all a probe can honestly verify.
@@ -849,6 +864,8 @@ function probe(config) {
         return JSON.stringify({ ok: false, stage: "session",
             detail: "stored Netflix master token expired; sign in again in the addon settings" });
     }
+    var missingKeys = missingAppKeys(c);
+    if (missingKeys.length) return appKeyConfigFailure(missingKeys);
     return JSON.stringify({ ok: true, stage: "session",
         detail: "stored Netflix session present (presence-only check, no network call)" });
 }
