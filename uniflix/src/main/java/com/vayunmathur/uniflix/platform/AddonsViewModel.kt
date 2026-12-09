@@ -358,6 +358,9 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
     /** Serializes installs so concurrent imports of one plugin never race. */
     private val importMutex = Mutex()
 
+    /** Serializes refreshes per addon and owns the [refreshing] flag. */
+    private val refreshGate = AddonRefreshGate { refreshing = it }
+
     val addons = combine(repository.addons, prefs.defaultAddonDbId) { entities, defaultId ->
         entities.map { AddonRow(it, it.dbId == defaultId) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -474,31 +477,43 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
     /** Re-fetches every installed manifest; per-addon failures land on that row's badge. */
     fun refreshAll() {
         viewModelScope.launch {
-            refreshing = true
-            val rows = addons.first()
-            var failures = 0
-            for (row in rows) {
-                if (row.entity.kind == AddonKind.JS) continue
-                runCatching {
-                    val (base, manifest) = AddonStreamProvider.fetchManifest(row.entity.manifestUrl)
-                    // Targeted identity update only: 0 rows means the addon
-                    // was deleted mid-refresh and must stay deleted.
-                    repository.updateAddonManifestIdentity(
-                        row.entity.dbId, row.entity.manifestUrl, base, manifest.id,
-                        manifest.name, manifest.version, System.currentTimeMillis(),
-                    )
-                }.onFailure {
-                    failures++
-                    repository.setAddonError(row.entity.dbId, getApplication<Application>().friendlyError(it))
+            refreshGate.all.withLock {
+                refreshGate.begin()
+                try {
+                    val rows = addons.first()
+                    var failures = 0
+                    for (row in rows) {
+                        if (row.entity.kind == AddonKind.JS) continue
+                        refreshGate.mutexFor(row.entity.dbId).withLock {
+                            runCatching {
+                                val (base, manifest) =
+                                    AddonStreamProvider.fetchManifest(row.entity.manifestUrl)
+                                // Targeted identity update only: 0 rows means
+                                // the addon was deleted mid-refresh and must
+                                // stay deleted.
+                                repository.updateAddonManifestIdentity(
+                                    row.entity.dbId, row.entity.manifestUrl, base, manifest.id,
+                                    manifest.name, manifest.version, System.currentTimeMillis(),
+                                )
+                            }.onFailure {
+                                failures++
+                                repository.setAddonError(
+                                    row.entity.dbId,
+                                    getApplication<Application>().friendlyError(it),
+                                )
+                            }
+                        }
+                    }
+                    val message = if (failures == 0) {
+                        string(R.string.addons_refreshed, rows.size)
+                    } else {
+                        string(R.string.addons_refresh_failed, failures, rows.size)
+                    }
+                    AppMessages.show(message)
+                } finally {
+                    refreshGate.end()
                 }
             }
-            refreshing = false
-            val message = if (failures == 0) {
-                string(R.string.addons_refreshed, rows.size)
-            } else {
-                string(R.string.addons_refresh_failed, failures, rows.size)
-            }
-            AppMessages.show(message)
         }
     }
 
@@ -509,20 +524,25 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         viewModelScope.launch {
-            refreshing = true
-            runCatching {
-                val (base, manifest) = AddonStreamProvider.fetchManifest(row.entity.manifestUrl)
-                repository.updateAddonManifestIdentity(
-                    row.entity.dbId, row.entity.manifestUrl, base, manifest.id,
-                    manifest.name, manifest.version, System.currentTimeMillis(),
-                )
-                AppMessages.show(string(R.string.addon_refreshed, manifest.name))
-            }.onFailure {
-                val message = getApplication<Application>().friendlyError(it)
-                repository.setAddonError(row.entity.dbId, message)
-                AppMessages.show(message)
+            refreshGate.mutexFor(row.entity.dbId).withLock {
+                refreshGate.begin()
+                try {
+                    runCatching {
+                        val (base, manifest) = AddonStreamProvider.fetchManifest(row.entity.manifestUrl)
+                        repository.updateAddonManifestIdentity(
+                            row.entity.dbId, row.entity.manifestUrl, base, manifest.id,
+                            manifest.name, manifest.version, System.currentTimeMillis(),
+                        )
+                        AppMessages.show(string(R.string.addon_refreshed, manifest.name))
+                    }.onFailure {
+                        val message = getApplication<Application>().friendlyError(it)
+                        repository.setAddonError(row.entity.dbId, message)
+                        AppMessages.show(message)
+                    }
+                } finally {
+                    refreshGate.end()
+                }
             }
-            refreshing = false
         }
     }
 

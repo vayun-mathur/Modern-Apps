@@ -101,7 +101,8 @@ fun TvAddonsTab(
             val importLabel = stringResource(R.string.import_js)
             val addLabel = stringResource(R.string.add_addon)
             TvIconButton(
-                onClick = { vm.refreshAll() }, icon = { IconRefresh() },
+                onClick = { vm.refreshAll() }, enabled = !vm.refreshing,
+                icon = { IconRefresh() },
                 modifier = Modifier.semantics { contentDescription = refreshLabel },
             )
             TvIconButton(
