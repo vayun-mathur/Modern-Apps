@@ -6,7 +6,7 @@ _Install: ./install updater (dev by default)._
 - Gradle: :updater / dir: updater/
 - Package roots present: ui, domain, platform, service, notifications
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
-- Deps: :library:work, :library:aosp-stubs
+- Deps: :library:work, :library:aosp-stubs, :library:xr
 - Metadata: metadata_data/updater.md (present)
 - Rust: no / screenshotTest: no
 
@@ -14,6 +14,9 @@ _Install: ./install updater (dev by default)._
 **Purpose:** Verified A/B OTA system updates — background check/download/apply to the inactive slot, release-key signature verification, idle-only reboot. Internet only for update traffic; metered-gated.
 **Key features:** `UpdateCheckWorker` polling → `UpdateChecker` → `OtaDownloader` (incremental plans) → `OtaInstaller`/`UpdateInstallService` → `IdleReboot`; `domain/` validates packages/metadata against the release key before anything is written.
 **Entry points:** `Route` → `MainActivity.kt` → `Navigation.kt` → `ui/UpdaterScreen.kt` → `platform/UpdateChecker.kt` → `domain/OtaPackageValidation.kt`.
+
+## Android XR (same APK on headsets)
+The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the updater UI renders in a spatial panel; everywhere else it renders directly, unchanged. The install service, boot/reboot receivers and other secondary entry points are untouched.
 **Gotchas:** Signature verification is the product — never weaken it for UX; failed updates must leave the device bootable (A/B invariant); screenshot tests off, verify on device.
 
 ## Key files
