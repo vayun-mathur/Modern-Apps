@@ -6,9 +6,12 @@ _Install: ./install logviewer (dev by default)._
 - Gradle: :logviewer / dir: logviewer/
 - Package roots present: ui, data, domain, platform, intents, provider
 - Entry files: Route.kt + ui/LogViewerPage.kt (hosts MainNavigation) + ui/LogViewerScreen.kt + intents/LogcatActivity.kt + intents/ErrorReportActivity.kt (no MainActivity — viewer surfaces reached via intents, navigation hosted inside LogViewerPage)
-- Deps: (none declared)
+- Deps: :library:xr
 - Metadata: metadata_data/logviewer.md (present)
 - Rust: no / screenshotTest: yes
+
+## Android XR (same APK on headsets)
+The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `LogViewerPage` wraps `MainNavigation` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the log viewer renders in a spatial panel; everywhere else it renders directly, unchanged. The viewer has no MainActivity or launcher entry; both permission-guarded entry activities host the same `LogViewerPage`, so the single wrap covers every viewer surface.
 
 ## Overview
 **Purpose:** On-device log + crash-report reader — logcat with level/buffer/regex filters, tombstones, system error reports, share-without-saving. 100% offline.

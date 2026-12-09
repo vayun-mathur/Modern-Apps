@@ -11,6 +11,7 @@ import com.vayunmathur.library.util.LocalNavResultRegistry
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.ResultEffect
 import com.vayunmathur.library.util.rememberNavBackStack
+import com.vayunmathur.library.xr.ui.SpatialAppHost
 import com.vayunmathur.logviewer.R
 import com.vayunmathur.logviewer.Route
 import com.vayunmathur.logviewer.platform.LogViewerActions
@@ -46,33 +47,38 @@ internal fun LogViewerPage(
     }
 
     val backStack = rememberNavBackStack<Route>(Route.Viewer)
-    MainNavigation(backStack) {
-        entry<Route.Viewer> {
-            ResultEffect<String>(RESULT_SET_FILTER) { actions.setFilter(it) }
-            LogViewerScreen(
-                state = state,
-                actions = actions,
-                onShowFilter = {
-                    backStack.add(Route.SetFilterDialog(state.logcat?.filterRegex.orEmpty()))
-                },
-            )
-        }
-        entry<Route.SetFilterDialog>(metadata = DialogPage()) { route ->
-            val scope = rememberCoroutineScope()
-            val registry = LocalNavResultRegistry.current
-            TextInputDialog(
-                title = stringResource(R.string.set_filter),
-                initialText = route.initialFilter,
-                onConfirm = { confirmed ->
-                    scope.launch {
-                        registry.dispatchResult(RESULT_SET_FILTER, confirmed)
-                        backStack.pop()
-                    }
-                },
-                onDismiss = { backStack.pop() },
-                singleLine = true,
-                hint = stringResource(R.string.set_filter_editor_hint),
-            )
+    // XR: spatial panel on headsets, direct render everywhere else. This
+    // page hosts the navigation for both entry activities, so one wrap
+    // covers every viewer surface.
+    SpatialAppHost {
+        MainNavigation(backStack) {
+            entry<Route.Viewer> {
+                ResultEffect<String>(RESULT_SET_FILTER) { actions.setFilter(it) }
+                LogViewerScreen(
+                    state = state,
+                    actions = actions,
+                    onShowFilter = {
+                        backStack.add(Route.SetFilterDialog(state.logcat?.filterRegex.orEmpty()))
+                    },
+                )
+            }
+            entry<Route.SetFilterDialog>(metadata = DialogPage()) { route ->
+                val scope = rememberCoroutineScope()
+                val registry = LocalNavResultRegistry.current
+                TextInputDialog(
+                    title = stringResource(R.string.set_filter),
+                    initialText = route.initialFilter,
+                    onConfirm = { confirmed ->
+                        scope.launch {
+                            registry.dispatchResult(RESULT_SET_FILTER, confirmed)
+                            backStack.pop()
+                        }
+                    },
+                    onDismiss = { backStack.pop() },
+                    singleLine = true,
+                    hint = stringResource(R.string.set_filter_editor_hint),
+                )
+            }
         }
     }
 }
