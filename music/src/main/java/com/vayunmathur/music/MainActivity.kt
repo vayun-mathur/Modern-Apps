@@ -10,6 +10,7 @@ import com.vayunmathur.library.ui.AppPermissionsGate
 import com.vayunmathur.library.ui.AppPermissionsSpec
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.ui.PermissionRequirement
+import com.vayunmathur.library.xr.ui.SpatialAppHost
 import com.vayunmathur.music.R
 import com.vayunmathur.music.data.MusicRepository
 import com.vayunmathur.music.platform.FormFactor
@@ -68,7 +69,10 @@ class MainActivity : MaActivity() {
                 requirements = listOf(PermissionRequirement.Runtime(permissions))
             )
         ) {
-            Navigation(musicViewModel)
+            // XR: spatial panel on headsets, direct render everywhere else.
+            SpatialAppHost {
+                Navigation(musicViewModel)
+            }
         }
     }
 }
