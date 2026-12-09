@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.vayunmathur.library.ui.MaActivity
+import com.vayunmathur.library.xr.ui.SpatialAppHost
 import com.vayunmathur.shop.platform.AppInit
 import com.vayunmathur.shop.platform.ShopViewModel
 
@@ -69,11 +70,14 @@ class MainActivity : MaActivity() {
 
     @Composable
     override fun Content() {
-        Navigation(
-            viewModel,
-            ordersRequest = ordersRequest,
-            cartRequest = cartRequest,
-            linkRequest = linkRequest,
-        )
+        // XR: spatial panel on headsets, direct render everywhere else.
+        SpatialAppHost {
+            Navigation(
+                viewModel,
+                ordersRequest = ordersRequest,
+                cartRequest = cartRequest,
+                linkRequest = linkRequest,
+            )
+        }
     }
 }

@@ -25,6 +25,9 @@ Entry types: MainActivity, Route, Navigation. Navigation remains a root-only gra
 - Merchant image hosts and cdn.shopify.com are allowed; other image hosts are dropped.
 - Await AppInit readiness before network operations so the standard trust bundle is initialized.
 
+## Android XR (same APK on headsets)
+The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the shop UI renders in a spatial panel; everywhere else it renders directly, unchanged.
+
 ## Responsibilities
 - `ShopBackend` owns the five server calls (search/product/checkout/merchants/order status) plus error-envelope mapping. It never talks to merchant hosts.
 - ShopViewModel owns the cart, profile and the in-flight one-tap checkout. Buyer PII must never enter logs or persisted history; the encrypted profile database is its only store.
