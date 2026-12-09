@@ -85,7 +85,7 @@ interface AddonDao {
 
     private suspend fun updateInstalled(dbId: Long, value: AddonEntity) {
         if (value.kind == AddonKind.JS) {
-            updateJsPlugin(dbId, value.addonId, value.name, value.version, value.jsSource, value.updatedAt)
+            updateJsPlugin(dbId, value.manifestUrl, value.addonId, value.name, value.version, value.jsSource, value.updatedAt)
         } else {
             updateManifestIdentity(
                 dbId, value.manifestUrl, value.baseUrl, value.addonId,
@@ -149,8 +149,8 @@ interface AddonDao {
      */
     @Query(
         "UPDATE AddonEntity SET manifestUrl = :manifestUrl, baseUrl = :baseUrl, " +
-            "addonId = :addonId, name = :name, version = :version, lastError = NULL, " +
-            "updatedAt = :updatedAt WHERE dbId = :dbId",
+            "addonId = :addonId, name = :name, version = :version, kind = 'http', jsSource = '', " +
+            "lastError = NULL, updatedAt = :updatedAt WHERE dbId = :dbId",
     )
     suspend fun updateManifestIdentity(
         dbId: Long,
@@ -169,10 +169,12 @@ interface AddonDao {
      */
     @Query(
         "UPDATE AddonEntity SET addonId = :addonId, name = :name, version = :version, " +
-            "jsSource = :jsSource, lastError = NULL, updatedAt = :updatedAt WHERE dbId = :dbId",
+            "kind = 'js', manifestUrl = :manifestUrl, jsSource = :jsSource, lastError = NULL, " +
+            "updatedAt = :updatedAt WHERE dbId = :dbId",
     )
     suspend fun updateJsPlugin(
         dbId: Long,
+        manifestUrl: String,
         addonId: String,
         name: String,
         version: String,
