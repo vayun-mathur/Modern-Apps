@@ -1,32 +1,65 @@
 package com.vayunmathur.todo.service
 
 import android.content.Context
+import com.vayunmathur.library.wearlink.todo.WearTodoCatalog
+import com.vayunmathur.library.wearlink.todo.WearTodoOp
+import com.vayunmathur.library.wearlink.todo.WearTodoTask
+import com.vayunmathur.library.wearlink.todo.WearTodoViewEntry
+import com.vayunmathur.library.wearlink.todo.overlayPendingTasks
 import com.vayunmathur.library.weartiles.MaTileService
 import com.vayunmathur.library.weartiles.TileSnapshot
-import com.vayunmathur.library.wearlink.todo.WearTodoCatalog
-import com.vayunmathur.library.wearlink.todo.WearTodoTask
 import com.vayunmathur.todo.data.WearTodoStore
+import com.vayunmathur.todo.sync.WearLinkBridge
 
 /** Wear Tile for Todo: open count for the default view plus its top open task. */
 class TodoTileService : MaTileService() {
-    override val launchActivityName: String = "com.vayunmathur.todo.ui.WearMainActivity"
+    override val launchActivityName: String = LAUNCH_ACTIVITY_NAME
+
+    override fun onCreate() {
+        super.onCreate()
+        WearLinkBridge.get(this)
+    }
 
     override fun loadSnapshot(context: Context): TileSnapshot {
+        WearLinkBridge.get(context)
         val store = WearTodoStore.get(context)
         val catalog = store.catalog.value
-        val tasks = store.pagesFor(catalog.defaultViewKey).flatMap { it.tasks }
-        return todoTileSnapshot(catalog, tasks)
+        if (catalog.generatedAtMillis == 0L) return TileSnapshot.empty("Todo")
+        val view = resolveTodoTileView(catalog)
+        val tasks = store.pagesFor(view?.key ?: catalog.defaultViewKey).flatMap { it.tasks }
+        return todoTileSnapshot(catalog, tasks, store.pendingOps.value)
     }
 
     override fun previewSnapshot(): TileSnapshot =
         TileSnapshot(appName = "Todo", primary = "3 open", secondary = "Buy milk")
+
+    companion object {
+        const val LAUNCH_ACTIVITY_NAME: String = "com.vayunmathur.todo.MainActivity"
+    }
 }
 
-/** Pure catalog+tasks mapping for the tile. */
-fun todoTileSnapshot(catalog: WearTodoCatalog, tasks: List<WearTodoTask>): TileSnapshot {
-    val view = catalog.views.firstOrNull { it.key == catalog.defaultViewKey } ?: catalog.views.firstOrNull()
-    val open = view?.openCount ?: tasks.count { !it.done }
+/** Resolve the catalog view the tile displays: `defaultViewKey` if present, else first view. */
+fun resolveTodoTileView(catalog: WearTodoCatalog): WearTodoViewEntry? =
+    catalog.views.firstOrNull { it.key == catalog.defaultViewKey } ?: catalog.views.firstOrNull()
+
+/** Pure catalog+tasks+pending-ops mapping for the tile. */
+fun todoTileSnapshot(
+    catalog: WearTodoCatalog,
+    tasks: List<WearTodoTask>,
+    pendingOps: List<WearTodoOp> = emptyList(),
+): TileSnapshot {
+    if (catalog.generatedAtMillis == 0L) return TileSnapshot.empty("Todo")
+    val view = resolveTodoTileView(catalog)
+    val rawOpenInPages = tasks.count { !it.done }
+    val overlaid = overlayPendingTasks(tasks, pendingOps)
+    val overlaidOpenInPages = overlaid.count { !it.done }
+    val openDelta = overlaidOpenInPages - rawOpenInPages
+    val open = if (view != null) {
+        (view.openCount + openDelta).coerceAtLeast(overlaidOpenInPages).coerceAtLeast(0)
+    } else {
+        overlaidOpenInPages
+    }
     if (open == 0) return TileSnapshot(appName = "Todo", primary = "All done", secondary = view?.title ?: "")
-    val top = tasks.firstOrNull { !it.done }?.title ?: view?.title ?: ""
+    val top = overlaid.firstOrNull { !it.done }?.title ?: view?.title ?: ""
     return TileSnapshot(appName = "Todo", primary = "$open open", secondary = top)
 }

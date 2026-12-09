@@ -18,15 +18,20 @@ data source, exactly as phone widgets render from cache alone.
 
 ## How to use
 Each app declares one `service/<App>TileService.kt` subclass of
-`MaTileService` in its own module/manifest (tiles belong to each app like
-phone widgets do; the Watch conduit app owns no other app's tile):
-override `loadSnapshot()` (read the wear store, map to `TileSnapshot`),
-`previewSnapshot()` (deterministic sample for tests/previews), and
-`launchActivityName` (the watch entry activity a tap opens). Call
-`MaTileService.requestUpdate(context, ServiceClass)` from the wear store
-when a fresh snapshot lands; the tile also self-refreshes on the
-`freshnessIntervalMillis` timeline cadence. Layout, timeline, resources
-versioning, click-to-launch and fallback rendering live here, not per app.
+`MaTileService` in its own module/manifest with
+`android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER"`
+(tiles belong to each app like phone widgets do; the Watch conduit app
+owns no other app's tile): override `loadSnapshot()` (runs off the main
+thread on `Dispatchers.IO`; binds `WearLinkBridge`, reads the wear store,
+and maps to `TileSnapshot`), `previewSnapshot()` (deterministic sample for
+tests/previews), and `launchActivityName` (the exported entry activity
+`MainActivity` a tap opens, which routes watches to `WearMainActivity`).
+Call `MaTileService.requestUpdate(context, ServiceClass)` from the wear
+store when a fresh snapshot lands; the tile also self-refreshes on the
+`freshnessMillis` timeline cadence. Layout (expanded circular-safe root
+`Box` with click-to-launch and ellipsized centered text), timeline,
+`iconResId`-keyed resources versioning, IO dispatch and fallback rendering
+live here, not per app.
 
 ## Verify
 ```

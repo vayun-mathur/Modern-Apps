@@ -164,7 +164,8 @@
             android:name=".service.WeatherTileService"
             android:exported="true"
             android:icon="@mipmap/ic_launcher"
-            android:label="Weather">
+            android:label="Weather"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
             <intent-filter>
                 <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
             </intent-filter>

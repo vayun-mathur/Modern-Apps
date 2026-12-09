@@ -222,7 +222,8 @@
             android:name=".service.CalendarTileService"
             android:exported="true"
             android:icon="@mipmap/ic_launcher"
-            android:label="Calendar">
+            android:label="Calendar"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
             <intent-filter>
                 <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
             </intent-filter>
