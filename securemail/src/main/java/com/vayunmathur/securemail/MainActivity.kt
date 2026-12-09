@@ -13,6 +13,7 @@ import androidx.compose.runtime.LaunchedEffect
 import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.MaFragmentActivity
+import com.vayunmathur.library.xr.ui.SpatialAppHost
 import com.vayunmathur.securemail.platform.MailViewModel
 import com.vayunmathur.securemail.service.MailSocketService
 
@@ -64,7 +65,10 @@ class MainActivity : MaFragmentActivity() {
         if (routedToWear) return
         val route = IntentState.navigationRoute
         LaunchedEffect(route) { IntentState.navigationRoute = null }
-        Navigation(viewModel, initialRoute = route)
+        // XR: spatial panel on headsets, direct render everywhere else.
+        SpatialAppHost {
+            Navigation(viewModel, initialRoute = route)
+        }
     }
 
     override fun onNewIntent(intent: android.content.Intent) {

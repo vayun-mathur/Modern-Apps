@@ -6,7 +6,7 @@ _Install: ./install securemail (dev by default)._
 - Gradle: :securemail / dir: securemail/
 - Package roots present: ui, data, domain, platform, network, service
 - Entry files: MainActivity.kt (sole launcher; routes watches to WearMainActivity before the key gate), Route.kt, Navigation.kt, ui/WearMainActivity.kt
-- Deps: :library:network, :library:biometric, :library:work, :library:room, :library:e2ee-openpgp, :library:wearlink, :library:log, Wear Compose (material + foundation)
+- Deps: :library:network, :library:biometric, :library:work, :library:room, :library:e2ee-openpgp, :library:wearlink, :library:log, :library:xr, Wear Compose (material + foundation)
 - Metadata: metadata_data/securemail.md (present)
 - Rust: no (native PGP via :library:e2ee-openpgp) / screenshotTest: yes
 
@@ -75,6 +75,9 @@ _Install: ./install securemail (dev by default)._
 - com/vayunmathur/securemail/ui/NavigationEntries.kt
 - com/vayunmathur/securemail/ui/dialogs/DeleteForeverDialog.kt
 - com/vayunmathur/securemail/ui/dialogs/MessageDetailsDialog.kt
+
+## Android XR (same APK on headsets)
+The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the securemail UI renders in a spatial panel; everywhere else it renders directly, unchanged. The watch routing in `MainActivity.onCreate` runs before any of this and composition stays deferred until the key gate, so the watch experience is untouched.
 
 ## One APK, two form factors (phone + watch)
 Single merged APK (same applicationId/signing; no watch uses-feature, touchscreen not-required, standalone=false; `nativeAbis { armv7 = true }` for the PGP native lib on 32-bit watches). `platform/FormFactor` reads `PackageManager.FEATURE_WATCH`: `MainActivity` forwards watches to `ui/WearMainActivity` before `NetworkClient.init` and before any biometric/PGP unlock; the watch never unwraps a key.
