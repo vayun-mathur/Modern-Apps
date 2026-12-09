@@ -43,6 +43,7 @@ class NetflixPluginTest {
 
     private val loginConfig =
         """{"username":"a@b.c","password":"pw","appKey":"dGVzdC1hcHAta2V5",""" +
+            """"appId":"com.netflix.mediaclient","appKeyVersion":"1",""" +
             """"viewableId":"801001","deviceManufacturer":"Google","deviceModel":"Pixel 9 Pro XL"}"""
 
     private val encKey = ByteArray(16) { (it + 1).toByte() }
@@ -381,7 +382,7 @@ class NetflixPluginTest {
         val provider = JsStreamProvider(
             manifest = manifest(),
             displayName = "Netflix",
-            configJson = """{"username":"a@b.c","password":"pw","appKey":"dGVzdC1hcHAta2V5"}""",
+            configJson = """{"username":"a@b.c","password":"pw","appKey":"dGVzdC1hcHAta2V5","appId":"com.netflix.mediaclient"}""",
             network = mslBridge(fakeCrypto(), """{"result":[]}"""),
             titleFor = { _, _ -> "Space Show" to 2024 },
             widevineKeyRequest = { widevineFixture }, widevineCrypto = fakeCrypto(),
@@ -394,6 +395,33 @@ class NetflixPluginTest {
         assertTrue(!text.endsWith("…"), text)
         assertTrue(text.contains("Netflix title ID (viewableId)"), text)
         assertTrue(text.contains("Save settings"), text)
+    }
+    }
+
+    @Test
+    fun login_without_app_id_names_it_and_custom_esn_is_sanitized() { runBlocking {
+        val bridge = mslBridge(fakeCrypto(), """{"result":[]}""")
+        val engine = JsPluginEngine(
+            manifest(), bridge,
+            widevineKeyRequest = { widevineFixture }, widevineCrypto = fakeCrypto(),
+        )
+        val failure = assertFailsWith<IllegalStateException> {
+            engine.login("""{"username":"a@b.c","password":"pw","appKey":"dGVzdC1hcHAta2V5"}""")
+        }
+        assertTrue(failure.message!!.contains("appId"), failure.message)
+        assertTrue(bridge.bodies.isEmpty(), "missing appId must refuse before network")
+        val crypto = fakeCrypto()
+        val bridge2 = mslBridge(crypto, """{"result":[]}""")
+        val engine2 = JsPluginEngine(
+            manifest(), bridge2,
+            widevineKeyRequest = { widevineFixture }, widevineCrypto = crypto,
+        )
+        val out = engine2.login(
+            """{"username":"a@b.c","password":"pw","appKey":"dGVzdC1hcHAta2V5",""" +
+                """"appId":"com.netflix.mediaclient","esn":"custom esn!x"}""",
+        )
+        assertTrue(out.contains("CUSTOM=ESN=X"), out)
+        assertTrue(!out.contains("custom esn"), out)
     }
     }
 
@@ -474,7 +502,7 @@ class NetflixPluginTest {
         )
         val provider = JsStreamProvider(
             manifest = manifest(), displayName = "Netflix",
-            configJson = """{"username":"a@b.c","password":"pw","appKey":"dGVzdC1hcHAta2V5",""" +
+            configJson = """{"username":"a@b.c","password":"pw","appKey":"dGVzdC1hcHAta2V5","appId":"com.netflix.mediaclient",""" +
                 """"appKeyVersion":2,"viewableId":801001}""",
             network = bridge, titleFor = { _, _ -> "Space Show" to 2024 },
             widevineKeyRequest = { widevineFixture }, widevineCrypto = crypto,
@@ -490,7 +518,7 @@ class NetflixPluginTest {
             widevineKeyRequest = { widevineFixture }, widevineCrypto = crypto2,
         )
         engine.login(
-            """{"username":"a@b.c","password":"pw","appKey":"dGVzdC1hcHAta2V5","appKeyVersion":"abc"}""",
+            """{"username":"a@b.c","password":"pw","appKey":"dGVzdC1hcHAta2V5","appId":"com.netflix.mediaclient","appKeyVersion":"abc"}""",
         )
         assertTrue(bridge2.bodies[0].contains("\"appkeyversion\":1"), bridge2.bodies[0])
     }
@@ -630,7 +658,7 @@ class NetflixPluginTest {
         val crypto2 = fakeCrypto()
         val noId = JsStreamProvider(
             manifest = manifest(), displayName = "Netflix",
-            configJson = """{"username":"a@b.c","password":"pw","appKey":"dGVzdC1hcHAta2V5"}""",
+            configJson = """{"username":"a@b.c","password":"pw","appKey":"dGVzdC1hcHAta2V5","appId":"com.netflix.mediaclient"}""",
             network = mslBridge(crypto2, """{"result":[]}"""),
             titleFor = { _, _ -> "Space Show" to 2024 },
             widevineKeyRequest = { widevineFixture }, widevineCrypto = crypto2,
@@ -681,7 +709,7 @@ class NetflixPluginTest {
         val provider = JsStreamProvider(
             manifest = manifest(),
             displayName = "Netflix",
-            configJson = """{"username":"a@b.c","password":"pw","appKey":"dGVzdC1hcHAta2V5"}""",
+            configJson = """{"username":"a@b.c","password":"pw","appKey":"dGVzdC1hcHAta2V5","appId":"com.netflix.mediaclient"}""",
             network = bridge,
             titleFor = { _, _ -> "Space Show" to 2024 },
             widevineKeyRequest = { widevineFixture },
@@ -710,7 +738,7 @@ class NetflixPluginTest {
         val provider = JsStreamProvider(
             manifest = manifest(),
             displayName = "Netflix",
-            configJson = """{"username":"a@b.c","password":"pw","appKey":"dGVzdC1hcHAta2V5",""" +
+            configJson = """{"username":"a@b.c","password":"pw","appKey":"dGVzdC1hcHAta2V5","appId":"com.netflix.mediaclient",""" +
                 """"viewableId":"https://www.netflix.com/title/801001"}""",
             network = bridge,
             titleFor = { _, _ -> "Space Show" to 2024 },
@@ -732,7 +760,7 @@ class NetflixPluginTest {
         val provider = JsStreamProvider(
             manifest = manifest(),
             displayName = "Netflix",
-            configJson = """{"username":"a@b.c","password":"pw","appKey":"dGVzdC1hcHAta2V5",""" +
+            configJson = """{"username":"a@b.c","password":"pw","appKey":"dGVzdC1hcHAta2V5","appId":"com.netflix.mediaclient",""" +
                 """"viewableId":"https://www.netflix.com/watch/801001"}""",
             network = bridge,
             titleFor = { _, _ -> "Space Show" to 2024 },
@@ -750,7 +778,7 @@ class NetflixPluginTest {
         val bridge = mslBridge(crypto, """{"result":[]}""")
         val invalid = JsStreamProvider(
             manifest = manifest(), displayName = "Netflix",
-            configJson = """{"username":"a@b.c","password":"pw","appKey":"dGVzdC1hcHAta2V5",""" +
+            configJson = """{"username":"a@b.c","password":"pw","appKey":"dGVzdC1hcHAta2V5","appId":"com.netflix.mediaclient",""" +
                 """"viewableId":"not-a-netflix-id"}""",
             network = bridge, titleFor = { _, _ -> "Space Show" to 2024 },
             widevineKeyRequest = { widevineFixture }, widevineCrypto = crypto,
@@ -763,7 +791,7 @@ class NetflixPluginTest {
         // A purely numeric catalog title must not be misaccepted as an id.
         val numericTitle = JsStreamProvider(
             manifest = manifest(), displayName = "Netflix",
-            configJson = """{"username":"a@b.c","password":"pw","appKey":"dGVzdC1hcHAta2V5"}""",
+            configJson = """{"username":"a@b.c","password":"pw","appKey":"dGVzdC1hcHAta2V5","appId":"com.netflix.mediaclient"}""",
             network = mslBridge(fakeCrypto(), """{"result":[]}"""),
             titleFor = { _, _ -> "801001" to 2024 },
             widevineKeyRequest = { widevineFixture }, widevineCrypto = fakeCrypto(),
@@ -1077,7 +1105,7 @@ class NetflixPluginTest {
         }
         val provider = JsStreamProvider(
             manifest = manifest(), displayName = "Netflix",
-            configJson = """{"username":"a@b.c","password":"pw","appKey":"dGVzdC1hcHAta2V5",""" +
+            configJson = """{"username":"a@b.c","password":"pw","appKey":"dGVzdC1hcHAta2V5","appId":"com.netflix.mediaclient",""" +
                 """"viewableId":"$bigId"}""",
             network = bridge, titleFor = { _, _ -> "Space Show" to 2024 },
             widevineKeyRequest = { widevineFixture }, widevineCrypto = crypto,
@@ -1397,7 +1425,7 @@ class NetflixPluginTest {
         val crypto = fakeCrypto()
         val saved = mutableListOf<Map<String, String>>()
         val bridge = journeyBridge(crypto) { """{"result":[]}""" }
-        val noIdConfig = """{"username":"a@b.c","password":"pw","appKey":"dGVzdC1hcHAta2V5"}"""
+        val noIdConfig = """{"username":"a@b.c","password":"pw","appKey":"dGVzdC1hcHAta2V5","appId":"com.netflix.mediaclient"}"""
         fun provider(config: String) = JsStreamProvider(
             manifest = manifest(), displayName = "Netflix", configJson = config,
             network = bridge, titleFor = { _, _ -> "Space Show" to 2024 },
@@ -1552,7 +1580,7 @@ class NetflixPluginTest {
     }
 
     private val probeLoginConfig =
-        """{"username":"a@b.c","password":"pw","appKey":"dGVzdC1hcHAta2V5",""" +
+        """{"username":"a@b.c","password":"pw","appKey":"dGVzdC1hcHAta2V5","appId":"com.netflix.mediaclient",""" +
             """"appId":"com.netflix.mediaclient","appKeyVersion":"1",""" +
             """"viewableId":"801001","deviceManufacturer":"Google","deviceModel":"Pixel 9 Pro XL"}"""
 

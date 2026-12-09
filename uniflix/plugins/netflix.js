@@ -320,7 +320,7 @@ function sanitizeEsnPart(s) {
 // "L3-", suffixed with sanitize(manufacturer[0..5] + model[0..45]
 // with whitespace folded to '_'). No hashing is involved.
 function buildEsn(c) {
-    if (c.esn) return c.esn;
+    if (c.esn) return sanitizeEsnPart(c.esn);
     var manuf = c.deviceManufacturer || "Google";
     var padded = manuf.length < 5 ? (manuf + "       ").slice(0, 5) : manuf.slice(0, 5);
     var manuf5 = padded.replace(/\s/g, "_");
@@ -340,10 +340,10 @@ function entityAuth(c, wv) {
     var devtype = buildEsn(c);
     var keyrequest = wv.keyRequest || "";
     var duid = wv.duid || "";
-    var appid = c.appId || "com.netflix.mediaclient";
+    var appid = c.appId;
     var appkeyversion = parseInt(c.appKeyVersion || "1", 10);
     if (!(appkeyversion > 0)) appkeyversion = 1;
-    if (!c.appKey) {
+    if (!c.appKey || !c.appId) {
         // Kept short on purpose: the host caps sign-in errors at 280
         // chars (pluginErrorText), and a longer named-keys message was
         // truncated mid-key, hiding exactly what to add.
