@@ -450,9 +450,16 @@ Session keys `login()` returns, per plugin:
 | Netflix | `esn`, `masterToken`, `userIdToken`, `securityLevel` |
 | Paramount+ | `cookie`, `deviceId` |
 
-The signed-in state derives from the token/cookie/master-token
+The signed-in state derives from `ADDON_SIGNIN_KEYS` in
+`platform/AddonSessionState.kt` — the token/cookie/master-token
 family in that table (`cookie`, `accessToken`, `refreshToken`,
 `masterToken`, `userIdToken`, `esn`, `securityLevel`,
-`applicationSessionId`, `keyId`, `hmacKey`, `deviceAssertion`,
-`apiKey`, `configJson`, `expiresAt`, `profileId`); `deviceId` and
-`region` alone never read as signed in.
+`applicationSessionId`) — gated by any parseable expiry the config
+carries: a Disney+ `expiresAt` gates its access/refresh pair, a
+Netflix master-token `expiration` (in its base64 `tokendata`)
+gates its session, and an expired Max JWT access token still
+counts when a refresh token is saved. Ancillary saved state
+(`expiresAt`, `profileId`, `apiKey`, `configJson`,
+`deviceAssertion`, `keyId`, `hmacKey`, `deviceId`, `region`) alone
+never reads as signed in, and an unparseable expiry counts by
+presence rather than hiding the session.

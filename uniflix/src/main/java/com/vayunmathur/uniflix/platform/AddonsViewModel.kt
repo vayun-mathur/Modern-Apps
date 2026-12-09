@@ -72,12 +72,17 @@ internal fun mergeConfigJson(configJson: String, updates: Map<String, String>): 
 
 /**
  * Serialized, best-effort persistence for session saves a JS plugin reports
- * mid-call (`__usaveconfig` or a resolve result's `session` field). [save]
- * only enqueues on a shared single-thread scope (the plugin callback is
- * synchronous on the JS worker thread); the read-merge-write runs under a
- * per-addon mutex against the *current* stored config, so concurrent saves
- * never lose keys, a save for a deleted addon is dropped, blank keys are
- * dropped, and no config value is ever logged.
+ * mid-call (`__usaveconfig` or a resolve result's `session` field).
+ *
+ * The plugin callback is synchronous and runs on the JS worker thread, so
+ * [save] only enqueues the merge on a shared single-thread scope; the actual
+ * read-merge-write runs under a per-addon mutex, so concurrent saves for one
+ * addon never lose each other's keys. The merge reads the addon's *current*
+ * stored config at write time — never a provider's captured snapshot — so a
+ * provider built before this wiring existed still merges correctly, and a
+ * save that lands after the addon was deleted is dropped (the load returns
+ * null) instead of resurrecting its row. Blank keys are dropped. No config
+ * value is ever logged.
  */
 internal class AddonConfigSaver(
     private val dbId: Long,
@@ -129,40 +134,6 @@ internal fun configString(configJson: String, key: String): String? =
             ?.let { (it as? JsonPrimitive)?.content }
     }.getOrNull()
 
-/**
- * Config keys a maintained plugin returns from `login()` (or a refreshed
- * resolve) — as opposed to credentials (`username`/`password`) or user-set
- * options (`viewableId`, `appKey`, …). Presence of any non-blank one means
- * the addon holds a saved session. Union of the four maintained plugins'
- * session tables in `plugins/README.md`.
- */
-internal val ADDON_SESSION_KEYS: Set<String> = setOf(
-    "cookie", "accessToken", "refreshToken", "masterToken", "userIdToken",
-    "esn", "securityLevel", "applicationSessionId", "keyId", "hmacKey",
-    "deviceAssertion", "apiKey", "configJson", "expiresAt", "profileId",
-)
-
-/** Non-blank string keys present in a config JSON object string. */
-internal fun configKeys(configJson: String): Set<String> = runCatching {
-    configJsonFormat.parseToJsonElement(configJson).jsonObject.entries
-        .filter { (it.value as? JsonPrimitive)?.content?.isNotBlank() == true }
-        .map { it.key }.toSet()
-}.getOrDefault(emptySet())
-
-/**
- * Keys that alone prove a credential-derived session (Paramount+ `cookie`,
- * Max/Disney+ access/refresh token, Netflix master/user token). The rest of
- * [ADDON_SESSION_KEYS] is saved *before* sign-in completes (labs/bootstrap,
- * device grants), so it never reads as signed in after a failed/cancelled attempt.
- */
-internal val ADDON_SIGNIN_KEYS: Set<String> = setOf(
-    "cookie", "accessToken", "refreshToken", "masterToken", "userIdToken",
-)
-
-/** True when the config holds a saved credential-derived session. */
-internal fun isAddonSignedIn(configJson: String): Boolean =
-    configKeys(configJson).any { it in ADDON_SIGNIN_KEYS }
-
 /** Returns [configJson] with [keys] removed; other keys (credentials, options) are kept. */
 internal fun removeConfigKeys(configJson: String, keys: Set<String>): String {
     val base = runCatching {
@@ -194,11 +165,13 @@ internal fun pluginErrorText(
 
 /**
  * Session-secret values stored in [configJson] that a server reply could
- * quote back into an error message. [pluginErrorText] callers pass these
- * alongside freshly typed credentials so a quoted token never persists in
- * `lastError` or a log line. Values under 4 chars are skipped (they would
- * redact common substrings, not secrets); secret-bearing key names beyond
- * the session-key set (e.g. Max's `anonToken`) are covered by name match.
+ * quote back into an error message (cookie values, access/refresh/master
+ * tokens, assertions, HMAC keys, API keys, passwords). [pluginErrorText]
+ * callers pass these alongside any freshly typed credentials so a quoted
+ * token never persists in `lastError` or a log line. Values under 4 chars
+ * are skipped: they would redact common substrings, not secrets. Keys are
+ * the session-key set plus any key whose name marks it secret-bearing, so
+ * plugin-specific session keys (e.g. Max's `anonToken`) are covered too.
  */
 internal fun configSecretValues(configJson: String): List<String> = runCatching {
     configJsonFormat.parseToJsonElement(configJson).jsonObject.entries.mapNotNull { (key, value) ->
@@ -220,13 +193,20 @@ internal fun configAllValues(configJson: String): List<String> = runCatching {
 
 /**
  * Redacted diagnostic block for one addon, safe to paste into a bug report.
- * Contains only: plugin id/version (re-read from the `jsSource` header for
- * JS plugins), the signed-in boolean (never which key, never any config key
- * or value), the stored [AddonEntity.lastError], UniFlix version, device
- * model/Android version, and [timestampIso]. The stored error (already
- * redacted when written) is redacted again here with every stored config
- * value and the username as defence in depth, so nothing credential-shaped
- * can leak through the export.
+ *
+ * Contains only: plugin id and version (for a JS plugin, re-read from the
+ * `jsSource` header so a stale stored version cannot mislead), whether the
+ * addon is signed in (a boolean — never which session key, and never any
+ * config key or value), the stored [AddonEntity.lastError], the UniFlix app
+ * version, the device model and Android version, and [timestampIso].
+ *
+ * The stored error was already redacted by [pluginErrorText] when it was
+ * written; it is redacted again here with every stored config value (not
+ * only the known secret keys) as defence in depth, so a server reply that
+ * quoted a credential, cookie, token or any other config value back into
+ * the error text cannot leak through the export either. The username is
+ * redacted the same way. No username, password, cookie, token, config JSON
+ * or catalog (TMDB) data is ever included.
  */
 internal fun buildAddonDiagnostics(
     entity: AddonEntity,
@@ -649,7 +629,7 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
      */
     /**
      * Signs a JS addon out locally: clears only the session keys [login]
-     * returned (see [ADDON_SESSION_KEYS]), keeping the saved username /
+     * returned (see [ADDON_SIGNOUT_KEYS]), keeping the saved username /
      * password and any user-set options (e.g. Netflix `viewableId`) so the
      * next Sign in or lazy resolve can re-login without re-typing. There is
      * no server-side logout call in the plugin contract.
@@ -657,7 +637,7 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
     fun signOutAddon(dbId: Long) {
         viewModelScope.launch {
             val entity = repository.addonById(dbId) ?: return@launch
-            repository.setAddonConfig(dbId, removeConfigKeys(entity.configJson, ADDON_SESSION_KEYS))
+            repository.setAddonConfig(dbId, removeConfigKeys(entity.configJson, ADDON_SIGNOUT_KEYS))
             repository.setAddonError(dbId, null)
             AppMessages.show(string(R.string.signed_out_of, entity.name))
         }

@@ -34,15 +34,107 @@ class AddonSessionHelpersTest {
 
     @Test fun signOut_removesSessionKeysButKeepsCredentialsAndOptions() {
         val out = removeConfigKeys(
-            """{"username":"u","password":"p","viewableId":"42","accessToken":"a","cookie":"c"}""",
-            ADDON_SESSION_KEYS,
+            """{"username":"u","password":"p","viewableId":"42","accessToken":"a","cookie":"c",""" +
+                """"anonToken":"anon-1","sessionState":"st","fingerprintId":"fp",""" +
+                """"homeMarket":"GB","tenant":"tn","deviceId":"dev-1","region":"EU"}""",
+            ADDON_SIGNOUT_KEYS,
         )
         assertEquals("u", configString(out, "username"))
         assertEquals("p", configString(out, "password"))
         assertEquals("42", configString(out, "viewableId"))
         assertEquals(null, configString(out, "accessToken"))
         assertEquals(null, configString(out, "cookie"))
+        // The sign-out superset covers the extra keys plugins actually save.
+        assertEquals(null, configString(out, "anonToken"))
+        assertEquals(null, configString(out, "deviceId"))
+        assertEquals(null, configString(out, "region"))
+        assertEquals(null, configString(out, "tenant"))
         assertFalse(isAddonSignedIn(out))
+    }
+
+    // Fixed "now" for expiry tests: 2023-11-14T22:13:20Z in epoch-ms.
+    private val nowMs = 1_700_000_000_000L
+
+    private fun jwtWithExp(expSeconds: Long): String {
+        fun b64(text: String): String = java.util.Base64.getUrlEncoder().withoutPadding()
+            .encodeToString(text.toByteArray())
+        return "${b64("""{"alg":"none"}""")}.${b64("""{"exp":$expSeconds}""")}.sig"
+    }
+
+    private fun netflixMasterWithExpiration(expirationSeconds: Long): String {
+        val tokendata = java.util.Base64.getEncoder().encodeToString(
+            """{"renewalwindow":1,"expiration":$expirationSeconds,"sequencenumber":1}"""
+                .toByteArray(),
+        )
+        return """{"tokendata":"$tokendata","signature":"c2ln"}"""
+    }
+
+    @Test fun signedIn_expiredDisneyPairIsFalse_futurePairIsTrue() {
+        val past = nowMs - 60_000
+        val future = nowMs + 60_000
+        assertFalse(
+            isAddonSignedIn(
+                """{"accessToken":"a","refreshToken":"r","expiresAt":"$past"}""",
+                nowMs = nowMs,
+            ),
+        )
+        assertTrue(
+            isAddonSignedIn(
+                """{"accessToken":"a","refreshToken":"r","expiresAt":"$future"}""",
+                nowMs = nowMs,
+            ),
+        )
+    }
+
+    @Test fun signedIn_expiredNetflixMasterTokenIsFalse() {
+        assertFalse(
+            isAddonSignedIn(
+                """{"masterToken":"${netflixMasterWithExpiration(1).replace("\"", "\\\"")}","userIdToken":"t","esn":"E1"}""",
+                nowMs = nowMs,
+            ),
+        )
+        assertTrue(
+            isAddonSignedIn(
+                """{"masterToken":"${netflixMasterWithExpiration(9_999_999_999).replace("\"", "\\\"")}","userIdToken":"t"}""",
+                nowMs = nowMs,
+            ),
+        )
+    }
+
+    @Test fun signedIn_maxExpiredJwtWithRefreshStillCounts() {
+        val expiredJwt = jwtWithExp(1)
+        assertTrue(
+            isAddonSignedIn(
+                """{"accessToken":"$expiredJwt","refreshToken":"r"}""",
+                nowMs = nowMs,
+            ),
+        )
+        assertFalse(
+            isAddonSignedIn("""{"accessToken":"$expiredJwt"}""", nowMs = nowMs),
+        )
+        assertTrue(
+            isAddonSignedIn(
+                """{"accessToken":"${jwtWithExp(9_999_999_999)}"}""",
+                nowMs = nowMs,
+            ),
+        )
+    }
+
+    @Test fun signedIn_unparseableExpiryCountsByPresence() {
+        assertTrue(
+            isAddonSignedIn(
+                """{"accessToken":"a","refreshToken":"r","expiresAt":"not-a-date"}""",
+                nowMs = nowMs,
+            ),
+        )
+        assertTrue(
+            isAddonSignedIn(
+                """{"accessToken":"opaque-token"}""",
+                nowMs = nowMs,
+            ),
+        )
+        assertEquals(nowMs, epochMs("1700000000")?.let { it } ?: -1)
+        assertEquals(null, epochMs("garbage"))
     }
 
     @Test fun pluginErrorText_keepsServerTextVerbatimAndRedactsSecrets() {
