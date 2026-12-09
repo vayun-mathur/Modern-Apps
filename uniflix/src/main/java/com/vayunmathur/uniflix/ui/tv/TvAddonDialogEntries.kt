@@ -4,6 +4,11 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -54,12 +59,18 @@ private fun TvAddAddonDialogHost(backStack: NavBackStack<TvRoute>) {
         }
         backStack.pop()
     }
+    var submitted by remember { mutableStateOf(false) }
+    // Keep the dialog open while the add runs so its `adding` state (and
+    // failure) is visible in place; close only once the add settles.
+    LaunchedEffect(vm.adding) {
+        if (submitted && !vm.adding) backStack.pop()
+    }
     TvAddAddonDialog(
         adding = vm.adding,
         onDismiss = { backStack.pop() },
         onConfirm = { url ->
+            submitted = true
             vm.addByUrl(url)
-            backStack.pop()
         },
         onImportJs = {
             runCatching { importLauncher.launch(JS_MIME_TYPES) }

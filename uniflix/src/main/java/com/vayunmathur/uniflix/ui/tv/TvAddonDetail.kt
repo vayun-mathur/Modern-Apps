@@ -106,5 +106,7 @@ fun TvAddonDetailPage(backStack: NavBackStack<TvRoute>, addonDbId: Long) {
         canMoveUp = rows.indexOfFirst { it.entity.dbId == addonDbId } > 0,
         canMoveDown = rows.indexOfFirst { it.entity.dbId == addonDbId }
             .let { index -> index in 0 until rows.lastIndex },
+        refreshing = vm.refreshing,
+        testing = vm.testingDbId == addonDbId,
     )
 }

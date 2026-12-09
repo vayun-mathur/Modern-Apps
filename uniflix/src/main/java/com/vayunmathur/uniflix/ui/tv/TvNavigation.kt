@@ -3,6 +3,7 @@ package com.vayunmathur.uniflix.ui.tv
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.vayunmathur.library.tv.TvAppFrame
 import com.vayunmathur.library.tv.TvRouteDestination
 import com.vayunmathur.library.ui.IconHome
@@ -19,6 +20,7 @@ import com.vayunmathur.library.util.SiblingPage
 import com.vayunmathur.library.util.rememberNavBackStack
 import com.vayunmathur.uniflix.R
 import com.vayunmathur.uniflix.domain.MediaType
+import com.vayunmathur.uniflix.platform.AddonsViewModel
 
 /**
  * The TV navigation host: [rememberNavBackStack] + [MainNavigation] over [TvRoute].
@@ -83,8 +85,10 @@ fun TvNavigation(initialTab: Int = TV_TAB_HOME) {
             }
         }
         entry<TvRoute.Addons>(metadata = SiblingPage()) {
-            TvTabFrame(backStack) {
+            val addonsVm: AddonsViewModel = viewModel()
+            TvTabFrame(backStack, isRefreshing = addonsVm.refreshing) {
                 TvAddonsTab(
+                    vm = addonsVm,
                     onOpenDetail = { dbId -> backStack.add(TvRoute.AddonDetail(dbId)) },
                     onAddAddon = { backStack.add(TvRoute.AddAddonDialog) },
                 )
@@ -117,11 +121,16 @@ private fun openDetail(backStack: NavBackStack<TvRoute>, mediaType: MediaType, t
  * BACK on a root tab returns to the rail; BACK from the rail exits.
  */
 @Composable
-private fun TvTabFrame(backStack: NavBackStack<TvRoute>, content: @Composable () -> Unit) {
+private fun TvTabFrame(
+    backStack: NavBackStack<TvRoute>,
+    isRefreshing: Boolean = false,
+    content: @Composable () -> Unit,
+) {
     TvAppFrame(
         backStack = backStack,
         destinations = railDestinations(),
         backReturnsToRail = backStack.backStack.size <= 1,
+        isRefreshing = isRefreshing,
     ) { content() }
 }
 

@@ -75,6 +75,8 @@ fun TvAddonDetailContent(
     onMoveDown: (AddonRow) -> Unit = {},
     canMoveUp: Boolean = false,
     canMoveDown: Boolean = false,
+    refreshing: Boolean = false,
+    testing: Boolean = false,
     initialPassword: String = "",
     firstFocusRequester: FocusRequester? = null,
 ) {
@@ -278,11 +280,13 @@ fun TvAddonDetailContent(
                     TvButton(
                         text = stringResource(R.string.test),
                         onClick = { onTest(row) },
+                        enabled = !testing && !refreshing,
                         primary = true,
                     )
                     TvButton(
                         text = stringResource(R.string.refresh),
                         onClick = { onRefresh(row) },
+                        enabled = !refreshing && !testing,
                         icon = { IconRefresh() },
                     )
                     TvButton(

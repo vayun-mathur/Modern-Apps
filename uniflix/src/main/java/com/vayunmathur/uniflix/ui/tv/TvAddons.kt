@@ -61,8 +61,8 @@ private val JS_MIME_TYPES = arrayOf("text/javascript", "application/javascript",
 fun TvAddonsTab(
     onOpenDetail: (addonDbId: Long) -> Unit,
     onAddAddon: () -> Unit = {},
+    vm: AddonsViewModel = viewModel(),
 ) {
-    val vm: AddonsViewModel = viewModel()
     val rows by vm.addons.collectAsState()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -107,10 +107,12 @@ fun TvAddonsTab(
                 onClick = { vm.refreshAll() }, enabled = !vm.refreshing,
                 icon = { IconRefresh() },
                 modifier = Modifier.semantics { contentDescription = refreshLabel },
+                enabled = !vm.refreshing,
             )
             TvIconButton(
                 onClick = importJs, icon = { IconUpload() },
                 modifier = Modifier.semantics { contentDescription = importLabel },
+                enabled = !vm.adding && !vm.refreshing,
             )
             TvIconButton(
                 onClick = onAddAddon, icon = { IconAdd() },
@@ -226,6 +228,13 @@ internal fun TvAddAddonDialog(
                 onClick = onImportJs,
                 enabled = !adding,
             )
+            if (adding) {
+                androidx.tv.material3.Text(
+                    text = stringResource(R.string.loading),
+                    style = androidx.tv.material3.MaterialTheme.typography.bodyLarge,
+                    color = androidx.tv.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         },
         buttons = {
             TvButton(
