@@ -168,6 +168,10 @@ data class DetailUiState(
     val resolveError: String? = null,
     /** Saved position to start from; Navigation fills this before resolve. */
     val startPositionMs: Long = 0L,
+    /** Viewer's persisted subtitle language; null means subtitles default Off. */
+    val preferredSubtitleLanguage: String? = null,
+    /** Viewer's persisted audio language; null means the player's default track. */
+    val preferredAudioLanguage: String? = null,
 )
 
 /** Detail View Model: a application implementation for detail view model. */
@@ -221,6 +225,31 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
 
     var state by mutableStateOf(DetailUiState())
         private set
+
+    init {
+        viewModelScope.launch {
+            addonPrefs.subtitleLanguage.collect {
+                state = state.copy(preferredSubtitleLanguage = it)
+            }
+        }
+        viewModelScope.launch {
+            addonPrefs.audioLanguage.collect {
+                state = state.copy(preferredAudioLanguage = it)
+            }
+        }
+    }
+
+    /** Persists the viewer's subtitle language choice for the next stream. */
+    fun setPreferredSubtitleLanguage(language: String?) {
+        state = state.copy(preferredSubtitleLanguage = language)
+        viewModelScope.launch { addonPrefs.setSubtitleLanguage(language) }
+    }
+
+    /** Persists the viewer's audio language choice for the next stream. */
+    fun setPreferredAudioLanguage(language: String?) {
+        state = state.copy(preferredAudioLanguage = language)
+        viewModelScope.launch { addonPrefs.setAudioLanguage(language) }
+    }
 
     /**
      * Maps a resolve failure to the text stored in [DetailUiState.resolveError].

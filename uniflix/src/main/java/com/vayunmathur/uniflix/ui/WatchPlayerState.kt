@@ -56,6 +56,7 @@ internal class WatchPlayerState(
     errorState: MutableState<String?>,
     textTracksState: MutableState<List<EmbeddedTextTrack>> = mutableStateOf(emptyList()),
     failureState: MutableState<PlaybackFailure?> = mutableStateOf(null),
+    audioTracksState: MutableState<List<AudioTrackOption>> = mutableStateOf(emptyList()),
 ) {
     var positionMs: Long by positionState
     var bufferedMs: Long by bufferedState
@@ -71,6 +72,9 @@ internal class WatchPlayerState(
 
     /** The last failure, classified; drives the one automatic provider fallback. */
     val lastFailure: PlaybackFailure? by failureState
+
+    /** Audio tracks in the current stream, for the audio picker. */
+    val audioTracks: List<AudioTrackOption> by audioTracksState
     var playerError: String? by errorState
 
     fun togglePlay() {
@@ -100,6 +104,7 @@ internal fun rememberWatchPlayerState(
     onRelease: (positionMs: Long, durationMs: Long) -> Unit,
     selectedEmbeddedTextTrack: EmbeddedTextTrack? = null,
     onClearPosition: () -> Unit = {},
+    selectedAudioTrack: AudioTrackOption? = null,
 ): WatchPlayerState {
     val context = LocalContext.current
 
@@ -155,6 +160,7 @@ internal fun rememberWatchPlayerState(
                             selectedSubtitle = selectedSubtitle,
                             selectedEmbedded = selectedEmbeddedTextTrack,
                         )
+                        applyAudioSelection(selectedAudioTrack)
                         if (maxHeight != null) setMaxVideoSize(RESOLUTION_MAX_WIDTH, maxHeight)
                     }.build()
                     prepare()
@@ -174,6 +180,7 @@ internal fun rememberWatchPlayerState(
     val textTracksState = remember(source, ticket) { mutableStateOf(emptyList<EmbeddedTextTrack>()) }
     val errorState = remember(source, ticket) { mutableStateOf<String?>(null) }
     val failureState = remember(source, ticket) { mutableStateOf<PlaybackFailure?>(null) }
+    val audioTracksState = remember(source, ticket) { mutableStateOf(emptyList<AudioTrackOption>()) }
     val renderedState = remember(source, ticket) { mutableStateOf(false) }
     val errorBeforeStartState = remember(source, ticket) { mutableStateOf(false) }
     val endedState = remember(source, ticket) { mutableStateOf(false) }
@@ -218,6 +225,7 @@ internal fun rememberWatchPlayerState(
                 // selectable) when the source carries no sidecar subtitles.
                 textTracksState.value =
                     if (source?.subtitles.isNullOrEmpty()) embeddedTextTracks(tracks) else emptyList()
+                audioTracksState.value = audioTracks(tracks)
             }
 
             override fun onCues(cueGroup: CueGroup) {
@@ -266,6 +274,19 @@ internal fun rememberWatchPlayerState(
         }.build()
     }
 
+    LaunchedEffect(player, selectedAudioTrack, audioTracksState.value) {
+        if (player == null) return@LaunchedEffect
+        val chosen = selectedAudioTrack
+        val override = chosen?.let { picked ->
+            player.currentTracks.groups.getOrNull(picked.groupIndex)
+                ?.takeIf { it.type == C.TRACK_TYPE_AUDIO && picked.trackIndex in 0 until it.length }
+                ?.let { TrackSelectionOverride(it.mediaTrackGroup, picked.trackIndex) }
+        }
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().apply {
+            applyAudioSelection(chosen, override)
+        }.build()
+    }
+
     LaunchedEffect(player, maxHeight) {
         if (player == null) return@LaunchedEffect
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().apply {
@@ -302,5 +323,6 @@ internal fun rememberWatchPlayerState(
         errorState = errorState,
         textTracksState = textTracksState,
         failureState = failureState,
+        audioTracksState = audioTracksState,
     )
 }

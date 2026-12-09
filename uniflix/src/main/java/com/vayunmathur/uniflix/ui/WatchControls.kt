@@ -35,6 +35,7 @@ import com.vayunmathur.library.ui.IconPause
 import com.vayunmathur.library.ui.IconPlay
 import com.vayunmathur.library.ui.IconRotateLeft
 import com.vayunmathur.library.ui.IconRotateRight
+import com.vayunmathur.library.ui.IconVolumeUp
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.SelectableDropdownMenuItem
 import com.vayunmathur.library.ui.Slider
@@ -92,14 +93,18 @@ internal fun WatchTopBar(
     embeddedTextTracks: List<EmbeddedTextTrack> = emptyList(),
     selectedEmbeddedTextTrack: EmbeddedTextTrack? = null,
     onSelectEmbeddedTextTrack: (EmbeddedTextTrack?) -> Unit = {},
+    audioTracks: List<AudioTrackOption> = emptyList(),
+    selectedAudioTrack: AudioTrackOption? = null,
+    onSelectAudioTrack: (AudioTrackOption?) -> Unit = {},
     onAnyMenuOpen: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var resolutionMenu by remember { mutableStateOf(false) }
     var subtitleMenu by remember { mutableStateOf(false) }
+    var audioMenu by remember { mutableStateOf(false) }
     var serverMenu by remember { mutableStateOf(false) }
-    LaunchedEffect(resolutionMenu, subtitleMenu, serverMenu) {
-        onAnyMenuOpen(resolutionMenu || subtitleMenu || serverMenu)
+    LaunchedEffect(resolutionMenu, subtitleMenu, audioMenu, serverMenu) {
+        onAnyMenuOpen(resolutionMenu || subtitleMenu || audioMenu || serverMenu)
     }
 
     Row(
@@ -182,6 +187,31 @@ internal fun WatchTopBar(
                             selected = selectedSubtitle?.url == sub.url,
                             onClick = { onSelectSubtitle(sub); subtitleMenu = false },
                             text = { Text(sub.displayName.ifBlank { sub.language }) },
+                            selectedLeadingIcon = { IconCheck() },
+                        )
+                    }
+                }
+            }
+        }
+
+        if (audioTracks.size > 1) {
+            PickerChip(
+                label = selectedAudioTrack?.displayName ?: "Audio",
+                leadingIcon = { IconVolumeUp(tint = Color.White, modifier = Modifier.size(16.dp)) },
+                onClick = { audioMenu = true },
+            ) {
+                DropdownMenu(expanded = audioMenu, onDismissRequest = { audioMenu = false }) {
+                    SelectableDropdownMenuItem(
+                        selected = selectedAudioTrack == null,
+                        onClick = { onSelectAudioTrack(null); audioMenu = false },
+                        text = { Text("Auto") },
+                        selectedLeadingIcon = { IconCheck() },
+                    )
+                    audioTracks.forEach { track ->
+                        SelectableDropdownMenuItem(
+                            selected = selectedAudioTrack?.id == track.id,
+                            onClick = { onSelectAudioTrack(track); audioMenu = false },
+                            text = { Text(track.displayName) },
                             selectedLeadingIcon = { IconCheck() },
                         )
                     }

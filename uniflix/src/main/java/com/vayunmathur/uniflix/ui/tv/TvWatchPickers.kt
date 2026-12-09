@@ -19,6 +19,7 @@ import com.vayunmathur.library.tv.TvListRow
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.uniflix.R
 import com.vayunmathur.uniflix.domain.SubtitleTrack
+import com.vayunmathur.uniflix.ui.AudioTrackOption
 import com.vayunmathur.uniflix.ui.EmbeddedTextTrack
 
 /**
@@ -120,6 +121,36 @@ internal fun TvSubtitlePickerDialog(
                         onClick = { onSelect(sub) },
                     )
                 }
+            }
+        },
+    )
+}
+
+/** Audio picker: Auto (player default) plus one row per audio track. */
+@Composable
+internal fun TvAudioPickerDialog(
+    audioTracks: List<AudioTrackOption>,
+    selected: AudioTrackOption?,
+    onDismiss: () -> Unit,
+    onSelect: (AudioTrackOption?) -> Unit,
+) {
+    TvPickerDialog(
+        title = stringResource(R.string.audio),
+        onDismiss = onDismiss,
+        rows = {
+            items(listOf(Unit), key = { "audio-auto" }) {
+                TvListRow(
+                    headline = stringResource(R.string.auto),
+                    selected = selected == null,
+                    onClick = { onSelect(null) },
+                )
+            }
+            items(audioTracks, key = { "audio-${it.id}" }) { track ->
+                TvListRow(
+                    headline = track.displayName,
+                    selected = selected?.id == track.id,
+                    onClick = { onSelect(track) },
+                )
             }
         },
     )

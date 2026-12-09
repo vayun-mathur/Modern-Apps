@@ -45,5 +45,7 @@ internal fun WatchRoute(backStack: NavBackStack<Route>, route: Route.Watch) {
             )
         },
         onClearPosition = { vm.clearPosition(type, route.tmdbId, route.season, route.episode) },
+        onSubtitleLanguagePicked = { vm.setPreferredSubtitleLanguage(it) },
+        onAudioLanguagePicked = { vm.setPreferredAudioLanguage(it) },
     )
 }

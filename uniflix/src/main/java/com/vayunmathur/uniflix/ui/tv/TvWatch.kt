@@ -47,8 +47,12 @@ import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.uniflix.R
 import com.vayunmathur.uniflix.domain.SubtitleTrack
 import com.vayunmathur.uniflix.platform.DetailViewModel
+import com.vayunmathur.uniflix.ui.AudioTrackOption
 import com.vayunmathur.uniflix.ui.EmbeddedTextTrack
 import com.vayunmathur.uniflix.ui.SKIP_MS
+import com.vayunmathur.uniflix.ui.audioTrackForLanguage
+import com.vayunmathur.uniflix.ui.embeddedTrackForLanguage
+import com.vayunmathur.uniflix.ui.subtitleTrackForLanguage
 import com.vayunmathur.uniflix.ui.rememberWatchPlayerState
 import kotlinx.coroutines.delay
 
@@ -56,7 +60,7 @@ private const val OVERLAY_AUTO_HIDE_MS = 3000L
 
 // DIALOG LOCAL EXCEPTION: the server/subtitle/quality pickers act on the live ExoPlayer in this screen (rendition heights from the current player, the position carried across a server switch, the subtitle track applied to the live player state); those live values cannot be serialised into TvRoute arguments, so the pickers cannot be route destinations yet.
 /** Which picker dialog sits over the player, if any. */
-private enum class WatchPicker { Server, Subtitles, Quality }
+private enum class WatchPicker { Server, Subtitles, Audio, Quality }
 
 /**
  * TV watch: the phone's ExoPlayer state/logic ([rememberWatchPlayerState]) with a
@@ -91,6 +95,9 @@ fun TvWatchPage(
     var picker by remember { mutableStateOf<WatchPicker?>(null) }
     var selectedSubtitle by remember(source?.streamUrl) { mutableStateOf<SubtitleTrack?>(null) }
     var selectedEmbedded by remember(source?.streamUrl) { mutableStateOf<EmbeddedTextTrack?>(null) }
+    var selectedAudio by remember(source?.streamUrl) { mutableStateOf<AudioTrackOption?>(null) }
+    var subtitleTouched by remember(source?.streamUrl) { mutableStateOf(false) }
+    var audioTouched by remember(source?.streamUrl) { mutableStateOf(false) }
     var selectedHeight by remember(source?.streamUrl) { mutableStateOf<Int?>(null) }
     var retryTicket by remember { mutableIntStateOf(0) }
     var carriedPosition by remember { mutableStateOf<Long?>(null) }
@@ -110,8 +117,29 @@ fun TvWatchPage(
             )
         },
         onClearPosition = { vm.clearPosition(type, tmdbId, season, episode) },
+        selectedAudioTrack = selectedAudio,
     )
     val player = playerState.player
+
+    // Saved language choices default the pickers on a new stream until the
+    // viewer picks explicitly for this stream.
+    LaunchedEffect(source?.streamUrl, source?.subtitles, state.preferredSubtitleLanguage) {
+        if (!subtitleTouched) {
+            selectedSubtitle =
+                subtitleTrackForLanguage(source?.subtitles ?: emptyList(), state.preferredSubtitleLanguage)
+        }
+    }
+    LaunchedEffect(source?.streamUrl, playerState.embeddedTextTracks, state.preferredSubtitleLanguage) {
+        if (!subtitleTouched && source?.subtitles.isNullOrEmpty()) {
+            selectedEmbedded =
+                embeddedTrackForLanguage(playerState.embeddedTextTracks, state.preferredSubtitleLanguage)
+        }
+    }
+    LaunchedEffect(source?.streamUrl, playerState.audioTracks, state.preferredAudioLanguage) {
+        if (!audioTouched) {
+            selectedAudio = audioTrackForLanguage(playerState.audioTracks, state.preferredAudioLanguage)
+        }
+    }
 
     // One automatic next-provider attempt on a licence/HTTP-class failure;
     // the ViewModel bounds this to a single attempt per source.
@@ -283,6 +311,9 @@ fun TvWatchPage(
                     ?: selectedEmbedded?.displayName) ?: stringResource(R.string.subtitles_cc),
                 showSubtitlePicker = !source?.subtitles.isNullOrEmpty() || playerState.embeddedTextTracks.isNotEmpty(),
                 onOpenSubtitlePicker = { picker = WatchPicker.Subtitles },
+                audioLabel = selectedAudio?.displayName ?: stringResource(R.string.audio),
+                showAudioPicker = playerState.audioTracks.size > 1,
+                onOpenAudioPicker = { picker = WatchPicker.Audio },
                 qualityLabel = selectedHeight?.let(::resolutionLabel) ?: stringResource(R.string.auto),
                 showQualityPicker = playerState.videoHeights.isNotEmpty(),
                 onOpenQualityPicker = { picker = WatchPicker.Quality },
@@ -305,10 +336,33 @@ fun TvWatchPage(
                 subtitles = source?.subtitles ?: emptyList(),
                 selected = selectedSubtitle,
                 onDismiss = { picker = null },
-                onSelect = { selectedSubtitle = it; if (it != null) selectedEmbedded = null; picker = null },
+                onSelect = {
+                    subtitleTouched = true
+                    selectedSubtitle = it
+                    if (it != null) selectedEmbedded = null
+                    vm.setPreferredSubtitleLanguage(it?.language)
+                    picker = null
+                },
                 embeddedTextTracks = playerState.embeddedTextTracks,
                 selectedEmbedded = selectedEmbedded,
-                onSelectEmbedded = { selectedEmbedded = it; if (it != null) selectedSubtitle = null; picker = null },
+                onSelectEmbedded = {
+                    subtitleTouched = true
+                    selectedEmbedded = it
+                    if (it != null) selectedSubtitle = null
+                    vm.setPreferredSubtitleLanguage(it?.language)
+                    picker = null
+                },
+            )
+            WatchPicker.Audio -> TvAudioPickerDialog(
+                audioTracks = playerState.audioTracks,
+                selected = selectedAudio,
+                onDismiss = { picker = null },
+                onSelect = {
+                    audioTouched = true
+                    selectedAudio = it
+                    vm.setPreferredAudioLanguage(it?.language)
+                    picker = null
+                },
             )
             WatchPicker.Quality -> TvQualityPickerDialog(
                 heights = playerState.videoHeights,

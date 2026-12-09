@@ -80,6 +80,8 @@ fun WatchScreen(
     onSelectServer: (String) -> Unit,
     onSavePosition: (positionMs: Long, durationMs: Long) -> Unit,
     onClearPosition: () -> Unit = {},
+    onSubtitleLanguagePicked: (String?) -> Unit = {},
+    onAudioLanguagePicked: (String?) -> Unit = {},
 ) {
     val context = LocalContext.current
     val source = state.source
@@ -88,6 +90,9 @@ fun WatchScreen(
     var menusOpen by remember { mutableStateOf(false) }
     var selectedSubtitle by remember(source?.streamUrl) { mutableStateOf<SubtitleTrack?>(null) }
     var selectedEmbedded by remember(source?.streamUrl) { mutableStateOf<EmbeddedTextTrack?>(null) }
+    var selectedAudio by remember(source?.streamUrl) { mutableStateOf<AudioTrackOption?>(null) }
+    var subtitleTouched by remember(source?.streamUrl) { mutableStateOf(false) }
+    var audioTouched by remember(source?.streamUrl) { mutableStateOf(false) }
     var selectedHeight by remember(source?.streamUrl) { mutableStateOf<Int?>(null) }
     var retryTicket by remember { mutableIntStateOf(0) }
     var carriedPosition by remember { mutableStateOf<Long?>(null) }
@@ -106,8 +111,30 @@ fun WatchScreen(
         onRelease = onSavePosition,
         selectedEmbeddedTextTrack = selectedEmbedded,
         onClearPosition = onClearPosition,
+        selectedAudioTrack = selectedAudio,
     )
     val player = playerState.player
+
+    // Saved language choices default the pickers on a new stream until the
+    // viewer picks explicitly for this stream. Embedded tracks still list
+    // with no sidecars; a saved language only pre-selects a matching track.
+    LaunchedEffect(source?.streamUrl, source?.subtitles, state.preferredSubtitleLanguage) {
+        if (!subtitleTouched) {
+            selectedSubtitle =
+                subtitleTrackForLanguage(source?.subtitles ?: emptyList(), state.preferredSubtitleLanguage)
+        }
+    }
+    LaunchedEffect(source?.streamUrl, playerState.embeddedTextTracks, state.preferredSubtitleLanguage) {
+        if (!subtitleTouched && source?.subtitles.isNullOrEmpty()) {
+            selectedEmbedded =
+                embeddedTrackForLanguage(playerState.embeddedTextTracks, state.preferredSubtitleLanguage)
+        }
+    }
+    LaunchedEffect(source?.streamUrl, playerState.audioTracks, state.preferredAudioLanguage) {
+        if (!audioTouched) {
+            selectedAudio = audioTrackForLanguage(playerState.audioTracks, state.preferredAudioLanguage)
+        }
+    }
 
     // One automatic next-provider attempt on a licence/HTTP-class failure,
     // before the error panel is left as the only option. The ViewModel
@@ -257,14 +284,25 @@ fun WatchScreen(
                     subtitles = source?.subtitles ?: emptyList(),
                     selectedSubtitle = selectedSubtitle,
                     onSelectSubtitle = {
+                        subtitleTouched = true
                         selectedSubtitle = it
                         if (it != null) selectedEmbedded = null
+                        onSubtitleLanguagePicked(it?.language)
                     },
                     embeddedTextTracks = playerState.embeddedTextTracks,
                     selectedEmbeddedTextTrack = selectedEmbedded,
                     onSelectEmbeddedTextTrack = {
+                        subtitleTouched = true
                         selectedEmbedded = it
                         if (it != null) selectedSubtitle = null
+                        onSubtitleLanguagePicked(it?.language)
+                    },
+                    audioTracks = playerState.audioTracks,
+                    selectedAudioTrack = selectedAudio,
+                    onSelectAudioTrack = {
+                        audioTouched = true
+                        selectedAudio = it
+                        onAudioLanguagePicked(it?.language)
                     },
                     onBack = onBack,
                     onAnyMenuOpen = { menusOpen = it },

@@ -79,6 +79,7 @@
     <string name="server">Server</string>
     <string name="auto">Auto</string>
     <string name="search_hint">Search movies and shows</string>
+    <string name="audio">Audio</string>
     <string name="subtitles_cc">Subtitles</string>
     <string name="subtitles_off">Off</string>
     <string name="quality">Quality</string>

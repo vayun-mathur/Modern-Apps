@@ -45,6 +45,9 @@ internal fun TvWatchOverlay(
     subtitleLabel: String,
     showSubtitlePicker: Boolean,
     onOpenSubtitlePicker: () -> Unit,
+    audioLabel: String = "Audio",
+    showAudioPicker: Boolean = false,
+    onOpenAudioPicker: () -> Unit = {},
     qualityLabel: String,
     showQualityPicker: Boolean,
     onOpenQualityPicker: () -> Unit,
@@ -105,6 +108,9 @@ internal fun TvWatchOverlay(
             ) {
                 if (showSubtitlePicker) {
                     TvChip(label = subtitleLabel, selected = false, onClick = onOpenSubtitlePicker)
+                }
+                if (showAudioPicker) {
+                    TvChip(label = audioLabel, selected = false, onClick = onOpenAudioPicker)
                 }
                 if (showQualityPicker) {
                     TvChip(label = qualityLabel, selected = false, onClick = onOpenQualityPicker)
