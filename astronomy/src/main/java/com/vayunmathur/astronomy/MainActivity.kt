@@ -8,6 +8,7 @@ import com.vayunmathur.library.ui.AppPermissionsGate
 import com.vayunmathur.library.ui.AppPermissionsSpec
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.ui.PermissionRequirement
+import com.vayunmathur.library.xr.ui.SpatialAppHost
 
 /** Entry activity for the offline sky viewer; requires location permission, then shows navigation. */
 class MainActivity : MaActivity() {
@@ -30,7 +31,12 @@ class MainActivity : MaActivity() {
                         ),
                 ),
         ) {
-            Navigation(viewModel)
+            // XR: spatial panel on headsets, direct render everywhere else.
+            // The permission gate stays outside the host so its prompt
+            // renders flat exactly as before on every form factor.
+            SpatialAppHost {
+                Navigation(viewModel)
+            }
         }
     }
 }

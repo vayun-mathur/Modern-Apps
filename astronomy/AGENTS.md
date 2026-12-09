@@ -6,7 +6,7 @@ _Install: ./install astronomy (dev by default)._
 - Gradle: :astronomy / dir: astronomy/
 - Package roots present: ui, data, domain, platform, intents
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
-- Deps: (none declared — bundled catalogs, Rust ephemeris)
+- Deps: :library:xr, CameraX, DataStore (bundled catalogs, Rust ephemeris)
 - Metadata: metadata_data/astronomy.md (present)
 - Rust: yes / screenshotTest: yes
 
@@ -15,6 +15,9 @@ _Install: ./install astronomy (dev by default)._
 **Key features:** `ui/SkyCanvas` + grid/art layers over `domain/projection/` (stereographic) fed by `domain/engine/` calculators (solar/lunar/planetary/rise-set/time) with a Rust core (`domain/AstronomyNative`); catalogs in `data/` validated at build time by `scripts/` generators. The sky view pinches to zoom and drags to pan (`domain/projection/ViewTransform.kt`, FOV clamped to `ViewState` 10-120 degrees, shared with the Settings slider): while device orientation drives the center, pinch zoom changes only the field of view and never takes manual control (the Settings slider's `setFov` path behaves the same); a pan whose accumulated movement crosses the touch slop (`GesturePanGate` in `ViewTransform.kt`) takes manual control from the sensors, and a phone rotation of 45 degrees or more from the takeover orientation (`platform/ManualViewArbitration.kt`) hands the center back to the sensors (the zoomed FOV is kept).
 **Entry points:** `Route` → `MainActivity.kt` → `Navigation.kt` → `ui/SkyMapPage.kt` → `platform/AstronomyViewModel.kt` → `domain/engine/TimeEngine.kt`. Assistant entry: `intents/TonightIntent` (OpenAssistant `astronomy_get_tonight`) returns one capped tonight summary (Sun/Moon times, Moon phase, brightest visible planets) computed by the domain calculators; DTOs in `library/intents/astronomy/`, signature-permission gated.
 **Gotchas:** Catalog data is generated (`scripts/` DB generators) — never hand-edit; sensor + location drive the sky, test with movement, not static.
+
+## Android XR (same APK on headsets)
+The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost` inside the location-permission gate: on headsets with spatial UI the sky UI renders in a spatial panel; everywhere else it renders directly, unchanged. The camera AR background is capability-gated off on XR (`ui/SkyMapScreen` reads `XrCapabilities`): headsets expose no camera frames, so `CameraBackground` never composes there and the camera toggle is omitted; on phones the toggle and passthrough work exactly as before. The module declares `android.hardware.camera`/`camera.autofocus` as `required="false"`, so nothing in the merged manifest blocks headset installs.
 
 ## Key files
 ### Root — entry + navigation

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -29,6 +30,7 @@ import com.vayunmathur.library.ui.IconSettings
 import com.vayunmathur.library.ui.OverlayAction
 import com.vayunmathur.library.ui.TopAppBarOverlay
 import com.vayunmathur.library.util.NavBackStack
+import com.vayunmathur.library.xr.platform.XrCapabilities
 
 /**
  * The sky map, with no dependency on the ViewModel so it can be rendered from a
@@ -48,8 +50,17 @@ fun SkyMapScreen(
     var screenW by remember { mutableFloatStateOf(1080f) }
     var screenH by remember { mutableFloatStateOf(1920f) }
     // Camera feed replaces the sky background in place (AR overlay) instead of a
-    // separate page.
+    // separate page. On XR headsets there are no camera frames to show (the
+    // system composites passthrough itself and exposes no Camera2 device), so
+    // the camera background is capability-gated off whenever a spatial
+    // capability is present; off XR both flags are false and nothing changes.
+    val capabilities = XrCapabilities.current()
+    val cameraAvailable = !capabilities.isSpatialUiEnabled && !capabilities.isContent3dEnabled
     var cameraOn by remember { mutableStateOf(initialCameraOn) }
+    LaunchedEffect(cameraAvailable) {
+        if (!cameraAvailable) cameraOn = false
+    }
+    val showCamera = cameraOn && cameraAvailable
 
     val viewState =
         remember(state.centerAzRad, state.centerAltRad, state.rotationRad, state.fovDeg, screenW, screenH) {
@@ -64,7 +75,7 @@ fun SkyMapScreen(
                 screenH = sz.height.toFloat()
             },
     ) {
-        if (cameraOn) {
+        if (showCamera) {
             CameraBackground(Modifier.fillMaxSize()) { cameraOn = false }
         }
 
@@ -76,7 +87,7 @@ fun SkyMapScreen(
             showGrid = state.showGrid,
             showDeepSky = state.showDeepSky,
             showPlanets = state.showPlanets,
-            transparentBackground = cameraOn,
+            transparentBackground = showCamera,
             trajectory = state.trajectory,
             selectedId = state.selectedObjectId,
             followsDeviceOrientation = state.followsDeviceOrientation,
@@ -118,23 +129,33 @@ fun SkyMapScreen(
         TopAppBarOverlay(
             modifier = Modifier.align(Alignment.TopCenter),
             actions =
-                listOf(
-                    OverlayAction(
-                        icon = { IconSearch() },
-                        contentDescription = stringResource(R.string.search),
-                        onClick = { backStack.add(Route.Search) },
-                    ),
-                    OverlayAction(
-                        icon = { if (cameraOn) IconCameraOff() else IconCamera() },
-                        contentDescription = stringResource(R.string.camera),
-                        onClick = { cameraOn = !cameraOn },
-                    ),
-                    OverlayAction(
-                        icon = { IconSettings() },
-                        contentDescription = stringResource(R.string.settings),
-                        onClick = { backStack.add(Route.Settings) },
-                    ),
-                ),
+                buildList {
+                    add(
+                        OverlayAction(
+                            icon = { IconSearch() },
+                            contentDescription = stringResource(R.string.search),
+                            onClick = { backStack.add(Route.Search) },
+                        ),
+                    )
+                    // No camera toggle on XR: there is no frame source to
+                    // toggle to, so the action is omitted rather than dead.
+                    if (cameraAvailable) {
+                        add(
+                            OverlayAction(
+                                icon = { if (cameraOn) IconCameraOff() else IconCamera() },
+                                contentDescription = stringResource(R.string.camera),
+                                onClick = { cameraOn = !cameraOn },
+                            ),
+                        )
+                    }
+                    add(
+                        OverlayAction(
+                            icon = { IconSettings() },
+                            contentDescription = stringResource(R.string.settings),
+                            onClick = { backStack.add(Route.Settings) },
+                        ),
+                    )
+                },
         )
     }
 }

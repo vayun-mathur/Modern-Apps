@@ -70,6 +70,9 @@ rustNativeTests {
 }
 
 dependencies {
+    // Android XR: same APK runs flat on phone/watch and as a spatial panel
+    // on headsets; SpatialAppHost decides at runtime.
+    implementation(project(":library:xr"))
     implementation(libs.androidx.camera.core)
     implementation(libs.androidx.camera.camera2)
     implementation(libs.androidx.camera.lifecycle)
