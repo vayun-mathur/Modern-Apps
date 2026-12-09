@@ -121,6 +121,31 @@ class AddonConfigSaverTest {
         assertTrue(merged.contains("\"refreshToken\":\"keep\""), merged)
     }
 
+    @Test fun queuedBlankSaveCannotClobberMergeNowToken() = runTest {
+        val store = Store("""{"accessToken":"old","refreshToken":"old-refresh"}""")
+        val saver = store.saver(this)
+        // A padded mid-login save is queued first; the sign-in's final
+        // merge is enqueued after it and must be the last writer.
+        saver.save(mapOf("accessToken" to "", "refreshToken" to ""))
+        saver.mergeNow(mapOf("accessToken" to "fresh"))
+        advanceUntilIdle()
+        val merged = store.config!!
+        assertTrue(merged.contains("\"accessToken\":\"fresh\""), merged)
+        // The queued blank ran (before mergeNow), so the stale refresh is gone.
+        assertTrue(!merged.contains("refreshToken"), merged)
+    }
+
+    @Test fun queuedSaveCannotOverwriteMergeNow() = runTest {
+        val store = Store("""{"accessToken":"old"}""")
+        val saver = store.saver(this)
+        saver.save(mapOf("accessToken" to "stale-queued"))
+        saver.mergeNow(mapOf("accessToken" to "fresh"))
+        advanceUntilIdle()
+        val merged = store.config!!
+        assertTrue(merged.contains("\"accessToken\":\"fresh\""), merged)
+        assertTrue(!merged.contains("stale-queued"), merged)
+    }
+
     @Test fun blankValueSaveDeletesStoredKey() = runTest {
         val store = Store("""{"accessToken":"old","username":"u"}""")
         val saver = store.saver(this)

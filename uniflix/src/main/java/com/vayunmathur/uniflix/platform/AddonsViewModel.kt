@@ -23,6 +23,7 @@ import com.vayunmathur.uniflix.domain.AddonKind
 import com.vayunmathur.uniflix.domain.JsPluginManifest
 import com.vayunmathur.uniflix.domain.ManifestError
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.SharingStarted
@@ -109,16 +110,34 @@ internal class AddonConfigSaver(
     fun save(updates: Map<String, String>) {
         val filtered = updates.filterKeys { it.isNotBlank() }
         if (filtered.isEmpty()) return
-        scope.launch { runCatching { mergeNow(filtered) } }
+        scope.launch { runCatching { mergeLocked(filtered) } }
     }
 
-    /** Merges [updates] into the currently stored config, or drops them if the addon is gone. */
+    /**
+     * Merges [updates] into the currently stored config, or drops them if
+     * the addon is gone.
+     *
+     * This is routed through the same [scope] queue as [save] and awaited,
+     * rather than only taking the per-addon mutex directly: a queued save
+     * has not taken the mutex yet, so a direct mutex merge could overtake
+     * it and the queued save would then write on top. Enqueueing here makes
+     * execution order match enqueue order for this addon (in production
+     * [scope] is the single-threaded [sharedScope], and the per-addon
+     * mutex additionally serialises writers on any other scope), so saves
+     * queued during a plugin call run before a sign-in's final merge and
+     * can never land after it.
+     */
     suspend fun mergeNow(updates: Map<String, String>) {
         val filtered = updates.filterKeys { it.isNotBlank() }
         if (filtered.isEmpty()) return
+        scope.async { mergeLocked(filtered) }.await()
+    }
+
+    /** One read-merge-write under the per-addon mutex; the write primitive for [save] and [mergeNow]. */
+    private suspend fun mergeLocked(updates: Map<String, String>) {
         mutexFor(dbId).withLock {
             val current = loadConfig() ?: return
-            saveConfig(mergeConfigJson(current, filtered))
+            saveConfig(mergeConfigJson(current, updates))
         }
     }
 
@@ -731,10 +750,11 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
                     onSaveConfig = { updates -> saver.save(withoutArkoseKeys(updates)) },
                 )
                 val session = provider.login()
-                // Merge — never overwrite from the stale snapshot — so a
-                // mid-login save that already landed is not clobbered, and
-                // one still queued merges on top when it runs. Arkose keys
-                // are stripped: credentials + returned session only.
+                // Merge — never overwrite from the stale snapshot.
+                // mergeNow is queued behind any mid-login save, so those
+                // saves run first and this final merge wins for the keys
+                // it carries. Arkose keys are stripped: credentials +
+                // returned session only.
                 saver.mergeNow(
                     mapOf("username" to username, "password" to password) +
                         withoutArkoseKeys(session),
