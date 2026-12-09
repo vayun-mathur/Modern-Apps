@@ -74,8 +74,8 @@
     <PartImage x="0" y="0" width="450" height="450">
       <Image resource="bg" />
     </PartImage>
-    <Group x="0" y="0" width="450" height="450" alpha="102" name="g_expedition_0">
-      <Variant mode="AMBIENT" target="alpha" value="255" />
+    <Group x="0" y="0" width="450" height="450" alpha="41" name="g_expedition_0">
+      <Variant mode="AMBIENT" target="alpha" value="102" />
       <PartDraw x="0" y="0" width="450" height="450">
         <Line startX="236.2" startY="11.3" endX="236.7" endY="1.3">
           <Stroke color="[CONFIGURATION.themeColor.2]" thickness="1.8" />
@@ -1131,7 +1131,7 @@
         <Font family="monobold" size="17" weight="BOLD" color="[CONFIGURATION.themeColor.3]">SECONDS</Font>
       </TextCircular>
     </PartText>
-    <PartImage x="203" y="22" width="44" height="35" tintColor="[CONFIGURATION.themeColor.2]">
+    <PartImage x="203" y="20" width="44" height="35" tintColor="[CONFIGURATION.themeColor.2]">
       <Variant mode="AMBIENT" target="alpha" value="128" />
       <Image resource="cardinal_top" />
     </PartImage>
@@ -1203,7 +1203,7 @@
             <Font family="facefont" size="57" weight="MEDIUM" color="[CONFIGURATION.themeColor.0]" />
           </TimeText>
         </DigitalClock>
-        <PartText x="193" y="141" width="20" height="58">
+        <PartText x="193" y="146" width="20" height="58">
           <Variant mode="AMBIENT" target="alpha" value="190" />
           <Text align="CENTER">
             <Font family="facefont" size="57" weight="MEDIUM" color="[CONFIGURATION.themeColor.0]">:</Font>
@@ -1245,7 +1245,7 @@
             <Font family="facefont" size="57" weight="MEDIUM" color="[CONFIGURATION.themeColor.0]" />
           </TimeText>
         </DigitalClock>
-        <PartText x="213" y="143" width="20" height="58">
+        <PartText x="213" y="146" width="20" height="58">
           <Variant mode="AMBIENT" target="alpha" value="190" />
           <Text align="CENTER">
             <Font family="facefont" size="57" weight="MEDIUM" color="[CONFIGURATION.themeColor.0]">:</Font>
@@ -1344,7 +1344,7 @@
             </PartText>
           </Compare>
           <Compare expression="exp0_i">
-            <PartImage x="38" y="68" width="19" height="19" tintColor="[CONFIGURATION.themeColor.3]">
+            <PartImage x="38" y="74" width="19" height="19" tintColor="[CONFIGURATION.themeColor.3]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
@@ -1464,7 +1464,7 @@
                 </PartText>
               </Default>
             </Condition>
-            <PartImage x="38" y="68" width="19" height="19" tintColor="[CONFIGURATION.themeColor.3]">
+            <PartImage x="38" y="74" width="19" height="19" tintColor="[CONFIGURATION.themeColor.3]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
@@ -1572,7 +1572,7 @@
                 </PartText>
               </Default>
             </Condition>
-            <PartImage x="38" y="68" width="19" height="19" tintColor="[CONFIGURATION.themeColor.3]">
+            <PartImage x="38" y="74" width="19" height="19" tintColor="[CONFIGURATION.themeColor.3]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
@@ -1651,7 +1651,7 @@
                 </Font>
               </Text>
             </PartText>
-            <PartImage x="38" y="68" width="19" height="19" tintColor="[CONFIGURATION.themeColor.3]">
+            <PartImage x="38" y="74" width="19" height="19" tintColor="[CONFIGURATION.themeColor.3]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
@@ -1770,7 +1770,7 @@
             </PartText>
           </Compare>
           <Compare expression="exp1_i">
-            <PartImage x="38" y="68" width="19" height="19" tintColor="[CONFIGURATION.themeColor.3]">
+            <PartImage x="38" y="74" width="19" height="19" tintColor="[CONFIGURATION.themeColor.3]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
@@ -1890,7 +1890,7 @@
                 </PartText>
               </Default>
             </Condition>
-            <PartImage x="38" y="68" width="19" height="19" tintColor="[CONFIGURATION.themeColor.3]">
+            <PartImage x="38" y="74" width="19" height="19" tintColor="[CONFIGURATION.themeColor.3]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
@@ -1998,7 +1998,7 @@
                 </PartText>
               </Default>
             </Condition>
-            <PartImage x="38" y="68" width="19" height="19" tintColor="[CONFIGURATION.themeColor.3]">
+            <PartImage x="38" y="74" width="19" height="19" tintColor="[CONFIGURATION.themeColor.3]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
@@ -2077,7 +2077,7 @@
                 </Font>
               </Text>
             </PartText>
-            <PartImage x="38" y="68" width="19" height="19" tintColor="[CONFIGURATION.themeColor.3]">
+            <PartImage x="38" y="74" width="19" height="19" tintColor="[CONFIGURATION.themeColor.3]">
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>

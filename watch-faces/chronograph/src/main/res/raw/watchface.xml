@@ -160,8 +160,8 @@
               </Ellipse>
             </PartDraw>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="6" endAngle="42" direction="CLOCKWISE" align="CENTER">
-                <Font family="compfont" size="19" weight="BOLD" color="[CONFIGURATION.themeColor.2]">TACHYMETER</Font>
+              <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="4" endAngle="41" direction="CLOCKWISE" align="CENTER">
+                <Font family="compfont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.2]">TACHYMETER</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
@@ -954,110 +954,38 @@
         <Line startX="123.8" startY="182.8" endX="123.8" endY="169.5">
           <Stroke color="[CONFIGURATION.themeColor.4]" thickness="3.2" cap="BUTT" />
         </Line>
-        <Line startX="132.4" startY="176.1" endX="133.4" endY="170.3">
-          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="140.7" startY="178.3" endX="142.7" endY="172.8">
-          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
-        </Line>
         <Line startX="144.8" startY="188.5" endX="151.5" endY="176.9">
           <Stroke color="[CONFIGURATION.themeColor.4]" thickness="3.2" cap="BUTT" />
-        </Line>
-        <Line startX="155.7" startY="186.9" endX="159.4" endY="182.5">
-          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="161.8" startY="193.1" endX="166.3" endY="189.3">
-          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
         </Line>
         <Line startX="160.3" startY="203.9" endX="171.8" endY="197.2">
           <Stroke color="[CONFIGURATION.themeColor.4]" thickness="3.2" cap="BUTT" />
         </Line>
-        <Line startX="170.5" startY="208.0" endX="175.9" endY="206.0">
-          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="172.7" startY="216.4" endX="178.4" endY="215.4">
-          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
-        </Line>
         <Line startX="165.9" startY="225.0" endX="179.2" endY="225.0">
           <Stroke color="[CONFIGURATION.themeColor.4]" thickness="3.2" cap="BUTT" />
-        </Line>
-        <Line startX="172.7" startY="233.6" endX="178.4" endY="234.6">
-          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="170.5" startY="242.0" endX="175.9" endY="244.0">
-          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
         </Line>
         <Line startX="160.3" startY="246.1" endX="171.8" endY="252.8">
           <Stroke color="[CONFIGURATION.themeColor.4]" thickness="3.2" cap="BUTT" />
         </Line>
-        <Line startX="161.8" startY="256.9" endX="166.3" endY="260.7">
-          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="155.7" startY="263.1" endX="159.4" endY="267.5">
-          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
-        </Line>
         <Line startX="144.8" startY="261.5" endX="151.5" endY="273.1">
           <Stroke color="[CONFIGURATION.themeColor.4]" thickness="3.2" cap="BUTT" />
-        </Line>
-        <Line startX="140.7" startY="271.7" endX="142.7" endY="277.2">
-          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="132.4" startY="273.9" endX="133.4" endY="279.7">
-          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
         </Line>
         <Line startX="123.8" startY="267.2" endX="123.8" endY="280.5">
           <Stroke color="[CONFIGURATION.themeColor.4]" thickness="3.2" cap="BUTT" />
         </Line>
-        <Line startX="115.1" startY="273.9" endX="114.1" endY="279.7">
-          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="106.8" startY="271.7" endX="104.8" endY="277.2">
-          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
-        </Line>
         <Line startX="102.6" startY="261.5" endX="96.0" endY="273.1">
           <Stroke color="[CONFIGURATION.themeColor.4]" thickness="3.2" cap="BUTT" />
-        </Line>
-        <Line startX="91.8" startY="263.1" endX="88.1" endY="267.5">
-          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="85.7" startY="256.9" endX="81.2" endY="260.7">
-          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
         </Line>
         <Line startX="87.2" startY="246.1" endX="75.7" endY="252.8">
           <Stroke color="[CONFIGURATION.themeColor.4]" thickness="3.2" cap="BUTT" />
         </Line>
-        <Line startX="77.0" startY="242.0" endX="71.6" endY="244.0">
-          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="74.8" startY="233.6" endX="69.1" endY="234.6">
-          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
-        </Line>
         <Line startX="81.5" startY="225.0" endX="68.2" endY="225.0">
           <Stroke color="[CONFIGURATION.themeColor.4]" thickness="3.2" cap="BUTT" />
-        </Line>
-        <Line startX="74.8" startY="216.4" endX="69.1" endY="215.4">
-          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="77.0" startY="208.0" endX="71.6" endY="206.0">
-          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
         </Line>
         <Line startX="87.2" startY="203.9" endX="75.7" endY="197.2">
           <Stroke color="[CONFIGURATION.themeColor.4]" thickness="3.2" cap="BUTT" />
         </Line>
-        <Line startX="85.7" startY="193.1" endX="81.2" endY="189.3">
-          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="91.8" startY="186.9" endX="88.1" endY="182.5">
-          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
-        </Line>
         <Line startX="102.6" startY="188.5" endX="96.0" endY="176.9">
           <Stroke color="[CONFIGURATION.themeColor.4]" thickness="3.2" cap="BUTT" />
-        </Line>
-        <Line startX="106.8" startY="178.3" endX="104.8" endY="172.8">
-          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="115.1" startY="176.1" endX="114.1" endY="170.3">
-          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
         </Line>
         <Ellipse x="270.25" y="169.00" width="112.00" height="112.00">
           <Fill color="#FF2B342C" />
@@ -1065,110 +993,38 @@
         <Line startX="326.2" startY="182.8" endX="326.2" endY="169.5">
           <Stroke color="[CONFIGURATION.themeColor.4]" thickness="3.2" cap="BUTT" />
         </Line>
-        <Line startX="334.9" startY="176.1" endX="335.9" endY="170.3">
-          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="343.2" startY="178.3" endX="345.2" endY="172.8">
-          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
-        </Line>
         <Line startX="347.4" startY="188.5" endX="354.0" endY="176.9">
           <Stroke color="[CONFIGURATION.themeColor.4]" thickness="3.2" cap="BUTT" />
-        </Line>
-        <Line startX="358.2" startY="186.9" endX="361.9" endY="182.5">
-          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="364.3" startY="193.1" endX="368.8" endY="189.3">
-          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
         </Line>
         <Line startX="362.8" startY="203.9" endX="374.3" endY="197.2">
           <Stroke color="[CONFIGURATION.themeColor.4]" thickness="3.2" cap="BUTT" />
         </Line>
-        <Line startX="373.0" startY="208.0" endX="378.4" endY="206.0">
-          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="375.2" startY="216.4" endX="380.9" endY="215.4">
-          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
-        </Line>
         <Line startX="368.4" startY="225.0" endX="381.8" endY="225.0">
           <Stroke color="[CONFIGURATION.themeColor.4]" thickness="3.2" cap="BUTT" />
-        </Line>
-        <Line startX="375.2" startY="233.6" endX="380.9" endY="234.6">
-          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="373.0" startY="242.0" endX="378.4" endY="244.0">
-          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
         </Line>
         <Line startX="362.8" startY="246.1" endX="374.3" endY="252.8">
           <Stroke color="[CONFIGURATION.themeColor.4]" thickness="3.2" cap="BUTT" />
         </Line>
-        <Line startX="364.3" startY="256.9" endX="368.8" endY="260.7">
-          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="358.2" startY="263.1" endX="361.9" endY="267.5">
-          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
-        </Line>
         <Line startX="347.4" startY="261.5" endX="354.0" endY="273.1">
           <Stroke color="[CONFIGURATION.themeColor.4]" thickness="3.2" cap="BUTT" />
-        </Line>
-        <Line startX="343.2" startY="271.7" endX="345.2" endY="277.2">
-          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="334.9" startY="273.9" endX="335.9" endY="279.7">
-          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
         </Line>
         <Line startX="326.2" startY="267.2" endX="326.2" endY="280.5">
           <Stroke color="[CONFIGURATION.themeColor.4]" thickness="3.2" cap="BUTT" />
         </Line>
-        <Line startX="317.6" startY="273.9" endX="316.6" endY="279.7">
-          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="309.3" startY="271.7" endX="307.3" endY="277.2">
-          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
-        </Line>
         <Line startX="305.1" startY="261.5" endX="298.5" endY="273.1">
           <Stroke color="[CONFIGURATION.themeColor.4]" thickness="3.2" cap="BUTT" />
-        </Line>
-        <Line startX="294.3" startY="263.1" endX="290.6" endY="267.5">
-          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="288.2" startY="256.9" endX="283.7" endY="260.7">
-          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
         </Line>
         <Line startX="289.7" startY="246.1" endX="278.2" endY="252.8">
           <Stroke color="[CONFIGURATION.themeColor.4]" thickness="3.2" cap="BUTT" />
         </Line>
-        <Line startX="279.5" startY="242.0" endX="274.1" endY="244.0">
-          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="277.3" startY="233.6" endX="271.6" endY="234.6">
-          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
-        </Line>
         <Line startX="284.1" startY="225.0" endX="270.8" endY="225.0">
           <Stroke color="[CONFIGURATION.themeColor.4]" thickness="3.2" cap="BUTT" />
-        </Line>
-        <Line startX="277.3" startY="216.4" endX="271.6" endY="215.4">
-          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="279.5" startY="208.0" endX="274.1" endY="206.0">
-          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
         </Line>
         <Line startX="289.7" startY="203.9" endX="278.2" endY="197.2">
           <Stroke color="[CONFIGURATION.themeColor.4]" thickness="3.2" cap="BUTT" />
         </Line>
-        <Line startX="288.2" startY="193.1" endX="283.7" endY="189.3">
-          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="294.3" startY="186.9" endX="290.6" endY="182.5">
-          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
-        </Line>
         <Line startX="305.1" startY="188.5" endX="298.5" endY="176.9">
           <Stroke color="[CONFIGURATION.themeColor.4]" thickness="3.2" cap="BUTT" />
-        </Line>
-        <Line startX="309.3" startY="178.3" endX="307.3" endY="172.8">
-          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="317.6" startY="176.1" endX="316.6" endY="170.3">
-          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
         </Line>
         <Ellipse x="169.00" y="270.25" width="112.00" height="112.00">
           <Fill color="#FF2B342C" />
@@ -1176,14 +1032,190 @@
         <Line startX="225.0" startY="284.1" endX="225.0" endY="270.8">
           <Stroke color="[CONFIGURATION.themeColor.4]" thickness="3.2" cap="BUTT" />
         </Line>
+        <Line startX="246.1" startY="289.7" endX="252.8" endY="278.2">
+          <Stroke color="[CONFIGURATION.themeColor.4]" thickness="3.2" cap="BUTT" />
+        </Line>
+        <Line startX="261.5" startY="305.1" endX="273.1" endY="298.5">
+          <Stroke color="[CONFIGURATION.themeColor.4]" thickness="3.2" cap="BUTT" />
+        </Line>
+        <Line startX="267.2" startY="326.2" endX="280.5" endY="326.2">
+          <Stroke color="[CONFIGURATION.themeColor.4]" thickness="3.2" cap="BUTT" />
+        </Line>
+        <Line startX="261.5" startY="347.3" endX="273.1" endY="354.0">
+          <Stroke color="[CONFIGURATION.themeColor.4]" thickness="3.2" cap="BUTT" />
+        </Line>
+        <Line startX="246.1" startY="362.8" endX="252.8" endY="374.3">
+          <Stroke color="[CONFIGURATION.themeColor.4]" thickness="3.2" cap="BUTT" />
+        </Line>
+        <Line startX="225.0" startY="368.4" endX="225.0" endY="381.8">
+          <Stroke color="[CONFIGURATION.themeColor.4]" thickness="3.2" cap="BUTT" />
+        </Line>
+        <Line startX="203.9" startY="362.8" endX="197.2" endY="374.3">
+          <Stroke color="[CONFIGURATION.themeColor.4]" thickness="3.2" cap="BUTT" />
+        </Line>
+        <Line startX="188.5" startY="347.4" endX="176.9" endY="354.0">
+          <Stroke color="[CONFIGURATION.themeColor.4]" thickness="3.2" cap="BUTT" />
+        </Line>
+        <Line startX="182.8" startY="326.2" endX="169.5" endY="326.2">
+          <Stroke color="[CONFIGURATION.themeColor.4]" thickness="3.2" cap="BUTT" />
+        </Line>
+        <Line startX="188.5" startY="305.1" endX="176.9" endY="298.5">
+          <Stroke color="[CONFIGURATION.themeColor.4]" thickness="3.2" cap="BUTT" />
+        </Line>
+        <Line startX="203.9" startY="289.7" endX="197.2" endY="278.2">
+          <Stroke color="[CONFIGURATION.themeColor.4]" thickness="3.2" cap="BUTT" />
+        </Line>
+      </PartDraw>
+      <PartDraw x="0" y="0" width="450" height="450">
+        <Line startX="132.4" startY="176.1" endX="133.4" endY="170.3">
+          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="140.7" startY="178.3" endX="142.7" endY="172.8">
+          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="155.7" startY="186.9" endX="159.4" endY="182.5">
+          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="161.8" startY="193.1" endX="166.3" endY="189.3">
+          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="170.5" startY="208.0" endX="175.9" endY="206.0">
+          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="172.7" startY="216.4" endX="178.4" endY="215.4">
+          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="172.7" startY="233.6" endX="178.4" endY="234.6">
+          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="170.5" startY="242.0" endX="175.9" endY="244.0">
+          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="161.8" startY="256.9" endX="166.3" endY="260.7">
+          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="155.7" startY="263.1" endX="159.4" endY="267.5">
+          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="140.7" startY="271.7" endX="142.7" endY="277.2">
+          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="132.4" startY="273.9" endX="133.4" endY="279.7">
+          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="115.1" startY="273.9" endX="114.1" endY="279.7">
+          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="106.8" startY="271.7" endX="104.8" endY="277.2">
+          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="91.8" startY="263.1" endX="88.1" endY="267.5">
+          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="85.7" startY="256.9" endX="81.2" endY="260.7">
+          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="77.0" startY="242.0" endX="71.6" endY="244.0">
+          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="74.8" startY="233.6" endX="69.1" endY="234.6">
+          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="74.8" startY="216.4" endX="69.1" endY="215.4">
+          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="77.0" startY="208.0" endX="71.6" endY="206.0">
+          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="85.7" startY="193.1" endX="81.2" endY="189.3">
+          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="91.8" startY="186.9" endX="88.1" endY="182.5">
+          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="106.8" startY="178.3" endX="104.8" endY="172.8">
+          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="115.1" startY="176.1" endX="114.1" endY="170.3">
+          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="334.9" startY="176.1" endX="335.9" endY="170.3">
+          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="343.2" startY="178.3" endX="345.2" endY="172.8">
+          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="358.2" startY="186.9" endX="361.9" endY="182.5">
+          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="364.3" startY="193.1" endX="368.8" endY="189.3">
+          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="373.0" startY="208.0" endX="378.4" endY="206.0">
+          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="375.2" startY="216.4" endX="380.9" endY="215.4">
+          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="375.2" startY="233.6" endX="380.9" endY="234.6">
+          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="373.0" startY="242.0" endX="378.4" endY="244.0">
+          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="364.3" startY="256.9" endX="368.8" endY="260.7">
+          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="358.2" startY="263.1" endX="361.9" endY="267.5">
+          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="343.2" startY="271.7" endX="345.2" endY="277.2">
+          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="334.9" startY="273.9" endX="335.9" endY="279.7">
+          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="317.6" startY="273.9" endX="316.6" endY="279.7">
+          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="309.3" startY="271.7" endX="307.3" endY="277.2">
+          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="294.3" startY="263.1" endX="290.6" endY="267.5">
+          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="288.2" startY="256.9" endX="283.7" endY="260.7">
+          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="279.5" startY="242.0" endX="274.1" endY="244.0">
+          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="277.3" startY="233.6" endX="271.6" endY="234.6">
+          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="277.3" startY="216.4" endX="271.6" endY="215.4">
+          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="279.5" startY="208.0" endX="274.1" endY="206.0">
+          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="288.2" startY="193.1" endX="283.7" endY="189.3">
+          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="294.3" startY="186.9" endX="290.6" endY="182.5">
+          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="309.3" startY="178.3" endX="307.3" endY="172.8">
+          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="317.6" startY="176.1" endX="316.6" endY="170.3">
+          <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
+        </Line>
         <Line startX="233.6" startY="277.3" endX="234.6" endY="271.6">
           <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
         </Line>
         <Line startX="242.0" startY="279.5" endX="244.0" endY="274.1">
           <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="246.1" startY="289.7" endX="252.8" endY="278.2">
-          <Stroke color="[CONFIGURATION.themeColor.4]" thickness="3.2" cap="BUTT" />
         </Line>
         <Line startX="256.9" startY="288.2" endX="260.7" endY="283.7">
           <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
@@ -1191,17 +1223,11 @@
         <Line startX="263.1" startY="294.3" endX="267.5" endY="290.6">
           <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
         </Line>
-        <Line startX="261.5" startY="305.1" endX="273.1" endY="298.5">
-          <Stroke color="[CONFIGURATION.themeColor.4]" thickness="3.2" cap="BUTT" />
-        </Line>
         <Line startX="271.7" startY="309.3" endX="277.2" endY="307.3">
           <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
         </Line>
         <Line startX="273.9" startY="317.6" endX="279.7" endY="316.6">
           <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="267.2" startY="326.2" endX="280.5" endY="326.2">
-          <Stroke color="[CONFIGURATION.themeColor.4]" thickness="3.2" cap="BUTT" />
         </Line>
         <Line startX="273.9" startY="334.9" endX="279.7" endY="335.9">
           <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
@@ -1209,17 +1235,11 @@
         <Line startX="271.7" startY="343.2" endX="277.2" endY="345.2">
           <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
         </Line>
-        <Line startX="261.5" startY="347.3" endX="273.1" endY="354.0">
-          <Stroke color="[CONFIGURATION.themeColor.4]" thickness="3.2" cap="BUTT" />
-        </Line>
         <Line startX="263.1" startY="358.2" endX="267.5" endY="361.9">
           <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
         </Line>
         <Line startX="256.9" startY="364.3" endX="260.7" endY="368.8">
           <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="246.1" startY="362.8" endX="252.8" endY="374.3">
-          <Stroke color="[CONFIGURATION.themeColor.4]" thickness="3.2" cap="BUTT" />
         </Line>
         <Line startX="242.0" startY="373.0" endX="244.0" endY="378.4">
           <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
@@ -1227,17 +1247,11 @@
         <Line startX="233.6" startY="375.2" endX="234.6" endY="380.9">
           <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
         </Line>
-        <Line startX="225.0" startY="368.4" endX="225.0" endY="381.8">
-          <Stroke color="[CONFIGURATION.themeColor.4]" thickness="3.2" cap="BUTT" />
-        </Line>
         <Line startX="216.4" startY="375.2" endX="215.4" endY="380.9">
           <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
         </Line>
         <Line startX="208.0" startY="373.0" endX="206.0" endY="378.4">
           <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="203.9" startY="362.8" endX="197.2" endY="374.3">
-          <Stroke color="[CONFIGURATION.themeColor.4]" thickness="3.2" cap="BUTT" />
         </Line>
         <Line startX="193.1" startY="364.3" endX="189.3" endY="368.8">
           <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
@@ -1245,17 +1259,11 @@
         <Line startX="186.9" startY="358.2" endX="182.5" endY="361.9">
           <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
         </Line>
-        <Line startX="188.5" startY="347.4" endX="176.9" endY="354.0">
-          <Stroke color="[CONFIGURATION.themeColor.4]" thickness="3.2" cap="BUTT" />
-        </Line>
         <Line startX="178.3" startY="343.2" endX="172.8" endY="345.2">
           <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
         </Line>
         <Line startX="176.1" startY="334.9" endX="170.3" endY="335.9">
           <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="182.8" startY="326.2" endX="169.5" endY="326.2">
-          <Stroke color="[CONFIGURATION.themeColor.4]" thickness="3.2" cap="BUTT" />
         </Line>
         <Line startX="176.1" startY="317.6" endX="170.3" endY="316.6">
           <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
@@ -1263,17 +1271,11 @@
         <Line startX="178.3" startY="309.3" endX="172.8" endY="307.3">
           <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
         </Line>
-        <Line startX="188.5" startY="305.1" endX="176.9" endY="298.5">
-          <Stroke color="[CONFIGURATION.themeColor.4]" thickness="3.2" cap="BUTT" />
-        </Line>
         <Line startX="186.9" startY="294.3" endX="182.5" endY="290.6">
           <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
         </Line>
         <Line startX="193.1" startY="288.2" endX="189.3" endY="283.7">
           <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="203.9" startY="289.7" endX="197.2" endY="278.2">
-          <Stroke color="[CONFIGURATION.themeColor.4]" thickness="3.2" cap="BUTT" />
         </Line>
         <Line startX="208.0" startY="279.5" endX="206.0" endY="274.1">
           <Stroke color="#99889988" thickness="2.3" cap="BUTT" />
@@ -1407,13 +1409,13 @@
           </Default>
         </Condition>
       </Group>
-      <PartImage x="118" y="169" width="11" height="62" pivotX="0.5" pivotY="0.90323">
+      <PartImage x="118" y="167" width="11" height="64" pivotX="0.5" pivotY="0.90625">
         <Image resource="subdial_hand" />
       </PartImage>
-      <PartImage x="321" y="169" width="11" height="62" pivotX="0.5" pivotY="0.90323">
+      <PartImage x="321" y="167" width="11" height="64" pivotX="0.5" pivotY="0.90625">
         <Image resource="subdial_hand" />
       </PartImage>
-      <PartImage x="220" y="270" width="11" height="62" pivotX="0.5" pivotY="0.90323">
+      <PartImage x="220" y="268" width="11" height="64" pivotX="0.5" pivotY="0.90625">
         <Transform target="angle" value="([SECOND] + [MILLISECOND] / 1000) * 6" />
         <Image resource="subdial_hand" />
       </PartImage>
@@ -1486,8 +1488,8 @@
               </Ellipse>
             </PartDraw>
             <PartText x="0" y="0" width="450" height="450">
-              <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="6" endAngle="42" direction="CLOCKWISE" align="CENTER">
-                <Font family="compfont" size="19" weight="BOLD" color="[CONFIGURATION.themeColor.1]">TACHYMETER</Font>
+              <TextCircular centerX="225" centerY="225" width="424" height="424" startAngle="4" endAngle="41" direction="CLOCKWISE" align="CENTER">
+                <Font family="compfont" size="22" weight="BOLD" color="[CONFIGURATION.themeColor.1]">TACHYMETER</Font>
               </TextCircular>
             </PartText>
             <PartText x="0" y="0" width="450" height="450">
@@ -2280,110 +2282,38 @@
         <Line startX="123.8" startY="182.8" endX="123.8" endY="169.5">
           <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3.2" cap="BUTT" />
         </Line>
-        <Line startX="132.4" startY="176.1" endX="133.4" endY="170.3">
-          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="140.7" startY="178.3" endX="142.7" endY="172.8">
-          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
-        </Line>
         <Line startX="144.8" startY="188.5" endX="151.5" endY="176.9">
           <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3.2" cap="BUTT" />
-        </Line>
-        <Line startX="155.7" startY="186.9" endX="159.4" endY="182.5">
-          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="161.8" startY="193.1" endX="166.3" endY="189.3">
-          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
         </Line>
         <Line startX="160.3" startY="203.9" endX="171.8" endY="197.2">
           <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3.2" cap="BUTT" />
         </Line>
-        <Line startX="170.5" startY="208.0" endX="175.9" endY="206.0">
-          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="172.7" startY="216.4" endX="178.4" endY="215.4">
-          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
-        </Line>
         <Line startX="165.9" startY="225.0" endX="179.2" endY="225.0">
           <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3.2" cap="BUTT" />
-        </Line>
-        <Line startX="172.7" startY="233.6" endX="178.4" endY="234.6">
-          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="170.5" startY="242.0" endX="175.9" endY="244.0">
-          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
         </Line>
         <Line startX="160.3" startY="246.1" endX="171.8" endY="252.8">
           <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3.2" cap="BUTT" />
         </Line>
-        <Line startX="161.8" startY="256.9" endX="166.3" endY="260.7">
-          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="155.7" startY="263.1" endX="159.4" endY="267.5">
-          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
-        </Line>
         <Line startX="144.8" startY="261.5" endX="151.5" endY="273.1">
           <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3.2" cap="BUTT" />
-        </Line>
-        <Line startX="140.7" startY="271.7" endX="142.7" endY="277.2">
-          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="132.4" startY="273.9" endX="133.4" endY="279.7">
-          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
         </Line>
         <Line startX="123.8" startY="267.2" endX="123.8" endY="280.5">
           <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3.2" cap="BUTT" />
         </Line>
-        <Line startX="115.1" startY="273.9" endX="114.1" endY="279.7">
-          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="106.8" startY="271.7" endX="104.8" endY="277.2">
-          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
-        </Line>
         <Line startX="102.6" startY="261.5" endX="96.0" endY="273.1">
           <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3.2" cap="BUTT" />
-        </Line>
-        <Line startX="91.8" startY="263.1" endX="88.1" endY="267.5">
-          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="85.7" startY="256.9" endX="81.2" endY="260.7">
-          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
         </Line>
         <Line startX="87.2" startY="246.1" endX="75.7" endY="252.8">
           <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3.2" cap="BUTT" />
         </Line>
-        <Line startX="77.0" startY="242.0" endX="71.6" endY="244.0">
-          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="74.8" startY="233.6" endX="69.1" endY="234.6">
-          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
-        </Line>
         <Line startX="81.5" startY="225.0" endX="68.2" endY="225.0">
           <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3.2" cap="BUTT" />
-        </Line>
-        <Line startX="74.8" startY="216.4" endX="69.1" endY="215.4">
-          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="77.0" startY="208.0" endX="71.6" endY="206.0">
-          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
         </Line>
         <Line startX="87.2" startY="203.9" endX="75.7" endY="197.2">
           <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3.2" cap="BUTT" />
         </Line>
-        <Line startX="85.7" startY="193.1" endX="81.2" endY="189.3">
-          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="91.8" startY="186.9" endX="88.1" endY="182.5">
-          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
-        </Line>
         <Line startX="102.6" startY="188.5" endX="96.0" endY="176.9">
           <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3.2" cap="BUTT" />
-        </Line>
-        <Line startX="106.8" startY="178.3" endX="104.8" endY="172.8">
-          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="115.1" startY="176.1" endX="114.1" endY="170.3">
-          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
         </Line>
         <Ellipse x="270.25" y="169.00" width="112.00" height="112.00">
           <Fill color="#26D9E4D8" />
@@ -2391,110 +2321,38 @@
         <Line startX="326.2" startY="182.8" endX="326.2" endY="169.5">
           <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3.2" cap="BUTT" />
         </Line>
-        <Line startX="334.9" startY="176.1" endX="335.9" endY="170.3">
-          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="343.2" startY="178.3" endX="345.2" endY="172.8">
-          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
-        </Line>
         <Line startX="347.4" startY="188.5" endX="354.0" endY="176.9">
           <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3.2" cap="BUTT" />
-        </Line>
-        <Line startX="358.2" startY="186.9" endX="361.9" endY="182.5">
-          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="364.3" startY="193.1" endX="368.8" endY="189.3">
-          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
         </Line>
         <Line startX="362.8" startY="203.9" endX="374.3" endY="197.2">
           <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3.2" cap="BUTT" />
         </Line>
-        <Line startX="373.0" startY="208.0" endX="378.4" endY="206.0">
-          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="375.2" startY="216.4" endX="380.9" endY="215.4">
-          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
-        </Line>
         <Line startX="368.4" startY="225.0" endX="381.8" endY="225.0">
           <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3.2" cap="BUTT" />
-        </Line>
-        <Line startX="375.2" startY="233.6" endX="380.9" endY="234.6">
-          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="373.0" startY="242.0" endX="378.4" endY="244.0">
-          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
         </Line>
         <Line startX="362.8" startY="246.1" endX="374.3" endY="252.8">
           <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3.2" cap="BUTT" />
         </Line>
-        <Line startX="364.3" startY="256.9" endX="368.8" endY="260.7">
-          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="358.2" startY="263.1" endX="361.9" endY="267.5">
-          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
-        </Line>
         <Line startX="347.4" startY="261.5" endX="354.0" endY="273.1">
           <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3.2" cap="BUTT" />
-        </Line>
-        <Line startX="343.2" startY="271.7" endX="345.2" endY="277.2">
-          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="334.9" startY="273.9" endX="335.9" endY="279.7">
-          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
         </Line>
         <Line startX="326.2" startY="267.2" endX="326.2" endY="280.5">
           <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3.2" cap="BUTT" />
         </Line>
-        <Line startX="317.6" startY="273.9" endX="316.6" endY="279.7">
-          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="309.3" startY="271.7" endX="307.3" endY="277.2">
-          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
-        </Line>
         <Line startX="305.1" startY="261.5" endX="298.5" endY="273.1">
           <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3.2" cap="BUTT" />
-        </Line>
-        <Line startX="294.3" startY="263.1" endX="290.6" endY="267.5">
-          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="288.2" startY="256.9" endX="283.7" endY="260.7">
-          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
         </Line>
         <Line startX="289.7" startY="246.1" endX="278.2" endY="252.8">
           <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3.2" cap="BUTT" />
         </Line>
-        <Line startX="279.5" startY="242.0" endX="274.1" endY="244.0">
-          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="277.3" startY="233.6" endX="271.6" endY="234.6">
-          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
-        </Line>
         <Line startX="284.1" startY="225.0" endX="270.8" endY="225.0">
           <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3.2" cap="BUTT" />
-        </Line>
-        <Line startX="277.3" startY="216.4" endX="271.6" endY="215.4">
-          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="279.5" startY="208.0" endX="274.1" endY="206.0">
-          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
         </Line>
         <Line startX="289.7" startY="203.9" endX="278.2" endY="197.2">
           <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3.2" cap="BUTT" />
         </Line>
-        <Line startX="288.2" startY="193.1" endX="283.7" endY="189.3">
-          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="294.3" startY="186.9" endX="290.6" endY="182.5">
-          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
-        </Line>
         <Line startX="305.1" startY="188.5" endX="298.5" endY="176.9">
           <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3.2" cap="BUTT" />
-        </Line>
-        <Line startX="309.3" startY="178.3" endX="307.3" endY="172.8">
-          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="317.6" startY="176.1" endX="316.6" endY="170.3">
-          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
         </Line>
         <Ellipse x="169.00" y="270.25" width="112.00" height="112.00">
           <Fill color="#26D9E4D8" />
@@ -2502,14 +2360,190 @@
         <Line startX="225.0" startY="284.1" endX="225.0" endY="270.8">
           <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3.2" cap="BUTT" />
         </Line>
+        <Line startX="246.1" startY="289.7" endX="252.8" endY="278.2">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3.2" cap="BUTT" />
+        </Line>
+        <Line startX="261.5" startY="305.1" endX="273.1" endY="298.5">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3.2" cap="BUTT" />
+        </Line>
+        <Line startX="267.2" startY="326.2" endX="280.5" endY="326.2">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3.2" cap="BUTT" />
+        </Line>
+        <Line startX="261.5" startY="347.3" endX="273.1" endY="354.0">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3.2" cap="BUTT" />
+        </Line>
+        <Line startX="246.1" startY="362.8" endX="252.8" endY="374.3">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3.2" cap="BUTT" />
+        </Line>
+        <Line startX="225.0" startY="368.4" endX="225.0" endY="381.8">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3.2" cap="BUTT" />
+        </Line>
+        <Line startX="203.9" startY="362.8" endX="197.2" endY="374.3">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3.2" cap="BUTT" />
+        </Line>
+        <Line startX="188.5" startY="347.4" endX="176.9" endY="354.0">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3.2" cap="BUTT" />
+        </Line>
+        <Line startX="182.8" startY="326.2" endX="169.5" endY="326.2">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3.2" cap="BUTT" />
+        </Line>
+        <Line startX="188.5" startY="305.1" endX="176.9" endY="298.5">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3.2" cap="BUTT" />
+        </Line>
+        <Line startX="203.9" startY="289.7" endX="197.2" endY="278.2">
+          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3.2" cap="BUTT" />
+        </Line>
+      </PartDraw>
+      <PartDraw x="0" y="0" width="450" height="450">
+        <Line startX="132.4" startY="176.1" endX="133.4" endY="170.3">
+          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="140.7" startY="178.3" endX="142.7" endY="172.8">
+          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="155.7" startY="186.9" endX="159.4" endY="182.5">
+          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="161.8" startY="193.1" endX="166.3" endY="189.3">
+          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="170.5" startY="208.0" endX="175.9" endY="206.0">
+          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="172.7" startY="216.4" endX="178.4" endY="215.4">
+          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="172.7" startY="233.6" endX="178.4" endY="234.6">
+          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="170.5" startY="242.0" endX="175.9" endY="244.0">
+          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="161.8" startY="256.9" endX="166.3" endY="260.7">
+          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="155.7" startY="263.1" endX="159.4" endY="267.5">
+          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="140.7" startY="271.7" endX="142.7" endY="277.2">
+          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="132.4" startY="273.9" endX="133.4" endY="279.7">
+          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="115.1" startY="273.9" endX="114.1" endY="279.7">
+          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="106.8" startY="271.7" endX="104.8" endY="277.2">
+          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="91.8" startY="263.1" endX="88.1" endY="267.5">
+          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="85.7" startY="256.9" endX="81.2" endY="260.7">
+          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="77.0" startY="242.0" endX="71.6" endY="244.0">
+          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="74.8" startY="233.6" endX="69.1" endY="234.6">
+          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="74.8" startY="216.4" endX="69.1" endY="215.4">
+          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="77.0" startY="208.0" endX="71.6" endY="206.0">
+          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="85.7" startY="193.1" endX="81.2" endY="189.3">
+          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="91.8" startY="186.9" endX="88.1" endY="182.5">
+          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="106.8" startY="178.3" endX="104.8" endY="172.8">
+          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="115.1" startY="176.1" endX="114.1" endY="170.3">
+          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="334.9" startY="176.1" endX="335.9" endY="170.3">
+          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="343.2" startY="178.3" endX="345.2" endY="172.8">
+          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="358.2" startY="186.9" endX="361.9" endY="182.5">
+          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="364.3" startY="193.1" endX="368.8" endY="189.3">
+          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="373.0" startY="208.0" endX="378.4" endY="206.0">
+          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="375.2" startY="216.4" endX="380.9" endY="215.4">
+          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="375.2" startY="233.6" endX="380.9" endY="234.6">
+          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="373.0" startY="242.0" endX="378.4" endY="244.0">
+          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="364.3" startY="256.9" endX="368.8" endY="260.7">
+          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="358.2" startY="263.1" endX="361.9" endY="267.5">
+          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="343.2" startY="271.7" endX="345.2" endY="277.2">
+          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="334.9" startY="273.9" endX="335.9" endY="279.7">
+          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="317.6" startY="273.9" endX="316.6" endY="279.7">
+          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="309.3" startY="271.7" endX="307.3" endY="277.2">
+          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="294.3" startY="263.1" endX="290.6" endY="267.5">
+          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="288.2" startY="256.9" endX="283.7" endY="260.7">
+          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="279.5" startY="242.0" endX="274.1" endY="244.0">
+          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="277.3" startY="233.6" endX="271.6" endY="234.6">
+          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="277.3" startY="216.4" endX="271.6" endY="215.4">
+          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="279.5" startY="208.0" endX="274.1" endY="206.0">
+          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="288.2" startY="193.1" endX="283.7" endY="189.3">
+          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="294.3" startY="186.9" endX="290.6" endY="182.5">
+          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="309.3" startY="178.3" endX="307.3" endY="172.8">
+          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
+        </Line>
+        <Line startX="317.6" startY="176.1" endX="316.6" endY="170.3">
+          <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
+        </Line>
         <Line startX="233.6" startY="277.3" endX="234.6" endY="271.6">
           <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
         </Line>
         <Line startX="242.0" startY="279.5" endX="244.0" endY="274.1">
           <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="246.1" startY="289.7" endX="252.8" endY="278.2">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3.2" cap="BUTT" />
         </Line>
         <Line startX="256.9" startY="288.2" endX="260.7" endY="283.7">
           <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
@@ -2517,17 +2551,11 @@
         <Line startX="263.1" startY="294.3" endX="267.5" endY="290.6">
           <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
         </Line>
-        <Line startX="261.5" startY="305.1" endX="273.1" endY="298.5">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3.2" cap="BUTT" />
-        </Line>
         <Line startX="271.7" startY="309.3" endX="277.2" endY="307.3">
           <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
         </Line>
         <Line startX="273.9" startY="317.6" endX="279.7" endY="316.6">
           <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="267.2" startY="326.2" endX="280.5" endY="326.2">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3.2" cap="BUTT" />
         </Line>
         <Line startX="273.9" startY="334.9" endX="279.7" endY="335.9">
           <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
@@ -2535,17 +2563,11 @@
         <Line startX="271.7" startY="343.2" endX="277.2" endY="345.2">
           <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
         </Line>
-        <Line startX="261.5" startY="347.3" endX="273.1" endY="354.0">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3.2" cap="BUTT" />
-        </Line>
         <Line startX="263.1" startY="358.2" endX="267.5" endY="361.9">
           <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
         </Line>
         <Line startX="256.9" startY="364.3" endX="260.7" endY="368.8">
           <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="246.1" startY="362.8" endX="252.8" endY="374.3">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3.2" cap="BUTT" />
         </Line>
         <Line startX="242.0" startY="373.0" endX="244.0" endY="378.4">
           <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
@@ -2553,17 +2575,11 @@
         <Line startX="233.6" startY="375.2" endX="234.6" endY="380.9">
           <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
         </Line>
-        <Line startX="225.0" startY="368.4" endX="225.0" endY="381.8">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3.2" cap="BUTT" />
-        </Line>
         <Line startX="216.4" startY="375.2" endX="215.4" endY="380.9">
           <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
         </Line>
         <Line startX="208.0" startY="373.0" endX="206.0" endY="378.4">
           <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="203.9" startY="362.8" endX="197.2" endY="374.3">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3.2" cap="BUTT" />
         </Line>
         <Line startX="193.1" startY="364.3" endX="189.3" endY="368.8">
           <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
@@ -2571,17 +2587,11 @@
         <Line startX="186.9" startY="358.2" endX="182.5" endY="361.9">
           <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
         </Line>
-        <Line startX="188.5" startY="347.4" endX="176.9" endY="354.0">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3.2" cap="BUTT" />
-        </Line>
         <Line startX="178.3" startY="343.2" endX="172.8" endY="345.2">
           <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
         </Line>
         <Line startX="176.1" startY="334.9" endX="170.3" endY="335.9">
           <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="182.8" startY="326.2" endX="169.5" endY="326.2">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3.2" cap="BUTT" />
         </Line>
         <Line startX="176.1" startY="317.6" endX="170.3" endY="316.6">
           <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
@@ -2589,17 +2599,11 @@
         <Line startX="178.3" startY="309.3" endX="172.8" endY="307.3">
           <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
         </Line>
-        <Line startX="188.5" startY="305.1" endX="176.9" endY="298.5">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3.2" cap="BUTT" />
-        </Line>
         <Line startX="186.9" startY="294.3" endX="182.5" endY="290.6">
           <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
         </Line>
         <Line startX="193.1" startY="288.2" endX="189.3" endY="283.7">
           <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
-        </Line>
-        <Line startX="203.9" startY="289.7" endX="197.2" endY="278.2">
-          <Stroke color="[CONFIGURATION.themeColor.1]" thickness="3.2" cap="BUTT" />
         </Line>
         <Line startX="208.0" startY="279.5" endX="206.0" endY="274.1">
           <Stroke color="#80D9E4D8" thickness="2.3" cap="BUTT" />
