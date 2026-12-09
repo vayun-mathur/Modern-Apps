@@ -59,84 +59,84 @@ STOCK_SAMPLES = {
     # active (orig/active.png: active20 Plus)
     ("active", "0"): dict(type="MONOCHROMATIC_IMAGE", icon="runner"),
     ("active", "1"): dict(type="GOAL_PROGRESS", text="5,275", goal_value=5275.0, goal_target=10000.0, icon="shoe"),
-    ("active", "2"): dict(type="RANGED_VALUE", text="68", value=68.0, min=40.0, max=115.0, ranged_type=1, icon="heart"),
+    ("active", "2"): dict(type="RANGED_VALUE", text="68", value=68.0, min=40.0, max=115.0, ranged_type="RATING", icon="heart"),
     ("active", "3"): dict(type="MONOCHROMATIC_IMAGE", icon="fitbit_heart"),
-    ("active", "4"): dict(type="RANGED_VALUE", text="28°", value=28.0, min=16.0, max=34.0, ranged_type=1,
+    ("active", "4"): dict(type="RANGED_VALUE", text="28°", value=28.0, min=16.0, max=34.0, ranged_type="RATING",
                           ranged_colors=["#FFA8647C", "#FFE8C8D4", "#FFFFFFFF"], ranged_interpolate=True),
     ("active", "arc0"): dict(type="GOAL_PROGRESS", text="500", title="2K", goal_value=500.0, goal_target=2000.0, icon="flame"),
     ("active", "arc2"): dict(type="GOAL_PROGRESS", text="3.1", title="7 mi", goal_value=3.1, goal_target=7.0, icon="pin"),
     ("active", "arc3"): dict(type="GOAL_PROGRESS", text="77", title="30", goal_value=77.0, goal_target=30.0, icon="shoe"),
     # analog (orig/analog.png)
-    ("analog", "0"): dict(type="RANGED_VALUE", text="68", value=68.0, min=40.0, max=115.0, ranged_type=1, icon="heart"),
+    ("analog", "0"): dict(type="RANGED_VALUE", text="68", value=68.0, min=40.0, max=115.0, ranged_type="RATING", icon="heart"),
     # reveal (orig/reveal.png: reveal linear)
     ("reveal", "bulb0"): dict(type="GOAL_PROGRESS", text="5,275", goal_value=5275.0, goal_target=10000.0,
                               goal_colors=["#FF64FC88"], goal_interpolate=False, icon="shoe", icon_color="#FF64FC88"),
-    ("reveal", "bulb1"): dict(type="RANGED_VALUE", text="28°", value=28.0, min=16.0, max=34.0, ranged_type=1,
+    ("reveal", "bulb1"): dict(type="RANGED_VALUE", text="28°", value=28.0, min=16.0, max=34.0, ranged_type="RATING",
                               ranged_colors=["#FFB8D5D6", "#FF83E1C1", "#FF67CDF6"], ranged_interpolate=True),
-    ("reveal", "bulb2"): dict(type="SMALL_IMAGE", small_icon="runner_mc", small_image_type=1),
-    ("reveal", "bulb3"): dict(type="RANGED_VALUE", text="68", value=68.0, min=40.0, max=115.0, ranged_type=1,
+    ("reveal", "bulb2"): dict(type="SMALL_IMAGE", small_icon="runner_mc", image_style=2),
+    ("reveal", "bulb3"): dict(type="RANGED_VALUE", text="68", value=68.0, min=40.0, max=115.0, ranged_type="RATING",
                               ranged_colors=["#FFFC5054"], ranged_interpolate=False, icon="heart", icon_color="#FFFC5054"),
     ("reveal", "bulb4"): dict(type="SHORT_TEXT", title="6:32", text="PM", icon="sunrise", icon_color="#FFFFAB00"),
     ("reveal", "bulb5"): dict(type="GOAL_PROGRESS", text="500", goal_value=500.0, goal_target=2000.0,
                               goal_colors=["#FFDC149C"], goal_interpolate=False, icon="flame", icon_color="#FFDC149C"),
     # modular (orig/modular.png: modular default_arcs)
-    ("modular", "bulb7"): dict(type="SMALL_IMAGE", small_icon="heart_mc", small_image_type=1),
-    ("modular", "bulb8"): dict(type="SMALL_IMAGE", small_icon="sparkle_mc", small_image_type=1),
-    ("modular", "bulb9"): dict(type="SMALL_IMAGE", small_icon="runner_mc", small_image_type=1),
+    ("modular", "bulb7"): dict(type="SMALL_IMAGE", small_icon="heart_mc", image_style=2),
+    ("modular", "bulb8"): dict(type="SMALL_IMAGE", small_icon="sparkle_mc", image_style=2),
+    ("modular", "bulb9"): dict(type="SMALL_IMAGE", small_icon="runner_mc", image_style=2),
     ("modular", "arc0"): dict(type="GOAL_PROGRESS", text="78", goal_value=78.0, goal_target=100.0,
                               goal_colors=["#FF64FC88"], goal_interpolate=False, icon="fitbit_heart", icon_color="#FF64FC88"),
-    ("modular", "arc1"): dict(type="RANGED_VALUE", text="68", title="52-137", value=81.0, min=52.0, max=137.0, ranged_type=1,
+    ("modular", "arc1"): dict(type="RANGED_VALUE", text="68", title="52-137", value=81.0, min=52.0, max=137.0, ranged_type="RATING",
                               ranged_colors=["#FFFC5054"], ranged_interpolate=False, icon="heart", icon_color="#FFFC5054"),
     ("modular", "arc2"): dict(type="GOAL_PROGRESS", text="5,275", title="10K", goal_value=5275.0, goal_target=10000.0,
                               goal_colors=["#FF64FC88"], goal_interpolate=False, icon="shoe", icon_color="#FF64FC88"),
-    ("modular", "arc3"): dict(type="RANGED_VALUE", text="68°", value=67.5, min=50.0, max=70.0, ranged_type=1,
+    ("modular", "arc3"): dict(type="RANGED_VALUE", text="68°", value=67.5, min=50.0, max=70.0, ranged_type="RATING",
                               ranged_colors=["#FFFFF060", "#FFFFA870", "#FFFF6868"], ranged_interpolate=True,
                               icon="cloud", icon_color="#FFF59A7D"),
     # bold_utility (orig/bold_utility.png: boldutility20 layout 3)
-    ("bold_utility", "arc0"): dict(type="RANGED_VALUE", text="100", value=100.0, min=0.0, max=100.0, ranged_type=2, icon="battery"),
+    ("bold_utility", "arc0"): dict(type="RANGED_VALUE", text="100", value=100.0, min=0.0, max=100.0, ranged_type="PERCENTAGE", icon="battery"),
     ("bold_utility", "arc1"): dict(type="GOAL_PROGRESS", text="5,275", goal_value=5600.0, goal_target=10000.0, icon="shoe"),
-    ("bold_utility", "arc2"): dict(type="RANGED_VALUE", text="68", value=68.0, min=40.0, max=115.0, ranged_type=1, icon="heart"),
-    ("bold_utility", "arc3"): dict(type="RANGED_VALUE", text="28°", value=26.0, min=16.0, max=34.0, ranged_type=1,
+    ("bold_utility", "arc2"): dict(type="RANGED_VALUE", text="68", value=68.0, min=40.0, max=115.0, ranged_type="RATING", icon="heart"),
+    ("bold_utility", "arc3"): dict(type="RANGED_VALUE", text="28°", value=26.0, min=16.0, max=34.0, ranged_type="RATING",
                                    ranged_colors=["#FF656CB0", "#FFB8C2F8", "#FFFFFFFF"], ranged_interpolate=True, icon="cloud"),
     # track (orig/track.png: Track2 main tracker)
     ("track", "0"): dict(type="SHORT_TEXT", text="5,275", icon="shoe"),
     ("track", "trackArc"): dict(type="GOAL_PROGRESS", goal_value=5240.0, goal_target=10000.0),
     # concentric (orig/concentric.png: concentric20 Dials and Arcs)
-    ("concentric", "arc0"): dict(type="RANGED_VALUE", text="28°", value=28.0, min=16.0, max=34.0, ranged_type=1,
+    ("concentric", "arc0"): dict(type="RANGED_VALUE", text="28°", value=28.0, min=16.0, max=34.0, ranged_type="RATING",
                                  ranged_colors=["#FF786A62", "#FFE8D0B8"], ranged_interpolate=True, icon="cloud"),
-    ("concentric", "arc1"): dict(type="RANGED_VALUE", text="68", value=68.0, min=40.0, max=120.0, ranged_type=1, icon="heart"),
+    ("concentric", "arc1"): dict(type="RANGED_VALUE", text="68", value=68.0, min=40.0, max=120.0, ranged_type="RATING", icon="heart"),
     ("concentric", "arc2"): dict(type="GOAL_PROGRESS", text="0.85", goal_value=0.85, goal_target=1.25, icon="pin"),
     ("concentric", "arc3"): dict(type="GOAL_PROGRESS", text="65", goal_value=65.0, goal_target=50.0, icon="fitbit_heart"),
     # shapes (orig/shapes.png)
     ("shapes", "0"): dict(type="MONOCHROMATIC_IMAGE", icon="fitbit_dots"),
     # CF2 faces
-    ("expedition", "0"): dict(type="RANGED_VALUE", text="10", value=10.0, min=0.0, max=250.0, ranged_type=1,
+    ("expedition", "0"): dict(type="RANGED_VALUE", text="10", value=10.0, min=0.0, max=250.0, ranged_type="RATING",
                               ranged_colors=["#FF99B88B", "#FFC0D2B8", "#FFF7F9F7"], ranged_interpolate=True, icon="wind"),
     ("expedition", "1"): dict(type="GOAL_PROGRESS", text="5,275", goal_value=5275.0, goal_target=10000.0, value=5275.0, min=0.0, max=10000.0, icon="shoe"),
-    ("expedition", "arc0"): dict(type="RANGED_VALUE", text="28°", value=28.0, min=16.0, max=34.0, ranged_type=1,
+    ("expedition", "arc0"): dict(type="RANGED_VALUE", text="28°", value=28.0, min=16.0, max=34.0, ranged_type="RATING",
                                  ranged_colors=["#FF99B88B", "#FFC5D6BD", "#FFF7F9F7"], ranged_interpolate=True, icon="cloud"),
-    ("expedition", "arc1"): dict(type="RANGED_VALUE", text="100", value=100.0, min=0.0, max=100.0, ranged_type=2, icon="battery"),
-    ("expedition", "arc2"): dict(type="RANGED_VALUE", text="0.85", value=68.0, min=0.0, max=100.0, ranged_type=2, icon="pin"),
+    ("expedition", "arc1"): dict(type="RANGED_VALUE", text="100", value=100.0, min=0.0, max=100.0, ranged_type="PERCENTAGE", icon="battery"),
+    ("expedition", "arc2"): dict(type="RANGED_VALUE", text="0.85", value=68.0, min=0.0, max=100.0, ranged_type="PERCENTAGE", icon="pin"),
     ("expedition", "arc3"): dict(type="GOAL_PROGRESS", text="65", goal_value=65.0, goal_target=50.0, value=65.0, min=0.0, max=50.0, icon="fitbit_heart"),
     ("expedition", "arc8"): dict(type="SHORT_TEXT", text="10:10AM", icon="globe"),
     ("analog_arcs", "top"): dict(type="MONOCHROMATIC_IMAGE", icon="fitbit_heart"),
     ("analog_arcs", "right"): dict(type="SHORT_TEXT", title="THU", text="MAY 24", icon="calendar"),
-    ("analog_arcs", "left"): dict(type="RANGED_VALUE", text="68", value=68.0, min=40.0, max=118.0, ranged_type=1, icon="heart"),
+    ("analog_arcs", "left"): dict(type="RANGED_VALUE", text="68", value=68.0, min=40.0, max=118.0, ranged_type="RATING", icon="heart"),
     ("analog_arcs", "bottom"): dict(type="GOAL_PROGRESS", text="5,275", goal_value=5275, goal_target=10000, value=5275, min=0, max=10000, icon="shoe"),
     ("analog_arcs", "arc_nw"): dict(type="SHORT_TEXT", text="6:32PM", icon="sunrise"),
     ("analog_arcs", "arc_ne"): dict(type="SHORT_TEXT", text="UV 3", icon="sun"),
     ("analog_arcs", "arc_sw"): dict(type="GOAL_PROGRESS", text="500", goal_value=500, goal_target=2000, value=500, min=0, max=2000, icon="flame"),
-    ("analog_arcs", "arc_se"): dict(type="RANGED_VALUE", text="28°", value=64, min=0, max=100, ranged_type=1, icon="cloud",
+    ("analog_arcs", "arc_se"): dict(type="RANGED_VALUE", text="28°", value=64, min=0, max=100, ranged_type="RATING", icon="cloud",
                                     ranged_colors=["#FFDDFAFF", "#FF00BCD6"], ranged_interpolate=True),
     ("curry", "wx"): dict(type="SHORT_TEXT", text="28°", icon=None),
     ("curry", "rim0"): dict(type="GOAL_PROGRESS", text="500", goal_value=500.0, goal_target=2000.0, value=500.0, min=0.0, max=2000.0, icon="flame"),
     ("curry", "rim1"): dict(type="GOAL_PROGRESS", text="65", goal_value=65.0, goal_target=50.0, value=65.0, min=0.0, max=50.0, icon="fitbit_heart"),
     ("curry", "rim2"): dict(type="GOAL_PROGRESS", text="5,275", goal_value=5275.0, goal_target=10000.0, value=5275.0, min=0.0, max=10000.0, icon="shoe"),
-    ("curry", "rim3"): dict(type="RANGED_VALUE", text="68", value=68.0, min=40.0, max=118.0, ranged_type=1, icon="heart"),
+    ("curry", "rim3"): dict(type="RANGED_VALUE", text="68", value=68.0, min=40.0, max=118.0, ranged_type="RATING", icon="heart"),
     ("corsa", "0"): dict(type="MONOCHROMATIC_IMAGE", icon="sparkle"),
-    ("corsa", "1"): dict(type="RANGED_VALUE", text="68", value=68.0, min=40.0, max=115.0, ranged_type=2, icon="heart"),
+    ("corsa", "1"): dict(type="RANGED_VALUE", text="68", value=68.0, min=40.0, max=115.0, ranged_type="PERCENTAGE", icon="heart"),
     ("chronograph", "wx"): dict(type="SHORT_TEXT", text="28°", icon="cloud"),
-    ("adventure", "0"): dict(type="RANGED_VALUE", text="68", value=68.0, min=40.0, max=115.0, ranged_type=1, icon="heart"),
+    ("adventure", "0"): dict(type="RANGED_VALUE", text="68", value=68.0, min=40.0, max=115.0, ranged_type="RATING", icon="heart"),
     ("adventure", "1"): dict(type="GOAL_PROGRESS", text="5,275", goal_value=5275.0, goal_target=10000.0, value=5275.0, min=0.0, max=10000.0, icon="shoe"),
     ("adventure", "arc0"): dict(type="SHORT_TEXT", text="6:32PM", icon="sunrise"),
     ("adventure", "arc1"): dict(type="SHORT_TEXT", text="UV 3", icon="sun"),
@@ -144,16 +144,15 @@ STOCK_SAMPLES = {
     ("adventure", "arc3"): dict(type="SHORT_TEXT", text="FULL", icon="dot"),
     ("weave", "0"): dict(type="MONOCHROMATIC_IMAGE", icon="sparkle"),
     ("weave", "1"): dict(type="MONOCHROMATIC_IMAGE", icon="runner"),
-    ("field", "datewin"): dict(type="SHORT_TEXT", title="THU", text="24", icon=None),
-    ("time_in_time", "0"): dict(type="RANGED_VALUE", text="28°", value=65.5, min=0, max=100, ranged_type=1, icon="cloud"),
+    ("time_in_time", "0"): dict(type="RANGED_VALUE", text="28°", value=65.5, min=0, max=100, ranged_type="RATING", icon="cloud"),
     ("time_in_time", "1"): dict(type="SHORT_TEXT", title="MAY", text="24", icon="calendar"),
-    ("time_in_time", "2"): dict(type="RANGED_VALUE", text="68", value=36.2, min=0, max=100, ranged_type=1, icon="heart"),
+    ("time_in_time", "2"): dict(type="RANGED_VALUE", text="68", value=36.2, min=0, max=100, ranged_type="RATING", icon="heart"),
     ("bedtime", "bedtimeArc"): dict(type="SHORT_TEXT", text="7:30AM", icon="alarm"),
     ("downtime", "downtime"): dict(type="SHORT_TEXT", text="5,275", icon="shoe"),
     ("downtime", "downtimeArc"): dict(type="SHORT_TEXT", text="MAGGIE", icon=None),
     ("school", "school"): dict(type="SHORT_TEXT", text="5,275", icon="shoe"),
     ("school", "nameArc"): dict(type="SHORT_TEXT", text="MAGGIE", icon=None),
-    ("large_scale", "0"): dict(type="RANGED_VALUE", text="68", value=36.3, min=0, max=100, ranged_type=1, icon="heart"),
+    ("large_scale", "0"): dict(type="RANGED_VALUE", text="68", value=36.3, min=0, max=100, ranged_type="RATING", icon="heart"),
 }
 
 UNSUPPORTED_LOG = {}
@@ -288,78 +287,44 @@ def _draw_sample_icon(name, w, h, color=(255, 255, 255, 255)):
         lw = max(2, int(s * 0.09))
         d.ellipse([s * 0.24, s * 0.14, s * 0.76, s * 0.66], outline=c, width=lw)
         d.line([cx, s * 0.66, cx, s * 0.88], fill=c, width=lw)
-    elif name == "photo_sample":
-        # Colorful test image for PHOTO_IMAGE / SMALL_IMAGE(PHOTO) measurement rendering
-        d.rectangle([0, 0, W, H], fill=(42, 92, 168, 255))
-        d.ellipse([s * 0.62, s * 0.12, s * 0.86, s * 0.36], fill=(255, 214, 74, 255))
-        d.polygon([(0, H), (W * 0.35, H * 0.42), (W * 0.72, H)], fill=(54, 148, 92, 255))
-        d.polygon([(W * 0.40, H), (W * 0.78, H * 0.50), (W, H)], fill=(38, 118, 72, 255))
     else:
         r = s * 0.34
         d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=c)
     return im.resize((max(1, int(round(w))), max(1, int(round(h)))), Image.LANCZOS)
 
 
-# Measurement-only per-type and per-variant sample profiles used by --audit-types
-# and --sample-type. Shipped preview.png remains EMPTY-honest.
-PER_TYPE_SAMPLES = {
-    "SHORT_TEXT:icon_title": dict(type="SHORT_TEXT", icon="sunrise", title="6:32", text="PM"),
-    "SHORT_TEXT:icon": dict(type="SHORT_TEXT", icon="shoe", text="5,275"),
-    "SHORT_TEXT:title": dict(type="SHORT_TEXT", title="THU", text="24"),
-    "SHORT_TEXT:text": dict(type="SHORT_TEXT", text="28°"),
-    "LONG_TEXT:title": dict(type="LONG_TEXT", title="NEXT", text="10:30 AM"),
-    "LONG_TEXT:text": dict(type="LONG_TEXT", text="10:30 AM"),
-    "MONOCHROMATIC_IMAGE": dict(type="MONOCHROMATIC_IMAGE", icon="fitbit_heart"),
-    "SMALL_IMAGE:icon": dict(type="SMALL_IMAGE", small_icon="sparkle_mc", small_image_type=1),
-    "SMALL_IMAGE:photo": dict(type="SMALL_IMAGE", small_icon="photo_sample", small_image_type=2),
-    "PHOTO_IMAGE": dict(type="PHOTO_IMAGE", photo="photo_sample"),
-    "RANGED_VALUE:pct_icon": dict(type="RANGED_VALUE", text="72", value=72.0, min=0.0, max=100.0, ranged_type=2, icon="battery"),
-    "RANGED_VALUE:pct_title": dict(type="RANGED_VALUE", text="72", title="BAT", value=72.0, min=0.0, max=100.0, ranged_type=2, icon="battery"),
-    "RANGED_VALUE:pct_no_icon": dict(type="RANGED_VALUE", text="72", value=72.0, min=0.0, max=100.0, ranged_type=2),
-    "RANGED_VALUE:rating_icon": dict(type="RANGED_VALUE", text="68", value=68.0, min=40.0, max=115.0, ranged_type=1, icon="heart"),
-    "RANGED_VALUE:rating_ramp_mm": dict(type="RANGED_VALUE", text="28°", value=28.0, min=16.0, max=34.0, ranged_type=1,
-                                        ranged_colors=["#FF656CB0", "#FFB8C2F8", "#FFFFFFFF"], ranged_interpolate=True, icon="cloud"),
-    "RANGED_VALUE:rating_no_icon": dict(type="RANGED_VALUE", text="28°", value=28.0, min=16.0, max=34.0, ranged_type=1,
-                                        ranged_colors=["#FF656CB0", "#FFB8C2F8", "#FFFFFFFF"], ranged_interpolate=True),
-    "RANGED_VALUE:rating_title": dict(type="RANGED_VALUE", text="68", title="52-137", value=81.0, min=52.0, max=137.0, ranged_type=1, icon="heart"),
-    "GOAL_PROGRESS:icon": dict(type="GOAL_PROGRESS", text="5,275", goal_value=5275.0, goal_target=10000.0, icon="shoe"),
-    "GOAL_PROGRESS:title": dict(type="GOAL_PROGRESS", text="5,275", title="10K", goal_value=5275.0, goal_target=10000.0, icon="shoe"),
-    "GOAL_PROGRESS:no_icon": dict(type="GOAL_PROGRESS", text="5,275", goal_value=5275.0, goal_target=10000.0),
-    "GOAL_PROGRESS:overgoal": dict(type="GOAL_PROGRESS", text="77", goal_value=77.0, goal_target=30.0, icon="shoe"),
-    "WEIGHTED_ELEMENTS:icon": dict(type="WEIGHTED_ELEMENTS", text="12", icon="flame",
-                                   weighted_colors=["#FFFF6B6B", "#FF4ECDC4", "#FFFFE66D"], weighted_weights=[3.0, 5.0, 2.0]),
-    "WEIGHTED_ELEMENTS:no_icon": dict(type="WEIGHTED_ELEMENTS", text="12",
-                                      weighted_colors=["#FFFF6B6B", "#FF4ECDC4", "#FFFFE66D"], weighted_weights=[3.0, 5.0, 2.0]),
-    "WEIGHTED_ELEMENTS:title": dict(type="WEIGHTED_ELEMENTS", text="12", title="ACT", icon="flame",
-                                    weighted_colors=["#FFFF6B6B", "#FF4ECDC4", "#FFFFE66D"], weighted_weights=[3.0, 5.0, 2.0]),
-}
-
-
-def _color(value, config):
+def _color(value, config, extra=None):
     if value is None:
         return (255, 255, 255, 255)
-    m = re.fullmatch(r"\[CONFIGURATION\.([\w.]+)\.(\d+)\]", value.strip())
+    raw = value.strip()
+    m = re.fullmatch(r"\[CONFIGURATION\.([\w.]+)\.(\d+)\]", raw)
     if m:
         colors = config.get(m.group(1), [])
         idx = int(m.group(2))
-        value = colors[idx] if idx < len(colors) else "#FFFFFFFF"
-    value = value.strip()
-    if re.fullmatch(r"#[0-9A-Fa-f]{8}", value):
-        return tuple(int(value[i:i + 2], 16) for i in (3, 5, 7, 1))
-    if re.fullmatch(r"#[0-9A-Fa-f]{6}", value):
-        return tuple(int(value[i:i + 2], 16) for i in (1, 3, 5)) + (255,)
+        raw = colors[idx] if idx < len(colors) else "#FFFFFFFF"
+    elif raw.startswith("[COMPLICATION.") and raw.endswith("]"):
+        key = raw[1:-1]
+        cv = (extra or {}).get(key)
+        if not cv:
+            return (0, 0, 0, 0)
+        raw = str(cv).strip()
+        if not re.fullmatch(r"#([0-9A-Fa-f]{8}|[0-9A-Fa-f]{6})", raw):
+            # Matches dwf-runtime Lo1/k.b fallback (Color.BLACK on invalid parseColor like "#0")
+            return (0, 0, 0, 255)
+    if re.fullmatch(r"#[0-9A-Fa-f]{8}", raw):
+        return tuple(int(raw[i:i + 2], 16) for i in (3, 5, 7, 1))
+    if re.fullmatch(r"#[0-9A-Fa-f]{6}", raw):
+        return tuple(int(raw[i:i + 2], 16) for i in (1, 3, 5)) + (255,)
     return (255, 255, 255, 255)
 
 
 class Renderer:
-    def __init__(self, slug, sample_complications=False, ambient=False, config_overrides=None,
-                 sample_overrides=None, clip_slots=True):
+    def __init__(self, slug, sample_complications=False, ambient=False, config_overrides=None, sample_overrides=None):
         self.slug = slug
-        self.sample_complications = bool(sample_complications) or bool(sample_overrides)
-        self.sample_overrides = sample_overrides or {}
-        self.clip_slots = bool(clip_slots)
+        self.sample_complications = bool(sample_complications)
         self.ambient = bool(ambient)
         self.config_overrides = dict(config_overrides or {})
+        self.sample_overrides = dict(sample_overrides or {})
         self.face_dir = os.path.join(ROOT, slug, "src", "main")
         self.res_dir = os.path.join(self.face_dir, "res")
         xml_path = os.path.join(self.res_dir, "raw", "watchface.xml")
@@ -671,8 +636,8 @@ class Renderer:
 
     def _draw_shape(self, d, shape, ss, extra, off=0):
         fill_el, stroke_el = shape.find("Fill"), shape.find("Stroke")
-        fill = _color(fill_el.get("color"), self.config) if fill_el is not None else None
-        stroke = _color(stroke_el.get("color"), self.config) if stroke_el is not None else None
+        fill = _color(fill_el.get("color"), self.config, extra) if fill_el is not None else None
+        stroke = _color(stroke_el.get("color"), self.config, extra) if stroke_el is not None else None
         thick = float(stroke_el.get("thickness", 1)) if stroke_el is not None else 1
         if fill is not None and fill[3] == 0:
             fill = None
@@ -708,9 +673,11 @@ class Renderer:
                 raw_cols = wstroke_el.get("colors", "")
                 if raw_cols.startswith("[") and raw_cols.endswith("]"):
                     col_list = (extra or {}).get(raw_cols[1:-1]) or []
+                    if isinstance(col_list, str):
+                        col_list = col_list.split()
                 else:
                     col_list = raw_cols.split()
-                cols = [_color(c, self.config) for c in col_list if c]
+                cols = [_color(c, self.config, extra) for c in col_list if c]
                 raw_interp = wstroke_el.get("interpolate", "FALSE")
                 if raw_interp.startswith("[") and raw_interp.endswith("]"):
                     interp = bool((extra or {}).get(raw_interp[1:-1], False))
@@ -724,6 +691,8 @@ class Renderer:
                         raw_w = wstroke_el.get("weights", "")
                         if raw_w.startswith("[") and raw_w.endswith("]"):
                             wts = (extra or {}).get(raw_w[1:-1]) or [1.0] * len(cols)
+                            if isinstance(wts, str):
+                                wts = [float(x) for x in wts.split()]
                         elif raw_w:
                             wts = [float(x) for x in raw_w.split()]
                         else:
@@ -1142,11 +1111,8 @@ class Renderer:
         if slot_alpha <= 0:
             return
         sid = el.get("slotId")
-        if sid in self.sample_overrides:
-            sample = self.sample_overrides[sid]
-        elif "*" in self.sample_overrides:
-            sample = self.sample_overrides["*"]
-        else:
+        sample = self.sample_overrides.get(sid)
+        if sample is None:
             sample = STOCK_SAMPLES.get((self.slug, sid))
         if not sample:
             return
@@ -1155,8 +1121,6 @@ class Renderer:
         default_type = dp.get("defaultSystemProviderType") if dp is not None else "SHORT_TEXT"
         want_type = sample.get("type") or default_type
         if supported and want_type not in supported:
-            if sid in self.sample_overrides or "*" in self.sample_overrides:
-                return
             want_type = default_type if default_type in supported else next(iter(supported))
         comp = None
         for c in el.findall("Complication"):
@@ -1170,24 +1134,39 @@ class Renderer:
         comp_extra["COMPLICATION.TEXT"] = sample.get("text")
         comp_extra["COMPLICATION.TITLE"] = sample.get("title")
         comp_extra["COMPLICATION.MONOCHROMATIC_IMAGE"] = sample.get("icon")
+        # Matches dwf-runtime.apk LV1/b.v & LV1/b.w: *_AMBIENT is null when provider supplies none.
+        comp_extra["COMPLICATION.MONOCHROMATIC_IMAGE_AMBIENT"] = sample.get("ambient_icon")
         comp_extra["COMPLICATION.SMALL_IMAGE"] = sample.get("small_icon") or sample.get("icon")
-        comp_extra["COMPLICATION.SMALL_IMAGE_TYPE"] = sample.get("small_image_type", 1)
+        comp_extra["COMPLICATION.SMALL_IMAGE_AMBIENT"] = sample.get("ambient_small_icon")
+        # Matches dwf-runtime.apk LV1/b.w: IMAGE_STYLE is int (1=PHOTO, 2=ICON); SMALL_IMAGE_TYPE does not exist.
+        comp_extra["COMPLICATION.IMAGE_STYLE"] = sample.get("image_style", 2)
         comp_extra["COMPLICATION.PHOTO_IMAGE"] = sample.get("photo")
         comp_extra["COMPLICATION.RANGED_VALUE_VALUE"] = sample.get("value", 0)
         comp_extra["COMPLICATION.RANGED_VALUE_MIN"] = sample.get("min", 0)
         comp_extra["COMPLICATION.RANGED_VALUE_MAX"] = sample.get("max", 100)
-        comp_extra["COMPLICATION.RANGED_VALUE_TYPE"] = sample.get("ranged_type", 2)
+        # Matches dwf-runtime.apk LV1/b.u: RANGED_VALUE_TYPE is string ("RATING"/"PERCENTAGE"/"UNDEFINED").
+        _rvt = sample.get("ranged_type", "UNDEFINED")
+        if _rvt == 1:
+            _rvt = "RATING"
+        elif _rvt == 2:
+            _rvt = "PERCENTAGE"
+        elif not isinstance(_rvt, str):
+            _rvt = "UNDEFINED"
+        comp_extra["COMPLICATION.RANGED_VALUE_TYPE"] = _rvt
         comp_extra["COMPLICATION.RANGED_VALUE_COLORS"] = sample.get("ranged_colors")
         comp_extra["COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE"] = sample.get("ranged_interpolate", False)
+        comp_extra["COMPLICATION.RANGED_VALUE_COLOR_INTERPOLATE"] = sample.get("ranged_interpolate", False)
         comp_extra["COMPLICATION.GOAL_PROGRESS_VALUE"] = sample.get("goal_value", sample.get("value", 0))
         comp_extra["COMPLICATION.GOAL_PROGRESS_TARGET_VALUE"] = sample.get("goal_target", sample.get("max", 100))
         comp_extra["COMPLICATION.GOAL_PROGRESS_COLORS"] = sample.get("goal_colors")
         comp_extra["COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE"] = sample.get("goal_interpolate", False)
+        comp_extra["COMPLICATION.GOAL_PROGRESS_COLOR_INTERPOLATE"] = sample.get("goal_interpolate", False)
         comp_extra["COMPLICATION.WEIGHTED_ELEMENTS_COLORS"] = sample.get("weighted_colors")
         comp_extra["COMPLICATION.WEIGHTED_ELEMENTS_WEIGHTS"] = sample.get("weighted_weights")
+        comp_extra["COMPLICATION.WEIGHTED_ELEMENTS_BACKGROUND_COLOR"] = sample.get("weighted_bg_color")
         if sample.get("icon_color"):
             comp_extra["_ICON_COLOR"] = sample["icon_color"]
-        clip_mask = self._slot_clip_mask(el, canvas.size, sx, sy) if self.clip_slots else None
+        clip_mask = self._slot_clip_mask(el, canvas.size, sx, sy)
         if clip_mask is None and slot_alpha == 255:
             for child in comp:
                 self.render_node(child, canvas, sx, sy, comp_extra)
@@ -1257,7 +1236,7 @@ class Renderer:
                     rad = math.radians(ang)
                     ex, ey = cx + rm_x * math.sin(rad), cy - rm_y * math.cos(rad)
                     d.ellipse([ex - cr, ey - cr, ex + cr, ey + cr], fill=255)
-        return mask.resize(size, Image.BOX)
+        return mask.resize(size, Image.LANCZOS)
 
     def tag_ListConfiguration(self, el, canvas, ox, oy, extra):
         # Scene-level layout switch: render only the selected/default option.
@@ -1293,102 +1272,10 @@ class Renderer:
         pass
 
 
-def render_preview_from_xml(slug, sample_complications=False, ambient=False, config_overrides=None,
-                            sample_overrides=None, clip_slots=True):
+def render_preview_from_xml(slug, sample_complications=False, ambient=False, config_overrides=None, sample_overrides=None):
     renderer = Renderer(slug, sample_complications=sample_complications, ambient=ambient,
-                        config_overrides=config_overrides, sample_overrides=sample_overrides,
-                        clip_slots=clip_slots)
+                        config_overrides=config_overrides, sample_overrides=sample_overrides)
     return renderer.render(), list(renderer.unsupported)
-
-
-def _profiles_for_type(comp_type):
-    return [(k, v) for k, v in PER_TYPE_SAMPLES.items() if v.get("type") == comp_type]
-
-
-def audit_per_type(slug, config_overrides=None, out_dir=None):
-    """Render every supported Complication type & variant per slot and verify geometry + clipping.
-
-    Returns a list of result dicts:
-      slot, shape, type, profile, lit_px, clipped_px, bbox, unsupported, ok, note
-    """
-    from PIL import Image
-    # Auto-enable layout-gated slots (e.g. trackLeft/trackRight when layout="linear")
-    base_renderer = Renderer(slug, sample_complications=True, config_overrides=config_overrides)
-    scene = base_renderer.root.find("Scene")
-    slots = list(scene.iter("ComplicationSlot")) if scene is not None else []
-    results = []
-    for slot_el in slots:
-        sid = slot_el.get("slotId")
-        supported = (slot_el.get("supportedTypes") or "").split()
-        comps = {c.get("type"): c for c in slot_el.findall("Complication")}
-        shape = ("oval" if slot_el.find("BoundingOval") is not None else
-                 "arc" if slot_el.find("BoundingArc") is not None else
-                 "box" if slot_el.find("BoundingBox") is not None else "none")
-        slot_cfg = dict(config_overrides or {})
-        if slug == "track" and sid in ("trackLeft", "trackRight") and "layout" not in slot_cfg:
-            slot_cfg["layout"] = "linear"
-        for ctype in supported:
-            if ctype not in comps:
-                results.append(dict(slot=sid, shape=shape, type=ctype, profile=ctype,
-                                    lit_px=0, clipped_px=0, bbox=None, unsupported=[],
-                                    ok=False, note="MISSING <Complication> element"))
-                continue
-            for prof_name, sample in _profiles_for_type(ctype):
-                r_clip = Renderer(slug, sample_complications=True, config_overrides=slot_cfg,
-                                  sample_overrides={sid: sample}, clip_slots=True)
-                r_raw = Renderer(slug, sample_complications=True, config_overrides=slot_cfg,
-                                 sample_overrides={sid: sample}, clip_slots=False)
-                c_clip = Image.new("RGBA", (450, 450), (0, 0, 0, 0))
-                c_raw = Image.new("RGBA", (450, 450), (0, 0, 0, 0))
-                r_clip.tag_ComplicationSlot(slot_el, c_clip, 0.0, 0.0, None)
-                r_raw.tag_ComplicationSlot(slot_el, c_raw, 0.0, 0.0, None)
-                cp, rp = c_clip.load(), c_raw.load()
-                lit = 0
-                clipped = 0
-                minx, miny, maxx, maxy = 450, 450, -1, -1
-                for y in range(450):
-                    for x in range(450):
-                        cr, cg, cb, ca = cp[x, y]
-                        rr, rg, rb, ra = rp[x, y]
-                        if ca > 12 and (cr + cg + cb) > 15:
-                            lit += 1
-                            if x < minx: minx = x
-                            if y < miny: miny = y
-                            if x > maxx: maxx = x
-                            if y > maxy: maxy = y
-                        if ra > 24 and (rr + rg + rb) > 30:
-                            # Compare alpha-premultiplied contribution clipped vs unclipped
-                            dr = abs(rr * ra // 255 - cr * ca // 255)
-                            dg = abs(rg * ra // 255 - cg * ca // 255)
-                            db = abs(rb * ra // 255 - cb * ca // 255)
-                            if (dr + dg + db) > 30:
-                                clipped += 1
-                bbox = (minx, miny, maxx, maxy) if maxx >= 0 else None
-                # Photo fill types intentionally fill the BoundingOval and rely on BoundingOval circular crop
-                photo_crop = prof_name in ("PHOTO_IMAGE", "SMALL_IMAGE:photo") and shape == "oval"
-                eff_clip = 0 if photo_crop else clipped
-                unsup = list(r_clip.unsupported)
-                ok = (lit > 0) and (eff_clip == 0) and (len(unsup) == 0)
-                note = "photo-oval-crop" if photo_crop else ("ok" if ok else "")
-                if lit == 0:
-                    note = "EMPTY_RENDER"
-                elif eff_clip > 0:
-                    note = f"CLIPPED({eff_clip}px)"
-                elif unsup:
-                    note = f"UNSUPPORTED({unsup})"
-                results.append(dict(slot=sid, shape=shape, type=ctype, profile=prof_name,
-                                    lit_px=lit, clipped_px=eff_clip, raw_clipped_px=clipped,
-                                    bbox=bbox, unsupported=unsup, ok=ok, note=note))
-    if out_dir:
-        os.makedirs(out_dir, exist_ok=True)
-        seen_types = sorted({r["type"] for r in results})
-        for t in seen_types:
-            prof_name, sample = _profiles_for_type(t)[0]
-            img, _ = render_preview_from_xml(slug, sample_complications=True,
-                                             config_overrides=config_overrides,
-                                             sample_overrides={"*": sample})
-            img.convert("RGBA").save(os.path.join(out_dir, f"{slug}_{t}.png"))
-    return results
 
 
 def compute_opr(img):
@@ -1564,17 +1451,13 @@ def main():
                     help="Measurement-only ambient/AOD mode rendering (applies Variant mode=AMBIENT; never overwrites shipped preview.png)")
     ap.add_argument("--score", action="store_true",
                     help="Score slot-zone pixdiff vs stock previews in both sample-mode and EMPTY mode")
-    ap.add_argument("--audit-types", action="store_true",
-                    help="Audit every supported complication type & variant per slot (lit pixels, BoundingShape clipping, expressions)")
-    ap.add_argument("--sample-type", default=None,
-                    help="Render all slots with one PER_TYPE_SAMPLES profile (e.g. RANGED_VALUE:rating_ramp_mm; requires --out-dir)")
     ap.add_argument("--out-dir", default=None,
                     help="Write rendered PNGs to this directory instead of res/drawable/preview.png")
     ap.add_argument("--orig-dir", default="/tmp/wff-investigate/orig")
     ap.add_argument("--config", action="append", default=[],
                     help="Override a UserConfiguration value as id=value (repeatable, requires --out-dir)")
     args = ap.parse_args()
-    sample_mode = args.sample_complications or bool(args.sample_type) or os.environ.get("WFF_SAMPLE_COMPLICATIONS") == "1"
+    sample_mode = args.sample_complications or os.environ.get("WFF_SAMPLE_COMPLICATIONS") == "1"
     ambient_mode = args.ambient or os.environ.get("WFF_AMBIENT") == "1"
     config_overrides = {}
     for item in args.config:
@@ -1585,18 +1468,6 @@ def main():
     if not slugs:
         slugs = sorted(d for d in os.listdir(ROOT)
                        if os.path.exists(os.path.join(ROOT, d, "src", "main", "res", "raw", "watchface.xml")))
-    if args.audit_types:
-        any_fail = False
-        for slug in slugs:
-            res = audit_per_type(slug, config_overrides=config_overrides, out_dir=args.out_dir)
-            fails = [r for r in res if not r["ok"]]
-            if fails:
-                any_fail = True
-            slots_n = len({r["slot"] for r in res})
-            print(f"{slug:13s}: slots={slots_n} checks={len(res)} pass={len(res)-len(fails)} fail={len(fails)}")
-            for r in fails:
-                print(f"  FAIL {slug}.{r['slot']} [{r['profile']}]: lit={r['lit_px']} clip={r['clipped_px']} bbox={r['bbox']} note={r['note']}")
-        return 1 if any_fail else 0
     if args.score:
         for slug in slugs:
             s_slot, s_non, s_tot, s_per, s_tol, s_per_tol = score_slot_zones(
@@ -1612,15 +1483,9 @@ def main():
         return 0
     if (sample_mode or ambient_mode or config_overrides) and not args.out_dir:
         raise SystemExit("Refusing to overwrite shipped preview.png in sample/ambient/config-override mode; pass --out-dir or --score")
-    sample_overrides = None
-    if args.sample_type:
-        if args.sample_type not in PER_TYPE_SAMPLES:
-            raise SystemExit(f"Unknown --sample-type {args.sample_type!r}; choose from: {', '.join(sorted(PER_TYPE_SAMPLES))}")
-        sample_overrides = {"*": PER_TYPE_SAMPLES[args.sample_type]}
     for slug in slugs:
         img, unsupported = render_preview_from_xml(
-            slug, sample_complications=sample_mode, ambient=ambient_mode,
-            config_overrides=config_overrides, sample_overrides=sample_overrides)
+            slug, sample_complications=sample_mode, ambient=ambient_mode, config_overrides=config_overrides)
         if args.out_dir:
             os.makedirs(args.out_dir, exist_ok=True)
             out = os.path.join(args.out_dir, f"{slug}.png")

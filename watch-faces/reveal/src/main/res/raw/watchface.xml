@@ -152,35 +152,37 @@
     </Condition>
     <Condition>
       <Expressions>
-        <Expression name="isStacked">[CONFIGURATION.layout.0] == 'stacked'</Expression>
+        <Expression name="isStacked">[CONFIGURATION.layout] == "stacked"</Expression>
       </Expressions>
       <Compare expression="isStacked">
-        <DigitalClock x="0" y="0" width="450" height="450">
-          <TimeText format="hh" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="144" y="184" width="84" height="62">
-            <Variant mode="AMBIENT" target="alpha" value="0" />
-            <Font family="facefont" size="48" weight="BOLD" color="[CONFIGURATION.themeColor.0]" />
-          </TimeText>
-          <TimeText format="hh" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="144" y="184" width="84" height="62" alpha="0">
-            <Variant mode="AMBIENT" target="alpha" value="220" />
-            <Font family="aodfont" size="48" weight="LIGHT" color="[CONFIGURATION.themeColor.0]" />
-          </TimeText>
-        </DigitalClock>
-        <DigitalClock x="0" y="0" width="450" height="450">
-          <TimeText format="mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="144" y="240" width="84" height="62">
-            <Variant mode="AMBIENT" target="alpha" value="0" />
-            <Font family="facefont" size="48" weight="BOLD" color="[CONFIGURATION.themeColor.0]" />
-          </TimeText>
-          <TimeText format="mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="144" y="240" width="84" height="62" alpha="0">
-            <Variant mode="AMBIENT" target="alpha" value="220" />
-            <Font family="aodfont" size="48" weight="LIGHT" color="[CONFIGURATION.themeColor.0]" />
-          </TimeText>
-        </DigitalClock>
         <Condition>
           <Expressions>
-            <Expression name="revShowSecS">[CONFIGURATION.showSeconds] == "TRUE"</Expression>
+            <Expression name="revStDS">[CONFIGURATION.showDate] == "TRUE" &amp;&amp; [CONFIGURATION.showSeconds] == "TRUE"</Expression>
+            <Expression name="revStD">[CONFIGURATION.showDate] == "TRUE" &amp;&amp; [CONFIGURATION.showSeconds] != "TRUE"</Expression>
+            <Expression name="revStS">[CONFIGURATION.showDate] != "TRUE" &amp;&amp; [CONFIGURATION.showSeconds] == "TRUE"</Expression>
           </Expressions>
-          <Compare expression="revShowSecS">
-            <Group name="revealSecStacked" x="0" y="0" width="450" height="450">
+          <Compare expression="revStDS">
+            <Group name="revealStDS" x="0" y="0" width="450" height="450">
+              <DigitalClock x="0" y="0" width="450" height="450">
+                <TimeText format="hh" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="144" y="189" width="84" height="54">
+                  <Variant mode="AMBIENT" target="alpha" value="0" />
+                  <Font family="facefont" size="56" weight="BOLD" color="[CONFIGURATION.themeColor.0]" />
+                </TimeText>
+                <TimeText format="hh" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="144" y="189" width="84" height="54" alpha="0">
+                  <Variant mode="AMBIENT" target="alpha" value="220" />
+                  <Font family="aodfont" size="56" weight="LIGHT" color="[CONFIGURATION.themeColor.0]" />
+                </TimeText>
+              </DigitalClock>
+              <DigitalClock x="0" y="0" width="450" height="450">
+                <TimeText format="mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="144" y="243" width="84" height="54">
+                  <Variant mode="AMBIENT" target="alpha" value="0" />
+                  <Font family="facefont" size="56" weight="BOLD" color="[CONFIGURATION.themeColor.0]" />
+                </TimeText>
+                <TimeText format="mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="144" y="243" width="84" height="54" alpha="0">
+                  <Variant mode="AMBIENT" target="alpha" value="220" />
+                  <Font family="aodfont" size="56" weight="LIGHT" color="[CONFIGURATION.themeColor.0]" />
+                </TimeText>
+              </DigitalClock>
               <Group name="g_n14_reveal_3" x="240" y="189" width="64" height="105" alpha="77">
                 <PartDraw x="0" y="0" width="64" height="105">
                   <Variant mode="AMBIENT" target="alpha" value="0" />
@@ -200,6 +202,95 @@
               </PartText>
             </Group>
           </Compare>
+          <Compare expression="revStD">
+            <Group name="revealStD" x="0" y="0" width="450" height="450">
+              <DigitalClock x="0" y="0" width="450" height="450">
+                <TimeText format="hh" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="183" y="189" width="84" height="54">
+                  <Variant mode="AMBIENT" target="alpha" value="0" />
+                  <Font family="facefont" size="56" weight="BOLD" color="[CONFIGURATION.themeColor.0]" />
+                </TimeText>
+                <TimeText format="hh" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="183" y="189" width="84" height="54" alpha="0">
+                  <Variant mode="AMBIENT" target="alpha" value="220" />
+                  <Font family="aodfont" size="56" weight="LIGHT" color="[CONFIGURATION.themeColor.0]" />
+                </TimeText>
+              </DigitalClock>
+              <DigitalClock x="0" y="0" width="450" height="450">
+                <TimeText format="mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="183" y="243" width="84" height="54">
+                  <Variant mode="AMBIENT" target="alpha" value="0" />
+                  <Font family="facefont" size="56" weight="BOLD" color="[CONFIGURATION.themeColor.0]" />
+                </TimeText>
+                <TimeText format="mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="183" y="243" width="84" height="54" alpha="0">
+                  <Variant mode="AMBIENT" target="alpha" value="220" />
+                  <Font family="aodfont" size="56" weight="LIGHT" color="[CONFIGURATION.themeColor.0]" />
+                </TimeText>
+              </DigitalClock>
+            </Group>
+          </Compare>
+          <Compare expression="revStS">
+            <Group name="revealStS" x="0" y="0" width="450" height="450">
+              <DigitalClock x="0" y="0" width="450" height="450">
+                <TimeText format="hh" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="144" y="173" width="84" height="54">
+                  <Variant mode="AMBIENT" target="alpha" value="0" />
+                  <Font family="facefont" size="56" weight="BOLD" color="[CONFIGURATION.themeColor.0]" />
+                </TimeText>
+                <TimeText format="hh" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="144" y="173" width="84" height="54" alpha="0">
+                  <Variant mode="AMBIENT" target="alpha" value="220" />
+                  <Font family="aodfont" size="56" weight="LIGHT" color="[CONFIGURATION.themeColor.0]" />
+                </TimeText>
+              </DigitalClock>
+              <DigitalClock x="0" y="0" width="450" height="450">
+                <TimeText format="mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="144" y="227" width="84" height="54">
+                  <Variant mode="AMBIENT" target="alpha" value="0" />
+                  <Font family="facefont" size="56" weight="BOLD" color="[CONFIGURATION.themeColor.0]" />
+                </TimeText>
+                <TimeText format="mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="144" y="227" width="84" height="54" alpha="0">
+                  <Variant mode="AMBIENT" target="alpha" value="220" />
+                  <Font family="aodfont" size="56" weight="LIGHT" color="[CONFIGURATION.themeColor.0]" />
+                </TimeText>
+              </DigitalClock>
+              <Group name="g_n14_reveal_3" x="240" y="173" width="64" height="105" alpha="77">
+                <PartDraw x="0" y="0" width="64" height="105">
+                  <Variant mode="AMBIENT" target="alpha" value="0" />
+                  <RoundRectangle x="0" y="0" width="64" height="105" cornerRadiusX="32" cornerRadiusY="32">
+                    <Fill color="[CONFIGURATION.themeColor.3]" />
+                  </RoundRectangle>
+                </PartDraw>
+              </Group>
+              <PartText x="240" y="206" width="64" height="40">
+                <Variant mode="AMBIENT" target="alpha" value="0" />
+                <Text align="CENTER">
+                  <Font family="compfont" size="30" weight="BOLD" color="[CONFIGURATION.themeColor.3]">
+                    <Template>%s<Parameter expression="[SECOND_Z]" />
+                    </Template>
+                  </Font>
+                </Text>
+              </PartText>
+            </Group>
+          </Compare>
+          <Default>
+            <Group name="revealSt0" x="0" y="0" width="450" height="450">
+              <DigitalClock x="0" y="0" width="450" height="450">
+                <TimeText format="hh" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="129" y="150" width="189" height="79">
+                  <Variant mode="AMBIENT" target="alpha" value="0" />
+                  <Font family="facefont" size="82" weight="BOLD" color="[CONFIGURATION.themeColor.0]" />
+                </TimeText>
+                <TimeText format="hh" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="129" y="150" width="189" height="79" alpha="0">
+                  <Variant mode="AMBIENT" target="alpha" value="220" />
+                  <Font family="aodfont" size="82" weight="LIGHT" color="[CONFIGURATION.themeColor.0]" />
+                </TimeText>
+              </DigitalClock>
+              <DigitalClock x="0" y="0" width="450" height="450">
+                <TimeText format="mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="129" y="229" width="189" height="79">
+                  <Variant mode="AMBIENT" target="alpha" value="0" />
+                  <Font family="facefont" size="82" weight="BOLD" color="[CONFIGURATION.themeColor.0]" />
+                </TimeText>
+                <TimeText format="mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="129" y="229" width="189" height="79" alpha="0">
+                  <Variant mode="AMBIENT" target="alpha" value="220" />
+                  <Font family="aodfont" size="82" weight="LIGHT" color="[CONFIGURATION.themeColor.0]" />
+                </TimeText>
+              </DigitalClock>
+            </Group>
+          </Default>
         </Condition>
       </Compare>
       <Default>

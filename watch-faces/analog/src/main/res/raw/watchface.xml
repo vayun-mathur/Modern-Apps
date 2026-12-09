@@ -391,185 +391,41 @@
       <Compare expression="an_dashes">
         <PartDraw x="0" y="0" width="450" height="450">
           <Variant mode="AMBIENT" target="alpha" value="150" />
-          <Line startX="225.0" startY="27.0" endX="225.0" endY="4.0">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="5.5" cap="ROUND" />
+          <Line startX="225.0" startY="22.0" endX="225.0" endY="3.5">
+            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="4.5" cap="ROUND" />
           </Line>
-          <Line startX="247.0" startY="16.2" endX="248.1" endY="5.2">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="2.4" cap="ROUND" />
+          <Line startX="326.5" startY="49.2" endX="335.8" endY="33.2">
+            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="4.5" cap="ROUND" />
           </Line>
-          <Line startX="268.7" startY="19.6" endX="270.9" endY="8.8">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="2.4" cap="ROUND" />
+          <Line startX="400.8" startY="123.5" endX="416.8" endY="114.3">
+            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="4.5" cap="ROUND" />
           </Line>
-          <Line startX="289.9" startY="25.3" endX="293.3" endY="14.8">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="2.4" cap="ROUND" />
+          <Line startX="428.0" startY="225.0" endX="446.5" endY="225.0">
+            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="4.5" cap="ROUND" />
           </Line>
-          <Line startX="310.4" startY="33.2" endX="314.9" endY="23.1">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="2.4" cap="ROUND" />
+          <Line startX="400.8" startY="326.5" endX="416.8" endY="335.8">
+            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="4.5" cap="ROUND" />
           </Line>
-          <Line startX="324.0" startY="53.5" endX="335.5" endY="33.6">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="5.5" cap="ROUND" />
+          <Line startX="326.5" startY="400.8" endX="335.8" endY="416.8">
+            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="4.5" cap="ROUND" />
           </Line>
-          <Line startX="348.4" startY="55.1" endX="354.9" endY="46.2">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="2.4" cap="ROUND" />
+          <Line startX="225.0" startY="428.0" endX="225.0" endY="446.5">
+            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="4.5" cap="ROUND" />
           </Line>
-          <Line startX="365.5" startY="68.9" endX="372.9" endY="60.8">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="2.4" cap="ROUND" />
+          <Line startX="123.5" startY="400.8" endX="114.3" endY="416.8">
+            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="4.5" cap="ROUND" />
           </Line>
-          <Line startX="381.1" startY="84.5" endX="389.2" endY="77.1">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="2.4" cap="ROUND" />
+          <Line startX="49.2" startY="326.5" endX="33.2" endY="335.8">
+            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="4.5" cap="ROUND" />
           </Line>
-          <Line startX="394.9" startY="101.6" endX="403.8" endY="95.1">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="2.4" cap="ROUND" />
+          <Line startX="22.0" startY="225.0" endX="3.5" endY="225.0">
+            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="4.5" cap="ROUND" />
           </Line>
-          <Line startX="396.5" startY="126.0" endX="416.4" endY="114.5">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="5.5" cap="ROUND" />
+          <Line startX="49.2" startY="123.5" endX="33.2" endY="114.2">
+            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="4.5" cap="ROUND" />
           </Line>
-          <Line startX="416.8" startY="139.6" endX="426.9" endY="135.1">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="2.4" cap="ROUND" />
-          </Line>
-          <Line startX="424.7" startY="160.1" endX="435.2" endY="156.7">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="2.4" cap="ROUND" />
-          </Line>
-          <Line startX="430.4" startY="181.3" endX="441.2" endY="179.1">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="2.4" cap="ROUND" />
-          </Line>
-          <Line startX="433.8" startY="203.0" endX="444.8" endY="201.9">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="2.4" cap="ROUND" />
-          </Line>
-          <Line startX="423.0" startY="225.0" endX="446.0" endY="225.0">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="5.5" cap="ROUND" />
-          </Line>
-          <Line startX="433.8" startY="247.0" endX="444.8" endY="248.1">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="2.4" cap="ROUND" />
-          </Line>
-          <Line startX="430.4" startY="268.7" endX="441.2" endY="270.9">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="2.4" cap="ROUND" />
-          </Line>
-          <Line startX="424.7" startY="289.9" endX="435.2" endY="293.3">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="2.4" cap="ROUND" />
-          </Line>
-          <Line startX="416.8" startY="310.4" endX="426.9" endY="314.9">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="2.4" cap="ROUND" />
-          </Line>
-          <Line startX="396.5" startY="324.0" endX="416.4" endY="335.5">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="5.5" cap="ROUND" />
-          </Line>
-          <Line startX="394.9" startY="348.4" endX="403.8" endY="354.9">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="2.4" cap="ROUND" />
-          </Line>
-          <Line startX="381.1" startY="365.5" endX="389.2" endY="372.9">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="2.4" cap="ROUND" />
-          </Line>
-          <Line startX="365.5" startY="381.1" endX="372.9" endY="389.2">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="2.4" cap="ROUND" />
-          </Line>
-          <Line startX="348.4" startY="394.9" endX="354.9" endY="403.8">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="2.4" cap="ROUND" />
-          </Line>
-          <Line startX="324.0" startY="396.5" endX="335.5" endY="416.4">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="5.5" cap="ROUND" />
-          </Line>
-          <Line startX="310.4" startY="416.8" endX="314.9" endY="426.9">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="2.4" cap="ROUND" />
-          </Line>
-          <Line startX="289.9" startY="424.7" endX="293.3" endY="435.2">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="2.4" cap="ROUND" />
-          </Line>
-          <Line startX="268.7" startY="430.4" endX="270.9" endY="441.2">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="2.4" cap="ROUND" />
-          </Line>
-          <Line startX="247.0" startY="433.8" endX="248.1" endY="444.8">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="2.4" cap="ROUND" />
-          </Line>
-          <Line startX="225.0" startY="423.0" endX="225.0" endY="446.0">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="5.5" cap="ROUND" />
-          </Line>
-          <Line startX="203.0" startY="433.8" endX="201.9" endY="444.8">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="2.4" cap="ROUND" />
-          </Line>
-          <Line startX="181.3" startY="430.4" endX="179.1" endY="441.2">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="2.4" cap="ROUND" />
-          </Line>
-          <Line startX="160.1" startY="424.7" endX="156.7" endY="435.2">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="2.4" cap="ROUND" />
-          </Line>
-          <Line startX="139.6" startY="416.8" endX="135.1" endY="426.9">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="2.4" cap="ROUND" />
-          </Line>
-          <Line startX="126.0" startY="396.5" endX="114.5" endY="416.4">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="5.5" cap="ROUND" />
-          </Line>
-          <Line startX="101.6" startY="394.9" endX="95.1" endY="403.8">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="2.4" cap="ROUND" />
-          </Line>
-          <Line startX="84.5" startY="381.1" endX="77.1" endY="389.2">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="2.4" cap="ROUND" />
-          </Line>
-          <Line startX="68.9" startY="365.5" endX="60.8" endY="372.9">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="2.4" cap="ROUND" />
-          </Line>
-          <Line startX="55.1" startY="348.4" endX="46.2" endY="354.9">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="2.4" cap="ROUND" />
-          </Line>
-          <Line startX="53.5" startY="324.0" endX="33.6" endY="335.5">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="5.5" cap="ROUND" />
-          </Line>
-          <Line startX="33.2" startY="310.4" endX="23.1" endY="314.9">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="2.4" cap="ROUND" />
-          </Line>
-          <Line startX="25.3" startY="289.9" endX="14.8" endY="293.3">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="2.4" cap="ROUND" />
-          </Line>
-          <Line startX="19.6" startY="268.7" endX="8.8" endY="270.9">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="2.4" cap="ROUND" />
-          </Line>
-          <Line startX="16.2" startY="247.0" endX="5.2" endY="248.1">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="2.4" cap="ROUND" />
-          </Line>
-          <Line startX="27.0" startY="225.0" endX="4.0" endY="225.0">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="5.5" cap="ROUND" />
-          </Line>
-          <Line startX="16.2" startY="203.0" endX="5.2" endY="201.9">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="2.4" cap="ROUND" />
-          </Line>
-          <Line startX="19.6" startY="181.3" endX="8.8" endY="179.1">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="2.4" cap="ROUND" />
-          </Line>
-          <Line startX="25.3" startY="160.1" endX="14.8" endY="156.7">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="2.4" cap="ROUND" />
-          </Line>
-          <Line startX="33.2" startY="139.6" endX="23.1" endY="135.1">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="2.4" cap="ROUND" />
-          </Line>
-          <Line startX="53.5" startY="126.0" endX="33.6" endY="114.5">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="5.5" cap="ROUND" />
-          </Line>
-          <Line startX="55.1" startY="101.6" endX="46.2" endY="95.1">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="2.4" cap="ROUND" />
-          </Line>
-          <Line startX="68.9" startY="84.5" endX="60.8" endY="77.1">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="2.4" cap="ROUND" />
-          </Line>
-          <Line startX="84.5" startY="68.9" endX="77.1" endY="60.8">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="2.4" cap="ROUND" />
-          </Line>
-          <Line startX="101.6" startY="55.1" endX="95.1" endY="46.2">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="2.4" cap="ROUND" />
-          </Line>
-          <Line startX="126.0" startY="53.5" endX="114.5" endY="33.6">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="5.5" cap="ROUND" />
-          </Line>
-          <Line startX="139.6" startY="33.2" endX="135.1" endY="23.1">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="2.4" cap="ROUND" />
-          </Line>
-          <Line startX="160.1" startY="25.3" endX="156.7" endY="14.8">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="2.4" cap="ROUND" />
-          </Line>
-          <Line startX="181.3" startY="19.6" endX="179.1" endY="8.8">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="2.4" cap="ROUND" />
-          </Line>
-          <Line startX="203.0" startY="16.2" endX="201.9" endY="5.2">
-            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="2.4" cap="ROUND" />
+          <Line startX="123.5" startY="49.2" endX="114.2" endY="33.2">
+            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="4.5" cap="ROUND" />
           </Line>
         </PartDraw>
       </Compare>

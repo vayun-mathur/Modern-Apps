@@ -730,3 +730,136 @@ Generated from `python3 watch-faces/xml_preview.py --sample-complications --scor
   | Dynamic IMU tilt/momentum 317-pill wave physics (`IMUDataHandler` + `DistanceColorAndScale`) | (c) WFF v4 spec limitation | **L9**: `documents/4/common/transform/gyroElements.xsd:21-37` maps instantaneous `ACCELEROMETER_*` scalars only — no stateful momentum/wave physics over 317 pills. |
   | Dynamic per-layout slot enablement (`1,2` in Vertical vs `0` in Horizontal/Analog) | (c) WFF v4 spec limitation | **L1**: `documents/4/sceneElement.xsd:45`, `listConfigurationElement.xsd:23-39`, `common/conditionElement.xsd:25-33` (visuals gated by `<Condition>`). |
   | Vertical `10`/`09` edge AA (`ns_2px=0.92%`) & slot `1` running-person sample icon (`s_2px=1.54%`, slot 0 `0.3%`) | (a) Renderer/font-AA floor | PIL FreeType digit edge AA + `xml_preview.py` running-person glyph vs Fitbit Exercise icon. |
+
+---
+
+## Complication Provider-Data & Policy Audit
+
+- **Audit date**: 2026-12-09
+- **Authoritative sources inspected**:
+  - All 34 stock face XML definitions (`xml/watch_face_*.xml`) extracted from `/tmp/wff-investigate/rwf.apk` + `/tmp/deobf-b-resources.txt` (`154` stock `ComplicationSlot` declarations across all layouts; `82` enabled in default layouts).
+  - Wear OS 6 WFF v4 runtime bytecode `/tmp/wff-investigate/dwf-runtime.apk` (`Lk1/b` complication property enum, `LV1/b` `DWF:WearComplicationProvider` data mapper, `Lc1/f` `DefaultProviderPolicy` parser, `LX/v` `SmallImageType`).
+  - Official WFF v4 XSDs (`/tmp/xsd4/4/complication/*.xsd`) and WFF documentation (`/tmp/wff-docs/complications.html`).
+  - All 34 generated faces (`92` `ComplicationSlot`s) in `watch-faces/*/src/main/res/raw/watchface.xml`, `watch-faces/generate_wff.py`, and `watch-faces/xml_preview.py`.
+
+### 1. Wear OS System & Stock Provider Payload Enumeration
+
+#### A. All 14 WFF v4 `defaultProviderType` System Providers (`defaultProviderPolicyElement.xsd`)
+
+| System Provider (`defaultSystemProvider`) | Stock `rwf.apk` Fallback Count | Emitted `ComplicationType`(s) | Emitted `[COMPLICATION.*]` Fields |
+|---|---:|---|---|
+| `WATCH_BATTERY` | 100 (`98` RV, `2` MI) | `RANGED_VALUE`, `SHORT_TEXT`, `MONOCHROMATIC_IMAGE` | `VALUE` (0–100), `MIN` (0), `MAX` (100), `RANGED_VALUE_TYPE` (`"PERCENTAGE"`), `TEXT` (`"100%"`), `MONOCHROMATIC_IMAGE` (+ `_AMBIENT`) |
+| `DATE` | 23 (`22` ST, `1` RV*) | `SHORT_TEXT` | `TITLE` (month/day label, e.g. `"MAY"`), `TEXT` (`"24"`), optional `MONOCHROMATIC_IMAGE` (+ `_AMBIENT`) |
+| `SUNRISE_SUNSET` | 13 (`13` ST) | `SHORT_TEXT`, `LONG_TEXT` | `TEXT` (next event time, e.g. `"6:32"`), `TITLE` (`"PM"` / label), `MONOCHROMATIC_IMAGE` (+ `_AMBIENT`) |
+| `DAY_AND_DATE` | 6 (`6` ST) | `SHORT_TEXT` | `TITLE` (short weekday, e.g. `"THU"`), `TEXT` (`"24"` or `"MAY 24"`) |
+| `EMPTY` (`NO_DATA_SOURCE`) | 6 (`2` ST, `4` NC) | `EMPTY` | None (renders nothing) |
+| `DAY_OF_WEEK` | 5 (`5` ST) | `SHORT_TEXT` | `TEXT` (short weekday, e.g. `"THU"`) |
+| `UNREAD_NOTIFICATION_COUNT` | 4 (`4` ST) | `SHORT_TEXT`, `MONOCHROMATIC_IMAGE` | `TEXT` (count), `MONOCHROMATIC_IMAGE` (+ `_AMBIENT`) |
+| `WORLD_CLOCK` | 2 (`2` ST) | `SHORT_TEXT`, `LONG_TEXT` | `TEXT` (city time, e.g. `"10:10"`), `TITLE` (city/tz abbr, e.g. `"NYC"`), `MONOCHROMATIC_IMAGE` (+ `_AMBIENT`) |
+| `STEP_COUNT` | 0 (stock uses Fitbit primary) | `GOAL_PROGRESS`, `RANGED_VALUE`, `SHORT_TEXT` | `GOAL_PROGRESS_VALUE` / `TARGET_VALUE` (or `RANGED_VALUE_*`), `TEXT` (step count), `MONOCHROMATIC_IMAGE` (+ `_AMBIENT`) |
+| `HEART_RATE` | 0 (stock uses Fitbit primary) | `SHORT_TEXT`, `RANGED_VALUE` | `TEXT` (BPM), optional `RANGED_VALUE_*` (`"RATING"`), `MONOCHROMATIC_IMAGE` (+ `_AMBIENT`) |
+| `TIME_AND_DATE` | 0 | `SHORT_TEXT`, `LONG_TEXT` | `TEXT` (time), `TITLE` (date) |
+| `NEXT_EVENT` | 0 | `SHORT_TEXT`, `LONG_TEXT` | `TEXT` (event time/title), `TITLE` (event summary/location), `MONOCHROMATIC_IMAGE` (+ `_AMBIENT`) |
+| `APP_SHORTCUT` | 0 | `SHORT_TEXT`, `MONOCHROMATIC_IMAGE`, `SMALL_IMAGE` | `MONOCHROMATIC_IMAGE` or `SMALL_IMAGE` (+ `_AMBIENT`, `IMAGE_STYLE`), optional `TEXT` |
+| `FAVORITE_CONTACT` | 0 | `SMALL_IMAGE`, `SHORT_TEXT`, `LONG_TEXT` | `SMALL_IMAGE` (+ `_AMBIENT`, `IMAGE_STYLE=1` PHOTO), `TEXT` (contact name) |
+
+> \*`watch_face_analog_arc` disabled slot 10 (`bottom_arc`) declares `DATE` with fallback type `RANGED_VALUE` in stock XML.
+
+#### B. Stock `rwf.apk` `primaryDataSource` / `secondaryDataSource` Providers
+
+Stock Pixel Watch faces rely primarily on proprietary Pixel/Fitbit/Weather/Assistant/DeskClock/SysUI providers (`115/154` stock slots set `primaryDataSource`) and fall back to system providers (`WATCH_BATTERY` on `100/154` slots) only when those apps are absent:
+
+| Provider Family (Stock `primaryDataSource` / `secondaryDataSource`) | Emitted Type(s) in Stock | Fields Delivered |
+|---|---|---|
+| Fitbit Steps / Calories / Cardio Load / Distance / Floors / AZM (`com.fitbit.FitbitMobile/...offloadable...`) | `GOAL_PROGRESS` (primary), `RANGED_VALUE` (secondary) | `GOAL_PROGRESS_VALUE`, `GOAL_PROGRESS_TARGET_VALUE`, `GOAL_PROGRESS_COLORS` (+ `_INTERPOLATE`), `TEXT`, optional `TITLE` (goal), `MONOCHROMATIC_IMAGE` (+ `_AMBIENT`) |
+| Fitbit Heart Rate (`OffloadableHeartRate...` / `HeartRate...`) | `RANGED_VALUE` (`"RATING"`), `SHORT_TEXT` (secondary) | `RANGED_VALUE_VALUE`/`MIN`/`MAX`, `RANGED_VALUE_TYPE="RATING"`, `RANGED_VALUE_COLORS`, `TEXT` (`"68"`), optional `TITLE` (`"52-137"`), `MONOCHROMATIC_IMAGE` (+ `_AMBIENT`) |
+| Fitbit Today / Exercise Quick Launch (`Today...` / `ExerciseQuickLaunch...`) | `SHORT_TEXT`, `MONOCHROMATIC_IMAGE` | `MONOCHROMATIC_IMAGE` (+ `_AMBIENT`), optional `TEXT` / `SMALL_IMAGE` (`IMAGE_STYLE=2` ICON) |
+| Pixel Weather Current / AQI (`com.google.android.apps.weather/...CWComplicationService`, `Aqi...`) | `RANGED_VALUE` (`"RATING"`) | `RANGED_VALUE_VALUE`/`MIN`/`MAX`, `RANGED_VALUE_TYPE="RATING"`, `RANGED_VALUE_COLORS` (multi-stop gradient), `RANGED_VALUE_COLORS_INTERPOLATE=true`, `TEXT` (`"28°"`), `MONOCHROMATIC_IMAGE` (+ `_AMBIENT`) |
+| Pixel Solar / UV (`SolarComplicationService`, `UvComplicationService`) | `SHORT_TEXT` | `TEXT` (`"6:32"` / `"UV 3"`), optional `TITLE` (`"PM"`), `MONOCHROMATIC_IMAGE` (+ `_AMBIENT`) |
+| Google Assistant (`AssistantComplicationService`) | `SMALL_IMAGE`, `MONOCHROMATIC_IMAGE` | `SMALL_IMAGE` (`IMAGE_STYLE=2` ICON) or `MONOCHROMATIC_IMAGE` (+ `_AMBIENT`) |
+| SysUI Battery / DayAndDate / DowDom / WorldClock (`com.google.android.wearable.sysui/...`) | `RANGED_VALUE` (Battery), `SHORT_TEXT` (Date/WorldClock) | Same fields as `WATCH_BATTERY`, `DAY_AND_DATE`, `WORLD_CLOCK` above |
+| DeskClock Next Alarm / Moon Phase (`com.google.android.deskclock/...`) | `SHORT_TEXT` | `TEXT` (`"7:30AM"` / `"FULL"`), `MONOCHROMATIC_IMAGE` (+ `_AMBIENT`) |
+
+#### C. Authoritative Wear OS 6 WFF Runtime `[COMPLICATION.*]` Surface (`dwf-runtime.apk` `Lk1/b` + `LV1/b`)
+
+Verified directly from `DWF:WearComplicationProvider` (`LV1/b`) and `Lk1/b.<clinit>`:
+
+- **Images**: `MONOCHROMATIC_IMAGE`, `MONOCHROMATIC_IMAGE_AMBIENT`, `SMALL_IMAGE`, `SMALL_IMAGE_AMBIENT`, `PHOTO_IMAGE` (plus legacy aliases `ICON`, `ICON_AMBIENT`, `LARGE_IMAGE`).
+- **Image style**: `COMPLICATION.IMAGE_STYLE` — **int** (`1` = `PHOTO` when `SmallImageType.PHOTO`, `2` = `ICON` otherwise; `LV1/b.w`). **`COMPLICATION.SMALL_IMAGE_TYPE` does not exist in WFF.**
+- **Text**: `TEXT`, `TITLE`.
+- **Ranged value**: `RANGED_VALUE_VALUE`, `RANGED_VALUE_MIN`, `RANGED_VALUE_MAX`, **`RANGED_VALUE_TYPE` — String** (`"RATING"`, `"PERCENTAGE"`, `"UNDEFINED"`; `LV1/b.u` lines `0c5e22..0c5e50`), `RANGED_VALUE_COLORS`, `RANGED_VALUE_COLORS_INTERPOLATE` (aliased to `RANGED_VALUE_COLOR_INTERPOLATE`).
+- **Goal progress**: `GOAL_PROGRESS_VALUE`, `GOAL_PROGRESS_TARGET_VALUE`, `GOAL_PROGRESS_COLORS`, `GOAL_PROGRESS_COLORS_INTERPOLATE` (aliased to `GOAL_PROGRESS_COLOR_INTERPOLATE`).
+- **Weighted elements**: `WEIGHTED_ELEMENTS_COLORS`, `WEIGHTED_ELEMENTS_WEIGHTS`, `WEIGHTED_ELEMENTS_BACKGROUND_COLOR`.
+- **Meta**: `TYPE`, `TAP_ACTION`, `ENABLED`.
+
+---
+
+### 2. Comparison Findings & Fixes Applied
+
+1. **`DefaultProviderPolicy` vs Stock**:
+   - **Stock**: Only 3 faces (`abstract`, `ink`, `prime`) default to `EMPTY`; the remaining 23 slotted faces default to Pixel/Fitbit/Weather/Assistant/DeskClock/SysUI `primaryDataSource`s with `systemDataSourceFallback = WATCH_BATTERY` on `100/154` stock slots (e.g., all 7 enabled slots on `modular`, all 6 on `reveal`, all 4 on `bold_utility`/`concentric`/`curry`/`create`, all 3 on `weave`/`track`).
+   - **Ours**: All **92/92** slots intentionally retain `defaultSystemProvider="EMPTY"` per the explicit owner policy (`a1258d35e`: *"no face pre-populates heart rate, steps, date, sunrise or battery, so each complication is a real user-chosen complication"*). Copying stock's `systemDataSourceFallback` without Fitbit/Weather installed would render 4–7 duplicate battery gauges per face out of the box; keeping `EMPTY` ensures unassigned slots render nothing on-device and keeps all shipped `preview.png` files EMPTY-honest. Every slot's `defaultSystemProviderType` is verified to lie inside its `supportedTypes`.
+   - Stock `fixedComplicationDataSource="true"` slots (`bedtime` NextAlarm, `chronograph` `wx` Weather, `curry` `wx` Weather) remain customizable + `EMPTY` per **L5**.
+
+2. **`supportedTypes` vs Stock — Fixed across 20 Faces (59 Slots)**:
+   - Stock uses exactly 4 resource sets across all 34 faces:
+     - `bulb_supported_types` (6): `SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS`
+     - `arc_supported_types` (4): `SHORT_TEXT RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS`
+     - `linear_supported_types` (5): `SHORT_TEXT WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE MONOCHROMATIC_IMAGE`
+     - `track_supported_types` (2): `RANGED_VALUE GOAL_PROGRESS`
+   - **Fixed in `generate_wff.py` + regenerated XMLs (20 faces / 59 slots)**:
+     - **12 faces (31 bulb slots)**: removed extra `LONG_TEXT` and `PHOTO_IMAGE` (`abstract`, `active`, `analog`, `ink`, `large_scale`, `modular`, `pacific`, `reveal`, `shapes`, `time_in_time`, `track`, `weave`).
+     - **7 faces (24 arc slots)**: removed extra `LONG_TEXT` (`active`, `bold_utility`, `concentric`, `create`, `curry`, `modular`), removed extra `LONG_TEXT`/`MONOCHROMATIC_IMAGE`/`SMALL_IMAGE` on `bedtime` (`bedtimeArc`), and **added missing `WEIGHTED_ELEMENTS`** (`<WeightedStroke>` layout) to `bold_utility` (`arc0..3`) and `modular` (`arc0..3`).
+     - **4 faces (4 linear slots)**: removed extra `LONG_TEXT`/`SMALL_IMAGE`/`PHOTO_IMAGE` and **added missing `WEIGHTED_ELEMENTS`** on `curry` (`wx`), `downtime` (`downtime`), `school` (`school`), and **added the missing `<Complication type="WEIGHTED_ELEMENTS">`** block on `prime` (`0`, which previously declared `WEIGHTED_ELEMENTS` in `supportedTypes` with no matching `<Complication>` layout).
+   - **Result**: **90/90** stock-backed slots now match stock `supportedTypes` 100% exactly (the 2 synthetic mode-name arc slots `downtime.downtimeArc` and `school.nameArc` keep `SHORT_TEXT LONG_TEXT` for L6 user-entered name text), and **92/92** slots have exact 1-to-1 `<Complication>` coverage (`0` mismatches).
+   - **`xml_preview.py`**: removed dead `("field", "datewin")` sample entry (0-slot face) and populated the full runtime `COMPLICATION.*` key surface (`MONOCHROMATIC_IMAGE_AMBIENT`, `SMALL_IMAGE_AMBIENT`, `IMAGE_STYLE`, `WEIGHTED_ELEMENTS_*`, `*_COLOR_INTERPOLATE`) for measurement-only `--sample-complications` runs; shipped `preview.png` stays EMPTY-honest (`0` byte changes across all 34 previews).
+
+3. **`[COMPLICATION.*]` Field Usage — Dead Branches & Ignored Provider Fields (Fixed in T4)**:
+   - **Dead branch #1 (`RANGED_VALUE_TYPE == 1`, 16 faces / 158 expressions) — Fixed**: Updated all `[COMPLICATION.RANGED_VALUE_TYPE]` comparisons across all 16 affected faces plus bulb-type `RANGED_VALUE` slots (`abstract`, `rotation`, `track`, `weave` — `171` expressions total) to runtime-truth string comparison `[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"` (per `dwf-runtime.apk` `LV1/b.u`: `"RATING"` / `"PERCENTAGE"` / `"UNDEFINED"`). Verified both `"RATING"` (full arc + dot) and `"PERCENTAGE"` (track + progress bar, including HR `"PERCENTAGE"` samples) fire cleanly with 0 clipped px.
+   - **Dead branch #2 (`SMALL_IMAGE_TYPE == 2`, 3 faces / 14 slots) — Fixed**: Replaced nonexistent `COMPLICATION.SMALL_IMAGE_TYPE` with runtime-truth `[COMPLICATION.IMAGE_STYLE] == 1` (`1 = PHOTO`, `2 = ICON` per `LV1/b.w`) across `active`, `modular`, `reveal` and wired full-bleed `PHOTO` vs icon-sized `ICON` branching across all `45` `SMALL_IMAGE` bulb slots.
+   - **Ambient burn-in icons (`MONOCHROMATIC_IMAGE_AMBIENT` / `SMALL_IMAGE_AMBIENT`) — Fixed**: Wired conditional ambient image swapping (`*_AMBIENT != null` swaps interactive alpha→0 and ambient icon 0→`amb`; falls back to normal icon when `*_AMBIENT == null`, matching stock `complication.defs`) across all `26/26` slotted faces (`952` `MONOCHROMATIC_IMAGE_AMBIENT` + `180` `SMALL_IMAGE_AMBIENT` refs).
+   - **Color ramps (`RANGED_VALUE_COLORS` / `GOAL_PROGRESS_COLORS`) — Fixed**: Wired conditional `<WeightedStroke>` ramps (`*_COLORS != null` with `*_COLORS_INTERPOLATE`) across all progress-bearing bulb, arc, and tracker slots (`1,572` `RANGED_VALUE_COLORS` + `1,005` `GOAL_PROGRESS_COLORS` refs).
+   - **`WEIGHTED_ELEMENTS` (`COLORS`/`WEIGHTS` + `BACKGROUND_COLOR`) — Fixed**: Wired `<WeightedStroke>` plus conditional `[COMPLICATION.WEIGHTED_ELEMENTS_BACKGROUND_COLOR]` background arc (`200` refs, matching stock Jan `ezj.java` and Koru `complication.css`) across all progress-bearing bulb and arc slots.
+   - **`SHORT_TEXT` `TITLE` on arc and linear slots — Fixed**: Wired `[COMPLICATION.TITLE]` across all `44` arc and linear `SHORT_TEXT` slots (stock `ComplicationArc` renders `TITLE` + `TEXT` with or without icon; stock `ComplicationLinear` renders `TITLE` + `TEXT` when `MONOCHROMATIC_IMAGE == null`).
+   - **`xml_preview.py`**: Updated expression/color evaluation to strict runtime truth (`RANGED_VALUE_TYPE` strings only, `IMAGE_STYLE` without legacy `SMALL_IMAGE_TYPE`, `*_AMBIENT` null when omitted, `[COMPLICATION.*]` dynamic color resolution for `WEIGHTED_ELEMENTS_BACKGROUND_COLOR`, and space-separated string support in `WeightedStroke`). Shipped `preview.png` files remain 100% EMPTY-honest (`0` byte changes), all `26/26` touched faces pass official `validator-push-cli` `10/10` and Gradle `assembleDev` + `lint` + `lintVitalRelease`.
+
+---
+
+### 3. Per-Face Provider Policy, `supportedTypes` & Field Audit Table (All 34 Faces)
+
+| Face | Stock Default Providers (`rwf.apk`: `[en/tot]` `primary`; `systemFallback`) | Our `DefaultProviderPolicy` (Owner `EMPTY` Rule) | `supportedTypes` Parity (Post-Fix) | `[COMPLICATION.*]` Field Gaps (Dead Branches & Ignored Fields) |
+|---|---|---|---|---|
+| `abstract` | [en=1/1] prim: none; sys: EMPTY | 1× `EMPTY` (SHORT_TEXT) | Fixed: bulb 8→6 (`-LONG_TEXT,-PHOTO_IMAGE`) | Ignores: `*_AMBIENT`, `RV_COLORS`(1), `GP_COLORS`(1), `WE_COLORS`(1) |
+| `active` | [en=9/9] prim: Fitbit Cal, Fitbit Floors, Fitbit Dist, Fitbit AZM, Fitbit Exercise, Fitbit Steps, Fitbit HR, Pixel Weather, Fitbit Today; sys: WATCH_BATTERY, DATE | 8× `EMPTY` (GOAL_PROGRESS/MONOCHROMATIC_IMAGE/RANGED_VALUE) | Fixed: 5 bulbs 8→6 (`-LT,-PI`); 3 arcs 5→4 (`-LT`) | Dead: `RANGED_VALUE_TYPE==1` (19×), `SMALL_IMAGE_TYPE==2` (5×); Ignores: `*_AMBIENT`, `ST:TITLE`(3) |
+| `adventure` | [en=6/8] prim: Fitbit HR, Fitbit Steps, Pixel Solar, Pixel UV, Fitbit Cal, DeskClock Moon; sys: DATE, WATCH_BATTERY, SUNRISE_SUNSET | 6× `EMPTY` (SHORT_TEXT) | Exact (6 slots) | Dead: `RANGED_VALUE_TYPE==1` (12×); Ignores: `*_AMBIENT`, `RV_COLORS`(6), `GP_COLORS`(6), `ST:TITLE`(4) |
+| `analog` | [en=1/1] prim: Fitbit HR; sys: UNREAD_NOTIFICATION_COUNT | 1× `EMPTY` (RANGED_VALUE) | Fixed: bulb 8→6 (`-LONG_TEXT,-PHOTO_IMAGE`) | Dead: `RANGED_VALUE_TYPE==1` (2×); Ignores: `*_AMBIENT`, `RV_COLORS`(1), `GP_COLORS`(1), `WE_COLORS`(1) |
+| `analog_arcs` | [en=8/11] prim: Fitbit HR, Fitbit Today, SysUI DayDate, Fitbit Steps, Pixel Solar, Pixel UV, Fitbit Cal, Pixel Weather; sys: SUNRISE_SUNSET, WATCH_BATTERY, DATE | 8× `EMPTY` (MONOCHROMATIC_IMAGE/SHORT_TEXT) | Exact (8 slots) | Dead: `RANGED_VALUE_TYPE==1` (16×); Ignores: `*_AMBIENT`, `RV_COLORS`(4), `GP_COLORS`(8), `ST:TITLE`(4) |
+| `analog_bold` | [en=0/7] prim: Pixel Weather, SysUI DayDate, Fitbit Steps, Fitbit HR; sys: SUNRISE_SUNSET, DATE, WATCH_BATTERY | 0 slots | N/A (0 slots; L1) | — |
+| `arts_culture` | [en=0/4] prim: WATCH_BATTERY, Fitbit HR, Pixel Weather, Fitbit Steps; sys: WATCH_BATTERY | 0 slots | N/A (0 slots; L1) | — |
+| `bedtime` | [en=1/1, 1 fixed] prim: DeskClock Alarm; sys: WATCH_BATTERY | 1× `EMPTY` (SHORT_TEXT) | Fixed: arc 7→4 (`-LT,-MONO,-SMALL`) | Ignores: `*_AMBIENT`, `RV_COLORS`(1), `GP_COLORS`(1), `WE_COLORS`(1), `ST:TITLE`(1) |
+| `bold_utility` | [en=4/7] prim: SysUI Battery, Fitbit Steps, Fitbit HR, Pixel Weather; sys: WATCH_BATTERY | 4× `EMPTY` (RANGED_VALUE) | Fixed: 4 arcs (`-LONG_TEXT,+WEIGHTED_ELEMENTS`) | Dead: `RANGED_VALUE_TYPE==1` (12×); Ignores: `*_AMBIENT`, `ST:TITLE`(4) |
+| `chronograph` | [en=1/6, 1 fixed] prim: Pixel Weather; sys: DAY_OF_WEEK | 1× `EMPTY` (SHORT_TEXT) | Exact (1 slot) | Ignores: `*_AMBIENT`, `RV_COLORS`(1), `GP_COLORS`(1), `WE_COLORS`(1), `ST:TITLE`(1) |
+| `colorform` | None (0 stock slots) | 0 slots | Exact (0 slots) | — |
+| `concentric` | [en=4/7] prim: Pixel Weather, Fitbit HR, Fitbit Dist, Fitbit Cardio; sys: WATCH_BATTERY | 4× `EMPTY` (RANGED_VALUE) | Fixed: 4 arcs 5→4 (`-LONG_TEXT`) | Dead: `RANGED_VALUE_TYPE==1` (12×); Ignores: `*_AMBIENT`, `ST:TITLE`(4) |
+| `corsa` | [en=2/6] prim: Assistant, Fitbit HR; sys: WATCH_BATTERY | 2× `EMPTY` (MONOCHROMATIC_IMAGE/RANGED_VALUE) | Exact (2 slots) | Ignores: `*_AMBIENT`, `RV_COLORS`(2), `GP_COLORS`(2) |
+| `create` | [en=0/5] prim: Assistant, WATCH_BATTERY, Fitbit HR, Pixel Weather, Fitbit Steps; sys: WATCH_BATTERY | 4× `EMPTY` (SHORT_TEXT) | Fixed: 4 arcs 5→4 (`-LONG_TEXT`) | Dead: `RANGED_VALUE_TYPE==1` (8×); Ignores: `*_AMBIENT`, `GP_COLORS`(4), `ST:TITLE`(4) |
+| `curry` | [en=5/5, 1 fixed] prim: Pixel Weather, Fitbit Cardio, Fitbit Steps, Fitbit HR, Fitbit Cal; sys: DAY_OF_WEEK, WATCH_BATTERY | 5× `EMPTY` (SHORT_TEXT) | Fixed: `wx` 7→5 (`-LT,-SI,-PI,+WE`); 4 rims 5→4 (`-LT`) | Dead: `RANGED_VALUE_TYPE==1` (8×); Ignores: `*_AMBIENT`, `RV_COLORS`(5), `GP_COLORS`(5), `WE_COLORS`(5), `ST:TITLE`(5) |
+| `digital_bold` | [en=0/3] prim: Pixel Weather, Fitbit HR; sys: SUNRISE_SUNSET, DATE, UNREAD_NOTIFICATION_COUNT | 0 slots | N/A (0 slots; L1) | — |
+| `downtime` | [en=1/1] prim: Fitbit Steps; sys: DAY_AND_DATE | 2× `EMPTY` (SHORT_TEXT) | Fixed: `downtime` 7→5 (`-LT,-SI,-PI,+WE`); `downtimeArc` synthetic `ST,LT` | Ignores: `*_AMBIENT`, `RV_COLORS`(1), `GP_COLORS`(1), `WE_COLORS`(1), `ST:TITLE`(2) |
+| `expedition` | [en=7/9] prim: Fitbit Steps, Pixel AQI, Pixel Weather, SysUI Battery, Fitbit Dist, Fitbit Cardio, SysUI WorldClk; sys: WORLD_CLOCK, WATCH_BATTERY, DAY_AND_DATE | 7× `EMPTY` (SHORT_TEXT) | Exact (7 slots) | Dead: `RANGED_VALUE_TYPE==1` (17×); Ignores: `*_AMBIENT`, `RV_COLORS`(4), `GP_COLORS`(7), `WE_COLORS`(1), `ST:TITLE`(5) |
+| `field` | [en=0/8] prim: Pixel Weather, Fitbit Today, SysUI DayDate, Fitbit HR, Fitbit Cal, Fitbit Dist, Fitbit Steps, Fitbit Floors; sys: DAY_OF_WEEK, DAY_AND_DATE, DATE, WORLD_CLOCK, WATCH_BATTERY | 0 slots | N/A (0 slots; L1) | — |
+| `ink` | [en=4/4] prim: none; sys: EMPTY | 4× `EMPTY` (SHORT_TEXT) | Fixed: 4 bulbs 8→6 (`-LONG_TEXT,-PHOTO_IMAGE`) | Dead: `RANGED_VALUE_TYPE==1` (8×); Ignores: `*_AMBIENT`, `RV_COLORS`(4), `GP_COLORS`(4), `WE_COLORS`(4) |
+| `large_scale` | [en=1/2] prim: Fitbit HR; sys: UNREAD_NOTIFICATION_COUNT | 1× `EMPTY` (SHORT_TEXT) | Fixed: bulb 8→6 (`-LONG_TEXT,-PHOTO_IMAGE`) | Dead: `RANGED_VALUE_TYPE==1` (2×); Ignores: `*_AMBIENT`, `RV_COLORS`(1), `GP_COLORS`(1), `WE_COLORS`(1) |
+| `modular` | [en=7/22] prim: Fitbit Today, Assistant, Fitbit Exercise, Fitbit Cardio, Fitbit HR, Fitbit Steps, Pixel Weather; sys: WATCH_BATTERY | 7× `EMPTY` (RANGED_VALUE/SMALL_IMAGE) | Fixed: 3 bulbs 8→6 (`-LT,-PI`); 4 arcs (`-LT,+WE`) | Dead: `RANGED_VALUE_TYPE==1` (18×), `SMALL_IMAGE_TYPE==2` (3×); Ignores: `*_AMBIENT`, `ST:TITLE`(4) |
+| `pacific` | [en=0/2] prim: Pixel Weather; sys: SUNRISE_SUNSET, DATE | 2× `EMPTY` (SHORT_TEXT) | Fixed: 2 bulbs 8→6 (`-LONG_TEXT,-PHOTO_IMAGE`) | Dead: `RANGED_VALUE_TYPE==1` (4×); Ignores: `*_AMBIENT`, `RV_COLORS`(2), `GP_COLORS`(2), `WE_COLORS`(2) |
+| `pilot` | [en=0/4] prim: Pixel Weather, Fitbit Today, Fitbit Steps; sys: SUNRISE_SUNSET, WATCH_BATTERY, DATE | 0 slots | N/A (0 slots; L1) | — |
+| `pilot_bold` | [en=0/3] prim: Pixel Weather; sys: SUNRISE_SUNSET, DATE | 0 slots | N/A (0 slots; L1) | — |
+| `prime` | [en=1/1] prim: none; sys: EMPTY | 1× `EMPTY` (SHORT_TEXT) | Fixed: added missing `<Complication type="WEIGHTED_ELEMENTS">` (5/5) | Ignores: `*_AMBIENT`, `RV_COLORS`(1), `GP_COLORS`(1), `WE_COLORS`(1), `ST:TITLE`(1) |
+| `reveal` | [en=6/6] prim: Fitbit Steps, Pixel Weather, Fitbit Exercise, Fitbit HR, Pixel Solar, Fitbit Cal; sys: WATCH_BATTERY | 6× `EMPTY` (GOAL_PROGRESS/RANGED_VALUE/SHORT_TEXT/SMALL_IMAGE) | Fixed: 6 bulbs 8→6 (`-LONG_TEXT,-PHOTO_IMAGE`) | Dead: `RANGED_VALUE_TYPE==1` (12×), `SMALL_IMAGE_TYPE==2` (6×); Ignores: `*_AMBIENT` |
+| `rotation` | [en=0/4] prim: Fitbit HR, Pixel Weather, Fitbit Steps, Fitbit Today; sys: SUNRISE_SUNSET, DATE, WATCH_BATTERY | 4× `EMPTY` (SHORT_TEXT) | Exact (4 slots) | Ignores: `*_AMBIENT`, `RV_COLORS`(4), `GP_COLORS`(4), `WE_COLORS`(4) |
+| `school` | [en=1/1] prim: Fitbit Steps; sys: DAY_AND_DATE | 2× `EMPTY` (SHORT_TEXT) | Fixed: `school` 7→5 (`-LT,-SI,-PI,+WE`); `nameArc` synthetic `ST,LT` | Ignores: `*_AMBIENT`, `RV_COLORS`(1), `GP_COLORS`(1), `WE_COLORS`(1), `ST:TITLE`(2) |
+| `shapes` | [en=1/1] prim: Fitbit Today; sys: WATCH_BATTERY | 1× `EMPTY` (SHORT_TEXT) | Fixed: bulb 8→6 (`-LONG_TEXT,-PHOTO_IMAGE`) | Dead: `RANGED_VALUE_TYPE==1` (2×); Ignores: `*_AMBIENT`, `RV_COLORS`(1), `GP_COLORS`(1), `WE_COLORS`(1) |
+| `time_in_time` | [en=3/3] prim: Pixel Weather, Fitbit HR; sys: SUNRISE_SUNSET, DATE, UNREAD_NOTIFICATION_COUNT | 3× `EMPTY` (SHORT_TEXT) | Fixed: 3 bulbs 8→6 (`-LONG_TEXT,-PHOTO_IMAGE`) | Dead: `RANGED_VALUE_TYPE==1` (6×); Ignores: `*_AMBIENT`, `RV_COLORS`(3), `GP_COLORS`(3), `WE_COLORS`(3) |
+| `track` | [en=1/4] prim: Fitbit Steps; sys: WATCH_BATTERY | 4× `EMPTY` (RANGED_VALUE/SHORT_TEXT) | Fixed: bulb `0` 8→6 (`-LT,-PI`); 3 track arcs already exact (2) | Ignores: `*_AMBIENT`, `RV_COLORS`(4), `GP_COLORS`(4) |
+| `vista` | None (0 stock slots) | 0 slots | Exact (0 slots) | — |
+| `weave` | [en=2/3] prim: Assistant, Fitbit Exercise; sys: WATCH_BATTERY | 3× `EMPTY` (SHORT_TEXT) | Fixed: 3 bulbs 8→6 (`-LONG_TEXT,-PHOTO_IMAGE`) | Ignores: `*_AMBIENT`, `RV_COLORS`(3), `GP_COLORS`(3), `WE_COLORS`(3) |

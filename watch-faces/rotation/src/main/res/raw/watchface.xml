@@ -103,768 +103,984 @@
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingOval x="0" y="0" width="109" height="109" />
       <Complication type="SHORT_TEXT">
-        <PartDraw x="0" y="0" width="109" height="109" alpha="30">
-          <Ellipse x="3" y="3" width="103" height="103">
-            <Fill color="[CONFIGURATION.themeColor.1]" />
-          </Ellipse>
-        </PartDraw>
         <Condition>
           <Expressions>
-            <Expression name="rot0_it">[COMPLICATION.MONOCHROMATIC_IMAGE] != null &amp;&amp; [COMPLICATION.TITLE] != null</Expression>
-            <Expression name="rot0_t">[COMPLICATION.TITLE] != null</Expression>
-            <Expression name="rot0_i">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+            <Expression name="rot_lay_0_1">[CONFIGURATION.layout] == "max"</Expression>
           </Expressions>
-          <Compare expression="rot0_it">
-            <PartText x="9" y="15" width="91" height="25">
-              <Variant mode="AMBIENT" target="alpha" value="220" />
-              <Text align="CENTER">
-                <Font family="facefont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
-                  <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
-                  </Template>
-                </Font>
-              </Text>
-            </PartText>
-            <PartText x="9" y="38" width="91" height="35">
-              <Variant mode="AMBIENT" target="alpha" value="220" />
-              <Text align="CENTER">
-                <Font family="facefont" size="29" weight="BOLD" color="#FFFFFFFF">
-                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-                  </Template>
-                </Font>
-              </Text>
-            </PartText>
-            <PartImage x="42" y="75" width="25" height="25" tintColor="[CONFIGURATION.themeColor.1]">
-              <Variant mode="AMBIENT" target="alpha" value="170" />
-              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
-            </PartImage>
+          <Compare expression="rot_lay_0_1">
+            <Group name="g_rot_lay_0_1" x="0" y="0" width="109" height="109">
+              <PartDraw x="0" y="0" width="109" height="109" alpha="30">
+                <Ellipse x="3" y="3" width="103" height="103">
+                  <Fill color="[CONFIGURATION.themeColor.1]" />
+                </Ellipse>
+              </PartDraw>
+              <Condition>
+                <Expressions>
+                  <Expression name="rot0_it">[COMPLICATION.MONOCHROMATIC_IMAGE] != null &amp;&amp; [COMPLICATION.TITLE] != null</Expression>
+                  <Expression name="rot0_t">[COMPLICATION.TITLE] != null</Expression>
+                  <Expression name="rot0_i">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+                </Expressions>
+                <Compare expression="rot0_it">
+                  <PartText x="9" y="15" width="91" height="25">
+                    <Variant mode="AMBIENT" target="alpha" value="220" />
+                    <Text align="CENTER">
+                      <Font family="facefont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
+                        <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+                        </Template>
+                      </Font>
+                    </Text>
+                  </PartText>
+                  <PartText x="9" y="38" width="91" height="35">
+                    <Variant mode="AMBIENT" target="alpha" value="220" />
+                    <Text align="CENTER">
+                      <Font family="facefont" size="29" weight="BOLD" color="#FFFFFFFF">
+                        <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                        </Template>
+                      </Font>
+                    </Text>
+                  </PartText>
+                  <PartImage x="42" y="75" width="25" height="25" tintColor="[CONFIGURATION.themeColor.1]">
+                    <Variant mode="AMBIENT" target="alpha" value="170" />
+                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="rot0_t">
+                  <PartText x="9" y="24" width="91" height="27">
+                    <Variant mode="AMBIENT" target="alpha" value="220" />
+                    <Text align="CENTER">
+                      <Font family="facefont" size="23" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
+                        <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+                        </Template>
+                      </Font>
+                    </Text>
+                  </PartText>
+                  <PartText x="9" y="50" width="91" height="37">
+                    <Variant mode="AMBIENT" target="alpha" value="220" />
+                    <Text align="CENTER">
+                      <Font family="facefont" size="31" weight="BOLD" color="#FFFFFFFF">
+                        <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                        </Template>
+                      </Font>
+                    </Text>
+                  </PartText>
+                </Compare>
+                <Compare expression="rot0_i">
+                  <PartText x="9" y="24" width="91" height="41">
+                    <Variant mode="AMBIENT" target="alpha" value="220" />
+                    <Text align="CENTER">
+                      <Font family="facefont" size="31" weight="BOLD" color="#FFFFFFFF">
+                        <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                        </Template>
+                      </Font>
+                    </Text>
+                  </PartText>
+                  <PartImage x="42" y="69" width="25" height="25" tintColor="[CONFIGURATION.themeColor.1]">
+                    <Variant mode="AMBIENT" target="alpha" value="170" />
+                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                  </PartImage>
+                </Compare>
+                <Default>
+                  <PartText x="9" y="34" width="91" height="41">
+                    <Variant mode="AMBIENT" target="alpha" value="220" />
+                    <Text align="CENTER">
+                      <Font family="facefont" size="33" weight="BOLD" color="#FFFFFFFF">
+                        <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                        </Template>
+                      </Font>
+                    </Text>
+                  </PartText>
+                </Default>
+              </Condition>
+            </Group>
           </Compare>
-          <Compare expression="rot0_t">
-            <PartText x="9" y="24" width="91" height="27">
-              <Variant mode="AMBIENT" target="alpha" value="220" />
-              <Text align="CENTER">
-                <Font family="facefont" size="23" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
-                  <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
-                  </Template>
-                </Font>
-              </Text>
-            </PartText>
-            <PartText x="9" y="50" width="91" height="37">
-              <Variant mode="AMBIENT" target="alpha" value="220" />
-              <Text align="CENTER">
-                <Font family="facefont" size="31" weight="BOLD" color="#FFFFFFFF">
-                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-                  </Template>
-                </Font>
-              </Text>
-            </PartText>
-          </Compare>
-          <Compare expression="rot0_i">
-            <PartText x="9" y="24" width="91" height="41">
-              <Variant mode="AMBIENT" target="alpha" value="220" />
-              <Text align="CENTER">
-                <Font family="facefont" size="31" weight="BOLD" color="#FFFFFFFF">
-                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-                  </Template>
-                </Font>
-              </Text>
-            </PartText>
-            <PartImage x="42" y="69" width="25" height="25" tintColor="[CONFIGURATION.themeColor.1]">
-              <Variant mode="AMBIENT" target="alpha" value="170" />
-              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
-            </PartImage>
-          </Compare>
-          <Default>
-            <PartText x="9" y="34" width="91" height="41">
-              <Variant mode="AMBIENT" target="alpha" value="220" />
-              <Text align="CENTER">
-                <Font family="facefont" size="33" weight="BOLD" color="#FFFFFFFF">
-                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-                  </Template>
-                </Font>
-              </Text>
-            </PartText>
-          </Default>
         </Condition>
       </Complication>
       <Complication type="MONOCHROMATIC_IMAGE">
-        <PartDraw x="0" y="0" width="109" height="109" alpha="30">
-          <Ellipse x="3" y="3" width="103" height="103">
-            <Fill color="[CONFIGURATION.themeColor.1]" />
-          </Ellipse>
-        </PartDraw>
-        <PartImage x="26" y="26" width="57" height="57">
-          <Variant mode="AMBIENT" target="alpha" value="170" />
-          <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
-        </PartImage>
+        <Condition>
+          <Expressions>
+            <Expression name="rot_lay_0_2">[CONFIGURATION.layout] == "max"</Expression>
+          </Expressions>
+          <Compare expression="rot_lay_0_2">
+            <Group name="g_rot_lay_0_2" x="0" y="0" width="109" height="109">
+              <PartDraw x="0" y="0" width="109" height="109" alpha="30">
+                <Ellipse x="3" y="3" width="103" height="103">
+                  <Fill color="[CONFIGURATION.themeColor.1]" />
+                </Ellipse>
+              </PartDraw>
+              <PartImage x="26" y="26" width="57" height="57">
+                <Variant mode="AMBIENT" target="alpha" value="170" />
+                <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+              </PartImage>
+            </Group>
+          </Compare>
+        </Condition>
       </Complication>
       <Complication type="SMALL_IMAGE">
-        <PartDraw x="0" y="0" width="109" height="109" alpha="30">
-          <Ellipse x="3" y="3" width="103" height="103">
-            <Fill color="[CONFIGURATION.themeColor.1]" />
-          </Ellipse>
-        </PartDraw>
-        <PartImage x="26" y="26" width="57" height="57">
-          <Variant mode="AMBIENT" target="alpha" value="170" />
-          <Image resource="[COMPLICATION.SMALL_IMAGE]" />
-        </PartImage>
+        <Condition>
+          <Expressions>
+            <Expression name="rot_lay_0_3">[CONFIGURATION.layout] == "max"</Expression>
+          </Expressions>
+          <Compare expression="rot_lay_0_3">
+            <Group name="g_rot_lay_0_3" x="0" y="0" width="109" height="109">
+              <PartDraw x="0" y="0" width="109" height="109" alpha="30">
+                <Ellipse x="3" y="3" width="103" height="103">
+                  <Fill color="[CONFIGURATION.themeColor.1]" />
+                </Ellipse>
+              </PartDraw>
+              <PartImage x="26" y="26" width="57" height="57">
+                <Variant mode="AMBIENT" target="alpha" value="170" />
+                <Image resource="[COMPLICATION.SMALL_IMAGE]" />
+              </PartImage>
+            </Group>
+          </Compare>
+        </Condition>
       </Complication>
       <Complication type="RANGED_VALUE">
-        <PartDraw x="6" y="6" width="97" height="97">
-          <Arc centerX="48.5" centerY="48.5" width="90" height="90" startAngle="0" endAngle="360">
-            <Stroke color="#33FFFFFF" thickness="7" cap="ROUND" />
-          </Arc>
-        </PartDraw>
-        <PartDraw x="6" y="6" width="97" height="97">
-          <Arc centerX="48.5" centerY="48.5" width="90" height="90" startAngle="0" endAngle="360">
-            <Transform target="endAngle" value="0 + ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) * 360 / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1, 1000000)" />
-            <Stroke color="#FFFFFFFF" thickness="7" cap="ROUND" />
-          </Arc>
-        </PartDraw>
-        <Group name="ind" x="0" y="0" width="109" height="109" pivotX="0.5" pivotY="0.5">
-          <Transform target="angle" value="0 + ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1, 1000000) * 360" />
-          <PartDraw x="43" y="6" width="22" height="22">
-            <Ellipse x="0" y="0" width="22" height="22">
-              <Fill color="#FFFFFFFF" />
-            </Ellipse>
-            <Ellipse x="3" y="3" width="16" height="16">
-              <Fill color="#FFFFFFFF" />
-            </Ellipse>
-          </PartDraw>
-        </Group>
-        <PartText x="3" y="40" width="103" height="41">
-          <Variant mode="AMBIENT" target="alpha" value="220" />
-          <Text align="CENTER">
-            <Font family="facefont" size="36" weight="BOLD" color="#FFFFFFFF">
-              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-              </Template>
-            </Font>
-          </Text>
-        </PartText>
+        <Condition>
+          <Expressions>
+            <Expression name="rot_lay_0_4">[CONFIGURATION.layout] == "max"</Expression>
+          </Expressions>
+          <Compare expression="rot_lay_0_4">
+            <Group name="g_rot_lay_0_4" x="0" y="0" width="109" height="109">
+              <PartDraw x="6" y="6" width="97" height="97">
+                <Arc centerX="48.5" centerY="48.5" width="90" height="90" startAngle="0" endAngle="360">
+                  <Stroke color="#33FFFFFF" thickness="7" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+              <PartDraw x="6" y="6" width="97" height="97">
+                <Arc centerX="48.5" centerY="48.5" width="90" height="90" startAngle="0" endAngle="360">
+                  <Transform target="endAngle" value="0 + ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) * 360 / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1, 1000000)" />
+                  <Stroke color="#FFFFFFFF" thickness="7" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+              <Group name="ind" x="0" y="0" width="109" height="109" pivotX="0.5" pivotY="0.5">
+                <Transform target="angle" value="0 + ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1, 1000000) * 360" />
+                <PartDraw x="43" y="6" width="22" height="22">
+                  <Ellipse x="0" y="0" width="22" height="22">
+                    <Fill color="#FFFFFFFF" />
+                  </Ellipse>
+                  <Ellipse x="3" y="3" width="16" height="16">
+                    <Fill color="#FFFFFFFF" />
+                  </Ellipse>
+                </PartDraw>
+              </Group>
+              <PartText x="3" y="40" width="103" height="41">
+                <Variant mode="AMBIENT" target="alpha" value="220" />
+                <Text align="CENTER">
+                  <Font family="facefont" size="36" weight="BOLD" color="#FFFFFFFF">
+                    <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                    </Template>
+                  </Font>
+                </Text>
+              </PartText>
+            </Group>
+          </Compare>
+        </Condition>
       </Complication>
       <Complication type="GOAL_PROGRESS">
-        <PartDraw x="6" y="6" width="97" height="97">
-          <Arc centerX="48.5" centerY="48.5" width="90" height="90" startAngle="0" endAngle="360">
-            <Stroke color="#33FFFFFF" thickness="7" cap="ROUND" />
-          </Arc>
-        </PartDraw>
-        <PartDraw x="6" y="6" width="97" height="97">
-          <Arc centerX="48.5" centerY="48.5" width="90" height="90" startAngle="0" endAngle="360">
-            <Transform target="endAngle" value="0 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1) * 360" />
-            <Stroke color="#FFFFFFFF" thickness="7" cap="ROUND" />
-          </Arc>
-        </PartDraw>
-        <Group name="ind" x="0" y="0" width="109" height="109" pivotX="0.5" pivotY="0.5">
-          <Transform target="angle" value="0 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1) * 360" />
-          <PartDraw x="43" y="6" width="22" height="22">
-            <Ellipse x="0" y="0" width="22" height="22">
-              <Fill color="#FFFFFFFF" />
-            </Ellipse>
-            <Ellipse x="3" y="3" width="16" height="16">
-              <Fill color="#FFFFFFFF" />
-            </Ellipse>
-          </PartDraw>
-        </Group>
-        <PartText x="3" y="40" width="103" height="41">
-          <Variant mode="AMBIENT" target="alpha" value="220" />
-          <Text align="CENTER">
-            <Font family="facefont" size="36" weight="BOLD" color="#FFFFFFFF">
-              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-              </Template>
-            </Font>
-          </Text>
-        </PartText>
+        <Condition>
+          <Expressions>
+            <Expression name="rot_lay_0_5">[CONFIGURATION.layout] == "max"</Expression>
+          </Expressions>
+          <Compare expression="rot_lay_0_5">
+            <Group name="g_rot_lay_0_5" x="0" y="0" width="109" height="109">
+              <PartDraw x="6" y="6" width="97" height="97">
+                <Arc centerX="48.5" centerY="48.5" width="90" height="90" startAngle="0" endAngle="360">
+                  <Stroke color="#33FFFFFF" thickness="7" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+              <PartDraw x="6" y="6" width="97" height="97">
+                <Arc centerX="48.5" centerY="48.5" width="90" height="90" startAngle="0" endAngle="360">
+                  <Transform target="endAngle" value="0 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1) * 360" />
+                  <Stroke color="#FFFFFFFF" thickness="7" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+              <Group name="ind" x="0" y="0" width="109" height="109" pivotX="0.5" pivotY="0.5">
+                <Transform target="angle" value="0 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1) * 360" />
+                <PartDraw x="43" y="6" width="22" height="22">
+                  <Ellipse x="0" y="0" width="22" height="22">
+                    <Fill color="#FFFFFFFF" />
+                  </Ellipse>
+                  <Ellipse x="3" y="3" width="16" height="16">
+                    <Fill color="#FFFFFFFF" />
+                  </Ellipse>
+                </PartDraw>
+              </Group>
+              <PartText x="3" y="40" width="103" height="41">
+                <Variant mode="AMBIENT" target="alpha" value="220" />
+                <Text align="CENTER">
+                  <Font family="facefont" size="36" weight="BOLD" color="#FFFFFFFF">
+                    <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                    </Template>
+                  </Font>
+                </Text>
+              </PartText>
+            </Group>
+          </Compare>
+        </Condition>
       </Complication>
       <Complication type="WEIGHTED_ELEMENTS">
-        <PartDraw x="6" y="6" width="97" height="97">
-          <Arc centerX="48.5" centerY="48.5" width="90" height="90" startAngle="0" endAngle="360">
-            <Stroke color="#33FFFFFF" thickness="7" cap="ROUND" />
-          </Arc>
-        </PartDraw>
-        <PartText x="3" y="40" width="103" height="41">
-          <Variant mode="AMBIENT" target="alpha" value="220" />
-          <Text align="CENTER">
-            <Font family="facefont" size="36" weight="BOLD" color="#FFFFFFFF">
-              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-              </Template>
-            </Font>
-          </Text>
-        </PartText>
+        <Condition>
+          <Expressions>
+            <Expression name="rot_lay_0_6">[CONFIGURATION.layout] == "max"</Expression>
+          </Expressions>
+          <Compare expression="rot_lay_0_6">
+            <Group name="g_rot_lay_0_6" x="0" y="0" width="109" height="109">
+              <PartDraw x="6" y="6" width="97" height="97">
+                <Arc centerX="48.5" centerY="48.5" width="90" height="90" startAngle="0" endAngle="360">
+                  <Stroke color="#33FFFFFF" thickness="7" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+              <PartText x="3" y="40" width="103" height="41">
+                <Variant mode="AMBIENT" target="alpha" value="220" />
+                <Text align="CENTER">
+                  <Font family="facefont" size="36" weight="BOLD" color="#FFFFFFFF">
+                    <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                    </Template>
+                  </Font>
+                </Text>
+              </PartText>
+            </Group>
+          </Compare>
+        </Condition>
       </Complication>
     </ComplicationSlot>
     <ComplicationSlot slotId="1" x="170" y="81" width="109" height="109" supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingOval x="0" y="0" width="109" height="109" />
       <Complication type="SHORT_TEXT">
-        <PartDraw x="0" y="0" width="109" height="109" alpha="30">
-          <Ellipse x="3" y="3" width="103" height="103">
-            <Fill color="[CONFIGURATION.themeColor.1]" />
-          </Ellipse>
-        </PartDraw>
         <Condition>
           <Expressions>
-            <Expression name="rot1_it">[COMPLICATION.MONOCHROMATIC_IMAGE] != null &amp;&amp; [COMPLICATION.TITLE] != null</Expression>
-            <Expression name="rot1_t">[COMPLICATION.TITLE] != null</Expression>
-            <Expression name="rot1_i">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+            <Expression name="rot_lay_1_7">[CONFIGURATION.layout] == "max"</Expression>
           </Expressions>
-          <Compare expression="rot1_it">
-            <PartText x="9" y="15" width="91" height="25">
-              <Variant mode="AMBIENT" target="alpha" value="220" />
-              <Text align="CENTER">
-                <Font family="facefont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
-                  <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
-                  </Template>
-                </Font>
-              </Text>
-            </PartText>
-            <PartText x="9" y="38" width="91" height="35">
-              <Variant mode="AMBIENT" target="alpha" value="220" />
-              <Text align="CENTER">
-                <Font family="facefont" size="29" weight="BOLD" color="#FFFFFFFF">
-                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-                  </Template>
-                </Font>
-              </Text>
-            </PartText>
-            <PartImage x="42" y="75" width="25" height="25" tintColor="[CONFIGURATION.themeColor.1]">
-              <Variant mode="AMBIENT" target="alpha" value="170" />
-              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
-            </PartImage>
+          <Compare expression="rot_lay_1_7">
+            <Group name="g_rot_lay_1_7" x="0" y="0" width="109" height="109">
+              <PartDraw x="0" y="0" width="109" height="109" alpha="30">
+                <Ellipse x="3" y="3" width="103" height="103">
+                  <Fill color="[CONFIGURATION.themeColor.1]" />
+                </Ellipse>
+              </PartDraw>
+              <Condition>
+                <Expressions>
+                  <Expression name="rot1_it">[COMPLICATION.MONOCHROMATIC_IMAGE] != null &amp;&amp; [COMPLICATION.TITLE] != null</Expression>
+                  <Expression name="rot1_t">[COMPLICATION.TITLE] != null</Expression>
+                  <Expression name="rot1_i">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+                </Expressions>
+                <Compare expression="rot1_it">
+                  <PartText x="9" y="15" width="91" height="25">
+                    <Variant mode="AMBIENT" target="alpha" value="220" />
+                    <Text align="CENTER">
+                      <Font family="facefont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
+                        <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+                        </Template>
+                      </Font>
+                    </Text>
+                  </PartText>
+                  <PartText x="9" y="38" width="91" height="35">
+                    <Variant mode="AMBIENT" target="alpha" value="220" />
+                    <Text align="CENTER">
+                      <Font family="facefont" size="29" weight="BOLD" color="#FFFFFFFF">
+                        <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                        </Template>
+                      </Font>
+                    </Text>
+                  </PartText>
+                  <PartImage x="42" y="75" width="25" height="25" tintColor="[CONFIGURATION.themeColor.1]">
+                    <Variant mode="AMBIENT" target="alpha" value="170" />
+                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="rot1_t">
+                  <PartText x="9" y="24" width="91" height="27">
+                    <Variant mode="AMBIENT" target="alpha" value="220" />
+                    <Text align="CENTER">
+                      <Font family="facefont" size="23" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
+                        <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+                        </Template>
+                      </Font>
+                    </Text>
+                  </PartText>
+                  <PartText x="9" y="50" width="91" height="37">
+                    <Variant mode="AMBIENT" target="alpha" value="220" />
+                    <Text align="CENTER">
+                      <Font family="facefont" size="31" weight="BOLD" color="#FFFFFFFF">
+                        <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                        </Template>
+                      </Font>
+                    </Text>
+                  </PartText>
+                </Compare>
+                <Compare expression="rot1_i">
+                  <PartText x="9" y="24" width="91" height="41">
+                    <Variant mode="AMBIENT" target="alpha" value="220" />
+                    <Text align="CENTER">
+                      <Font family="facefont" size="31" weight="BOLD" color="#FFFFFFFF">
+                        <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                        </Template>
+                      </Font>
+                    </Text>
+                  </PartText>
+                  <PartImage x="42" y="69" width="25" height="25" tintColor="[CONFIGURATION.themeColor.1]">
+                    <Variant mode="AMBIENT" target="alpha" value="170" />
+                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                  </PartImage>
+                </Compare>
+                <Default>
+                  <PartText x="9" y="34" width="91" height="41">
+                    <Variant mode="AMBIENT" target="alpha" value="220" />
+                    <Text align="CENTER">
+                      <Font family="facefont" size="33" weight="BOLD" color="#FFFFFFFF">
+                        <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                        </Template>
+                      </Font>
+                    </Text>
+                  </PartText>
+                </Default>
+              </Condition>
+            </Group>
           </Compare>
-          <Compare expression="rot1_t">
-            <PartText x="9" y="24" width="91" height="27">
-              <Variant mode="AMBIENT" target="alpha" value="220" />
-              <Text align="CENTER">
-                <Font family="facefont" size="23" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
-                  <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
-                  </Template>
-                </Font>
-              </Text>
-            </PartText>
-            <PartText x="9" y="50" width="91" height="37">
-              <Variant mode="AMBIENT" target="alpha" value="220" />
-              <Text align="CENTER">
-                <Font family="facefont" size="31" weight="BOLD" color="#FFFFFFFF">
-                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-                  </Template>
-                </Font>
-              </Text>
-            </PartText>
-          </Compare>
-          <Compare expression="rot1_i">
-            <PartText x="9" y="24" width="91" height="41">
-              <Variant mode="AMBIENT" target="alpha" value="220" />
-              <Text align="CENTER">
-                <Font family="facefont" size="31" weight="BOLD" color="#FFFFFFFF">
-                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-                  </Template>
-                </Font>
-              </Text>
-            </PartText>
-            <PartImage x="42" y="69" width="25" height="25" tintColor="[CONFIGURATION.themeColor.1]">
-              <Variant mode="AMBIENT" target="alpha" value="170" />
-              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
-            </PartImage>
-          </Compare>
-          <Default>
-            <PartText x="9" y="34" width="91" height="41">
-              <Variant mode="AMBIENT" target="alpha" value="220" />
-              <Text align="CENTER">
-                <Font family="facefont" size="33" weight="BOLD" color="#FFFFFFFF">
-                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-                  </Template>
-                </Font>
-              </Text>
-            </PartText>
-          </Default>
         </Condition>
       </Complication>
       <Complication type="MONOCHROMATIC_IMAGE">
-        <PartDraw x="0" y="0" width="109" height="109" alpha="30">
-          <Ellipse x="3" y="3" width="103" height="103">
-            <Fill color="[CONFIGURATION.themeColor.1]" />
-          </Ellipse>
-        </PartDraw>
-        <PartImage x="26" y="26" width="57" height="57">
-          <Variant mode="AMBIENT" target="alpha" value="170" />
-          <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
-        </PartImage>
+        <Condition>
+          <Expressions>
+            <Expression name="rot_lay_1_8">[CONFIGURATION.layout] == "max"</Expression>
+          </Expressions>
+          <Compare expression="rot_lay_1_8">
+            <Group name="g_rot_lay_1_8" x="0" y="0" width="109" height="109">
+              <PartDraw x="0" y="0" width="109" height="109" alpha="30">
+                <Ellipse x="3" y="3" width="103" height="103">
+                  <Fill color="[CONFIGURATION.themeColor.1]" />
+                </Ellipse>
+              </PartDraw>
+              <PartImage x="26" y="26" width="57" height="57">
+                <Variant mode="AMBIENT" target="alpha" value="170" />
+                <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+              </PartImage>
+            </Group>
+          </Compare>
+        </Condition>
       </Complication>
       <Complication type="SMALL_IMAGE">
-        <PartDraw x="0" y="0" width="109" height="109" alpha="30">
-          <Ellipse x="3" y="3" width="103" height="103">
-            <Fill color="[CONFIGURATION.themeColor.1]" />
-          </Ellipse>
-        </PartDraw>
-        <PartImage x="26" y="26" width="57" height="57">
-          <Variant mode="AMBIENT" target="alpha" value="170" />
-          <Image resource="[COMPLICATION.SMALL_IMAGE]" />
-        </PartImage>
+        <Condition>
+          <Expressions>
+            <Expression name="rot_lay_1_9">[CONFIGURATION.layout] == "max"</Expression>
+          </Expressions>
+          <Compare expression="rot_lay_1_9">
+            <Group name="g_rot_lay_1_9" x="0" y="0" width="109" height="109">
+              <PartDraw x="0" y="0" width="109" height="109" alpha="30">
+                <Ellipse x="3" y="3" width="103" height="103">
+                  <Fill color="[CONFIGURATION.themeColor.1]" />
+                </Ellipse>
+              </PartDraw>
+              <PartImage x="26" y="26" width="57" height="57">
+                <Variant mode="AMBIENT" target="alpha" value="170" />
+                <Image resource="[COMPLICATION.SMALL_IMAGE]" />
+              </PartImage>
+            </Group>
+          </Compare>
+        </Condition>
       </Complication>
       <Complication type="RANGED_VALUE">
-        <PartDraw x="6" y="6" width="97" height="97">
-          <Arc centerX="48.5" centerY="48.5" width="90" height="90" startAngle="0" endAngle="360">
-            <Stroke color="#33FFFFFF" thickness="7" cap="ROUND" />
-          </Arc>
-        </PartDraw>
-        <PartDraw x="6" y="6" width="97" height="97">
-          <Arc centerX="48.5" centerY="48.5" width="90" height="90" startAngle="0" endAngle="360">
-            <Transform target="endAngle" value="0 + ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) * 360 / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1, 1000000)" />
-            <Stroke color="#FFFFFFFF" thickness="7" cap="ROUND" />
-          </Arc>
-        </PartDraw>
-        <Group name="ind" x="0" y="0" width="109" height="109" pivotX="0.5" pivotY="0.5">
-          <Transform target="angle" value="0 + ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1, 1000000) * 360" />
-          <PartDraw x="43" y="6" width="22" height="22">
-            <Ellipse x="0" y="0" width="22" height="22">
-              <Fill color="#FFFFFFFF" />
-            </Ellipse>
-            <Ellipse x="3" y="3" width="16" height="16">
-              <Fill color="#FFFFFFFF" />
-            </Ellipse>
-          </PartDraw>
-        </Group>
-        <PartText x="3" y="40" width="103" height="41">
-          <Variant mode="AMBIENT" target="alpha" value="220" />
-          <Text align="CENTER">
-            <Font family="facefont" size="36" weight="BOLD" color="#FFFFFFFF">
-              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-              </Template>
-            </Font>
-          </Text>
-        </PartText>
+        <Condition>
+          <Expressions>
+            <Expression name="rot_lay_1_10">[CONFIGURATION.layout] == "max"</Expression>
+          </Expressions>
+          <Compare expression="rot_lay_1_10">
+            <Group name="g_rot_lay_1_10" x="0" y="0" width="109" height="109">
+              <PartDraw x="6" y="6" width="97" height="97">
+                <Arc centerX="48.5" centerY="48.5" width="90" height="90" startAngle="0" endAngle="360">
+                  <Stroke color="#33FFFFFF" thickness="7" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+              <PartDraw x="6" y="6" width="97" height="97">
+                <Arc centerX="48.5" centerY="48.5" width="90" height="90" startAngle="0" endAngle="360">
+                  <Transform target="endAngle" value="0 + ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) * 360 / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1, 1000000)" />
+                  <Stroke color="#FFFFFFFF" thickness="7" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+              <Group name="ind" x="0" y="0" width="109" height="109" pivotX="0.5" pivotY="0.5">
+                <Transform target="angle" value="0 + ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1, 1000000) * 360" />
+                <PartDraw x="43" y="6" width="22" height="22">
+                  <Ellipse x="0" y="0" width="22" height="22">
+                    <Fill color="#FFFFFFFF" />
+                  </Ellipse>
+                  <Ellipse x="3" y="3" width="16" height="16">
+                    <Fill color="#FFFFFFFF" />
+                  </Ellipse>
+                </PartDraw>
+              </Group>
+              <PartText x="3" y="40" width="103" height="41">
+                <Variant mode="AMBIENT" target="alpha" value="220" />
+                <Text align="CENTER">
+                  <Font family="facefont" size="36" weight="BOLD" color="#FFFFFFFF">
+                    <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                    </Template>
+                  </Font>
+                </Text>
+              </PartText>
+            </Group>
+          </Compare>
+        </Condition>
       </Complication>
       <Complication type="GOAL_PROGRESS">
-        <PartDraw x="6" y="6" width="97" height="97">
-          <Arc centerX="48.5" centerY="48.5" width="90" height="90" startAngle="0" endAngle="360">
-            <Stroke color="#33FFFFFF" thickness="7" cap="ROUND" />
-          </Arc>
-        </PartDraw>
-        <PartDraw x="6" y="6" width="97" height="97">
-          <Arc centerX="48.5" centerY="48.5" width="90" height="90" startAngle="0" endAngle="360">
-            <Transform target="endAngle" value="0 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1) * 360" />
-            <Stroke color="#FFFFFFFF" thickness="7" cap="ROUND" />
-          </Arc>
-        </PartDraw>
-        <Group name="ind" x="0" y="0" width="109" height="109" pivotX="0.5" pivotY="0.5">
-          <Transform target="angle" value="0 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1) * 360" />
-          <PartDraw x="43" y="6" width="22" height="22">
-            <Ellipse x="0" y="0" width="22" height="22">
-              <Fill color="#FFFFFFFF" />
-            </Ellipse>
-            <Ellipse x="3" y="3" width="16" height="16">
-              <Fill color="#FFFFFFFF" />
-            </Ellipse>
-          </PartDraw>
-        </Group>
-        <PartText x="3" y="40" width="103" height="41">
-          <Variant mode="AMBIENT" target="alpha" value="220" />
-          <Text align="CENTER">
-            <Font family="facefont" size="36" weight="BOLD" color="#FFFFFFFF">
-              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-              </Template>
-            </Font>
-          </Text>
-        </PartText>
+        <Condition>
+          <Expressions>
+            <Expression name="rot_lay_1_11">[CONFIGURATION.layout] == "max"</Expression>
+          </Expressions>
+          <Compare expression="rot_lay_1_11">
+            <Group name="g_rot_lay_1_11" x="0" y="0" width="109" height="109">
+              <PartDraw x="6" y="6" width="97" height="97">
+                <Arc centerX="48.5" centerY="48.5" width="90" height="90" startAngle="0" endAngle="360">
+                  <Stroke color="#33FFFFFF" thickness="7" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+              <PartDraw x="6" y="6" width="97" height="97">
+                <Arc centerX="48.5" centerY="48.5" width="90" height="90" startAngle="0" endAngle="360">
+                  <Transform target="endAngle" value="0 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1) * 360" />
+                  <Stroke color="#FFFFFFFF" thickness="7" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+              <Group name="ind" x="0" y="0" width="109" height="109" pivotX="0.5" pivotY="0.5">
+                <Transform target="angle" value="0 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1) * 360" />
+                <PartDraw x="43" y="6" width="22" height="22">
+                  <Ellipse x="0" y="0" width="22" height="22">
+                    <Fill color="#FFFFFFFF" />
+                  </Ellipse>
+                  <Ellipse x="3" y="3" width="16" height="16">
+                    <Fill color="#FFFFFFFF" />
+                  </Ellipse>
+                </PartDraw>
+              </Group>
+              <PartText x="3" y="40" width="103" height="41">
+                <Variant mode="AMBIENT" target="alpha" value="220" />
+                <Text align="CENTER">
+                  <Font family="facefont" size="36" weight="BOLD" color="#FFFFFFFF">
+                    <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                    </Template>
+                  </Font>
+                </Text>
+              </PartText>
+            </Group>
+          </Compare>
+        </Condition>
       </Complication>
       <Complication type="WEIGHTED_ELEMENTS">
-        <PartDraw x="6" y="6" width="97" height="97">
-          <Arc centerX="48.5" centerY="48.5" width="90" height="90" startAngle="0" endAngle="360">
-            <Stroke color="#33FFFFFF" thickness="7" cap="ROUND" />
-          </Arc>
-        </PartDraw>
-        <PartText x="3" y="40" width="103" height="41">
-          <Variant mode="AMBIENT" target="alpha" value="220" />
-          <Text align="CENTER">
-            <Font family="facefont" size="36" weight="BOLD" color="#FFFFFFFF">
-              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-              </Template>
-            </Font>
-          </Text>
-        </PartText>
+        <Condition>
+          <Expressions>
+            <Expression name="rot_lay_1_12">[CONFIGURATION.layout] == "max"</Expression>
+          </Expressions>
+          <Compare expression="rot_lay_1_12">
+            <Group name="g_rot_lay_1_12" x="0" y="0" width="109" height="109">
+              <PartDraw x="6" y="6" width="97" height="97">
+                <Arc centerX="48.5" centerY="48.5" width="90" height="90" startAngle="0" endAngle="360">
+                  <Stroke color="#33FFFFFF" thickness="7" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+              <PartText x="3" y="40" width="103" height="41">
+                <Variant mode="AMBIENT" target="alpha" value="220" />
+                <Text align="CENTER">
+                  <Font family="facefont" size="36" weight="BOLD" color="#FFFFFFFF">
+                    <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                    </Template>
+                  </Font>
+                </Text>
+              </PartText>
+            </Group>
+          </Compare>
+        </Condition>
       </Complication>
     </ComplicationSlot>
     <ComplicationSlot slotId="2" x="260" y="170" width="109" height="109" supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingOval x="0" y="0" width="109" height="109" />
       <Complication type="SHORT_TEXT">
-        <PartDraw x="0" y="0" width="109" height="109" alpha="30">
-          <Ellipse x="3" y="3" width="103" height="103">
-            <Fill color="[CONFIGURATION.themeColor.1]" />
-          </Ellipse>
-        </PartDraw>
         <Condition>
           <Expressions>
-            <Expression name="rot2_it">[COMPLICATION.MONOCHROMATIC_IMAGE] != null &amp;&amp; [COMPLICATION.TITLE] != null</Expression>
-            <Expression name="rot2_t">[COMPLICATION.TITLE] != null</Expression>
-            <Expression name="rot2_i">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+            <Expression name="rot_lay_2_13">[CONFIGURATION.layout] == "max"</Expression>
           </Expressions>
-          <Compare expression="rot2_it">
-            <PartText x="9" y="15" width="91" height="25">
-              <Variant mode="AMBIENT" target="alpha" value="220" />
-              <Text align="CENTER">
-                <Font family="facefont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
-                  <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
-                  </Template>
-                </Font>
-              </Text>
-            </PartText>
-            <PartText x="9" y="38" width="91" height="35">
-              <Variant mode="AMBIENT" target="alpha" value="220" />
-              <Text align="CENTER">
-                <Font family="facefont" size="29" weight="BOLD" color="#FFFFFFFF">
-                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-                  </Template>
-                </Font>
-              </Text>
-            </PartText>
-            <PartImage x="42" y="75" width="25" height="25" tintColor="[CONFIGURATION.themeColor.1]">
-              <Variant mode="AMBIENT" target="alpha" value="170" />
-              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
-            </PartImage>
+          <Compare expression="rot_lay_2_13">
+            <Group name="g_rot_lay_2_13" x="0" y="0" width="109" height="109">
+              <PartDraw x="0" y="0" width="109" height="109" alpha="30">
+                <Ellipse x="3" y="3" width="103" height="103">
+                  <Fill color="[CONFIGURATION.themeColor.1]" />
+                </Ellipse>
+              </PartDraw>
+              <Condition>
+                <Expressions>
+                  <Expression name="rot2_it">[COMPLICATION.MONOCHROMATIC_IMAGE] != null &amp;&amp; [COMPLICATION.TITLE] != null</Expression>
+                  <Expression name="rot2_t">[COMPLICATION.TITLE] != null</Expression>
+                  <Expression name="rot2_i">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+                </Expressions>
+                <Compare expression="rot2_it">
+                  <PartText x="9" y="15" width="91" height="25">
+                    <Variant mode="AMBIENT" target="alpha" value="220" />
+                    <Text align="CENTER">
+                      <Font family="facefont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
+                        <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+                        </Template>
+                      </Font>
+                    </Text>
+                  </PartText>
+                  <PartText x="9" y="38" width="91" height="35">
+                    <Variant mode="AMBIENT" target="alpha" value="220" />
+                    <Text align="CENTER">
+                      <Font family="facefont" size="29" weight="BOLD" color="#FFFFFFFF">
+                        <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                        </Template>
+                      </Font>
+                    </Text>
+                  </PartText>
+                  <PartImage x="42" y="75" width="25" height="25" tintColor="[CONFIGURATION.themeColor.1]">
+                    <Variant mode="AMBIENT" target="alpha" value="170" />
+                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="rot2_t">
+                  <PartText x="9" y="24" width="91" height="27">
+                    <Variant mode="AMBIENT" target="alpha" value="220" />
+                    <Text align="CENTER">
+                      <Font family="facefont" size="23" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
+                        <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+                        </Template>
+                      </Font>
+                    </Text>
+                  </PartText>
+                  <PartText x="9" y="50" width="91" height="37">
+                    <Variant mode="AMBIENT" target="alpha" value="220" />
+                    <Text align="CENTER">
+                      <Font family="facefont" size="31" weight="BOLD" color="#FFFFFFFF">
+                        <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                        </Template>
+                      </Font>
+                    </Text>
+                  </PartText>
+                </Compare>
+                <Compare expression="rot2_i">
+                  <PartText x="9" y="24" width="91" height="41">
+                    <Variant mode="AMBIENT" target="alpha" value="220" />
+                    <Text align="CENTER">
+                      <Font family="facefont" size="31" weight="BOLD" color="#FFFFFFFF">
+                        <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                        </Template>
+                      </Font>
+                    </Text>
+                  </PartText>
+                  <PartImage x="42" y="69" width="25" height="25" tintColor="[CONFIGURATION.themeColor.1]">
+                    <Variant mode="AMBIENT" target="alpha" value="170" />
+                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                  </PartImage>
+                </Compare>
+                <Default>
+                  <PartText x="9" y="34" width="91" height="41">
+                    <Variant mode="AMBIENT" target="alpha" value="220" />
+                    <Text align="CENTER">
+                      <Font family="facefont" size="33" weight="BOLD" color="#FFFFFFFF">
+                        <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                        </Template>
+                      </Font>
+                    </Text>
+                  </PartText>
+                </Default>
+              </Condition>
+            </Group>
           </Compare>
-          <Compare expression="rot2_t">
-            <PartText x="9" y="24" width="91" height="27">
-              <Variant mode="AMBIENT" target="alpha" value="220" />
-              <Text align="CENTER">
-                <Font family="facefont" size="23" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
-                  <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
-                  </Template>
-                </Font>
-              </Text>
-            </PartText>
-            <PartText x="9" y="50" width="91" height="37">
-              <Variant mode="AMBIENT" target="alpha" value="220" />
-              <Text align="CENTER">
-                <Font family="facefont" size="31" weight="BOLD" color="#FFFFFFFF">
-                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-                  </Template>
-                </Font>
-              </Text>
-            </PartText>
-          </Compare>
-          <Compare expression="rot2_i">
-            <PartText x="9" y="24" width="91" height="41">
-              <Variant mode="AMBIENT" target="alpha" value="220" />
-              <Text align="CENTER">
-                <Font family="facefont" size="31" weight="BOLD" color="#FFFFFFFF">
-                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-                  </Template>
-                </Font>
-              </Text>
-            </PartText>
-            <PartImage x="42" y="69" width="25" height="25" tintColor="[CONFIGURATION.themeColor.1]">
-              <Variant mode="AMBIENT" target="alpha" value="170" />
-              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
-            </PartImage>
-          </Compare>
-          <Default>
-            <PartText x="9" y="34" width="91" height="41">
-              <Variant mode="AMBIENT" target="alpha" value="220" />
-              <Text align="CENTER">
-                <Font family="facefont" size="33" weight="BOLD" color="#FFFFFFFF">
-                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-                  </Template>
-                </Font>
-              </Text>
-            </PartText>
-          </Default>
         </Condition>
       </Complication>
       <Complication type="MONOCHROMATIC_IMAGE">
-        <PartDraw x="0" y="0" width="109" height="109" alpha="30">
-          <Ellipse x="3" y="3" width="103" height="103">
-            <Fill color="[CONFIGURATION.themeColor.1]" />
-          </Ellipse>
-        </PartDraw>
-        <PartImage x="26" y="26" width="57" height="57">
-          <Variant mode="AMBIENT" target="alpha" value="170" />
-          <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
-        </PartImage>
+        <Condition>
+          <Expressions>
+            <Expression name="rot_lay_2_14">[CONFIGURATION.layout] == "max"</Expression>
+          </Expressions>
+          <Compare expression="rot_lay_2_14">
+            <Group name="g_rot_lay_2_14" x="0" y="0" width="109" height="109">
+              <PartDraw x="0" y="0" width="109" height="109" alpha="30">
+                <Ellipse x="3" y="3" width="103" height="103">
+                  <Fill color="[CONFIGURATION.themeColor.1]" />
+                </Ellipse>
+              </PartDraw>
+              <PartImage x="26" y="26" width="57" height="57">
+                <Variant mode="AMBIENT" target="alpha" value="170" />
+                <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+              </PartImage>
+            </Group>
+          </Compare>
+        </Condition>
       </Complication>
       <Complication type="SMALL_IMAGE">
-        <PartDraw x="0" y="0" width="109" height="109" alpha="30">
-          <Ellipse x="3" y="3" width="103" height="103">
-            <Fill color="[CONFIGURATION.themeColor.1]" />
-          </Ellipse>
-        </PartDraw>
-        <PartImage x="26" y="26" width="57" height="57">
-          <Variant mode="AMBIENT" target="alpha" value="170" />
-          <Image resource="[COMPLICATION.SMALL_IMAGE]" />
-        </PartImage>
+        <Condition>
+          <Expressions>
+            <Expression name="rot_lay_2_15">[CONFIGURATION.layout] == "max"</Expression>
+          </Expressions>
+          <Compare expression="rot_lay_2_15">
+            <Group name="g_rot_lay_2_15" x="0" y="0" width="109" height="109">
+              <PartDraw x="0" y="0" width="109" height="109" alpha="30">
+                <Ellipse x="3" y="3" width="103" height="103">
+                  <Fill color="[CONFIGURATION.themeColor.1]" />
+                </Ellipse>
+              </PartDraw>
+              <PartImage x="26" y="26" width="57" height="57">
+                <Variant mode="AMBIENT" target="alpha" value="170" />
+                <Image resource="[COMPLICATION.SMALL_IMAGE]" />
+              </PartImage>
+            </Group>
+          </Compare>
+        </Condition>
       </Complication>
       <Complication type="RANGED_VALUE">
-        <PartDraw x="6" y="6" width="97" height="97">
-          <Arc centerX="48.5" centerY="48.5" width="90" height="90" startAngle="0" endAngle="360">
-            <Stroke color="#33FFFFFF" thickness="7" cap="ROUND" />
-          </Arc>
-        </PartDraw>
-        <PartDraw x="6" y="6" width="97" height="97">
-          <Arc centerX="48.5" centerY="48.5" width="90" height="90" startAngle="0" endAngle="360">
-            <Transform target="endAngle" value="0 + ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) * 360 / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1, 1000000)" />
-            <Stroke color="#FFFFFFFF" thickness="7" cap="ROUND" />
-          </Arc>
-        </PartDraw>
-        <Group name="ind" x="0" y="0" width="109" height="109" pivotX="0.5" pivotY="0.5">
-          <Transform target="angle" value="0 + ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1, 1000000) * 360" />
-          <PartDraw x="43" y="6" width="22" height="22">
-            <Ellipse x="0" y="0" width="22" height="22">
-              <Fill color="#FFFFFFFF" />
-            </Ellipse>
-            <Ellipse x="3" y="3" width="16" height="16">
-              <Fill color="#FFFFFFFF" />
-            </Ellipse>
-          </PartDraw>
-        </Group>
-        <PartText x="3" y="40" width="103" height="41">
-          <Variant mode="AMBIENT" target="alpha" value="220" />
-          <Text align="CENTER">
-            <Font family="facefont" size="36" weight="BOLD" color="#FFFFFFFF">
-              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-              </Template>
-            </Font>
-          </Text>
-        </PartText>
+        <Condition>
+          <Expressions>
+            <Expression name="rot_lay_2_16">[CONFIGURATION.layout] == "max"</Expression>
+          </Expressions>
+          <Compare expression="rot_lay_2_16">
+            <Group name="g_rot_lay_2_16" x="0" y="0" width="109" height="109">
+              <PartDraw x="6" y="6" width="97" height="97">
+                <Arc centerX="48.5" centerY="48.5" width="90" height="90" startAngle="0" endAngle="360">
+                  <Stroke color="#33FFFFFF" thickness="7" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+              <PartDraw x="6" y="6" width="97" height="97">
+                <Arc centerX="48.5" centerY="48.5" width="90" height="90" startAngle="0" endAngle="360">
+                  <Transform target="endAngle" value="0 + ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) * 360 / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1, 1000000)" />
+                  <Stroke color="#FFFFFFFF" thickness="7" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+              <Group name="ind" x="0" y="0" width="109" height="109" pivotX="0.5" pivotY="0.5">
+                <Transform target="angle" value="0 + ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1, 1000000) * 360" />
+                <PartDraw x="43" y="6" width="22" height="22">
+                  <Ellipse x="0" y="0" width="22" height="22">
+                    <Fill color="#FFFFFFFF" />
+                  </Ellipse>
+                  <Ellipse x="3" y="3" width="16" height="16">
+                    <Fill color="#FFFFFFFF" />
+                  </Ellipse>
+                </PartDraw>
+              </Group>
+              <PartText x="3" y="40" width="103" height="41">
+                <Variant mode="AMBIENT" target="alpha" value="220" />
+                <Text align="CENTER">
+                  <Font family="facefont" size="36" weight="BOLD" color="#FFFFFFFF">
+                    <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                    </Template>
+                  </Font>
+                </Text>
+              </PartText>
+            </Group>
+          </Compare>
+        </Condition>
       </Complication>
       <Complication type="GOAL_PROGRESS">
-        <PartDraw x="6" y="6" width="97" height="97">
-          <Arc centerX="48.5" centerY="48.5" width="90" height="90" startAngle="0" endAngle="360">
-            <Stroke color="#33FFFFFF" thickness="7" cap="ROUND" />
-          </Arc>
-        </PartDraw>
-        <PartDraw x="6" y="6" width="97" height="97">
-          <Arc centerX="48.5" centerY="48.5" width="90" height="90" startAngle="0" endAngle="360">
-            <Transform target="endAngle" value="0 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1) * 360" />
-            <Stroke color="#FFFFFFFF" thickness="7" cap="ROUND" />
-          </Arc>
-        </PartDraw>
-        <Group name="ind" x="0" y="0" width="109" height="109" pivotX="0.5" pivotY="0.5">
-          <Transform target="angle" value="0 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1) * 360" />
-          <PartDraw x="43" y="6" width="22" height="22">
-            <Ellipse x="0" y="0" width="22" height="22">
-              <Fill color="#FFFFFFFF" />
-            </Ellipse>
-            <Ellipse x="3" y="3" width="16" height="16">
-              <Fill color="#FFFFFFFF" />
-            </Ellipse>
-          </PartDraw>
-        </Group>
-        <PartText x="3" y="40" width="103" height="41">
-          <Variant mode="AMBIENT" target="alpha" value="220" />
-          <Text align="CENTER">
-            <Font family="facefont" size="36" weight="BOLD" color="#FFFFFFFF">
-              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-              </Template>
-            </Font>
-          </Text>
-        </PartText>
+        <Condition>
+          <Expressions>
+            <Expression name="rot_lay_2_17">[CONFIGURATION.layout] == "max"</Expression>
+          </Expressions>
+          <Compare expression="rot_lay_2_17">
+            <Group name="g_rot_lay_2_17" x="0" y="0" width="109" height="109">
+              <PartDraw x="6" y="6" width="97" height="97">
+                <Arc centerX="48.5" centerY="48.5" width="90" height="90" startAngle="0" endAngle="360">
+                  <Stroke color="#33FFFFFF" thickness="7" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+              <PartDraw x="6" y="6" width="97" height="97">
+                <Arc centerX="48.5" centerY="48.5" width="90" height="90" startAngle="0" endAngle="360">
+                  <Transform target="endAngle" value="0 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1) * 360" />
+                  <Stroke color="#FFFFFFFF" thickness="7" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+              <Group name="ind" x="0" y="0" width="109" height="109" pivotX="0.5" pivotY="0.5">
+                <Transform target="angle" value="0 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1) * 360" />
+                <PartDraw x="43" y="6" width="22" height="22">
+                  <Ellipse x="0" y="0" width="22" height="22">
+                    <Fill color="#FFFFFFFF" />
+                  </Ellipse>
+                  <Ellipse x="3" y="3" width="16" height="16">
+                    <Fill color="#FFFFFFFF" />
+                  </Ellipse>
+                </PartDraw>
+              </Group>
+              <PartText x="3" y="40" width="103" height="41">
+                <Variant mode="AMBIENT" target="alpha" value="220" />
+                <Text align="CENTER">
+                  <Font family="facefont" size="36" weight="BOLD" color="#FFFFFFFF">
+                    <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                    </Template>
+                  </Font>
+                </Text>
+              </PartText>
+            </Group>
+          </Compare>
+        </Condition>
       </Complication>
       <Complication type="WEIGHTED_ELEMENTS">
-        <PartDraw x="6" y="6" width="97" height="97">
-          <Arc centerX="48.5" centerY="48.5" width="90" height="90" startAngle="0" endAngle="360">
-            <Stroke color="#33FFFFFF" thickness="7" cap="ROUND" />
-          </Arc>
-        </PartDraw>
-        <PartText x="3" y="40" width="103" height="41">
-          <Variant mode="AMBIENT" target="alpha" value="220" />
-          <Text align="CENTER">
-            <Font family="facefont" size="36" weight="BOLD" color="#FFFFFFFF">
-              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-              </Template>
-            </Font>
-          </Text>
-        </PartText>
+        <Condition>
+          <Expressions>
+            <Expression name="rot_lay_2_18">[CONFIGURATION.layout] == "max"</Expression>
+          </Expressions>
+          <Compare expression="rot_lay_2_18">
+            <Group name="g_rot_lay_2_18" x="0" y="0" width="109" height="109">
+              <PartDraw x="6" y="6" width="97" height="97">
+                <Arc centerX="48.5" centerY="48.5" width="90" height="90" startAngle="0" endAngle="360">
+                  <Stroke color="#33FFFFFF" thickness="7" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+              <PartText x="3" y="40" width="103" height="41">
+                <Variant mode="AMBIENT" target="alpha" value="220" />
+                <Text align="CENTER">
+                  <Font family="facefont" size="36" weight="BOLD" color="#FFFFFFFF">
+                    <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                    </Template>
+                  </Font>
+                </Text>
+              </PartText>
+            </Group>
+          </Compare>
+        </Condition>
       </Complication>
     </ComplicationSlot>
     <ComplicationSlot slotId="3" x="170" y="260" width="109" height="109" supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingOval x="0" y="0" width="109" height="109" />
       <Complication type="SHORT_TEXT">
-        <PartDraw x="0" y="0" width="109" height="109" alpha="30">
-          <Ellipse x="3" y="3" width="103" height="103">
-            <Fill color="[CONFIGURATION.themeColor.1]" />
-          </Ellipse>
-        </PartDraw>
         <Condition>
           <Expressions>
-            <Expression name="rot3_it">[COMPLICATION.MONOCHROMATIC_IMAGE] != null &amp;&amp; [COMPLICATION.TITLE] != null</Expression>
-            <Expression name="rot3_t">[COMPLICATION.TITLE] != null</Expression>
-            <Expression name="rot3_i">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+            <Expression name="rot_lay_3_19">[CONFIGURATION.layout] == "max"</Expression>
           </Expressions>
-          <Compare expression="rot3_it">
-            <PartText x="9" y="15" width="91" height="25">
-              <Variant mode="AMBIENT" target="alpha" value="220" />
-              <Text align="CENTER">
-                <Font family="facefont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
-                  <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
-                  </Template>
-                </Font>
-              </Text>
-            </PartText>
-            <PartText x="9" y="38" width="91" height="35">
-              <Variant mode="AMBIENT" target="alpha" value="220" />
-              <Text align="CENTER">
-                <Font family="facefont" size="29" weight="BOLD" color="#FFFFFFFF">
-                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-                  </Template>
-                </Font>
-              </Text>
-            </PartText>
-            <PartImage x="42" y="75" width="25" height="25" tintColor="[CONFIGURATION.themeColor.1]">
-              <Variant mode="AMBIENT" target="alpha" value="170" />
-              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
-            </PartImage>
+          <Compare expression="rot_lay_3_19">
+            <Group name="g_rot_lay_3_19" x="0" y="0" width="109" height="109">
+              <PartDraw x="0" y="0" width="109" height="109" alpha="30">
+                <Ellipse x="3" y="3" width="103" height="103">
+                  <Fill color="[CONFIGURATION.themeColor.1]" />
+                </Ellipse>
+              </PartDraw>
+              <Condition>
+                <Expressions>
+                  <Expression name="rot3_it">[COMPLICATION.MONOCHROMATIC_IMAGE] != null &amp;&amp; [COMPLICATION.TITLE] != null</Expression>
+                  <Expression name="rot3_t">[COMPLICATION.TITLE] != null</Expression>
+                  <Expression name="rot3_i">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+                </Expressions>
+                <Compare expression="rot3_it">
+                  <PartText x="9" y="15" width="91" height="25">
+                    <Variant mode="AMBIENT" target="alpha" value="220" />
+                    <Text align="CENTER">
+                      <Font family="facefont" size="21" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
+                        <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+                        </Template>
+                      </Font>
+                    </Text>
+                  </PartText>
+                  <PartText x="9" y="38" width="91" height="35">
+                    <Variant mode="AMBIENT" target="alpha" value="220" />
+                    <Text align="CENTER">
+                      <Font family="facefont" size="29" weight="BOLD" color="#FFFFFFFF">
+                        <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                        </Template>
+                      </Font>
+                    </Text>
+                  </PartText>
+                  <PartImage x="42" y="75" width="25" height="25" tintColor="[CONFIGURATION.themeColor.1]">
+                    <Variant mode="AMBIENT" target="alpha" value="170" />
+                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                  </PartImage>
+                </Compare>
+                <Compare expression="rot3_t">
+                  <PartText x="9" y="24" width="91" height="27">
+                    <Variant mode="AMBIENT" target="alpha" value="220" />
+                    <Text align="CENTER">
+                      <Font family="facefont" size="23" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
+                        <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
+                        </Template>
+                      </Font>
+                    </Text>
+                  </PartText>
+                  <PartText x="9" y="50" width="91" height="37">
+                    <Variant mode="AMBIENT" target="alpha" value="220" />
+                    <Text align="CENTER">
+                      <Font family="facefont" size="31" weight="BOLD" color="#FFFFFFFF">
+                        <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                        </Template>
+                      </Font>
+                    </Text>
+                  </PartText>
+                </Compare>
+                <Compare expression="rot3_i">
+                  <PartText x="9" y="24" width="91" height="41">
+                    <Variant mode="AMBIENT" target="alpha" value="220" />
+                    <Text align="CENTER">
+                      <Font family="facefont" size="31" weight="BOLD" color="#FFFFFFFF">
+                        <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                        </Template>
+                      </Font>
+                    </Text>
+                  </PartText>
+                  <PartImage x="42" y="69" width="25" height="25" tintColor="[CONFIGURATION.themeColor.1]">
+                    <Variant mode="AMBIENT" target="alpha" value="170" />
+                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                  </PartImage>
+                </Compare>
+                <Default>
+                  <PartText x="9" y="34" width="91" height="41">
+                    <Variant mode="AMBIENT" target="alpha" value="220" />
+                    <Text align="CENTER">
+                      <Font family="facefont" size="33" weight="BOLD" color="#FFFFFFFF">
+                        <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                        </Template>
+                      </Font>
+                    </Text>
+                  </PartText>
+                </Default>
+              </Condition>
+            </Group>
           </Compare>
-          <Compare expression="rot3_t">
-            <PartText x="9" y="24" width="91" height="27">
-              <Variant mode="AMBIENT" target="alpha" value="220" />
-              <Text align="CENTER">
-                <Font family="facefont" size="23" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
-                  <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
-                  </Template>
-                </Font>
-              </Text>
-            </PartText>
-            <PartText x="9" y="50" width="91" height="37">
-              <Variant mode="AMBIENT" target="alpha" value="220" />
-              <Text align="CENTER">
-                <Font family="facefont" size="31" weight="BOLD" color="#FFFFFFFF">
-                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-                  </Template>
-                </Font>
-              </Text>
-            </PartText>
-          </Compare>
-          <Compare expression="rot3_i">
-            <PartText x="9" y="24" width="91" height="41">
-              <Variant mode="AMBIENT" target="alpha" value="220" />
-              <Text align="CENTER">
-                <Font family="facefont" size="31" weight="BOLD" color="#FFFFFFFF">
-                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-                  </Template>
-                </Font>
-              </Text>
-            </PartText>
-            <PartImage x="42" y="69" width="25" height="25" tintColor="[CONFIGURATION.themeColor.1]">
-              <Variant mode="AMBIENT" target="alpha" value="170" />
-              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
-            </PartImage>
-          </Compare>
-          <Default>
-            <PartText x="9" y="34" width="91" height="41">
-              <Variant mode="AMBIENT" target="alpha" value="220" />
-              <Text align="CENTER">
-                <Font family="facefont" size="33" weight="BOLD" color="#FFFFFFFF">
-                  <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-                  </Template>
-                </Font>
-              </Text>
-            </PartText>
-          </Default>
         </Condition>
       </Complication>
       <Complication type="MONOCHROMATIC_IMAGE">
-        <PartDraw x="0" y="0" width="109" height="109" alpha="30">
-          <Ellipse x="3" y="3" width="103" height="103">
-            <Fill color="[CONFIGURATION.themeColor.1]" />
-          </Ellipse>
-        </PartDraw>
-        <PartImage x="26" y="26" width="57" height="57">
-          <Variant mode="AMBIENT" target="alpha" value="170" />
-          <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
-        </PartImage>
+        <Condition>
+          <Expressions>
+            <Expression name="rot_lay_3_20">[CONFIGURATION.layout] == "max"</Expression>
+          </Expressions>
+          <Compare expression="rot_lay_3_20">
+            <Group name="g_rot_lay_3_20" x="0" y="0" width="109" height="109">
+              <PartDraw x="0" y="0" width="109" height="109" alpha="30">
+                <Ellipse x="3" y="3" width="103" height="103">
+                  <Fill color="[CONFIGURATION.themeColor.1]" />
+                </Ellipse>
+              </PartDraw>
+              <PartImage x="26" y="26" width="57" height="57">
+                <Variant mode="AMBIENT" target="alpha" value="170" />
+                <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+              </PartImage>
+            </Group>
+          </Compare>
+        </Condition>
       </Complication>
       <Complication type="SMALL_IMAGE">
-        <PartDraw x="0" y="0" width="109" height="109" alpha="30">
-          <Ellipse x="3" y="3" width="103" height="103">
-            <Fill color="[CONFIGURATION.themeColor.1]" />
-          </Ellipse>
-        </PartDraw>
-        <PartImage x="26" y="26" width="57" height="57">
-          <Variant mode="AMBIENT" target="alpha" value="170" />
-          <Image resource="[COMPLICATION.SMALL_IMAGE]" />
-        </PartImage>
+        <Condition>
+          <Expressions>
+            <Expression name="rot_lay_3_21">[CONFIGURATION.layout] == "max"</Expression>
+          </Expressions>
+          <Compare expression="rot_lay_3_21">
+            <Group name="g_rot_lay_3_21" x="0" y="0" width="109" height="109">
+              <PartDraw x="0" y="0" width="109" height="109" alpha="30">
+                <Ellipse x="3" y="3" width="103" height="103">
+                  <Fill color="[CONFIGURATION.themeColor.1]" />
+                </Ellipse>
+              </PartDraw>
+              <PartImage x="26" y="26" width="57" height="57">
+                <Variant mode="AMBIENT" target="alpha" value="170" />
+                <Image resource="[COMPLICATION.SMALL_IMAGE]" />
+              </PartImage>
+            </Group>
+          </Compare>
+        </Condition>
       </Complication>
       <Complication type="RANGED_VALUE">
-        <PartDraw x="6" y="6" width="97" height="97">
-          <Arc centerX="48.5" centerY="48.5" width="90" height="90" startAngle="0" endAngle="360">
-            <Stroke color="#33FFFFFF" thickness="7" cap="ROUND" />
-          </Arc>
-        </PartDraw>
-        <PartDraw x="6" y="6" width="97" height="97">
-          <Arc centerX="48.5" centerY="48.5" width="90" height="90" startAngle="0" endAngle="360">
-            <Transform target="endAngle" value="0 + ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) * 360 / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1, 1000000)" />
-            <Stroke color="#FFFFFFFF" thickness="7" cap="ROUND" />
-          </Arc>
-        </PartDraw>
-        <Group name="ind" x="0" y="0" width="109" height="109" pivotX="0.5" pivotY="0.5">
-          <Transform target="angle" value="0 + ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1, 1000000) * 360" />
-          <PartDraw x="43" y="6" width="22" height="22">
-            <Ellipse x="0" y="0" width="22" height="22">
-              <Fill color="#FFFFFFFF" />
-            </Ellipse>
-            <Ellipse x="3" y="3" width="16" height="16">
-              <Fill color="#FFFFFFFF" />
-            </Ellipse>
-          </PartDraw>
-        </Group>
-        <PartText x="3" y="40" width="103" height="41">
-          <Variant mode="AMBIENT" target="alpha" value="220" />
-          <Text align="CENTER">
-            <Font family="facefont" size="36" weight="BOLD" color="#FFFFFFFF">
-              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-              </Template>
-            </Font>
-          </Text>
-        </PartText>
+        <Condition>
+          <Expressions>
+            <Expression name="rot_lay_3_22">[CONFIGURATION.layout] == "max"</Expression>
+          </Expressions>
+          <Compare expression="rot_lay_3_22">
+            <Group name="g_rot_lay_3_22" x="0" y="0" width="109" height="109">
+              <PartDraw x="6" y="6" width="97" height="97">
+                <Arc centerX="48.5" centerY="48.5" width="90" height="90" startAngle="0" endAngle="360">
+                  <Stroke color="#33FFFFFF" thickness="7" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+              <PartDraw x="6" y="6" width="97" height="97">
+                <Arc centerX="48.5" centerY="48.5" width="90" height="90" startAngle="0" endAngle="360">
+                  <Transform target="endAngle" value="0 + ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) * 360 / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1, 1000000)" />
+                  <Stroke color="#FFFFFFFF" thickness="7" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+              <Group name="ind" x="0" y="0" width="109" height="109" pivotX="0.5" pivotY="0.5">
+                <Transform target="angle" value="0 + ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 1, 1000000) * 360" />
+                <PartDraw x="43" y="6" width="22" height="22">
+                  <Ellipse x="0" y="0" width="22" height="22">
+                    <Fill color="#FFFFFFFF" />
+                  </Ellipse>
+                  <Ellipse x="3" y="3" width="16" height="16">
+                    <Fill color="#FFFFFFFF" />
+                  </Ellipse>
+                </PartDraw>
+              </Group>
+              <PartText x="3" y="40" width="103" height="41">
+                <Variant mode="AMBIENT" target="alpha" value="220" />
+                <Text align="CENTER">
+                  <Font family="facefont" size="36" weight="BOLD" color="#FFFFFFFF">
+                    <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                    </Template>
+                  </Font>
+                </Text>
+              </PartText>
+            </Group>
+          </Compare>
+        </Condition>
       </Complication>
       <Complication type="GOAL_PROGRESS">
-        <PartDraw x="6" y="6" width="97" height="97">
-          <Arc centerX="48.5" centerY="48.5" width="90" height="90" startAngle="0" endAngle="360">
-            <Stroke color="#33FFFFFF" thickness="7" cap="ROUND" />
-          </Arc>
-        </PartDraw>
-        <PartDraw x="6" y="6" width="97" height="97">
-          <Arc centerX="48.5" centerY="48.5" width="90" height="90" startAngle="0" endAngle="360">
-            <Transform target="endAngle" value="0 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1) * 360" />
-            <Stroke color="#FFFFFFFF" thickness="7" cap="ROUND" />
-          </Arc>
-        </PartDraw>
-        <Group name="ind" x="0" y="0" width="109" height="109" pivotX="0.5" pivotY="0.5">
-          <Transform target="angle" value="0 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1) * 360" />
-          <PartDraw x="43" y="6" width="22" height="22">
-            <Ellipse x="0" y="0" width="22" height="22">
-              <Fill color="#FFFFFFFF" />
-            </Ellipse>
-            <Ellipse x="3" y="3" width="16" height="16">
-              <Fill color="#FFFFFFFF" />
-            </Ellipse>
-          </PartDraw>
-        </Group>
-        <PartText x="3" y="40" width="103" height="41">
-          <Variant mode="AMBIENT" target="alpha" value="220" />
-          <Text align="CENTER">
-            <Font family="facefont" size="36" weight="BOLD" color="#FFFFFFFF">
-              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-              </Template>
-            </Font>
-          </Text>
-        </PartText>
+        <Condition>
+          <Expressions>
+            <Expression name="rot_lay_3_23">[CONFIGURATION.layout] == "max"</Expression>
+          </Expressions>
+          <Compare expression="rot_lay_3_23">
+            <Group name="g_rot_lay_3_23" x="0" y="0" width="109" height="109">
+              <PartDraw x="6" y="6" width="97" height="97">
+                <Arc centerX="48.5" centerY="48.5" width="90" height="90" startAngle="0" endAngle="360">
+                  <Stroke color="#33FFFFFF" thickness="7" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+              <PartDraw x="6" y="6" width="97" height="97">
+                <Arc centerX="48.5" centerY="48.5" width="90" height="90" startAngle="0" endAngle="360">
+                  <Transform target="endAngle" value="0 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1) * 360" />
+                  <Stroke color="#FFFFFFFF" thickness="7" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+              <Group name="ind" x="0" y="0" width="109" height="109" pivotX="0.5" pivotY="0.5">
+                <Transform target="angle" value="0 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 1, 1000000), 0, 1) * 360" />
+                <PartDraw x="43" y="6" width="22" height="22">
+                  <Ellipse x="0" y="0" width="22" height="22">
+                    <Fill color="#FFFFFFFF" />
+                  </Ellipse>
+                  <Ellipse x="3" y="3" width="16" height="16">
+                    <Fill color="#FFFFFFFF" />
+                  </Ellipse>
+                </PartDraw>
+              </Group>
+              <PartText x="3" y="40" width="103" height="41">
+                <Variant mode="AMBIENT" target="alpha" value="220" />
+                <Text align="CENTER">
+                  <Font family="facefont" size="36" weight="BOLD" color="#FFFFFFFF">
+                    <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                    </Template>
+                  </Font>
+                </Text>
+              </PartText>
+            </Group>
+          </Compare>
+        </Condition>
       </Complication>
       <Complication type="WEIGHTED_ELEMENTS">
-        <PartDraw x="6" y="6" width="97" height="97">
-          <Arc centerX="48.5" centerY="48.5" width="90" height="90" startAngle="0" endAngle="360">
-            <Stroke color="#33FFFFFF" thickness="7" cap="ROUND" />
-          </Arc>
-        </PartDraw>
-        <PartText x="3" y="40" width="103" height="41">
-          <Variant mode="AMBIENT" target="alpha" value="220" />
-          <Text align="CENTER">
-            <Font family="facefont" size="36" weight="BOLD" color="#FFFFFFFF">
-              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-              </Template>
-            </Font>
-          </Text>
-        </PartText>
+        <Condition>
+          <Expressions>
+            <Expression name="rot_lay_3_24">[CONFIGURATION.layout] == "max"</Expression>
+          </Expressions>
+          <Compare expression="rot_lay_3_24">
+            <Group name="g_rot_lay_3_24" x="0" y="0" width="109" height="109">
+              <PartDraw x="6" y="6" width="97" height="97">
+                <Arc centerX="48.5" centerY="48.5" width="90" height="90" startAngle="0" endAngle="360">
+                  <Stroke color="#33FFFFFF" thickness="7" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+              <PartText x="3" y="40" width="103" height="41">
+                <Variant mode="AMBIENT" target="alpha" value="220" />
+                <Text align="CENTER">
+                  <Font family="facefont" size="36" weight="BOLD" color="#FFFFFFFF">
+                    <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
+                    </Template>
+                  </Font>
+                </Text>
+              </PartText>
+            </Group>
+          </Compare>
+        </Condition>
       </Complication>
     </ComplicationSlot>
     <Condition>

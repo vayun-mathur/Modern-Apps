@@ -396,7 +396,7 @@
     <Condition>
       <Expressions>
         <Expression name="abNum3Std">[CONFIGURATION.layout] == "numerals" &amp;&amp; [CONFIGURATION.typeface] == "standard"</Expression>
-        <Expression name="abNum3Rnd">[CONFIGURATION.layout] == "numerals"</Expression>
+        <Expression name="abNum3Rnd">[CONFIGURATION.layout] == "numerals" &amp;&amp; [CONFIGURATION.typeface] == "rounded"</Expression>
       </Expressions>
       <Compare expression="abNum3Std">
         <Group name="abNum3StdGrp" x="0" y="0" width="450" height="450">
@@ -469,9 +469,34 @@
     </PartDraw>
     <Condition>
       <Expressions>
-        <Expression name="abDateTxt">[CONFIGURATION.layout] == "date"</Expression>
+        <Expression name="abDateTxtStd">[CONFIGURATION.layout] == "date" &amp;&amp; [CONFIGURATION.typeface] == "standard"</Expression>
+        <Expression name="abDateTxtRnd">[CONFIGURATION.layout] == "date" &amp;&amp; [CONFIGURATION.typeface] == "rounded"</Expression>
       </Expressions>
-      <Compare expression="abDateTxt">
+      <Compare expression="abDateTxtStd">
+        <Group name="abDateTxtStdGrp" x="0" y="0" width="450" height="450">
+          <PartText x="328" y="200" width="81" height="53">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Text align="CENTER">
+              <Font family="facefont_standard" size="40" weight="BOLD" color="[CONFIGURATION.themeColor.0]">
+                <Template>%s<Parameter expression="[DAY_Z]" />
+                </Template>
+              </Font>
+            </Text>
+          </PartText>
+          <PartText x="328" y="200" width="81" height="53" alpha="0">
+            <Variant mode="AMBIENT" target="alpha" value="220" />
+            <Text align="CENTER">
+              <Font family="facefont_standard" size="40" weight="BOLD" color="#FF000000">
+                <Outline color="[CONFIGURATION.themeColor.0]" width="2">
+                  <Template>%s<Parameter expression="[DAY_Z]" />
+                  </Template>
+                </Outline>
+              </Font>
+            </Text>
+          </PartText>
+        </Group>
+      </Compare>
+      <Compare expression="abDateTxtRnd">
         <Group name="abDateTxtGrp" x="0" y="0" width="450" height="450">
           <PartText x="328" y="200" width="81" height="53">
             <Variant mode="AMBIENT" target="alpha" value="0" />
