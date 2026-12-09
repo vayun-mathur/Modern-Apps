@@ -241,7 +241,7 @@
         </Condition>
       </Default>
     </Condition>
-    <ComplicationSlot slotId="bulb0" x="0" y="167" width="108" height="108" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="bulb0" x="0" y="167" width="108" height="108" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="GOAL_PROGRESS" />
       <BoundingOval x="0" y="0" width="108" height="108" />
       <Complication type="SHORT_TEXT">
@@ -537,14 +537,14 @@
       <Complication type="RANGED_VALUE">
         <Condition>
           <Expressions>
-            <Expression name="rvMM">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] == null</Expression>
-            <Expression name="rvRt">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>
+            <Expression name="rvMM">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] == null</Expression>
+            <Expression name="rvRt">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>
             <Expression name="rvIc">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="rvMM">
             <Condition>
               <Expressions>
-                <Expression name="hasRamp">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="hasRamp">([CONFIGURATION.themeColor.0] == #FFEBF1FF || ([COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12)) &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
               </Expressions>
               <Compare expression="hasRamp">
                 <PartDraw x="0" y="0" width="108" height="108">
@@ -645,7 +645,7 @@
           <Compare expression="rvRt">
             <Condition>
               <Expressions>
-                <Expression name="hasRamp">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="hasRamp">([CONFIGURATION.themeColor.0] == #FFEBF1FF || ([COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12)) &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
               </Expressions>
               <Compare expression="hasRamp">
                 <PartDraw x="0" y="0" width="108" height="108">
@@ -739,7 +739,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="hasRamp">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="hasRamp">([CONFIGURATION.themeColor.0] == #FFEBF1FF || ([COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12)) &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
               </Expressions>
               <Compare expression="hasRamp">
                 <PartDraw x="0" y="0" width="108" height="108">
@@ -832,7 +832,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="hasRamp">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="hasRamp">([CONFIGURATION.themeColor.0] == #FFEBF1FF || ([COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12)) &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
               </Expressions>
               <Compare expression="hasRamp">
                 <PartDraw x="0" y="0" width="108" height="108">
@@ -928,7 +928,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="hasRamp">[COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
+                <Expression name="hasRamp">([CONFIGURATION.themeColor.0] == #FFEBF1FF || ([COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.GOAL_PROGRESS_COLORS]) &gt; 12)) &amp;&amp; [COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
               </Expressions>
               <Compare expression="hasRamp">
                 <PartDraw x="0" y="0" width="108" height="108">
@@ -1021,7 +1021,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="hasRamp">[COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
+                <Expression name="hasRamp">([CONFIGURATION.themeColor.0] == #FFEBF1FF || ([COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.GOAL_PROGRESS_COLORS]) &gt; 12)) &amp;&amp; [COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
               </Expressions>
               <Compare expression="hasRamp">
                 <PartDraw x="0" y="0" width="108" height="108">
@@ -1161,7 +1161,7 @@
         </Condition>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="bulb1" x="90" y="315" width="108" height="108" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="bulb1" x="90" y="315" width="108" height="108" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="RANGED_VALUE" />
       <BoundingOval x="0" y="0" width="108" height="108" />
       <Complication type="SHORT_TEXT">
@@ -1457,14 +1457,14 @@
       <Complication type="RANGED_VALUE">
         <Condition>
           <Expressions>
-            <Expression name="rvMM">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] == null</Expression>
-            <Expression name="rvRt">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>
+            <Expression name="rvMM">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] == null</Expression>
+            <Expression name="rvRt">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>
             <Expression name="rvIc">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="rvMM">
             <Condition>
               <Expressions>
-                <Expression name="hasRamp">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="hasRamp">([CONFIGURATION.themeColor.0] == #FFEBF1FF || ([COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12)) &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
               </Expressions>
               <Compare expression="hasRamp">
                 <PartDraw x="0" y="0" width="108" height="108">
@@ -1565,7 +1565,7 @@
           <Compare expression="rvRt">
             <Condition>
               <Expressions>
-                <Expression name="hasRamp">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="hasRamp">([CONFIGURATION.themeColor.0] == #FFEBF1FF || ([COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12)) &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
               </Expressions>
               <Compare expression="hasRamp">
                 <PartDraw x="0" y="0" width="108" height="108">
@@ -1659,7 +1659,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="hasRamp">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="hasRamp">([CONFIGURATION.themeColor.0] == #FFEBF1FF || ([COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12)) &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
               </Expressions>
               <Compare expression="hasRamp">
                 <PartDraw x="0" y="0" width="108" height="108">
@@ -1752,7 +1752,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="hasRamp">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="hasRamp">([CONFIGURATION.themeColor.0] == #FFEBF1FF || ([COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12)) &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
               </Expressions>
               <Compare expression="hasRamp">
                 <PartDraw x="0" y="0" width="108" height="108">
@@ -1848,7 +1848,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="hasRamp">[COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
+                <Expression name="hasRamp">([CONFIGURATION.themeColor.0] == #FFEBF1FF || ([COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.GOAL_PROGRESS_COLORS]) &gt; 12)) &amp;&amp; [COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
               </Expressions>
               <Compare expression="hasRamp">
                 <PartDraw x="0" y="0" width="108" height="108">
@@ -1941,7 +1941,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="hasRamp">[COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
+                <Expression name="hasRamp">([CONFIGURATION.themeColor.0] == #FFEBF1FF || ([COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.GOAL_PROGRESS_COLORS]) &gt; 12)) &amp;&amp; [COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
               </Expressions>
               <Compare expression="hasRamp">
                 <PartDraw x="0" y="0" width="108" height="108">
@@ -2081,7 +2081,7 @@
         </Condition>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="bulb2" x="248" y="315" width="108" height="108" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="bulb2" x="248" y="315" width="108" height="108" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SMALL_IMAGE" />
       <BoundingOval x="0" y="0" width="108" height="108" />
       <Complication type="SHORT_TEXT">
@@ -2377,14 +2377,14 @@
       <Complication type="RANGED_VALUE">
         <Condition>
           <Expressions>
-            <Expression name="rvMM">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] == null</Expression>
-            <Expression name="rvRt">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>
+            <Expression name="rvMM">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] == null</Expression>
+            <Expression name="rvRt">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>
             <Expression name="rvIc">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="rvMM">
             <Condition>
               <Expressions>
-                <Expression name="hasRamp">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="hasRamp">([CONFIGURATION.themeColor.0] == #FFEBF1FF || ([COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12)) &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
               </Expressions>
               <Compare expression="hasRamp">
                 <PartDraw x="0" y="0" width="108" height="108">
@@ -2485,7 +2485,7 @@
           <Compare expression="rvRt">
             <Condition>
               <Expressions>
-                <Expression name="hasRamp">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="hasRamp">([CONFIGURATION.themeColor.0] == #FFEBF1FF || ([COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12)) &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
               </Expressions>
               <Compare expression="hasRamp">
                 <PartDraw x="0" y="0" width="108" height="108">
@@ -2579,7 +2579,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="hasRamp">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="hasRamp">([CONFIGURATION.themeColor.0] == #FFEBF1FF || ([COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12)) &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
               </Expressions>
               <Compare expression="hasRamp">
                 <PartDraw x="0" y="0" width="108" height="108">
@@ -2672,7 +2672,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="hasRamp">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="hasRamp">([CONFIGURATION.themeColor.0] == #FFEBF1FF || ([COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12)) &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
               </Expressions>
               <Compare expression="hasRamp">
                 <PartDraw x="0" y="0" width="108" height="108">
@@ -2768,7 +2768,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="hasRamp">[COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
+                <Expression name="hasRamp">([CONFIGURATION.themeColor.0] == #FFEBF1FF || ([COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.GOAL_PROGRESS_COLORS]) &gt; 12)) &amp;&amp; [COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
               </Expressions>
               <Compare expression="hasRamp">
                 <PartDraw x="0" y="0" width="108" height="108">
@@ -2861,7 +2861,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="hasRamp">[COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
+                <Expression name="hasRamp">([CONFIGURATION.themeColor.0] == #FFEBF1FF || ([COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.GOAL_PROGRESS_COLORS]) &gt; 12)) &amp;&amp; [COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
               </Expressions>
               <Compare expression="hasRamp">
                 <PartDraw x="0" y="0" width="108" height="108">
@@ -3001,7 +3001,7 @@
         </Condition>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="bulb3" x="334" y="167" width="108" height="108" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="bulb3" x="334" y="167" width="108" height="108" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="RANGED_VALUE" />
       <BoundingOval x="0" y="0" width="108" height="108" />
       <Complication type="SHORT_TEXT">
@@ -3297,14 +3297,14 @@
       <Complication type="RANGED_VALUE">
         <Condition>
           <Expressions>
-            <Expression name="rvMM">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] == null</Expression>
-            <Expression name="rvRt">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>
+            <Expression name="rvMM">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] == null</Expression>
+            <Expression name="rvRt">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>
             <Expression name="rvIc">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="rvMM">
             <Condition>
               <Expressions>
-                <Expression name="hasRamp">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="hasRamp">([CONFIGURATION.themeColor.0] == #FFEBF1FF || ([COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12)) &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
               </Expressions>
               <Compare expression="hasRamp">
                 <PartDraw x="0" y="0" width="108" height="108">
@@ -3405,7 +3405,7 @@
           <Compare expression="rvRt">
             <Condition>
               <Expressions>
-                <Expression name="hasRamp">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="hasRamp">([CONFIGURATION.themeColor.0] == #FFEBF1FF || ([COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12)) &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
               </Expressions>
               <Compare expression="hasRamp">
                 <PartDraw x="0" y="0" width="108" height="108">
@@ -3499,7 +3499,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="hasRamp">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="hasRamp">([CONFIGURATION.themeColor.0] == #FFEBF1FF || ([COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12)) &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
               </Expressions>
               <Compare expression="hasRamp">
                 <PartDraw x="0" y="0" width="108" height="108">
@@ -3592,7 +3592,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="hasRamp">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="hasRamp">([CONFIGURATION.themeColor.0] == #FFEBF1FF || ([COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12)) &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
               </Expressions>
               <Compare expression="hasRamp">
                 <PartDraw x="0" y="0" width="108" height="108">
@@ -3688,7 +3688,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="hasRamp">[COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
+                <Expression name="hasRamp">([CONFIGURATION.themeColor.0] == #FFEBF1FF || ([COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.GOAL_PROGRESS_COLORS]) &gt; 12)) &amp;&amp; [COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
               </Expressions>
               <Compare expression="hasRamp">
                 <PartDraw x="0" y="0" width="108" height="108">
@@ -3781,7 +3781,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="hasRamp">[COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
+                <Expression name="hasRamp">([CONFIGURATION.themeColor.0] == #FFEBF1FF || ([COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.GOAL_PROGRESS_COLORS]) &gt; 12)) &amp;&amp; [COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
               </Expressions>
               <Compare expression="hasRamp">
                 <PartDraw x="0" y="0" width="108" height="108">
@@ -3921,7 +3921,7 @@
         </Condition>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="bulb4" x="248" y="19" width="108" height="108" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="bulb4" x="248" y="19" width="108" height="108" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingOval x="0" y="0" width="108" height="108" />
       <Complication type="SHORT_TEXT">
@@ -4217,14 +4217,14 @@
       <Complication type="RANGED_VALUE">
         <Condition>
           <Expressions>
-            <Expression name="rvMM">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] == null</Expression>
-            <Expression name="rvRt">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>
+            <Expression name="rvMM">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] == null</Expression>
+            <Expression name="rvRt">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>
             <Expression name="rvIc">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="rvMM">
             <Condition>
               <Expressions>
-                <Expression name="hasRamp">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="hasRamp">([CONFIGURATION.themeColor.0] == #FFEBF1FF || ([COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12)) &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
               </Expressions>
               <Compare expression="hasRamp">
                 <PartDraw x="0" y="0" width="108" height="108">
@@ -4325,7 +4325,7 @@
           <Compare expression="rvRt">
             <Condition>
               <Expressions>
-                <Expression name="hasRamp">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="hasRamp">([CONFIGURATION.themeColor.0] == #FFEBF1FF || ([COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12)) &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
               </Expressions>
               <Compare expression="hasRamp">
                 <PartDraw x="0" y="0" width="108" height="108">
@@ -4419,7 +4419,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="hasRamp">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="hasRamp">([CONFIGURATION.themeColor.0] == #FFEBF1FF || ([COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12)) &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
               </Expressions>
               <Compare expression="hasRamp">
                 <PartDraw x="0" y="0" width="108" height="108">
@@ -4512,7 +4512,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="hasRamp">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="hasRamp">([CONFIGURATION.themeColor.0] == #FFEBF1FF || ([COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12)) &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
               </Expressions>
               <Compare expression="hasRamp">
                 <PartDraw x="0" y="0" width="108" height="108">
@@ -4608,7 +4608,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="hasRamp">[COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
+                <Expression name="hasRamp">([CONFIGURATION.themeColor.0] == #FFEBF1FF || ([COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.GOAL_PROGRESS_COLORS]) &gt; 12)) &amp;&amp; [COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
               </Expressions>
               <Compare expression="hasRamp">
                 <PartDraw x="0" y="0" width="108" height="108">
@@ -4701,7 +4701,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="hasRamp">[COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
+                <Expression name="hasRamp">([CONFIGURATION.themeColor.0] == #FFEBF1FF || ([COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.GOAL_PROGRESS_COLORS]) &gt; 12)) &amp;&amp; [COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
               </Expressions>
               <Compare expression="hasRamp">
                 <PartDraw x="0" y="0" width="108" height="108">
@@ -4841,7 +4841,7 @@
         </Condition>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="bulb5" x="90" y="19" width="108" height="108" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
+    <ComplicationSlot slotId="bulb5" x="90" y="19" width="108" height="108" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="GOAL_PROGRESS" />
       <BoundingOval x="0" y="0" width="108" height="108" />
       <Complication type="SHORT_TEXT">
@@ -5137,14 +5137,14 @@
       <Complication type="RANGED_VALUE">
         <Condition>
           <Expressions>
-            <Expression name="rvMM">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] == null</Expression>
-            <Expression name="rvRt">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>
+            <Expression name="rvMM">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] == null</Expression>
+            <Expression name="rvRt">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>
             <Expression name="rvIc">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="rvMM">
             <Condition>
               <Expressions>
-                <Expression name="hasRamp">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="hasRamp">([CONFIGURATION.themeColor.0] == #FFEBF1FF || ([COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12)) &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
               </Expressions>
               <Compare expression="hasRamp">
                 <PartDraw x="0" y="0" width="108" height="108">
@@ -5245,7 +5245,7 @@
           <Compare expression="rvRt">
             <Condition>
               <Expressions>
-                <Expression name="hasRamp">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="hasRamp">([CONFIGURATION.themeColor.0] == #FFEBF1FF || ([COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12)) &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
               </Expressions>
               <Compare expression="hasRamp">
                 <PartDraw x="0" y="0" width="108" height="108">
@@ -5339,7 +5339,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="hasRamp">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="hasRamp">([CONFIGURATION.themeColor.0] == #FFEBF1FF || ([COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12)) &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
               </Expressions>
               <Compare expression="hasRamp">
                 <PartDraw x="0" y="0" width="108" height="108">
@@ -5432,7 +5432,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="hasRamp">[COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
+                <Expression name="hasRamp">([CONFIGURATION.themeColor.0] == #FFEBF1FF || ([COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.RANGED_VALUE_COLORS]) &gt; 12)) &amp;&amp; [COMPLICATION.RANGED_VALUE_COLORS] != null</Expression>
               </Expressions>
               <Compare expression="hasRamp">
                 <PartDraw x="0" y="0" width="108" height="108">
@@ -5528,7 +5528,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="hasRamp">[COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
+                <Expression name="hasRamp">([CONFIGURATION.themeColor.0] == #FFEBF1FF || ([COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.GOAL_PROGRESS_COLORS]) &gt; 12)) &amp;&amp; [COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
               </Expressions>
               <Compare expression="hasRamp">
                 <PartDraw x="0" y="0" width="108" height="108">
@@ -5621,7 +5621,7 @@
             </Group>
             <Condition>
               <Expressions>
-                <Expression name="hasRamp">[COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
+                <Expression name="hasRamp">([CONFIGURATION.themeColor.0] == #FFEBF1FF || ([COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE] &amp;&amp; textLength([COMPLICATION.GOAL_PROGRESS_COLORS]) &gt; 12)) &amp;&amp; [COMPLICATION.GOAL_PROGRESS_COLORS] != null</Expression>
               </Expressions>
               <Compare expression="hasRamp">
                 <PartDraw x="0" y="0" width="108" height="108">
