@@ -113,6 +113,111 @@ class AddonsRefreshCoverageTest {
         }
     }
 
+    private fun collectMessages(seen: MutableList<String>): kotlinx.coroutines.Job =
+        kotlinx.coroutines.CoroutineScope(Dispatchers.Main).launch {
+            com.vayunmathur.library.util.AppMessages.messages.collect { seen += it.text }
+        }
+
+    private fun httpAddon(url: String, id: String, name: String) = AddonEntity(
+        manifestUrl = url, baseUrl = url.removeSuffix("/manifest.json"),
+        addonId = id, name = name,
+    )
+
+    @Test fun refreshAll_countsOnlyAttemptedHttpAddons() = runBlocking {
+        repo.upsertAddon(httpAddon("https://addons.example.com/g1/manifest.json", "g1", "G1"))
+        repo.upsertAddon(httpAddon("https://addons.example.com/g2/manifest.json", "g2", "G2"))
+        repo.upsertAddon(
+            AddonEntity(
+                manifestUrl = "js://plugin", baseUrl = "", addonId = "js.one",
+                name = "JS One", kind = "js", jsSource = "// plugin",
+            ),
+        )
+        uniflixTransport = {
+            fakeHttpResponse(
+                200,
+                """{"id":"g","name":"G","version":"1","resources":["stream"],"types":["movie"]}""",
+            )
+        }
+        val seen = mutableListOf<String>()
+        val msgJob = collectMessages(seen)
+        val vm = AddonsViewModel(app)
+        val collectJob = kotlinx.coroutines.CoroutineScope(Dispatchers.Main).launch {
+            vm.addons.collect {}
+        }
+        try {
+            await { runBlocking { vm.addons.first() }.size == 3 }
+            vm.refreshAll()
+            await { !vm.refreshing }
+            // Skipped JS addons are not counted as refreshed.
+            await { "Refreshed 2 addons" in seen }
+        } finally {
+            collectJob.cancel()
+            msgJob.cancel()
+        }
+    }
+
+    @Test fun refreshAll_failureSummaryCountsAttemptedNotAllRows() = runBlocking {
+        repo.upsertAddon(httpAddon("https://addons.example.com/good/manifest.json", "good", "Good"))
+        repo.upsertAddon(httpAddon("https://addons.example.com/bad/manifest.json", "bad", "Bad"))
+        repo.upsertAddon(
+            AddonEntity(
+                manifestUrl = "js://plugin", baseUrl = "", addonId = "js.one",
+                name = "JS One", kind = "js", jsSource = "// plugin",
+            ),
+        )
+        uniflixTransport = { url ->
+            if (url.contains("good")) {
+                fakeHttpResponse(
+                    200,
+                    """{"id":"good","name":"Good","version":"1","resources":["stream"],"types":["movie"]}""",
+                )
+            } else {
+                fakeHttpResponse(404, "nope")
+            }
+        }
+        val seen = mutableListOf<String>()
+        val msgJob = collectMessages(seen)
+        val vm = AddonsViewModel(app)
+        val collectJob = kotlinx.coroutines.CoroutineScope(Dispatchers.Main).launch {
+            vm.addons.collect {}
+        }
+        try {
+            await { runBlocking { vm.addons.first() }.size == 3 }
+            vm.refreshAll()
+            await { !vm.refreshing }
+            await { "1 of 2 addons failed to refresh" in seen }
+        } finally {
+            collectJob.cancel()
+            msgJob.cancel()
+        }
+    }
+
+    @Test fun refreshManifest_deletedAddon_isNotResurrectedOrRefreshed() = runBlocking {
+        val dbId = repo.upsertAddon(
+            httpAddon("https://addons.example.com/gone/manifest.json", "gone", "Gone"),
+        )
+        val entity = repo.addonById(dbId)!!
+        repo.deleteAddon(dbId)
+        uniflixTransport = {
+            fakeHttpResponse(
+                200,
+                """{"id":"gone","name":"Gone","version":"2","resources":["stream"],"types":["movie"]}""",
+            )
+        }
+        val seen = mutableListOf<String>()
+        val msgJob = collectMessages(seen)
+        try {
+            val vm = AddonsViewModel(app)
+            vm.refreshManifest(AddonRow(entity, isDefault = false))
+            await { !vm.refreshing }
+            assertNull(repo.addonById(dbId))
+            assertEquals(0, repo.addonCount())
+            await { "Gone is no longer installed" in seen }
+        } finally {
+            msgJob.cancel()
+        }
+    }
+
     @Test fun refreshAllWithNoAddonsCompletes() {
         val vm = AddonsViewModel(app)
         val collectJob = kotlinx.coroutines.CoroutineScope(Dispatchers.Main).launch {

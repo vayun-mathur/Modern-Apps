@@ -121,6 +121,7 @@
     <string name="addons_refresh_failed">%1$d of %2$d addons failed to refresh</string>
     <string name="addon_reimport_js">Re-import the .js file to update %1$s</string>
     <string name="addon_refreshed">Refreshed %1$s</string>
+    <string name="addon_no_longer_installed">%1$s is no longer installed</string>
     <string name="addon_reachable">%1$s is reachable</string>
     <string name="addon_works">%1$s works (%2$s)</string>
     <string name="no_servers_listed">no servers listed</string>

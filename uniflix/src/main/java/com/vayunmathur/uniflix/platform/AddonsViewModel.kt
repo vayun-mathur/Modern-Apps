@@ -501,32 +501,40 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
                 try {
                     val rows = addons.first()
                     var failures = 0
+                    var refreshed = 0
+                    var attempted = 0
                     for (row in rows) {
                         if (row.entity.kind == AddonKind.JS) continue
+                        attempted++
                         refreshGate.mutexFor(row.entity.dbId).withLock {
                             runCatching {
                                 val (base, manifest) =
                                     AddonStreamProvider.fetchManifest(row.entity.manifestUrl)
                                 // Targeted identity update only: 0 rows means
-                                // the addon was deleted mid-refresh and must
-                                // stay deleted.
-                                repository.updateAddonManifestIdentity(
+                                // the addon was deleted mid-refresh — not
+                                // refreshed, and it must stay deleted.
+                                val updated = repository.updateAddonManifestIdentity(
                                     row.entity.dbId, row.entity.manifestUrl, base, manifest.id,
                                     manifest.name, manifest.version, System.currentTimeMillis(),
                                 )
+                                if (updated == 1) refreshed++
                             }.onFailure {
                                 failures++
-                                repository.setAddonError(
-                                    row.entity.dbId,
-                                    getApplication<Application>().friendlyError(it),
-                                )
+                                // A badge-write failure must not abort the
+                                // loop or skip the remaining addons.
+                                runCatching {
+                                    repository.setAddonError(
+                                        row.entity.dbId,
+                                        getApplication<Application>().friendlyError(it),
+                                    )
+                                }
                             }
                         }
                     }
                     val message = if (failures == 0) {
-                        string(R.string.addons_refreshed, rows.size)
+                        string(R.string.addons_refreshed, refreshed)
                     } else {
-                        string(R.string.addons_refresh_failed, failures, rows.size)
+                        string(R.string.addons_refresh_failed, failures, attempted)
                     }
                     AppMessages.show(message)
                 } finally {
@@ -548,14 +556,19 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
                 try {
                     runCatching {
                         val (base, manifest) = AddonStreamProvider.fetchManifest(row.entity.manifestUrl)
-                        repository.updateAddonManifestIdentity(
+                        val updated = repository.updateAddonManifestIdentity(
                             row.entity.dbId, row.entity.manifestUrl, base, manifest.id,
                             manifest.name, manifest.version, System.currentTimeMillis(),
                         )
-                        AppMessages.show(string(R.string.addon_refreshed, manifest.name))
+                        if (updated == 1) {
+                            AppMessages.show(string(R.string.addon_refreshed, manifest.name))
+                        } else {
+                            // Deleted mid-refresh: not refreshed.
+                            AppMessages.show(string(R.string.addon_no_longer_installed, manifest.name))
+                        }
                     }.onFailure {
                         val message = getApplication<Application>().friendlyError(it)
-                        repository.setAddonError(row.entity.dbId, message)
+                        runCatching { repository.setAddonError(row.entity.dbId, message) }
                         AppMessages.show(message)
                     }
                 } finally {
