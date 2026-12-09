@@ -406,6 +406,24 @@ function describeCandidates(list, kind) {
     return parts.join(", ");
 }
 
+// A section item is a playable episode only when it is a full
+// episode: VideoDataDto (ovn) carries fullEpisode plus status /
+// mediaType. Live items read fullEpisode:true, status:"PREMIUM"
+// (an entitlement tier, not eligibility), mediaType:"Full
+// Episode". Absent fields stay eligible (older replies omit
+// them); an explicit non-full marker never is.
+function episodeEligible(it) {
+    if (it.fullEpisode === false) return false;
+    var status = strField(it.status).toUpperCase();
+    if (status === "CLIP" || status === "TRAILER" || status === "PREVIEW" ||
+        status === "TEASER" || status === "BONUS" || status === "EXTRA") return false;
+    var mediaType = strField(it.mediaType).toLowerCase();
+    if (mediaType && mediaType.indexOf("full episode") < 0 &&
+        (mediaType.indexOf("clip") >= 0 || mediaType.indexOf("trailer") >= 0 ||
+         mediaType.indexOf("preview") >= 0 || mediaType.indexOf("teaser") >= 0)) return false;
+    return true;
+}
+
 // Episode contentId for showId/season/episode via the show's Episodes
 // section: menu -> videoConfigUniqueName -> section ids -> section items.
 function episodeContentId(c, showId, season, episode) {
@@ -465,6 +483,7 @@ function episodeContentId(c, showId, season, episode) {
     var MAX_PAGES_PER_SECTION = 15;
     var MAX_SECTIONS = 20;
     var pagesScanned = 0;
+    var ineligibleMatch = null;
     var sectionsToScan = Math.min(sectionIds.length, MAX_SECTIONS);
     for (var s = 0; s < sectionsToScan; s++) {
         var begin = 0;
@@ -501,7 +520,13 @@ function episodeContentId(c, showId, season, episode) {
                 var cid = strField(it.contentId);
                 if (parseInt(it.seasonNum, 10) === season &&
                     parseInt(it.episodeNum, 10) === episode && cid) {
-                    return { contentId: cid, title: strField(it.title) };
+                    if (episodeEligible(it)) {
+                        return { contentId: cid, title: strField(it.title) };
+                    }
+                    // Numerically right but not a playable full
+                    // episode: keep scanning for an eligible match,
+                    // and remember this one to name if none exists.
+                    if (!ineligibleMatch) ineligibleMatch = it;
                 }
             }
             if (!items.length) break;
@@ -512,6 +537,16 @@ function episodeContentId(c, showId, season, episode) {
         throw new Error("Paramount+ episode scan exceeded its section budget for show " +
             showId + " S" + season + "E" + episode + " (sections: " + sectionIds.length +
             ", scanned: " + sectionsToScan + ", pages: " + pagesScanned + ")");
+    }
+    if (ineligibleMatch) {
+        throw new Error("Paramount+ episode S" + season + "E" + episode + " for show " +
+            showId + " matched only a non-full-episode item '" +
+            strField(ineligibleMatch.title) + "' (contentId=" +
+            strField(ineligibleMatch.contentId) + ", fullEpisode=" +
+            ineligibleMatch.fullEpisode + ", status=" +
+            strField(ineligibleMatch.status) + ", mediaType=" +
+            strField(ineligibleMatch.mediaType) +
+            "); no playable full episode with those numbers exists in the scanned sections");
     }
     return null;
 }

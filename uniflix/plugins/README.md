@@ -228,6 +228,10 @@ the detail screen. The exact texts below name the step that fails.
   the email and password.
 - "Paramount+ sign-in failed: too many login attempts, try again
   later" — the provider locks further attempts for now.
+- "Paramount+ episode S<season>E<episode> … matched only a
+  non-full-episode item …; no playable full episode with those
+  numbers exists" — the numeric episode match is a clip or
+  preview, not the full episode. No title plays.
 - "Paramount+ ambiguous title match for '<title>' (<year>): …
   candidates are indistinguishable: …; refusing to play one at
   random" — several provider titles match the catalog title and

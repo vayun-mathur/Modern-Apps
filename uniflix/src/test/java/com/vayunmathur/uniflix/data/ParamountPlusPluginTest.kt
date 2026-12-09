@@ -1116,6 +1116,58 @@ class ParamountPlusPluginTest {
     }
 
     @Test
+    fun non_full_episode_item_is_skipped_for_an_eligible_match() { runBlocking {
+        val net = replacing(
+            "videos/section/",
+            FetchResult(
+                status = 200,
+                bytes = """{"sectionItems":{"itemCount":2,"itemList":[
+                  {"contentId":"ep-clip","seasonNum":"2","episodeNum":"3","title":"The Turn (clip)","fullEpisode":false,"status":"PREMIUM","mediaType":"Clip"},
+                  {"contentId":"ep-s2e3","seasonNum":"2","episodeNum":"3","title":"The Turn","fullEpisode":true,"status":"PREMIUM","mediaType":"Full Episode"}
+                ]}}""".toByteArray(),
+            ),
+        )
+        val (counting, cap) = capturing { null }
+        val merged = object : NetworkBridge {
+            override suspend fun fetch(
+                url: String,
+                method: String,
+                headers: Map<String, String>,
+                body: ByteArray?,
+            ): FetchResult {
+                if ("irdeto-control/session-token.json" in url) return counting.fetch(url, method, headers, body)
+                return net.fetch(url, method, headers, body)
+            }
+        }
+        val source = providerOn(merged, """{"cookie":"sess=1"}""")
+            .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        assertEquals("The Turn", source.title)
+        assertTrue(cap.topazBodies.single().contains(""""contentId":"ep-s2e3""""), cap.topazBodies.single())
+    }
+    }
+
+    @Test
+    fun only_non_full_episode_match_throws_naming_that_item() { runBlocking {
+        val net = replacing(
+            "videos/section/",
+            FetchResult(
+                status = 200,
+                bytes = """{"sectionItems":{"itemCount":1,"itemList":[
+                  {"contentId":"ep-clip","seasonNum":"2","episodeNum":"3","title":"The Turn (clip)","fullEpisode":false,"status":"PREMIUM","mediaType":"Clip"}
+                ]}}""".toByteArray(),
+            ),
+        )
+        val failure = assertFailsWith<IllegalStateException> {
+            providerOn(net, """{"cookie":"sess=1"}""")
+                .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        }
+        assertTrue(failure.message!!.contains("non-full-episode"), failure.message)
+        assertTrue(failure.message!!.contains("ep-clip"), failure.message)
+        assertTrue(failure.message!!.contains("fullEpisode=false"), failure.message)
+    }
+    }
+
+    @Test
     fun unmatched_episode_reports_the_title_and_episode() { runBlocking {
         val failure = assertFailsWith<IllegalStateException> {
             provider("""{"cookie":"sess=1"}""")
