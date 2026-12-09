@@ -19,7 +19,7 @@ class DisneyPlusPluginTest {
         return file.readText()
     }
 
-    private class StubBridge(var exploreMiss: Boolean = false, var mixedSiteHits: Boolean = false, var hugeExplore: Boolean = false, var loginPayload: String? = null, var refreshRotated: Boolean = false, var tokenRegion: Boolean = false, var seriesIsMovie: Boolean = false, var switchProfileFails: Boolean = false, var mediaProfileMissing: Boolean = false, var refreshRegion: String? = null, var noProfiles: Boolean = false, var createDoesNotActivate: Boolean = false) : NetworkBridge {
+    private class StubBridge(var exploreMiss: Boolean = false, var mixedSiteHits: Boolean = false, var hugeExplore: Boolean = false, var loginPayload: String? = null, var refreshRotated: Boolean = false, var tokenRegion: Boolean = false, var seriesIsMovie: Boolean = false, var switchProfileFails: Boolean = false, var mediaProfileMissing: Boolean = false, var refreshRegion: String? = null, var noProfiles: Boolean = false, var createDoesNotActivate: Boolean = false, var noStreamingToken: Boolean = false) : NetworkBridge {
         val urls = mutableListOf<String>()
         val bodies = mutableListOf<String>()
         val headersSeen = mutableListOf<Map<String, String>>()
@@ -58,8 +58,12 @@ class DisneyPlusPluginTest {
                     """{"data":{"me":{"account":{"activeProfile":null,"profiles":[]}}}}"""
                 "query me" in text ->
                     """{"data":{"me":{"account":{"activeProfile":null,"profiles":[{"id":"prof-2","attributes":{"isDefault":false}},{"id":"prof-1","attributes":{"isDefault":true}}]}}}}"""
+                "token.example" in url && noStreamingToken ->
+                    """{"token_type":"bearer","expires_in":3600}"""
                 "token.example" in url ->
                     """{"access_token":"acct-tok","refresh_token":"acct-refresh","expires_in":3600,"token_type":"bearer"}"""
+                "exchangeDeviceGrantForAccessToken" in text && noStreamingToken ->
+                    """{"data":{"exchangeDeviceGrantForAccessToken":{"accepted":true}}}"""
                 "exchangeDeviceGrantForAccessToken" in text ->
                     """{"data":{"exchangeDeviceGrantForAccessToken":{"accepted":true}},"extensions":{"sdk":{"token":{"accessToken":"dss-tok","refreshToken":"dss-refresh","expiresIn":3600}}}}"""
                 "\"operationName\":\"registerDevice\"" in text ->
@@ -147,6 +151,27 @@ class DisneyPlusPluginTest {
             bridge.headersSeen.toString(),
         )
         assertTrue(bridge.headersSeen.none { it["x-disney-identity-language-preference"] == "en_US" })
+    }
+    }
+
+    @Test
+    fun login_without_streaming_token_throws_named_error_and_returns_no_session() { runBlocking {
+        // Edge exchange returns no access_token and the DSS device
+        // grant yields none either: only the MyDisney identity token
+        // remains, which must never be stored as the streaming
+        // accessToken (the host would show Signed in for a session
+        // whose playback calls all fail).
+        val bridge = StubBridge(noStreamingToken = true)
+        val saved = mutableListOf<Map<String, String>>()
+        val failure = assertFailsWith<IllegalStateException> {
+            provider(bridge, """{"username":"viewer@example.com","password":"secret"}""", onSaveConfig = { saved += it }).login()
+        }
+        assertTrue(failure.message!!.contains("token exchange returned no streaming access token"), failure.message)
+        assertTrue(failure.message!!.contains("identity token only"), failure.message)
+        assertTrue(saved.isEmpty(), saved.toString())
+        // No profile, content or media call may follow the failed exchange.
+        assertTrue(bridge.bodies.none { "query me" in it || "switchProfile" in it }, bridge.bodies.toString())
+        assertTrue(bridge.urls.none { "explore.example" in it || "media.example" in it }, bridge.urls.toString())
     }
     }
 

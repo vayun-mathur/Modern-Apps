@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.disneyplus name="Disney+" version=0.3.1
+// @uniflix-plugin id=com.vayunmathur.uniflix.disneyplus name="Disney+" version=0.3.2
 //
 // Disney+ for UniFlix. Sign in with only your Disney+ email + password in
 // the addon settings. Flow (reverse-engineered from com.disney.disneyplus
@@ -362,7 +362,7 @@ function doLogin(config) {
     // only fill in when it yields nothing — precedence is explicit here
     // rather than relying on later calls overwriting earlier ones.
     var subject = oneId.access_token || idToken;
-    var access = "", refresh = "", expiresAt = "";
+    var access = "", refresh = "", expiresAt = "", exchangeDetail = "";
     if (subject) {
         try {
             var ot = tokenServiceExchange(c, doc, subject, "urn:ietf:params:oauth:token-type:jwt");
@@ -370,8 +370,10 @@ function doLogin(config) {
                 access = ot.access_token || ot.accessToken;
                 refresh = ot.refresh_token || ot.refreshToken || refresh;
                 expiresAt = expiryFrom(ot);
+            } else if (ot) {
+                exchangeDetail = "token service returned no access_token";
             }
-        } catch (e) { /* fall back to the DSS device token + stored subject */ }
+        } catch (e) { exchangeDetail = String((e && e.message) || e).slice(0, 200); /* fall back to the DSS device token */ }
     }
     // DSS device grant (verified anonymously, live): registers the device
     // assertion persisted for refresh recovery and yields a fallback
@@ -400,7 +402,18 @@ function doLogin(config) {
             if (dt && dt.access_token) { access = dt.access_token; refresh = dt.refresh_token || refresh; expiresAt = expiryFrom(dt); }
         } catch (e) { /* device token from registration still usable */ }
     }
-    if (!access) access = subject;
+    // Never fall back to the subject itself: it is a MyDisney identity
+    // token, not a streaming token, and storing it as accessToken made
+    // the host report Signed in for a session whose playback calls all
+    // fail. The DSS device-grant tokens above stay: anonymously probed,
+    // they are genuine edge streaming tokens (content and media calls
+    // accept them as streaming auth and fail later, at the profile
+    // check, not at authentication). With no streaming token at all,
+    // sign-in has failed and must say so at the exchange stage.
+    if (!access) {
+        throw new Error("Disney+ sign-in failed: token exchange returned no streaming access token (identity token only)" +
+            (exchangeDetail ? " — " + exchangeDetail : "") + "; sign in again");
+    }
     // Profile selection: with an account token, activate the default
     // profile so later media calls carry a profile subject. Anonymous
     // or device-only sessions fail here at auth and continue without
