@@ -10,6 +10,7 @@ import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.util.DataStoreUtils
+import com.vayunmathur.library.xr.ui.SpatialAppHost
 import com.vayunmathur.translate.platform.MadladModel
 import com.vayunmathur.translate.platform.NllbModel
 import com.vayunmathur.translate.platform.SharedImageIntent
@@ -46,13 +47,16 @@ class MainActivity : MaActivity() {
         // notes). Re-add `+ MadladModel.FILES` when the engine selector lands.
         // A shared image waits in the ViewModel behind this same gate, exactly like
         // the in-app picker, which is only reachable once the model is installed.
-        InitialModelDownloadChecker(ds, NllbModel.FILES) {
-            Navigation(
-                viewModel = viewModel,
-                initialText = initialText,
-                sharedImage = sharedImage,
-                onSharedImageConsumed = viewModel::consumeSharedImage,
-            )
+        // XR: spatial panel on headsets, direct render everywhere else.
+        SpatialAppHost {
+            InitialModelDownloadChecker(ds, NllbModel.FILES) {
+                Navigation(
+                    viewModel = viewModel,
+                    initialText = initialText,
+                    sharedImage = sharedImage,
+                    onSharedImageConsumed = viewModel::consumeSharedImage,
+                )
+            }
         }
     }
 

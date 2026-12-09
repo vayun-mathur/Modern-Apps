@@ -108,7 +108,15 @@ internal fun CameraBinding(
 
     LaunchedEffect(viewSize, boundRotation) {
         if (viewSize.width <= 0 || viewSize.height <= 0) return@LaunchedEffect
-        val cameraProvider = ProcessCameraProvider.awaitInstance(context)
+        // No camera provider (e.g. XR headsets expose no CameraX frames):
+        // degrade to the existing unavailable state — the black preview
+        // surface with the overlay's back/language controls — not a crash.
+        val cameraProvider = try {
+            ProcessCameraProvider.awaitInstance(context)
+        } catch (e: Exception) {
+            Log.error(TAG, "Camera bind failed", e)
+            return@LaunchedEffect
+        }
         provider.value = cameraProvider
         val preview = Preview.Builder()
             .setResolutionSelector(

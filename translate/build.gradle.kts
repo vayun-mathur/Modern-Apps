@@ -73,6 +73,9 @@ dependencies {
     implementation(project(":library:downloadservice"))
     implementation(project(":library:ocr"))
     implementation(project(":library:network"))
+    // Android XR: same APK runs flat on phone/watch and as a spatial panel
+    // on headsets; SpatialAppHost decides at runtime.
+    implementation(project(":library:xr"))
     implementation(libs.androidx.exifinterface)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.camera.core)
