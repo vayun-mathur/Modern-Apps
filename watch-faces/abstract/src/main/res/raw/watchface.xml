@@ -2,7 +2,84 @@
 <WatchFace width="450" height="450">
   <Metadata key="CLOCK_TYPE" value="ANALOG" />
   <Metadata key="PREVIEW_TIME" value="10:09:36" />
+  <UserConfigurations>
+    <ListConfiguration id="tickStyle" displayName="Styles" defaultValue="none">
+      <ListOption id="none" displayName="None" />
+      <ListOption id="numerals" displayName="Numerals" />
+    </ListConfiguration>
+    <BooleanConfiguration id="showSeconds" displayName="Seconds" defaultValue="TRUE" />
+  </UserConfigurations>
   <Scene backgroundColor="#FF000000">
+    <Condition>
+      <Expressions>
+        <Expression name="absTickNum">[CONFIGURATION.tickStyle] == "numerals"</Expression>
+      </Expressions>
+      <Compare expression="absTickNum">
+        <Group name="absTickNumerals" x="0" y="0" width="450" height="450">
+          <Variant mode="AMBIENT" target="alpha" value="150" />
+          <PartText x="299" y="33" width="52" height="38">
+            <Text align="CENTER">
+              <Font family="facefont" size="24" weight="BOLD" color="#FF949494">1</Font>
+            </Text>
+          </PartText>
+          <PartText x="372" y="106" width="52" height="38">
+            <Text align="CENTER">
+              <Font family="facefont" size="24" weight="BOLD" color="#FF949494">2</Font>
+            </Text>
+          </PartText>
+          <PartText x="399" y="206" width="52" height="38">
+            <Text align="CENTER">
+              <Font family="facefont" size="24" weight="BOLD" color="#FF949494">3</Font>
+            </Text>
+          </PartText>
+          <PartText x="372" y="306" width="52" height="38">
+            <Text align="CENTER">
+              <Font family="facefont" size="24" weight="BOLD" color="#FF949494">4</Font>
+            </Text>
+          </PartText>
+          <PartText x="299" y="379" width="52" height="38">
+            <Text align="CENTER">
+              <Font family="facefont" size="24" weight="BOLD" color="#FF949494">5</Font>
+            </Text>
+          </PartText>
+          <PartText x="199" y="406" width="52" height="38">
+            <Text align="CENTER">
+              <Font family="facefont" size="24" weight="BOLD" color="#FF949494">6</Font>
+            </Text>
+          </PartText>
+          <PartText x="99" y="379" width="52" height="38">
+            <Text align="CENTER">
+              <Font family="facefont" size="24" weight="BOLD" color="#FF949494">7</Font>
+            </Text>
+          </PartText>
+          <PartText x="26" y="306" width="52" height="38">
+            <Text align="CENTER">
+              <Font family="facefont" size="24" weight="BOLD" color="#FF949494">8</Font>
+            </Text>
+          </PartText>
+          <PartText x="-1" y="206" width="52" height="38">
+            <Text align="CENTER">
+              <Font family="facefont" size="24" weight="BOLD" color="#FF949494">9</Font>
+            </Text>
+          </PartText>
+          <PartText x="26" y="106" width="52" height="38">
+            <Text align="CENTER">
+              <Font family="facefont" size="24" weight="BOLD" color="#FF949494">10</Font>
+            </Text>
+          </PartText>
+          <PartText x="99" y="33" width="52" height="38">
+            <Text align="CENTER">
+              <Font family="facefont" size="24" weight="BOLD" color="#FF949494">11</Font>
+            </Text>
+          </PartText>
+          <PartText x="199" y="6" width="52" height="38">
+            <Text align="CENTER">
+              <Font family="facefont" size="24" weight="BOLD" color="#FF949494">12</Font>
+            </Text>
+          </PartText>
+        </Group>
+      </Compare>
+    </Condition>
     <ComplicationSlot slotId="0" x="175" y="281" width="101" height="101" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingOval x="0" y="0" width="101" height="101" />
@@ -236,9 +313,18 @@
       <MinuteHand resource="minute_hand" x="218" y="47" width="15" height="198" pivotX="0.5" pivotY="0.89899">
         <Variant mode="AMBIENT" target="alpha" value="160" />
       </MinuteHand>
-      <SecondHand resource="second_hand" x="213" y="6" width="24" height="242" pivotX="0.5" pivotY="0.90496" tintColor="#FFB0B0B0">
-        <Variant mode="AMBIENT" target="alpha" value="0" />
-      </SecondHand>
     </AnalogClock>
+    <Condition>
+      <Expressions>
+        <Expression name="absShowSec">[CONFIGURATION.showSeconds] == "TRUE"</Expression>
+      </Expressions>
+      <Compare expression="absShowSec">
+        <AnalogClock x="0" y="0" width="450" height="450">
+          <SecondHand resource="second_hand" x="213" y="6" width="24" height="242" pivotX="0.5" pivotY="0.90496" tintColor="#FFB0B0B0">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+          </SecondHand>
+        </AnalogClock>
+      </Compare>
+    </Condition>
   </Scene>
 </WatchFace>

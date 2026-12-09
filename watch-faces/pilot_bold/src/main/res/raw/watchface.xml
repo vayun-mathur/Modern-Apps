@@ -10,9 +10,16 @@
       <ColorOption id="amber" displayName="Amber" colors="#FFFFD54F #FFFFD54F #FFF9AB78" />
     </ColorConfiguration>
     <ListConfiguration id="tickStyle" displayName="Ticks" defaultValue="cardinal">
-      <ListOption id="cardinal" displayName="Ticks" />
+      <ListOption id="cardinal" displayName="Dashes" />
       <ListOption id="none" displayName="None" />
     </ListConfiguration>
+    <ListConfiguration id="layout" displayName="Layout" defaultValue="date">
+      <ListOption id="date" displayName="Date" />
+      <ListOption id="numerals" displayName="Numerals" />
+      <ListOption id="info_i" displayName="Info I" />
+      <ListOption id="info_ii" displayName="Info II" />
+    </ListConfiguration>
+    <BooleanConfiguration id="showSeconds" displayName="Seconds" defaultValue="TRUE" />
   </UserConfigurations>
   <Scene backgroundColor="#FF000000">
     <ListConfiguration id="tickStyle">
@@ -289,45 +296,93 @@
         <Font family="aodfont" size="113" weight="EXTRA_LIGHT" color="[CONFIGURATION.themeColor.0]">12</Font>
       </Text>
     </PartText>
-    <PartText x="165" y="293" width="120" height="130">
-      <Variant mode="AMBIENT" target="alpha" value="0" />
-      <Text align="CENTER">
-        <Font family="facefont" size="113" weight="BOLD" color="[CONFIGURATION.themeColor.0]">6</Font>
-      </Text>
-    </PartText>
-    <PartText x="165" y="293" width="120" height="130" alpha="0">
-      <Variant mode="AMBIENT" target="alpha" value="200" />
-      <Text align="CENTER">
-        <Font family="aodfont" size="113" weight="EXTRA_LIGHT" color="[CONFIGURATION.themeColor.0]">6</Font>
-      </Text>
-    </PartText>
-    <PartText x="24" y="160" width="120" height="130">
-      <Variant mode="AMBIENT" target="alpha" value="0" />
-      <Text align="CENTER">
-        <Font family="facefont" size="113" weight="BOLD" color="[CONFIGURATION.themeColor.0]">9</Font>
-      </Text>
-    </PartText>
-    <PartText x="24" y="160" width="120" height="130" alpha="0">
-      <Variant mode="AMBIENT" target="alpha" value="200" />
-      <Text align="CENTER">
-        <Font family="aodfont" size="113" weight="EXTRA_LIGHT" color="[CONFIGURATION.themeColor.0]">9</Font>
-      </Text>
-    </PartText>
-    <PartDraw x="340" y="203" width="65" height="45">
-      <Variant mode="AMBIENT" target="alpha" value="180" />
-      <RoundRectangle x="0" y="0" width="65" height="45" cornerRadiusX="11" cornerRadiusY="11">
-        <Stroke color="[CONFIGURATION.themeColor.0]" thickness="3.5" />
-      </RoundRectangle>
-    </PartDraw>
-    <PartText x="342" y="205" width="61" height="41">
-      <Variant mode="AMBIENT" target="alpha" value="220" />
-      <Text align="CENTER">
-        <Font family="datefont" size="28" weight="BOLD" color="#FFFFFFFF">
-          <Template>%s<Parameter expression="[DAY_Z]" />
-          </Template>
-        </Font>
-      </Text>
-    </PartText>
+    <Condition>
+      <Expressions>
+        <Expression name="pbShow6">[CONFIGURATION.layout] != "info_i"</Expression>
+      </Expressions>
+      <Compare expression="pbShow6">
+        <Group name="pbNum6Grp" x="0" y="0" width="450" height="450">
+          <PartText x="165" y="293" width="120" height="130">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Text align="CENTER">
+              <Font family="facefont" size="113" weight="BOLD" color="[CONFIGURATION.themeColor.0]">6</Font>
+            </Text>
+          </PartText>
+          <PartText x="165" y="293" width="120" height="130" alpha="0">
+            <Variant mode="AMBIENT" target="alpha" value="200" />
+            <Text align="CENTER">
+              <Font family="aodfont" size="113" weight="EXTRA_LIGHT" color="[CONFIGURATION.themeColor.0]">6</Font>
+            </Text>
+          </PartText>
+        </Group>
+      </Compare>
+    </Condition>
+    <Condition>
+      <Expressions>
+        <Expression name="pbShow9">[CONFIGURATION.layout] != "info_ii"</Expression>
+      </Expressions>
+      <Compare expression="pbShow9">
+        <Group name="pbNum9Grp" x="0" y="0" width="450" height="450">
+          <PartText x="24" y="160" width="120" height="130">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Text align="CENTER">
+              <Font family="facefont" size="113" weight="BOLD" color="[CONFIGURATION.themeColor.0]">9</Font>
+            </Text>
+          </PartText>
+          <PartText x="24" y="160" width="120" height="130" alpha="0">
+            <Variant mode="AMBIENT" target="alpha" value="200" />
+            <Text align="CENTER">
+              <Font family="aodfont" size="113" weight="EXTRA_LIGHT" color="[CONFIGURATION.themeColor.0]">9</Font>
+            </Text>
+          </PartText>
+        </Group>
+      </Compare>
+    </Condition>
+    <Condition>
+      <Expressions>
+        <Expression name="pbShow3">[CONFIGURATION.layout] == "numerals" || [CONFIGURATION.layout] == "info_i"</Expression>
+      </Expressions>
+      <Compare expression="pbShow3">
+        <Group name="pbNum3Grp" x="0" y="0" width="450" height="450">
+          <PartText x="306" y="160" width="120" height="130">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Text align="CENTER">
+              <Font family="facefont" size="113" weight="BOLD" color="[CONFIGURATION.themeColor.0]">3</Font>
+            </Text>
+          </PartText>
+          <PartText x="306" y="160" width="120" height="130" alpha="0">
+            <Variant mode="AMBIENT" target="alpha" value="200" />
+            <Text align="CENTER">
+              <Font family="aodfont" size="113" weight="EXTRA_LIGHT" color="[CONFIGURATION.themeColor.0]">3</Font>
+            </Text>
+          </PartText>
+        </Group>
+      </Compare>
+    </Condition>
+    <Condition>
+      <Expressions>
+        <Expression name="pbIsDate">[CONFIGURATION.layout] == "date"</Expression>
+      </Expressions>
+      <Compare expression="pbIsDate">
+        <Group name="pbDateGrp" x="0" y="0" width="450" height="450">
+          <PartDraw x="340" y="203" width="65" height="45">
+            <Variant mode="AMBIENT" target="alpha" value="180" />
+            <RoundRectangle x="0" y="0" width="65" height="45" cornerRadiusX="11" cornerRadiusY="11">
+              <Stroke color="[CONFIGURATION.themeColor.0]" thickness="3.5" />
+            </RoundRectangle>
+          </PartDraw>
+          <PartText x="342" y="205" width="61" height="41">
+            <Variant mode="AMBIENT" target="alpha" value="220" />
+            <Text align="CENTER">
+              <Font family="datefont" size="28" weight="BOLD" color="#FFFFFFFF">
+                <Template>%s<Parameter expression="[DAY_Z]" />
+                </Template>
+              </Font>
+            </Text>
+          </PartText>
+        </Group>
+      </Compare>
+    </Condition>
     <AnalogClock x="0" y="0" width="450" height="450">
       <HourHand resource="hour_hand" x="208" y="90" width="35" height="152" pivotX="0.5" pivotY="0.88816" tintColor="[CONFIGURATION.themeColor.1]">
         <Variant mode="AMBIENT" target="alpha" value="0" />
@@ -338,15 +393,26 @@
       <MinuteHand resource="minute_hand" x="221" y="26" width="9" height="204" pivotX="0.5" pivotY="0.97549">
         <Variant mode="AMBIENT" target="alpha" value="160" />
       </MinuteHand>
-      <SecondHand resource="second_hand" x="224" y="18" width="3" height="208" pivotX="0.5" pivotY="0.99519" tintColor="[CONFIGURATION.themeColor.2]">
-        <Variant mode="AMBIENT" target="alpha" value="0" />
-      </SecondHand>
     </AnalogClock>
-    <PartDraw x="220" y="220" width="10" height="10">
-      <Variant mode="AMBIENT" target="alpha" value="0" />
-      <Ellipse x="0" y="0" width="10" height="10">
-        <Fill color="[CONFIGURATION.themeColor.2]" />
-      </Ellipse>
-    </PartDraw>
+    <Condition>
+      <Expressions>
+        <Expression name="pbShowSec">[CONFIGURATION.showSeconds] == "TRUE"</Expression>
+      </Expressions>
+      <Compare expression="pbShowSec">
+        <Group name="pbSecondsGrp" x="0" y="0" width="450" height="450">
+          <AnalogClock x="0" y="0" width="450" height="450">
+            <SecondHand resource="second_hand" x="224" y="18" width="3" height="208" pivotX="0.5" pivotY="0.99519" tintColor="[CONFIGURATION.themeColor.2]">
+              <Variant mode="AMBIENT" target="alpha" value="0" />
+            </SecondHand>
+          </AnalogClock>
+          <PartDraw x="220" y="220" width="10" height="10">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Ellipse x="0" y="0" width="10" height="10">
+              <Fill color="[CONFIGURATION.themeColor.2]" />
+            </Ellipse>
+          </PartDraw>
+        </Group>
+      </Compare>
+    </Condition>
   </Scene>
 </WatchFace>

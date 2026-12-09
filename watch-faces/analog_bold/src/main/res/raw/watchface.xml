@@ -9,59 +9,413 @@
       <ColorOption id="sage" displayName="Sage" colors="#FF8FAE9F #FFCCE4DF #FF9ECEC4" />
       <ColorOption id="amber" displayName="Amber" colors="#FFC79A3B #FFFFD54F #FFF9AB78" />
     </ColorConfiguration>
+    <ListConfiguration id="tickStyle" displayName="Styles" defaultValue="no_dashes">
+      <ListOption id="no_dashes" displayName="No Dashes" />
+      <ListOption id="dashes_dots" displayName="Dashes &amp; Dots" />
+      <ListOption id="dashes" displayName="Dashes" />
+    </ListConfiguration>
+    <ListConfiguration id="typeface" displayName="Fonts" defaultValue="rounded">
+      <ListOption id="standard" displayName="Standard" />
+      <ListOption id="rounded" displayName="Rounded" />
+    </ListConfiguration>
+    <ListConfiguration id="layout" displayName="Layout" defaultValue="date">
+      <ListOption id="date" displayName="Date" />
+      <ListOption id="numerals" displayName="Numerals" />
+    </ListConfiguration>
   </UserConfigurations>
   <Scene backgroundColor="#FF000000">
     <PartImage x="0" y="0" width="450" height="450">
       <Variant mode="AMBIENT" target="alpha" value="150" />
       <Image resource="bg" />
     </PartImage>
-    <PartText x="115" y="15" width="220" height="194">
-      <Variant mode="AMBIENT" target="alpha" value="0" />
-      <Text align="CENTER">
-        <Font family="facefont" size="172" weight="BLACK" color="[CONFIGURATION.themeColor.0]">12</Font>
-      </Text>
-    </PartText>
-    <PartText x="115" y="15" width="220" height="194" alpha="0">
-      <Variant mode="AMBIENT" target="alpha" value="166" />
-      <Text align="CENTER">
-        <Font family="facefont" size="172" weight="BLACK" color="#FF000000">
-          <Outline color="[CONFIGURATION.themeColor.0]" width="4">12</Outline>
-        </Font>
-      </Text>
-    </PartText>
-    <PartText x="21" y="128" width="140" height="194">
-      <Variant mode="AMBIENT" target="alpha" value="0" />
-      <Text align="CENTER">
-        <Font family="facefont" size="172" weight="BLACK" color="[CONFIGURATION.themeColor.0]">9</Font>
-      </Text>
-    </PartText>
-    <PartText x="21" y="128" width="140" height="194" alpha="0">
-      <Variant mode="AMBIENT" target="alpha" value="166" />
-      <Text align="CENTER">
-        <Font family="facefont" size="172" weight="BLACK" color="#FF000000">
-          <Outline color="[CONFIGURATION.themeColor.0]" width="4">9</Outline>
-        </Font>
-      </Text>
-    </PartText>
-    <PartText x="155" y="241" width="140" height="194">
-      <Variant mode="AMBIENT" target="alpha" value="0" />
-      <Text align="CENTER">
-        <Font family="facefont" size="172" weight="BLACK" color="[CONFIGURATION.themeColor.0]">6</Font>
-      </Text>
-    </PartText>
-    <PartText x="155" y="241" width="140" height="194" alpha="0">
-      <Variant mode="AMBIENT" target="alpha" value="166" />
-      <Text align="CENTER">
-        <Font family="facefont" size="172" weight="BLACK" color="#FF000000">
-          <Outline color="[CONFIGURATION.themeColor.0]" width="4">6</Outline>
-        </Font>
-      </Text>
-    </PartText>
-    <PartDraw x="328" y="200" width="81" height="53">
-      <RoundRectangle x="0" y="0" width="81" height="53" cornerRadiusX="12" cornerRadiusY="12">
-        <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4" />
-      </RoundRectangle>
-    </PartDraw>
+    <Condition>
+      <Expressions>
+        <Expression name="abDashesDots">[CONFIGURATION.tickStyle] == "dashes_dots"</Expression>
+        <Expression name="abDashes">[CONFIGURATION.tickStyle] == "dashes"</Expression>
+      </Expressions>
+      <Compare expression="abDashesDots">
+        <Group name="abTickDashesDots" x="0" y="0" width="450" height="450">
+          <PartDraw x="0" y="0" width="450" height="450">
+            <Variant mode="AMBIENT" target="alpha" value="150" />
+            <Line startX="225.0" startY="43.0" endX="225.0" endY="16.5">
+              <Stroke color="[CONFIGURATION.themeColor.0]" thickness="11.1" cap="ROUND" />
+            </Line>
+            <Line startX="316.0" startY="67.4" endX="329.2" endY="44.4">
+              <Stroke color="[CONFIGURATION.themeColor.0]" thickness="11.1" cap="ROUND" />
+            </Line>
+            <Line startX="382.6" startY="134.0" endX="405.6" endY="120.8">
+              <Stroke color="[CONFIGURATION.themeColor.0]" thickness="11.1" cap="ROUND" />
+            </Line>
+            <Line startX="407.0" startY="225.0" endX="433.5" endY="225.0">
+              <Stroke color="[CONFIGURATION.themeColor.0]" thickness="11.1" cap="ROUND" />
+            </Line>
+            <Line startX="382.6" startY="316.0" endX="405.6" endY="329.2">
+              <Stroke color="[CONFIGURATION.themeColor.0]" thickness="11.1" cap="ROUND" />
+            </Line>
+            <Line startX="316.0" startY="382.6" endX="329.2" endY="405.6">
+              <Stroke color="[CONFIGURATION.themeColor.0]" thickness="11.1" cap="ROUND" />
+            </Line>
+            <Line startX="225.0" startY="407.0" endX="225.0" endY="433.5">
+              <Stroke color="[CONFIGURATION.themeColor.0]" thickness="11.1" cap="ROUND" />
+            </Line>
+            <Line startX="134.0" startY="382.6" endX="120.8" endY="405.6">
+              <Stroke color="[CONFIGURATION.themeColor.0]" thickness="11.1" cap="ROUND" />
+            </Line>
+            <Line startX="67.4" startY="316.0" endX="44.4" endY="329.2">
+              <Stroke color="[CONFIGURATION.themeColor.0]" thickness="11.1" cap="ROUND" />
+            </Line>
+            <Line startX="43.0" startY="225.0" endX="16.5" endY="225.0">
+              <Stroke color="[CONFIGURATION.themeColor.0]" thickness="11.1" cap="ROUND" />
+            </Line>
+            <Line startX="67.4" startY="134.0" endX="44.4" endY="120.7">
+              <Stroke color="[CONFIGURATION.themeColor.0]" thickness="11.1" cap="ROUND" />
+            </Line>
+            <Line startX="134.0" startY="67.4" endX="120.7" endY="44.4">
+              <Stroke color="[CONFIGURATION.themeColor.0]" thickness="11.1" cap="ROUND" />
+            </Line>
+          </PartDraw>
+          <PartDraw x="0" y="0" width="450" height="450">
+            <Variant mode="AMBIENT" target="alpha" value="150" />
+            <Ellipse x="240.6" y="17.8" width="11.1" height="11.1">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+            <Ellipse x="261.6" y="21.1" width="11.1" height="11.1">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+            <Ellipse x="282.1" y="26.6" width="11.1" height="11.1">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+            <Ellipse x="301.9" y="34.2" width="11.1" height="11.1">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+            <Ellipse x="338.7" y="55.4" width="11.1" height="11.1">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+            <Ellipse x="355.1" y="68.7" width="11.1" height="11.1">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+            <Ellipse x="370.2" y="83.8" width="11.1" height="11.1">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+            <Ellipse x="383.5" y="100.2" width="11.1" height="11.1">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+            <Ellipse x="404.7" y="137.0" width="11.1" height="11.1">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+            <Ellipse x="412.3" y="156.8" width="11.1" height="11.1">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+            <Ellipse x="417.8" y="177.3" width="11.1" height="11.1">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+            <Ellipse x="421.1" y="198.3" width="11.1" height="11.1">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+            <Ellipse x="421.1" y="240.6" width="11.1" height="11.1">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+            <Ellipse x="417.8" y="261.6" width="11.1" height="11.1">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+            <Ellipse x="412.3" y="282.1" width="11.1" height="11.1">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+            <Ellipse x="404.7" y="301.9" width="11.1" height="11.1">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+            <Ellipse x="383.5" y="338.7" width="11.1" height="11.1">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+            <Ellipse x="370.2" y="355.1" width="11.1" height="11.1">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+            <Ellipse x="355.1" y="370.2" width="11.1" height="11.1">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+            <Ellipse x="338.7" y="383.5" width="11.1" height="11.1">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+            <Ellipse x="301.9" y="404.7" width="11.1" height="11.1">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+            <Ellipse x="282.1" y="412.3" width="11.1" height="11.1">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+            <Ellipse x="261.6" y="417.8" width="11.1" height="11.1">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+            <Ellipse x="240.6" y="421.1" width="11.1" height="11.1">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+            <Ellipse x="198.3" y="421.1" width="11.1" height="11.1">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+            <Ellipse x="177.3" y="417.8" width="11.1" height="11.1">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+            <Ellipse x="156.8" y="412.3" width="11.1" height="11.1">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+            <Ellipse x="137.0" y="404.7" width="11.1" height="11.1">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+            <Ellipse x="100.2" y="383.5" width="11.1" height="11.1">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+            <Ellipse x="83.8" y="370.2" width="11.1" height="11.1">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+            <Ellipse x="68.7" y="355.1" width="11.1" height="11.1">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+            <Ellipse x="55.4" y="338.7" width="11.1" height="11.1">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+            <Ellipse x="34.2" y="301.9" width="11.1" height="11.1">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+            <Ellipse x="26.6" y="282.1" width="11.1" height="11.1">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+            <Ellipse x="21.1" y="261.6" width="11.1" height="11.1">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+            <Ellipse x="17.8" y="240.6" width="11.1" height="11.1">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+            <Ellipse x="17.8" y="198.3" width="11.1" height="11.1">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+            <Ellipse x="21.1" y="177.3" width="11.1" height="11.1">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+            <Ellipse x="26.6" y="156.8" width="11.1" height="11.1">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+            <Ellipse x="34.2" y="137.0" width="11.1" height="11.1">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+            <Ellipse x="55.4" y="100.2" width="11.1" height="11.1">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+            <Ellipse x="68.7" y="83.8" width="11.1" height="11.1">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+            <Ellipse x="83.8" y="68.7" width="11.1" height="11.1">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+            <Ellipse x="100.2" y="55.4" width="11.1" height="11.1">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+            <Ellipse x="137.0" y="34.2" width="11.1" height="11.1">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+            <Ellipse x="156.8" y="26.6" width="11.1" height="11.1">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+            <Ellipse x="177.3" y="21.1" width="11.1" height="11.1">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+            <Ellipse x="198.3" y="17.8" width="11.1" height="11.1">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+          </PartDraw>
+        </Group>
+      </Compare>
+      <Compare expression="abDashes">
+        <PartDraw x="0" y="0" width="450" height="450">
+          <Variant mode="AMBIENT" target="alpha" value="150" />
+          <Line startX="225.0" startY="43.0" endX="225.0" endY="16.5">
+            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="11.1" cap="ROUND" />
+          </Line>
+          <Line startX="316.0" startY="67.4" endX="329.2" endY="44.4">
+            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="11.1" cap="ROUND" />
+          </Line>
+          <Line startX="382.6" startY="134.0" endX="405.6" endY="120.8">
+            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="11.1" cap="ROUND" />
+          </Line>
+          <Line startX="407.0" startY="225.0" endX="433.5" endY="225.0">
+            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="11.1" cap="ROUND" />
+          </Line>
+          <Line startX="382.6" startY="316.0" endX="405.6" endY="329.2">
+            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="11.1" cap="ROUND" />
+          </Line>
+          <Line startX="316.0" startY="382.6" endX="329.2" endY="405.6">
+            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="11.1" cap="ROUND" />
+          </Line>
+          <Line startX="225.0" startY="407.0" endX="225.0" endY="433.5">
+            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="11.1" cap="ROUND" />
+          </Line>
+          <Line startX="134.0" startY="382.6" endX="120.8" endY="405.6">
+            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="11.1" cap="ROUND" />
+          </Line>
+          <Line startX="67.4" startY="316.0" endX="44.4" endY="329.2">
+            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="11.1" cap="ROUND" />
+          </Line>
+          <Line startX="43.0" startY="225.0" endX="16.5" endY="225.0">
+            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="11.1" cap="ROUND" />
+          </Line>
+          <Line startX="67.4" startY="134.0" endX="44.4" endY="120.7">
+            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="11.1" cap="ROUND" />
+          </Line>
+          <Line startX="134.0" startY="67.4" endX="120.7" endY="44.4">
+            <Stroke color="[CONFIGURATION.themeColor.0]" thickness="11.1" cap="ROUND" />
+          </Line>
+        </PartDraw>
+      </Compare>
+    </Condition>
+    <Condition>
+      <Expressions>
+        <Expression name="abFontStd">[CONFIGURATION.typeface] == "standard"</Expression>
+      </Expressions>
+      <Compare expression="abFontStd">
+        <Group name="abNumsStdGrp" x="0" y="0" width="450" height="450">
+          <PartText x="115" y="15" width="220" height="194">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Text align="CENTER">
+              <Font family="facefont_standard" size="172" weight="BLACK" color="[CONFIGURATION.themeColor.0]">12</Font>
+            </Text>
+          </PartText>
+          <PartText x="115" y="15" width="220" height="194" alpha="0">
+            <Variant mode="AMBIENT" target="alpha" value="166" />
+            <Text align="CENTER">
+              <Font family="facefont_standard" size="172" weight="BLACK" color="#FF000000">
+                <Outline color="[CONFIGURATION.themeColor.0]" width="4">12</Outline>
+              </Font>
+            </Text>
+          </PartText>
+          <PartText x="21" y="128" width="140" height="194">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Text align="CENTER">
+              <Font family="facefont_standard" size="172" weight="BLACK" color="[CONFIGURATION.themeColor.0]">9</Font>
+            </Text>
+          </PartText>
+          <PartText x="21" y="128" width="140" height="194" alpha="0">
+            <Variant mode="AMBIENT" target="alpha" value="166" />
+            <Text align="CENTER">
+              <Font family="facefont_standard" size="172" weight="BLACK" color="#FF000000">
+                <Outline color="[CONFIGURATION.themeColor.0]" width="4">9</Outline>
+              </Font>
+            </Text>
+          </PartText>
+          <PartText x="155" y="241" width="140" height="194">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Text align="CENTER">
+              <Font family="facefont_standard" size="172" weight="BLACK" color="[CONFIGURATION.themeColor.0]">6</Font>
+            </Text>
+          </PartText>
+          <PartText x="155" y="241" width="140" height="194" alpha="0">
+            <Variant mode="AMBIENT" target="alpha" value="166" />
+            <Text align="CENTER">
+              <Font family="facefont_standard" size="172" weight="BLACK" color="#FF000000">
+                <Outline color="[CONFIGURATION.themeColor.0]" width="4">6</Outline>
+              </Font>
+            </Text>
+          </PartText>
+        </Group>
+      </Compare>
+      <Default>
+        <Group name="g_abFontStd_def" x="0" y="0" width="450" height="450">
+          <PartText x="115" y="15" width="220" height="194">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Text align="CENTER">
+              <Font family="facefont" size="172" weight="BLACK" color="[CONFIGURATION.themeColor.0]">12</Font>
+            </Text>
+          </PartText>
+          <PartText x="115" y="15" width="220" height="194" alpha="0">
+            <Variant mode="AMBIENT" target="alpha" value="166" />
+            <Text align="CENTER">
+              <Font family="facefont" size="172" weight="BLACK" color="#FF000000">
+                <Outline color="[CONFIGURATION.themeColor.0]" width="4">12</Outline>
+              </Font>
+            </Text>
+          </PartText>
+          <PartText x="21" y="128" width="140" height="194">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Text align="CENTER">
+              <Font family="facefont" size="172" weight="BLACK" color="[CONFIGURATION.themeColor.0]">9</Font>
+            </Text>
+          </PartText>
+          <PartText x="21" y="128" width="140" height="194" alpha="0">
+            <Variant mode="AMBIENT" target="alpha" value="166" />
+            <Text align="CENTER">
+              <Font family="facefont" size="172" weight="BLACK" color="#FF000000">
+                <Outline color="[CONFIGURATION.themeColor.0]" width="4">9</Outline>
+              </Font>
+            </Text>
+          </PartText>
+          <PartText x="155" y="241" width="140" height="194">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Text align="CENTER">
+              <Font family="facefont" size="172" weight="BLACK" color="[CONFIGURATION.themeColor.0]">6</Font>
+            </Text>
+          </PartText>
+          <PartText x="155" y="241" width="140" height="194" alpha="0">
+            <Variant mode="AMBIENT" target="alpha" value="166" />
+            <Text align="CENTER">
+              <Font family="facefont" size="172" weight="BLACK" color="#FF000000">
+                <Outline color="[CONFIGURATION.themeColor.0]" width="4">6</Outline>
+              </Font>
+            </Text>
+          </PartText>
+        </Group>
+      </Default>
+    </Condition>
+    <Condition>
+      <Expressions>
+        <Expression name="abNum3Std">[CONFIGURATION.layout] == "numerals" &amp;&amp; [CONFIGURATION.typeface] == "standard"</Expression>
+        <Expression name="abNum3Rnd">[CONFIGURATION.layout] == "numerals"</Expression>
+      </Expressions>
+      <Compare expression="abNum3Std">
+        <Group name="abNum3StdGrp" x="0" y="0" width="450" height="450">
+          <PartText x="289" y="128" width="140" height="194">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Text align="CENTER">
+              <Font family="facefont_standard" size="172" weight="BLACK" color="[CONFIGURATION.themeColor.0]">3</Font>
+            </Text>
+          </PartText>
+          <PartText x="289" y="128" width="140" height="194" alpha="0">
+            <Variant mode="AMBIENT" target="alpha" value="166" />
+            <Text align="CENTER">
+              <Font family="facefont_standard" size="172" weight="BLACK" color="#FF000000">
+                <Outline color="[CONFIGURATION.themeColor.0]" width="4">3</Outline>
+              </Font>
+            </Text>
+          </PartText>
+        </Group>
+      </Compare>
+      <Compare expression="abNum3Rnd">
+        <Group name="abNum3RndGrp" x="0" y="0" width="450" height="450">
+          <PartText x="289" y="128" width="140" height="194">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Text align="CENTER">
+              <Font family="facefont" size="172" weight="BLACK" color="[CONFIGURATION.themeColor.0]">3</Font>
+            </Text>
+          </PartText>
+          <PartText x="289" y="128" width="140" height="194" alpha="0">
+            <Variant mode="AMBIENT" target="alpha" value="166" />
+            <Text align="CENTER">
+              <Font family="facefont" size="172" weight="BLACK" color="#FF000000">
+                <Outline color="[CONFIGURATION.themeColor.0]" width="4">3</Outline>
+              </Font>
+            </Text>
+          </PartText>
+        </Group>
+      </Compare>
+    </Condition>
+    <Condition>
+      <Expressions>
+        <Expression name="abDateRect">[CONFIGURATION.layout] == "date"</Expression>
+      </Expressions>
+      <Compare expression="abDateRect">
+        <PartDraw x="328" y="200" width="81" height="53">
+          <RoundRectangle x="0" y="0" width="81" height="53" cornerRadiusX="12" cornerRadiusY="12">
+            <Stroke color="[CONFIGURATION.themeColor.1]" thickness="4" />
+          </RoundRectangle>
+        </PartDraw>
+      </Compare>
+    </Condition>
     <AnalogClock x="0" y="0" width="450" height="450">
       <HourHand resource="hour_hand" x="207" y="85" width="36" height="155" pivotX="0.5" pivotY="0.90323" tintColor="[CONFIGURATION.themeColor.1]">
         <Variant mode="AMBIENT" target="alpha" value="0" />
@@ -82,25 +436,34 @@
         <Fill color="[CONFIGURATION.themeColor.2]" />
       </Ellipse>
     </PartDraw>
-    <PartText x="328" y="200" width="81" height="53">
-      <Variant mode="AMBIENT" target="alpha" value="0" />
-      <Text align="CENTER">
-        <Font family="facefont" size="40" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
-          <Template>%s<Parameter expression="[DAY_Z]" />
-          </Template>
-        </Font>
-      </Text>
-    </PartText>
-    <PartText x="328" y="200" width="81" height="53" alpha="0">
-      <Variant mode="AMBIENT" target="alpha" value="220" />
-      <Text align="CENTER">
-        <Font family="facefont" size="40" weight="BOLD" color="#FF000000">
-          <Outline color="[CONFIGURATION.themeColor.1]" width="2">
-            <Template>%s<Parameter expression="[DAY_Z]" />
-            </Template>
-          </Outline>
-        </Font>
-      </Text>
-    </PartText>
+    <Condition>
+      <Expressions>
+        <Expression name="abDateTxt">[CONFIGURATION.layout] == "date"</Expression>
+      </Expressions>
+      <Compare expression="abDateTxt">
+        <Group name="abDateTxtGrp" x="0" y="0" width="450" height="450">
+          <PartText x="328" y="200" width="81" height="53">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Text align="CENTER">
+              <Font family="facefont" size="40" weight="BOLD" color="[CONFIGURATION.themeColor.1]">
+                <Template>%s<Parameter expression="[DAY_Z]" />
+                </Template>
+              </Font>
+            </Text>
+          </PartText>
+          <PartText x="328" y="200" width="81" height="53" alpha="0">
+            <Variant mode="AMBIENT" target="alpha" value="220" />
+            <Text align="CENTER">
+              <Font family="facefont" size="40" weight="BOLD" color="#FF000000">
+                <Outline color="[CONFIGURATION.themeColor.1]" width="2">
+                  <Template>%s<Parameter expression="[DAY_Z]" />
+                  </Template>
+                </Outline>
+              </Font>
+            </Text>
+          </PartText>
+        </Group>
+      </Compare>
+    </Condition>
   </Scene>
 </WatchFace>

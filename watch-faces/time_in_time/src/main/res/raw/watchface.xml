@@ -2,6 +2,15 @@
 <WatchFace width="450" height="450">
   <Metadata key="CLOCK_TYPE" value="ANALOG" />
   <Metadata key="PREVIEW_TIME" value="10:09:36" />
+  <UserConfigurations>
+    <ListConfiguration id="tickStyle" displayName="Styles" defaultValue="none">
+      <ListOption id="none" displayName="None" />
+      <ListOption id="numerals" displayName="Numerals" />
+      <ListOption id="dashes_i" displayName="Dashes I" />
+      <ListOption id="dashes_ii" displayName="Dashes II" />
+    </ListConfiguration>
+    <BooleanConfiguration id="showSeconds" displayName="Seconds" defaultValue="TRUE" />
+  </UserConfigurations>
   <Scene backgroundColor="#FF000000">
     <PartDraw x="12" y="90" width="270" height="270">
       <Variant mode="AMBIENT" target="alpha" value="0" />
@@ -17,6 +26,304 @@
         </Ellipse>
       </PartDraw>
     </Group>
+    <Condition>
+      <Expressions>
+        <Expression name="tit_numerals">[CONFIGURATION.tickStyle] == "numerals"</Expression>
+        <Expression name="tit_dashes_i">[CONFIGURATION.tickStyle] == "dashes_i"</Expression>
+        <Expression name="tit_dashes_ii">[CONFIGURATION.tickStyle] == "dashes_ii"</Expression>
+      </Expressions>
+      <Compare expression="tit_numerals">
+        <Group name="titTickNum" x="0" y="0" width="450" height="450">
+          <Variant mode="AMBIENT" target="alpha" value="150" />
+          <PartText x="178" y="111" width="48" height="36">
+            <Text align="CENTER">
+              <Font family="facefont" size="21" weight="BOLD" color="#FFFFCAED">1</Font>
+            </Text>
+          </PartText>
+          <PartText x="219" y="152" width="48" height="36">
+            <Text align="CENTER">
+              <Font family="facefont" size="21" weight="BOLD" color="#FFFFCAED">2</Font>
+            </Text>
+          </PartText>
+          <PartText x="234" y="207" width="48" height="36">
+            <Text align="CENTER">
+              <Font family="facefont" size="21" weight="BOLD" color="#FFFFCAED">3</Font>
+            </Text>
+          </PartText>
+          <PartText x="219" y="262" width="48" height="36">
+            <Text align="CENTER">
+              <Font family="facefont" size="21" weight="BOLD" color="#FFFFCAED">4</Font>
+            </Text>
+          </PartText>
+          <PartText x="178" y="303" width="48" height="36">
+            <Text align="CENTER">
+              <Font family="facefont" size="21" weight="BOLD" color="#FFFFCAED">5</Font>
+            </Text>
+          </PartText>
+          <PartText x="123" y="318" width="48" height="36">
+            <Text align="CENTER">
+              <Font family="facefont" size="21" weight="BOLD" color="#FFFFCAED">6</Font>
+            </Text>
+          </PartText>
+          <PartText x="68" y="303" width="48" height="36">
+            <Text align="CENTER">
+              <Font family="facefont" size="21" weight="BOLD" color="#FFFFCAED">7</Font>
+            </Text>
+          </PartText>
+          <PartText x="27" y="262" width="48" height="36">
+            <Text align="CENTER">
+              <Font family="facefont" size="21" weight="BOLD" color="#FFFFCAED">8</Font>
+            </Text>
+          </PartText>
+          <PartText x="12" y="207" width="48" height="36">
+            <Text align="CENTER">
+              <Font family="facefont" size="21" weight="BOLD" color="#FFFFCAED">9</Font>
+            </Text>
+          </PartText>
+          <PartText x="27" y="152" width="48" height="36">
+            <Text align="CENTER">
+              <Font family="facefont" size="21" weight="BOLD" color="#FFFFCAED">10</Font>
+            </Text>
+          </PartText>
+          <PartText x="67" y="111" width="48" height="36">
+            <Text align="CENTER">
+              <Font family="facefont" size="21" weight="BOLD" color="#FFFFCAED">11</Font>
+            </Text>
+          </PartText>
+          <PartText x="123" y="96" width="48" height="36">
+            <Text align="CENTER">
+              <Font family="facefont" size="21" weight="BOLD" color="#FFFFCAED">12</Font>
+            </Text>
+          </PartText>
+        </Group>
+      </Compare>
+      <Compare expression="tit_dashes_i">
+        <PartDraw x="0" y="0" width="450" height="450">
+          <Variant mode="AMBIENT" target="alpha" value="150" />
+          <Line startX="147.0" startY="116.0" endX="147.0" endY="101.0">
+            <Stroke color="#FFFFCAED" thickness="2.8" cap="ROUND" />
+          </Line>
+          <Line startX="201.5" startY="130.6" endX="209.0" endY="117.6">
+            <Stroke color="#FFFFCAED" thickness="2.8" cap="ROUND" />
+          </Line>
+          <Line startX="241.4" startY="170.5" endX="254.4" endY="163.0">
+            <Stroke color="#FFFFCAED" thickness="2.8" cap="ROUND" />
+          </Line>
+          <Line startX="256.0" startY="225.0" endX="271.0" endY="225.0">
+            <Stroke color="#FFFFCAED" thickness="2.8" cap="ROUND" />
+          </Line>
+          <Line startX="241.4" startY="279.5" endX="254.4" endY="287.0">
+            <Stroke color="#FFFFCAED" thickness="2.8" cap="ROUND" />
+          </Line>
+          <Line startX="201.5" startY="319.4" endX="209.0" endY="332.4">
+            <Stroke color="#FFFFCAED" thickness="2.8" cap="ROUND" />
+          </Line>
+          <Line startX="147.0" startY="334.0" endX="147.0" endY="349.0">
+            <Stroke color="#FFFFCAED" thickness="2.8" cap="ROUND" />
+          </Line>
+          <Line startX="92.5" startY="319.4" endX="85.0" endY="332.4">
+            <Stroke color="#FFFFCAED" thickness="2.8" cap="ROUND" />
+          </Line>
+          <Line startX="52.6" startY="279.5" endX="39.6" endY="287.0">
+            <Stroke color="#FFFFCAED" thickness="2.8" cap="ROUND" />
+          </Line>
+          <Line startX="38.0" startY="225.0" endX="23.0" endY="225.0">
+            <Stroke color="#FFFFCAED" thickness="2.8" cap="ROUND" />
+          </Line>
+          <Line startX="52.6" startY="170.5" endX="39.6" endY="163.0">
+            <Stroke color="#FFFFCAED" thickness="2.8" cap="ROUND" />
+          </Line>
+          <Line startX="92.5" startY="130.6" endX="85.0" endY="117.6">
+            <Stroke color="#FFFFCAED" thickness="2.8" cap="ROUND" />
+          </Line>
+        </PartDraw>
+      </Compare>
+      <Compare expression="tit_dashes_ii">
+        <PartDraw x="0" y="0" width="450" height="450">
+          <Variant mode="AMBIENT" target="alpha" value="150" />
+          <Line startX="147.0" startY="113.0" endX="147.0" endY="101.0">
+            <Stroke color="#FFFFCAED" thickness="2.8" cap="ROUND" />
+          </Line>
+          <Line startX="159.3" startY="107.6" endX="160.0" endY="101.7">
+            <Stroke color="#FFFFCAED" thickness="1.5" cap="ROUND" />
+          </Line>
+          <Line startX="171.5" startY="109.6" endX="172.8" endY="103.7">
+            <Stroke color="#FFFFCAED" thickness="1.5" cap="ROUND" />
+          </Line>
+          <Line startX="183.5" startY="112.8" endX="185.3" endY="107.1">
+            <Stroke color="#FFFFCAED" thickness="1.5" cap="ROUND" />
+          </Line>
+          <Line startX="195.0" startY="117.2" endX="197.4" endY="111.7">
+            <Stroke color="#FFFFCAED" thickness="1.5" cap="ROUND" />
+          </Line>
+          <Line startX="203.0" startY="128.0" endX="209.0" endY="117.6">
+            <Stroke color="#FFFFCAED" thickness="2.8" cap="ROUND" />
+          </Line>
+          <Line startX="216.4" startY="129.5" endX="219.9" endY="124.7">
+            <Stroke color="#FFFFCAED" thickness="1.5" cap="ROUND" />
+          </Line>
+          <Line startX="226.0" startY="137.3" endX="230.0" endY="132.9">
+            <Stroke color="#FFFFCAED" thickness="1.5" cap="ROUND" />
+          </Line>
+          <Line startX="234.7" startY="146.0" endX="239.1" endY="142.0">
+            <Stroke color="#FFFFCAED" thickness="1.5" cap="ROUND" />
+          </Line>
+          <Line startX="242.5" startY="155.6" endX="247.3" endY="152.1">
+            <Stroke color="#FFFFCAED" thickness="1.5" cap="ROUND" />
+          </Line>
+          <Line startX="244.0" startY="169.0" endX="254.4" endY="163.0">
+            <Stroke color="#FFFFCAED" thickness="2.8" cap="ROUND" />
+          </Line>
+          <Line startX="254.8" startY="177.0" endX="260.3" endY="174.6">
+            <Stroke color="#FFFFCAED" thickness="1.5" cap="ROUND" />
+          </Line>
+          <Line startX="259.2" startY="188.5" endX="264.9" endY="186.7">
+            <Stroke color="#FFFFCAED" thickness="1.5" cap="ROUND" />
+          </Line>
+          <Line startX="262.4" startY="200.5" endX="268.3" endY="199.2">
+            <Stroke color="#FFFFCAED" thickness="1.5" cap="ROUND" />
+          </Line>
+          <Line startX="264.4" startY="212.7" endX="270.3" endY="212.0">
+            <Stroke color="#FFFFCAED" thickness="1.5" cap="ROUND" />
+          </Line>
+          <Line startX="259.0" startY="225.0" endX="271.0" endY="225.0">
+            <Stroke color="#FFFFCAED" thickness="2.8" cap="ROUND" />
+          </Line>
+          <Line startX="264.4" startY="237.3" endX="270.3" endY="238.0">
+            <Stroke color="#FFFFCAED" thickness="1.5" cap="ROUND" />
+          </Line>
+          <Line startX="262.4" startY="249.5" endX="268.3" endY="250.8">
+            <Stroke color="#FFFFCAED" thickness="1.5" cap="ROUND" />
+          </Line>
+          <Line startX="259.2" startY="261.5" endX="264.9" endY="263.3">
+            <Stroke color="#FFFFCAED" thickness="1.5" cap="ROUND" />
+          </Line>
+          <Line startX="254.8" startY="273.0" endX="260.3" endY="275.4">
+            <Stroke color="#FFFFCAED" thickness="1.5" cap="ROUND" />
+          </Line>
+          <Line startX="244.0" startY="281.0" endX="254.4" endY="287.0">
+            <Stroke color="#FFFFCAED" thickness="2.8" cap="ROUND" />
+          </Line>
+          <Line startX="242.5" startY="294.4" endX="247.3" endY="297.9">
+            <Stroke color="#FFFFCAED" thickness="1.5" cap="ROUND" />
+          </Line>
+          <Line startX="234.7" startY="304.0" endX="239.1" endY="308.0">
+            <Stroke color="#FFFFCAED" thickness="1.5" cap="ROUND" />
+          </Line>
+          <Line startX="226.0" startY="312.7" endX="230.0" endY="317.1">
+            <Stroke color="#FFFFCAED" thickness="1.5" cap="ROUND" />
+          </Line>
+          <Line startX="216.4" startY="320.5" endX="219.9" endY="325.3">
+            <Stroke color="#FFFFCAED" thickness="1.5" cap="ROUND" />
+          </Line>
+          <Line startX="203.0" startY="322.0" endX="209.0" endY="332.4">
+            <Stroke color="#FFFFCAED" thickness="2.8" cap="ROUND" />
+          </Line>
+          <Line startX="195.0" startY="332.8" endX="197.4" endY="338.3">
+            <Stroke color="#FFFFCAED" thickness="1.5" cap="ROUND" />
+          </Line>
+          <Line startX="183.5" startY="337.2" endX="185.3" endY="342.9">
+            <Stroke color="#FFFFCAED" thickness="1.5" cap="ROUND" />
+          </Line>
+          <Line startX="171.5" startY="340.4" endX="172.8" endY="346.3">
+            <Stroke color="#FFFFCAED" thickness="1.5" cap="ROUND" />
+          </Line>
+          <Line startX="159.3" startY="342.4" endX="160.0" endY="348.3">
+            <Stroke color="#FFFFCAED" thickness="1.5" cap="ROUND" />
+          </Line>
+          <Line startX="147.0" startY="337.0" endX="147.0" endY="349.0">
+            <Stroke color="#FFFFCAED" thickness="2.8" cap="ROUND" />
+          </Line>
+          <Line startX="134.7" startY="342.4" endX="134.0" endY="348.3">
+            <Stroke color="#FFFFCAED" thickness="1.5" cap="ROUND" />
+          </Line>
+          <Line startX="122.5" startY="340.4" endX="121.2" endY="346.3">
+            <Stroke color="#FFFFCAED" thickness="1.5" cap="ROUND" />
+          </Line>
+          <Line startX="110.5" startY="337.2" endX="108.7" endY="342.9">
+            <Stroke color="#FFFFCAED" thickness="1.5" cap="ROUND" />
+          </Line>
+          <Line startX="99.0" startY="332.8" endX="96.6" endY="338.3">
+            <Stroke color="#FFFFCAED" thickness="1.5" cap="ROUND" />
+          </Line>
+          <Line startX="91.0" startY="322.0" endX="85.0" endY="332.4">
+            <Stroke color="#FFFFCAED" thickness="2.8" cap="ROUND" />
+          </Line>
+          <Line startX="77.6" startY="320.5" endX="74.1" endY="325.3">
+            <Stroke color="#FFFFCAED" thickness="1.5" cap="ROUND" />
+          </Line>
+          <Line startX="68.0" startY="312.7" endX="64.0" endY="317.1">
+            <Stroke color="#FFFFCAED" thickness="1.5" cap="ROUND" />
+          </Line>
+          <Line startX="59.3" startY="304.0" endX="54.9" endY="308.0">
+            <Stroke color="#FFFFCAED" thickness="1.5" cap="ROUND" />
+          </Line>
+          <Line startX="51.5" startY="294.4" endX="46.7" endY="297.9">
+            <Stroke color="#FFFFCAED" thickness="1.5" cap="ROUND" />
+          </Line>
+          <Line startX="50.0" startY="281.0" endX="39.6" endY="287.0">
+            <Stroke color="#FFFFCAED" thickness="2.8" cap="ROUND" />
+          </Line>
+          <Line startX="39.2" startY="273.0" endX="33.7" endY="275.4">
+            <Stroke color="#FFFFCAED" thickness="1.5" cap="ROUND" />
+          </Line>
+          <Line startX="34.8" startY="261.5" endX="29.1" endY="263.3">
+            <Stroke color="#FFFFCAED" thickness="1.5" cap="ROUND" />
+          </Line>
+          <Line startX="31.6" startY="249.5" endX="25.7" endY="250.8">
+            <Stroke color="#FFFFCAED" thickness="1.5" cap="ROUND" />
+          </Line>
+          <Line startX="29.6" startY="237.3" endX="23.7" endY="238.0">
+            <Stroke color="#FFFFCAED" thickness="1.5" cap="ROUND" />
+          </Line>
+          <Line startX="35.0" startY="225.0" endX="23.0" endY="225.0">
+            <Stroke color="#FFFFCAED" thickness="2.8" cap="ROUND" />
+          </Line>
+          <Line startX="29.6" startY="212.7" endX="23.7" endY="212.0">
+            <Stroke color="#FFFFCAED" thickness="1.5" cap="ROUND" />
+          </Line>
+          <Line startX="31.6" startY="200.5" endX="25.7" endY="199.2">
+            <Stroke color="#FFFFCAED" thickness="1.5" cap="ROUND" />
+          </Line>
+          <Line startX="34.8" startY="188.5" endX="29.1" endY="186.7">
+            <Stroke color="#FFFFCAED" thickness="1.5" cap="ROUND" />
+          </Line>
+          <Line startX="39.2" startY="177.0" endX="33.7" endY="174.6">
+            <Stroke color="#FFFFCAED" thickness="1.5" cap="ROUND" />
+          </Line>
+          <Line startX="50.0" startY="169.0" endX="39.6" endY="163.0">
+            <Stroke color="#FFFFCAED" thickness="2.8" cap="ROUND" />
+          </Line>
+          <Line startX="51.5" startY="155.6" endX="46.7" endY="152.1">
+            <Stroke color="#FFFFCAED" thickness="1.5" cap="ROUND" />
+          </Line>
+          <Line startX="59.3" startY="146.0" endX="54.9" endY="142.0">
+            <Stroke color="#FFFFCAED" thickness="1.5" cap="ROUND" />
+          </Line>
+          <Line startX="68.0" startY="137.3" endX="64.0" endY="132.9">
+            <Stroke color="#FFFFCAED" thickness="1.5" cap="ROUND" />
+          </Line>
+          <Line startX="77.6" startY="129.5" endX="74.1" endY="124.7">
+            <Stroke color="#FFFFCAED" thickness="1.5" cap="ROUND" />
+          </Line>
+          <Line startX="91.0" startY="128.0" endX="85.0" endY="117.6">
+            <Stroke color="#FFFFCAED" thickness="2.8" cap="ROUND" />
+          </Line>
+          <Line startX="99.0" startY="117.2" endX="96.6" endY="111.7">
+            <Stroke color="#FFFFCAED" thickness="1.5" cap="ROUND" />
+          </Line>
+          <Line startX="110.5" startY="112.8" endX="108.7" endY="107.1">
+            <Stroke color="#FFFFCAED" thickness="1.5" cap="ROUND" />
+          </Line>
+          <Line startX="122.5" startY="109.6" endX="121.2" endY="103.7">
+            <Stroke color="#FFFFCAED" thickness="1.5" cap="ROUND" />
+          </Line>
+          <Line startX="134.7" startY="107.6" endX="134.0" endY="101.7">
+            <Stroke color="#FFFFCAED" thickness="1.5" cap="ROUND" />
+          </Line>
+        </PartDraw>
+      </Compare>
+    </Condition>
     <AnalogClock x="0" y="0" width="450" height="450">
       <HourHand resource="hour_hand" x="138" y="142" width="21" height="98" pivotX="0.5" pivotY="0.84694">
         <Variant mode="AMBIENT" target="alpha" value="0" />
@@ -27,16 +334,27 @@
       <MinuteHand resource="minute_hand" x="144" y="104" width="7" height="141" pivotX="0.5" pivotY="0.85816">
         <Variant mode="AMBIENT" target="alpha" value="160" />
       </MinuteHand>
-      <SecondHand resource="second_hand" x="147" y="100" width="2" height="160" pivotX="0.5" pivotY="0.78125" tintColor="#FFEF8FBD">
-        <Variant mode="AMBIENT" target="alpha" value="0" />
-      </SecondHand>
     </AnalogClock>
-    <PartDraw x="145" y="222" width="6" height="6">
-      <Variant mode="AMBIENT" target="alpha" value="0" />
-      <Ellipse x="0" y="0" width="6" height="6">
-        <Fill color="#FFF48FB1" />
-      </Ellipse>
-    </PartDraw>
+    <Condition>
+      <Expressions>
+        <Expression name="titShowSec">[CONFIGURATION.showSeconds] == "TRUE"</Expression>
+      </Expressions>
+      <Compare expression="titShowSec">
+        <Group name="titSecondsGrp" x="0" y="0" width="450" height="450">
+          <AnalogClock x="0" y="0" width="450" height="450">
+            <SecondHand resource="second_hand" x="147" y="100" width="2" height="160" pivotX="0.5" pivotY="0.78125" tintColor="#FFEF8FBD">
+              <Variant mode="AMBIENT" target="alpha" value="0" />
+            </SecondHand>
+          </AnalogClock>
+          <PartDraw x="145" y="222" width="6" height="6">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Ellipse x="0" y="0" width="6" height="6">
+              <Fill color="#FFF48FB1" />
+            </Ellipse>
+          </PartDraw>
+        </Group>
+      </Compare>
+    </Condition>
     <ComplicationSlot slotId="0" x="257" y="46" width="102" height="102" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingOval x="0" y="0" width="102" height="102" />
