@@ -116,6 +116,11 @@ internal fun TvSubtitlePickerDialog(
                     headline = stringResource(R.string.subtitles_off),
                     selected = selected == null && selectedEmbedded == null,
                     onClick = { onSelect(null); onSelectEmbedded(null) },
+                    modifier = if (selected == null && selectedEmbedded == null) {
+                        Modifier.focusRequester(rowFocus)
+                    } else {
+                        Modifier
+                    },
                 )
             }
             if (showEmbedded) {
@@ -124,6 +129,11 @@ internal fun TvSubtitlePickerDialog(
                         headline = track.displayName,
                         selected = selectedEmbedded?.id == track.id,
                         onClick = { onSelectEmbedded(track) },
+                        modifier = if (selectedEmbedded?.id == track.id) {
+                            Modifier.focusRequester(rowFocus)
+                        } else {
+                            Modifier
+                        },
                     )
                 }
             } else {
@@ -132,6 +142,11 @@ internal fun TvSubtitlePickerDialog(
                         headline = sub.displayName.ifBlank { sub.language },
                         selected = selected?.url == sub.url,
                         onClick = { onSelect(sub) },
+                        modifier = if (selected?.url == sub.url) {
+                            Modifier.focusRequester(rowFocus)
+                        } else {
+                            Modifier
+                        },
                     )
                 }
             }
@@ -150,7 +165,7 @@ internal fun TvAudioPickerDialog(
     TvPickerDialog(
         title = stringResource(R.string.audio),
         onDismiss = onDismiss,
-        rows = {
+        rows = { rowFocus ->
             items(listOf(Unit), key = { "audio-auto" }) {
                 TvListRow(
                     headline = stringResource(R.string.auto),

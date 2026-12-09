@@ -16,6 +16,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -161,32 +164,7 @@ private fun DetailPane(
             vm = vm,
             playFocus = playFocus,
         )
-        TvButton(
-            text = stringResource(
-                if (state.watchlisted) R.string.in_my_list else R.string.add_to_my_list,
-            ),
-            onClick = vm::toggleWatchlist,
-        )
-        val userLists by vm.userLists().collectAsState(initial = emptyList())
-        var showListPicker by remember { mutableStateOf(false) }
-        TvButton(
-            text = stringResource(R.string.add_to_list),
-            onClick = { showListPicker = true },
-        )
-        if (showListPicker) {
-            TvAddToListPicker(
-                lists = userLists,
-                onDismiss = { showListPicker = false },
-                onAddToList = { list ->
-                    vm.addToList(list.id)
-                    showListPicker = false
-                },
-                onCreateListAndAdd = { name ->
-                    vm.createListAndAdd(name)
-                    showListPicker = false
-                },
-            )
-        }
+        TvDetailListActions(state = state, vm = vm)
         if (state.providerMissing) {
             TvButton(
                 text = stringResource(R.string.open_addon_manager),
