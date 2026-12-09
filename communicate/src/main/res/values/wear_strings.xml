@@ -20,6 +20,7 @@
     <string name="wear_call_on_phone">Call back from your phone</string>
     <string name="wear_incoming_call">Incoming call</string>
     <string name="wear_decline">Decline</string>
+    <string name="wear_dismiss">Dismiss</string>
     <string name="wear_answer_on_phone">Answer on your phone — answering here is not offered</string>
     <string name="wear_new_message">New message</string>
     <string name="wear_phone_only">Phone-only features</string>

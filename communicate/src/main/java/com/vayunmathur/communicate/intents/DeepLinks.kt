@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import com.vayunmathur.communicate.data.CommunicateLine
 import com.vayunmathur.communicate.notifications.ConversationSpace
+import com.vayunmathur.library.wearlink.conduit.OpenOnPhoneContract
 
 /**
  * What an incoming intent asked us to open.
@@ -59,6 +60,11 @@ object DeepLinks {
                 sharedAttachmentUris = sharedAttachmentUris(intent),
             )
         }
+        // Watch "Open on phone" launches carry the wear thread key (`<line>:<remoteId|threadId>`).
+        intent.getStringExtra(OpenOnPhoneContract.EXTRA_ENTITY_ID)
+            ?.takeIf { it.isNotBlank() }
+            ?.let(::fromWearThreadKey)
+            ?.let { return it }
         if (intent.action == Intent.ACTION_SEND || intent.action == Intent.ACTION_SEND_MULTIPLE) {
             val body = intent.getStringExtra(Intent.EXTRA_TEXT)
             val uris = sharedAttachmentUris(intent)
@@ -95,6 +101,10 @@ object DeepLinks {
             else -> emptyList()
         }
     }.getOrDefault(emptyList())
+
+    /** Inverse of `wearThreadKey` for the watch "Open on phone" handoff. */
+    internal fun fromWearThreadKey(entityId: String): DeepLink.Conversation? =
+        fromShortcutId(entityId, body = null, uris = emptyList())
 
     /** Inverse of `ConversationSpace.shortcutId` for a Direct Share tap. */
     private fun fromShortcutId(

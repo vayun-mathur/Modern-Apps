@@ -27,4 +27,19 @@ class ConduitSyncTriggerHandlerTest {
         assertFalse(ConduitSyncTriggerHandler.handle(null, null) { publishes++ })
         assertEquals(0, publishes)
     }
+
+    @Test
+    fun `sync trigger is ignored on watch form factor`() {
+        var publishes = 0
+        assertFalse(
+            ConduitSyncTriggerHandler.handle(
+                action = ConduitSync.ACTION,
+                appId = ConduitSyncTriggerHandler.APP_ID,
+                isWatch = true,
+            ) {
+                publishes++
+            },
+        )
+        assertEquals(0, publishes)
+    }
 }

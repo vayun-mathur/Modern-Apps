@@ -35,8 +35,11 @@ fun WearVoicemailScreen(
 
 /** Stateless voicemail behind [WearVoicemailScreen]: snapshot is a parameter for previews. */
 @Composable
-internal fun WearVoicemailContent(snapshot: com.vayunmathur.library.wearlink.communicate.WearCommunicateSnapshot, onMarkRead: (com.vayunmathur.library.wearlink.communicate.WearVoicemail) -> Unit, onBack: () -> Unit) {
-
+internal fun WearVoicemailContent(
+    snapshot: com.vayunmathur.library.wearlink.communicate.WearCommunicateSnapshot,
+    onMarkRead: (com.vayunmathur.library.wearlink.communicate.WearVoicemail) -> Unit,
+    onBack: () -> Unit,
+) {
     ScalingLazyColumn(state = rememberScalingLazyListState()) {
         item {
             Text(
@@ -61,6 +64,7 @@ internal fun WearVoicemailContent(snapshot: com.vayunmathur.library.wearlink.com
                     onClick = {
                         if (!voicemail.isRead) onMarkRead(voicemail)
                     },
+                    enabled = !voicemail.isRead,
                     label = { Text(voicemail.phoneNumber, maxLines = 1) },
                     secondaryLabel = {
                         val state = if (voicemail.isRead) "" else " · unread"

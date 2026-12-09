@@ -1,7 +1,12 @@
 package com.vayunmathur.communicate.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -19,10 +24,12 @@ import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
+import androidx.wear.compose.material.LocalContentColor
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import com.vayunmathur.communicate.R
 import com.vayunmathur.communicate.data.WearCommunicateStore
+import com.vayunmathur.library.ui.IconSend
 import com.vayunmathur.library.wearlink.communicate.WearCommunicateProtocol
 
 /**
@@ -40,6 +47,7 @@ fun WearReplyScreen(
     val thread = snapshot.threads.firstOrNull { it.key == threadKey }
     WearReplyContent(
         initialDraft = "",
+        canSend = thread != null,
         onSend = { text -> if (thread != null && store.queueReply(thread, text) != null) onDone() },
         onDone = onDone,
     )
@@ -47,9 +55,15 @@ fun WearReplyScreen(
 
 /** Stateless reply behind [WearReplyScreen]: the send sink is a parameter for previews. */
 @Composable
-internal fun WearReplyContent(initialDraft: String, onSend: (String) -> Unit, onDone: () -> Unit) {
+internal fun WearReplyContent(
+    initialDraft: String,
+    onSend: (String) -> Unit,
+    onDone: () -> Unit,
+    canSend: Boolean = true,
+) {
     var draft by remember(initialDraft) { mutableStateOf(initialDraft) }
     val textStyle = TextStyle(color = MaterialTheme.colors.onSurface)
+    val fieldShape = RoundedCornerShape(12.dp)
 
     ScalingLazyColumn(state = rememberScalingLazyListState()) {
         item {
@@ -60,29 +74,46 @@ internal fun WearReplyContent(initialDraft: String, onSend: (String) -> Unit, on
             )
         }
         item {
-            BasicTextField(
-                value = draft,
-                onValueChange = { draft = it },
-                textStyle = textStyle,
-                cursorBrush = SolidColor(MaterialTheme.colors.onSurface),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                    .heightIn(min = 40.dp)
+                    .background(MaterialTheme.colors.surface, fieldShape)
+                    .border(1.dp, MaterialTheme.colors.onSurfaceVariant.copy(alpha = 0.5f), fieldShape)
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+            ) {
+                if (draft.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.message_hint),
+                        style = MaterialTheme.typography.body2,
+                        color = MaterialTheme.colors.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                }
+                BasicTextField(
+                    value = draft,
+                    onValueChange = { draft = it },
+                    textStyle = textStyle,
+                    cursorBrush = SolidColor(MaterialTheme.colors.primary),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
         item {
             Chip(
-                onClick = {
-                    onSend(draft)
-                },
+                onClick = { onSend(draft) },
+                enabled = canSend && draft.isNotBlank(),
                 label = { Text(stringResource(R.string.wear_send), maxLines = 1) },
+                icon = { IconSend(tint = LocalContentColor.current) },
                 colors = ChipDefaults.primaryChipColors(),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
             )
         }
         items(WearCommunicateProtocol.CANNED_REPLIES) { canned ->
             Chip(
-                onClick = {
-                    onSend(canned)
-                },
+                onClick = { onSend(canned) },
+                enabled = canSend,
                 label = { Text(canned, maxLines = 1) },
                 colors = ChipDefaults.secondaryChipColors(),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),

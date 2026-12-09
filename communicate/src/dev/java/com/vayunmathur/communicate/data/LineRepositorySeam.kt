@@ -153,7 +153,23 @@ internal suspend fun deleteLineThread(
     remoteId: String?,
 ): Boolean = when (line) {
     CommunicateLine.WhatsApp -> remoteId?.let { jid ->
-        runCatching { WhatsAppClient.deleteChat(jid, leaveGroup = true) }.getOrDefault(false)
+        runCatching {
+            val canonicalJid = jid.removePrefix("wa:")
+            // Best-effort remote AppState delete / group-leave when connected.
+            runCatching { WhatsAppClient.deleteChat(jid, leaveGroup = true) }
+            // Delete local DB rows synchronously so delete succeeds even when
+            // WhatsAppSyncService is stopped and never races publishSnapshot().
+            val db = com.vayunmathur.communicate.data.whatsapp.WhatsAppDatabase.overrideForTest
+                ?: WhatsAppClient.db
+                ?: com.vayunmathur.communicate.data.whatsapp.WhatsAppDatabase.getDatabase(context)
+            db.conversationDao().delete(canonicalJid)
+            db.cachedMessageDao().deleteConversation(canonicalJid)
+            if (canonicalJid != jid) {
+                db.conversationDao().delete(jid)
+                db.cachedMessageDao().deleteConversation(jid)
+            }
+            true
+        }.getOrDefault(false)
     } ?: false
     CommunicateLine.Signal -> remoteId?.let { id ->
         runCatching {

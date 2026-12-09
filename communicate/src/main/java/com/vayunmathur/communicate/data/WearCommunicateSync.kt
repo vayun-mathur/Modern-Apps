@@ -1,5 +1,6 @@
 package com.vayunmathur.communicate.data
 
+import android.Manifest
 import android.content.Context
 import com.vayunmathur.communicate.data.call.InAppCallPhase
 import com.vayunmathur.communicate.data.call.InAppCallRegistry
@@ -7,34 +8,35 @@ import com.vayunmathur.communicate.data.googlevoice.GoogleVoiceParser
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.WearLinkListener
 import com.vayunmathur.library.wearlink.WearLinkState
-import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
-import com.vayunmathur.library.wearlink.conduit.OpenOnPhoneLauncher
-import com.vayunmathur.library.wearlink.conduit.WearLinkClientNode
 import com.vayunmathur.library.wearlink.communicate.WearCommLine
 import com.vayunmathur.library.wearlink.communicate.WearCommOp
 import com.vayunmathur.library.wearlink.communicate.WearCommWatchState
 import com.vayunmathur.library.wearlink.communicate.WearCommunicateProtocol
-import com.vayunmathur.library.wearlink.communicate.WearCommunicateSnapshot
 import com.vayunmathur.library.wearlink.communicate.WearIncomingCall
 import com.vayunmathur.library.wearlink.communicate.WearMessage
-import com.vayunmathur.library.wearlink.communicate.WearOpKind
 import com.vayunmathur.library.wearlink.communicate.WearOpResult
 import com.vayunmathur.library.wearlink.communicate.WearThread
 import com.vayunmathur.library.wearlink.communicate.WearThreadRequest
 import com.vayunmathur.library.wearlink.communicate.buildWearCommunicateSnapshot
 import com.vayunmathur.library.wearlink.communicate.buildWearNewMessageAlert
 import com.vayunmathur.library.wearlink.communicate.buildWearThreadPage
-import com.vayunmathur.library.wearlink.communicate.validWearReply
 import com.vayunmathur.library.wearlink.communicate.wearThreadKey
+import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
+import com.vayunmathur.library.wearlink.conduit.OpenOnPhoneLauncher
+import com.vayunmathur.library.wearlink.conduit.WearLinkClientNode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.encodeToString
+import java.util.UUID
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** Phone-side wear status; absence of a watch is a normal state, never an error. */
 data class WearCommunicateSyncState(
@@ -43,30 +45,6 @@ data class WearCommunicateSyncState(
     val lastPublishedThreadCount: Int = 0,
     val lastWatchPendingOps: Int = 0,
 )
-
-/** Executes one validated watch op on the phone. Seam for unit tests. */
-internal interface WearOpHandler {
-    suspend fun quickReply(op: WearCommOp, body: String): Boolean
-    suspend fun markRead(op: WearCommOp): Boolean
-    suspend fun markVoicemailRead(op: WearCommOp): Boolean
-    suspend fun declineCall(op: WearCommOp): Boolean
-    suspend fun deleteThread(op: WearCommOp): Boolean
-}
-
-/**
- * Applies one watch op after protocol validation. Quick replies need a
- * non-blank capped body and a thread; mark-read needs a thread; voicemail
- * and decline need a target key. Archive/mute do not exist here because
- * the phone UI offers neither.
- */
-internal suspend fun applyWearCommOp(op: WearCommOp, handler: WearOpHandler): Boolean =
-    when (op.kind) {
-        WearOpKind.QuickReply -> validWearReply(op)?.let { handler.quickReply(op, it) } ?: false
-        WearOpKind.MarkRead -> op.threadKey.isNotBlank() && handler.markRead(op)
-        WearOpKind.MarkVoicemailRead -> op.targetKey.isNotBlank() && handler.markVoicemailRead(op)
-        WearOpKind.DeclineCall -> op.targetKey.isNotBlank() && handler.declineCall(op)
-        WearOpKind.DeleteThread -> op.threadKey.isNotBlank() && handler.deleteThread(op)
-    }
 
 /**
  * Phone side of the Communicate wear companion over the Watch conduit
@@ -85,6 +63,7 @@ class WearCommunicateSync private constructor(context: Context) {
 
     companion object {
         private const val TAG = "WearCommunicateSync"
+        private const val SYNC_TRIGGER_CONNECT_TIMEOUT_MS = 6_000L
 
         @Volatile
         private var instance: WearCommunicateSync? = null
@@ -100,11 +79,24 @@ class WearCommunicateSync private constructor(context: Context) {
     private val _state = MutableStateFlow(WearCommunicateSyncState())
     val state: StateFlow<WearCommunicateSyncState> = _state.asStateFlow()
 
+    private val callLock = Any()
     private var lastThreadsByKey: Map<String, WearThread> = emptyMap()
-    private var lastCallKey: String? = null
+    private var activeIncomingCallKey: String? = null
+    private var activeIncomingCallId: String? = null
+    private val opDeduplicator = WearOpDeduplicator()
 
     private val handler = object : WearOpHandler {
-        override suspend fun quickReply(op: WearCommOp, body: String): Boolean {
+        override suspend fun quickReply(op: WearCommOp, body: String): WearOpOutcome {
+            if (op.line == WearCommLine.GoogleVoice) {
+                // Google Voice sends require an Activity for WebView bot-defense token minting,
+                // which cannot run from background sync; classify terminal so pendingOps won't wedge.
+                return WearOpOutcome.TerminalFailure
+            }
+            if (op.line == WearCommLine.Sim && !appContext.hasPermission(Manifest.permission.SEND_SMS)) {
+                // Never fall through to sendSimSms's foreground openSmsComposer fallback (BAL-blocked
+                // from background and would falsely report true).
+                return WearOpOutcome.TerminalFailure
+            }
             val choice: LineChoice = when (op.line) {
                 WearCommLine.Sim -> LineChoice.Sim(op.subscriptionId ?: -1, "SIM")
                 WearCommLine.GoogleVoice -> LineChoice.GoogleVoice
@@ -112,45 +104,96 @@ class WearCommunicateSync private constructor(context: Context) {
                 WearCommLine.Signal -> LineChoice.Signal
                 WearCommLine.Rcs -> LineChoice.Rcs
             }
-            return CommunicateRepository.sendMessage(
-                appContext, choice, op.address, body,
-                threadRemoteId = op.remoteId, participants = op.participants,
+            val lineThreads = when (op.line) {
+                WearCommLine.Sim -> CommunicateRepository.loadSmsThreads(appContext)
+                WearCommLine.WhatsApp -> CommunicateRepository.loadWhatsAppThreads(appContext)
+                WearCommLine.Signal -> CommunicateRepository.loadSignalThreads(appContext)
+                WearCommLine.Rcs -> CommunicateRepository.loadRcsThreads(appContext)
+                WearCommLine.GoogleVoice -> emptyList()
+            }
+            val fullParticipants = resolveFullParticipants(op, lineThreads)
+            val sent = CommunicateRepository.sendMessage(
+                appContext,
+                choice,
+                op.address,
+                body,
+                threadRemoteId = op.remoteId,
+                participants = fullParticipants,
             )
+            return if (sent) WearOpOutcome.Success else WearOpOutcome.RetryableFailure
         }
 
-        override suspend fun markRead(op: WearCommOp): Boolean = runCatching {
+        override suspend fun markRead(op: WearCommOp): WearOpOutcome = runCatching {
             when (op.line) {
-                WearCommLine.Sim ->
-                    CommunicateRepository.markSimThreadRead(appContext, op.threadId)
-                WearCommLine.GoogleVoice -> op.remoteId?.let {
-                    CommunicateRepository.updateGoogleVoiceThread(
-                        appContext, it, GoogleVoiceParser.ThreadAction.MarkRead,
+                WearCommLine.Sim -> {
+                    if (!appContext.hasPermission(Manifest.permission.READ_SMS)) {
+                        return@runCatching WearOpOutcome.TerminalFailure
+                    }
+                    if (CommunicateRepository.markSimThreadRead(appContext, op.threadId)) {
+                        return@runCatching WearOpOutcome.Success
+                    }
+                    // Idempotent: if already read or deleted, report success so the watch clears the op.
+                    val existing = CommunicateRepository.loadSmsThreads(appContext)
+                        .firstOrNull { it.threadId == op.threadId }
+                    if (existing == null || existing.unreadCount == 0) {
+                        WearOpOutcome.Success
+                    } else {
+                        WearOpOutcome.RetryableFailure
+                    }
+                }
+                WearCommLine.GoogleVoice -> {
+                    val remoteId = op.remoteId ?: return@runCatching WearOpOutcome.TerminalFailure
+                    val ok = CommunicateRepository.updateGoogleVoiceThread(
+                        appContext,
+                        remoteId,
+                        GoogleVoiceParser.ThreadAction.MarkRead,
                     )
-                } ?: false
+                    if (ok) WearOpOutcome.Success else WearOpOutcome.RetryableFailure
+                }
                 WearCommLine.WhatsApp -> {
                     CommunicateRepository.markWhatsAppRead(appContext, op.remoteId, op.address, null)
-                    true
+                    WearOpOutcome.Success
                 }
                 WearCommLine.Signal -> {
                     CommunicateRepository.markSignalRead(appContext, op.remoteId, op.address, null)
-                    true
+                    WearOpOutcome.Success
                 }
                 WearCommLine.Rcs -> {
                     CommunicateRepository.markRcsRead(appContext, op.remoteId, op.address)
-                    true
+                    WearOpOutcome.Success
                 }
             }
-        }.getOrDefault(false)
+        }.getOrDefault(WearOpOutcome.RetryableFailure)
 
-        override suspend fun markVoicemailRead(op: WearCommOp): Boolean {
+        override suspend fun markVoicemailRead(op: WearCommOp): WearOpOutcome {
             val entry = CommunicateRepository.loadVoicemailsMerged(appContext)
-                .firstOrNull { wearVoicemailKey(it) == op.targetKey } ?: return false
-            return CommunicateRepository.markVoicemailEntryRead(appContext, entry)
+                .firstOrNull { wearVoicemailKey(it) == op.targetKey }
+                // Idempotent: already deleted on phone.
+                ?: return WearOpOutcome.Success
+            if (entry.isRead) return WearOpOutcome.Success
+            if (entry.line != CommunicateLine.GoogleVoice &&
+                !appContext.hasPermission(Manifest.permission.WRITE_CALL_LOG)
+            ) {
+                return WearOpOutcome.TerminalFailure
+            }
+            if (CommunicateRepository.markVoicemailEntryRead(appContext, entry)) {
+                return WearOpOutcome.Success
+            }
+            val after = CommunicateRepository.loadVoicemailsMerged(appContext)
+                .firstOrNull { wearVoicemailKey(it) == op.targetKey }
+            return if (after == null || after.isRead) {
+                WearOpOutcome.Success
+            } else {
+                WearOpOutcome.RetryableFailure
+            }
         }
 
-        override suspend fun deleteThread(op: WearCommOp): Boolean = runCatching {
+        override suspend fun deleteThread(op: WearCommOp): WearOpOutcome = runCatching {
+            if (op.line == WearCommLine.GoogleVoice && op.remoteId.isNullOrBlank()) {
+                return@runCatching WearOpOutcome.TerminalFailure
+            }
             val line = CommunicateLine.valueOf(op.line.name)
-            CommunicateRepository.deleteConversation(
+            val deleted = CommunicateRepository.deleteConversation(
                 appContext,
                 SmsThread(
                     threadId = op.threadId,
@@ -164,14 +207,19 @@ class WearCommunicateSync private constructor(context: Context) {
                     subscriptionId = op.subscriptionId,
                 ),
             )
-        }.getOrDefault(false)
+            if (deleted) WearOpOutcome.Success else WearOpOutcome.RetryableFailure
+        }.getOrDefault(WearOpOutcome.RetryableFailure)
 
-        override suspend fun declineCall(op: WearCommOp): Boolean {
+        override suspend fun declineCall(op: WearCommOp): WearOpOutcome {
             val call = InAppCallRegistry.state.value
-            if (call.phase != InAppCallPhase.Incoming) return false
-            if (wearCallKey(call.line, call.peerId) != op.targetKey) return false
+            if (call.phase != InAppCallPhase.Incoming) return WearOpOutcome.TerminalFailure
+            val currentKey = wearCallKey(call.line, call.peerId)
+            val currentCallId = synchronized(callLock) { activeIncomingCallId }
+            if (!matchesIncomingCall(op, currentKey, currentCallId)) {
+                return WearOpOutcome.TerminalFailure
+            }
             InAppCallRegistry.reject(source = "wear")
-            return true
+            return WearOpOutcome.Success
         }
     }
 
@@ -186,7 +234,11 @@ class WearCommunicateSync private constructor(context: Context) {
 
         override fun onMessage(path: String, body: ByteArray) {
             if (path.endsWith("/open-on-phone")) {
-                OpenOnPhoneLauncher.launch(appContext, com.vayunmathur.communicate.MainActivity::class.java, body.decodeToString())
+                OpenOnPhoneLauncher.launch(
+                    appContext,
+                    com.vayunmathur.communicate.MainActivity::class.java,
+                    body.decodeToString(),
+                )
                 return
             }
             when (path) {
@@ -206,14 +258,15 @@ class WearCommunicateSync private constructor(context: Context) {
                         return
                     }
                     scope.launch {
-                        val ok = runCatching { applyWearCommOp(op, handler) }.getOrDefault(false)
+                        val result = opDeduplicator.run(op) {
+                            runCatching { executeWearCommOp(op, handler) }
+                                .getOrElse { WearOpResult(op.opId, op.kind, success = false, terminal = false) }
+                        }
                         node.sendMessage(
                             WearCommunicateProtocol.OP_RESULT_PATH,
-                            WearCommunicateProtocol.json.encodeToString(
-                                WearOpResult(op.opId, op.kind, ok),
-                            ).encodeToByteArray(),
+                            WearCommunicateProtocol.json.encodeToString(result).encodeToByteArray(),
                         )
-                        if (ok) publishSnapshot()
+                        if (result.success) publishSnapshot()
                     }
                 }
             }
@@ -227,11 +280,10 @@ class WearCommunicateSync private constructor(context: Context) {
         ConduitProtocol.routeKey(WearCommunicateProtocol.SNAPSHOT_PATH),
         listener,
     )
-    private var started = false
+    private val started = AtomicBoolean(false)
 
     fun start() {
-        if (started) return
-        started = true
+        if (!started.compareAndSet(false, true)) return
         scope.launch {
             node.state.collect { linkState ->
                 val present = linkState is WearLinkState.Connected
@@ -241,28 +293,50 @@ class WearCommunicateSync private constructor(context: Context) {
             }
         }
         // Incoming-call alerts: only decline crosses back (no answer-on-watch).
+        // Leaving Incoming sends an explicit active=false clear so the watch
+        // dismisses its overlay immediately when answered/missed/ended on phone.
         scope.launch {
             InAppCallRegistry.state.collect { call ->
-                val key = if (call.phase == InAppCallPhase.Incoming) {
-                    wearCallKey(call.line, call.peerId)
-                } else {
-                    null
-                }
-                if (key != null && key != lastCallKey) {
-                    node.sendMessage(
-                        WearCommunicateProtocol.INCOMING_CALL_PATH,
-                        WearCommunicateProtocol.json.encodeToString(
+                val incomingPayload: WearIncomingCall? = synchronized(callLock) {
+                    if (call.phase == InAppCallPhase.Incoming) {
+                        val key = wearCallKey(call.line, call.peerId)
+                        if (key != activeIncomingCallKey) {
+                            val callId = UUID.randomUUID().toString()
+                            activeIncomingCallKey = key
+                            activeIncomingCallId = callId
                             WearIncomingCall(
                                 callKey = key,
                                 displayName = call.peerName,
                                 line = call.line?.toWearLine() ?: WearCommLine.Sim,
                                 isVideo = call.isVideo,
                                 timestampMillis = System.currentTimeMillis(),
-                            ),
-                        ).encodeToByteArray(),
+                                active = true,
+                                callId = callId,
+                            )
+                        } else {
+                            null
+                        }
+                    } else if (activeIncomingCallKey != null) {
+                        val endedKey = activeIncomingCallKey.orEmpty()
+                        val endedCallId = activeIncomingCallId.orEmpty()
+                        activeIncomingCallKey = null
+                        activeIncomingCallId = null
+                        WearIncomingCall(
+                            callKey = endedKey,
+                            active = false,
+                            callId = endedCallId,
+                            timestampMillis = System.currentTimeMillis(),
+                        )
+                    } else {
+                        null
+                    }
+                }
+                if (incomingPayload != null) {
+                    node.sendMessage(
+                        WearCommunicateProtocol.INCOMING_CALL_PATH,
+                        WearCommunicateProtocol.json.encodeToString(incomingPayload).encodeToByteArray(),
                     )
                 }
-                lastCallKey = key
             }
         }
         node.start()
@@ -272,8 +346,37 @@ class WearCommunicateSync private constructor(context: Context) {
         scope.launch { publishSnapshot() }
     }
 
+    /** Test seam for exercising the real op handler + deduplicator directly. */
+    internal suspend fun executeOpForTest(op: WearCommOp): WearOpResult = opDeduplicator.run(op) {
+        executeWearCommOp(op, handler)
+    }
+
+    /**
+     * Starts the conduit client if needed, awaits binding/connection up to
+     * [timeoutMillis], and publishes the snapshot directly inside the caller's
+     * coroutine so [com.vayunmathur.communicate.sync.ConduitSyncTriggerReceiver]
+     * completes before `pending.finish()`.
+     */
+    suspend fun syncNowSuspending(timeoutMillis: Long = SYNC_TRIGGER_CONNECT_TIMEOUT_MS): Boolean {
+        start()
+        val observed = withTimeoutOrNull(timeoutMillis) {
+            node.state.first { linkState ->
+                linkState is WearLinkState.Connected ||
+                    linkState is WearLinkState.NotInstalled ||
+                    linkState is WearLinkState.Unavailable
+            }
+        } ?: node.state.value
+        if (observed is WearLinkState.NotInstalled ||
+            observed is WearLinkState.Unavailable ||
+            observed is WearLinkState.Stopped
+        ) {
+            return false
+        }
+        return publishSnapshot()
+    }
+
     /** Builds the bounded snapshot from the merged repository and publishes it. */
-    suspend fun publishSnapshot() {
+    suspend fun publishSnapshot(): Boolean {
         val threads = CommunicateRepository.loadSmsThreadsMerged(appContext)
         val wearThreads = threads.map { thread ->
             thread.toWearThread(isDisappearing(thread))
@@ -285,21 +388,14 @@ class WearCommunicateSync private constructor(context: Context) {
                 .map { it.toWearVoicemail() },
             generatedAtMillis = System.currentTimeMillis(),
         )
-        // Small new-message alerts for threads that advanced since the last snapshot.
-        if (lastThreadsByKey.isNotEmpty()) {
-            for (thread in snapshot.threads) {
-                val previous = lastThreadsByKey[thread.key]
-                if (previous != null && thread.timestampMillis > previous.timestampMillis &&
-                    thread.unreadCount > 0
-                ) {
-                    node.sendMessage(
-                        WearCommunicateProtocol.NEW_MESSAGE_PATH,
-                        WearCommunicateProtocol.json.encodeToString(
-                            buildWearNewMessageAlert(thread, thread.timestampMillis),
-                        ).encodeToByteArray(),
-                    )
-                }
-            }
+        // Small new-message alerts for threads that advanced or newly appeared since the last snapshot.
+        for (thread in threadsWithNewMessages(lastThreadsByKey, snapshot.threads)) {
+            node.sendMessage(
+                WearCommunicateProtocol.NEW_MESSAGE_PATH,
+                WearCommunicateProtocol.json.encodeToString(
+                    buildWearNewMessageAlert(thread, thread.timestampMillis),
+                ).encodeToByteArray(),
+            )
         }
         lastThreadsByKey = snapshot.threads.associateBy { it.key }
         val sent = node.putData(
@@ -316,6 +412,7 @@ class WearCommunicateSync private constructor(context: Context) {
         } else {
             Log.status(TAG, "publish snapshot not delivered (conduit link not connected)")
         }
+        return sent
     }
 
     /** Answers one thread-page request with a message carrying that page only. */
@@ -331,6 +428,7 @@ class WearCommunicateSync private constructor(context: Context) {
             messages = messages,
             beforeTimestampMillis = request.beforeTimestampMillis,
             generatedAtMillis = System.currentTimeMillis(),
+            beforeMessageKey = request.beforeMessageKey,
         )
         node.sendMessage(
             WearCommunicateProtocol.THREAD_PAGE_PATH,

@@ -3,10 +3,11 @@ package com.vayunmathur.communicate.sync
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import com.vayunmathur.communicate.data.WearCommunicateSync
+import com.vayunmathur.communicate.ui.FormFactor
+import com.vayunmathur.library.wearlink.communicate.WearCommunicateProtocol
 import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
 import com.vayunmathur.library.wearlink.conduit.ConduitSync
-import com.vayunmathur.library.wearlink.communicate.WearCommunicateProtocol
-import com.vayunmathur.communicate.data.WearCommunicateSync
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -23,14 +24,15 @@ object ConduitSyncTriggerHandler {
 
     /**
      * True (and [publish] invoked) only for the [ConduitSync.ACTION]
-     * intent addressed to [APP_ID]; anything else is ignored.
+     * intent addressed to [APP_ID] on a phone; watches and anything else are ignored.
      */
     fun handle(
         action: String?,
         appId: String?,
+        isWatch: Boolean = false,
         publish: () -> Unit,
     ): Boolean {
-        if (!ConduitSync.isTrigger(action, appId, APP_ID)) return false
+        if (isWatch || !ConduitSync.isTrigger(action, appId, APP_ID)) return false
         publish()
         return true
     }
@@ -41,29 +43,29 @@ object ConduitSyncTriggerHandler {
  * Watch app fires [ConduitSync.ACTION] (signature permission
  * [ConduitSync.PERMISSION], package-addressed to this app) meaning
  * "push your current snapshot to your watch counterpart now". The
- * response is the existing conduit publish — the same path the
- * Connected and data-change triggers use — never a UI or a user
- * prompt. When this process was dead, the sync's Connected trigger
- * republishes as soon as the conduit bind reports the link up.
+ * response awaits conduit binding/connection and calls
+ * [WearCommunicateSync.syncNowSuspending] directly inside [goAsync]
+ * before `pending.finish()`, never a UI or a user prompt. Early-returns
+ * on watches, which receive snapshots instead of publishing them.
  */
 class ConduitSyncTriggerReceiver : BroadcastReceiver() {
     override fun onReceive(
         context: Context,
         intent: Intent,
     ) {
+        if (FormFactor.isWatch(context)) return
         val handled =
             ConduitSyncTriggerHandler.handle(
-                intent.action,
-                intent.getStringExtra(ConduitSync.EXTRA_APP_ID),
+                action = intent.action,
+                appId = intent.getStringExtra(ConduitSync.EXTRA_APP_ID),
+                isWatch = false,
             ) {
                 val pending = goAsync()
                 val appContext = context.applicationContext
                 val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
                 scope.launch {
                     try {
-                        val sync = WearCommunicateSync.get(appContext)
-                        sync.start()
-                        sync.syncNow()
+                        WearCommunicateSync.get(appContext).syncNowSuspending()
                     } finally {
                         pending.finish()
                     }

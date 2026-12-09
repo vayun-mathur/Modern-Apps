@@ -5,8 +5,7 @@ import com.vayunmathur.communicate.data.WearCommunicateStore
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.WearLinkListener
 import com.vayunmathur.library.wearlink.WearLinkState
-import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
-import com.vayunmathur.library.wearlink.conduit.WearLinkClientNode
+import com.vayunmathur.library.wearlink.communicate.WearCommOp
 import com.vayunmathur.library.wearlink.communicate.WearCommWatchState
 import com.vayunmathur.library.wearlink.communicate.WearCommunicateProtocol
 import com.vayunmathur.library.wearlink.communicate.WearCommunicateSnapshot
@@ -15,6 +14,8 @@ import com.vayunmathur.library.wearlink.communicate.WearNewMessageAlert
 import com.vayunmathur.library.wearlink.communicate.WearOpResult
 import com.vayunmathur.library.wearlink.communicate.WearThreadPage
 import com.vayunmathur.library.wearlink.communicate.WearThreadRequest
+import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
+import com.vayunmathur.library.wearlink.conduit.WearLinkClientNode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -22,17 +23,48 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.encodeToString
 
 /**
+ * Tracks watch ops currently in flight over the conduit so queueing a new op
+ * does not resend earlier ops that are still awaiting their phone verdict;
+ * reconnect clears the in-flight set so still-pending ops resend cleanly.
+ */
+internal class WearInFlightOpTracker {
+    private val lock = Any()
+    private val inFlight = LinkedHashSet<String>()
+
+    fun claimToSend(ops: List<WearCommOp>, forceResend: Boolean = false): List<WearCommOp> =
+        synchronized(lock) {
+            if (forceResend) inFlight.clear()
+            val toSend = ops.filter { it.opId !in inFlight }
+            for (op in toSend) inFlight.add(op.opId)
+            toSend
+        }
+
+    fun releaseFailed(opId: String) {
+        synchronized(lock) { inFlight.remove(opId) }
+    }
+
+    fun onResult(opId: String) {
+        synchronized(lock) { inFlight.remove(opId) }
+    }
+
+    fun onDisconnected() {
+        synchronized(lock) { inFlight.clear() }
+    }
+}
+
+/**
  * Watch side of the Watch conduit client for Communicate: snapshot data
  * items and thread pages land in [WearCommunicateStore], alerts surface
  * as store state, pending ops and page/sync requests are messages.
  * Transport is `WearLinkClientNode` (Messenger to the Watch app's conduit
  * service); this app owns no RFCOMM link. Delivery is bound to this
- * process being alive; pending ops resend on reconnect and leave only on
- * a phone success verdict.
+ * process being alive; pending ops resend on reconnect and leave on
+ * a phone success or terminal verdict.
  */
 object WearLinkBridge {
     private const val TAG = "WearLinkBridge"
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val inFlightTracker = WearInFlightOpTracker()
 
     @Volatile
     private var node: WearLinkClientNode? = null
@@ -75,7 +107,10 @@ object WearLinkBridge {
                     }.getOrNull()?.let { store.setIncomingCall(it) }
                     WearCommunicateProtocol.OP_RESULT_PATH -> runCatching {
                         WearCommunicateProtocol.json.decodeFromString<WearOpResult>(text)
-                    }.getOrNull()?.let { store.applyOpResult(it) }
+                    }.getOrNull()?.let { result ->
+                        inFlightTracker.onResult(result.opId)
+                        store.applyOpResult(result)
+                    }
                 }
             }
         }
@@ -90,8 +125,11 @@ object WearLinkBridge {
             var wasConnected = false
             created.state.collect { linkState ->
                 val connected = linkState is WearLinkState.Connected
+                if (!connected && wasConnected) {
+                    inFlightTracker.onDisconnected()
+                }
                 if (connected && !wasConnected) {
-                    flushPending(context)
+                    flushPending(context, forceResend = true)
                     publishWatchState(context)
                 }
                 wasConnected = connected
@@ -101,18 +139,21 @@ object WearLinkBridge {
         return created
     }
 
-    /** Sends every pending op; ops stay queued until the phone verdict. */
-    fun flushPending(context: Context) {
+    /** Sends pending ops not already in flight (or all pending ops when [forceResend] is true on reconnect). */
+    fun flushPending(context: Context, forceResend: Boolean = false) {
         val ops = WearCommunicateStore.get(context).pendingOps.value
         if (ops.isEmpty()) return
+        val toSend = inFlightTracker.claimToSend(ops, forceResend = forceResend)
+        if (toSend.isEmpty()) return
         scope.launch {
             val link = get(context)
-            for (op in ops) {
-                link.sendMessage(
+            for (op in toSend) {
+                val sent = link.sendMessage(
                     WearCommunicateProtocol.OP_PATH,
                     WearCommunicateProtocol.json.encodeToString(op).encodeToByteArray(),
                     requireAck = true,
                 )
+                if (!sent) inFlightTracker.releaseFailed(op.opId)
             }
         }
     }
@@ -141,10 +182,11 @@ object WearLinkBridge {
         context: Context,
         threadKey: String,
         beforeTimestampMillis: Long = 0L,
+        beforeMessageKey: String = "",
     ): Boolean = get(context).sendMessage(
         WearCommunicateProtocol.REQUEST_THREAD_PATH,
         WearCommunicateProtocol.json.encodeToString(
-            WearThreadRequest(threadKey, beforeTimestampMillis),
+            WearThreadRequest(threadKey, beforeTimestampMillis, beforeMessageKey),
         ).encodeToByteArray(),
     )
 }
