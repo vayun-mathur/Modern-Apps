@@ -24,6 +24,28 @@ private val instantBridge = object : NetworkBridge {
     ): FetchResult = FetchResult(status = 200, bytes = "{}".toByteArray())
 }
 
+/** E8: load + invoke share one deadline. */
+class JsEngineSharedDeadlineTest {
+
+    @Test
+    fun load_plus_invoke_share_one_budget() {
+        runBlocking {
+            // Load burns ~300ms and resolve burns ~300ms: each fits a fresh
+            // 500ms per-evaluate budget, together they exceed one shared one.
+            val engine = JsPluginEngine(
+                hardeningManifest(
+                    "var s0 = Date.now(); while (Date.now() - s0 < 300) {}" +
+                        "function resolve(a){ var s = Date.now(); while (Date.now() - s < 300) {} return '{}'; }",
+                ),
+                instantBridge,
+                timeoutMs = 500,
+            )
+            val failure = assertFailsWith<IllegalStateException> { engine.resolve("{}") }
+            assertTrue(failure.message!!.contains("imed out"), failure.message)
+        }
+    }
+}
+
 /** E7: WASM parse deadline discipline. */
 class JsEngineWasmDeadlineTest {
 

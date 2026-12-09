@@ -145,14 +145,62 @@ internal object HttpUrlEngine {
         return conn
     }
 
-    private fun applyHeaders(conn: HttpURLConnection, headers: Map<String, *>) {
-        headers.forEach { (k, v) ->
-            when (v) {
-                is Iterable<*> -> v.forEach { elem ->
-                    if (elem != null) conn.addRequestProperty(k, elem.toString())
+    /** Credential headers never forwarded across an origin change. */
+    internal val CREDENTIAL_HEADERS = setOf(
+        "authorization", "cookie", "proxy-authorization", "x-api-key", "x-auth-token", "api-key",
+    )
+
+    /**
+     * Deterministic request-header merge: names differing only by case
+     * collapse under the first-seen casing (HTTP field names are
+     * case-insensitive), values keep encounter order, one pair per value.
+     */
+    internal fun collapsedHeaders(headers: Map<String, *>): List<Pair<String, String>> {
+        val nameByLower = linkedMapOf<String, String>()
+        val out = mutableListOf<Pair<String, String>>()
+        for ((name, value) in headers) {
+            val canonical = nameByLower.getOrPut(name.lowercase()) { name }
+            when (value) {
+                is Iterable<*> -> value.forEach { elem ->
+                    if (elem != null) out += canonical to elem.toString()
                 }
-                else -> if (v != null) conn.setRequestProperty(k, v.toString())
+                else -> if (value != null) out += canonical to value.toString()
             }
+        }
+        return out
+    }
+
+    private data class Origin(val scheme: String, val host: String, val port: Int)
+
+    private fun originOf(urlString: String): Origin? = try {
+        val url = URL(urlString)
+        val port = if (url.port >= 0) url.port else url.defaultPort
+        Origin(url.protocol.lowercase(), url.host.lowercase(), port)
+    } catch (e: Exception) {
+        null
+    }
+
+    /**
+     * Headers for a redirect hop from [fromUrl] to [toUrl]: on any origin
+     * change — scheme, host, or port (a port change is cross-origin, not
+     * same-host) — credential headers are dropped. Same-origin redirects
+     * keep every header. Unparseable URLs keep headers (the connection
+     * itself will fail on them downstream).
+     */
+    internal fun headersForRedirect(
+        headers: Map<String, *>,
+        fromUrl: String,
+        toUrl: String,
+    ): Map<String, *> {
+        val from = originOf(fromUrl) ?: return headers
+        val to = originOf(toUrl) ?: return headers
+        if (from == to) return headers
+        return headers.filterKeys { it.lowercase() !in CREDENTIAL_HEADERS }
+    }
+
+    private fun applyHeaders(conn: HttpURLConnection, headers: Map<String, *>) {
+        for ((name, value) in collapsedHeaders(headers)) {
+            conn.addRequestProperty(name, value)
         }
     }
 
@@ -274,6 +322,7 @@ internal object HttpUrlEngine {
         var currentUrl = url
         var currentMethod = method
         var currentBody = bodyBytes
+        var currentHeaders: Map<String, *> = headers
         var redirects = 0
         var result: OpenResponse? = null
 
@@ -290,7 +339,7 @@ internal object HttpUrlEngine {
                 readTimeoutMs
             }
             val conn = openConnection(
-                currentUrl, currentMethod, headers, currentBody,
+                currentUrl, currentMethod, currentHeaders, currentBody,
                 hopConnect, hopRead, sslSocketFactory,
             )
             val status = readStatus(conn, currentUrl, wrapConnectErrors)
@@ -308,6 +357,7 @@ internal object HttpUrlEngine {
                 redirects,
             )
             if (redirect != null) {
+                currentHeaders = headersForRedirect(currentHeaders, currentUrl, redirect.url)
                 currentUrl = redirect.url
                 currentMethod = redirect.method
                 currentBody = redirect.body

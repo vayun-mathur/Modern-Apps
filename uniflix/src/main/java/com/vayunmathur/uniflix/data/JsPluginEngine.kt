@@ -271,11 +271,17 @@ class JsPluginEngine(
             defineCrypto(qjs, openWidevineSessions)
             defineSaveConfig(qjs)
             return withTimeout(timeoutMs) {
+                // Load and invoke share the one deadline: QuickJS's
+                // evaluation timeout is per-evaluate, so it is re-armed
+                // with only the remaining budget before each evaluation
+                // instead of a fresh full timeoutMs for the invoke.
+                qjs.evaluationTimeoutMillis = remainingMs(deadlineNanos).coerceAtLeast(1L)
                 runCatching {
                     qjs.evaluate<Unit>(manifest.jsSource, "${manifest.id}.js")
                 }.getOrElse {
                     throw mapError("failed to load: ${it.message}")
                 }
+                qjs.evaluationTimeoutMillis = remainingMs(deadlineNanos).coerceAtLeast(1L)
                 // Args travel as a JSON string literal parsed inside JS, so
                 // object literals never hit expression-position parsing and
                 // quoting is handled by the JSON encoding, not by hand.

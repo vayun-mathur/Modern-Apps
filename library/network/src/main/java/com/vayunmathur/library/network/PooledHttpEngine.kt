@@ -143,7 +143,12 @@ internal object PooledHttpEngine {
                 null
             }
         builder.method(method, requestBody)
-        val call = client.newCall(builder.build())
+        // Per-call derived client (shared pool/dispatcher) carrying the
+        // redirect credential stripper for this call's origin.
+        val hopClient = client.newBuilder()
+            .addNetworkInterceptor(RedirectCredentialInterceptor())
+            .build()
+        val call = hopClient.newCall(builder.build())
         // try-with-resources equivalent: `use` closes the response (and its body) on every path.
         call.execute().use { response ->
             val bytes = readPooledBody(response.body, url, maxBodyBytes ?: HttpUrlEngine.MAX_BODY_BYTES)
@@ -196,13 +201,43 @@ internal object PooledHttpEngine {
     }
 
     private fun applyHeaders(builder: Request.Builder, headers: Map<String, *>) {
-        headers.forEach { (k, v) ->
-            when (v) {
-                is Iterable<*> -> v.forEach { elem ->
-                    if (elem != null) builder.addHeader(k, elem.toString())
-                }
-                else -> if (v != null) builder.header(k, v.toString())
+        // Same deterministic case-variant collapse as HttpUrlEngine: the
+        // first-seen casing wins, values keep encounter order.
+        for ((name, value) in HttpUrlEngine.collapsedHeaders(headers)) {
+            builder.addHeader(name, value)
+        }
+    }
+
+    /**
+     * Strips credential headers when a redirect crosses origins (scheme,
+     * host, or port — a port change is cross-origin). OkHttp's own
+     * follow-up only removes Authorization; this covers Cookie and API
+     * keys too, matching HttpUrlEngine.headersForRedirect. Installed as
+     * a network interceptor so it sees every hop; the first origin it
+     * sees is the call's origin.
+     */
+    private class RedirectCredentialInterceptor : okhttp3.Interceptor {
+        private var origin: Triple<String, String, Int>? = null
+
+        override fun intercept(chain: okhttp3.Interceptor.Chain): okhttp3.Response {
+            val request = chain.request()
+            val here = Triple(
+                request.url.scheme.lowercase(),
+                request.url.host.lowercase(),
+                request.url.port,
+            )
+            val first = synchronized(this) {
+                if (origin == null) origin = here
+                origin
             }
+            if (first == here) return chain.proceed(request)
+            val stripped = request.newBuilder()
+            for (name in request.headers.names()) {
+                if (name.lowercase() in HttpUrlEngine.CREDENTIAL_HEADERS) {
+                    stripped.removeHeader(name)
+                }
+            }
+            return chain.proceed(stripped.build())
         }
     }
 
