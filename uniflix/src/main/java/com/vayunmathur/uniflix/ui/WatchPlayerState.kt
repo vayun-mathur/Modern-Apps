@@ -108,10 +108,14 @@ internal fun rememberWatchPlayerState(
 ): WatchPlayerState {
     val context = LocalContext.current
 
-    // Keyed on the whole source, not just its URL: a re-resolve can return
-    // the same URL with fresh session headers or licence terms, and a
-    // URL-keyed player would keep streaming with the stale ones.
-    val player = remember(source, ticket) {
+    // Unkeyed on purpose: play/pause intent survives player rebuilds.
+    val playIntentState = remember { mutableStateOf(true) }
+
+    // Keyed on the whole source plus the producing addon, not just its
+    // URL: a re-resolve can return the same URL with fresh session headers
+    // or licence terms, and an equal VideoSource from the next provider
+    // must not retain the dead player (and its error) after a fallback.
+    val player = remember(source, sourceAddonId, ticket) {
         if (source == null) {
             null
         } else {
@@ -164,7 +168,9 @@ internal fun rememberWatchPlayerState(
                         if (maxHeight != null) setMaxVideoSize(RESOLUTION_MAX_WIDTH, maxHeight)
                     }.build()
                     prepare()
-                    play()
+                    // A rebuilt player (fallback/retry) must not auto-play
+                    // over a viewer who had paused the previous one.
+                    if (playIntentState.value) play()
                 }
         }
     }
@@ -191,6 +197,10 @@ internal fun rememberWatchPlayerState(
         val listener = object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 playingState.value = isPlaying
+            }
+
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                playIntentState.value = playWhenReady
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {

@@ -51,11 +51,19 @@ class PlaybackErrorMappingTest {
         assertTrue("HTTP 403" in playbackErrorText(6004, 403, isDrm = true))
     }
 
-    @Test fun fallbackEligibilityIsLicenceOrHttpOnly() {
+    @Test fun fallbackEligibilityIsLicenceHttpOrNetworkOnly() {
         assertTrue(isProviderFallbackEligible(6004, null, isDrm = true))
         assertTrue(isProviderFallbackEligible(2004, 403, isDrm = false))
+        assertTrue(isProviderFallbackEligible(2001, null, isDrm = false))
         assertFalse(isProviderFallbackEligible(4003, null, isDrm = false))
         assertFalse(isProviderFallbackEligible(1002, null, isDrm = false))
+        // Device-bound DRM failures fail on every provider: no fallback.
+        assertFalse(isProviderFallbackEligible(6001, null, isDrm = true))
+        assertFalse(isProviderFallbackEligible(6002, null, isDrm = true))
+        assertFalse(isProviderFallbackEligible(6006, null, isDrm = true))
+        assertFalse(isProviderFallbackEligible(6007, null, isDrm = true))
+        // A buried HTTP status makes even those worth one provider switch.
+        assertTrue(isProviderFallbackEligible(6002, 503, isDrm = true))
         assertEquals(
             true,
             PlaybackFailure(6004, null, isDrm = true, text = "x").providerFallbackEligible,

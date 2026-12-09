@@ -31,12 +31,30 @@ internal data class PlaybackFailure(
     val providerFallbackEligible: Boolean get() = isProviderFallbackEligible(errorCode, httpStatus, isDrm)
 }
 
-/** Whether a failure class is worth one automatic resolve from another provider. */
+/**
+ * Whether a failure class is worth one automatic resolve from another
+ * provider: licence, HTTP and network classes only. Device-bound DRM
+ * failures (unsupported scheme, provisioning, system error, revoked
+ * device) fail identically on every provider, so they surface at once.
+ */
 internal fun isProviderFallbackEligible(
     errorCode: Int,
     httpStatus: Int?,
     isDrm: Boolean,
-): Boolean = isDrm || httpStatus != null
+): Boolean = when {
+    httpStatus != null -> true
+    isDrm -> errorCode !in DEVICE_BOUND_DRM_CODES
+    errorCode in 2000..2999 -> true
+    else -> false
+}
+
+/** Widevine failures bound to this device, not to any one provider. */
+private val DEVICE_BOUND_DRM_CODES: Set<Int> = setOf(
+    androidx.media3.common.PlaybackException.ERROR_CODE_DRM_SCHEME_UNSUPPORTED,
+    androidx.media3.common.PlaybackException.ERROR_CODE_DRM_PROVISIONING_FAILED,
+    androidx.media3.common.PlaybackException.ERROR_CODE_DRM_SYSTEM_ERROR,
+    androidx.media3.common.PlaybackException.ERROR_CODE_DRM_DEVICE_REVOKED,
+)
 
 /** Classifies [error] once so the player, fallback and error panel agree. */
 internal fun playbackFailure(error: androidx.media3.common.PlaybackException): PlaybackFailure {
