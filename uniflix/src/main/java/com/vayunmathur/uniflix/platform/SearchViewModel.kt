@@ -13,8 +13,8 @@ import com.vayunmathur.uniflix.domain.MediaItem
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 
 /** Multi-search state with a short debounce. */
@@ -22,7 +22,13 @@ data class SearchUiState(
     val query: String = "",
     val loading: Boolean = false,
     val results: List<MediaItem> = emptyList(),
-)
+    val loadingMore: Boolean = false,
+    val page: Int = 1,
+    val totalPages: Int = 1,
+) {
+    /** True when another page can be loaded. */
+    val hasMore: Boolean get() = page < totalPages
+}
 
 /** Search View Model: a application implementation for search view model. */
 class SearchViewModel(app: Application) : AndroidViewModel(app) {
@@ -40,20 +46,51 @@ class SearchViewModel(app: Application) : AndroidViewModel(app) {
         state = state.copy(query = value)
         searchJob?.cancel()
         if (value.isBlank()) {
-            state = state.copy(results = emptyList(), loading = false)
+            state = state.copy(results = emptyList(), loading = false, loadingMore = false, page = 1, totalPages = 1)
             return
         }
         searchJob = viewModelScope.launch {
             delay(SEARCH_DEBOUNCE_MS)
             state = state.copy(loading = true)
             try {
-                val results = api.search(value)
+                val result = api.searchPage(value, 1)
                 currentCoroutineContext().ensureActive()
-                state = state.copy(loading = false, results = results)
+                state = state.copy(
+                    loading = false,
+                    results = dedupeMedia(result.items),
+                    page = result.page,
+                    totalPages = result.totalPages,
+                )
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 state = state.copy(loading = false)
+                AppMessages.show("Search failed: ${getApplication<Application>().friendlyError(e)}")
+            }
+        }
+    }
+
+    fun loadMore() {
+        val current = state
+        if (current.query.isBlank() || current.loading || current.loadingMore || !current.hasMore) return
+        searchJob?.cancel()
+        searchJob = viewModelScope.launch {
+            state = state.copy(loadingMore = true)
+            try {
+                val result = api.searchPage(current.query, current.page + 1)
+                currentCoroutineContext().ensureActive()
+                // The query may have changed while this page was in flight.
+                if (state.query != current.query) return@launch
+                state = state.copy(
+                    loadingMore = false,
+                    results = dedupeMedia(state.results + result.items),
+                    page = result.page,
+                    totalPages = result.totalPages,
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                state = state.copy(loadingMore = false)
                 AppMessages.show("Search failed: ${getApplication<Application>().friendlyError(e)}")
             }
         }

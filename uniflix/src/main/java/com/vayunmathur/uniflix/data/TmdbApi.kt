@@ -36,6 +36,19 @@ class TmdbApi {
         return uniflixGet(url(path))
     }
 
+    private fun decodePage(resp: RawResponse, requestedPage: Int): TmdbPage {
+        if (!resp.isSuccess) error("HTTP ${resp.status}: TMDB request failed")
+        val decoded = json.decodeFromString(TmdbList.serializer(), resp.text)
+        return TmdbPage(
+            items = decoded.results
+                .filter { it.mediaType != "person" }
+                .map { it.toMediaItem() }
+                .distinctBy { it.mediaType to it.tmdbId },
+            page = requestedPage.coerceAtLeast(1),
+            totalPages = decoded.totalPages.coerceAtLeast(requestedPage.coerceAtLeast(1)),
+        )
+    }
+
     private fun decodeItems(resp: RawResponse): List<MediaItem> {
         if (!resp.isSuccess) error("HTTP ${resp.status}: TMDB request failed")
         // Multi-search can return people: a person id is not a movie, so
@@ -46,6 +59,20 @@ class TmdbApi {
     }
 
     private suspend fun getList(path: String): List<MediaItem> = decodeItems(catalogGet(path, LIST_MAX_AGE_MS))
+
+    private fun pagedPath(path: String, page: Int): String =
+        if (page <= 1) path else path + (if ("?" in path) "&" else "?") + "page=" + page
+
+    /** Page [page] of a list path; only page 1 has a static copy. */
+    private suspend fun getListPage(path: String, page: Int): TmdbPage {
+        val requested = page.coerceAtLeast(1)
+        val resp = if (requested == 1) {
+            catalogGet(path, LIST_MAX_AGE_MS)
+        } else {
+            uniflixGet(url(pagedPath(path, requested)))
+        }
+        return decodePage(resp, requested)
+    }
 
     suspend fun trendingMovies(): List<MediaItem> =
         getList("/trending/movie")
@@ -65,10 +92,20 @@ class TmdbApi {
     suspend fun discoverTv(): List<MediaItem> =
         getList("/discover/tv")
 
+    /** One discover page; [TmdbPage.hasMore] says whether another page exists. */
+    suspend fun discoverMoviesPage(page: Int): TmdbPage = getListPage("/discover/movie", page)
+
+    /** One discover page; [TmdbPage.hasMore] says whether another page exists. */
+    suspend fun discoverTvPage(page: Int): TmdbPage = getListPage("/discover/tv", page)
+
     /** Free-text search has unbounded keys: always the proxy. */
-    suspend fun search(query: String): List<MediaItem> {
+    suspend fun search(query: String): List<MediaItem> = searchPage(query, 1).items
+
+    /** One search page; [TmdbPage.hasMore] says whether another page exists. */
+    suspend fun searchPage(query: String, page: Int): TmdbPage {
         val encoded = java.net.URLEncoder.encode(query, Charsets.UTF_8.name())
-        return decodeItems(uniflixGet(url("/search?query=$encoded")))
+        val requested = page.coerceAtLeast(1)
+        return decodePage(uniflixGet(url(pagedPath("/search?query=$encoded", requested))), requested)
     }
 
     suspend fun movieDetail(tmdbId: Int): MediaDetail {
@@ -134,7 +171,22 @@ class TmdbApi {
 }
 
 @Serializable
-private data class TmdbList(val results: List<TmdbItem> = emptyList())
+private data class TmdbList(
+    val results: List<TmdbItem> = emptyList(),
+    val page: Int = 1,
+    @SerialName("total_pages") val totalPages: Int = 1,
+    @SerialName("total_results") val totalResults: Int = 0,
+)
+
+/** One page of a catalog list, with the server-reported page count. */
+data class TmdbPage(
+    val items: List<MediaItem>,
+    val page: Int,
+    val totalPages: Int,
+) {
+    /** True when a page after [page] exists. */
+    val hasMore: Boolean get() = page < totalPages
+}
 
 @Serializable
 private data class TmdbItem(

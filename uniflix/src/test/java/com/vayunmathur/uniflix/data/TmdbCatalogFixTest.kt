@@ -49,4 +49,33 @@ class TmdbCatalogFixTest {
         assertEquals(listOf(31, 33), results.map { it.tmdbId })
         assertEquals(listOf(MediaType.MOVIE, MediaType.TV), results.map { it.mediaType })
     }
+
+    @Test fun pagedEndpoints_carryPageAndReportTotalPages() = runBlocking {
+        val urls = mutableListOf<String>()
+        uniflixTransport = { url ->
+            urls += url
+            when {
+                url.contains("page=2") -> fakeHttpResponse(
+                    200,
+                    "{\"page\":2,\"total_pages\":2,\"results\":[" +
+                        "{\"id\":2,\"title\":\"Dup\"},{\"id\":3,\"title\":\"Third\"}]}",
+                )
+                else -> fakeHttpResponse(
+                    200,
+                    "{\"page\":1,\"total_pages\":2,\"results\":[{\"id\":1,\"title\":\"First\"},{\"id\":2,\"title\":\"Second\"}]}",
+                )
+            }
+        }
+        val api = TmdbApi()
+        val first = api.discoverMoviesPage(1)
+        assertTrue(first.hasMore)
+        assertEquals(listOf(1, 2), first.items.map { it.tmdbId })
+        val second = api.discoverMoviesPage(2)
+        assertTrue(urls.any { it.contains("page=2") }, "urls=$urls")
+        assertEquals(listOf(2, 3), second.items.map { it.tmdbId })
+        assertTrue(!second.hasMore)
+        val searchSecond = api.searchPage("x y", 2)
+        assertTrue(urls.last().contains("page=2"), "urls=$urls")
+        assertEquals(2, searchSecond.page)
+    }
 }

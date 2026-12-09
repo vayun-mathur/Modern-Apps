@@ -3,6 +3,8 @@ package com.vayunmathur.uniflix.ui.tv
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -34,6 +36,15 @@ fun TvBrowseTab(mediaType: MediaType, onOpenDetail: (MediaItem) -> Unit) {
     }
     val firstFocus = remember { FocusRequester() }
     TvInitialFocus(firstFocus, key = state.items.firstOrNull()?.let(::mediaKey))
+    val gridState = rememberLazyGridState()
+    LaunchedEffect(gridState, state.hasMore, state.items.size) {
+        snapshotFlow { gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1 }
+            .collect { last ->
+                if (state.hasMore && state.items.isNotEmpty() && last >= state.items.size - 5) {
+                    if (mediaType == MediaType.TV) vm.loadMoreSeries() else vm.loadMoreMovies()
+                }
+            }
+    }
 
     Column(Modifier.fillMaxSize()) {
         TvScreenHeader(
@@ -47,7 +58,7 @@ fun TvBrowseTab(mediaType: MediaType, onOpenDetail: (MediaItem) -> Unit) {
             TvEmptyState(title = stringResource(R.string.no_results))
             return@Column
         }
-        TvGrid(columns = 7) {
+        TvGrid(columns = 7, state = gridState) {
             items(state.items, key = ::mediaKey) { item ->
                 MediaPosterCard(
                     item = item,

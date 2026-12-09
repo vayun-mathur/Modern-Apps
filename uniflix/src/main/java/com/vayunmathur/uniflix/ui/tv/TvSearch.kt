@@ -5,6 +5,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -37,6 +40,13 @@ fun TvSearchTab(onOpenDetail: (MediaItem) -> Unit) {
     val vm: SearchViewModel = viewModel()
     val state = vm.state
     val fieldFocus = remember { FocusRequester() }
+    val gridState = rememberLazyGridState()
+    LaunchedEffect(gridState, state.hasMore, state.results.size) {
+        snapshotFlow { gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1 }
+            .collect { last ->
+                if (state.hasMore && state.results.isNotEmpty() && last >= state.results.size - 5) vm.loadMore()
+            }
+    }
     // Initial focus lands on the field so the D-pad has somewhere to start;
     // the keyboard still waits for CENTER (see TvTextField). DOWN from the
     // field reaches the grid through normal D-pad order.
@@ -64,7 +74,7 @@ fun TvSearchTab(onOpenDetail: (MediaItem) -> Unit) {
             }
             return@Column
         }
-        TvGrid(columns = 7) {
+        TvGrid(columns = 7, state = gridState) {
             items(state.results, key = ::mediaKey) { item ->
                 MediaPosterCard(
                     item = item,

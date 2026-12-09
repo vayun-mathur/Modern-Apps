@@ -9,6 +9,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -28,7 +31,15 @@ fun SearchScreen(
     onQueryChange: (String) -> Unit,
     onBack: () -> Unit,
     onOpenDetail: (MediaItem) -> Unit,
+    onLoadMore: () -> Unit = {},
 ) {
+    val gridState = rememberLazyGridState()
+    LaunchedEffect(gridState, state.hasMore, state.results.size) {
+        snapshotFlow { gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1 }
+            .collect { last ->
+                if (state.hasMore && state.results.isNotEmpty() && last >= state.results.size - 5) onLoadMore()
+            }
+    }
     AppScaffold(
         title = "Search",
         onNavigateBack = onBack,
@@ -51,6 +62,7 @@ fun SearchScreen(
                     return@Column
                 }
                 LazyVerticalGrid(
+                    state = gridState,
                     columns = GridCells.Adaptive(120.dp),
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(vertical = 8.dp),

@@ -13,6 +13,7 @@ internal fun SearchRoute(backStack: NavBackStack<Route>) {
     SearchScreen(
         state = vm.state,
         onQueryChange = vm::onQueryChange,
+        onLoadMore = vm::loadMore,
         onBack = { backStack.pop() },
         onOpenDetail = { item ->
             backStack.add(Route.Detail(item.mediaType.name.lowercase(), item.tmdbId))

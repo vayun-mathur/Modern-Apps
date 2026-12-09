@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -24,7 +27,16 @@ fun MediaGridScreen(
     items: List<MediaItem>,
     onBack: (() -> Unit)?,
     onOpenDetail: (MediaItem) -> Unit,
+    onLoadMore: () -> Unit = {},
+    hasMore: Boolean = false,
 ) {
+    val gridState = rememberLazyGridState()
+    LaunchedEffect(gridState, hasMore, items.size) {
+        snapshotFlow { gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1 }
+            .collect { last ->
+                if (hasMore && items.isNotEmpty() && last >= items.size - 5) onLoadMore()
+            }
+    }
     AppScaffold(
         title = title,
         onNavigateBack = onBack,
@@ -39,6 +51,7 @@ fun MediaGridScreen(
                 return@DesktopMaxWidthContainer
             }
             LazyVerticalGrid(
+                state = gridState,
                 columns = GridCells.Adaptive(120.dp),
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(16.dp),

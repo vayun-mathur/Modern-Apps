@@ -20,7 +20,17 @@ import kotlinx.coroutines.launch
 data class BrowseUiState(
     val loading: Boolean = false,
     val items: List<MediaItem> = emptyList(),
-)
+    val loadingMore: Boolean = false,
+    val page: Int = 1,
+    val totalPages: Int = 1,
+) {
+    /** True when another page can be loaded. */
+    val hasMore: Boolean get() = page < totalPages
+}
+
+/** Dedupe by catalog identity, keeping the first occurrence. */
+internal fun dedupeMedia(items: List<MediaItem>): List<MediaItem> =
+    items.distinctBy { it.mediaType to it.tmdbId }
 
 /** Browse View Model: a application implementation for browse view model. */
 class BrowseViewModel(app: Application) : AndroidViewModel(app) {
@@ -37,11 +47,15 @@ class BrowseViewModel(app: Application) : AndroidViewModel(app) {
     fun loadMovies() {
         moviesJob?.cancel()
         moviesJob = viewModelScope.launch {
-            movies = movies.copy(loading = true)
+            movies = movies.copy(loading = true, loadingMore = false)
             try {
-                val items = api.discoverMovies()
+                val result = api.discoverMoviesPage(1)
                 currentCoroutineContext().ensureActive()
-                movies = BrowseUiState(items = items)
+                movies = BrowseUiState(
+                    items = dedupeMedia(result.items),
+                    page = result.page,
+                    totalPages = result.totalPages,
+                )
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -51,18 +65,70 @@ class BrowseViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun loadMoreMovies() {
+        val current = movies
+        if (current.loading || current.loadingMore || !current.hasMore) return
+        moviesJob?.cancel()
+        moviesJob = viewModelScope.launch {
+            movies = movies.copy(loadingMore = true)
+            try {
+                val result = api.discoverMoviesPage(current.page + 1)
+                currentCoroutineContext().ensureActive()
+                movies = movies.copy(
+                    loadingMore = false,
+                    items = dedupeMedia(movies.items + result.items),
+                    page = result.page,
+                    totalPages = result.totalPages,
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                movies = movies.copy(loadingMore = false)
+                AppMessages.show("Movies failed to load: ${getApplication<Application>().friendlyError(e)}")
+            }
+        }
+    }
+
     fun loadSeries() {
         seriesJob?.cancel()
         seriesJob = viewModelScope.launch {
-            series = series.copy(loading = true)
+            series = series.copy(loading = true, loadingMore = false)
             try {
-                val items = api.discoverTv()
+                val result = api.discoverTvPage(1)
                 currentCoroutineContext().ensureActive()
-                series = BrowseUiState(items = items)
+                series = BrowseUiState(
+                    items = dedupeMedia(result.items),
+                    page = result.page,
+                    totalPages = result.totalPages,
+                )
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 series = series.copy(loading = false)
+                AppMessages.show("Series failed to load: ${getApplication<Application>().friendlyError(e)}")
+            }
+        }
+    }
+
+    fun loadMoreSeries() {
+        val current = series
+        if (current.loading || current.loadingMore || !current.hasMore) return
+        seriesJob?.cancel()
+        seriesJob = viewModelScope.launch {
+            series = series.copy(loadingMore = true)
+            try {
+                val result = api.discoverTvPage(current.page + 1)
+                currentCoroutineContext().ensureActive()
+                series = series.copy(
+                    loadingMore = false,
+                    items = dedupeMedia(series.items + result.items),
+                    page = result.page,
+                    totalPages = result.totalPages,
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                series = series.copy(loadingMore = false)
                 AppMessages.show("Series failed to load: ${getApplication<Application>().friendlyError(e)}")
             }
         }
