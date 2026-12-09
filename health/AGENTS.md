@@ -6,7 +6,7 @@ _Install: ./install health (dev by default)._
 - Gradle: :health / dir: health/
 - Package roots present: ui, data, domain, platform, service, notifications, intents
 - Entry files: MainActivity.kt, Route.kt (sealed nav destinations incl. DialogPage dialog routes), Navigation.kt + ui/NavigationEntries.kt
-- Deps: :library:room
+- Deps: :library:room, :library:xr
 - Metadata: metadata_data/health.md (present)
 - Rust: no / screenshotTest: yes
 
@@ -23,6 +23,9 @@ _Install: ./install health (dev by default)._
 - `util/` is NOT a closed package root — don't add more files there
 - Medical data is dual-homed (Room + Health Connect) — writes must update both or they diverge
 - Dose reminders need the boot path re-armed like clock alarms; sound runs through a foreground service
+
+## Android XR (same APK on headsets)
+The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the health UI renders in a spatial panel; everywhere else it renders directly, unchanged.
 
 ## Key files
 ### Root — entry

@@ -35,6 +35,7 @@ import com.vayunmathur.library.ui.AppPermissionsSpec
 import com.vayunmathur.library.ui.IconFavorite
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.ui.PermissionRequirement
+import com.vayunmathur.library.xr.ui.SpatialAppHost
 
 /** Main Activity: a ma activity implementation for main activity. */
 class MainActivity : MaActivity() {
@@ -140,7 +141,10 @@ class MainActivity : MaActivity() {
             // most supported devices cannot grant. It is requested only from the explicit
             // tap on the Medical tab's permission card (see MedicalPage), never auto-fired
             // here — entering the app must not pop the system dialog with no rationale.
-            Navigation(healthViewModel, medicalViewModel)
+            // XR: spatial panel on headsets, direct render everywhere else.
+            SpatialAppHost {
+                Navigation(healthViewModel, medicalViewModel)
+            }
         }
     }
 }
