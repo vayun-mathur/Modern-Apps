@@ -130,7 +130,7 @@ function cfg(args) {
         userIdToken: s(raw.userIdToken),
         appKey: s(raw.appKey), appId: s(raw.appId),
         appKeyVersion: idv(raw.appKeyVersion),
-        viewableId: idv(raw.viewableId),
+        viewableId: idv(raw.viewableId), xid: s(raw.xid),
         securityLevel: s(raw.securityLevel),
         deviceManufacturer: s(raw.deviceManufacturer),
         deviceModel: s(raw.deviceModel),
@@ -802,6 +802,11 @@ function extractStreamUrl(entry) {
     return "";
 }
 
+// Playback challenge session counter: the app sends
+// challenges.primary[0].drmSessionId as an int session counter
+// (o/C24099kGr.java, kBU.e), not the CDM session id string.
+var playbackSessionCounter = 0;
+
 function resolve(args) {
     var c = null;
     var playbackSessionId = "";
@@ -825,6 +830,10 @@ function resolve(args) {
     // per-viewable object is built by o/C24099kGr.java c() with
     // viewableId as a string and challenges.primary[0].clientTime in
     // SECONDS.
+    // licenseType (o/C24099kGr.java): "standard" only when an xid
+    // accompanies the request, otherwise "limited"; the xid itself
+    // rides the per-viewable object when one is configured.
+    playbackSessionCounter++;
     var perViewable = {
         viewableId: String(viewableId),
         manifestVersion: "v2", method: "licensedManifest", drmType: "widevine",
@@ -833,12 +842,13 @@ function resolve(args) {
         challenges: {
             primary: [{
                 challengeBase64: wv.keyRequest || "",
-                drmSessionId: wv.sessionId || wv.duid || "",
+                drmSessionId: playbackSessionCounter,
                 clientTime: Math.floor(Date.now() / 1000),
             }],
         },
-        licenseType: "standard",
+        licenseType: c.xid ? "standard" : "limited",
     };
+    if (c.xid) perViewable.xid = c.xid;
     var payload = {
         version: 2, url: "/licensedManifest", languages: ["en-US"],
         params: [perViewable],

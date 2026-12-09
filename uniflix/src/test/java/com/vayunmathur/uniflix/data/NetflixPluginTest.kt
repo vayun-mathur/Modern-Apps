@@ -1098,6 +1098,46 @@ class NetflixPluginTest {
     }
 
     @Test
+    fun playback_challenge_uses_int_session_counter_and_xid_based_license_type() { runBlocking {
+        fun playbackPayloadText(crypto: FakeWidevineCrypto, bridge: RecordingBridge): String {
+            val chunk = chunksOf(crypto, bridge.bodies[2]).single()
+            return unb64(chunk.getValue("data").jsonPrimitive.content).toString(Charsets.UTF_8)
+        }
+        // No xid configured: int counter, limited licence, no xid field.
+        val crypto = fakeCrypto()
+        val bridge = mslBridge(
+            crypto, """{"result":[{"movieId":801001,"streamUrl":"https://cdn.example/n.mpd"}]}""",
+        )
+        val provider = JsStreamProvider(
+            manifest = manifest(), displayName = "Netflix", configJson = loginConfig,
+            network = bridge, titleFor = { _, _ -> "Space Show" to 2024 },
+            widevineKeyRequest = { widevineFixture }, widevineCrypto = crypto,
+        )
+        provider.resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        val payload = playbackPayloadText(crypto, bridge)
+        assertTrue(payload.contains("\"drmSessionId\":1"), payload)
+        assertTrue(!payload.contains("\"drmSessionId\":\""), payload)
+        assertTrue(payload.contains("\"licenseType\":\"limited\""), payload)
+        assertTrue(!payload.contains("\"xid\""), payload)
+        // Xid configured: standard licence with the xid alongside.
+        val crypto2 = fakeCrypto()
+        val bridge2 = mslBridge(
+            crypto2, """{"result":[{"movieId":801001,"streamUrl":"https://cdn.example/n.mpd"}]}""",
+        )
+        val xidConfig = loginConfig.dropLast(1) + ""","xid":"xid-123"}"""
+        val provider2 = JsStreamProvider(
+            manifest = manifest(), displayName = "Netflix", configJson = xidConfig,
+            network = bridge2, titleFor = { _, _ -> "Space Show" to 2024 },
+            widevineKeyRequest = { widevineFixture }, widevineCrypto = crypto2,
+        )
+        provider2.resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        val payload2 = playbackPayloadText(crypto2, bridge2)
+        assertTrue(payload2.contains("\"licenseType\":\"standard\""), payload2)
+        assertTrue(payload2.contains("\"xid\":\"xid-123\""), payload2)
+    }
+    }
+
+    @Test
     fun playback_result_error_surfaces_display_message_and_code_fields() { runBlocking {
         val payload = """{"result":[{"movieId":801001,"error":{"code":"FAIL",""" +
             """"bladeRunnerCode":"BR_42","detail":"device limit reached",""" +
