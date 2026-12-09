@@ -25,6 +25,7 @@ import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.util.DataStoreUtils
 import com.vayunmathur.library.util.IntentHelper
 import com.vayunmathur.library.widgets.updateWidgetPreviews
+import com.vayunmathur.library.xr.ui.SpatialAppHost
 import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -96,13 +97,16 @@ class MainActivity : MaActivity() {
         // On a watch this activity is finishing towards WearMainActivity;
         // compose nothing (and touch no phone state) in the meantime.
         if (routedToWear) return
-        CalendarAppContent(
-            activityIntent = intent,
-            importUris = importUris,
-            pendingRoute = pendingRoute,
-            pendingReminderFallback = pendingReminderFallback,
-            pendingDate = pendingDate,
-        )
+        // XR: spatial panel on headsets, direct render everywhere else.
+        SpatialAppHost {
+            CalendarAppContent(
+                activityIntent = intent,
+                importUris = importUris,
+                pendingRoute = pendingRoute,
+                pendingReminderFallback = pendingReminderFallback,
+                pendingDate = pendingDate,
+            )
+        }
     }
 
     override fun onNewIntent(intent: Intent) {

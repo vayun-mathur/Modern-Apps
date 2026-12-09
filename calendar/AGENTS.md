@@ -6,7 +6,7 @@ _Install: ./install calendar (dev by default)._
 - Gradle: :calendar / dir: calendar/
 - Package roots present: ui, data, domain, platform, intents, sync, widget
 - Entry files: MainActivity.kt (sole launcher; routes watches to ui/WearMainActivity), ui/WearMainActivity.kt
-- Deps: :library:widgets, :library:wearlink, Wear Compose (material + foundation)
+- Deps: :library:widgets, :library:wearlink, :library:xr, Wear Compose (material + foundation)
 - Metadata: metadata_data/calendar.md (present)
 - Rust: no / screenshotTest: yes
 
@@ -35,6 +35,9 @@ sole launcher entry) forwards watches to `ui/WearMainActivity` before
 any phone state loads; phones get the month/agenda UI. The phone
 `platform/BootReceiver` and `platform/ReminderReceiver` each gate on
 `FormFactor` and return immediately on a watch.
+
+## Android XR (same APK on headsets)
+The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `CalendarAppContent` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the calendar UI renders in a spatial panel; everywhere else it renders directly, unchanged. The watch routing in `MainActivity.onCreate` runs before any of this, so the watch experience is untouched.
 
 ## Wear sync (Watch conduit client)
 **Protocol:** shared wire types live in `:library:wearlink` at `com.vayunmathur.library.wearlink.calendar.WearCalendarProtocol`; the golden-JSON tests in this module pin the shared code's wire format.
