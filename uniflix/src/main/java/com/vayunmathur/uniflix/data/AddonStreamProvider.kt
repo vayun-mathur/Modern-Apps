@@ -59,7 +59,7 @@ class AddonStreamProvider(
         val streamId = addonStreamId(tmdbId, mediaType, season, episode)
         val url = "$baseUrl/stream/${addonResourceType(mediaType)}/$streamId.json"
         val resp = runCatching {
-            uniflixGet(url, connectTimeoutMs = ADDON_TIMEOUT_MS)
+            uniflixGetAddon(url, connectTimeoutMs = ADDON_TIMEOUT_MS)
         }.getOrElse {
             error("Addon '$displayName' unreachable: ${it.message}")
         }
@@ -89,7 +89,7 @@ class AddonStreamProvider(
         suspend fun fetchManifest(manifestUrl: String): Pair<String, AddonManifest> {
             val base = normalizeBaseUrl(manifestUrl)
             val resp = runCatching {
-                uniflixGet("$base/manifest.json", connectTimeoutMs = ADDON_TIMEOUT_MS)
+                uniflixGetAddon("$base/manifest.json", connectTimeoutMs = ADDON_TIMEOUT_MS)
             }.getOrElse {
                 manifestFail(ManifestError.Network("Could not reach $manifestUrl: ${it.message}"))
             }
@@ -118,13 +118,13 @@ class AddonStreamProvider(
             val scheme = uri.scheme?.lowercase()
             val host = uri.host?.lowercase()
                 ?: manifestFail(ManifestError.Parse("Not a valid addon URL: $input"))
-            if (scheme == "http" && !isLoopbackOrPrivate(host)) {
-                manifestFail(ManifestError.InsecureUrl(input.trim()))
-            }
             if (scheme != "http" && scheme != "https") {
                 manifestFail(ManifestError.Parse("Addon URL must be http(s): $input"))
             }
-            return "$scheme://$host${if (uri.port != -1) ":${uri.port}" else ""}${uri.path.trimEnd('/')}"
+            validateAddonFetchUrl(withScheme)
+            val cleanHost = host.removeSurrounding("[", "]")
+            val hostPart = if (cleanHost.contains(':')) "[$cleanHost]" else host
+            return "$scheme://$hostPart${if (uri.port != -1) ":${uri.port}" else ""}${uri.path.trimEnd('/')}"
         }
 
         private fun isLoopbackOrPrivate(host: String): Boolean {
@@ -142,6 +142,62 @@ class AddonStreamProvider(
             if (cleaned.contains(':')) return true // IPv6 literal
             val parts = cleaned.split('.')
             return parts.size == IPV4_PART_COUNT && parts.all { it.toIntOrNull() in OCTET_MIN..OCTET_MAX }
+        }
+
+        /**
+         * The one scheme/host policy for addon URLs and every redirect hop:
+         * HTTPS, except plain http onto loopback/site-local dev hosts; and
+         * no non-public IP literal on either scheme (DNS names stay
+         * user-trusted, as documented — only literals are judged here).
+         * Mirrors the IP-literal half of the JS `__ufetch` guard.
+         */
+        internal fun validateAddonFetchUrl(url: String) {
+            val uri = runCatching { java.net.URI(url) }.getOrNull()
+                ?: manifestFail(ManifestError.Parse("Not a valid addon URL: $url"))
+            val scheme = uri.scheme?.lowercase()
+                ?: manifestFail(ManifestError.Parse("Addon URL must be http(s): $url"))
+            val host = uri.host?.lowercase()
+                ?: manifestFail(ManifestError.Parse("Not a valid addon URL: $url"))
+            if (scheme != "http" && scheme != "https") {
+                manifestFail(ManifestError.Parse("Addon URL must be http(s): $url"))
+            }
+            if (scheme == "http" && !isLoopbackOrPrivate(host)) {
+                manifestFail(ManifestError.InsecureUrl(url))
+            }
+            if (scheme == "https" && isLiteralIp(host) && isNonPublicIpLiteral(host)) {
+                manifestFail(
+                    ManifestError.Parse("Refusing non-public IP addon URL: $url"),
+                )
+            }
+        }
+
+        /** True when [url] is plain http onto a loopback/site-local dev host. */
+        internal fun isDevExceptionUrl(url: String): Boolean {
+            val uri = runCatching { java.net.URI(url) }.getOrNull() ?: return false
+            if (!uri.scheme.equals("http", ignoreCase = true)) return false
+            val host = uri.host?.lowercase() ?: return false
+            return isLoopbackOrPrivate(host)
+        }
+
+        /** Non-public IP literal check, aligned with the JS fetch policy. */
+        private fun isNonPublicIpLiteral(host: String): Boolean {
+            val h = host.removeSurrounding("[", "]")
+            if (':' in h) {
+                val lower = h.lowercase()
+                return lower == "::1" || lower == "::" ||
+                    lower.startsWith("fe8") || lower.startsWith("fe9") ||
+                    lower.startsWith("fea") || lower.startsWith("feb") ||
+                    lower.startsWith("fc") || lower.startsWith("fd") ||
+                    lower.startsWith("::ffff:127.") || lower.startsWith("::ffff:10.") ||
+                    lower.startsWith("::ffff:192.168.") || lower.startsWith("::ffff:169.254.")
+            }
+            val parts = h.split('.')
+            if (parts.size != IPV4_PART_COUNT || parts.any { it.toIntOrNull() == null }) return false
+            val a = parts[0].toInt()
+            val b = parts[1].toInt()
+            return a == 0 || a == 10 || a == 127 || a >= 224 ||
+                (a == 172 && b in 16..31) || (a == 192 && b == 168) ||
+                (a == 169 && b == 254) || (a == 100 && b in 64..127)
         }
     }
 }
