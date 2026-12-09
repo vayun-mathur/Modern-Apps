@@ -86,6 +86,9 @@ dependencies {
     // The IPC contract, shared with every app that streams its content through here. Depended on
     // rather than duplicated, which is the one thing FamilyLocationProtocol gets wrong.
     implementation(project(":sdk:cast"))
+    // Android XR: same APK runs flat on phone/watch and as a spatial panel
+    // on headsets; SpatialAppHost decides at runtime (Wave 0 spike).
+    implementation(project(":library:xr"))
     // Test-only: the fake TV in unit tests holds a real PQC identity to seal against.
     testImplementation(project(":library:e2ee-p2p"))
     // Test-only: lets Robolectric load the remote-display provider against the stub surface.

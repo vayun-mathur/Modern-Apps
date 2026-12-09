@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import com.vayunmathur.cast.platform.CastViewModel
 import com.vayunmathur.cast.platform.CastViewModelFactory
 import com.vayunmathur.library.ui.MaActivity
+import com.vayunmathur.library.xr.ui.SpatialAppHost
 
 /**
  * The app's only Activity.
@@ -18,6 +19,9 @@ class MainActivity : MaActivity() {
 
     @Composable
     override fun Content() {
-        Navigation(viewModel)
+        // XR: spatial panel on headsets, direct render everywhere else.
+        SpatialAppHost {
+            Navigation(viewModel)
+        }
     }
 }

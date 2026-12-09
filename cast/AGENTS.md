@@ -6,7 +6,7 @@ _Install: ./install cast (dev by default)._
 - Gradle: :cast / dir: cast/
 - Package roots present: ui, domain, platform, network, service
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt (no `CastApplication` class)
-- Deps: :library:aosp-stubs, :cast:protocol, :sdk:cast
+- Deps: :library:aosp-stubs, :cast:protocol, :sdk:cast, :library:xr
 - Metadata: metadata_data/cast.md (present)
 - Rust: no / screenshotTest: yes
 
@@ -18,6 +18,10 @@ _Install: ./install cast (dev by default)._
 - Discovery + pairing UI, Quick Settings tile start/stop, remote-display provider for system routing
 **Architecture / data-flow:** `ui/` picker/status → `platform/CastViewModel` (+ `CastUiContract`) + `platform/CastController` → `platform/MirrorClient`/`CastConnection` over `network/` UDP + control sockets, framed by `:cast:protocol` (`StreamingSession`, `Pairing`); `service/CastService` + `ContentCastService` own the session lifetime.
 **Entry points + reading order:** `Route` → `MainActivity.kt` → `Navigation.kt` → `platform/CastController.kt` → `platform/mirror/MirrorEngine.kt` → `network/ControlSocket.kt`.
+
+## Android XR (same APK on headsets)
+The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the cast sender UI renders in a spatial panel; everywhere else it renders directly, unchanged.
+
 **Gotchas:**
 - Encoder support varies by device (`mirror/EncoderSupport`) — capability checks before assuming codecs
 - Screen-capture consent is one-shot per session (`MirrorConsentActivity`); losing it mid-mirror kills the stream
