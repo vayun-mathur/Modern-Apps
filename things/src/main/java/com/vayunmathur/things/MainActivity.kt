@@ -9,6 +9,7 @@ import com.vayunmathur.library.ui.AppPermissionsSpec
 import com.vayunmathur.library.ui.IconBluetooth
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.ui.PermissionRequirement
+import com.vayunmathur.library.xr.ui.SpatialAppHost
 import com.vayunmathur.things.platform.DeviceController
 import com.vayunmathur.things.platform.DeviceService
 import com.vayunmathur.things.platform.HealthConnectHelper
@@ -25,37 +26,42 @@ class MainActivity : MaActivity() {
 
     @Composable
     override fun Content() {
-        // First-run gate: without Bluetooth the app cannot read anything
-        // and without Health Connect it has nowhere to put what it reads.
-        AppPermissionsGate(
-            spec = AppPermissionsSpec(
-                title = stringResource(R.string.permissions_title),
-                subtitle = stringResource(R.string.permissions_rationale),
-                icon = { IconBluetooth() },
-                requirements = bleRequirements() +
-                    PermissionRequirement.HealthConnect(HealthConnectHelper.requiredPermissions)
-            )
-        ) {
-            Navigation(
-                onScanClick = { DeviceController.startBottleScan() },
-                onDeviceClick = {
-                    DeviceService.start(this@MainActivity)
-                    DeviceController.connectBottle(it.address)
-                },
-                onForgetBottle = {
-                    DeviceController.disconnectBottle()
-                    if (!DeviceController.hasRememberedDevice()) DeviceService.stop(this@MainActivity)
-                },
-                onScaleScanClick = { DeviceController.startScaleScan() },
-                onScaleDeviceClick = {
-                    DeviceService.start(this@MainActivity)
-                    DeviceController.connectScale(it.address)
-                },
-                onForgetScale = {
-                    DeviceController.disconnectScale()
-                    if (!DeviceController.hasRememberedDevice()) DeviceService.stop(this@MainActivity)
-                },
-            )
+        // XR: spatial panel on headsets, direct render everywhere else.
+        // The permissions gate sits inside the panel so first-run
+        // onboarding is visible in full space too.
+        SpatialAppHost {
+            // First-run gate: without Bluetooth the app cannot read anything
+            // and without Health Connect it has nowhere to put what it reads.
+            AppPermissionsGate(
+                spec = AppPermissionsSpec(
+                    title = stringResource(R.string.permissions_title),
+                    subtitle = stringResource(R.string.permissions_rationale),
+                    icon = { IconBluetooth() },
+                    requirements = bleRequirements() +
+                        PermissionRequirement.HealthConnect(HealthConnectHelper.requiredPermissions)
+                )
+            ) {
+                Navigation(
+                    onScanClick = { DeviceController.startBottleScan() },
+                    onDeviceClick = {
+                        DeviceService.start(this@MainActivity)
+                        DeviceController.connectBottle(it.address)
+                    },
+                    onForgetBottle = {
+                        DeviceController.disconnectBottle()
+                        if (!DeviceController.hasRememberedDevice()) DeviceService.stop(this@MainActivity)
+                    },
+                    onScaleScanClick = { DeviceController.startScaleScan() },
+                    onScaleDeviceClick = {
+                        DeviceService.start(this@MainActivity)
+                        DeviceController.connectScale(it.address)
+                    },
+                    onForgetScale = {
+                        DeviceController.disconnectScale()
+                        if (!DeviceController.hasRememberedDevice()) DeviceService.stop(this@MainActivity)
+                    },
+                )
+            }
         }
     }
 

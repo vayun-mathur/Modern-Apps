@@ -6,7 +6,7 @@ _Install: ./install things (dev by default)._
 - Gradle: :things / dir: things/
 - Package roots present: ui, platform
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
-- Deps: (none declared — BLE + Health Connect only)
+- Deps: :library:xr (otherwise BLE + Health Connect only)
 - Metadata: metadata_data/things.md (present)
 - Rust: no / screenshotTest: yes
 
@@ -15,6 +15,9 @@ _Install: ./install things (dev by default)._
 **Key features:** Scan/pair/disconnect, live per-sip history, goal progress; Health Connect bridge helper; permissions-gated onboarding.
 **Entry points:** `Route` → `MainActivity.kt` → `Navigation.kt` → `ui/HomePage.kt` → `platform/DeviceController.kt` → `platform/BleManager.kt`.
 **Gotchas:** BLE behavior is device- and radio-state-dependent — test scan/pair/drop/reconnect on hardware, not the emulator.
+
+## Android XR (same APK on headsets)
+The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `AppPermissionsGate` and `Navigation` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the things UI renders in a spatial panel; everywhere else it renders directly, unchanged.
 
 ## Key files
 ### Root — entry + navigation
