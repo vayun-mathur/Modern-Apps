@@ -206,7 +206,7 @@ fun TvWatchPage(
                 }
             }
         }
-        if (loading) TvLoading()
+        if (loading && playerState.playerError == null) TvLoading()
         if (noAddons) {
             TvEmptyState(
                 title = stringResource(R.string.no_addons_title),
@@ -233,7 +233,7 @@ fun TvWatchPage(
         }
         playerState.playerError?.let { error ->
             TvPlaybackErrorPanel(
-                error = error,
+                error = state.fallbackError?.let { "$error\n\nOther providers: $it" } ?: error,
                 onRetry = {
                     // Fresh re-resolve through the registry (new session /
                     // licence), never a replay of the dead source.

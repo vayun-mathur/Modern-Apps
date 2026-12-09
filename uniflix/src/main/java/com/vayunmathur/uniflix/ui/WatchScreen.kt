@@ -236,7 +236,7 @@ fun WatchScreen(
             }
         }
 
-        if (loading) {
+        if (loading && playerState.playerError == null) {
             Text("Loading\u2026", color = Color.White, modifier = Modifier.align(Alignment.Center))
         }
 
@@ -258,7 +258,7 @@ fun WatchScreen(
 
         playerState.playerError?.let { error ->
             WatchErrorPanel(
-                message = error,
+                message = state.fallbackError?.let { "$error\n\nOther providers: $it" } ?: error,
                 onRetry = {
                     // Fresh re-resolve through the registry (new session /
                     // licence), never a replay of the dead source.

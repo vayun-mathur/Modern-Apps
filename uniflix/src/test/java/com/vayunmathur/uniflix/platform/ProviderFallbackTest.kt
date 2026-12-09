@@ -154,6 +154,22 @@ class ProviderFallbackTest {
         assertEquals("Unknown error", allFailedMessage(emptyMap(), emptyMap()) { "?" })
     }
 
+    @Test fun failedFallbackKeepsSourceAndSurfacesFallbackReasons() {
+        val vm = DetailViewModel(app)
+        val first = CountingProvider("First", "https://a.example/1.m3u8")
+        val second = CountingProvider("Second", "https://b.example/2.m3u8", failuresBeforeSuccess = 99)
+        vm.streamProviders = listOf(first, second)
+        vm.resolve(MediaType.MOVIE, 42)
+        assertTrue(await { vm.state.source != null }, "state=${vm.state}")
+
+        vm.tryProviderFallback(MediaType.MOVIE, 42)
+        assertTrue(await { vm.state.fallbackError != null }, "state=${vm.state}")
+        assertTrue("Second session expired" in (vm.state.fallbackError ?: ""), "state=${vm.state}")
+        // The original source (and its error panel) stays in place.
+        assertEquals("https://a.example/1.m3u8", vm.state.source?.streamUrl)
+        assertEquals("test-0", vm.state.sourceAddonId)
+    }
+
     @Test fun retryResolveMintsFreshSourceInsteadOfReplaying() {
         val vm = DetailViewModel(app)
         val flaky = CountingProvider("Flaky", "https://a.example/fresh.m3u8", failuresBeforeSuccess = 1)

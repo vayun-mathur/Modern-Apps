@@ -185,6 +185,8 @@ data class DetailUiState(
     val selectedServer: String? = null,
     /** Last resolve failure, surfaced in the player instead of a bare spinner. */
     val resolveError: String? = null,
+    /** Why the automatic provider fallback failed, shown beside the original error. */
+    val fallbackError: String? = null,
     /** Saved position to start from; Navigation fills this before resolve. */
     val startPositionMs: Long = 0L,
     /** Viewer's persisted subtitle language; null means subtitles default Off. */
@@ -439,7 +441,12 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
     ) {
         val generation = ++resolveGeneration
         viewModelScope.launch {
-            state = state.copy(resolving = true, resolveError = null, providerMissing = false)
+            state = state.copy(
+                resolving = true,
+                resolveError = null,
+                providerMissing = false,
+                fallbackError = if (isFallback) state.fallbackError else null,
+            )
             val registry = currentRegistry()
             val result = registry.resolve(
                 tmdbId, mediaType, season, episode, state.selectedServer,
@@ -454,6 +461,7 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
                         resolving = false,
                         source = result.source,
                         sourceAddonId = result.addonId,
+                        fallbackError = null,
                     )
                 }
                 ResolutionResult.NoPluginsEnabled -> {
@@ -468,7 +476,7 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
                     // A failed fallback keeps the failing source and its
                     // error panel; only a primary resolve surfaces this.
                     state = if (isFallback) {
-                        state.copy(resolving = false)
+                        state.copy(resolving = false, fallbackError = message)
                     } else {
                         state.copy(resolving = false, resolveError = message)
                     }
