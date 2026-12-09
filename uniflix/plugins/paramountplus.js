@@ -592,6 +592,45 @@ function clientIp(c) {
 // GET v3.1 -> 200 auth error, GET v3.4 -> 500. Keep POST on v3.4.
 var TOPAZ_VERSION = "v3.4";
 
+function b64DecodeBytes(str) {
+    var clean = String(str).replace(/[^A-Za-z0-9+/=]/g, "");
+    var out = [];
+    var acc = 0;
+    var bits = 0;
+    for (var i = 0; i < clean.length; i++) {
+        var ch = clean[i];
+        if (ch === "=") break;
+        var v = B64.indexOf(ch);
+        if (v < 0) continue;
+        acc = (acc << 6) | v;
+        bits += 6;
+        if (bits >= 8) { bits -= 8; out.push((acc >> bits) & 0xff); }
+    }
+    return new Uint8Array(out);
+}
+
+// The device's real Widevine level from the host CDM bridge, as Max
+// reads it: claim "L1" only when the host reports L1, any other
+// reported level is "L3", and a bridge failure/absence yields ""
+// (drmLevel omitted) rather than a fabricated L1.
+function widevineLevel() {
+    try {
+        if (typeof __udrm_widevine_keyrequest !== "function") return "";
+        var wv = JSON.parse(__udrm_widevine_keyrequest());
+        var level = wv.securityLevel ? String(wv.securityLevel) : "";
+        try {
+            if (typeof __uwv_close === "function" && wv.sessionId) {
+                __uwv_close(b64DecodeBytes(wv.sessionId));
+            }
+        } catch (e) { /* close is best-effort */ }
+        if (level === "L1") return "L1";
+        if (level) return "L3";
+        return "";
+    } catch (e) {
+        return "";
+    }
+}
+
 // Playback via the Topaz (Irdeto) session service, as in the official app:
 // POST /apps-api/v3.4/{deviceType}/irdeto-control/session-token.json with a
 // TopazSessionRequest; the response carries streamingUrl, the Widevine
@@ -618,6 +657,11 @@ function streamingUrl(c, contentId, canRelogin) {
     // the body, so cache the lookup for this streamingUrl() call.
     var cachedIp = null;
     function ipOnce() { if (!cachedIp) cachedIp = clientIp(c); return cachedIp; }
+    var cachedLevel = null;
+    function levelOnce() {
+        if (cachedLevel === null) cachedLevel = widevineLevel();
+        return cachedLevel;
+    }
     function buildBody() {
         // Body shape recovered from the official serializers + the
         // jadx-skipped c9l.f construction (dexdump, 561 insns, classes3.dex):
@@ -667,21 +711,25 @@ function streamingUrl(c, contentId, canRelogin) {
         // answer), so the app must reach it on a different apiHost and
         // a call from here would only add a guaranteed-404 request.
         // Cookie-only playback is the flow verified live.
+        var playbackInfo = {
+            contentId: contentId,
+            platform: "PP_AndroidApp",
+            version: "PP_AndroidApp " + c.appVersion,
+            model: "Pixel 9 Pro XL",
+            firmwareVersion: "17",
+            drm: "widevine",
+            download: false,
+            debug: false,
+            // packageCode/addOns/aBTestId omitted: packageCode and
+            // addOns are the account's plan/add-on state (zam, from
+            // xin), aBTestId is null in c9l.f.
+        };
+        // drmLevel is the CDM's real level (see widevineLevel):
+        // omitted when the host bridge cannot report one.
+        var level = levelOnce();
+        if (level) playbackInfo.drmLevel = [level];
         return JSON.stringify({
-            playbackInfoRequest: {
-                contentId: contentId,
-                platform: "PP_AndroidApp",
-                version: "PP_AndroidApp " + c.appVersion,
-                model: "Pixel 9 Pro XL",
-                firmwareVersion: "17",
-                drm: "widevine",
-                drmLevel: ["L1"],
-                download: false,
-                debug: false,
-                // packageCode/addOns/aBTestId omitted: packageCode and
-                // addOns are the account's plan/add-on state (zam, from
-                // xin), aBTestId is null in c9l.f.
-            },
+            playbackInfoRequest: playbackInfo,
             clientSettings: clientSettings,
             supplemental: {
                 bundle: "com.cbs.ott",

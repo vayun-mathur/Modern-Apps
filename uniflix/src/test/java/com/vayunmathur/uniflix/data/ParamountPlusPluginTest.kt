@@ -336,6 +336,30 @@ class ParamountPlusPluginTest {
         titleFor = { _, _ -> "Space Show" to 2024 },
     )
 
+    private fun fakeCrypto(onClose: (ByteArray) -> Unit = {}) = object : WidevineCrypto {
+        override fun provideKeyResponse(sessionId: ByteArray, keyResponse: ByteArray) = Unit
+        override fun encrypt(sessionId: ByteArray, keyId: ByteArray, iv: ByteArray, plain: ByteArray) = plain
+        override fun decrypt(sessionId: ByteArray, keyId: ByteArray, iv: ByteArray, cipher: ByteArray) = cipher
+        override fun sign(sessionId: ByteArray, keyId: ByteArray, data: ByteArray) = data
+        override fun verify(sessionId: ByteArray, keyId: ByteArray, data: ByteArray, signature: ByteArray) = true
+        override fun closeSession(sessionId: ByteArray) = onClose(sessionId)
+    }
+
+    private fun providerWith(
+        network: NetworkBridge,
+        config: String,
+        widevineKeyRequest: (() -> String)?,
+        widevineCrypto: WidevineCrypto? = null,
+    ) = JsStreamProvider(
+        manifest = JsPluginManifest.parse(pluginSource()),
+        displayName = "Paramount+",
+        configJson = config,
+        network = network,
+        titleFor = { _, _ -> "Space Show" to 2024 },
+        widevineKeyRequest = widevineKeyRequest,
+        widevineCrypto = widevineCrypto,
+    )
+
     private fun providerWith(
         network: NetworkBridge,
         config: String,
@@ -473,8 +497,11 @@ class ParamountPlusPluginTest {
         // "widevine:L1", video/audio support are omitted, and the
         // supplemental platform type is "mobile" with bundle com.cbs.ott.
         val (net, cap) = capturing { null }
-        providerWith(net, """{"cookie":"sess=1"}""")
-            .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        providerWith(
+            net, """{"cookie":"sess=1"}""",
+            widevineKeyRequest = { """{"keyRequest":"AA==","provisionRequest":"AA==","duid":"AA==","sessionId":"AQID","securityLevel":"L1"}""" },
+            widevineCrypto = fakeCrypto(),
+        ).resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
         val body = cap.topazBodies.single()
         assertTrue(body.contains(""""platform":"PP_AndroidApp""""), body)
         assertTrue(body.contains(""""version":"PP_AndroidApp 17.5.0""""), body)
@@ -488,6 +515,33 @@ class ParamountPlusPluginTest {
         assertTrue("streamType" !in body, body)
         assertTrue(body.contains(""""userAgent":"Paramount+/17.5.0 (com.cbs.app; build:420001043; Android SDK 37; mobile; Pixel 9 Pro XL)""""), body)
         assertTrue(""""domain":""" !in body, body)
+    }
+    }
+
+    @Test
+    fun drm_level_comes_from_the_host_widevine_security_level() { runBlocking {
+        val (net, cap) = capturing { null }
+        var closed: ByteArray? = null
+        providerWith(
+            net, """{"cookie":"sess=1"}""",
+            widevineKeyRequest = { """{"keyRequest":"AA==","provisionRequest":"AA==","duid":"AA==","sessionId":"AQID","securityLevel":"L3"}""" },
+            widevineCrypto = fakeCrypto { closed = it },
+        ).resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        assertTrue(cap.topazBodies.single().contains(""""drmLevel":["L3"]"""), cap.topazBodies.single())
+        assertEquals(listOf<Byte>(1, 2, 3), closed?.toList())
+    }
+    }
+
+    @Test
+    fun drm_level_is_omitted_when_the_widevine_bridge_fails() { runBlocking {
+        val (net, cap) = capturing { null }
+        val source = providerWith(
+            net, """{"cookie":"sess=1"}""",
+            widevineKeyRequest = { throw IllegalStateException("Widevine CDM unavailable") },
+            widevineCrypto = fakeCrypto(),
+        ).resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        assertEquals("https://cdn.example/space-show.mpd", source.streamUrl)
+        assertTrue("drmLevel" !in cap.topazBodies.single(), cap.topazBodies.single())
     }
     }
 
