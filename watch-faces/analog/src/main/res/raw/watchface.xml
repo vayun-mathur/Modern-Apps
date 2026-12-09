@@ -591,7 +591,7 @@
         </PartDraw>
       </Compare>
     </Condition>
-    <ComplicationSlot slotId="0" x="164" y="272" width="122" height="122" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE">
+    <ComplicationSlot slotId="0" x="164" y="272" width="122" height="122" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="RANGED_VALUE" />
       <BoundingOval x="0" y="0" width="122" height="122" />
       <Complication type="SHORT_TEXT">
@@ -635,10 +635,10 @@
               <Variant mode="AMBIENT" target="alpha" value="170" />
               <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
             </PartImage>
-            <PartText x="20" y="54" width="82" height="36">
+            <PartText x="20" y="37" width="82" height="46">
               <Variant mode="AMBIENT" target="alpha" value="220" />
               <Text align="CENTER">
-                <Font family="facefont" size="30" weight="BOLD" color="#FFFFFFFF">
+                <Font family="facefont" size="33" weight="BOLD" color="#FFFFFFFF">
                   <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
                   </Template>
                 </Font>
@@ -734,8 +734,8 @@
       <Complication type="RANGED_VALUE">
         <Condition>
           <Expressions>
-            <Expression name="rvRtIc">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
-            <Expression name="rvRt">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>
+            <Expression name="rvRtIc">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+            <Expression name="rvRt">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>
             <Expression name="rvIc">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="rvRtIc">

@@ -778,7 +778,7 @@
         </Group>
       </Default>
     </Condition>
-    <ComplicationSlot slotId="0" x="167" y="60" width="117" height="117" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE">
+    <ComplicationSlot slotId="0" x="167" y="60" width="117" height="117" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingOval x="0" y="0" width="117" height="117" />
       <Complication type="SHORT_TEXT">
@@ -940,8 +940,8 @@
         </PartDraw>
         <Condition>
           <Expressions>
-            <Expression name="ink0_rv_0">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
-            <Expression name="ink0_rv_1">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>
+            <Expression name="ink0_rv_0">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+            <Expression name="ink0_rv_1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>
             <Expression name="ink0_rv_2">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="ink0_rv_0">
@@ -1138,7 +1138,7 @@
         </PartImage>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="1" x="167" y="273" width="117" height="117" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE">
+    <ComplicationSlot slotId="1" x="167" y="273" width="117" height="117" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingOval x="0" y="0" width="117" height="117" />
       <Complication type="SHORT_TEXT">
@@ -1300,8 +1300,8 @@
         </PartDraw>
         <Condition>
           <Expressions>
-            <Expression name="ink1_rv_0">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
-            <Expression name="ink1_rv_1">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>
+            <Expression name="ink1_rv_0">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+            <Expression name="ink1_rv_1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>
             <Expression name="ink1_rv_2">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="ink1_rv_0">
@@ -1498,7 +1498,7 @@
         </PartImage>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="2" x="60" y="167" width="117" height="117" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE">
+    <ComplicationSlot slotId="2" x="60" y="167" width="117" height="117" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingOval x="0" y="0" width="117" height="117" />
       <Complication type="SHORT_TEXT">
@@ -1660,8 +1660,8 @@
         </PartDraw>
         <Condition>
           <Expressions>
-            <Expression name="ink2_rv_0">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
-            <Expression name="ink2_rv_1">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>
+            <Expression name="ink2_rv_0">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+            <Expression name="ink2_rv_1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>
             <Expression name="ink2_rv_2">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="ink2_rv_0">
@@ -1858,7 +1858,7 @@
         </PartImage>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="3" x="273" y="167" width="117" height="117" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE">
+    <ComplicationSlot slotId="3" x="273" y="167" width="117" height="117" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingOval x="0" y="0" width="117" height="117" />
       <Complication type="SHORT_TEXT">
@@ -2020,8 +2020,8 @@
         </PartDraw>
         <Condition>
           <Expressions>
-            <Expression name="ink3_rv_0">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
-            <Expression name="ink3_rv_1">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>
+            <Expression name="ink3_rv_0">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+            <Expression name="ink3_rv_1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>
             <Expression name="ink3_rv_2">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="ink3_rv_0">

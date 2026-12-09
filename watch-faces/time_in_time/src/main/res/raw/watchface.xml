@@ -392,7 +392,7 @@
         </Group>
       </Compare>
     </Condition>
-    <ComplicationSlot slotId="0" x="253" y="42" width="110" height="110" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE">
+    <ComplicationSlot slotId="0" x="253" y="42" width="110" height="110" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingOval x="0" y="0" width="110" height="110" />
       <Complication type="SHORT_TEXT">
@@ -554,8 +554,8 @@
         </PartDraw>
         <Condition>
           <Expressions>
-            <Expression name="tit0_rv_0">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
-            <Expression name="tit0_rv_1">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>
+            <Expression name="tit0_rv_0">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+            <Expression name="tit0_rv_1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>
             <Expression name="tit0_rv_2">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="tit0_rv_0">
@@ -752,7 +752,7 @@
         </PartImage>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="1" x="307" y="171" width="108" height="108" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE">
+    <ComplicationSlot slotId="1" x="307" y="171" width="108" height="108" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingOval x="0" y="0" width="108" height="108" />
       <Complication type="SHORT_TEXT">
@@ -914,8 +914,8 @@
         </PartDraw>
         <Condition>
           <Expressions>
-            <Expression name="tit1_rv_0">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
-            <Expression name="tit1_rv_1">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>
+            <Expression name="tit1_rv_0">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+            <Expression name="tit1_rv_1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>
             <Expression name="tit1_rv_2">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="tit1_rv_0">
@@ -1112,7 +1112,7 @@
         </PartImage>
       </Complication>
     </ComplicationSlot>
-    <ComplicationSlot slotId="2" x="253" y="297" width="110" height="110" supportedTypes="WEIGHTED_ELEMENTS GOAL_PROGRESS RANGED_VALUE SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE">
+    <ComplicationSlot slotId="2" x="253" y="297" width="110" height="110" supportedTypes="SHORT_TEXT LONG_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE PHOTO_IMAGE RANGED_VALUE GOAL_PROGRESS WEIGHTED_ELEMENTS">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
       <BoundingOval x="0" y="0" width="110" height="110" />
       <Complication type="SHORT_TEXT">
@@ -1274,8 +1274,8 @@
         </PartDraw>
         <Condition>
           <Expressions>
-            <Expression name="tit2_rv_0">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING" &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
-            <Expression name="tit2_rv_1">[COMPLICATION.RANGED_VALUE_TYPE] == "RATING"</Expression>
+            <Expression name="tit2_rv_0">[COMPLICATION.RANGED_VALUE_TYPE] == 1 &amp;&amp; [COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
+            <Expression name="tit2_rv_1">[COMPLICATION.RANGED_VALUE_TYPE] == 1</Expression>
             <Expression name="tit2_rv_2">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="tit2_rv_0">

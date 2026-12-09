@@ -58,12 +58,8 @@ RANGED_FRACTION = {}
 STOCK_SAMPLES = {
     # active (orig/active.png: active20 Plus)
     ("active", "0"): dict(type="MONOCHROMATIC_IMAGE", icon="runner"),
-    ("active", "1"): dict(type="GOAL_PROGRESS", provider_types=["GOAL_PROGRESS", "RANGED_VALUE", "SHORT_TEXT"],
-                          text="5,275", goal_value=5275.0, goal_target=10000.0,
-                          goal_colors=["#FF64FC88"], goal_interpolate=False, icon="shoe"),
-    ("active", "2"): dict(type="RANGED_VALUE", provider_types=["RANGED_VALUE", "SHORT_TEXT"],
-                          text="68", value=68.0, min=40.0, max=115.0, ranged_type="RATING",
-                          ranged_colors=["#FFFC5054"], ranged_interpolate=False, icon="heart"),
+    ("active", "1"): dict(type="GOAL_PROGRESS", text="5,275", goal_value=5275.0, goal_target=10000.0, icon="shoe"),
+    ("active", "2"): dict(type="RANGED_VALUE", text="68", value=68.0, min=40.0, max=115.0, ranged_type=1, icon="heart"),
     ("active", "3"): dict(type="MONOCHROMATIC_IMAGE", icon="fitbit_heart"),
     ("active", "4"): dict(type="RANGED_VALUE", text="28°", value=28.0, min=16.0, max=34.0, ranged_type=1,
                           ranged_colors=["#FFA8647C", "#FFE8C8D4", "#FFFFFFFF"], ranged_interpolate=True),
@@ -292,10 +288,51 @@ def _draw_sample_icon(name, w, h, color=(255, 255, 255, 255)):
         lw = max(2, int(s * 0.09))
         d.ellipse([s * 0.24, s * 0.14, s * 0.76, s * 0.66], outline=c, width=lw)
         d.line([cx, s * 0.66, cx, s * 0.88], fill=c, width=lw)
+    elif name == "photo_sample":
+        # Colorful test image for PHOTO_IMAGE / SMALL_IMAGE(PHOTO) measurement rendering
+        d.rectangle([0, 0, W, H], fill=(42, 92, 168, 255))
+        d.ellipse([s * 0.62, s * 0.12, s * 0.86, s * 0.36], fill=(255, 214, 74, 255))
+        d.polygon([(0, H), (W * 0.35, H * 0.42), (W * 0.72, H)], fill=(54, 148, 92, 255))
+        d.polygon([(W * 0.40, H), (W * 0.78, H * 0.50), (W, H)], fill=(38, 118, 72, 255))
     else:
         r = s * 0.34
         d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=c)
     return im.resize((max(1, int(round(w))), max(1, int(round(h)))), Image.LANCZOS)
+
+
+# Measurement-only per-type and per-variant sample profiles used by --audit-types
+# and --sample-type. Shipped preview.png remains EMPTY-honest.
+PER_TYPE_SAMPLES = {
+    "SHORT_TEXT:icon_title": dict(type="SHORT_TEXT", icon="sunrise", title="6:32", text="PM"),
+    "SHORT_TEXT:icon": dict(type="SHORT_TEXT", icon="shoe", text="5,275"),
+    "SHORT_TEXT:title": dict(type="SHORT_TEXT", title="THU", text="24"),
+    "SHORT_TEXT:text": dict(type="SHORT_TEXT", text="28°"),
+    "LONG_TEXT:title": dict(type="LONG_TEXT", title="NEXT", text="10:30 AM"),
+    "LONG_TEXT:text": dict(type="LONG_TEXT", text="10:30 AM"),
+    "MONOCHROMATIC_IMAGE": dict(type="MONOCHROMATIC_IMAGE", icon="fitbit_heart"),
+    "SMALL_IMAGE:icon": dict(type="SMALL_IMAGE", small_icon="sparkle_mc", small_image_type=1),
+    "SMALL_IMAGE:photo": dict(type="SMALL_IMAGE", small_icon="photo_sample", small_image_type=2),
+    "PHOTO_IMAGE": dict(type="PHOTO_IMAGE", photo="photo_sample"),
+    "RANGED_VALUE:pct_icon": dict(type="RANGED_VALUE", text="72", value=72.0, min=0.0, max=100.0, ranged_type=2, icon="battery"),
+    "RANGED_VALUE:pct_title": dict(type="RANGED_VALUE", text="72", title="BAT", value=72.0, min=0.0, max=100.0, ranged_type=2, icon="battery"),
+    "RANGED_VALUE:pct_no_icon": dict(type="RANGED_VALUE", text="72", value=72.0, min=0.0, max=100.0, ranged_type=2),
+    "RANGED_VALUE:rating_icon": dict(type="RANGED_VALUE", text="68", value=68.0, min=40.0, max=115.0, ranged_type=1, icon="heart"),
+    "RANGED_VALUE:rating_ramp_mm": dict(type="RANGED_VALUE", text="28°", value=28.0, min=16.0, max=34.0, ranged_type=1,
+                                        ranged_colors=["#FF656CB0", "#FFB8C2F8", "#FFFFFFFF"], ranged_interpolate=True, icon="cloud"),
+    "RANGED_VALUE:rating_no_icon": dict(type="RANGED_VALUE", text="28°", value=28.0, min=16.0, max=34.0, ranged_type=1,
+                                        ranged_colors=["#FF656CB0", "#FFB8C2F8", "#FFFFFFFF"], ranged_interpolate=True),
+    "RANGED_VALUE:rating_title": dict(type="RANGED_VALUE", text="68", title="52-137", value=81.0, min=52.0, max=137.0, ranged_type=1, icon="heart"),
+    "GOAL_PROGRESS:icon": dict(type="GOAL_PROGRESS", text="5,275", goal_value=5275.0, goal_target=10000.0, icon="shoe"),
+    "GOAL_PROGRESS:title": dict(type="GOAL_PROGRESS", text="5,275", title="10K", goal_value=5275.0, goal_target=10000.0, icon="shoe"),
+    "GOAL_PROGRESS:no_icon": dict(type="GOAL_PROGRESS", text="5,275", goal_value=5275.0, goal_target=10000.0),
+    "GOAL_PROGRESS:overgoal": dict(type="GOAL_PROGRESS", text="77", goal_value=77.0, goal_target=30.0, icon="shoe"),
+    "WEIGHTED_ELEMENTS:icon": dict(type="WEIGHTED_ELEMENTS", text="12", icon="flame",
+                                   weighted_colors=["#FFFF6B6B", "#FF4ECDC4", "#FFFFE66D"], weighted_weights=[3.0, 5.0, 2.0]),
+    "WEIGHTED_ELEMENTS:no_icon": dict(type="WEIGHTED_ELEMENTS", text="12",
+                                      weighted_colors=["#FFFF6B6B", "#FF4ECDC4", "#FFFFE66D"], weighted_weights=[3.0, 5.0, 2.0]),
+    "WEIGHTED_ELEMENTS:title": dict(type="WEIGHTED_ELEMENTS", text="12", title="ACT", icon="flame",
+                                    weighted_colors=["#FFFF6B6B", "#FF4ECDC4", "#FFFFE66D"], weighted_weights=[3.0, 5.0, 2.0]),
+}
 
 
 def _color(value, config):
@@ -315,9 +352,12 @@ def _color(value, config):
 
 
 class Renderer:
-    def __init__(self, slug, sample_complications=False, ambient=False, config_overrides=None):
+    def __init__(self, slug, sample_complications=False, ambient=False, config_overrides=None,
+                 sample_overrides=None, clip_slots=True):
         self.slug = slug
-        self.sample_complications = sample_complications if isinstance(sample_complications, str) else bool(sample_complications)
+        self.sample_complications = bool(sample_complications) or bool(sample_overrides)
+        self.sample_overrides = sample_overrides or {}
+        self.clip_slots = bool(clip_slots)
         self.ambient = bool(ambient)
         self.config_overrides = dict(config_overrides or {})
         self.face_dir = os.path.join(ROOT, slug, "src", "main")
@@ -400,9 +440,6 @@ class Renderer:
         s = re.sub(r"\[CONFIGURATION\.([\w]+)\.(\d+)\]", cfg_sub, expr)
         s = re.sub(r"\[CONFIGURATION\.([\w]+)\]", cfg_bare_sub, s)
         s = re.sub(r"\[([A-Z_0-9.]+)\]", val_sub, s)
-        # Quote bare WFF hex color literals (#RRGGBB / #AARRGGBB) outside string quotes.
-        s = re.sub(r"('[^']*'|\"[^\"]*\")|(#[0-9A-Fa-f]{6,8})\b",
-                   lambda m: m.group(1) if m.group(1) else repr(m.group(2)), s)
         s = s.replace("&&", " and ").replace("||", " or ")
         s = re.sub(r"\bnull\b", "None", s)
         s = re.sub(r"\btrue\b", "True", s, flags=re.IGNORECASE)
@@ -671,8 +708,6 @@ class Renderer:
                 raw_cols = wstroke_el.get("colors", "")
                 if raw_cols.startswith("[") and raw_cols.endswith("]"):
                     col_list = (extra or {}).get(raw_cols[1:-1]) or []
-                    if isinstance(col_list, str):
-                        col_list = col_list.split()
                 else:
                     col_list = raw_cols.split()
                 cols = [_color(c, self.config) for c in col_list if c]
@@ -1107,43 +1142,22 @@ class Renderer:
         if slot_alpha <= 0:
             return
         sid = el.get("slotId")
-        if self.sample_complications == "hr":
-            if el.find("BoundingOval") is not None:
-                # Cycle realistic Fitbit HR (75 BPM, 40..115, RATING + red 1-color ramp),
-                # Battery (99%, 0..100, PERCENTAGE), and Steps (5,275 / 10,000, GOAL_PROGRESS)
-                # across bulbs; slot 0 / single-bulb faces always get Heart Rate 75.
-                _hr_cycle = [
-                    dict(type="RANGED_VALUE", provider_types=["RANGED_VALUE", "SHORT_TEXT"],
-                         text="75", value=75.0, min=40.0, max=115.0, ranged_type="RATING",
-                         ranged_colors=["#FFFC5054"], ranged_interpolate=False, icon="heart"),
-                    dict(type="RANGED_VALUE", provider_types=["RANGED_VALUE", "SHORT_TEXT"],
-                         text="99", value=99.0, min=0.0, max=100.0, ranged_type="PERCENTAGE",
-                         icon="battery"),
-                    dict(type="GOAL_PROGRESS", provider_types=["GOAL_PROGRESS", "RANGED_VALUE", "SHORT_TEXT"],
-                         text="5,275", goal_value=5275.0, goal_target=10000.0, value=5275.0, min=0.0, max=10000.0,
-                         goal_colors=["#FF64FC88"], goal_interpolate=False, icon="shoe"),
-                ]
-                # Active's large right bulb is slotId "2" — pin HR 75 there too.
-                idx = 0 if (self.slug == "active" and sid == "2") else (self._slot_index - 1) % len(_hr_cycle)
-                sample = _hr_cycle[idx]
-            else:
-                sample = STOCK_SAMPLES.get((self.slug, sid))
+        if sid in self.sample_overrides:
+            sample = self.sample_overrides[sid]
+        elif "*" in self.sample_overrides:
+            sample = self.sample_overrides["*"]
         else:
             sample = STOCK_SAMPLES.get((self.slug, sid))
         if not sample:
             return
-        supported_list = (el.get("supportedTypes") or "").split()
-        supported = set(supported_list)
+        supported = set((el.get("supportedTypes") or "").split())
         dp = el.find("DefaultProviderPolicy")
         default_type = dp.get("defaultSystemProviderType") if dp is not None else "SHORT_TEXT"
-        prov_types = sample.get("provider_types")
-        if prov_types and supported_list:
-            # Mirror Wear OS slot type negotiation: first slot-supported type the provider offers.
-            want_type = next((t for t in supported_list if t in prov_types), sample.get("type") or default_type)
-        else:
-            want_type = sample.get("type") or default_type
+        want_type = sample.get("type") or default_type
         if supported and want_type not in supported:
-            want_type = default_type if default_type in supported else supported_list[0]
+            if sid in self.sample_overrides or "*" in self.sample_overrides:
+                return
+            want_type = default_type if default_type in supported else next(iter(supported))
         comp = None
         for c in el.findall("Complication"):
             if c.get("type") == want_type:
@@ -1162,20 +1176,18 @@ class Renderer:
         comp_extra["COMPLICATION.RANGED_VALUE_VALUE"] = sample.get("value", 0)
         comp_extra["COMPLICATION.RANGED_VALUE_MIN"] = sample.get("min", 0)
         comp_extra["COMPLICATION.RANGED_VALUE_MAX"] = sample.get("max", 100)
-        _rt_raw = sample.get("ranged_type", 2)
-        _rt_map = {0: "UNDEFINED", 1: "RATING", 2: "PERCENTAGE"}
-        comp_extra["COMPLICATION.RANGED_VALUE_TYPE"] = _rt_map.get(_rt_raw, str(_rt_raw))
-        _rc = sample.get("ranged_colors")
-        comp_extra["COMPLICATION.RANGED_VALUE_COLORS"] = " ".join(_rc) if isinstance(_rc, (list, tuple)) else _rc
+        comp_extra["COMPLICATION.RANGED_VALUE_TYPE"] = sample.get("ranged_type", 2)
+        comp_extra["COMPLICATION.RANGED_VALUE_COLORS"] = sample.get("ranged_colors")
         comp_extra["COMPLICATION.RANGED_VALUE_COLORS_INTERPOLATE"] = sample.get("ranged_interpolate", False)
         comp_extra["COMPLICATION.GOAL_PROGRESS_VALUE"] = sample.get("goal_value", sample.get("value", 0))
         comp_extra["COMPLICATION.GOAL_PROGRESS_TARGET_VALUE"] = sample.get("goal_target", sample.get("max", 100))
-        _gc = sample.get("goal_colors")
-        comp_extra["COMPLICATION.GOAL_PROGRESS_COLORS"] = " ".join(_gc) if isinstance(_gc, (list, tuple)) else _gc
+        comp_extra["COMPLICATION.GOAL_PROGRESS_COLORS"] = sample.get("goal_colors")
         comp_extra["COMPLICATION.GOAL_PROGRESS_COLORS_INTERPOLATE"] = sample.get("goal_interpolate", False)
+        comp_extra["COMPLICATION.WEIGHTED_ELEMENTS_COLORS"] = sample.get("weighted_colors")
+        comp_extra["COMPLICATION.WEIGHTED_ELEMENTS_WEIGHTS"] = sample.get("weighted_weights")
         if sample.get("icon_color"):
             comp_extra["_ICON_COLOR"] = sample["icon_color"]
-        clip_mask = self._slot_clip_mask(el, canvas.size, sx, sy)
+        clip_mask = self._slot_clip_mask(el, canvas.size, sx, sy) if self.clip_slots else None
         if clip_mask is None and slot_alpha == 255:
             for child in comp:
                 self.render_node(child, canvas, sx, sy, comp_extra)
@@ -1245,7 +1257,7 @@ class Renderer:
                     rad = math.radians(ang)
                     ex, ey = cx + rm_x * math.sin(rad), cy - rm_y * math.cos(rad)
                     d.ellipse([ex - cr, ey - cr, ex + cr, ey + cr], fill=255)
-        return mask.resize(size, Image.LANCZOS)
+        return mask.resize(size, Image.BOX)
 
     def tag_ListConfiguration(self, el, canvas, ox, oy, extra):
         # Scene-level layout switch: render only the selected/default option.
@@ -1281,9 +1293,102 @@ class Renderer:
         pass
 
 
-def render_preview_from_xml(slug, sample_complications=False, ambient=False, config_overrides=None):
-    renderer = Renderer(slug, sample_complications=sample_complications, ambient=ambient, config_overrides=config_overrides)
+def render_preview_from_xml(slug, sample_complications=False, ambient=False, config_overrides=None,
+                            sample_overrides=None, clip_slots=True):
+    renderer = Renderer(slug, sample_complications=sample_complications, ambient=ambient,
+                        config_overrides=config_overrides, sample_overrides=sample_overrides,
+                        clip_slots=clip_slots)
     return renderer.render(), list(renderer.unsupported)
+
+
+def _profiles_for_type(comp_type):
+    return [(k, v) for k, v in PER_TYPE_SAMPLES.items() if v.get("type") == comp_type]
+
+
+def audit_per_type(slug, config_overrides=None, out_dir=None):
+    """Render every supported Complication type & variant per slot and verify geometry + clipping.
+
+    Returns a list of result dicts:
+      slot, shape, type, profile, lit_px, clipped_px, bbox, unsupported, ok, note
+    """
+    from PIL import Image
+    # Auto-enable layout-gated slots (e.g. trackLeft/trackRight when layout="linear")
+    base_renderer = Renderer(slug, sample_complications=True, config_overrides=config_overrides)
+    scene = base_renderer.root.find("Scene")
+    slots = list(scene.iter("ComplicationSlot")) if scene is not None else []
+    results = []
+    for slot_el in slots:
+        sid = slot_el.get("slotId")
+        supported = (slot_el.get("supportedTypes") or "").split()
+        comps = {c.get("type"): c for c in slot_el.findall("Complication")}
+        shape = ("oval" if slot_el.find("BoundingOval") is not None else
+                 "arc" if slot_el.find("BoundingArc") is not None else
+                 "box" if slot_el.find("BoundingBox") is not None else "none")
+        slot_cfg = dict(config_overrides or {})
+        if slug == "track" and sid in ("trackLeft", "trackRight") and "layout" not in slot_cfg:
+            slot_cfg["layout"] = "linear"
+        for ctype in supported:
+            if ctype not in comps:
+                results.append(dict(slot=sid, shape=shape, type=ctype, profile=ctype,
+                                    lit_px=0, clipped_px=0, bbox=None, unsupported=[],
+                                    ok=False, note="MISSING <Complication> element"))
+                continue
+            for prof_name, sample in _profiles_for_type(ctype):
+                r_clip = Renderer(slug, sample_complications=True, config_overrides=slot_cfg,
+                                  sample_overrides={sid: sample}, clip_slots=True)
+                r_raw = Renderer(slug, sample_complications=True, config_overrides=slot_cfg,
+                                 sample_overrides={sid: sample}, clip_slots=False)
+                c_clip = Image.new("RGBA", (450, 450), (0, 0, 0, 0))
+                c_raw = Image.new("RGBA", (450, 450), (0, 0, 0, 0))
+                r_clip.tag_ComplicationSlot(slot_el, c_clip, 0.0, 0.0, None)
+                r_raw.tag_ComplicationSlot(slot_el, c_raw, 0.0, 0.0, None)
+                cp, rp = c_clip.load(), c_raw.load()
+                lit = 0
+                clipped = 0
+                minx, miny, maxx, maxy = 450, 450, -1, -1
+                for y in range(450):
+                    for x in range(450):
+                        cr, cg, cb, ca = cp[x, y]
+                        rr, rg, rb, ra = rp[x, y]
+                        if ca > 12 and (cr + cg + cb) > 15:
+                            lit += 1
+                            if x < minx: minx = x
+                            if y < miny: miny = y
+                            if x > maxx: maxx = x
+                            if y > maxy: maxy = y
+                        if ra > 24 and (rr + rg + rb) > 30:
+                            # Compare alpha-premultiplied contribution clipped vs unclipped
+                            dr = abs(rr * ra // 255 - cr * ca // 255)
+                            dg = abs(rg * ra // 255 - cg * ca // 255)
+                            db = abs(rb * ra // 255 - cb * ca // 255)
+                            if (dr + dg + db) > 30:
+                                clipped += 1
+                bbox = (minx, miny, maxx, maxy) if maxx >= 0 else None
+                # Photo fill types intentionally fill the BoundingOval and rely on BoundingOval circular crop
+                photo_crop = prof_name in ("PHOTO_IMAGE", "SMALL_IMAGE:photo") and shape == "oval"
+                eff_clip = 0 if photo_crop else clipped
+                unsup = list(r_clip.unsupported)
+                ok = (lit > 0) and (eff_clip == 0) and (len(unsup) == 0)
+                note = "photo-oval-crop" if photo_crop else ("ok" if ok else "")
+                if lit == 0:
+                    note = "EMPTY_RENDER"
+                elif eff_clip > 0:
+                    note = f"CLIPPED({eff_clip}px)"
+                elif unsup:
+                    note = f"UNSUPPORTED({unsup})"
+                results.append(dict(slot=sid, shape=shape, type=ctype, profile=prof_name,
+                                    lit_px=lit, clipped_px=eff_clip, raw_clipped_px=clipped,
+                                    bbox=bbox, unsupported=unsup, ok=ok, note=note))
+    if out_dir:
+        os.makedirs(out_dir, exist_ok=True)
+        seen_types = sorted({r["type"] for r in results})
+        for t in seen_types:
+            prof_name, sample = _profiles_for_type(t)[0]
+            img, _ = render_preview_from_xml(slug, sample_complications=True,
+                                             config_overrides=config_overrides,
+                                             sample_overrides={"*": sample})
+            img.convert("RGBA").save(os.path.join(out_dir, f"{slug}_{t}.png"))
+    return results
 
 
 def compute_opr(img):
@@ -1455,19 +1560,21 @@ def main():
     ap.add_argument("slugs", nargs="*")
     ap.add_argument("--sample-complications", "--sample", dest="sample_complications", action="store_true",
                     help="Measurement-only sample complication rendering (never overwrites shipped preview.png)")
-    ap.add_argument("--hr-sample", dest="hr_sample", action="store_true",
-                    help="Measurement-only HR/Battery/Steps bulb sample rendering (75 BPM RATING, 99%%, 5,275 steps)")
     ap.add_argument("--ambient", action="store_true",
                     help="Measurement-only ambient/AOD mode rendering (applies Variant mode=AMBIENT; never overwrites shipped preview.png)")
     ap.add_argument("--score", action="store_true",
                     help="Score slot-zone pixdiff vs stock previews in both sample-mode and EMPTY mode")
+    ap.add_argument("--audit-types", action="store_true",
+                    help="Audit every supported complication type & variant per slot (lit pixels, BoundingShape clipping, expressions)")
+    ap.add_argument("--sample-type", default=None,
+                    help="Render all slots with one PER_TYPE_SAMPLES profile (e.g. RANGED_VALUE:rating_ramp_mm; requires --out-dir)")
     ap.add_argument("--out-dir", default=None,
                     help="Write rendered PNGs to this directory instead of res/drawable/preview.png")
     ap.add_argument("--orig-dir", default="/tmp/wff-investigate/orig")
     ap.add_argument("--config", action="append", default=[],
                     help="Override a UserConfiguration value as id=value (repeatable, requires --out-dir)")
     args = ap.parse_args()
-    sample_mode = "hr" if args.hr_sample else (args.sample_complications or os.environ.get("WFF_SAMPLE_COMPLICATIONS") == "1")
+    sample_mode = args.sample_complications or bool(args.sample_type) or os.environ.get("WFF_SAMPLE_COMPLICATIONS") == "1"
     ambient_mode = args.ambient or os.environ.get("WFF_AMBIENT") == "1"
     config_overrides = {}
     for item in args.config:
@@ -1478,6 +1585,18 @@ def main():
     if not slugs:
         slugs = sorted(d for d in os.listdir(ROOT)
                        if os.path.exists(os.path.join(ROOT, d, "src", "main", "res", "raw", "watchface.xml")))
+    if args.audit_types:
+        any_fail = False
+        for slug in slugs:
+            res = audit_per_type(slug, config_overrides=config_overrides, out_dir=args.out_dir)
+            fails = [r for r in res if not r["ok"]]
+            if fails:
+                any_fail = True
+            slots_n = len({r["slot"] for r in res})
+            print(f"{slug:13s}: slots={slots_n} checks={len(res)} pass={len(res)-len(fails)} fail={len(fails)}")
+            for r in fails:
+                print(f"  FAIL {slug}.{r['slot']} [{r['profile']}]: lit={r['lit_px']} clip={r['clipped_px']} bbox={r['bbox']} note={r['note']}")
+        return 1 if any_fail else 0
     if args.score:
         for slug in slugs:
             s_slot, s_non, s_tot, s_per, s_tol, s_per_tol = score_slot_zones(
@@ -1493,9 +1612,15 @@ def main():
         return 0
     if (sample_mode or ambient_mode or config_overrides) and not args.out_dir:
         raise SystemExit("Refusing to overwrite shipped preview.png in sample/ambient/config-override mode; pass --out-dir or --score")
+    sample_overrides = None
+    if args.sample_type:
+        if args.sample_type not in PER_TYPE_SAMPLES:
+            raise SystemExit(f"Unknown --sample-type {args.sample_type!r}; choose from: {', '.join(sorted(PER_TYPE_SAMPLES))}")
+        sample_overrides = {"*": PER_TYPE_SAMPLES[args.sample_type]}
     for slug in slugs:
         img, unsupported = render_preview_from_xml(
-            slug, sample_complications=sample_mode, ambient=ambient_mode, config_overrides=config_overrides)
+            slug, sample_complications=sample_mode, ambient=ambient_mode,
+            config_overrides=config_overrides, sample_overrides=sample_overrides)
         if args.out_dir:
             os.makedirs(args.out_dir, exist_ok=True)
             out = os.path.join(args.out_dir, f"{slug}.png")
