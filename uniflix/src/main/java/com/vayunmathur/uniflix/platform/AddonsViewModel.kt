@@ -671,30 +671,25 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
 
     /**
      * Retries the pending challenge's sign-in with the one-shot solved
-     * [token]. The token and its site key ride only in the transient
-     * provider config; the persisted merge stays credentials + the returned
-     * session, with any Arkose keys stripped.
+     * [token] (transient provider config only; see [launchSignIn]). A blank
+     * token — a suppressed/empty completion — is surfaced, not silent.
      */
     fun signInWithArkoseToken(token: String) {
         val request = arkoseChallenge ?: return
         // Capture first, then clear: the retry must not re-open the dialog,
         // and a rejected/expired token surfaces the plugin's own text below.
         arkoseChallenge = null
-        if (token.isBlank()) return
-        launchSignIn(
-            dbId = request.dbId,
-            username = request.username,
-            password = request.password,
-            arkoseToken = token,
-            arkoseSiteKey = request.siteKey,
-            isTv = false,
-        )
+        if (token.isBlank()) {
+            val message = string(R.string.arkose_security_check_no_token)
+            viewModelScope.launch { repository.setAddonError(request.dbId, message) }
+            AppMessages.show(message)
+            return
+        }
+        launchSignIn(request.dbId, request.username, request.password, token, request.siteKey, isTv = false)
     }
 
     /** Drops the pending challenge without retrying (user cancelled). */
-    fun dismissArkoseChallenge() {
-        arkoseChallenge = null
-    }
+    fun dismissArkoseChallenge() { arkoseChallenge = null }
 
     private fun launchSignIn(
         dbId: Long,

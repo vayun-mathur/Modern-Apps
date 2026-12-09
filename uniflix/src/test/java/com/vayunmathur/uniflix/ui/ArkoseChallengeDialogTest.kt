@@ -52,6 +52,25 @@ class ArkoseChallengeDialogTest {
         kotlin.test.assertFalse(html.contains("ArkoseEnforcement"), html)
     }
 
+    @Test fun html_differsPerBlob_soKeyedWebViewReloads() {
+        // Regression input for the stale-page bug: a second challenge carries
+        // a fresh blob, so the keyed AndroidView must be able to tell the two
+        // challenges apart. The key/recreate behaviour itself is code-level
+        // (key(siteKey, apiDomain, blob, language) + onRelease destroy) and
+        // cannot be exercised under Robolectric's WebView stub.
+        val first = buildArkoseChallengeHtml(
+            "abc123", "https://a4gds3vfh.hbomax.com/v2", blob = "first-blob",
+        )
+        val second = buildArkoseChallengeHtml(
+            "abc123", "https://a4gds3vfh.hbomax.com/v2", blob = "second-blob",
+        )
+        assertNotNull(first)
+        assertNotNull(second)
+        kotlin.test.assertNotEquals(first, second)
+        assertTrue(first.contains("""blob: "first-blob""""), first)
+        assertTrue(second.contains("""blob: "second-blob""""), second)
+    }
+
     @Test fun html_defaultsBlobEmptyAndLanguageEnUs() {
         val html = buildArkoseChallengeHtml("abc123", "https://a4gds3vfh.hbomax.com/v2")
         assertNotNull(html)

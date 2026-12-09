@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -217,8 +218,22 @@ fun ArkoseChallengeDialog(
                         color = MaterialTheme.colorScheme.error,
                     )
                 } else if (html != null) {
+                    // Keyed to the challenge inputs: AndroidView's factory runs
+                    // once per composition slot, so without this a second
+                    // challenge (new blob) would keep showing the first
+                    // challenge's already-consumed page. A new key disposes
+                    // the old WebView (onRelease destroys it) and loads fresh.
+                    key(siteKey, apiDomain, blob, language) {
                     AndroidView(
                         modifier = Modifier.fillMaxWidth().height(420.dp),
+                        onRelease = { released ->
+                            runCatching {
+                                if (released is WebView) {
+                                    released.stopLoading()
+                                    released.destroy()
+                                }
+                            }
+                        },
                         factory = { context ->
                             runCatching {
                                 WebView(context).apply {
@@ -300,6 +315,7 @@ fun ArkoseChallengeDialog(
                             }
                         },
                     )
+                    }
                 }
                 TextButton(onClick = onDismiss) {
                     Text(stringResource(UiR.string.cancel))
