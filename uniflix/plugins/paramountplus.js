@@ -658,9 +658,9 @@ function b64DecodeBytes(str) {
 }
 
 // The device's real Widevine level from the host CDM bridge, as Max
-// reads it: claim "L1" only when the host reports L1, any other
-// reported level is "L3", and a bridge failure/absence yields ""
-// (drmLevel omitted) rather than a fabricated L1.
+// reads it: the host-reported level verbatim when present, and a
+// bridge failure/absence yields "" (drmLevel omitted) rather than
+// a fabricated or coerced level.
 function widevineLevel() {
     try {
         if (typeof __udrm_widevine_keyrequest !== "function") return "";
@@ -671,9 +671,7 @@ function widevineLevel() {
                 __uwv_close(b64DecodeBytes(wv.sessionId));
             }
         } catch (e) { /* close is best-effort */ }
-        if (level === "L1") return "L1";
-        if (level) return "L3";
-        return "";
+        return level;
     } catch (e) {
         return "";
     }
@@ -711,11 +709,9 @@ function streamingUrl(c, contentId, canRelogin) {
     // the body, so cache the lookup for this streamingUrl() call.
     var cachedIp = null;
     function ipOnce() { if (!cachedIp) cachedIp = clientIp(c); return cachedIp; }
-    var cachedLevel = null;
-    function levelOnce() {
-        if (cachedLevel === null) cachedLevel = widevineLevel();
-        return cachedLevel;
-    }
+    // No drmLevel cache: buildBody() runs per Topaz attempt (the
+    // re-login retry rebuilds it), and each attempt reports the
+    // CDM level freshly rather than reusing the first attempt's.
     function buildBody() {
         // Body shape recovered from the official serializers + the
         // jadx-skipped c9l.f construction (dexdump, 561 insns, classes3.dex):
@@ -780,7 +776,7 @@ function streamingUrl(c, contentId, canRelogin) {
         };
         // drmLevel is the CDM's real level (see widevineLevel):
         // omitted when the host bridge cannot report one.
-        var level = levelOnce();
+        var level = widevineLevel();
         if (level) playbackInfo.drmLevel = [level];
         return JSON.stringify({
             playbackInfoRequest: playbackInfo,

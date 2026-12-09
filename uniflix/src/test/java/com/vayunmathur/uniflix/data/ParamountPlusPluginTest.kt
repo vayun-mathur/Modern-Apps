@@ -579,6 +579,43 @@ class ParamountPlusPluginTest {
     }
 
     @Test
+    fun drm_level_is_the_host_reported_level_verbatim_not_coerced() { runBlocking {
+        val (net, cap) = capturing { null }
+        providerWith(
+            net, """{"cookie":"sess=1"}""",
+            widevineKeyRequest = { """{"keyRequest":"AA==","provisionRequest":"AA==","duid":"AA==","sessionId":"AQID","securityLevel":"L2"}""" },
+            widevineCrypto = fakeCrypto(),
+        ).resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        assertTrue(cap.topazBodies.single().contains(""""drmLevel":["L2"]"""), cap.topazBodies.single())
+    }
+    }
+
+    @Test
+    fun drm_level_is_refetched_for_the_relogin_retry_attempt() { runBlocking {
+        val (net, cap) = capturing { call ->
+            if (call == 1) FetchResult(
+                status = 200,
+                bytes = """{"success":false,"isLoggedIn":false,"message":"session expired"}""".toByteArray(),
+            ) else null
+        }
+        var levelCalls = 0
+        val source = providerWith(
+            net, """{"cookie":"sess=stale","username":"viewer@example.com","password":"secret"}""",
+            widevineKeyRequest = {
+                levelCalls++
+                """{"keyRequest":"AA==","provisionRequest":"AA==","duid":"AA==","sessionId":"AQID","securityLevel":"L${if (levelCalls == 1) 3 else 1}"}"""
+            },
+            widevineCrypto = fakeCrypto(),
+        ).resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        assertEquals("https://cdn.example/space-show.mpd", source.streamUrl)
+        assertEquals(2, cap.topazBodies.size)
+        assertTrue(cap.topazBodies[0].contains(""""drmLevel":["L3"]"""), cap.topazBodies[0])
+        assertTrue(cap.topazBodies[1].contains(""""drmLevel":["L1"]"""), cap.topazBodies[1])
+        assertEquals(2, levelCalls)
+    }
+    }
+
+    @Test
     fun drm_level_is_omitted_when_the_widevine_bridge_fails() { runBlocking {
         val (net, cap) = capturing { null }
         val source = providerWith(
