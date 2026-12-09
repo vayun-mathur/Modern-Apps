@@ -3,11 +3,58 @@
   <Metadata key="CLOCK_TYPE" value="ANALOG" />
   <Metadata key="PREVIEW_TIME" value="10:09:36" />
   <UserConfigurations>
-    <ColorConfiguration id="themeColor" displayName="Color" defaultValue="blue">
-      <ColorOption id="blue" displayName="Blue" colors="#FFA2C2F7 #FFA2C2F7 #FF2E5FB0" />
-      <ColorOption id="sage" displayName="Sage" colors="#FFCCE4DF #FFCCE4DF #FF9ECEC4" />
-      <ColorOption id="pink" displayName="Pink" colors="#FFFABBFF #FFFABBFF #FFE040FB" />
-      <ColorOption id="amber" displayName="Amber" colors="#FFFFD54F #FFFFD54F #FFF9AB78" />
+    <ColorConfiguration id="themeColor" displayName="Color" defaultValue="ocean">
+      <ColorOption id="graphite" displayName="Graphite" colors="#FF949494 #FF9B9B9B #FF616161 #FFB0B0B0" />
+      <ColorOption id="cloud" displayName="Cloud" colors="#FFE4E4E4 #FFFFFFFF #FFB0B0B0 #FFC5C5C5" />
+      <ColorOption id="almond" displayName="Almond" colors="#FFFCF7EB #FFFFF6E2 #FFCAC5BC #FFFCF7EB" />
+      <ColorOption id="watermelon" displayName="Watermelon" colors="#FFFF7B78 #FFFF7572 #FFE24A4A #FFFFA9A7" />
+      <ColorOption id="coral" displayName="Coral" colors="#FFF99586 #FFF99181 #FFEB6552 #FFFFBAAF" />
+      <ColorOption id="pomelo" displayName="Pomelo" colors="#FFFFA49F #FFF8908B #FFD6524E #FFFFCBC9" />
+      <ColorOption id="guava" displayName="Guava" colors="#FFFFC1BD #FFFFB2AD #FFD06A66 #FFFFDCDB" />
+      <ColorOption id="peach" displayName="Peach" colors="#FFFDB78F #FFFFB891 #FFD88455 #FFFFDAC6" />
+      <ColorOption id="champagne" displayName="Champagne" colors="#FFFFD4B6 #FFFFC79F #FFE78D4E #FFFFE2CC" />
+      <ColorOption id="chai" displayName="Chai" colors="#FFD8AB77 #FFD8A161 #FFBD7015 #FFDBBE9B" />
+      <ColorOption id="sand" displayName="Sand" colors="#FFC4B575 #FFCBBB75 #FF9D915E #FFDFD3A0" />
+      <ColorOption id="honey" displayName="Honey" colors="#FFF8C67C #FFFAC16E #FFBD7015 #FFFFE2A8" />
+      <ColorOption id="melon" displayName="Melon" colors="#FFFFD88A #FFFFD786 #FFE2963D #FFFFE5B2" />
+      <ColorOption id="wheat" displayName="Wheat" colors="#FFFFE9B9 #FFFFE9B9 #FFD1B475 #FFFCF7EB" />
+      <ColorOption id="dandelion" displayName="Dandelion" colors="#FFFFFA86 #FFFFFA7A #FFD8BB53 #FFFFFCB7" />
+      <ColorOption id="limoncello" displayName="Limoncello" colors="#FFFCFFB6 #FFFCFFB6 #FFD7DB55 #FFFEFFE2" />
+      <ColorOption id="lemongrass" displayName="Lemongrass" colors="#FFEBFFC3 #FFE8FEBB #FFB3E154 #FFF9FFE2" />
+      <ColorOption id="lime" displayName="Lime" colors="#FFE6FF7B #FFE6FF7B #FFB8CC62 #FFF1FFB4" />
+      <ColorOption id="pear" displayName="Pear" colors="#FFC7FF81 #FFC7FF81 #FF96C75A #FFE5FFC5" />
+      <ColorOption id="spearmint" displayName="Spearmint" colors="#FFADF7B9 #FF9DF8AB #FF44B456 #FFCEFFD6" />
+      <ColorOption id="fern" displayName="Fern" colors="#FF77D9A4 #FF73E1A5 #FF209857 #FFACFFD2" />
+      <ColorOption id="forest" displayName="Forest" colors="#FF67887B #FF6A9685 #FF37785F #FFACCFC2" />
+      <ColorOption id="mint" displayName="Mint" colors="#FFABFFDF #FF80FDD5 #FF50CD9D #FFCCFFED" />
+      <ColorOption id="jade" displayName="Jade" colors="#FFBEECDB #FFB0F1D9 #FF859A8F #FFDBFAEE" />
+      <ColorOption id="sage" displayName="Sage" colors="#FFCCE4DF #FFB2DCD3 #FF9ECEC4 #FFE5FFFA" />
+      <ColorOption id="stream" displayName="Stream" colors="#FFB0E4EC #FF9FE2EC #FF00BCD6 #FFDDFAFF" />
+      <ColorOption id="aqua" displayName="Aqua" colors="#FF99F3FF #FF99F3FF #FF7ABFFF #FFC4F8FF" />
+      <ColorOption id="sky" displayName="Sky" colors="#FFB6DAF1 #FFAEDFFF #FF8CC5EA #FFDFF2FF" />
+      <ColorOption id="ocean" displayName="Ocean" colors="#FFA2C2F7 #FF94BAFA #FF2E5FB0 #FFC0D8FF" />
+      <ColorOption id="sapphire" displayName="Sapphire" colors="#FF81ACF4 #FF75A5F4 #FF0F53C6 #FFAFCDFF" />
+      <ColorOption id="amethyst" displayName="Amethyst" colors="#FFAEB4FF #FFA0A7FF #FF7A52EA #FFCACEFF" />
+      <ColorOption id="lilac" displayName="Lilac" colors="#FFD6C3FF #FFD0BAFF #FF947ACC #FFE2D4FF" />
+      <ColorOption id="lavender" displayName="Lavender" colors="#FFE4B0FD #FFD593FE #FFB952EA #FFE5B9FF" />
+      <ColorOption id="flamingo" displayName="Flamingo" colors="#FFFABBFF #FFF9B0FF #FFDD56E9 #FFFCD1FF" />
+      <ColorOption id="bubble_gum" displayName="Bubble Gum" colors="#FFFFCAED #FFFFBAE8 #FFEF8FBD #FFFFDCF3" />
+      <ColorOption id="milkshake" displayName="Milkshake" colors="#FFFFF6E2 #FFFFCAED #FFFFCAED #FFFFCAED" />
+      <ColorOption id="verbena" displayName="Verbena" colors="#FFFFCAED #FFE4B0FD #FFE4B0FD #FFE4B0FD" />
+      <ColorOption id="salmon" displayName="Salmon" colors="#FFFAE7D5 #FFF99586 #FFF99586 #FFF99586" />
+      <ColorOption id="amber" displayName="Amber" colors="#FFFFD88A #FFFDB78F #FFFDB78F #FFFDB78F" />
+      <ColorOption id="cantaloupe" displayName="Cantaloupe" colors="#FFF8EFCD #FFFFC8A1 #FFFFC8A1 #FFFFC8A1" />
+      <ColorOption id="mustard" displayName="Mustard" colors="#FFC4B575 #FFFFFA86 #FFFFFA86 #FFFFFA86" />
+      <ColorOption id="key_lime" displayName="Key Lime" colors="#FFE4E4E4 #FFDCF085 #FFDCF085 #FFDCF085" />
+      <ColorOption id="spring" displayName="Spring" colors="#FFC7FF81 #FF80FDD5 #FF80FDD5 #FF80FDD5" />
+      <ColorOption id="avocado" displayName="Avocado" colors="#FF67887B #FFADF7B9 #FFADF7B9 #FFADF7B9" />
+      <ColorOption id="polar" displayName="Polar" colors="#FFE4E4E4 #FF99F3FF #FF99F3FF #FF99F3FF" />
+      <ColorOption id="arctic" displayName="Arctic" colors="#FFA2C2F7 #FF99F3FF #FF99F3FF #FF99F3FF" />
+      <ColorOption id="winter" displayName="Winter" colors="#FFAEB4FF #FFB6DAF1 #FFB6DAF1 #FFB6DAF1" />
+      <ColorOption id="macaron" displayName="Macaron" colors="#FFE4B0FD #FFFFD4B6 #FFFFD4B6 #FFFFD4B6" />
+      <ColorOption id="sunset" displayName="Sunset" colors="#FFB6DAF1 #FFFFCAED #FFFFCAED #FFFFCAED" />
+      <ColorOption id="seafoam" displayName="Seafoam" colors="#FFCCE4DF #FFF4FFB4 #FFF4FFB4 #FFF4FFB4" />
+      <ColorOption id="charcoal" displayName="Charcoal" colors="#FF616161 #FFA0A3AB #FFA0A3AB #FFA0A3AB" />
     </ColorConfiguration>
   </UserConfigurations>
   <Scene backgroundColor="#FF000000">
@@ -15,11 +62,13 @@
       <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="RANGED_VALUE" />
       <BoundingOval x="4" y="4" width="102" height="102" />
       <Complication type="SHORT_TEXT">
-        <PartDraw x="0" y="0" width="110" height="110">
-          <Ellipse x="4.0" y="4.0" width="102.0" height="102.0">
-            <Fill color="#33A2C2F7" />
-          </Ellipse>
-        </PartDraw>
+        <Group name="g_n15_analog_1" x="0" y="0" width="110" height="110" alpha="51">
+          <PartDraw x="0" y="0" width="110" height="110">
+            <Ellipse x="4.0" y="4.0" width="102.0" height="102.0">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+          </PartDraw>
+        </Group>
         <Condition>
           <Expressions>
             <Expression name="stIT">[COMPLICATION.MONOCHROMATIC_IMAGE] != null &amp;&amp; [COMPLICATION.TITLE] != null</Expression>
@@ -99,11 +148,13 @@
         </Condition>
       </Complication>
       <Complication type="LONG_TEXT">
-        <PartDraw x="0" y="0" width="110" height="110">
-          <Ellipse x="4.0" y="4.0" width="102.0" height="102.0">
-            <Fill color="#33A2C2F7" />
-          </Ellipse>
-        </PartDraw>
+        <Group name="g_n15_analog_2" x="0" y="0" width="110" height="110" alpha="51">
+          <PartDraw x="0" y="0" width="110" height="110">
+            <Ellipse x="4.0" y="4.0" width="102.0" height="102.0">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+          </PartDraw>
+        </Group>
         <PartText x="18" y="27" width="73" height="26">
           <Variant mode="AMBIENT" target="alpha" value="220" />
           <Text align="CENTER">
@@ -124,22 +175,26 @@
         </PartText>
       </Complication>
       <Complication type="MONOCHROMATIC_IMAGE">
-        <PartDraw x="0" y="0" width="110" height="110">
-          <Ellipse x="4.0" y="4.0" width="102.0" height="102.0">
-            <Fill color="#33A2C2F7" />
-          </Ellipse>
-        </PartDraw>
+        <Group name="g_n15_analog_3" x="0" y="0" width="110" height="110" alpha="51">
+          <PartDraw x="0" y="0" width="110" height="110">
+            <Ellipse x="4.0" y="4.0" width="102.0" height="102.0">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+          </PartDraw>
+        </Group>
         <PartImage x="26" y="26" width="57" height="57" tintColor="[CONFIGURATION.themeColor.0]">
           <Variant mode="AMBIENT" target="alpha" value="170" />
           <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
         </PartImage>
       </Complication>
       <Complication type="SMALL_IMAGE">
-        <PartDraw x="0" y="0" width="110" height="110">
-          <Ellipse x="4.0" y="4.0" width="102.0" height="102.0">
-            <Fill color="#33A2C2F7" />
-          </Ellipse>
-        </PartDraw>
+        <Group name="g_n15_analog_4" x="0" y="0" width="110" height="110" alpha="51">
+          <PartDraw x="0" y="0" width="110" height="110">
+            <Ellipse x="4.0" y="4.0" width="102.0" height="102.0">
+              <Fill color="[CONFIGURATION.themeColor.0]" />
+            </Ellipse>
+          </PartDraw>
+        </Group>
         <PartImage x="26" y="26" width="57" height="57">
           <Variant mode="AMBIENT" target="alpha" value="170" />
           <Image resource="[COMPLICATION.SMALL_IMAGE]" />
@@ -235,11 +290,13 @@
             </PartText>
           </Compare>
           <Compare expression="rvIc">
-            <PartDraw x="0" y="0" width="110" height="110">
-              <Arc centerX="55.0" centerY="55.0" width="90.0" height="90.0" startAngle="210.0" endAngle="510.0">
-                <Stroke color="#33A2C2F7" thickness="10.5" cap="ROUND" />
-              </Arc>
-            </PartDraw>
+            <Group name="g_n15_analog_5" x="0" y="0" width="110" height="110" alpha="51">
+              <PartDraw x="0" y="0" width="110" height="110">
+                <Arc centerX="55.0" centerY="55.0" width="90.0" height="90.0" startAngle="210.0" endAngle="510.0">
+                  <Stroke color="[CONFIGURATION.themeColor.0]" thickness="10.5" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+            </Group>
             <PartDraw x="0" y="0" width="110" height="110">
               <Arc centerX="55.0" centerY="55.0" width="90.0" height="90.0" startAngle="210.0" endAngle="510.0">
                 <Transform target="endAngle" value="210 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 300" />
@@ -261,11 +318,13 @@
             </PartImage>
           </Compare>
           <Default>
-            <PartDraw x="0" y="0" width="110" height="110">
-              <Arc centerX="55.0" centerY="55.0" width="90.0" height="90.0" startAngle="180.0" endAngle="540.0">
-                <Stroke color="#33A2C2F7" thickness="10.5" cap="ROUND" />
-              </Arc>
-            </PartDraw>
+            <Group name="g_n15_analog_6" x="0" y="0" width="110" height="110" alpha="51">
+              <PartDraw x="0" y="0" width="110" height="110">
+                <Arc centerX="55.0" centerY="55.0" width="90.0" height="90.0" startAngle="180.0" endAngle="540.0">
+                  <Stroke color="[CONFIGURATION.themeColor.0]" thickness="10.5" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+            </Group>
             <PartDraw x="0" y="0" width="110" height="110">
               <Arc centerX="55.0" centerY="55.0" width="90.0" height="90.0" startAngle="180.0" endAngle="540.0">
                 <Transform target="endAngle" value="180 + clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / clamp([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN], 0.001, 1000000), 0, 1) * 360" />
@@ -290,11 +349,13 @@
             <Expression name="gpIc">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression>
           </Expressions>
           <Compare expression="gpIc">
-            <PartDraw x="0" y="0" width="110" height="110">
-              <Arc centerX="55.0" centerY="55.0" width="90.0" height="90.0" startAngle="210.0" endAngle="510.0">
-                <Stroke color="#33A2C2F7" thickness="10.5" cap="ROUND" />
-              </Arc>
-            </PartDraw>
+            <Group name="g_n15_analog_7" x="0" y="0" width="110" height="110" alpha="51">
+              <PartDraw x="0" y="0" width="110" height="110">
+                <Arc centerX="55.0" centerY="55.0" width="90.0" height="90.0" startAngle="210.0" endAngle="510.0">
+                  <Stroke color="[CONFIGURATION.themeColor.0]" thickness="10.5" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+            </Group>
             <PartDraw x="0" y="0" width="110" height="110">
               <Arc centerX="55.0" centerY="55.0" width="90.0" height="90.0" startAngle="210.0" endAngle="510.0">
                 <Transform target="endAngle" value="210 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 300" />
@@ -316,11 +377,13 @@
             </PartImage>
           </Compare>
           <Default>
-            <PartDraw x="0" y="0" width="110" height="110">
-              <Arc centerX="55.0" centerY="55.0" width="90.0" height="90.0" startAngle="180.0" endAngle="540.0">
-                <Stroke color="#33A2C2F7" thickness="10.5" cap="ROUND" />
-              </Arc>
-            </PartDraw>
+            <Group name="g_n15_analog_8" x="0" y="0" width="110" height="110" alpha="51">
+              <PartDraw x="0" y="0" width="110" height="110">
+                <Arc centerX="55.0" centerY="55.0" width="90.0" height="90.0" startAngle="180.0" endAngle="540.0">
+                  <Stroke color="[CONFIGURATION.themeColor.0]" thickness="10.5" cap="ROUND" />
+                </Arc>
+              </PartDraw>
+            </Group>
             <PartDraw x="0" y="0" width="110" height="110">
               <Arc centerX="55.0" centerY="55.0" width="90.0" height="90.0" startAngle="180.0" endAngle="540.0">
                 <Transform target="endAngle" value="180 + clamp([COMPLICATION.GOAL_PROGRESS_VALUE] / clamp([COMPLICATION.GOAL_PROGRESS_TARGET_VALUE], 0.001, 1000000), 0, 1) * 360" />
@@ -340,11 +403,13 @@
         </Condition>
       </Complication>
       <Complication type="WEIGHTED_ELEMENTS">
-        <PartDraw x="0" y="0" width="110" height="110">
-          <Arc centerX="55.0" centerY="55.0" width="90.0" height="90.0" startAngle="180.0" endAngle="540.0">
-            <Stroke color="#33A2C2F7" thickness="10.5" cap="ROUND" />
-          </Arc>
-        </PartDraw>
+        <Group name="g_n15_analog_9" x="0" y="0" width="110" height="110" alpha="51">
+          <PartDraw x="0" y="0" width="110" height="110">
+            <Arc centerX="55.0" centerY="55.0" width="90.0" height="90.0" startAngle="180.0" endAngle="540.0">
+              <Stroke color="[CONFIGURATION.themeColor.0]" thickness="10.5" cap="ROUND" />
+            </Arc>
+          </PartDraw>
+        </Group>
         <PartText x="18" y="39" width="73" height="32">
           <Variant mode="AMBIENT" target="alpha" value="220" />
           <Text align="CENTER">
