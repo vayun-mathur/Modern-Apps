@@ -1042,7 +1042,7 @@ def _cfv_arc_slot(sid, x0, size, bo_w, bo_th, start, end, arc_d, thick,
                   gap=2.60, st_bg_col=None,
                   dot_box=19, dot_y=-3, dot_o=17.0, dot_i=11.2, dot_in_off=3.9,
                   dot_o_off=1.0, dot_col=None, dot_hollow=True,
-                  gp_mode="dot", gp_over_col="#FFFFC5F4", gp_over_bg_th=16.0,
+                  gp_mode="dot", gp_over_col="#FFFFC5F4", gp_over_bg_th=16.0, gp_over_alpha=None,
                   gp_dot_o_off=1.2, gp_dot_w=7.5,
                   ico_off=2.0, ico_y=-4, s_off_cw=6.0, s_off_ccw=None, e_off_cw=1.0, e_off_ccw=None,
                   tl_widths=None, ttl_widths=None, ccw_a0_shift=0.0, mm_tl3_delta=0.0,
@@ -1119,11 +1119,12 @@ def _cfv_arc_slot(sid, x0, size, bo_w, bo_th, start, end, arc_d, thick,
                     f'<Ellipse x="{gp_dot_o_off:.1f}" y="{gp_dot_o_off:.1f}" width="{gp_dot_w:.1f}" height="{gp_dot_w:.1f}"><Fill color="#FF000000" /></Ellipse></PartDraw></Group>')
         hi_pd = (f'<PartDraw x="0" y="0" width="{size}" height="{size}">{avar}<Arc centerX="{c:.1f}" centerY="{c:.1f}" width="{arc_d:.1f}" height="{arc_d:.1f}" startAngle="{a0:.2f}" endAngle="{a1:.2f}">'
                  f'<Transform target="endAngle" value="{a0:.2f} + {gp_ov_frac} * {sw:.2f}" /><Stroke color="{gp_over_hi}" thickness="{th_s}" cap="ROUND" /></Arc></PartDraw>') if gp_over_hi else ""
+        _goa = f' alpha="{gp_over_alpha}"' if gp_over_alpha is not None else ""
         return (f'<Condition><Expressions><Expression name="overGoal">[COMPLICATION.GOAL_PROGRESS_VALUE] &gt; [COMPLICATION.GOAL_PROGRESS_TARGET_VALUE]</Expression></Expressions>'
                 f'<Compare expression="overGoal">'
                 f'<PartDraw x="0" y="0" width="{size}" height="{size}">{avar}<Arc centerX="{c:.1f}" centerY="{c:.1f}" width="{arc_d:.1f}" height="{arc_d:.1f}" startAngle="{a0:.2f}" endAngle="{a1:.2f}">'
                 f'<Transform target="endAngle" value="{a0:.2f} + {gp_ov_frac} * {sw:.2f}" /><Stroke color="#FF000000" thickness="{gp_over_bg_th:.2f}" cap="ROUND" /></Arc></PartDraw>'
-                f'<PartDraw x="0" y="0" width="{size}" height="{size}">{avar}<Arc centerX="{c:.1f}" centerY="{c:.1f}" width="{arc_d:.1f}" height="{arc_d:.1f}" startAngle="{a0:.2f}" endAngle="{a1:.2f}">'
+                f'<PartDraw x="0" y="0" width="{size}" height="{size}"{_goa}>{avar}<Arc centerX="{c:.1f}" centerY="{c:.1f}" width="{arc_d:.1f}" height="{arc_d:.1f}" startAngle="{a0:.2f}" endAngle="{a1:.2f}">'
                 f'<Transform target="endAngle" value="{a0:.2f} + {gp_ov_frac} * {sw:.2f}" /><Stroke color="{gp_over_col}" thickness="{th_s}" cap="ROUND" /></Arc></PartDraw>'
                 f'{hi_pd}</Compare></Condition>')
 
@@ -2678,7 +2679,7 @@ def _wf_expedition():
         def _dot(nm, a0, sw):
             expr = f"{a0} + {rv_f} * {sw}" if a0 else f"{rv_f} * {sw}"
             return f'<Group name="{nm}" x="0" y="0" width="87" height="87" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="{expr}" /><PartDraw x="38" y="-3" width="12" height="12"><Ellipse x="0" y="0" width="12" height="12"><Fill color="#FF000000" /></Ellipse><Ellipse x="2" y="2" width="8" height="8"><Fill color="{tc3}" /></Ellipse></PartDraw></Group>'
-        _ico_b = _slot_img(34, 64, 19, "[COMPLICATION.MONOCHROMATIC_IMAGE]", tc3)
+        _ico_b = _slot_img(34, 70, 19, "[COMPLICATION.MONOCHROMATIC_IMAGE]", tc3)
         st = (_tr(0, 360)
               + f'<Condition><Expressions><Expression name="{pfx}_it">[COMPLICATION.MONOCHROMATIC_IMAGE] != null &amp;&amp; [COMPLICATION.TITLE] != null</Expression>'
               f'<Expression name="{pfx}_t">[COMPLICATION.TITLE] != null</Expression><Expression name="{pfx}_i">[COMPLICATION.MONOCHROMATIC_IMAGE] != null</Expression></Expressions>'
@@ -2800,7 +2801,7 @@ def _wf_expedition():
         '  <Scene backgroundColor="#FF000000">\n'
         '    <PartImage x="0" y="0" width="450" height="450"><Image resource="bg" /></PartImage>\n'
         '    \n'
-        '    <Group x="0" y="0" width="450" height="450" alpha="102" name="g_expedition_0"><Variant mode="AMBIENT" target="alpha" value="255" />\n'
+        '    <Group x="0" y="0" width="450" height="450" alpha="41" name="g_expedition_0"><Variant mode="AMBIENT" target="alpha" value="102" />\n'
         f'      <PartDraw x="0" y="0" width="450" height="450">{"".join(_t_min)}</PartDraw>\n'
         '    </Group>\n'
         '    <Group x="0" y="0" width="450" height="450" alpha="255" name="g_expedition_1"><Variant mode="AMBIENT" target="alpha" value="0" />\n'
@@ -2817,7 +2818,7 @@ def _wf_expedition():
         f'    <Group x="0" y="0" width="450" height="450" alpha="0" name="g_expedition_6"><Variant mode="AMBIENT" target="alpha" value="77" /><PartDraw x="0" y="0" width="450" height="450">{"".join(_t_sec_aod)}</PartDraw></Group>\n'
         f'    {"".join(_sec_labels)}\n'
         '    \n'
-        f'    <PartImage x="203" y="22" width="44" height="35" tintColor="{tc2}"><Variant mode="AMBIENT" target="alpha" value="128" /><Image resource="cardinal_top" /></PartImage>\n'
+        f'    <PartImage x="203" y="20" width="44" height="35" tintColor="{tc2}"><Variant mode="AMBIENT" target="alpha" value="128" /><Image resource="cardinal_top" /></PartImage>\n'
         f'    <PartDraw x="220" y="30" width="10" height="10"><Ellipse x="0" y="0" width="10" height="10"><Fill color="{tc3}" /></Ellipse></PartDraw>\n'
         '    <Group x="0" y="0" width="450" height="450" alpha="128" name="g_expedition_7">\n'
         '      <PartDraw x="0" y="0" width="450" height="450">\n'
@@ -2848,7 +2849,7 @@ def _wf_expedition():
         f'          <TimeText format="hh" hourFormat="12" align="END" x="117" y="144" width="82" height="58"><Variant mode="AMBIENT" target="alpha" value="190" /><Font family="facefont" size="57" weight="MEDIUM" color="{tc0}" /></TimeText>\n'
         f'          <TimeText format="mm" hourFormat="12" align="START" x="208" y="144" width="82" height="58"><Variant mode="AMBIENT" target="alpha" value="190" /><Font family="facefont" size="57" weight="MEDIUM" color="{tc0}" /></TimeText>\n'
         '        </DigitalClock>\n'
-        f'        <PartText x="193" y="141" width="20" height="58"><Variant mode="AMBIENT" target="alpha" value="190" /><Text align="CENTER"><Font family="facefont" size="57" weight="MEDIUM" color="{tc0}">:</Font></Text></PartText>\n'
+        f'        <PartText x="193" y="146" width="20" height="58"><Variant mode="AMBIENT" target="alpha" value="190" /><Text align="CENTER"><Font family="facefont" size="57" weight="MEDIUM" color="{tc0}">:</Font></Text></PartText>\n'
         '        <Group x="0" y="0" width="450" height="450" alpha="77" name="g_expedition_9">\n'
         f'          <PartDraw x="288" y="160" width="40" height="30"><RoundRectangle x="0" y="0" width="40" height="30" cornerRadiusX="10" cornerRadiusY="10"><Fill color="{tc1}" /></RoundRectangle></PartDraw>\n'
         '        </Group>\n'
@@ -2862,7 +2863,7 @@ def _wf_expedition():
         f'          <TimeText format="hh" hourFormat="24" align="END" x="135" y="144" width="82" height="58"><Variant mode="AMBIENT" target="alpha" value="190" /><Font family="facefont" size="57" weight="MEDIUM" color="{tc0}" /></TimeText>\n'
         f'          <TimeText format="mm" hourFormat="24" align="START" x="230" y="144" width="82" height="58"><Variant mode="AMBIENT" target="alpha" value="190" /><Font family="facefont" size="57" weight="MEDIUM" color="{tc0}" /></TimeText>\n'
         '        </DigitalClock>\n'
-        f'        <PartText x="213" y="143" width="20" height="58"><Variant mode="AMBIENT" target="alpha" value="190" /><Text align="CENTER"><Font family="facefont" size="57" weight="MEDIUM" color="{tc0}">:</Font></Text></PartText>\n'
+        f'        <PartText x="213" y="146" width="20" height="58"><Variant mode="AMBIENT" target="alpha" value="190" /><Text align="CENTER"><Font family="facefont" size="57" weight="MEDIUM" color="{tc0}">:</Font></Text></PartText>\n'
         '      </Compare>\n'
         '    </Condition>\n'
         '    \n'
@@ -2981,18 +2982,18 @@ def _n2_arc_slot(q, x0, size, thick, start, end, ring_col, text_col, font_size, 
 def _wf_analog_arcs():
     tc0, tc2 = "[CONFIGURATION.themeColor.0]", "[CONFIGURATION.themeColor.2]"
     _ring = [
-        f'<Ellipse x="42.8" y="42.8" width="364.4" height="364.4"><Stroke color="{tc0}" thickness="2.2" /></Ellipse>',
-        f'<Ellipse x="60.5" y="60.5" width="329.0" height="329.0"><Stroke color="{tc0}" thickness="2.2" /></Ellipse>',
+        f'<Ellipse x="41.5" y="41.5" width="367.0" height="367.0"><Stroke color="{tc0}" thickness="2.2" /></Ellipse>',
+        f'<Ellipse x="59.5" y="59.5" width="331.0" height="331.0"><Stroke color="{tc0}" thickness="2.2" /></Ellipse>',
     ]
     _simp = []
     for _m in range(60):
         _a = math.radians(_m * 6); _s, _c = math.sin(_a), -math.cos(_a)
         _ar = math.radians(_m * 6 - 90); _sr, _cr = math.cos(_ar), math.sin(_ar)
         if _m % 5 == 0:
-            _ring.append(f'<Line startX="{225 + 153.5 * _sr:.1f}" startY="{225 + 153.5 * _cr:.1f}" endX="{225 + 182.8 * _sr:.1f}" endY="{225 + 182.8 * _cr:.1f}"><Stroke color="{tc0}" thickness="3.0" cap="ROUND" /></Line>')
+            _ring.append(f'<Line startX="{225 + 153.5 * _sr:.1f}" startY="{225 + 153.5 * _cr:.1f}" endX="{225 + 183.5 * _sr:.1f}" endY="{225 + 183.5 * _cr:.1f}"><Stroke color="{tc0}" thickness="3.0" cap="ROUND" /></Line>')
             _simp.append(f'<Line startX="{225 + 162.0 * _s:.1f}" startY="{225 + 162.0 * _c:.1f}" endX="{225 + 183.5 * _s:.1f}" endY="{225 + 183.5 * _c:.1f}"><Stroke color="{tc0}" thickness="3.2" cap="ROUND" /></Line>')
         else:
-            _ring.append(f'<Line startX="{225 + 164.5 * _sr:.1f}" startY="{225 + 164.5 * _cr:.1f}" endX="{225 + 182.2 * _sr:.1f}" endY="{225 + 182.2 * _cr:.1f}"><Stroke color="{tc0}" thickness="1.8" /></Line>')
+            _ring.append(f'<Line startX="{225 + 165.5 * _sr:.1f}" startY="{225 + 165.5 * _cr:.1f}" endX="{225 + 183.5 * _sr:.1f}" endY="{225 + 183.5 * _cr:.1f}"><Stroke color="{tc0}" thickness="1.8" /></Line>')
             _simp.append(f'<Line startX="{225 + 175.0 * _s:.1f}" startY="{225 + 175.0 * _c:.1f}" endX="{225 + 183.0 * _s:.1f}" endY="{225 + 183.0 * _c:.1f}"><Stroke color="{tc0}" thickness="2.1" cap="ROUND" /></Line>')
     _gn = [1]
     def _aag(body, a, w=101, amb=None):
@@ -3085,7 +3086,7 @@ def _wf_analog_arcs():
     scene = (
         '<PartImage x="0" y="0" width="450" height="450"><Image resource="bg" /></PartImage>'
         f'<ListConfiguration id="tickStyle">'
-        f'<ListOption id="ring"><Group x="0" y="0" width="450" height="450" alpha="185" name="g_analog_arcs_0"><Variant mode="AMBIENT" target="alpha" value="120" /><PartDraw x="0" y="0" width="450" height="450">{"".join(_ring)}</PartDraw></Group></ListOption>'
+        f'<ListOption id="ring"><Group x="0" y="0" width="450" height="450" alpha="180" name="g_analog_arcs_0"><Variant mode="AMBIENT" target="alpha" value="120" /><PartDraw x="0" y="0" width="450" height="450">{"".join(_ring)}</PartDraw></Group></ListOption>'
         f'<ListOption id="simple"><Group x="0" y="0" width="450" height="450" alpha="165" name="g_analog_arcs_1"><Variant mode="AMBIENT" target="alpha" value="120" /><PartDraw x="0" y="0" width="450" height="450">{"".join(_simp)}</PartDraw></Group></ListOption>'
         '</ListConfiguration>'
         + _aabulb("top", 175, 84, "MONOCHROMATIC_IMAGE")
@@ -3095,7 +3096,7 @@ def _wf_analog_arcs():
         + _aaarc("arc_nw", 283.5, 346.5, False, (33, 106, 26, 300.5), 306.5, 334.0, (19, 147, 22, 289.0), 294.0, 312.0, 317.0)
         + _aaarc("arc_ne", 13.5, 76.5, False, (332, 44, 25, 35.5), 41.0, 59.0, (278, 18, 22, 18.0), 23.0, 41.0, 45.0)
         + _aaarc("arc_sw", 193.5, 256.5, True, (149, 410, 25, 18.0), 250.0, 205.0, (151, 411, 26, 17.0), 217.5, 202.0, 220.5)
-        + _aaarc("arc_se", 103.5, 165.0, True, (409, 277, 24, -72.0), 160.0, 115.0, (409, 268, 28, -73.0), 123.5, 111.5, 126.0)
+        + _aaarc("arc_se", 103.5, 165.0, True, (409, 277, 24, -72.0), 160.0, 115.0, (408, 273, 28, -73.0), 124.5, 112.5, 127.5)
         + f'<AnalogClock x="0" y="0" width="450" height="450">'
           f'<HourHand resource="hour_hand_fill" x="207" y="91" width="36" height="152" pivotX="0.5" pivotY="0.88158"><Variant mode="AMBIENT" target="alpha" value="0" /></HourHand>'
           f'<HourHand resource="hour_hand" x="207" y="91" width="36" height="152" pivotX="0.5" pivotY="0.88158" tintColor="{tc0}"><Variant mode="AMBIENT" target="alpha" value="160" /></HourHand>'
@@ -3119,7 +3120,7 @@ def _wf_concentric():
                                    tl_widths=[6.5, 10.8, 13.5, 17.0, 19.5], ttl_widths=[10.5, 13.5, 16.5, 21.5], mm_tl3_delta=0.1,
                                    mm_min_shift=-1.5, mm_min_w=11.0, mm_max_w=12.6, mm_fsz=23 if _q == 0 else 20, mm_td_cw=360.5 if _q == 0 else 358.0, mm_td_ccw=353.0,
                                    dot_box=21, dot_y=2, dot_o=19.0, dot_i=11.2, dot_in_off=4.9, dot_col=tc3,
-                                   gp_mode="overgoal", gp_over_col=tc3, gp_over_bg_th=6.50, with_we=True, we_a0_off=14.0))
+                                   gp_mode="overgoal", gp_over_col=tc3, gp_over_bg_th=6.50, gp_over_alpha=196, with_we=True, we_a0_off=14.0))
     _mt = ['<Variant mode="AMBIENT" target="alpha" value="140" />']
     for _m in range(60):
         if _m % 5 == 0: continue
@@ -3132,8 +3133,8 @@ def _wf_concentric():
     for _h in range(12):
         _a = math.radians((90 - _h * 30) % 360)
         _nx = int(round(225 + 114.5 * math.sin(_a))) - 18; _ny = int(round(225 - 114.5 * math.cos(_a))) - 12
-        _mn.append(f'<PartText x="{_nx}" y="{_ny}" width="36" height="24" pivotX="0.5" pivotY="0.5"><Variant mode="AMBIENT" target="alpha" value="150" /><Transform target="angle" value="0 - ([MINUTE] * 6 + [SECOND] / 10)" /><Text align="CENTER"><Font family="facefont" size="20" weight="BOLD" color="{tc0}">{_h * 5:02d}</Font></Text></PartText>')
-    lines.append(f'<Group name="g_n14_concentric_1" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5" alpha="145"><Transform target="angle" value="[MINUTE] * 6 + [SECOND] / 10" /><PartDraw x="0" y="0" width="450" height="450">{"".join(_mt)}</PartDraw></Group><Group id="minRing" name="minRing" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="[MINUTE] * 6 + [SECOND] / 10" />{"".join(_mn)}</Group>')
+        _mn.append(f'<PartText x="{_nx}" y="{_ny}" width="36" height="24" pivotX="0.5" pivotY="0.5"><Variant mode="AMBIENT" target="alpha" value="150" /><Transform target="angle" value="0 - ([MINUTE] * 6 + [SECOND] / 10)" /><Text align="CENTER"><Font family="ringfont" size="20" weight="BOLD" color="{tc0}">{_h * 5:02d}</Font></Text></PartText>')
+    lines.append(f'<Group name="g_n14_concentric_1" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5" alpha="128"><Transform target="angle" value="[MINUTE] * 6 + [SECOND] / 10" /><PartDraw x="0" y="0" width="450" height="450">{"".join(_mt)}</PartDraw></Group><Group id="minRing" name="minRing" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="[MINUTE] * 6 + [SECOND] / 10" />{"".join(_mn)}</Group>')
     _st = ['<Variant mode="AMBIENT" target="alpha" value="140" />']
     for _m in range(60):
         if _m % 5 == 0: continue
@@ -3143,12 +3144,12 @@ def _wf_concentric():
     for _h in range(12):
         _a = math.radians((90 - _h * 30) % 360)
         _nx = int(round(225 + 212.0 * math.sin(_a))) - 18; _ny = int(round(225 - 212.0 * math.cos(_a))) - 12
-        _sn.append(f'<PartText x="{_nx}" y="{_ny}" width="36" height="24" pivotX="0.5" pivotY="0.5"><Variant mode="AMBIENT" target="alpha" value="0" /><Transform target="angle" value="0 - (([SECOND] + [MILLISECOND] / 1000) * 6)" /><Text align="CENTER"><Font family="facefont" size="20" weight="BOLD" color="{tc0}">{_h * 5:02d}</Font></Text></PartText>')
-    lines.append(f'<Group name="g_n14_concentric_2" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5" alpha="145"><Transform target="angle" value="([SECOND] + [MILLISECOND] / 1000) * 6" /><PartDraw x="0" y="0" width="450" height="450">{"".join(_st)}</PartDraw></Group><Group id="secRing" name="secRing" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="([SECOND] + [MILLISECOND] / 1000) * 6" />{"".join(_sn)}</Group>')
+        _sn.append(f'<PartText x="{_nx}" y="{_ny}" width="36" height="24" pivotX="0.5" pivotY="0.5"><Variant mode="AMBIENT" target="alpha" value="0" /><Transform target="angle" value="0 - (([SECOND] + [MILLISECOND] / 1000) * 6)" /><Text align="CENTER"><Font family="ringfont" size="20" weight="BOLD" color="{tc0}">{_h * 5:02d}</Font></Text></PartText>')
+    lines.append(f'<Group name="g_n14_concentric_2" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5" alpha="128"><Transform target="angle" value="([SECOND] + [MILLISECOND] / 1000) * 6" /><PartDraw x="0" y="0" width="450" height="450">{"".join(_st)}</PartDraw></Group><Group id="secRing" name="secRing" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5"><Transform target="angle" value="([SECOND] + [MILLISECOND] / 1000) * 6" />{"".join(_sn)}</Group>')
     lines.append(f'<DigitalClock x="0" y="0" width="450" height="450"><TimeText format="hh" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="118" y="157" width="200" height="134"><Variant mode="AMBIENT" target="alpha" value="190" /><Font family="facefont" size="112" weight="MEDIUM" color="{tc0}" /></TimeText></DigitalClock>')
     lines.append('<PartDraw x="298" y="185" width="56" height="80"><RoundRectangle x="0" y="0" width="56" height="80" cornerRadiusX="16" cornerRadiusY="30"><Fill color="#FF000000" /></RoundRectangle></PartDraw>')
-    lines.append(f'<DigitalClock x="0" y="0" width="450" height="450"><TimeText format="mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="288" y="194" width="71" height="60"><Variant mode="AMBIENT" target="alpha" value="190" /><Font family="facefont" size="36" weight="BOLD" color="{tc0}" /></TimeText></DigitalClock>')
-    lines.append(f'<Group name="g_n14_concentric_3" x="285" y="185" width="165" height="80" alpha="145"><Variant mode="AMBIENT" target="alpha" value="0" /><PartDraw x="0" y="0" width="165" height="80"><RoundRectangle x="0" y="0" width="210" height="79" cornerRadiusX="40" cornerRadiusY="40"><Stroke color="{tc1}" thickness="4" /></RoundRectangle></PartDraw></Group>')
+    lines.append(f'<DigitalClock x="0" y="0" width="450" height="450"><TimeText format="mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="288" y="195" width="71" height="60"><Variant mode="AMBIENT" target="alpha" value="190" /><Font family="minfont" size="36" weight="BOLD" color="{tc0}" /></TimeText></DigitalClock>')
+    lines.append(f'<Group name="g_n14_concentric_3" x="285" y="185" width="165" height="80" alpha="128"><Variant mode="AMBIENT" target="alpha" value="0" /><PartDraw x="0" y="0" width="165" height="80"><RoundRectangle x="0" y="0" width="210" height="79" cornerRadiusX="40" cornerRadiusY="40"><Stroke color="{tc1}" thickness="4" /></RoundRectangle></PartDraw></Group>')
     lines.append(f'<Group name="concentricAodCircle" x="287" y="188" width="74" height="74" alpha="0"><Variant mode="AMBIENT" target="alpha" value="128" /><PartDraw x="0" y="0" width="74" height="74"><Ellipse x="2" y="2" width="70" height="70"><Stroke color="{tc1}" thickness="4" /></Ellipse></PartDraw></Group>')
     return _et_decl_pretty(
         '<WatchFace width="450" height="450"><Metadata key="CLOCK_TYPE" value="DIGITAL" /><Metadata key="PREVIEW_TIME" value="10:09:36" />'
@@ -3495,7 +3496,7 @@ def _wf_adventure():
 def _wf_chronograph():
     tc0, tc1, tc2, tc3, tc4 = (f"[CONFIGURATION.themeColor.{i}]" for i in range(5))
     _bezels = [
-        ("tachymeter", "TACHYMETER", 6, 42, 19, 196.8, True,
+        ("tachymeter", "TACHYMETER", 4, 41, 22, 196.8, True,
          [(500,43),(400,54),(300,72),(240,90),(200,108),(180,120),(160,135),(150,144),(140,156),(130,166),(120,180),(110,196),(100,216),(90,240),(85,255),(80,270),(75,288),(70,309),(65,332),(60,0)]),
         ("pulsometer", "PULSOMETER", 6, 52, 18, 196.8, False,
          [(180,60),(150,72),(120,90),(100,108),(90,120),(80,135),(70,154),(60,180),(50,216),(45,240),(40,270),(35,308),(30,0)]),
@@ -3543,14 +3544,16 @@ def _wf_chronograph():
             out.append(f'<PartText x="0" y="0" width="450" height="450"><TextCircular centerX="225" centerY="225" width="{_hw}" height="{_hw}" startAngle="{_a0:.1f}" endAngle="{_a1:.1f}" direction="{_dir}" align="CENTER"><Font family="facefont" size="26" weight="BOLD" color="{col}">{_h}</Font></TextCircular></PartText>')
         return "".join(out)
     def _subs(fill_col, maj_col, min_col):
-        out = []
+        out_maj, out_min = [], []
         for _cx, _cy in [(123.75, 225.0), (326.25, 225.0), (225.0, 326.25)]:
-            out.append(f'<Ellipse x="{_cx - 56.0:.2f}" y="{_cy - 56.0:.2f}" width="112.00" height="112.00"><Fill color="{fill_col}" /></Ellipse>')
+            out_maj.append(f'<Ellipse x="{_cx - 56.0:.2f}" y="{_cy - 56.0:.2f}" width="112.00" height="112.00"><Fill color="{fill_col}" /></Ellipse>')
             for _i in range(36):
                 _a = math.radians(_i * 10); _s, _c = math.sin(_a), -math.cos(_a)
-                _r0, _r1, _col, _th = (42.2, 55.5, maj_col, "3.2") if _i % 3 == 0 else (49.7, 55.5, min_col, "2.3")
-                out.append(f'<Line startX="{_cx + _r0 * _s:.1f}" startY="{_cy + _r0 * _c:.1f}" endX="{_cx + _r1 * _s:.1f}" endY="{_cy + _r1 * _c:.1f}"><Stroke color="{_col}" thickness="{_th}" cap="BUTT" /></Line>')
-        return f'<PartDraw x="0" y="0" width="450" height="450">{"".join(out)}</PartDraw>'
+                if _i % 3 == 0:
+                    out_maj.append(f'<Line startX="{_cx + 42.2 * _s:.1f}" startY="{_cy + 42.2 * _c:.1f}" endX="{_cx + 55.5 * _s:.1f}" endY="{_cy + 55.5 * _c:.1f}"><Stroke color="{maj_col}" thickness="3.2" cap="BUTT" /></Line>')
+                else:
+                    out_min.append(f'<Line startX="{_cx + 49.7 * _s:.1f}" startY="{_cy + 49.7 * _c:.1f}" endX="{_cx + 55.5 * _s:.1f}" endY="{_cy + 55.5 * _c:.1f}"><Stroke color="{min_col}" thickness="2.3" cap="BUTT" /></Line>')
+        return f'<PartDraw x="0" y="0" width="450" height="450">{"".join(out_maj)}</PartDraw><PartDraw x="0" y="0" width="450" height="450">{"".join(out_min)}</PartDraw>'
     def _sub_txt(col):
         return "".join(f'<PartText x="{_x}" y="{_y}" width="32" height="24"><Text align="CENTER"><Font family="facefont" size="22" weight="BOLD" color="{col}">{_lab}</Font></Text></PartText>'
                        for _x, _y, _lab in [(107,185,"12"),(134,213,"3"),(108,239,"6"),(81,213,"9"),(310,187,"30"),(330,226,"10"),(289,226,"20"),(208,285,"60"),(236,314,"15"),(207,341,"30"),(181,314,"45")])
@@ -3568,9 +3571,9 @@ def _wf_chronograph():
               f'<PartDraw x="0" y="0" width="450" height="450"><Ellipse x="0" y="0" width="450" height="450"><Fill color="{tc0}" /></Ellipse><Ellipse x="37.5" y="37.5" width="375" height="375"><Fill color="{tc1}" /></Ellipse></PartDraw>'
               + _bezel_cfg(tc3, tc2, 0) + _ticks(tc2, "#80394132") + _hrs(tc2)
               + _subs("#FF2B342C", tc4, "#99889988") + _sub_txt(tc4) + _dtime("g_chronograph_1", 204, tc2, "i")
-              + '<PartImage x="118" y="169" width="11" height="62" pivotX="0.5" pivotY="0.90323"><Image resource="subdial_hand" /></PartImage>'
-                '<PartImage x="321" y="169" width="11" height="62" pivotX="0.5" pivotY="0.90323"><Image resource="subdial_hand" /></PartImage>'
-                '<PartImage x="220" y="270" width="11" height="62" pivotX="0.5" pivotY="0.90323"><Transform target="angle" value="([SECOND] + [MILLISECOND] / 1000) * 6" /><Image resource="subdial_hand" /></PartImage></Group>')
+              + '<PartImage x="118" y="167" width="11" height="64" pivotX="0.5" pivotY="0.90625"><Image resource="subdial_hand" /></PartImage>'
+                '<PartImage x="321" y="167" width="11" height="64" pivotX="0.5" pivotY="0.90625"><Image resource="subdial_hand" /></PartImage>'
+                '<PartImage x="220" y="268" width="11" height="64" pivotX="0.5" pivotY="0.90625"><Transform target="angle" value="([SECOND] + [MILLISECOND] / 1000) * 6" /><Image resource="subdial_hand" /></PartImage></Group>')
     _g_aod = (f'<Group x="0" y="0" width="450" height="450" alpha="0" name="g_chronograph_2"><Variant mode="AMBIENT" target="alpha" value="255" />'
               + _bezel_cfg(tc1, tc1, 4) + _ticks(tc1, "#80D9E4D8") + _hrs(tc1)
               + _subs("#26D9E4D8", tc1, "#80D9E4D8") + _sub_txt(tc1)
@@ -3781,8 +3784,8 @@ def _wf_create():
                 '<Compare expression="a12"><PartText x="100" y="101" width="250" height="145"><Text align="CENTER"><Font family="facefont" size="132" weight="BOLD" color="#FFFFFFFF"><Template>%d%d<Parameter expression="floor([HOUR_1_12]/10)" /><Parameter expression="[HOUR_1_12]%10" /></Template></Font></Text></PartText></Compare>'
                 '<Compare expression="a24"><PartText x="100" y="101" width="250" height="145"><Text align="CENTER"><Font family="facefont" size="132" weight="BOLD" color="#FFFFFFFF"><Template>%d%d<Parameter expression="floor([HOUR_0_23]/10)" /><Parameter expression="[HOUR_0_23]%10" /></Template></Font></Text></PartText></Compare></Condition>'
                 '<PartText x="100" y="230" width="250" height="145"><Text align="CENTER"><Font family="facefont" size="132" weight="BOLD" color="#FFFFFFFF"><Template>%s<Parameter expression="[MINUTE_Z]" /></Template></Font></Text></PartText></Group>')
-    _s12 = _fd(118,101,118,148,"fur0",148,"floor([HOUR_1_12]/10)") + _fd(221,101,118,148,"fur1",148,"[HOUR_1_12]%10") + _fd(119,232,118,148,"fur2",148,"floor([MINUTE]/10)") + _fd(220,231,118,148,"fur3",148,"[MINUTE]%10")
-    _s24 = _fd(118,101,118,148,"fur0",148,"floor([HOUR_0_23]/10)") + _fd(221,101,118,148,"fur1",148,"[HOUR_0_23]%10") + _fd(119,232,118,148,"fur2",148,"floor([MINUTE]/10)") + _fd(220,231,118,148,"fur3",148,"[MINUTE]%10")
+    _s12 = _fd(118,101,118,148,"fur0",148,"floor([HOUR_1_12]/10)") + _fd(221,101,118,148,"fur1",148,"[HOUR_1_12]%10") + _fd(119,232,118,148,"fur2",148,"floor([MINUTE]/10)") + _fd(219,230,118,148,"fur3",148,"[MINUTE]%10")
+    _s24 = _fd(118,101,118,148,"fur0",148,"floor([HOUR_0_23]/10)") + _fd(221,101,118,148,"fur1",148,"[HOUR_0_23]%10") + _fd(119,232,118,148,"fur2",148,"floor([MINUTE]/10)") + _fd(219,230,118,148,"fur3",148,"[MINUTE]%10")
     _stacked = (f'<Group x="0" y="0" width="450" height="450" name="createGrp1"><Variant mode="AMBIENT" target="alpha" value="0" /><Condition><Expressions><Expression name="q12">[IS_24_HOUR_MODE] == 0</Expression><Expression name="q24">[IS_24_HOUR_MODE] == 1</Expression></Expressions><Compare expression="q12">{_s12}</Compare><Compare expression="q24">{_s24}</Compare></Condition></Group>'
                 + _aod("createGrp2")
                 + f'<PartText x="22" y="198" width="76" height="28"><Variant mode="AMBIENT" target="alpha" value="180" /><Text align="END"><Font family="facefont" size="26" weight="BOLD" color="{tc1}"><Upper><Template>%s<Parameter expression="[MONTH_S]" /></Template></Upper></Font></Text></PartText>'
@@ -4808,6 +4811,9 @@ def _pad_slot_bounds(xml_str, slug):
         return '<?xml version="1.0" encoding="utf-8"?>\n' + _ET.tostring(root, encoding="unicode") + "\n"
     nl = "\n" if slug in ("adventure", "analog_arcs", "chronograph", "create", "expedition", "ink", "modular", "reveal", "track") else ""
     out = _ET.tostring(root, encoding="unicode", xml_declaration=True) + nl
+    if slug == "analog_arcs":
+        out = out.replace("            </Line>\n          </PartDraw>\n        </Group>\n      </ListOption>",
+                          "            </Line>\n\n          </PartDraw>\n        </Group>\n      </ListOption>", 1)
     if slug == "concentric":
         for _gname in ("g_n14_concentric_1", "g_n14_concentric_2"):
             _s = out.find(f'    <Group name="{_gname}" ')
@@ -7606,7 +7612,7 @@ if (missingReleaseSigningProperties.isNotEmpty()) {
             _base, _dial = dial_layers(slug)
             write(os.path.join(mod, "src/main/res/drawable/dial_base.png"), _base)
             write(os.path.join(mod, "src/main/res/drawable/dial.png"), _dial)
-        _CUSTOM_FONT_FACES = {"analog_bold", "chronograph", "colorform", "concentric", "digital_bold", "pilot", "pilot_bold", "vista", "large_scale", "prime", "corsa", "downtime", "weave", "modular", "reveal", "track"}
+        _CUSTOM_FONT_FACES = {"analog_arcs", "analog_bold", "chronograph", "colorform", "concentric", "create", "digital_bold", "expedition", "pilot", "pilot_bold", "vista", "large_scale", "prime", "corsa", "downtime", "weave", "modular", "reveal", "track"}
         _ff_path = os.path.join(mod, "src/main/res/font/facefont.ttf")
         if not (slug in _CUSTOM_FONT_FACES and os.path.exists(_ff_path)):
             _face_font_bytes = (_build_face_font_bytes(slug) if slug in ("adventure", "concentric", "pilot", "pilot_bold")
