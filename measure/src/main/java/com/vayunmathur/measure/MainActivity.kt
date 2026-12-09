@@ -3,6 +3,7 @@ package com.vayunmathur.measure
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
 import com.vayunmathur.library.ui.MaActivity
+import com.vayunmathur.library.xr.ui.SpatialAppHost
 import com.vayunmathur.measure.platform.MeasureViewModel
 import com.vayunmathur.measure.platform.startSensorsImpl
 import com.vayunmathur.measure.platform.stopSensorsImpl
@@ -16,7 +17,10 @@ class MainActivity : MaActivity() {
 
     @Composable
     override fun Content() {
-        Navigation(viewModel)
+        // XR: spatial panel on headsets, direct render everywhere else.
+        SpatialAppHost {
+            Navigation(viewModel)
+        }
     }
 
     // Sensors run only while the app is in front. The compass and level are useless
