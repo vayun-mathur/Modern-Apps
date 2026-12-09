@@ -54,6 +54,7 @@ import com.vayunmathur.maps.platform.FormFactor
 import com.vayunmathur.maps.ui.WearMainActivity
 import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.network.TrustBundle
+import com.vayunmathur.library.xr.ui.SpatialAppHost
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -162,51 +163,58 @@ class MainActivity : MaActivity() {
         // On a watch this activity is finishing towards WearMainActivity;
         // compose nothing (and touch no phone state) in the meantime.
         if (routedToWear) return
-        val ds = DataStoreUtils.getInstance(this)
-        // One download: the single-archive `.mamaps` carries the tiles
-        // plus every former side file as sections (graph metadata /
-        // nodes / edges / intermediate / names / lanes / elevation,
-        // POI index / names / attrs / spatial / words, transit),
-        // appended 8-aligned with a section directory + MAMA8 footer
-        // by `mamaps_pack`. Each loader maps the one file once and
-        // falls back to its legacy side files when the archive is
-        // absent or lacks its sections, so a tiles-only archive
-        // degrades exactly as missing side files do today — but the
-        // published archive packs all thirteen, and this gate lists
-        // only it.
-        //
-        // Hosting hazard (unchanged): this entry gates app start, so
-        // the URL must be live before the version ships. An `adb push`
-        // to the same filename satisfies the gate, which is how a
-        // locally built archive is sideloaded.
-        InitialDownloadChecker(ds, listOf(
-            Triple(
-                MapTileCache.BASEMAP_ARCHIVE_URL,
-                MapTileCache.BASEMAP_ARCHIVE_FILE,
-                getString(R.string.downloading_basemap),
-            )
-        )) {
-            val perms = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                // POST_NOTIFICATIONS is runtime-grantable on API 33+
-                // and required for the navigation foreground-service
-                // notification to actually display (otherwise the
-                // service runs invisibly and the user can't End Trip
-                // from outside the app).
-                arrayOf(
-                    Manifest.permission.ACCESS_FINE_LOCATION,
-                    Manifest.permission.POST_NOTIFICATIONS,
+        // XR: spatial panel on headsets, direct render everywhere else.
+        // The whole phone root (archive gate, permission gate, Navigation
+        // with its one persistent map host) sits inside the panel, so the
+        // map’s VectorMap/VulkanMapSurface, camera and sheets compose
+        // exactly as on a phone; the watch routing above stays outside it.
+        SpatialAppHost {
+            val ds = DataStoreUtils.getInstance(this)
+            // One download: the single-archive `.mamaps` carries the tiles
+            // plus every former side file as sections (graph metadata /
+            // nodes / edges / intermediate / names / lanes / elevation,
+            // POI index / names / attrs / spatial / words, transit),
+            // appended 8-aligned with a section directory + MAMA8 footer
+            // by `mamaps_pack`. Each loader maps the one file once and
+            // falls back to its legacy side files when the archive is
+            // absent or lacks its sections, so a tiles-only archive
+            // degrades exactly as missing side files do today — but the
+            // published archive packs all thirteen, and this gate lists
+            // only it.
+            //
+            // Hosting hazard (unchanged): this entry gates app start, so
+            // the URL must be live before the version ships. An `adb push`
+            // to the same filename satisfies the gate, which is how a
+            // locally built archive is sideloaded.
+            InitialDownloadChecker(ds, listOf(
+                Triple(
+                    MapTileCache.BASEMAP_ARCHIVE_URL,
+                    MapTileCache.BASEMAP_ARCHIVE_FILE,
+                    getString(R.string.downloading_basemap),
                 )
-            } else {
-                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
-            }
-            AppPermissionsGate(
-                spec = AppPermissionsSpec(
-                    title = getString(R.string.grant_location_permission),
-                    requirements = listOf(PermissionRequirement.Runtime(perms))
-                )
-            ) {
-                OfflineAware {
-                    Navigation()
+            )) {
+                val perms = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    // POST_NOTIFICATIONS is runtime-grantable on API 33+
+                    // and required for the navigation foreground-service
+                    // notification to actually display (otherwise the
+                    // service runs invisibly and the user can't End Trip
+                    // from outside the app).
+                    arrayOf(
+                        Manifest.permission.ACCESS_FINE_LOCATION,
+                        Manifest.permission.POST_NOTIFICATIONS,
+                    )
+                } else {
+                    arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
+                }
+                AppPermissionsGate(
+                    spec = AppPermissionsSpec(
+                        title = getString(R.string.grant_location_permission),
+                        requirements = listOf(PermissionRequirement.Runtime(perms))
+                    )
+                ) {
+                    OfflineAware {
+                        Navigation()
+                    }
                 }
             }
         }

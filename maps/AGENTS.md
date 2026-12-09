@@ -6,7 +6,7 @@ _Install: ./install maps (dev by default)._
 - Gradle: :maps / dir: maps/
 - Package roots present: ui, data, domain, platform, service, intents, sync, util (single JNI-exception file)
 - Entry files: MainActivity.kt (sole launcher; routes watches to WearMainActivity), Route.kt, Navigation.kt (`Route` + `Navigation` in their own files beside it), ui/WearMainActivity.kt
-- Deps: :library:map, :library:image, :library:network, :library:downloadservice, :library:wearlink, :library:log, Wear Compose (material + foundation)
+- Deps: :library:map, :library:image, :library:network, :library:downloadservice, :library:wearlink, :library:log, :library:xr, Wear Compose (material + foundation)
 - Metadata: metadata_data/maps.md (present)
 - Rust: yes / screenshotTest: yes
 
@@ -39,6 +39,9 @@ phone state loads; phones get the map UI. The phone sync
 on a watch; the one manifest receiver, the conduit sync-trigger
 receiver (`sync/ConduitSyncTriggerReceiver`), invokes only that
 phone-gated sync, so it is inert on a watch.
+
+## Android XR (same APK on headsets)
+The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps the whole phone root — the `.mamaps` archive gate, the permission gate and `Navigation` with its one persistent map host — in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the maps UI, including the `VectorMap`/`VulkanMapSurface` renderer, renders in a spatial panel; everywhere else it renders directly, unchanged. The watch routing in `MainActivity.onCreate` runs before any of this, so the watch experience is untouched.
 
 ## Wear sync (Watch conduit client)
 **Protocol:** shared wire types live in `:library:wearlink` at
