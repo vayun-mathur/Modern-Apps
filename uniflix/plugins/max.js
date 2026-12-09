@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.max name="Max" version=1.2.0
+// @uniflix-plugin id=com.vayunmathur.uniflix.max name="Max" version=1.2.1
 //
 // Max (HBO Max) for UniFlix. Sign in with only your Max email + password
 // in the addon settings. Flow (reverse-engineered from com.wbd.stream):
@@ -281,18 +281,22 @@ function labsKey(c, anonRetried) {
 // disco headers; no HMAC signing. Best-effort: any failure returns ""
 // so the blob never blocks emitting the challenge.
 function fredBlob(c) {
-    try {
-        var tok = c.accessToken || ensureAnon(c);
-        bootstrap(c, "/login");
-        var url = "https://default.any-" + (c.homeMarket || "amer") + ".prd.api.discomax.com/fred/dx";
-        var r = boltFetch(c, url, "POST",
-            discoHeaders(c, { "Authorization": "Bearer " + tok, "Content-Type": "application/json" }),
-            JSON.stringify({ data: { type: "arkoseDataExchange", attributes: { relativePath: "/login", styleTheme: "dark", phoneNumber: null } } }));
-        if (!r.ok) return "";
-        var j = softObj(r.text);
-        var blob = (((isObj(j.data) ? j.data : {}).attributes) || {}).blob || "";
-        return typeof blob === "string" ? blob : "";
-    } catch (e) { return ""; }
+    var tok = "";
+    try { tok = c.accessToken || ensureAnon(c); bootstrap(c, "/login"); } catch (e) { return ""; }
+    var url = "https://default.any-" + (c.homeMarket || "amer") + ".prd.api.discomax.com/fred/dx";
+    // One retry on failure, then give up with "".
+    for (var attempt = 0; attempt < 2; attempt++) {
+        try {
+            var r = boltFetch(c, url, "POST",
+                discoHeaders(c, { "Authorization": "Bearer " + tok, "Content-Type": "application/json" }),
+                JSON.stringify({ data: { type: "arkoseDataExchange", attributes: { relativePath: "/login", styleTheme: "dark", phoneNumber: null } } }));
+            if (!r.ok) continue;
+            var j = softObj(r.text);
+            var blob = (((isObj(j.data) ? j.data : {}).attributes) || {}).blob || "";
+            if (typeof blob === "string" && blob) return blob;
+        } catch (e) { /* retry once below */ }
+    }
+    return "";
 }
 // Extract the Bolt JWT pair from a /v2_token or refresh response:
 // access = data.attributes.token; the refresh token lives in included[]
@@ -359,12 +363,21 @@ function throwIfRevoked(c) {
 }
 function saveSession(c) {
     try {
-        if (typeof __usaveconfig === "function") __usaveconfig(JSON.stringify({
+        if (typeof __usaveconfig !== "function") return;
+        var map = {
             accessToken: c.accessToken || "", refreshToken: c.refreshToken || "",
             deviceId: c.deviceId || "", applicationSessionId: c.applicationSessionId || "",
             keyId: c.keyId || "", hmacKey: c.hmacKey || "", profileId: c.profileId || "",
             anonToken: c.anonToken || "", homeMarket: c.homeMarket || "",
-            tenant: c.tenant || "", sessionState: c.sessionState || "", fingerprintId: c.fingerprintId || "" }));
+            tenant: c.tenant || "", sessionState: c.sessionState || "", fingerprintId: c.fingerprintId || "",
+            arkoseSiteKey: c.arkoseSiteKey || "", arkoseApiDomain: c.arkoseApiDomain || "" };
+        // During doLogin, mid-call saves (via noteResponse on every Bolt
+        // reply) must not persist fresh tokens before the login has fully
+        // succeeded — a fatal ensureProfile failure would otherwise flip
+        // the addon to Signed in. Queue the latest map instead; doLogin
+        // flushes one save with the final session before returning.
+        if (c._holdSave) { c._heldSave = map; return; }
+        __usaveconfig(JSON.stringify(map));
     } catch (e) { /* persistence is best-effort */ }
 }
 function refreshAccess(c) {
@@ -394,6 +407,7 @@ function doLogin(config) {
     // per resolve): re-login is the fallback for a dead session, never a
     // retry loop inside resolve.
     c._loginAttempts = 1;
+    c._holdSave = true;
     if (!c.username || !c.password) throw new Error("Enter your Max email and password, then Sign in");
     // Capture the host-supplied Arkose solution before labsKey can
     // overwrite arkoseSiteKey with the labs login-form key: the headers
@@ -401,7 +415,11 @@ function doLogin(config) {
     var suppliedArkoseToken = c.arkoseToken || "";
     var suppliedArkoseSiteKey = c.arkoseSiteKey || "";
     ensureDevice(c);
-    if (!c.keyId || !c.hmacKey) labsKey(c);
+    // labsKey is also the only source of the Arkose fields, so cached
+    // HMAC keys alone must not skip it: a re-sign-in with a saved
+    // keyId/hmacKey but no Arkose fields would otherwise emit a
+    // blank-siteKey challenge marker no host dialog can open.
+    if (!c.keyId || !c.hmacKey || !c.arkoseSiteKey || !c.arkoseApiDomain) labsKey(c);
     var deviceId = c.deviceId;
     var body = JSON.stringify({ credentials: { username: c.username, password: c.password } });
     var j = null, r = null;
@@ -446,9 +464,17 @@ function doLogin(config) {
     var session = { accessToken: pair.access, refreshToken: pair.refresh, deviceId: deviceId,
         applicationSessionId: c.applicationSessionId || guid(), keyId: c.keyId, hmacKey: c.hmacKey,
         anonToken: c.anonToken || "", homeMarket: c.homeMarket || "", tenant: c.tenant || "",
-        sessionState: c.sessionState || "", fingerprintId: c.fingerprintId || "" };
+        sessionState: c.sessionState || "", fingerprintId: c.fingerprintId || "",
+        arkoseSiteKey: c.arkoseSiteKey || "", arkoseApiDomain: c.arkoseApiDomain || "" };
     var pid = ensureProfile(c);
     if (pid) session.profileId = pid;
+    // Login fully succeeded: release the hold and flush one save with
+    // the final session (a held mid-call map is superseded by this).
+    if (pid) c.profileId = pid;
+    c.applicationSessionId = session.applicationSessionId;
+    c._holdSave = false;
+    c._heldSave = null;
+    saveSession(c);
     return session;
 }
 function login(config) { return JSON.stringify(doLogin(config || {})); }

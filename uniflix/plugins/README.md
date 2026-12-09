@@ -48,7 +48,7 @@ encrypted on-device database. No plugin file in this directory holds
 a viewer's credentials, a session token, or a private API key, and no
 plugin logs credentials.
 
-### Max — `max.js` (version 1.2.0)
+### Max — `max.js` (version 1.2.1)
 
 1. Import `max.js`, open its detail screen, type the Max email and
    password, and tap **Sign in**.
@@ -437,7 +437,7 @@ Session keys `login()` returns, per plugin:
 
 | Plugin | Session keys |
 |---|---|
-| Max | `accessToken`, `refreshToken`, `deviceId`, `applicationSessionId`, `keyId`, `hmacKey`, `anonToken`, `homeMarket`, `tenant`, `sessionState`, `fingerprintId`, and `profileId` when a profile is selected |
+| Max | `accessToken`, `refreshToken`, `deviceId`, `applicationSessionId`, `keyId`, `hmacKey`, `anonToken`, `homeMarket`, `tenant`, `sessionState`, `fingerprintId`, `arkoseSiteKey`, `arkoseApiDomain`, and `profileId` when a profile is selected |
 | Disney+ | `accessToken`, `refreshToken`, `profileId`, `deviceId`, `deviceAssertion`, `apiKey`, `configJson`, `region`, `expiresAt` (millisecond epoch, stored as a string, like every login value) |
 | Netflix | `esn`, `masterToken`, `userIdToken`, `securityLevel` |
 | Paramount+ | `cookie`, `deviceId` |

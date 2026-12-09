@@ -1085,7 +1085,191 @@ class MaxPluginTest {
     }
 
     @Test
-    fun arkose_required_is_terminal_error() { runBlocking {
+    fun arkose_with_cached_hmac_keys_still_fetches_labs_arkose_fields() { runBlocking {
+        // Regression: keyId/hmacKey persist in the saved session, so a
+        // re-sign-in carrying only those cached keys must still run
+        // labs for the Arkose fields — otherwise the marker ships a
+        // blank siteKey no host dialog can open.
+        var labsCalls = 0
+        val b = object : NetworkBridge {
+            override suspend fun fetch(
+                url: String,
+                method: String,
+                headers: Map<String, String>,
+                body: ByteArray?,
+            ): FetchResult {
+                val payload = when {
+                    "v2_token" in url ->
+                        """{"data":{"attributes":{"anonymous":true,"realm":"bolt","token":"anon-tok"}}}"""
+                    "feature-flags/decisions" in url -> {
+                        labsCalls++
+                        """{"config-hmac":{"config":{"id":"key-1","key":"c2VjcmV0"}},"arkose":{"config":{"apiDomain":"https://a4gds3vfh.hbomax.com/v2","disableArkose":false,"siteKeys":{"loginForm":"site-key-cached"}}}}"""
+                    }
+                    "/login" in url -> return FetchResult(
+                        status = 400,
+                        bytes = """{"errors":[{"status":"400","code":"arkose.required","detail":"challenge required"}]}""".toByteArray(),
+                    )
+                    else -> return FetchResult(status = 404, bytes = ByteArray(0))
+                }
+                return FetchResult(status = 200, bytes = payload.toByteArray())
+            }
+        }
+        val failure = assertFailsWith<IllegalStateException> {
+            provider(
+                """{"username":"viewer@example.com","password":"secret","keyId":"key-1","hmacKey":"c2VjcmV0"}""",
+                b,
+            ).login()
+        }
+        assertEquals(1, labsCalls)
+        assertTrue(
+            failure.message!!.endsWith("""ARKOSE_CHALLENGE {"siteKey":"site-key-cached","apiDomain":"https://a4gds3vfh.hbomax.com/v2","blob":"","language":"en-US"}"""),
+            failure.message!!,
+        )
+    }
+    }
+
+    @Test
+    fun login_session_and_saves_include_arkose_fields() { runBlocking {
+        val saves = mutableListOf<Map<String, String>>()
+        val b = object : NetworkBridge {
+            override suspend fun fetch(
+                url: String,
+                method: String,
+                headers: Map<String, String>,
+                body: ByteArray?,
+            ): FetchResult {
+                val payload = when {
+                    "v2_token" in url && headers["Authorization"] == "Bearer gi-tok" ->
+                        """{"data":{"attributes":{"token":"access-tok"}},"included":[{"attributes":{"token":"refresh-tok"}}]}"""
+                    "v2_token" in url ->
+                        """{"data":{"attributes":{"anonymous":true,"realm":"bolt","token":"anon-tok"}}}"""
+                    "feature-flags/decisions" in url ->
+                        """{"config-hmac":{"config":{"id":"key-1","key":"c2VjcmV0"}},"arkose":{"config":{"apiDomain":"https://a4gds3vfh.hbomax.com/v2","disableArkose":false,"siteKeys":{"loginForm":"site-key-persist"}}}}"""
+                    "/login" in url && "v2_token" !in url ->
+                        """{"data":{"attributes":{"token":"gi-tok"}}}"""
+                    "profiles/selected" in url -> """{"id":"prof-1","isDefault":true}"""
+                    else -> return FetchResult(status = 404, bytes = ByteArray(0))
+                }
+                return FetchResult(status = 200, bytes = payload.toByteArray())
+            }
+        }
+        val p = JsStreamProvider(
+            manifest = JsPluginManifest.parse(pluginSource()),
+            displayName = "Max",
+            configJson = """{"username":"viewer@example.com","password":"secret"}""",
+            network = b,
+            titleFor = { _, _ -> "Space Show" to 2024 },
+            onSaveConfig = { saves += it },
+        )
+        val session = p.login()
+        assertEquals("site-key-persist", session["arkoseSiteKey"])
+        assertEquals("https://a4gds3vfh.hbomax.com/v2", session["arkoseApiDomain"])
+        assertTrue(
+            saves.any { it["arkoseSiteKey"] == "site-key-persist" && it["arkoseApiDomain"] == "https://a4gds3vfh.hbomax.com/v2" },
+            saves.toString(),
+        )
+    }
+    }
+
+    @Test
+    fun pin_failure_after_token_exchange_saves_no_access_token() { runBlocking {
+        // D4: tokens are assigned before ensureProfile, and the profile
+        // reply's session-state header would trigger a mid-call save.
+        // A PIN-locked fatal failure must leave no saved access token.
+        val saves = mutableListOf<Map<String, String>>()
+        val b = object : NetworkBridge {
+            override suspend fun fetch(
+                url: String,
+                method: String,
+                headers: Map<String, String>,
+                body: ByteArray?,
+            ): FetchResult {
+                val payload = when {
+                    "v2_token" in url && headers["Authorization"] == "Bearer gi-tok" ->
+                        """{"data":{"attributes":{"token":"access-tok"}},"included":[{"attributes":{"token":"refresh-tok"}}]}"""
+                    "v2_token" in url ->
+                        """{"data":{"attributes":{"anonymous":true,"realm":"bolt","token":"anon-tok"}}}"""
+                    "feature-flags/decisions" in url ->
+                        """{"config-hmac":{"config":{"id":"key-1","key":"c2VjcmV0"}}}"""
+                    "/login" in url && "v2_token" !in url ->
+                        """{"data":{"attributes":{"token":"gi-tok"}}}"""
+                    "profiles/selected" in url -> return FetchResult(
+                        status = 200,
+                        bytes = """{"id":"prof-9","profileName":"Locked","pinRestricted":true}""".toByteArray(),
+                        headers = mapOf("x-wbd-session-state" to listOf("state-profile")),
+                    )
+                    else -> return FetchResult(status = 404, bytes = ByteArray(0))
+                }
+                return FetchResult(status = 200, bytes = payload.toByteArray())
+            }
+        }
+        val p = JsStreamProvider(
+            manifest = JsPluginManifest.parse(pluginSource()),
+            displayName = "Max",
+            configJson = """{"username":"viewer@example.com","password":"secret"}""",
+            network = b,
+            titleFor = { _, _ -> "Space Show" to 2024 },
+            onSaveConfig = { saves += it },
+        )
+        val failure = assertFailsWith<IllegalStateException> { p.login() }
+        assertTrue(failure.message!!.contains("PIN-locked"), failure.message)
+        assertTrue(saves.none { it["accessToken"] == "access-tok" }, saves.toString())
+        assertTrue(saves.isEmpty(), saves.toString())
+    }
+    }
+
+    @Test
+    fun successful_login_flushes_exactly_one_final_save() { runBlocking {
+        val saves = mutableListOf<Map<String, String>>()
+        val b = object : NetworkBridge {
+            override suspend fun fetch(
+                url: String,
+                method: String,
+                headers: Map<String, String>,
+                body: ByteArray?,
+            ): FetchResult {
+                val payload = when {
+                    "v2_token" in url && headers["Authorization"] == "Bearer gi-tok" ->
+                        """{"data":{"attributes":{"token":"access-tok"}},"included":[{"attributes":{"token":"refresh-tok"}}]}"""
+                    "v2_token" in url ->
+                        """{"data":{"attributes":{"anonymous":true,"realm":"bolt","token":"anon-tok"}}}"""
+                    "feature-flags/decisions" in url ->
+                        """{"config-hmac":{"config":{"id":"key-1","key":"c2VjcmV0"}},"arkose":{"config":{"apiDomain":"https://a4gds3vfh.hbomax.com/v2","disableArkose":false,"siteKeys":{"loginForm":"site-key-persist"}}}}"""
+                    "/login" in url && "v2_token" !in url ->
+                        """{"data":{"attributes":{"token":"gi-tok"}}}"""
+                    "profiles/selected" in url -> return FetchResult(
+                        status = 200,
+                        bytes = """{"id":"prof-1","isDefault":true}""".toByteArray(),
+                        headers = mapOf("x-wbd-session-state" to listOf("state-profile")),
+                    )
+                    else -> return FetchResult(status = 404, bytes = ByteArray(0))
+                }
+                return FetchResult(status = 200, bytes = payload.toByteArray())
+            }
+        }
+        val p = JsStreamProvider(
+            manifest = JsPluginManifest.parse(pluginSource()),
+            displayName = "Max",
+            configJson = """{"username":"viewer@example.com","password":"secret"}""",
+            network = b,
+            titleFor = { _, _ -> "Space Show" to 2024 },
+            onSaveConfig = { saves += it },
+        )
+        val session = p.login()
+        assertEquals("access-tok", session["accessToken"])
+        assertEquals(1, saves.size, saves.toString())
+        val save = saves.single()
+        assertEquals(session["accessToken"], save["accessToken"])
+        assertEquals(session["refreshToken"], save["refreshToken"])
+        assertEquals("prof-1", save["profileId"])
+        assertEquals(session["arkoseSiteKey"], save["arkoseSiteKey"])
+        assertEquals(session["arkoseApiDomain"], save["arkoseApiDomain"])
+    }
+    }
+
+    @Test
+    fun arkose_fred_retry_once_recovers_blob() { runBlocking {
+        var fredCalls = 0
         val b = object : NetworkBridge {
             override suspend fun fetch(
                 url: String,
@@ -1097,7 +1281,12 @@ class MaxPluginTest {
                     "v2_token" in url ->
                         """{"data":{"attributes":{"anonymous":true,"realm":"bolt","token":"anon-tok"}}}"""
                     "feature-flags/decisions" in url ->
-                        """{"config-hmac":{"config":{"id":"key-1","key":"c2VjcmV0"}}}"""
+                        """{"config-hmac":{"config":{"id":"key-1","key":"c2VjcmV0"}},"arkose":{"config":{"apiDomain":"https://a4gds3vfh.hbomax.com/v2","disableArkose":false,"siteKeys":{"loginForm":"site-key-123"}}}}"""
+                    "/fred/dx" in url -> {
+                        fredCalls++
+                        if (fredCalls == 1) return FetchResult(status = 500, bytes = """{"errors":[{"detail":"fred exploded"}]}""".toByteArray())
+                        """{"data":{"type":"arkoseDataExchange","attributes":{"blob":"fred-blob-retry"}}}"""
+                    }
                     "/login" in url -> return FetchResult(
                         status = 400,
                         bytes = """{"errors":[{"status":"400","code":"arkose.required","detail":"challenge required"}]}""".toByteArray(),
@@ -1110,10 +1299,41 @@ class MaxPluginTest {
         val failure = assertFailsWith<IllegalStateException> {
             provider("""{"username":"viewer@example.com","password":"secret"}""", b).login()
         }
-        // No labs Arkose flag and no config fallback: empty site key with
-        // the default Arkose API domain in the exact challenge marker.
+        assertEquals(2, fredCalls)
+        assertTrue(failure.message!!.contains(""""blob":"fred-blob-retry""""), failure.message)
+    }
+    }
+
+    @Test
+    fun arkose_required_is_terminal_error() { runBlocking {
+        val b = object : NetworkBridge {
+            override suspend fun fetch(
+                url: String,
+                method: String,
+                headers: Map<String, String>,
+                body: ByteArray?,
+            ): FetchResult {
+                val payload = when {
+                    "v2_token" in url ->
+                        """{"data":{"attributes":{"anonymous":true,"realm":"bolt","token":"anon-tok"}}}"""
+                    "feature-flags/decisions" in url ->
+                        """{"config-hmac":{"config":{"id":"key-1","key":"c2VjcmV0"}},"arkose":{"config":{"apiDomain":"https://a4gds3vfh.hbomax.com/v2","disableArkose":false,"siteKeys":{"loginForm":"site-key-terminal"}}}}"""
+                    "/login" in url -> return FetchResult(
+                        status = 400,
+                        bytes = """{"errors":[{"status":"400","code":"arkose.required","detail":"challenge required"}]}""".toByteArray(),
+                    )
+                    else -> return FetchResult(status = 404, bytes = ByteArray(0))
+                }
+                return FetchResult(status = 200, bytes = payload.toByteArray())
+            }
+        }
+        val failure = assertFailsWith<IllegalStateException> {
+            provider("""{"username":"viewer@example.com","password":"secret"}""", b).login()
+        }
+        // The labs Arkose flag supplies the site key: the marker must
+        // never carry a blank site key when labs gave one.
         assertTrue(
-            failure.message!!.endsWith("""ARKOSE_CHALLENGE {"siteKey":"","apiDomain":"https://client-api.arkoselabs.com","blob":"","language":"en-US"}"""),
+            failure.message!!.endsWith("""ARKOSE_CHALLENGE {"siteKey":"site-key-terminal","apiDomain":"https://a4gds3vfh.hbomax.com/v2","blob":"","language":"en-US"}"""),
             failure.message!!,
         )
     }
@@ -1348,10 +1568,13 @@ class MaxPluginTest {
         assertTrue(arkoseFailure.message != badPwFailure.message)
 
         // Key rotation: stale cached key fails hmac once, labs refresh + retry succeeds.
+        // Arkose fields are cached here so doLogin does not fetch labs
+        // up front (that fetch would refresh the key before attempt one).
         val rotateServer = FakeMaxServer().apply { hmacKeyId = "key-2" }
         val staleStore = mutableMapOf(
             "username" to "viewer@example.com", "password" to "correct-horse",
             "keyId" to "key-1", "hmacKey" to "c2VjcmV0",
+            "arkoseSiteKey" to "site-key-cached", "arkoseApiDomain" to "https://arkose.example/v2",
         )
         val session = journeyProvider(staleStore, rotateServer).login()
         staleStore.putAll(session)
