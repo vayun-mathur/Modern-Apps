@@ -19,6 +19,7 @@ import com.vayunmathur.library.wearlink.conduit.startWithForegroundFallback
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 
 /**
  * Foreground host for the one WearLink conduit on this device.
@@ -66,9 +67,11 @@ class ConduitService : Service() {
         syncScheduler = ConduitSyncScheduler(applicationContext, scope)
         createChannel()
         // Start the loops on creation, not only on a start command: a
-        // service created by a client bind must run its dial loop even if
-        // the foreground start-command delivery is delayed or denied.
+        // service created by a client bind must run its dial loop and
+        // sync scheduler even if foreground start-command delivery is
+        // delayed or denied.
         host.start()
+        syncScheduler.start()
         // Promote as early as possible (see the wear half): a
         // foreground-launched service must reach startForeground
         // promptly; denial leaves the dial loop running.
@@ -100,6 +103,7 @@ class ConduitService : Service() {
     }
 
     override fun onDestroy() {
+        scope.cancel()
         host.stop()
         super.onDestroy()
     }

@@ -22,8 +22,12 @@ import com.vayunmathur.watch.R
 fun MediaControlsContent(
     state: MediaControlsState,
     onGrantListener: () -> Unit,
+    onNavigateBack: (() -> Unit)? = null,
 ) {
-    AppScaffold(title = stringResource(R.string.media_controls)) { padding ->
+    AppScaffold(
+        title = stringResource(R.string.media_controls),
+        onNavigateBack = onNavigateBack,
+    ) { padding ->
         Column(
             modifier =
                 Modifier

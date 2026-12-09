@@ -1,19 +1,20 @@
 package com.vayunmathur.watch.ui
 
-import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
@@ -33,36 +34,49 @@ import com.vayunmathur.watch.R
 @Composable
 fun FacesContent(
     state: WatchFacesState,
-    previewBitmap: (String) -> Bitmap?,
+    previewBitmap: (String) -> ImageBitmap?,
     onSelectFace: (String) -> Unit,
     onOpenPicker: () -> Unit,
     pushFaces: List<PushFace> = emptyList(),
     onPushFace: (PushFace) -> Unit = {},
+    isConnected: Boolean = true,
+    onNavigateBack: (() -> Unit)? = null,
 ) {
-    AppScaffold(title = stringResource(R.string.watch_faces)) { padding ->
-        Column(
+    AppScaffold(
+        title = stringResource(R.string.watch_faces),
+        onNavigateBack = onNavigateBack,
+    ) { padding ->
+        LazyColumn(
             modifier =
                 Modifier
                     .padding(padding)
-                    .fillMaxWidth()
-                    .padding(16.dp)
-                    .verticalScroll(rememberScrollState()),
+                    .fillMaxSize(),
+            contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text(stringResource(R.string.faces_intro))
+            item(key = "intro") {
+                Text(stringResource(R.string.faces_intro))
+            }
+            if (!isConnected) {
+                item(key = "disconnected") {
+                    Text(stringResource(R.string.faces_watch_disconnected))
+                }
+            }
             if (state.faces.isEmpty()) {
-                Text(stringResource(R.string.faces_none))
+                item(key = "empty") {
+                    Text(stringResource(R.string.faces_none))
+                }
             } else {
-                state.faces.forEach { face ->
+                items(items = state.faces, key = { it.component }) { face ->
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Row(
                             modifier = Modifier.padding(16.dp),
                             horizontalArrangement = Arrangement.spacedBy(16.dp),
                         ) {
-                            val bitmap = remember(face.simpleClassName) { previewBitmap(face.simpleClassName) }
-                            if (bitmap != null) {
+                            val image = remember(face.simpleClassName) { previewBitmap(face.simpleClassName) }
+                            if (image != null) {
                                 Image(
-                                    bitmap = bitmap.asImageBitmap(),
+                                    bitmap = image,
                                     contentDescription = face.label,
                                     modifier = Modifier.size(72.dp),
                                 )
@@ -72,7 +86,10 @@ fun FacesContent(
                                 if (face.component == state.selectedComponent) {
                                     Text(stringResource(R.string.face_current))
                                 }
-                                Button(onClick = { onSelectFace(face.component) }) {
+                                Button(
+                                    onClick = { onSelectFace(face.component) },
+                                    enabled = isConnected,
+                                ) {
                                     Text(stringResource(R.string.face_use))
                                 }
                             }
@@ -80,26 +97,38 @@ fun FacesContent(
                     }
                 }
             }
-            Button(onClick = onOpenPicker) { Text(stringResource(R.string.face_open_picker)) }
+            item(key = "open_picker") {
+                Button(
+                    onClick = onOpenPicker,
+                    enabled = isConnected,
+                ) {
+                    Text(stringResource(R.string.face_open_picker))
+                }
+            }
             if (pushFaces.isNotEmpty()) {
-                Text(stringResource(R.string.face_add_header))
-                pushFaces.forEach { face ->
+                item(key = "add_header") {
+                    Text(stringResource(R.string.face_add_header))
+                }
+                items(items = pushFaces, key = { it.slug }) { face ->
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Row(
                             modifier = Modifier.padding(16.dp),
                             horizontalArrangement = Arrangement.spacedBy(16.dp),
                         ) {
-                            val bitmap = remember(face.previewClassName) { previewBitmap(face.previewClassName) }
-                            if (bitmap != null) {
+                            val image = remember(face.previewClassName) { previewBitmap(face.previewClassName) }
+                            if (image != null) {
                                 Image(
-                                    bitmap = bitmap.asImageBitmap(),
+                                    bitmap = image,
                                     contentDescription = face.label,
                                     modifier = Modifier.size(72.dp),
                                 )
                             }
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text(face.label)
-                                Button(onClick = { onPushFace(face) }) {
+                                Button(
+                                    onClick = { onPushFace(face) },
+                                    enabled = isConnected,
+                                ) {
                                     Text(stringResource(R.string.face_add_to_watch))
                                 }
                             }

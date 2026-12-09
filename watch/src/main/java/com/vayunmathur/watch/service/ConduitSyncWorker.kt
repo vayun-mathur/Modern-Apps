@@ -6,23 +6,30 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
+import com.vayunmathur.library.wearlink.conduit.ConduitRuntime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import java.util.concurrent.TimeUnit
+
+internal fun shouldRunPeriodicSync(linkState: String): Boolean = linkState == ConduitProtocol.STATUS_CONNECTED
 
 /**
  * Periodic sync trigger (15 minutes, WorkManager's minimum period;
  * battery-friendly by construction, no user setting). Fires the
  * [com.vayunmathur.library.wearlink.conduit.ConduitSync.ACTION] intent
  * at every sync-capable app (package-manager discovery merged with
- * the persisted conduit registry).
+ * the persisted conduit registry) while the watch link is connected.
  */
 class ConduitSyncWorker(
     context: Context,
     params: WorkerParameters,
 ) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
+        if (!shouldRunPeriodicSync(ConduitRuntime.state.value.linkState)) {
+            return Result.success()
+        }
         ConduitSyncScheduler(applicationContext, CoroutineScope(SupervisorJob() + Dispatchers.IO)).dispatchAll()
         return Result.success()
     }

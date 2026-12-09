@@ -18,11 +18,18 @@
         android:name="com.vayunmathur.watch.permissions.CONDUIT"
         android:protectionLevel="signature" />
 
-    <!-- Package-manager discovery of sync-capable phone apps: receivers
-         answering the conduit sync-trigger action (see ConduitSync). -->
+    <!-- Package-manager discovery of sync-capable phone apps and third-party
+         media player apps (for MediaSessionBridge app labels). -->
     <queries>
         <intent>
             <action android:name="com.vayunmathur.watch.action.SYNC_TRIGGER" />
+        </intent>
+        <intent>
+            <action android:name="android.media.browse.MediaBrowserService" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
         </intent>
     </queries>
 

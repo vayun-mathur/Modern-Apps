@@ -10,7 +10,7 @@ import com.vayunmathur.watch.service.MediaSessionBridge
 
 /** Phone media-controls destination: grant state plus the sessions the watch can control. */
 @Composable
-fun MediaControlsScreen() {
+fun MediaControlsScreen(onNavigateBack: (() -> Unit)? = null) {
     val state by MediaSessionBridge.state.collectAsState()
     val context = LocalContext.current
     MediaControlsContent(
@@ -20,5 +20,6 @@ fun MediaControlsScreen() {
                 Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             )
         },
+        onNavigateBack = onNavigateBack,
     )
 }

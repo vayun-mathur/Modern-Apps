@@ -2,6 +2,7 @@ package com.vayunmathur.watch.service
 
 import android.content.Context
 import com.vayunmathur.library.wearlink.WearLinkListener
+import com.vayunmathur.library.wearlink.WearLinkState
 import com.vayunmathur.library.wearlink.conduit.WearLinkClientNode
 import com.vayunmathur.library.wearlink.watchfaces.WatchFaceOp
 import com.vayunmathur.library.wearlink.watchfaces.WatchFaceOpKind
@@ -33,7 +34,12 @@ object WatchFacesBridge {
     private val _state = MutableStateFlow(WatchFacesState())
     val state: StateFlow<WatchFacesState> = _state.asStateFlow()
 
+    private val _isConnected = MutableStateFlow(false)
+    val isConnected: StateFlow<Boolean> = _isConnected.asStateFlow()
+
     @Volatile private var node: WearLinkClientNode? = null
+
+    @Volatile private var observingLink = false
 
     private val listener =
         object : WearLinkListener {
@@ -55,50 +61,41 @@ object WatchFacesBridge {
                     .also { node = it }
             }
         client.start()
+        observeLink(client)
+    }
+
+    private fun observeLink(client: WearLinkClientNode) {
+        synchronized(this) {
+            if (observingLink) return
+            observingLink = true
+        }
+        scope.launch {
+            client.state.collect { linkState ->
+                _isConnected.value = linkState is WearLinkState.Connected
+            }
+        }
     }
 
     /** Ask the watch to open its system picker at [component] for the user to confirm there. */
-    fun selectFace(component: String) {
-        scope.launch {
-            runCatching {
-                node?.sendMessage(
-                    WearWatchFacesProtocol.OP_PATH,
-                    WearWatchFacesProtocol.json
-                        .encodeToString(
-                            WatchFaceOp(WatchFaceOpKind.SELECT_FACE, component),
-                        ).encodeToByteArray(),
-                )
-            }
-        }
-    }
+    fun selectFace(component: String): Boolean = sendOp(WatchFaceOp(WatchFaceOpKind.SELECT_FACE, component))
 
     /** Ask the watch to add the Push face named [slug] to its face carousel. */
-    fun pushFace(slug: String) {
-        scope.launch {
-            runCatching {
-                node?.sendMessage(
-                    WearWatchFacesProtocol.OP_PATH,
-                    WearWatchFacesProtocol.json
-                        .encodeToString(
-                            WatchFaceOp(WatchFaceOpKind.PUSH_FACE, pushSlug = slug),
-                        ).encodeToByteArray(),
-                )
-            }
-        }
-    }
+    fun pushFace(slug: String): Boolean = sendOp(WatchFaceOp(WatchFaceOpKind.PUSH_FACE, pushSlug = slug))
 
     /** Ask the watch to open its plain system face picker. */
-    fun openPicker() {
+    fun openPicker(): Boolean = sendOp(WatchFaceOp(WatchFaceOpKind.OPEN_PICKER))
+
+    private fun sendOp(op: WatchFaceOp): Boolean {
+        val client = node ?: return false
+        if (!client.isConnected) return false
         scope.launch {
             runCatching {
-                node?.sendMessage(
+                client.sendMessage(
                     WearWatchFacesProtocol.OP_PATH,
-                    WearWatchFacesProtocol.json
-                        .encodeToString(
-                            WatchFaceOp(WatchFaceOpKind.OPEN_PICKER),
-                        ).encodeToByteArray(),
+                    WearWatchFacesProtocol.json.encodeToString(op).encodeToByteArray(),
                 )
             }
         }
+        return true
     }
 }

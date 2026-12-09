@@ -24,4 +24,5 @@
     <string name="face_add_to_watch">Add to watch</string>
     <string name="face_push_sent">Adding the face to your watch</string>
     <string name="face_confirm_on_watch">Confirm the switch in the picker on your watch</string>
+    <string name="faces_watch_disconnected">Watch is not connected. Reconnect your watch to change or add faces.</string>
 </resources>

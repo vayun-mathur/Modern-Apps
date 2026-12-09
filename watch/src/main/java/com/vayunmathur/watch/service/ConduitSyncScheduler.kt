@@ -2,13 +2,14 @@ package com.vayunmathur.watch.service
 
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
 import com.vayunmathur.library.wearlink.conduit.ConduitRuntime
+import com.vayunmathur.library.wearlink.conduit.ConduitSnapshot
 import com.vayunmathur.library.wearlink.conduit.ConduitSync
 import com.vayunmathur.library.wearlink.conduit.ConduitSyncDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 /**
@@ -28,20 +29,95 @@ object ConduitSyncRegistry {
             .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .all
             .entries
-            .mapNotNull { (key, value) -> (value as? String)?.let { key to it } }
-            .toMap()
+            .mapNotNull { (key, value) ->
+                (value as? String)?.takeIf { it != ConduitSync.SENDER_PACKAGE }?.let { key to it }
+            }.toMap()
 
     /** Merge [packages] into the persisted registry; returns the full registry. */
     fun record(
         context: Context,
         packages: Map<String, String>,
     ): Map<String, String> {
-        if (packages.isNotEmpty()) {
+        val external = packages.filterValues { it != ConduitSync.SENDER_PACKAGE }
+        if (external.isNotEmpty()) {
             val editor = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            for ((appId, pkg) in packages) editor.putString(appId, pkg)
+            for ((appId, pkg) in external) editor.putString(appId, pkg)
             editor.apply()
         }
         return load(context)
+    }
+}
+
+/** Pure output of one [ConduitSyncPlanner] step over a [ConduitSnapshot]. */
+internal data class SyncPlan(
+    val packagesToRecord: Map<String, String> = emptyMap(),
+    val dispatchAll: Boolean = false,
+    val dispatchApps: List<Pair<String, String>> = emptyList(),
+)
+
+/**
+ * Pure state machine deciding registry writes and sync broadcasts from
+ * successive [ConduitSnapshot]s.
+ *
+ * - Skips [ConduitSync.SENDER_PACKAGE] so the Watch app never broadcasts
+ *   to itself or persists its own bridges (`mediacontrols`, `watchfaces`).
+ * - Emits [SyncPlan.packagesToRecord] only when external registrations
+ *   actually change, avoiding per-tick `SharedPreferences` rewrites.
+ * - Suppresses per-app `newlyRegistered` triggers while disconnected and
+ *   within [debounceAfterDispatchAllMs] after a connect-triggered
+ *   `dispatchAll`, avoiding a duplicate sync storm as woken apps register.
+ */
+internal class ConduitSyncPlanner(
+    initialRecordedPackages: Map<String, String> = emptyMap(),
+    private val debounceAfterDispatchAllMs: Long = DEFAULT_DEBOUNCE_AFTER_DISPATCH_ALL_MS,
+) {
+    private var previousApps: Set<String> = emptySet()
+    private var lastRecordedPackages: Map<String, String> =
+        initialRecordedPackages.filterValues { it != ConduitSync.SENDER_PACKAGE }
+    private var wasConnected: Boolean = false
+    private var lastDispatchAllAtMs: Long = Long.MIN_VALUE
+
+    fun onSnapshot(
+        snapshot: ConduitSnapshot,
+        nowMs: Long,
+    ): SyncPlan {
+        val externalPackages = snapshot.registeredPackages.filterValues { it != ConduitSync.SENDER_PACKAGE }
+        val changedPackages = externalPackages.filter { (appId, pkg) -> lastRecordedPackages[appId] != pkg }
+        if (changedPackages.isNotEmpty()) {
+            lastRecordedPackages = lastRecordedPackages + changedPackages
+        }
+
+        val fresh = ConduitSync.newlyRegistered(previousApps, snapshot.registeredApps)
+        previousApps = snapshot.registeredApps
+
+        val connected = snapshot.linkState == ConduitProtocol.STATUS_CONNECTED
+        val justConnected = connected && !wasConnected
+        wasConnected = connected
+
+        if (justConnected) {
+            lastDispatchAllAtMs = nowMs
+            return SyncPlan(packagesToRecord = changedPackages, dispatchAll = true)
+        }
+        if (!connected) {
+            return SyncPlan(packagesToRecord = changedPackages)
+        }
+        val withinDebounce =
+            lastDispatchAllAtMs != Long.MIN_VALUE && (nowMs - lastDispatchAllAtMs) < debounceAfterDispatchAllMs
+        if (withinDebounce || fresh.isEmpty()) {
+            return SyncPlan(packagesToRecord = changedPackages)
+        }
+        val toDispatch =
+            fresh.mapNotNull { appId ->
+                val rawPkg = snapshot.registeredPackages[appId]
+                if (rawPkg == ConduitSync.SENDER_PACKAGE) return@mapNotNull null
+                val pkg = rawPkg ?: lastRecordedPackages[appId] ?: ConduitSync.defaultPackage(appId)
+                if (pkg == ConduitSync.SENDER_PACKAGE) null else appId to pkg
+            }
+        return SyncPlan(packagesToRecord = changedPackages, dispatchApps = toDispatch)
+    }
+
+    companion object {
+        const val DEFAULT_DEBOUNCE_AFTER_DISPATCH_ALL_MS = 30_000L
     }
 }
 
@@ -80,19 +156,19 @@ class ConduitSyncScheduler(
         started = true
         ConduitSyncWorker.schedule(appContext)
         scope.launch {
-            var previousApps = emptySet<String>()
-            var wasConnected = false
-            ConduitRuntime.state.collectLatest { snapshot ->
-                val registry = ConduitSyncRegistry.record(appContext, snapshot.registeredPackages)
-                val fresh = ConduitSync.newlyRegistered(previousApps, snapshot.registeredApps)
-                previousApps = snapshot.registeredApps
-                for (appId in fresh) {
-                    val pkg = registry[appId] ?: ConduitSync.defaultPackage(appId)
-                    dispatcher.dispatch(appId, pkg)
+            val planner = ConduitSyncPlanner(initialRecordedPackages = ConduitSyncRegistry.load(appContext))
+            ConduitRuntime.state.collect { snapshot ->
+                val plan = planner.onSnapshot(snapshot, SystemClock.elapsedRealtime())
+                if (plan.packagesToRecord.isNotEmpty()) {
+                    ConduitSyncRegistry.record(appContext, plan.packagesToRecord)
                 }
-                val connected = snapshot.linkState == ConduitProtocol.STATUS_CONNECTED
-                if (connected && !wasConnected) dispatchAll()
-                wasConnected = connected
+                if (plan.dispatchAll) {
+                    dispatchAll()
+                } else {
+                    for ((appId, pkg) in plan.dispatchApps) {
+                        dispatcher.dispatch(appId, pkg)
+                    }
+                }
             }
         }
     }
@@ -117,6 +193,7 @@ class ConduitSyncScheduler(
                 .queryBroadcastReceivers(intent, 0)
                 .filter { it.activityInfo?.permission == ConduitSync.PERMISSION }
                 .mapNotNull { it.activityInfo?.packageName }
+                .filter { it != ConduitSync.SENDER_PACKAGE }
                 .distinct()
         }.getOrDefault(emptyList())
 
@@ -124,6 +201,7 @@ class ConduitSyncScheduler(
         appId: String,
         packageName: String,
     ): Boolean {
+        if (packageName == ConduitSync.SENDER_PACKAGE) return false
         // Tolerates an app uninstalled between discovery and this send.
         val installed =
             runCatching {
