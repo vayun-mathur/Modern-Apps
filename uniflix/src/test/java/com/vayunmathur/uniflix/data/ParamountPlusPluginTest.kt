@@ -1021,6 +1021,83 @@ class ParamountPlusPluginTest {
     }
 
     @Test
+    fun candidate_year_is_never_invented_from_title_text_or_non_dto_keys() { runBlocking {
+        // Show 41's detail carries a "(2024)" title and non-DTO date
+        // keys only; show 42's carries the DTO showPremiereDateStr
+        // for 1999. With a 2024 catalog year there is no strict
+        // exact-year candidate, so the match is ambiguous - the
+        // title-text year must not make 41 play.
+        val base = bridge()
+        val net = object : NetworkBridge {
+            override suspend fun fetch(
+                url: String,
+                method: String,
+                headers: Map<String, String>,
+                body: ByteArray?,
+            ): FetchResult = when {
+                "contentsearch/search.json" in url -> FetchResult(
+                    status = 200,
+                    bytes = """{"terms":[
+                      {"term_type":"show","show_id":41,"title":"Space Show"},
+                      {"term_type":"show","show_id":42,"title":"Space Show"}
+                    ]}""".toByteArray(),
+                )
+                "shows/41.json" in url -> FetchResult(
+                    status = 200,
+                    bytes = """{"show":{"results":[{"title":"Space Show (2024)","showPremiereDateMs":1704067200000,"premiereDate":"2024-01-01"}]}}"""
+                        .toByteArray(),
+                )
+                "shows/42.json" in url -> FetchResult(
+                    status = 200,
+                    bytes = """{"show":{"results":[{"title":"Space Show","showPremiereDateStr":"1999-01-01 00:00:00"}]}}"""
+                        .toByteArray(),
+                )
+                else -> base.fetch(url, method, headers, body)
+            }
+        }
+        val failure = assertFailsWith<IllegalStateException> {
+            providerOn(net, """{"cookie":"sess=1"}""")
+                .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        }
+        assertTrue(failure.message!!.contains("ambiguous"), failure.message)
+        assertTrue(failure.message!!.contains("year unknown"), failure.message)
+    }
+    }
+
+    @Test
+    fun movie_year_ignores_non_dto_date_keys_and_title_text() { runBlocking {
+        val base = bridge()
+        val net = object : NetworkBridge {
+            override suspend fun fetch(
+                url: String,
+                method: String,
+                headers: Map<String, String>,
+                body: ByteArray?,
+            ): FetchResult = when {
+                "contentsearch/search.json" in url -> FetchResult(
+                    status = 200,
+                    bytes = """{"terms":[
+                      {"term_type":"movie","movie_content_id":"mv-a","title":"Space Show"},
+                      {"term_type":"movie","movie_content_id":"mv-b","title":"Space Show"}
+                    ]}""".toByteArray(),
+                )
+                "video/cid/" in url -> FetchResult(
+                    status = 200,
+                    bytes = """{"itemList":[{"title":"Space Show (2024)","_airDateISO":"2024-05-01T00:00:00-07:00","releaseDate":"2024-05-01"}]}"""
+                        .toByteArray(),
+                )
+                else -> base.fetch(url, method, headers, body)
+            }
+        }
+        val failure = assertFailsWith<IllegalStateException> {
+            providerOn(net, """{"cookie":"sess=1"}""")
+                .resolve(tmdbId = 42, mediaType = MediaType.MOVIE, season = 0, episode = 0)
+        }
+        assertTrue(failure.message!!.contains("ambiguous"), failure.message)
+    }
+    }
+
+    @Test
     fun movie_year_from_video_detail_picks_the_exact_year_remake() { runBlocking {
         val base = bridge()
         val net = object : NetworkBridge {

@@ -365,15 +365,18 @@ function candidateId(term, kind) {
         term.movie_content_id : term.movieContentId);
 }
 // Per-candidate year, fetched only when a title/year decision needs
-// it. Shows: GET /apps-api/v3.0/{deviceType}/shows/{showId}.json ->
-// show.results[0].showPremiereDateStr (ShowNetworkResponse, m0k;
-// live anonymous probe 2026-12-09: "1966-09-08 00:50:00" for the
-// original series). Movies: GET
+// it. Strictly the official DTO keys, nothing invented: shows read
+// only showPremiereDateStr from GET
+// /apps-api/v3.0/{deviceType}/shows/{showId}.json ->
+// show.results[0] (ShowNetworkResponse, m0k; live anonymous probe
+// 2026-12-09: "1966-09-08 00:50:00" for the original series);
+// movies read only originalReleaseYear/airDate from the
+// VideoDataDto (ovn) reached via GET
 // /apps-api/v2.0/{deviceType}/video/cid/{contentId}.json ->
-// itemList[0], a VideoDataDto (ovn) carrying originalReleaseYear
-// and airDate (live: airDate/_airDateISO in the release year,
-// title "Star Trek (2009)"); the movie detail's firstAvailableDate
-// is an availability date, not a release year, and is never used.
+// itemList[0], with the /movies/{id}.json movieContent/
+// trailerContent VideoDataDtos as the same-key fallback. No year
+// is ever parsed out of title text, and the movie detail's
+// firstAvailableDate (availability, not release) is never used.
 // Any failure/absent field yields 0 (year unobtainable).
 function candidateYear(c, term, kind) {
     var id = candidateId(term, kind);
@@ -383,24 +386,18 @@ function candidateYear(c, term, kind) {
             var j = fetchJson(PPLUS_BASE + "/apps-api/v3.0/" + c.deviceType +
                 "/shows/" + encodeURIComponent(id) + ".json", pplusHeaders(c));
             var results = isObj(j.show) && isArr(j.show.results) ? j.show.results : [];
-            return yearInObject(results[0], ["showPremiereDateStr", "showPremiereDate",
-                "showPremiereDateMs", "premiereDate", "tuneInTime"]) ||
-                yearFromAny(results[0] && results[0].title);
+            return yearInObject(results[0], ["showPremiereDateStr"]);
         }
         var v = fetchJson(PPLUS_BASE + "/apps-api/v2.0/" + c.deviceType +
             "/video/cid/" + encodeURIComponent(id) + ".json", pplusHeaders(c));
         var items = isArr(v.itemList) ? v.itemList : [];
-        var fromVideo = yearInObject(items[0], ["originalReleaseYear", "airDate",
-            "_airDateISO", "releaseDate", "premiereDate"]) ||
-            yearFromAny(items[0] && items[0].title);
+        var fromVideo = yearInObject(items[0], ["originalReleaseYear", "airDate"]);
         if (fromVideo) return fromVideo;
         var d = fetchJson(PPLUS_BASE + "/apps-api/v3.0/" + c.deviceType +
             "/movies/" + encodeURIComponent(id) + ".json", pplusHeaders(c));
         var movie = isObj(d.movie) ? d.movie : {};
-        return yearInObject(movie.movieContent, ["originalReleaseYear", "airDate",
-            "_airDateISO", "releaseDate"]) ||
-            yearInObject(movie.trailerContent, ["originalReleaseYear", "airDate", "_airDateISO"]) ||
-            yearFromAny(movie.title);
+        return yearInObject(movie.movieContent, ["originalReleaseYear", "airDate"]) ||
+            yearInObject(movie.trailerContent, ["originalReleaseYear", "airDate"]);
     } catch (e) {
         return 0;
     }
