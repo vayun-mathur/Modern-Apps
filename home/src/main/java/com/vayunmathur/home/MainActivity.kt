@@ -10,6 +10,7 @@ import com.vayunmathur.home.platform.HubController
 import com.vayunmathur.home.service.HubService
 import com.vayunmathur.home.ui.HomeTvTheme
 import com.vayunmathur.library.ui.MaActivity
+import com.vayunmathur.library.xr.ui.SpatialAppHost
 
 /**
  * Sole launcher entry of the single Home APK.
@@ -46,6 +47,16 @@ class MainActivity : MaActivity() {
 
     @Composable
     override fun Content() {
-        Navigation(viewModel = viewModel, isTv = isTvRole)
+        if (isTvRole) {
+            // TV hub UI stays untouched: on XR the app is the phone
+            // controller, never the hub, so the TV path is not wrapped.
+            Navigation(viewModel = viewModel, isTv = true)
+        } else {
+            // XR: phone controller as a spatial panel on headsets,
+            // direct render everywhere else.
+            SpatialAppHost {
+                Navigation(viewModel = viewModel, isTv = false)
+            }
+        }
     }
 }

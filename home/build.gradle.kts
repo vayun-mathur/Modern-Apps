@@ -41,6 +41,9 @@ dependencies {
     // TV hub surfaces (TvAppFrame/TvGrid/TvControls). The phone role uses
     // :library:ui through common-conventions-app.
     implementation(project(":library:tv"))
+    // Android XR: same APK runs flat on phone/TV and as a spatial panel
+    // on headsets; SpatialAppHost decides at runtime.
+    implementation(project(":library:xr"))
     // The single preferences owner (HomePrefs).
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.coroutines.android)
