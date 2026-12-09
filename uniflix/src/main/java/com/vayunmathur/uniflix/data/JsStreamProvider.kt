@@ -7,6 +7,7 @@ import com.vayunmathur.uniflix.domain.ProbeResult
 import com.vayunmathur.uniflix.domain.StreamProvider
 import com.vayunmathur.uniflix.domain.SubtitleTrack
 import com.vayunmathur.uniflix.domain.VideoSource
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -214,7 +215,13 @@ class JsStreamProvider(
         episode: Int,
         server: String?,
     ): String {
-        val catalog = runCatching { titleFor(tmdbId, mediaType) }.getOrNull()
+        val catalog = try {
+            titleFor(tmdbId, mediaType)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
         return pluginJson.encodeToString(
             JsResolveArgs.serializer(),
             JsResolveArgs(
@@ -255,7 +262,13 @@ class JsStreamProvider(
         episode: Int,
     ): List<VideoSource> {
         val args = argsJson(tmdbId, mediaType, season, episode, server = null)
-        val raw = runCatching { engine().alternates(args) }.getOrElse { return emptyList() }
+        val raw = try {
+            engine().alternates(args)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return emptyList()
+        }
         if (raw.isBlank()) return emptyList()
         val list = runCatching {
             pluginJson.decodeFromString<List<JsResolveResult>>(raw)
@@ -391,6 +404,9 @@ class JsStreamProvider(
     }
 
     private fun wrap(cause: Throwable, replaceArkoseMarker: Boolean = false): Throwable {
+        // Cancellation must never be relabeled as a plugin failure: the
+        // registry's guard (and structured concurrency) depend on seeing it.
+        if (cause is CancellationException) throw cause
         // Login keeps the raw marker (the sign-in path parses and completes
         // it); every other path surfaces the named text, never the JSON.
         if (replaceArkoseMarker && isArkoseChallengeMarker(cause.message)) {

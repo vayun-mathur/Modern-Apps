@@ -8,6 +8,7 @@ import com.dylibso.chicory.runtime.Instance
 import com.dylibso.chicory.wasm.Parser
 import com.dylibso.chicory.wasm.types.MemoryLimits
 import com.vayunmathur.uniflix.domain.JsPluginManifest
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.runBlocking
@@ -201,7 +202,13 @@ class JsPluginEngine(
 
     /** Calls `alternates(args)`; `[]` when the plugin does not define it. */
     suspend fun alternates(argsJson: String): String =
-        runCatching { call("alternates", argsJson) }.getOrDefault("[]")
+        try {
+            call("alternates", argsJson)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            "[]"
+        }
 
     private suspend fun call(function: String, argsJson: String?, optional: Boolean = false): String {
         val qjs = runCatching { QuickJs.create(Dispatchers.Default) }.getOrElse {
@@ -262,6 +269,11 @@ class JsPluginEngine(
         } catch (e: TimeoutCancellationException) {
             qjs.interruptEvaluation()
             throw IllegalStateException("'${manifest.name}' timed out after ${timeoutMs}ms", e)
+        } catch (e: CancellationException) {
+            // Caller-scope cancellation must propagate untouched: relabeling
+            // it would let PluginRegistry fallbacks run after cancellation.
+            qjs.interruptEvaluation()
+            throw e
         } finally {
             for (sessionId in openWidevineSessions) {
                 runCatching { widevineCrypto.closeSession(sessionId) }
@@ -275,10 +287,12 @@ class JsPluginEngine(
     private fun failCall(t: Throwable): Nothing = throw t
 
     private fun mapError(cause: Throwable): Throwable {
-        // Structured cancellation (outer withTimeout) must propagate as-is so
-        // the caller's catch maps it to the timeout message; wrapping it here
-        // would defeat the deadline.
-        if (cause is TimeoutCancellationException) throw cause
+        // Structured cancellation must propagate untouched at every layer:
+        // wrapping it here would defeat PluginRegistry's cancellation guard
+        // and let fallbacks continue after the caller's scope is cancelled.
+        // (TimeoutCancellationException is a CancellationException; the outer
+        // catch in call() maps the engine's own deadline to a timeout error.)
+        if (cause is CancellationException) throw cause
         if (cause is QuickJsInterruptedException) {
             return IllegalStateException("'${manifest.name}' timed out after ${timeoutMs}ms")
         }
