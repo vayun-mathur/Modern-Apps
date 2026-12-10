@@ -15,7 +15,7 @@ import com.vayunmathur.library.ui.ModalNavigationDrawer
 import com.vayunmathur.library.ui.rememberDrawerState
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.OpenSettingsIfRequested
-import com.vayunmathur.library.util.rememberNavBackStack
+import com.vayunmathur.library.util.rememberLoadingNavBackStack
 import kotlinx.coroutines.launch
 
 @Composable
@@ -25,17 +25,26 @@ fun Navigation(viewModel: EmailViewModel) {
     val context = LocalContext.current
 
     val accounts by viewModel.accounts.collectAsStateWithLifecycle(emptyList())
+    val hasLoaded by viewModel.hasLoaded.collectAsStateWithLifecycle()
     val selectedAccountEmail by viewModel.selectedAccountEmail.collectAsStateWithLifecycle()
     val folders by viewModel.folders.collectAsStateWithLifecycle(emptyList())
     val selectedFolderName by viewModel.selectedFolderName.collectAsStateWithLifecycle()
     val outbox by viewModel.outbox.collectAsStateWithLifecycle(emptyList())
 
-    val backStack = rememberNavBackStack<Route>(Route.MessageList)
+    // Keep inbox messages subscribed during Route.Loading so initial Room rows
+    // emit and populate latestMessages before Route.MessageList first composes.
+    viewModel.messages.collectAsStateWithLifecycle(viewModel.latestMessages.value)
+
+    val backStack = rememberLoadingNavBackStack(
+        loading = Route.Loading,
+        ready = hasLoaded,
+        target = { Route.MessageList },
+    )
     backStack.OpenSettingsIfRequested(Route.Settings)
 
     val navigationRoute = IntentState.navigationRoute
-    LaunchedEffect(navigationRoute) {
-        if (navigationRoute != null) {
+    LaunchedEffect(navigationRoute, hasLoaded, accounts.isNotEmpty()) {
+        if (navigationRoute != null && hasLoaded && accounts.isNotEmpty()) {
             backStack.add(navigationRoute)
             IntentState.navigationRoute = null
         }

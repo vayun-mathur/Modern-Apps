@@ -18,7 +18,7 @@ _Install: ./install email (dev by default)._
 - Composer with inline images (HTML editor + CID spans) and an EML file viewer
 - Home-screen widget, rich notifications with actions, and assistant read/search intents
 **Architecture / data-flow:** `ui/` Compose screens → `platform/EmailViewModel` (+ `EmailManager`, send/draft action helpers) → `data/` Room stores (`*Dao`/`*Store` pairs + `EmailRepository`) fed by workers (`EmailSyncWorker`, `ImapIdleService`, `OutboxSendWorker`, `SnoozeWorker`) → `network/` raw IMAP/SMTP clients. `MainActivity.onCreateBeforeContent`: `NetworkClient.init(SYSTEM)` first, then widget previews, intent handling, hourly-sync schedule, outbox flush, IDLE start, and two one-time backfills.
-**Entry points + reading order:** `Route` (`MessageList` / `MessageThread` / `Composer` / `Outbox` / `Drafts` / `AddAccount` / `AddAccountForm` / `Settings` / `EmlViewer` / `UnsubscribeDialog` / `MessageDetailsDialog`) → `MainActivity.kt` → `Navigation.kt` → `ui/MainContent.kt` → `platform/EmailViewModel.kt` → `data/EmailRepository.kt`.
+**Entry points + reading order:** `Route` (`Loading` / `MessageList` / `MessageThread` / `Composer` / `Outbox` / `Drafts` / `AddAccount` / `AddAccountForm` / `Settings` / `EmlViewer` / `UnsubscribeDialog` / `MessageDetailsDialog`) → `MainActivity.kt` → `Navigation.kt` → `ui/MainContent.kt` → `platform/EmailViewModel.kt` → `data/EmailRepository.kt`.
 **Gotchas:**
 - `NetworkClient.init(this, TrustBundle.SYSTEM)` must stay first in `onCreateBeforeContent` — mail servers need system CAs, not the first-party bundle
 - `DateMillisBackfill`/`PeekContentBackfill` are one-time migrations gated on `runIfNeeded`; skipping them breaks sort order and snippet previews
@@ -90,6 +90,7 @@ _Install: ./install email (dev by default)._
 - com/vayunmathur/email/platform/IntentState.kt
 ### ui/ — list, thread, composer, account flows
 - com/vayunmathur/email/ui/MainContent.kt
+- com/vayunmathur/email/ui/EmailLoadingScreen.kt — startup `Route.Loading` chrome (inbox top bar, drawer menu, compose FAB, `isRefreshing = true`, no empty state) until `EmailViewModel.hasLoaded` emits
 - com/vayunmathur/email/ui/MessageListScreen.kt
 - com/vayunmathur/email/ui/MessageThreadScreen.kt — thread pane: strip + one open message, no outer scroller
 - com/vayunmathur/email/ui/ThreadMessageStrip.kt

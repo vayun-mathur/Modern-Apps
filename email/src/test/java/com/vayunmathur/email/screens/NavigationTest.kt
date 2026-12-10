@@ -149,4 +149,19 @@ class NavigationTest {
                 composeRule.onAllNodesWithText("me@x.com", substring = true).fetchSemanticsNodes().isNotEmpty()
         }
     }
+
+    @Test
+    fun `main content shows add account gate after load when database has no accounts`() {
+        runBlocking { db.accountDao().deleteAccount(EmailAccount(email = "me@x.com")) }
+        val emptyVm = EmailViewModel(context)
+        try {
+            composeRule.setContent { MainContent(viewModel = emptyVm) }
+            composeRule.waitUntil(15_000) {
+                composeRule.onAllNodesWithText("Gmail", substring = true).fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithText("Gmail", substring = true).assertIsDisplayed()
+        } finally {
+            emptyVm.viewModelScope.cancel()
+        }
+    }
 }

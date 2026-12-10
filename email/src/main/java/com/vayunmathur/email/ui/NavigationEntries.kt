@@ -6,6 +6,7 @@ import com.vayunmathur.email.platform.addAccountEntries
 import com.vayunmathur.library.util.EntryProviderScope
 import com.vayunmathur.library.util.ListDetailPage
 import com.vayunmathur.library.util.ListPage
+import com.vayunmathur.library.util.LoadingPage
 import com.vayunmathur.library.util.MorphPage
 import com.vayunmathur.library.util.NavBackStack
 
@@ -15,6 +16,12 @@ internal fun EntryProviderScope<Route>.emailEntries(
     backStack: NavBackStack<Route>,
     onOpenDrawer: () -> Unit,
 ) {
+    entry<Route.Loading>(metadata = LoadingPage()) {
+        EmailLoadingScreen(
+            onOpenDrawer = onOpenDrawer,
+            onComposeClick = { backStack.add(Route.Composer()) },
+        )
+    }
     entry<Route.MessageList>(metadata = ListPage()) {
         MessageListPage(
             viewModel = viewModel,

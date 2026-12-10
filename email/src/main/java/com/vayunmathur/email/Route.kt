@@ -7,6 +7,9 @@ import kotlinx.serialization.Serializable
 /** Navigation destinations for the email app. */
 sealed interface Route : NavKey {
     @Serializable
+    /** Startup loading destination shown until initial Room account and message data emits. */
+    data object Loading : Route
+    @Serializable
     /** Destination showing the unified message list. */
     object MessageList : Route
     @Serializable

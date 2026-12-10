@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -61,13 +62,18 @@ class EmailViewModel(application: Application) :
      * app at startup. Construction failure now degrades to the same empty
      * list as an open failure at collection time.
      */
-    private fun <T> dbFlowOrEmpty(step: String, source: () -> Flow<List<T>>): Flow<List<T>> =
+    private fun <T> dbFlowOrEmpty(
+        step: String,
+        onBuildFailure: () -> Unit = {},
+        source: () -> Flow<List<T>>,
+    ): Flow<List<T>> =
         try {
             source()
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (failure: Throwable) {
             Log.status("EmailViewModel", "$step unavailable; database failed to build", failure)
+            onBuildFailure()
             flowOf(emptyList())
         }
 
@@ -79,16 +85,38 @@ class EmailViewModel(application: Application) :
     val send = EmailSendActions(viewModelScope, appContext, emailManager)
     val aiSummaryHelper = AiSummaryHelper(appContext)
 
+    private val _hasLoadedAccounts = MutableStateFlow(false)
+    private val _hasLoadedMessages = MutableStateFlow(false)
+    private val _hasInitializedAccount = MutableStateFlow(false)
+
+    /**
+     * Flips true once initial Room accounts, account selection, and inbox
+     * messages have emitted at least once — even when empty.
+     */
+    val hasLoaded: StateFlow<Boolean> =
+        combine(_hasLoadedAccounts, _hasLoadedMessages, _hasInitializedAccount) { acc, msgs, initDone ->
+            acc && msgs && initDone
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    private val _latestMessages = MutableStateFlow<List<EmailPreview>>(emptyList())
+
+    /** Latest emitted inbox/folder messages so [MessageListPage] renders without a blank first frame. */
+    val latestMessages: StateFlow<List<EmailPreview>> = _latestMessages
+
     // If the database will not open on this device (#939: SQLCipher
     // passphrase / Keystore / migration failure in the shared Room layer),
     // the accounts flow must degrade to "no accounts" — the Add Account
     // gate — instead of escaping viewModelScope and crashing the process
     // a second after that gate first composes from the initial emptyList.
     val accounts: StateFlow<List<EmailAccount>> =
-        dbFlowOrEmpty("Accounts") { accountsDao.getAccountsFlow() }
+        dbFlowOrEmpty("Accounts", onBuildFailure = { _hasLoadedAccounts.value = true }) {
+            accountsDao.getAccountsFlow()
+        }
+            .onEach { _hasLoadedAccounts.value = true }
             .catch { failure ->
                 if (failure is kotlinx.coroutines.CancellationException) throw failure
                 Log.status("EmailViewModel", "Accounts unavailable; database failed to open", failure)
+                _hasLoadedAccounts.value = true
                 emit(emptyList())
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -167,22 +195,25 @@ class EmailViewModel(application: Application) :
     // and a cleared search come back instantly.
     @OptIn(FlowPreview::class)
     private val messagesRaw: Flow<List<EmailPreview>> = combine(
+        _hasInitializedAccount.filter { it },
         _selectedAccountEmail,
         _selectedFolderName,
         _searchQuery.debounce { query -> if (query.isEmpty()) 0L else SEARCH_DEBOUNCE_MS }
-    ) { email, folder, query ->
+    ) { _, email, folder, query ->
         Triple(email, folder, query)
     }.flatMapLatest { (email, folder, query) ->
         val now = System.currentTimeMillis()
-        if (email == null) {
-            // Unified Inbox
-            if (query.isEmpty()) queriesDao.getUnifiedMessagesPreviewFlow("INBOX", now)
-            else queriesDao.searchUnifiedMessagesPreviewFlow("INBOX", query, now)
-        } else {
-            if (query.isEmpty()) {
-                queriesDao.getMessagesPreviewFlow(email, folder, now)
+        dbFlowOrEmpty("Messages") {
+            if (email == null) {
+                // Unified Inbox
+                if (query.isEmpty()) queriesDao.getUnifiedMessagesPreviewFlow("INBOX", now)
+                else queriesDao.searchUnifiedMessagesPreviewFlow("INBOX", query, now)
             } else {
-                queriesDao.searchMessagesPreviewFlow(email, folder, query, now)
+                if (query.isEmpty()) {
+                    queriesDao.getMessagesPreviewFlow(email, folder, now)
+                } else {
+                    queriesDao.searchMessagesPreviewFlow(email, folder, query, now)
+                }
             }
         }
     }
@@ -201,6 +232,16 @@ class EmailViewModel(application: Application) :
         if (addrs.isEmpty()) msgs
         else msgs.filter { m -> addrs.none { m.from.lowercase().contains(it) } }
     }
+        .onEach { list ->
+            _latestMessages.value = list
+            _hasLoadedMessages.value = true
+        }
+        .catch { failure ->
+            if (failure is kotlinx.coroutines.CancellationException) throw failure
+            Log.status("EmailViewModel", "Messages unavailable; database failed to open", failure)
+            _hasLoadedMessages.value = true
+            emit(emptyList())
+        }
 
     init {
         viewModelScope.launch {
@@ -215,11 +256,14 @@ class EmailViewModel(application: Application) :
                 throw cancelled
             } catch (failure: Throwable) {
                 Log.status("EmailViewModel", "Initial account load failed; database unavailable", failure)
+            } finally {
+                _hasInitializedAccount.value = true
             }
         }
     }
 
     fun selectAccount(email: String) {
+        _hasInitializedAccount.value = true
         _selectedAccountEmail.value = if (email.isEmpty()) null else email
         _selectedFolderName.value = "INBOX"
         _searchQuery.value = ""

@@ -27,6 +27,7 @@ import com.vayunmathur.library.util.rememberNavBackStack
 @Composable
 fun MainContent(viewModel: EmailViewModel) {
     val accounts by viewModel.accounts.collectAsStateWithLifecycle(emptyList())
+    val hasLoaded by viewModel.hasLoaded.collectAsStateWithLifecycle()
     // Contextual notification ask (todo/files pattern: system request only at
     // first use, never on first frame): once a first account exists, mail
     // notifications become relevant, so ask once then and persist that we asked.
@@ -65,8 +66,8 @@ fun MainContent(viewModel: EmailViewModel) {
     // Hold an EML viewer route locally while no accounts exist so clearing
     // IntentState does not immediately drop the viewer back to AddAccount.
     var standaloneEmlRoute by remember { mutableStateOf<Route.EmlViewer?>(null) }
-    LaunchedEffect(navigationRoute, accounts.isEmpty()) {
-        if (accounts.isEmpty() && navigationRoute is Route.EmlViewer) {
+    LaunchedEffect(navigationRoute, hasLoaded, accounts.isEmpty()) {
+        if (hasLoaded && accounts.isEmpty() && navigationRoute is Route.EmlViewer) {
             standaloneEmlRoute = navigationRoute
             IntentState.navigationRoute = null
         } else if (accounts.isNotEmpty() && standaloneEmlRoute != null) {
@@ -75,7 +76,7 @@ fun MainContent(viewModel: EmailViewModel) {
         }
     }
 
-    if (accounts.isEmpty()) {
+    if (hasLoaded && accounts.isEmpty()) {
         val eml = standaloneEmlRoute
         if (eml != null) {
             EmlViewerScreen(

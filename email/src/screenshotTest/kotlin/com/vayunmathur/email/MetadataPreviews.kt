@@ -10,6 +10,7 @@ import com.vayunmathur.email.data.EmailPreview
 import com.vayunmathur.email.ui.AddAccountFormScreen
 import com.vayunmathur.email.ui.AddAccountScreen
 import com.vayunmathur.email.ui.EmailDrawerContent
+import com.vayunmathur.email.ui.EmailLoadingScreen
 import com.vayunmathur.email.ui.MessageListScreen
 import com.vayunmathur.email.ui.MessageThreadScreen
 import com.vayunmathur.email.data.BlockedSender
@@ -66,11 +67,11 @@ private const val EXPANDED = "spec:width=1280dp,height=800dp,dpi=240"
  *    JUnit tests and needs a real class to attach them to — top-level functions land in a
  *    synthetic `…Kt` facade and are silently skipped.
  *
- * Coverage: every route has a capture. `MessageList` (list/search/drawer),
- * `MessageThread`, `AddAccount` + `AddAccountForm`, `Composer`, `Outbox`,
- * `Drafts`, `Settings`, the plain-text `EmlViewer` slice, and the
- * `UnsubscribeDialog` / `MessageDetailsDialog` dialog routes are rendered
- * from fixed literals through their stateless slices.
+ * Coverage: every route has a capture. `Loading`, `MessageList`
+ * (list/search/drawer), `MessageThread`, `AddAccount` + `AddAccountForm`,
+ * `Composer`, `Outbox`, `Drafts`, `Settings`, the plain-text `EmlViewer` slice,
+ * and the `UnsubscribeDialog` / `MessageDetailsDialog` dialog routes are
+ * rendered from fixed literals through their stateless slices.
  */
 class MetadataPreviews {
 
@@ -321,6 +322,15 @@ class MetadataPreviews {
                 toEmail = WORK,
                 onDismiss = {},
             )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "16-loading", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview16Loading() {
+        DynamicTheme(darkTheme = true) {
+            EmailLoadingScreen()
         }
     }
 }

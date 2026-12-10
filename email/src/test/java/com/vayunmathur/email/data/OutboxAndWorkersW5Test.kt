@@ -121,6 +121,7 @@ class OutboxAndWorkersW5Test {
     fun routeSerializerRoundTripsEveryDestination() {
         val json = Json { classDiscriminator = "type" }
         val routes: List<Route> = listOf(
+            Route.Loading,
             Route.MessageList,
             Route.MessageThread("me@x.com", "thread-1"),
             Route.Composer("a@b.com", "Hi", "Body", "mid-1", "refs", 7L),

@@ -14,7 +14,7 @@ fun MessageListPage(
     onComposeClick: () -> Unit,
     onOpenDrawer: () -> Unit
 ) {
-    val messages by viewModel.messages.collectAsStateWithLifecycle(emptyList())
+    val messages by viewModel.messages.collectAsStateWithLifecycle(viewModel.latestMessages.value)
     val selectedAccountEmail by viewModel.selectedAccountEmail.collectAsStateWithLifecycle()
     val selectedFolderName by viewModel.selectedFolderName.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()

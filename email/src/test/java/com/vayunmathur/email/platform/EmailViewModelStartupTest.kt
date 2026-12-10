@@ -88,11 +88,15 @@ class EmailViewModelStartupTest {
             assertEquals(emptyList(), viewModel.outbox.first())
             assertEquals(emptyList(), viewModel.drafts.first())
             assertEquals(emptyList(), viewModel.blockedSenders.first())
+            assertEquals(emptyList(), viewModel.accounts.first())
+            assertEquals(emptyList(), viewModel.messages.first())
         }
         // The failure-empties count as loaded so the screens do not spin
         // forever behind a database that will never open on this device.
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
         assertTrue(viewModel.hasLoadedOutbox.value)
         assertTrue(viewModel.hasLoadedDrafts.value)
+        assertTrue(viewModel.hasLoaded.value)
     }
 
     @Test
