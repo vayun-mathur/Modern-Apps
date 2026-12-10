@@ -43,6 +43,7 @@ struct qspi {
 
 /* One UWB transceiver per board; a static instance avoids needing an allocator here. */
 static struct qspi the_spi;
+static struct k_spinlock spi_state_lock;
 
 /* Number of opening transfers to hexdump, which is enough to cover the device-id probe. */
 #define TRACE_XFERS 4
@@ -71,13 +72,10 @@ void ff_qorvo_spi_isr_stats(uint32_t *total, uint32_t *in_isr)
 struct qspi *qspi_open(const struct qspi_instance *instance)
 {
 	const struct device *dev;
+	k_spinlock_key_t key;
 
 	if (instance == NULL || instance->dev == NULL) {
 		LOG_ERR("qspi_open: no device in instance");
-		return NULL;
-	}
-	if (the_spi.in_use) {
-		LOG_ERR("qspi_open: already open");
 		return NULL;
 	}
 	dev = (const struct device *)instance->dev;
@@ -86,19 +84,32 @@ struct qspi *qspi_open(const struct qspi_instance *instance)
 		return NULL;
 	}
 
+	key = k_spin_lock(&spi_state_lock);
+	if (the_spi.in_use) {
+		k_spin_unlock(&spi_state_lock, key);
+		LOG_ERR("qspi_open: already open");
+		return NULL;
+	}
 	memset(&the_spi, 0, sizeof(the_spi));
 	the_spi.dev = dev;
 	the_spi.in_use = true;
+	k_spin_unlock(&spi_state_lock, key);
 	return &the_spi;
 }
 
 enum qerr qspi_close(struct qspi *spi)
 {
+	k_spinlock_key_t key;
+
 	if (spi == NULL) {
 		return QERR_EINVAL;
 	}
+	key = k_spin_lock(&spi_state_lock);
 	spi->in_use = false;
 	spi->dev = NULL;
+	spi->done_cb = NULL;
+	spi->done_arg = NULL;
+	k_spin_unlock(&spi_state_lock, key);
 	return QERR_SUCCESS;
 }
 
@@ -191,8 +202,12 @@ enum qerr qspi_transceive(struct qspi *spi, const struct qspi_transfer *xfer)
 	 */
 	if (traced < TRACE_XFERS) {
 		traced++;
-		LOG_HEXDUMP_DBG(xfer->tx_buf, MIN(xfer->tx_size, 8U), "spi tx");
-		LOG_HEXDUMP_DBG(xfer->rx_buf, MIN(xfer->rx_size, 8U), "spi rx");
+		if (xfer->tx_buf != NULL && xfer->tx_size > 0U) {
+			LOG_HEXDUMP_DBG(xfer->tx_buf, MIN(xfer->tx_size, 8U), "spi tx");
+		}
+		if (xfer->rx_buf != NULL && xfer->rx_size > 0U) {
+			LOG_HEXDUMP_DBG(xfer->rx_buf, MIN(xfer->rx_size, 8U), "spi rx");
+		}
 	}
 
 	if (spi->done_cb) {

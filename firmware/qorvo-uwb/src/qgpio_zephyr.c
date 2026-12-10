@@ -36,6 +36,7 @@ struct cb_entry {
 };
 
 static struct cb_entry callbacks[MAX_CALLBACKS];
+static struct k_spinlock callbacks_lock;
 
 /*
  * The qgpio callback is dispatched from a thread, not from the GPIOTE ISR.
@@ -279,8 +280,20 @@ static void irq_dispatch_thread(void *a, void *b, void *c)
 		pending = atomic_and(&irq_pending, 0);
 
 		for (int i = 0; i < MAX_CALLBACKS; i++) {
-			if ((pending & BIT(i)) && callbacks[i].used && callbacks[i].cb) {
-				callbacks[i].cb(callbacks[i].arg);
+			if (pending & BIT(i)) {
+				qgpio_irq_cb cb = NULL;
+				void *arg = NULL;
+				k_spinlock_key_t key = k_spin_lock(&callbacks_lock);
+
+				if (callbacks[i].used && callbacks[i].cb) {
+					cb = callbacks[i].cb;
+					arg = callbacks[i].arg;
+				}
+				k_spin_unlock(&callbacks_lock, key);
+
+				if (cb != NULL) {
+					cb(arg);
+				}
 			}
 		}
 	}
@@ -290,18 +303,34 @@ enum qerr qgpio_pin_irq_set_callback(const struct qgpio *qgpio_pin, qgpio_irq_cb
 {
 	const struct gpio_dt_spec *spec = spec_of(qgpio_pin);
 	struct cb_entry *entry = NULL;
+	bool was_used = false;
+	k_spinlock_key_t key;
 	int rc;
 
 	if (spec == NULL) {
 		return QERR_EINVAL;
 	}
 
+	key = k_spin_lock(&callbacks_lock);
 	/* Re-registering the same pin replaces its handler rather than leaking a slot. */
 	for (int i = 0; i < MAX_CALLBACKS; i++) {
 		if (callbacks[i].used && callbacks[i].spec == spec) {
 			entry = &callbacks[i];
+			was_used = true;
 			break;
 		}
+	}
+	if (cb == NULL) {
+		if (entry != NULL) {
+			entry->cb = NULL;
+			entry->arg = NULL;
+			entry->used = false;
+		}
+		k_spin_unlock(&callbacks_lock, key);
+		if (entry != NULL) {
+			(void)gpio_remove_callback_dt(spec, &entry->zephyr_cb);
+		}
+		return QERR_SUCCESS;
 	}
 	if (entry == NULL) {
 		for (int i = 0; i < MAX_CALLBACKS; i++) {
@@ -312,23 +341,36 @@ enum qerr qgpio_pin_irq_set_callback(const struct qgpio *qgpio_pin, qgpio_irq_cb
 		}
 	}
 	if (entry == NULL) {
+		k_spin_unlock(&callbacks_lock, key);
 		LOG_ERR("no free GPIO callback slot");
 		return QERR_ENOMEM;
 	}
+	/* Mark slot reserved with cb=NULL while reconfiguring so dispatch never sees torn state. */
+	entry->spec = spec;
+	entry->cb = NULL;
+	entry->arg = NULL;
+	entry->used = true;
+	k_spin_unlock(&callbacks_lock, key);
 
-	if (entry->used) {
+	if (was_used) {
 		(void)gpio_remove_callback_dt(spec, &entry->zephyr_cb);
 	}
-	entry->spec = spec;
-	entry->cb = cb;
-	entry->arg = arg;
 	gpio_init_callback(&entry->zephyr_cb, on_gpio_event, BIT(spec->pin));
 	rc = gpio_add_callback_dt(spec, &entry->zephyr_cb);
 	if (rc < 0) {
+		key = k_spin_lock(&callbacks_lock);
+		entry->spec = NULL;
+		entry->cb = NULL;
+		entry->arg = NULL;
+		entry->used = false;
+		k_spin_unlock(&callbacks_lock, key);
 		LOG_ERR("gpio_add_callback_dt: %d", rc);
 		return QERR_EIO;
 	}
-	entry->used = true;
+	key = k_spin_lock(&callbacks_lock);
+	entry->cb = cb;
+	entry->arg = arg;
+	k_spin_unlock(&callbacks_lock, key);
 	LOG_INF("irq callback registered on %s.%u", spec->port->name, spec->pin);
 	return QERR_SUCCESS;
 }

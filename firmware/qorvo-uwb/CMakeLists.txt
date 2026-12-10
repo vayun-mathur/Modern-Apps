@@ -90,8 +90,6 @@ zephyr_library_sources(
   #    persistent_time, which only has an nrfx implementation.
   # mcps_crypto_psa.c replaces Src/UWB/mcps_crypto.c so the image has one crypto
   # provider rather than PSA plus Nordic's nrf_crypto.
-  src/qspi_zephyr.c
-  src/qgpio_zephyr.c
   src/qplatform_zephyr.c
   src/qhal_extras_zephyr.c
   src/l1_config_storage_zephyr.c

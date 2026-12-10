@@ -43,6 +43,7 @@ struct qthread {
 };
 
 static struct qthread threads[MAX_THREADS];
+static struct k_spinlock threads_lock;
 
 static void zephyr_thread_entry(void *p1, void *p2, void *p3)
 {
@@ -56,12 +57,13 @@ struct qthread *qthread_create(qthread_func thread, void *arg, const char *name,
 			       uint32_t stack_size, enum qthread_priority prio)
 {
 	struct qthread *th = NULL;
+	k_spinlock_key_t key;
 	size_t size;
 
 	if (thread == NULL || name == NULL) {
 		return NULL;
 	}
-	if (prio >= QTHREAD_PRIORITY_MAX) {
+	if ((unsigned int)prio >= (unsigned int)QTHREAD_PRIORITY_MAX) {
 		return NULL;
 	}
 
@@ -69,12 +71,16 @@ struct qthread *qthread_create(qthread_func thread, void *arg, const char *name,
 	LOG_INF("qthread_create('%s'): caller stack %p size %u prio %d -> allocating %u bytes",
 		name, stack, stack_size, (int)prio, (unsigned int)size);
 
+	key = k_spin_lock(&threads_lock);
 	for (int i = 0; i < MAX_THREADS; i++) {
 		if (!threads[i].used) {
 			th = &threads[i];
+			th->used = true;
+			th->stack = NULL;
 			break;
 		}
 	}
+	k_spin_unlock(&threads_lock, key);
 	if (th == NULL) {
 		LOG_ERR("out of qthread slots");
 		return NULL;
@@ -87,11 +93,13 @@ struct qthread *qthread_create(qthread_func thread, void *arg, const char *name,
 	 */
 	th->stack = k_thread_stack_alloc(size, 0);
 	if (th->stack == NULL) {
+		key = k_spin_lock(&threads_lock);
+		th->used = false;
+		k_spin_unlock(&threads_lock, key);
 		LOG_ERR("k_thread_stack_alloc(%u) failed for '%s'", (unsigned int)size, name);
 		return NULL;
 	}
 
-	th->used = true;
 	k_thread_create(&th->thread, th->stack, size, zephyr_thread_entry, thread, arg, NULL,
 			K_PRIO_PREEMPT((int)prio), 0, K_NO_WAIT);
 	k_thread_name_set(&th->thread, name);
@@ -100,11 +108,17 @@ struct qthread *qthread_create(qthread_func thread, void *arg, const char *name,
 
 static void release(struct qthread *thread)
 {
-	if (thread->stack != NULL) {
-		(void)k_thread_stack_free(thread->stack);
-		thread->stack = NULL;
-	}
+	k_thread_stack_t *stack;
+	k_spinlock_key_t key = k_spin_lock(&threads_lock);
+
+	stack = thread->stack;
+	thread->stack = NULL;
 	thread->used = false;
+	k_spin_unlock(&threads_lock, key);
+
+	if (stack != NULL) {
+		(void)k_thread_stack_free(stack);
+	}
 }
 
 enum qerr qthread_join(struct qthread *thread)

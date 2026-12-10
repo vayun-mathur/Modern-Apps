@@ -36,6 +36,7 @@ struct qtimer {
 };
 
 static struct qtimer timers[MAX_TIMERS];
+static struct k_spinlock timers_lock;
 
 /*
  * Bring-up instrumentation. llhw drives its ranging schedule off this timer, so the wait
@@ -91,19 +92,28 @@ static void on_expiry(struct k_timer *t)
 struct qtimer *qtimer_init(uint8_t qtimer_id, const struct qtimer_config *config,
 			   qtimer_cb handler, void *arg)
 {
+	k_spinlock_key_t key;
+	struct qtimer *q = NULL;
+
 	ARG_UNUSED(qtimer_id);
 	ARG_UNUSED(config);
 
+	key = k_spin_lock(&timers_lock);
 	for (int i = 0; i < MAX_TIMERS; i++) {
-		if (timers[i].used) {
-			continue;
+		if (!timers[i].used) {
+			q = &timers[i];
+			q->cb = handler;
+			q->arg = arg;
+			q->started_ticks = 0;
+			q->used = true;
+			break;
 		}
-		timers[i].cb = handler;
-		timers[i].arg = arg;
-		timers[i].started_ticks = 0;
-		timers[i].used = true;
-		k_timer_init(&timers[i].timer, on_expiry, NULL);
-		return &timers[i];
+	}
+	k_spin_unlock(&timers_lock, key);
+
+	if (q != NULL) {
+		k_timer_init(&q->timer, on_expiry, NULL);
+		return q;
 	}
 	LOG_ERR("out of qtimer slots");
 	return NULL;
@@ -113,11 +123,14 @@ enum qerr qtimer_start(const struct qtimer *timer, uint32_t us, bool periodic)
 {
 	/* The interface is const, but starting a timer necessarily mutates it. */
 	struct qtimer *q = (struct qtimer *)timer;
+	k_spinlock_key_t key;
 
 	if (q == NULL || !q->used) {
 		return QERR_EINVAL;
 	}
+	key = k_spin_lock(&timers_lock);
 	q->started_ticks = k_uptime_ticks();
+	k_spin_unlock(&timers_lock, key);
 	atomic_inc(&starts);
 	last_us = us;
 	last_periodic = periodic;
@@ -157,10 +170,19 @@ enum qerr qtimer_stop(const struct qtimer *timer)
 enum qerr qtimer_read(const struct qtimer *timer, uint32_t *us)
 {
 	struct qtimer *q = (struct qtimer *)timer;
+	int64_t started;
+	int64_t now;
+	int64_t elapsed;
+	k_spinlock_key_t key;
 
 	if (q == NULL || !q->used || us == NULL) {
 		return QERR_EINVAL;
 	}
-	*us = (uint32_t)k_ticks_to_us_floor64(k_uptime_ticks() - q->started_ticks);
+	key = k_spin_lock(&timers_lock);
+	started = q->started_ticks;
+	now = k_uptime_ticks();
+	k_spin_unlock(&timers_lock, key);
+	elapsed = (now > started) ? (now - started) : 0;
+	*us = (uint32_t)k_ticks_to_us_floor64(elapsed);
 	return QERR_SUCCESS;
 }

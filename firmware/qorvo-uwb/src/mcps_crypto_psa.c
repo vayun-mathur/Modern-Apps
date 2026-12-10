@@ -36,28 +36,48 @@ struct key_ctx {
 	bool encrypt; /* ECB only. */
 };
 
+static struct k_spinlock pool_lock;
 static struct key_ctx ccm_ctxs[MAX_CCM_CTX];
 static struct key_ctx ecb_ctxs[MAX_ECB_CTX];
 
 static struct key_ctx *alloc_ctx(struct key_ctx *pool, size_t n)
 {
+	k_spinlock_key_t key = k_spin_lock(&pool_lock);
+	struct key_ctx *res = NULL;
+
 	for (size_t i = 0; i < n; i++) {
 		if (!pool[i].used) {
 			pool[i].used = true;
-			return &pool[i];
+			pool[i].key = PSA_KEY_ID_NULL;
+			res = &pool[i];
+			break;
 		}
 	}
-	return NULL;
+	k_spin_unlock(&pool_lock, key);
+	return res;
 }
 
 static void free_ctx(struct key_ctx *ctx)
 {
-	if (ctx == NULL || !ctx->used) {
+	psa_key_id_t key_id = PSA_KEY_ID_NULL;
+	k_spinlock_key_t lock_key;
+
+	if (ctx == NULL) {
 		return;
 	}
-	(void)psa_destroy_key(ctx->key);
+	lock_key = k_spin_lock(&pool_lock);
+	if (!ctx->used) {
+		k_spin_unlock(&pool_lock, lock_key);
+		return;
+	}
+	key_id = ctx->key;
 	ctx->key = PSA_KEY_ID_NULL;
 	ctx->used = false;
+	k_spin_unlock(&pool_lock, lock_key);
+
+	if (key_id != PSA_KEY_ID_NULL) {
+		(void)psa_destroy_key(key_id);
+	}
 }
 
 enum qerr mcps_crypto_init(void)
@@ -109,6 +129,10 @@ static enum qerr cmac_digest(const uint8_t *key, size_t key_bits, const uint8_t 
 	psa_status_t status;
 	size_t out_len = 0;
 
+	if (key == NULL || out == NULL || (data_len > 0U && data == NULL)) {
+		return QERR_EINVAL;
+	}
+
 	psa_set_key_usage_flags(&attr, PSA_KEY_USAGE_SIGN_MESSAGE);
 	psa_set_key_algorithm(&attr, PSA_ALG_CMAC);
 	psa_set_key_type(&attr, PSA_KEY_TYPE_AES);
@@ -122,8 +146,8 @@ static enum qerr cmac_digest(const uint8_t *key, size_t key_bits, const uint8_t 
 	status = psa_mac_compute(key_id, PSA_ALG_CMAC, data, data_len, out, AES_BLOCK_LEN,
 				 &out_len);
 	(void)psa_destroy_key(key_id);
-	if (status != PSA_SUCCESS) {
-		LOG_ERR("psa_mac_compute: %d", (int)status);
+	if (status != PSA_SUCCESS || out_len != AES_BLOCK_LEN) {
+		LOG_ERR("psa_mac_compute: %d (len=%u)", (int)status, (unsigned int)out_len);
 		return QERR_EIO;
 	}
 	return QERR_SUCCESS;
@@ -168,7 +192,7 @@ int mcps_crypto_aead_aes_ccm_star_128_create(void **ccm_star_ctx, const uint8_t 
 	status = psa_import_key(&attr, key, 16, &ctx->key);
 	if (status != PSA_SUCCESS) {
 		LOG_ERR("ccm import_key: %d", (int)status);
-		ctx->used = false;
+		free_ctx(ctx);
 		return QERR_EIO;
 	}
 	*ccm_star_ctx = ctx;
@@ -198,14 +222,25 @@ static int ccm_crypt(void *ctx_, const uint8_t *nonce, const uint8_t *header,
 	psa_algorithm_t alg;
 	psa_status_t status;
 	size_t out_len = 0;
+	size_t finish_len = 0;
 	size_t tag_len = 0;
+	uint8_t *tail_out;
+	size_t tail_cap;
 
-	if (ctx == NULL || !ctx->used || nonce == NULL) {
+	if (ctx == NULL || !ctx->used || nonce == NULL || mac == NULL) {
 		return QERR_EINVAL;
 	}
-	if (mac_len == 0) {
+	if ((header_len > 0U && header == NULL) ||
+	    (data_len > 0U && (in == NULL || out == NULL))) {
+		return QERR_EINVAL;
+	}
+	if (mac_len == 0U) {
 		LOG_ERR("CCM* with a zero-length MIC is not supported");
 		return QERR_ENOTSUP;
+	}
+	/* NIST SP 800-38C / PSA CCM permits even tag lengths in [4, 16]. */
+	if (mac_len < 4U || mac_len > AES_BLOCK_LEN || (mac_len & 1U) != 0U) {
+		return QERR_EINVAL;
 	}
 
 	alg = PSA_ALG_AEAD_WITH_SHORTENED_TAG(PSA_ALG_CCM, mac_len);
@@ -230,14 +265,24 @@ static int ccm_crypt(void *ctx_, const uint8_t *nonce, const uint8_t *header,
 	}
 	if (data_len) {
 		status = psa_aead_update(&op, in, data_len, out, data_len, &out_len);
-		if (status != PSA_SUCCESS) {
+		if (status != PSA_SUCCESS || out_len > data_len) {
 			goto err;
 		}
 	}
+	tail_cap = data_len - out_len;
+	tail_out = (tail_cap > 0U) ? (out + out_len) : NULL;
 	if (encrypt) {
-		status = psa_aead_finish(&op, NULL, 0, &out_len, mac, mac_len, &tag_len);
+		status = psa_aead_finish(&op, tail_out, tail_cap, &finish_len, mac, mac_len,
+					 &tag_len);
+		if (status == PSA_SUCCESS &&
+		    ((out_len + finish_len) != data_len || tag_len != mac_len)) {
+			status = PSA_ERROR_CORRUPTION_DETECTED;
+		}
 	} else {
-		status = psa_aead_verify(&op, NULL, 0, &out_len, mac, mac_len);
+		status = psa_aead_verify(&op, tail_out, tail_cap, &finish_len, mac, mac_len);
+		if (status == PSA_SUCCESS && (out_len + finish_len) != data_len) {
+			status = PSA_ERROR_CORRUPTION_DETECTED;
+		}
 	}
 	if (status != PSA_SUCCESS) {
 		goto err;
@@ -245,6 +290,10 @@ static int ccm_crypt(void *ctx_, const uint8_t *nonce, const uint8_t *header,
 	return QERR_SUCCESS;
 
 err:
+	/* Never leave unauthenticated plaintext in `out` when decrypt/verify fails. */
+	if (!encrypt && out != NULL && data_len > 0U) {
+		memset(out, 0, data_len);
+	}
 	/* A decrypt failure here is usually an authentication failure, which on the
 	 * ranging path means the peer's STS key doesn't match ours. */
 	LOG_ERR("CCM* %s failed: %d", encrypt ? "encrypt" : "decrypt", (int)status);
@@ -317,7 +366,7 @@ static int ecb_create(void **ecb_ctx, const uint8_t *key, bool encrypt)
 	status = psa_import_key(&attr, key, 16, &ctx->key);
 	if (status != PSA_SUCCESS) {
 		LOG_ERR("ecb import_key: %d", (int)status);
-		ctx->used = false;
+		free_ctx(ctx);
 		return QERR_EIO;
 	}
 	*ecb_ctx = ctx;
@@ -349,6 +398,9 @@ int mcps_crypto_aes_ecb_128_encrypt_decrypt(void *ctx_, const uint8_t *data,
 	if (ctx == NULL || !ctx->used || data == NULL || out == NULL) {
 		return QERR_EINVAL;
 	}
+	if (data_len == 0U) {
+		return QERR_SUCCESS;
+	}
 	if (data_len % AES_BLOCK_LEN) {
 		return QERR_EINVAL;
 	}
@@ -358,9 +410,9 @@ int mcps_crypto_aes_ecb_128_encrypt_decrypt(void *ctx_, const uint8_t *data,
 						   data_len, out, data_len, &out_len)
 			      : psa_cipher_decrypt(ctx->key, PSA_ALG_ECB_NO_PADDING, data,
 						   data_len, out, data_len, &out_len);
-	if (status != PSA_SUCCESS) {
-		LOG_ERR("psa_cipher_%s: %d", ctx->encrypt ? "encrypt" : "decrypt",
-			(int)status);
+	if (status != PSA_SUCCESS || out_len != data_len) {
+		LOG_ERR("psa_cipher_%s: %d (len=%u)", ctx->encrypt ? "encrypt" : "decrypt",
+			(int)status, (unsigned int)out_len);
 		return QERR_EIO;
 	}
 	return QERR_SUCCESS;

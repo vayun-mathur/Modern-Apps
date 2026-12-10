@@ -24,7 +24,9 @@
 #include <zephyr/drivers/gpio.h>
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
+#include <zephyr/sys/atomic.h>
 
+#include <stdint.h>
 #include <string.h>
 
 LOG_MODULE_REGISTER(qorvo_qhal, CONFIG_QORVO_UWB_LOG_LEVEL);
@@ -39,29 +41,40 @@ extern struct qspi_config qm33_qspi_config;
 /*
  * The DW3000 powers up asleep. dwt_probe() calls the wakeup path during probing, which
  * is what clears this.
+ *
+ * Serialized with a mutex rather than qirq_lock(): dwt_entersleep() issues blocking SPI
+ * transfers through Zephyr's spi_transceive() (which waits on SPIM completion IRQs via
+ * k_sem_take), and qpwr_uwb_wakeup() sleeps ~900 us — holding irq_lock across either
+ * deadlocks the SPIM completion interrupt or starves BLE timing. The flags themselves are
+ * atomic so qpwr_uwb_is_sleeping()/qpwr_is_lpm_enabled() remain ISR-safe.
  */
-static bool uwb_sleeping = true;
-static bool lpm_enabled;
+static K_MUTEX_DEFINE(pwr_lock);
+static atomic_t uwb_sleeping = ATOMIC_INIT(1);
+static atomic_t lpm_enabled = ATOMIC_INIT(0);
 
 /* ---- Transceiver power ------------------------------------------------- */
 
 enum qerr qpwr_uwb_sleep(void)
 {
-	int key = qirq_lock();
-
-	if (!uwb_sleeping) {
-		dwt_entersleep(DWT_DW_IDLE_RC);
-		uwb_sleeping = true;
+	if (k_is_in_isr()) {
+		return QERR_ENOTSUP;
 	}
-	qirq_unlock(key);
+	k_mutex_lock(&pwr_lock, K_FOREVER);
+	if (!atomic_get(&uwb_sleeping)) {
+		dwt_entersleep(DWT_DW_IDLE_RC);
+		atomic_set(&uwb_sleeping, 1);
+	}
+	k_mutex_unlock(&pwr_lock);
 	return QERR_SUCCESS;
 }
 
 enum qerr qpwr_uwb_wakeup(void)
 {
-	int key = qirq_lock();
-
-	if (uwb_sleeping) {
+	if (k_is_in_isr()) {
+		return QERR_ENOTSUP;
+	}
+	k_mutex_lock(&pwr_lock, K_FOREVER);
+	if (atomic_get(&uwb_sleeping)) {
 		/*
 		 * Waking the DW3000 is a CS pulse, not an SPI transfer: hold CS low long
 		 * enough and the part comes up. Zephyr's SPI driver owns this pin, so it
@@ -81,30 +94,30 @@ enum qerr qpwr_uwb_wakeup(void)
 			(void)gpio_pin_set_dt(cs, 0);
 			qtime_usleep(WAKEUP_DELAY_US);
 		}
-		uwb_sleeping = false;
+		atomic_set(&uwb_sleeping, 0);
 	}
-	qirq_unlock(key);
+	k_mutex_unlock(&pwr_lock);
 	return QERR_SUCCESS;
 }
 
 bool qpwr_uwb_is_sleeping(void)
 {
-	return uwb_sleeping;
+	return atomic_get(&uwb_sleeping) != 0;
 }
 
 void qpwr_enable_lpm(void)
 {
-	lpm_enabled = true;
+	atomic_set(&lpm_enabled, 1);
 }
 
 void qpwr_disable_lpm(void)
 {
-	lpm_enabled = false;
+	atomic_set(&lpm_enabled, 0);
 }
 
 bool qpwr_is_lpm_enabled(void)
 {
-	return lpm_enabled;
+	return atomic_get(&lpm_enabled) != 0;
 }
 
 enum qerr qpwr_set_min_inactivity_s4(uint32_t time_ms)
@@ -184,8 +197,9 @@ void qrtc_update_rtc_systime(int64_t updated_rtc_us, uint32_t updated_systime)
 
 enum qerr qflash_write(uint32_t dst_addr, void *src_addr, uint32_t size)
 {
-	const uint32_t ram_start = CONFIG_SRAM_BASE_ADDRESS;
-	const uint32_t ram_end = CONFIG_SRAM_BASE_ADDRESS + (CONFIG_SRAM_SIZE * 1024);
+	const uint32_t ram_start = (uint32_t)CONFIG_SRAM_BASE_ADDRESS;
+	const uint32_t ram_size = (uint32_t)CONFIG_SRAM_SIZE * 1024U;
+	const uint32_t ram_end = ram_start + ram_size;
 
 	if (src_addr == NULL || size == 0U) {
 		return QERR_EINVAL;
@@ -193,21 +207,20 @@ enum qerr qflash_write(uint32_t dst_addr, void *src_addr, uint32_t size)
 
 	/*
 	 * l1_config is the only caller, storing its configuration and that config's
-	 * SHA-256 to what it believes is persistent memory. Both live in .data here (see
-	 * l1_config_storage.ld), so this is a plain copy and the store/load round-trip is
+	 * SHA-256 to what it believes is persistent memory. Both live in RAM here (see
+	 * l1_config_storage_zephyr.c), so this is a plain copy and the store/load round-trip is
 	 * consistent within a boot. It is deliberately not persistent: the calibration
 	 * that matters is re-read from the DW3110's OTP by reset_to_default on every boot.
 	 *
-	 * The bounds check is the point of this function — if a future SDK moves those
-	 * sections back into flash, this must fail loudly rather than write into the
-	 * address space where the code lives.
+	 * The bounds check is overflow-safe (subtracts instead of adding dst_addr + size) so a
+	 * huge size cannot wrap 32-bit arithmetic past ram_end.
 	 */
-	if (dst_addr < ram_start || (dst_addr + size) > ram_end) {
+	if (dst_addr < ram_start || dst_addr > ram_end || size > (ram_end - dst_addr)) {
 		LOG_ERR("qflash_write to 0x%08x (%u bytes) is outside RAM; refusing",
 			dst_addr, size);
 		return QERR_ENOTSUP;
 	}
 
-	memcpy((void *)dst_addr, src_addr, size);
+	memcpy((void *)(uintptr_t)dst_addr, src_addr, size);
 	return QERR_SUCCESS;
 }
