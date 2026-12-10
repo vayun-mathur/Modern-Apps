@@ -24,7 +24,7 @@ Host: `api.maproj.org` (Cloudflare FIRST_PARTY pins). Server checkout: `../locat
 - Five sink types: Calendar / Contacts / Note / Password / Todo (incl. IPC sinks into sibling apps)
 - WorkManager periodic sync + daily snapshots, rescheduled on boot/update via `BootReceiver`
 **Architecture / data-flow:** `data/` (accounts/tokens) + `platform/` (account authenticator) → `provider/` registry + `SyncProvider` impls (incl. `E2eeProvider`) → `sync/` engine/scheduler/worker + relay blob store/merge + vault keys/roster/owner-transfer → `data/sink/` writers + `domain/format/` iCal/VCard. `EverySyncApplication.onCreate`: `NetworkClient.init(FIRST_PARTY)` → schedule periodic + daily snapshot → one-time Keystore key migration. `MainActivity`: join-link parse → `requestToJoin` + snackbar confirm.
-**Entry points + reading order:** `EverySyncApplication.kt` → `MainActivity.kt` (`parseJoinLink`/`handleJoinLink`) → `Route` (`Accounts` / `AddAccount` / `AccountDetail` / `Settings` / `RestoreSnapshotDialog`) → `sync/SyncEngine.kt` → `provider/ProviderRegistry.kt`.
+**Entry points + reading order:** `EverySyncApplication.kt` → `MainActivity.kt` (`parseJoinLink`/`handleJoinLink`) → `Route` (`Loading` / `Accounts` / `AddAccount` / `AccountDetail` / `Settings` / `RestoreSnapshotDialog`) → `Navigation.kt` (starts at `Route.Loading` via `rememberLoadingNavBackStack` until `EverySyncViewModel.hasLoaded` flips true after the initial accounts snapshot loads, then resolves in place to `Route.Accounts`) → `sync/SyncEngine.kt` → `provider/ProviderRegistry.kt`.
 **Gotchas:**
 - KEEP `EverySyncApplication` — it does real work (network init, scheduler, key migration), not boilerplate; do NOT delete it as a "shared-base" cleanup. Manifest `android:name` must stay.
 - `singleTop` warm-start join links arrive via `onNewIntent`, not a fresh `onCreate`
@@ -81,6 +81,7 @@ Host: `api.maproj.org` (Cloudflare FIRST_PARTY pins). Server checkout: `../locat
 - com/vayunmathur/everysync/platform/EverySyncViewModel.kt
 - com/vayunmathur/everysync/platform/EverySyncVaults.kt
 - com/vayunmathur/everysync/platform/EverySyncUiContract.kt
+- com/vayunmathur/everysync/ui/EverysyncLoadingScreen.kt — stateless startup loading screen for `Route.Loading` (accounts top bar, settings action, add FAB, scaffold refresh indicator, empty content area)
 - com/vayunmathur/everysync/ui/AccountsScreen.kt
 - com/vayunmathur/everysync/ui/AddAccountScreen.kt
 - com/vayunmathur/everysync/ui/AccountDetailScreen.kt

@@ -24,11 +24,11 @@ import com.vayunmathur.everysync.sync.SnapshotStore.SnapshotMeta
 import com.vayunmathur.everysync.sync.SyncScheduler
 import com.vayunmathur.everysync.sync.SyncStatus
 import com.vayunmathur.library.util.AppMessages
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -47,14 +47,31 @@ class EverySyncViewModel(app: Application) : AndroidViewModel(app) {
         const val PASSWORDS_DATA_TYPE = "passwords"
     }
 
-    private val _hasLoadedAccounts = kotlinx.coroutines.flow.MutableStateFlow(false)
+    private val _accounts = MutableStateFlow<List<AccountConfig>>(emptyList())
+    val accounts: StateFlow<List<AccountConfig>> = _accounts.asStateFlow()
 
-    /** Flips true once the accounts store emits at least once; the list starts empty. */
-    val hasLoadedAccounts: StateFlow<Boolean> = _hasLoadedAccounts.asStateFlow()
+    private val _hasLoaded = MutableStateFlow(false)
 
-    val accounts = store.accountsFlow()
-        .onEach { _hasLoadedAccounts.value = true }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    /** Flips true once the accounts store emits at least once — even when empty. */
+    val hasLoaded: StateFlow<Boolean> = _hasLoaded.asStateFlow()
+
+    /** Alias kept for callers checking whether initial accounts have loaded. */
+    val hasLoadedAccounts: StateFlow<Boolean> = hasLoaded
+
+    init {
+        viewModelScope.launch {
+            try {
+                store.accountsFlow().collect { list ->
+                    _accounts.value = list
+                    _hasLoaded.value = true
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+                _hasLoaded.value = true
+            }
+        }
+    }
 
     /** Account names with a sync currently in progress. */
     val syncing = SyncStatus.syncing

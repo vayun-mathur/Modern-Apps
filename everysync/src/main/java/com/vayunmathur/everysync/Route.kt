@@ -6,6 +6,8 @@ import kotlinx.serialization.Serializable
 @Serializable
 /** Navigation destinations for EverySync. */
 sealed interface Route : NavKey {
+    /** Startup loading destination shown until the accounts store emits its first snapshot. */
+    @Serializable data object Loading : Route
     /** Destination showing configured sync accounts. */
     @Serializable data object Accounts : Route
     /** Destination for adding a new sync account. */

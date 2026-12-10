@@ -7,7 +7,11 @@ import android.content.Context
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.DataStoreUtils
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import java.io.IOException
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
@@ -24,7 +28,17 @@ class AccountStore private constructor(private val appContext: Application) {
     private val json = Json { ignoreUnknownKeys = true }
 
     fun accountsFlow(): Flow<List<AccountConfig>> =
-        ds.stringFlow(KEY).map { decode(it) }
+        flow {
+            val initial =
+                try {
+                    decode(ds.getStringAwait(KEY))
+                } catch (expected: IOException) {
+                    Log.error(TAG, "Failed to read initial accounts", expected)
+                    emptyList()
+                }
+            emit(initial)
+            emitAll(ds.stringFlow(KEY).map { decode(it) })
+        }.distinctUntilChanged()
 
     fun getAll(): List<AccountConfig> = decode(ds.getString(KEY))
 

@@ -140,6 +140,7 @@ class PlatformTest {
         assertTrue(ListenableWorker.Result.success() is ListenableWorker.Result.Success)
     }
     @Test fun routesAreDistinct() {
+        assertTrue(Route.Loading != Route.Accounts)
         assertTrue(Route.Accounts != Route.Settings); assertEquals("alice", Route.AccountDetail("alice").accountName)
         assertTrue(Route.AddAccount is Route)
     }

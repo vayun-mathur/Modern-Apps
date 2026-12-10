@@ -25,6 +25,7 @@ import com.vayunmathur.everysync.sync.SyncWorker
 import com.vayunmathur.everysync.ui.AccountDetailScreen
 import com.vayunmathur.everysync.ui.AccountsScreen
 import com.vayunmathur.everysync.ui.AddAccountScreen
+import com.vayunmathur.everysync.ui.EverysyncLoadingScreen
 import com.vayunmathur.everysync.ui.SettingsScreen
 import com.vayunmathur.library.util.NavBackStack
 import javax.crypto.spec.SecretKeySpec
@@ -120,6 +121,32 @@ class BinderNavigationWave3Test {
         rule.setContent { Navigation(vm) }
         rule.waitUntilExactlyOneExists(hasText("nav-bob"), 5_000)
         rule.onNodeWithText("nav-bob").assertIsDisplayed()
+    }
+
+    @Test fun navigationResolvesLoadingToEmptyAccountsWhenStoreIsEmpty() {
+        runBlocking {
+            val store = AccountStore.getInstance(app)
+            for (account in store.getAll()) {
+                store.remove(account.accountName)
+            }
+        }
+        val vm = EverySyncViewModel(app)
+        rule.setContent { Navigation(vm) }
+        val noAccounts = app.getString(R.string.no_accounts)
+        rule.waitUntilExactlyOneExists(hasText(noAccounts), 5_000)
+        assertTrue(vm.hasLoaded.value)
+        rule.onNodeWithText(noAccounts).assertIsDisplayed()
+    }
+
+    @Test fun loadingScreenKeepsChromeWithoutEmptyState() {
+        rule.setContent {
+            EverysyncLoadingScreen(onOpenSettings = {}, onAddAccount = {})
+        }
+        rule.onNodeWithText(app.getString(R.string.accounts_title)).assertIsDisplayed()
+        assertEquals(
+            0,
+            rule.onAllNodes(hasText(app.getString(R.string.no_accounts))).fetchSemanticsNodes().size,
+        )
     }
 
     @Test fun mainActivityWithoutJoinLinkShowsNavigation() {
