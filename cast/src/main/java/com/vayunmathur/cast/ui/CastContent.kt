@@ -3,16 +3,18 @@ package com.vayunmathur.cast.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.cast.R
 import com.vayunmathur.cast.platform.CastActions
@@ -21,12 +23,12 @@ import com.vayunmathur.cast.platform.CastUiState
 import com.vayunmathur.cast.platform.MirrorPhase
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
-import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.HorizontalDivider
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconRefresh
 import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 
 /**
@@ -44,12 +46,13 @@ fun CastContent(
     AppScaffold(
         title = stringResource(R.string.app_name),
         modifier = modifier,
+        isRefreshing = state.isScanning,
+        onRefresh = actions::startScan,
         actions = {
-            if (state.isScanning) {
-                Text("Loading\u2026", modifier = Modifier.padding(horizontal = 16.dp))
-            } else {
-                IconButton(onClick = actions::startScan) { IconRefresh() }
-            }
+            IconButton(
+                onClick = actions::startScan,
+                enabled = !state.isScanning,
+            ) { IconRefresh() }
         },
     ) { padding ->
         // Letterboxed on expanded windows so the device list keeps a readable measure.
@@ -59,29 +62,29 @@ fun CastContent(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-            // The code comes first when it is wanted: nothing else on the screen can be acted on until
-            // it has been typed, so anything above it would just be in the way.
-            if (state.connection == CastConnection.AwaitingCode) {
-                item { CastPairCodeCard(state, actions) }
-            } else if (state.connection == CastConnection.Connected ||
-                state.mirrorPhase != MirrorPhase.Idle
-            ) {
-                item { CastMirrorStatusCard(state, actions) }
-            }
-            item { SectionHeader(state, actions) }
-            if (state.localNetworkBlocked) {
-                item { LocalNetworkBlocked(actions) }
-            } else if (state.devices.isEmpty()) {
-                item { NoDevices(state) }
-            } else {
-                items(state.devices, key = { it.id }) { device ->
-                    CastDeviceRow(
-                        device = device,
-                        isConnected = state.connectedDevice?.id == device.id,
-                        onClick = { actions.connect(device) },
-                    )
+                // The code comes first when it is wanted: nothing else on the screen can be acted on until
+                // it has been typed, so anything above it would just be in the way.
+                if (state.connection == CastConnection.AwaitingCode) {
+                    item { CastPairCodeCard(state, actions) }
+                } else if (state.connection == CastConnection.Connected ||
+                    state.mirrorPhase != MirrorPhase.Idle
+                ) {
+                    item { CastMirrorStatusCard(state, actions) }
                 }
-            }
+                item { SectionHeader(state, actions) }
+                if (state.localNetworkBlocked) {
+                    item { LocalNetworkBlocked(actions) }
+                } else if (state.devices.isEmpty()) {
+                    item { NoDevices(state) }
+                } else {
+                    items(state.devices, key = { it.id }) { device ->
+                        CastDeviceRow(
+                            device = device,
+                            isConnected = state.connectedDevice?.id == device.id,
+                            onClick = { actions.connect(device) },
+                        )
+                    }
+                }
             }
         }
     }
@@ -96,16 +99,27 @@ private fun SectionHeader(state: CastUiState, actions: CastActions) {
             CastConnection.Connecting -> Text(
                 stringResource(R.string.cast_connecting_to, connected?.friendlyName ?: ""),
                 style = MaterialTheme.typography.titleSmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
             // The card above already explains itself, so the header only names the device.
             CastConnection.AwaitingCode -> Text(
                 stringResource(R.string.cast_pairing_with, connected?.friendlyName ?: ""),
                 style = MaterialTheme.typography.titleSmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
-            CastConnection.Connected -> Column {
+            CastConnection.Connected -> Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(
                     stringResource(R.string.cast_connected_to, connected?.friendlyName ?: ""),
                     style = MaterialTheme.typography.titleSmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
                 )
                 TextButton(onClick = actions::disconnect) {
                     Text(stringResource(R.string.cast_disconnect))
@@ -145,12 +159,16 @@ private fun NoDevices(state: CastUiState) {
                 if (state.isScanning) R.string.cast_searching else R.string.cast_no_devices,
             ),
             style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.Center,
         )
-        Text(
-            stringResource(R.string.cast_no_devices_hint),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        if (!state.isScanning) {
+            Text(
+                stringResource(R.string.cast_no_devices_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }
 
@@ -169,11 +187,13 @@ private fun LocalNetworkBlocked(actions: CastActions) {
             stringResource(R.string.cast_local_network_blocked),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.error,
+            textAlign = TextAlign.Center,
         )
         Text(
             stringResource(R.string.cast_local_network_blocked_hint),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
         )
         Button(onClick = actions::openLocalNetworkSettings) {
             Text(stringResource(R.string.cast_open_settings))

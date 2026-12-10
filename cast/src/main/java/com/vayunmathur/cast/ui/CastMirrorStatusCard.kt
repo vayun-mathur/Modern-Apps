@@ -2,13 +2,12 @@ package com.vayunmathur.cast.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.cast.R
 import com.vayunmathur.cast.platform.CastActions
@@ -39,20 +38,12 @@ fun CastMirrorStatusCard(
             Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(statusLabel(state)),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f),
-                )
-                if (state.mirrorPhase == MirrorPhase.Negotiating) {
-                    Text("Loading\u2026")
-                }
-            }
+            Text(
+                text = stringResource(statusLabel(state)),
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             // Both degradations are worth saying out loud: a silent audio stream or a video-only cast
             // otherwise just looks broken.
             if (state.audioDegraded) {
@@ -67,7 +58,11 @@ fun CastMirrorStatusCard(
                     onClick = actions::stopMirroring,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text(stringResource(R.string.cast_stop_mirroring))
+                    Text(
+                        stringResource(R.string.cast_stop_mirroring),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             } else {
                 Button(
@@ -78,6 +73,8 @@ fun CastMirrorStatusCard(
                     IconScreenShare()
                     Text(
                         stringResource(R.string.cast_start_mirroring),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(start = 8.dp),
                     )
                 }

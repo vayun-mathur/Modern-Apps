@@ -5,10 +5,10 @@
     <string name="cast_devices_heading">Televisions</string>
     <string name="cast_searching">Searching for televisions.</string>
     <string name="cast_no_devices">No televisions found</string>
-    <string name="cast_no_devices_hint">Install MA Cast on your Android TV or Google TV and open it once. It only needs to be on the same Wi\u2011Fi network \u2014 neither device needs internet access.</string>
+    <string name="cast_no_devices_hint">Open MA Cast on a TV on the same Wi\u2011Fi network.</string>
     <string name="cast_device_subtitle">%1$s</string>
     <string name="cast_local_network_blocked">Local network access is off</string>
-    <string name="cast_local_network_blocked_hint">Android blocks discovering devices on your network until this app is allowed to. Grant local network access in system settings and try again.</string>
+    <string name="cast_local_network_blocked_hint">Allow local network access in settings to find TVs.</string>
     <string name="cast_open_settings">Open settings</string>
     <string name="cast_disconnect">Disconnect</string>
     <string name="cast_connecting_to">Connecting to %1$s.</string>
@@ -20,20 +20,20 @@
          handshake transcript, which is what makes six digits enough. -->
     <string name="cast_pairing_with">Pairing with %1$s</string>
     <string name="cast_pair_title">Pair with %1$s</string>
-    <string name="cast_pair_hint">Your TV is showing a six\u2011digit code. Type it here to pair. You will only be asked once per TV.</string>
+    <string name="cast_pair_hint">Enter the 6\u2011digit code shown on your TV.</string>
     <string name="cast_pair_code_label">Code from your TV</string>
     <string name="cast_pair_submit">Pair</string>
     <plurals name="cast_pair_attempts">
         <item quantity="one">Wrong code. %1$d attempt left.</item>
         <item quantity="other">Wrong code. %1$d attempts left.</item>
     </plurals>
-    <string name="cast_pair_new_code">Wrong code three times, so your TV is now showing a new one. Look again.</string>
+    <string name="cast_pair_new_code">Wrong code. Enter the new code on your TV.</string>
     <string name="cast_pair_rejected">Pairing was refused</string>
 
     <!-- Session failures -->
-    <string name="cast_connect_lost">The connection to the TV was lost</string>
-    <string name="cast_version_mismatch">This TV is running a different version of MA Cast. Update both apps.</string>
-    <string name="cast_protocol_error">The TV did not answer the way it should</string>
+    <string name="cast_connect_lost">Connection to TV lost</string>
+    <string name="cast_version_mismatch">Version mismatch \u2014 update MA Cast on both devices.</string>
+    <string name="cast_protocol_error">Unexpected response from TV</string>
 
     <!-- Mirroring -->
     <string name="cast_start_mirroring">Mirror my screen</string>
@@ -42,25 +42,25 @@
     <string name="cast_status_starting">Starting.</string>
     <string name="cast_status_mirroring">Mirroring your screen</string>
     <string name="cast_status_failed">Mirroring stopped</string>
-    <string name="cast_mirror_audio_degraded">Audio is unavailable, so only the picture is being sent. Apps that block audio capture, and devices without an Opus encoder, both cause this.</string>
-    <string name="cast_mirror_video_degraded">Video is unavailable on this device, so only audio is being sent.</string>
+    <string name="cast_mirror_audio_degraded">Audio unavailable \u2014 sending video only.</string>
+    <string name="cast_mirror_video_degraded">Video unavailable \u2014 sending audio only.</string>
     <string name="cast_mirror_unavailable">This device cannot capture the screen</string>
     <string name="cast_mirror_negotiation_failed">The TV refused to start a stream</string>
     <string name="cast_mirror_udp_failed">Could not reach the TV to send video</string>
     <string name="cast_mirror_no_encoder">This device has no usable screen encoder</string>
-    <string name="cast_mirror_tv_no_audio">This TV cannot play Opus audio, so it cannot play music from this phone</string>
+    <string name="cast_mirror_tv_no_audio">This TV does not support Opus audio</string>
     <string name="cast_mirror_receiver_gone">The TV stopped accepting the stream</string>
     <!-- Naming the codecs is the point of these three. Mirroring needs hardware H.265 or AV1 and has
          no H.264 fallback, so a device that cannot do either will never work - and a message that did
          not say which codec was missing would leave no way to find that out. -->
-    <string name="cast_mirror_phone_no_codec">This phone has no hardware video encoder. Mirroring needs %1$s.</string>
-    <string name="cast_mirror_tv_no_codec">This TV has no hardware video decoder. Mirroring needs %1$s.</string>
-    <string name="cast_mirror_no_common_codec">This phone can send %1$s and this TV can decode %2$s, but nothing they share works at this screen size.</string>
-    <string name="cast_mirror_codec_demoted">%1$s did not work with this TV before, and there is no other codec you both support. Pair with this TV again to retry it.</string>
-    <string name="cast_mirror_codec_config_failed">The TV could not be given the video settings it needed. The next attempt will use a different codec.</string>
+    <string name="cast_mirror_phone_no_codec">No hardware %1$s encoder on this device</string>
+    <string name="cast_mirror_tv_no_codec">This TV has no hardware %1$s decoder</string>
+    <string name="cast_mirror_no_common_codec">No shared video codec (device: %1$s, TV: %2$s)</string>
+    <string name="cast_mirror_codec_demoted">%1$s failed on this TV. Re\u2011pair to try again.</string>
+    <string name="cast_mirror_codec_config_failed">Video setup failed. Try again to use another codec.</string>
     <!-- The encoder started and then emitted nothing. Deliberately does not blame the codec: an
          encoder that produces nothing and a source that draws nothing are indistinguishable. -->
-    <string name="cast_mirror_no_video_output">No video reached the TV. Try casting again.</string>
+    <string name="cast_mirror_no_video_output">No video reached the TV. Try again.</string>
 
     <!-- Quick Settings tile -->
     <string name="cast_tile_label">Mirror screen</string>
@@ -81,7 +81,7 @@
          description are what the system shows in the app's permission list, so they have to read as
          something a user can decide about rather than as an API name. -->
     <string name="cast_stream_content_permission_label">Stream content to a television</string>
-    <string name="cast_stream_content_permission_desc">Allows an app to send its own video and audio to a television you have paired with MA Cast, without pairing separately or seeing your network.</string>
+    <string name="cast_stream_content_permission_desc">Send video and audio to a TV paired with MA Cast.</string>
     <string name="cast_picker_title">Cast %1$s to</string>
     <string name="cast_picker_title_generic">Choose a television</string>
 

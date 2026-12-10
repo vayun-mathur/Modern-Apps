@@ -4,8 +4,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -13,7 +15,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.cast.R
 import com.vayunmathur.cast.platform.CastActions
@@ -38,7 +42,16 @@ fun CastPairCodeCard(
     actions: CastActions,
     modifier: Modifier = Modifier,
 ) {
-    var code by remember { mutableStateOf("") }
+    var code by remember(state.connectedDevice?.id) { mutableStateOf("") }
+    LaunchedEffect(state.pairCodeChanged) {
+        if (state.pairCodeChanged) code = ""
+    }
+    val submit: () -> Unit = {
+        if (PairCode.isWellFormed(code)) {
+            actions.submitPairCode(code)
+            code = ""
+        }
+    }
     Card(modifier = modifier.fillMaxWidth()) {
         Column(
             Modifier.padding(16.dp),
@@ -50,6 +63,8 @@ fun CastPairCodeCard(
                     state.connectedDevice?.friendlyName ?: "",
                 ),
                 style = MaterialTheme.typography.titleMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 stringResource(R.string.cast_pair_hint),
@@ -81,15 +96,16 @@ fun CastPairCodeCard(
                     code = entered.filter { it in '0'..'9' }.take(PairCode.DIGITS)
                 },
                 label = { Text(stringResource(R.string.cast_pair_code_label)) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.NumberPassword,
+                    imeAction = ImeAction.Done,
+                ),
+                keyboardActions = KeyboardActions(onDone = { submit() }),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
             Button(
-                onClick = {
-                    actions.submitPairCode(code)
-                    code = ""
-                },
+                onClick = submit,
                 enabled = PairCode.isWellFormed(code),
                 modifier = Modifier.fillMaxWidth(),
             ) {

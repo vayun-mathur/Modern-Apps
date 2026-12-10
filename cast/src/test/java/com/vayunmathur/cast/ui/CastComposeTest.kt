@@ -133,7 +133,7 @@ class CastComposeTest {
         )
         rule.onNodeWithText("Mirroring stopped").assertIsDisplayed()
         rule.onNodeWithText("Boom happened").assertIsDisplayed()
-        assertTrue(rule.onNodeWithText("Audio is unavailable, so only the picture is being sent. Apps that block audio capture, and devices without an Opus encoder, both cause this.").fetchSemanticsNode() != null)
+        assertTrue(rule.onNodeWithText("Audio unavailable \u2014 sending video only.").fetchSemanticsNode() != null)
     }
 
     @Test
@@ -151,7 +151,7 @@ class CastComposeTest {
     @Test
     fun `failed connection without device has no retry`() {
         content(CastUiState(connection = CastConnection.Failed), RecordingActions())
-        rule.onNodeWithText("The TV did not answer the way it should").assertIsDisplayed()
+        rule.onNodeWithText("Unexpected response from TV").assertIsDisplayed()
     }
 
     @Test
@@ -203,7 +203,7 @@ class CastComposeTest {
             ),
             RecordingActions(),
         )
-        rule.onNodeWithText("Wrong code three times, so your TV is now showing a new one. Look again.").assertIsDisplayed()
+        rule.onNodeWithText("Wrong code. Enter the new code on your TV.").assertIsDisplayed()
     }
 
     @Test
@@ -256,16 +256,19 @@ class CastComposeTest {
 
     @Test
     fun `picker blocked and failed headers`() {
+        val actions = RecordingActions()
         rule.setContent {
             DynamicTheme {
                 CastPickerContent(
                     state = CastUiState(localNetworkBlocked = true),
-                    actions = RecordingActions(), appName = "Music", onCancel = {},
+                    actions = actions, appName = "Music", onCancel = {},
                 )
             }
         }
         rule.waitForIdle()
         rule.onNodeWithText("Local network access is off").assertIsDisplayed()
+        rule.onNodeWithText("Open settings").performClick()
+        assertEquals(1, actions.settings)
     }
 
     @Test
