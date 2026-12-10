@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.IconCheckCircle
 import com.vayunmathur.library.ui.IconInfo
@@ -48,6 +49,8 @@ fun StatusChip(label: String, status: CiStatus, modifier: Modifier = Modifier) {
                 label,
                 style = MaterialTheme.typography.labelMedium,
                 color = content,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(start = 4.dp),
             )
         }

@@ -37,7 +37,7 @@ class CoreJourneyTest {
         waitText(device, "Pushed installs")
         waitText(device, "Quick links")
         clickText(device, "Available builds")
-        waitAny(device, "No catalog loaded yet.", "Available builds", "Catalog")
+        waitAny(device, "No builds", "Available builds", "Catalog")
         assertEquals(packageName, device.currentPackageName)
     }
 

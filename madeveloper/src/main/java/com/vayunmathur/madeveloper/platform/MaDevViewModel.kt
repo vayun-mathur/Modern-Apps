@@ -177,23 +177,29 @@ class MaDevViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Loads the read-only build catalog. */
-    fun loadCatalog() {
-        if (state.catalog.isNotEmpty()) return
+    fun loadCatalog(force: Boolean = false) {
+        if (!force && state.catalog.isNotEmpty()) return
+        state = state.copy(loading = true, error = null)
         viewModelScope.launch {
             runCatching { repo.catalogResult() }
                 .onSuccess { result ->
                     if (!result.stale) result.fetchedAtMillis?.let { lastLiveFetchMillis = it }
                     state = state.copy(
+                        loading = false,
                         catalog = result.value,
-                        stale = state.stale || result.stale,
+                        stale = if (result.stale) true else state.stale,
                         staleAtMillis = if (result.stale) result.fetchedAtMillis else state.staleAtMillis,
                     )
                 }
                 .onFailure { e ->
                     state = if (state.catalog.isEmpty()) {
-                        state.copy(error = getApplication<Application>().friendlyError(e))
+                        state.copy(loading = false, error = getApplication<Application>().friendlyError(e))
                     } else {
-                        state.copy(stale = true, staleAtMillis = state.staleAtMillis ?: lastLiveFetchMillis)
+                        state.copy(
+                            loading = false,
+                            stale = true,
+                            staleAtMillis = state.staleAtMillis ?: lastLiveFetchMillis,
+                        )
                     }
                 }
         }
@@ -397,7 +403,7 @@ class MaDevViewModel(app: Application) : AndroidViewModel(app) {
                 val verifying = currentPending(install.pkg) ?: install
                 updatePending(DevProtocol.transition(verifying, InstallPhase.VERIFYING, 1f))
                 if (!DevProtocol.verifySha256(bytes, install.sha256)) {
-                    error("APK hash does not match the pushed sha256")
+                    error("APK hash mismatch")
                 }
                 withContext(Dispatchers.IO) {
                     val cacheDir = getApplication<Application>().cacheDir

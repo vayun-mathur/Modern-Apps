@@ -41,6 +41,7 @@ fun Navigation(viewModel: MaDevViewModel) {
             IssuesScreen(
                 state = viewModel.state,
                 onOpenIssue = { issue -> ExternalIntents.openUrl(context, issue.webUrl) },
+                onRefresh = viewModel::refresh,
                 onBack = { backStack.pop() },
             )
         }
@@ -54,6 +55,7 @@ fun Navigation(viewModel: MaDevViewModel) {
                         ExternalIntents.openUrl(context, pr.webUrl)
                     }
                 },
+                onRefresh = viewModel::refresh,
                 onBack = { backStack.pop() },
             )
         }
@@ -86,10 +88,20 @@ fun Navigation(viewModel: MaDevViewModel) {
                 viewModel = viewModel, onBack = { backStack.pop() },
             )
         }
-        entry<Route.Tests> { TestsScreen(state = viewModel.state, onBack = { backStack.pop() }) }
+        entry<Route.Tests> {
+            TestsScreen(
+                state = viewModel.state,
+                onRefresh = viewModel::refresh,
+                onBack = { backStack.pop() },
+            )
+        }
         entry<Route.Catalog> {
             LaunchedEffect(Unit) { viewModel.loadCatalog() }
-            CatalogScreen(state = viewModel.state, onBack = { backStack.pop() })
+            CatalogScreen(
+                state = viewModel.state,
+                onRefresh = { viewModel.loadCatalog(force = true) },
+                onBack = { backStack.pop() },
+            )
         }
         entry<Route.Push> {
             PushScreen(state = viewModel.state, onInstall = viewModel::installPending, onBack = { backStack.pop() })

@@ -2,16 +2,16 @@ package com.vayunmathur.madeveloper.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.DashboardSection
@@ -27,34 +27,46 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.madeveloper.domain.DevPresentation
-import com.vayunmathur.madeveloper.platform.MaDevViewModel
+import com.vayunmathur.madeveloper.domain.GitCommit
 
 /** Stateless commit detail, rendered by previews from a literal [commit]. */
 @Composable
 fun CommitScreenContent(
     repoName: String,
     sha: String,
-    commit: com.vayunmathur.madeveloper.domain.GitCommit?,
+    commit: GitCommit?,
     nowMillis: Long,
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
-    val now = nowMillis
+    val gitHostUrl = "https://git.maproj.org/$repoName"
     AppScaffold(
         title = commit?.shortSha?.ifBlank { sha.take(SHORT_SHA_LENGTH) } ?: sha.take(SHORT_SHA_LENGTH),
         subtitle = repoName,
         onNavigateBack = onBack,
     ) { padding ->
-        Column(
-            Modifier.padding(padding).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(Spacing.md),
-        ) {
-            if (commit == null) {
+        if (commit == null) {
+            Column(Modifier.fillMaxSize().padding(padding)) {
                 EmptyState(
                     title = "Commit not loaded",
-                    message = "Commit not in the loaded pages. Open the commits list and load more, or view it on the git host.",
+                    message = "Load more commits or view on git host.",
+                    modifier = Modifier.weight(1f),
+                    action = {
+                        Button(onClick = { ExternalIntents.openUrl(context, gitHostUrl) }) {
+                            IconGlobe()
+                            Text("View on git host", modifier = Modifier.padding(start = Spacing.sm))
+                        }
+                    },
                 )
-            } else {
+            }
+        } else {
+            val relative = DevPresentation.relativeTimeLabel(commit.time, nowMillis)
+            val timeHeadline = relative.ifBlank { commit.time }.ifBlank { "Unknown time" }
+            val timeSubtext = commit.time.takeIf { it.isNotBlank() && it != timeHeadline }
+            Column(
+                Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(Spacing.md),
+            ) {
                 DashboardSection(
                     title = "Commit",
                     leadingIcon = { modifier, tint -> IconHistory(modifier, tint) },
@@ -72,21 +84,30 @@ fun CommitScreenContent(
                             style = MaterialTheme.typography.bodySmall,
                             fontFamily = FontFamily.Monospace,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                     DashboardSectionDivider()
                     ListItem(
-                        headlineContent = { Text(commit.author.ifBlank { "Unknown author" }) },
+                        headlineContent = {
+                            Text(
+                                commit.author.ifBlank { "Unknown author" },
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
                         supportingContent = { Text("Author") },
                         leadingContent = { IconPerson() },
                     )
                     DashboardSectionDivider()
                     ListItem(
                         headlineContent = {
-                            val relative = DevPresentation.relativeTimeLabel(commit.time, now)
-                            Text(relative.ifBlank { commit.time }.ifBlank { "Unknown time" })
+                            Text(timeHeadline, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         },
-                        supportingContent = { Text(commit.time) },
+                        supportingContent = timeSubtext?.let {
+                            { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                        },
                         leadingContent = { IconSchedule() },
                     )
                     if (commit.body.isNotBlank()) {
@@ -98,13 +119,14 @@ fun CommitScreenContent(
                         )
                     }
                 }
-            }
-            Button(
-                onClick = { ExternalIntents.openUrl(context, "https://git.maproj.org/$repoName") },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg),
-            ) {
-                IconGlobe()
-                Text("View on git host", modifier = Modifier.padding(start = Spacing.sm))
+                Button(
+                    onClick = { ExternalIntents.openUrl(context, gitHostUrl) },
+                    modifier = Modifier.fillMaxWidth()
+                        .padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.lg),
+                ) {
+                    IconGlobe()
+                    Text("View on git host", modifier = Modifier.padding(start = Spacing.sm))
+                }
             }
         }
     }

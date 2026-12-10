@@ -166,7 +166,7 @@ class MaDevViewModelTest {
         val viewModel = vm()
         viewModel.refresh()
         await("error shown") { viewModel.state.error != null }
-        assertEquals("The requested content was not found.", viewModel.state.error)
+        assertEquals("Content not found.", viewModel.state.error)
         assertFalse(viewModel.state.loading)
     }
 
@@ -290,7 +290,7 @@ class MaDevViewModelTest {
         val viewModel = vm()
         viewModel.loadRepo("Modern-Apps")
         await("repo error") { viewModel.state.repoError != null }
-        assertEquals("The requested content was not found.", viewModel.state.repoError)
+        assertEquals("Content not found.", viewModel.state.repoError)
         assertNull(viewModel.browser("Modern-Apps"))
     }
 

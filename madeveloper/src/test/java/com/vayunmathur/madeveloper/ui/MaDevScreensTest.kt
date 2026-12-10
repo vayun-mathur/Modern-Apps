@@ -76,7 +76,7 @@ class MaDevScreensTest {
     }
 
     private fun clickButton(text: String) {
-        rule.onNode(androidx.compose.ui.test.hasScrollAction())
+        rule.onAllNodes(androidx.compose.ui.test.hasScrollToIndexAction())[0]
             .performScrollToNode(androidx.compose.ui.test.hasText(text))
         rule.onAllNodesWithText(text, useUnmergedTree = true)[0].performClick()
     }
@@ -85,7 +85,7 @@ class MaDevScreensTest {
     private fun clickRow(text: String) {
         val matcher = androidx.compose.ui.test.hasClickAction() and
             androidx.compose.ui.test.hasText(text)
-        rule.onNode(androidx.compose.ui.test.hasScrollAction())
+        rule.onAllNodes(androidx.compose.ui.test.hasScrollToIndexAction())[0]
             .performScrollToNode(androidx.compose.ui.test.hasText(text))
         rule.waitForIdle()
         rule.onAllNodes(matcher)[0].performScrollTo().performClick()
@@ -179,9 +179,9 @@ class MaDevScreensTest {
         assertEquals(12, openedPr?.number)
         assertEquals("Add thing", openedPr?.title)
         rule.runOnIdle { page = 2 }
-        rule.onNodeWithText("No open issues loaded yet.").assertIsDisplayed()
+        rule.onNodeWithText("No open issues").assertIsDisplayed()
         rule.runOnIdle { page = 3 }
-        rule.onNodeWithText("No open pull requests loaded yet.").assertIsDisplayed()
+        rule.onNodeWithText("No open pull requests").assertIsDisplayed()
     }
 
     @Test fun homeLoadingAndErrorStatesRender() {
@@ -221,9 +221,9 @@ class MaDevScreensTest {
         rule.onNodeWithText("Example").assertIsDisplayed()
         rule.onNodeWithText("com.example.app · 1.0 (1) · 2 KB", substring = true).assertIsDisplayed()
         rule.runOnIdle { page = 2 }
-        rule.onNodeWithText("No CI data loaded yet.").assertIsDisplayed()
+        rule.onNodeWithText("No CI runs").assertIsDisplayed()
         rule.runOnIdle { page = 3 }
-        rule.onNodeWithText("No catalog loaded yet.").assertIsDisplayed()
+        rule.onNodeWithText("No builds").assertIsDisplayed()
     }
 
     @Test fun pushScreenShowsPairingPendingAndReadyInstall() {
@@ -237,7 +237,7 @@ class MaDevScreensTest {
             PushScreen(MaDevUiState(pairingCode = "XYZ789", pending = pending), onInstall = { installed = it }, onBack = {})
         }
         rule.onNodeWithText("Pairing code: XYZ789").assertIsDisplayed()
-        rule.onNodeWithText("Socket offline; reconnecting with backoff").assertIsDisplayed()
+        rule.onNodeWithText("Offline · approve in /dev panel").assertIsDisplayed()
         rule.onNodeWithText("com.example.ready").assertIsDisplayed()
         // Only the READY push gets an Install button.
         assertEquals(1, rule.onAllNodesWithText("Install").fetchSemanticsNodes().size)
@@ -253,15 +253,14 @@ class MaDevScreensTest {
             ) {}
         }
         rule.onNodeWithText("Pairing code: 123456").assertIsDisplayed()
-        rule.onNodeWithText("Waiting for approval in the server's /dev panel").assertIsDisplayed()
+        rule.onNodeWithText("Approve code in /dev panel").assertIsDisplayed()
     }
 
     @Test fun pushScreenPairedAndEmpty() {
         rule.setContent { PushScreen(MaDevUiState(connected = true, paired = true), onInstall = {}) {} }
         rule.onNodeWithText("Paired").assertIsDisplayed()
-        rule.onNodeWithText("Socket connected to api.maproj.org").assertIsDisplayed()
-        rule.onNodeWithText("No pushed installs yet. Installs always need your tap; nothing installs silently.")
-            .assertIsDisplayed()
+        rule.onNodeWithText("Connected to api.maproj.org").assertIsDisplayed()
+        rule.onNodeWithText("No pushed installs").assertIsDisplayed()
     }
 
     @Test fun repoScreenBrowsesTreeFilterAndCommits() {
@@ -334,7 +333,6 @@ class MaDevScreensTest {
 
         // A commit outside the loaded pages says so instead of inventing data.
         rule.runOnIdle { page = 4 }
-        rule.onNodeWithText("Commit not in the loaded pages. Open the commits list and load more, or view it on the git host.")
-            .assertIsDisplayed()
+        rule.onNodeWithText("Load more commits or view on git host.").assertIsDisplayed()
     }
 }

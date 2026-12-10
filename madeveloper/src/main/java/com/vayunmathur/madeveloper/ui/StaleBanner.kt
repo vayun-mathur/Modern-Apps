@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.library.ui.IconWarning
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Spacing
@@ -37,10 +38,13 @@ fun StaleBanner(state: MaDevUiState, modifier: Modifier = Modifier) {
     ) {
         IconWarning(tint = MaterialTheme.colorScheme.onErrorContainer)
         Text(
-            if (at != null) "Showing saved data from $at — couldn't reach the server"
-            else "Showing saved data — couldn't reach the server",
+            if (at != null) "Offline · saved data from $at"
+            else "Offline · showing saved data",
+            modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onErrorContainer,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }

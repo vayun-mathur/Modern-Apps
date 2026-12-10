@@ -2,12 +2,14 @@ package com.vayunmathur.madeveloper.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.DashboardSection
@@ -34,6 +36,7 @@ fun PushScreen(state: MaDevUiState, onInstall: (String) -> Unit, onBack: () -> U
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
             verticalArrangement = Arrangement.spacedBy(Spacing.md),
+            contentPadding = PaddingValues(bottom = Spacing.lg),
         ) {
             item {
                 DashboardSection(
@@ -45,24 +48,25 @@ fun PushScreen(state: MaDevUiState, onInstall: (String) -> Unit, onBack: () -> U
                             Text(
                                 when {
                                     state.paired -> "Paired"
-                                    state.pairingCode.isNotBlank() -> "Pairing code: " + state.pairingCode
-                                    else -> "Registering this device…"
+                                    state.pairingCode.isNotBlank() -> "Pairing code: ${state.pairingCode}"
+                                    else -> "Registering…"
                                 },
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         },
                         supportingContent = {
-                            Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                                Text(
-                                    if (state.connected) {
-                                        "Socket connected to api.maproj.org"
-                                    } else if (state.awaitingApproval) {
-                                        "Waiting for approval in the server's /dev panel"
-                                    } else {
-                                        "Socket offline; reconnecting with backoff"
-                                    },
-                                )
-                                Text("Approve the pairing code in the server's /dev panel to activate this device.")
-                            }
+                            Text(
+                                when {
+                                    state.connected -> "Connected to api.maproj.org"
+                                    state.awaitingApproval -> "Approve code in /dev panel"
+                                    !state.paired && state.pairingCode.isNotBlank() ->
+                                        "Offline · approve in /dev panel"
+                                    else -> "Offline · reconnecting"
+                                },
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         },
                         trailingContent = {
                             StatusChip(
@@ -80,7 +84,7 @@ fun PushScreen(state: MaDevUiState, onInstall: (String) -> Unit, onBack: () -> U
                 ) {
                     if (state.pending.isEmpty()) {
                         Text(
-                            "No pushed installs yet. Installs always need your tap; nothing installs silently.",
+                            "No pushed installs",
                             modifier = Modifier.padding(Spacing.lg),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -89,15 +93,23 @@ fun PushScreen(state: MaDevUiState, onInstall: (String) -> Unit, onBack: () -> U
                         if (index > 0) DashboardSectionDivider()
                         Column {
                             ListItem(
-                                headlineContent = { Text(pending.pkg) },
+                                headlineContent = {
+                                    Text(pending.pkg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                },
                                 supportingContent = {
                                     Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                                         Text(
-                                            DevPresentation.installPhaseLabel(pending.phase) +
-                                                " · version " + pending.versionCode,
+                                            "Version ${pending.versionCode}",
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
                                         )
                                         pending.error?.let {
-                                            Text(it, color = MaterialTheme.colorScheme.error)
+                                            Text(
+                                                it,
+                                                color = MaterialTheme.colorScheme.error,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
                                         }
                                     }
                                 },
@@ -122,7 +134,8 @@ fun PushScreen(state: MaDevUiState, onInstall: (String) -> Unit, onBack: () -> U
                             ) {
                                 LinearProgressIndicator(
                                     progress = { pending.progress.coerceIn(0f, 1f) },
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg),
+                                    modifier = Modifier.fillMaxWidth()
+                                        .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
                                 )
                             }
                             if (pending.phase == InstallPhase.READY) {

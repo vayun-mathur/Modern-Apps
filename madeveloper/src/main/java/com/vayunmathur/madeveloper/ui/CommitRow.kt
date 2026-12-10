@@ -1,7 +1,6 @@
 package com.vayunmathur.madeveloper.ui
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -9,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.IconChevronRight
 import com.vayunmathur.library.ui.ListItem
@@ -24,31 +24,40 @@ fun CommitRow(commit: GitCommit, onClick: () -> Unit, modifier: Modifier = Modif
     val relative = DevPresentation.relativeTimeLabel(commit.time, now)
     ListItem(
         headlineContent = {
-            Text(commit.subject.ifBlank { commit.shortSha }, maxLines = 2)
+            Text(
+                commit.subject.ifBlank { commit.shortSha },
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
         },
         supportingContent = {
-            Column {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    commit.shortSha.ifBlank { DevPresentation.shortSha(commit.sha) },
+                    style = MaterialTheme.typography.bodySmall,
+                    fontFamily = FontFamily.Monospace,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (commit.author.isNotBlank()) {
                     Text(
-                        commit.shortSha.ifBlank { DevPresentation.shortSha(commit.sha) },
+                        " · " + commit.author,
                         style = MaterialTheme.typography.bodySmall,
-                        fontFamily = FontFamily.Monospace,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
                     )
-                    if (commit.author.isNotBlank()) {
-                        Text(
-                            " · " + commit.author,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    if (relative.isNotBlank()) {
-                        Text(
-                            " · " + relative,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                }
+                if (relative.isNotBlank()) {
+                    Text(
+                        " · " + relative,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         },

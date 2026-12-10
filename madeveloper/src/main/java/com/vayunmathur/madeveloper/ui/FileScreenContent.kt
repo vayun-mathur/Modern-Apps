@@ -4,22 +4,16 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.library.ui.AppScaffold
-import com.vayunmathur.library.ui.friendlyErrorMessage
 import com.vayunmathur.library.ui.DashboardSection
 import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.ErrorState
@@ -28,9 +22,9 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.friendlyErrorMessage
 import com.vayunmathur.madeveloper.domain.DevPresentation
 import com.vayunmathur.madeveloper.domain.GitFile
-import com.vayunmathur.madeveloper.platform.MaDevViewModel
 
 /** Stateless file view, rendered by previews from a literal [file]. */
 @Composable
@@ -51,7 +45,7 @@ fun FileScreenContent(
         onNavigateBack = onBack,
     ) { padding ->
         Column(
-            Modifier.padding(padding).verticalScroll(rememberScrollState()),
+            Modifier.fillMaxSize().padding(padding),
             verticalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
             Text(
@@ -59,58 +53,77 @@ fun FileScreenContent(
                 style = MaterialTheme.typography.bodySmall,
                 fontFamily = FontFamily.Monospace,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm),
             )
-            error?.let {
-                ErrorState(
-                    title = "Could not load this file",
-                    message = friendlyErrorMessage(it),
-                    retryLabel = "Retry",
-                    onRetry = onRetry,
-                )
-            }
             val loaded = file
             when {
-                loaded == null && error == null -> Text("Loading file…", modifier = Modifier.fillMaxWidth().height(160.dp))
-                loaded == null -> Unit
-                loaded.isBinary -> DashboardSection(
-                    title = "Binary file",
-                    leadingIcon = { modifier, tint -> IconDescription(modifier, tint) },
-                ) {
-                    Text(
-                        "Binary file · ${loaded.size} B · ${DevPresentation.shortSha(loaded.sha)}",
-                        modifier = Modifier.padding(Spacing.lg),
+                error != null -> {
+                    ErrorState(
+                        title = "Couldn't load file",
+                        message = friendlyErrorMessage(error),
+                        retryLabel = "Retry",
+                        onRetry = onRetry,
+                        modifier = Modifier.weight(1f),
                     )
                 }
 
-                else -> {
-                    if (loaded.truncated) {
+                loaded == null -> {
+                    Text(
+                        "Loading file…",
+                        modifier = Modifier.fillMaxWidth().padding(Spacing.lg),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+
+                loaded.isBinary -> {
+                    DashboardSection(
+                        title = "Binary file",
+                        leadingIcon = { modifier, tint -> IconDescription(modifier, tint) },
+                    ) {
                         Text(
-                            "File truncated by the server · ${loaded.size} B",
-                            color = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.padding(horizontal = Spacing.lg),
+                            "Binary file · ${loaded.size} B · ${DevPresentation.shortSha(loaded.sha)}",
+                            modifier = Modifier.padding(Spacing.lg),
                         )
                     }
-                    Surface(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg),
-                        shape = MaterialTheme.shapes.medium,
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                }
+
+                loaded.content.orEmpty().isBlank() -> {
+                    EmptyState(title = "Empty file", modifier = Modifier.weight(1f))
+                }
+
+                else -> {
+                    Column(
+                        Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.md),
                     ) {
-                        Row(Modifier.horizontalScroll(rememberScrollState())) {
+                        if (loaded.truncated) {
                             Text(
-                                (loaded.content ?: "").lines()
-                                    .mapIndexed { index, line ->
-                                        (index + 1).toString().padStart(LINE_NUMBER_WIDTH) + "  " + line
-                                    }
-                                    .joinToString("\n"),
-                                style = MaterialTheme.typography.bodySmall,
-                                fontFamily = FontFamily.Monospace,
-                                modifier = Modifier.padding(Spacing.md),
+                                "Truncated · ${loaded.size} B",
+                                color = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.padding(horizontal = Spacing.lg),
                             )
                         }
-                    }
-                    if ((loaded.content ?: "").isBlank()) {
-                        EmptyState(title = "Empty file", message = "This file has no text content.")
+                        Surface(
+                            modifier = Modifier.fillMaxWidth()
+                                .padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.lg),
+                            shape = MaterialTheme.shapes.medium,
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        ) {
+                            Row(Modifier.horizontalScroll(rememberScrollState())) {
+                                Text(
+                                    loaded.content.orEmpty().lines()
+                                        .mapIndexed { index, line ->
+                                            (index + 1).toString().padStart(LINE_NUMBER_WIDTH) + "  " + line
+                                        }
+                                        .joinToString("\n"),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontFamily = FontFamily.Monospace,
+                                    modifier = Modifier.padding(Spacing.md),
+                                )
+                            }
+                        }
                     }
                 }
             }

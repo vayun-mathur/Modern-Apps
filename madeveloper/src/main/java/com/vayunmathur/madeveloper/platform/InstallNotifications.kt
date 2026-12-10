@@ -15,11 +15,11 @@ object InstallNotifications {
 
     /** Tells the user a build was pushed and is downloading. */
     fun showPending(context: Context, install: PendingInstall) =
-        notify(context, install, "Dev build pushed", install.pkg + " is downloading")
+        notify(context, install, "Build pushed", "Downloading ${install.pkg}")
 
     /** Tells the user a verified build is ready; tapping opens the app to confirm. */
     fun showReady(context: Context, install: PendingInstall) =
-        notify(context, install, "Dev build ready to install", "Tap to install " + install.pkg)
+        notify(context, install, "Build ready", "Tap to install ${install.pkg}")
 
     private fun notify(context: Context, install: PendingInstall, title: String, text: String) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return

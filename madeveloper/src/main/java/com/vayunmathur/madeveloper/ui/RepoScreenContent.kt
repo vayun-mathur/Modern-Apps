@@ -1,33 +1,39 @@
 package com.vayunmathur.madeveloper.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.DashboardSection
 import com.vayunmathur.library.ui.DashboardSectionDivider
-import com.vayunmathur.library.ui.ErrorState
 import com.vayunmathur.library.ui.ExternalIntents
+import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconChevronRight
+import com.vayunmathur.library.ui.IconClose
 import com.vayunmathur.library.ui.IconCode
 import com.vayunmathur.library.ui.IconDescription
 import com.vayunmathur.library.ui.IconFile
@@ -43,21 +49,21 @@ import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.TextField
-import com.vayunmathur.library.ui.friendlyError
 import com.vayunmathur.library.ui.friendlyErrorMessage
 import com.vayunmathur.madeveloper.domain.DevPresentation
 import com.vayunmathur.madeveloper.domain.FileKind
+import com.vayunmathur.madeveloper.domain.GitRepo
+import com.vayunmathur.madeveloper.domain.RepoBrowserState
 import com.vayunmathur.madeveloper.domain.TreeEntry
 import com.vayunmathur.madeveloper.platform.MaDevUiState
-import com.vayunmathur.madeveloper.platform.MaDevViewModel
 
 /** Stateless repository view, rendered by previews from literal state. */
 @Composable
 fun RepoScreenContent(
     repoName: String,
     state: MaDevUiState,
-    browser: com.vayunmathur.madeveloper.domain.RepoBrowserState?,
-    repo: com.vayunmathur.madeveloper.domain.GitRepo?,
+    browser: RepoBrowserState?,
+    repo: GitRepo?,
     entries: List<TreeEntry>,
     treeError: String?,
     treeLoading: Boolean,
@@ -71,30 +77,40 @@ fun RepoScreenContent(
     onRetryTree: () -> Unit,
 ) {
     val context = LocalContext.current
-    var filter by remember { mutableStateOf("") }
+    val focusManager = LocalFocusManager.current
+    var filter by remember(browser?.branch, browser?.path) { mutableStateOf("") }
+    val activeBranch = browser?.branch?.takeIf { it.isNotBlank() }
+        ?: repo?.defaultBranch?.takeIf { it.isNotBlank() }
     AppScaffold(
         isRefreshing = browser == null || treeLoading,
         title = repoName,
-        subtitle = repo?.defaultBranch?.takeIf { it.isNotBlank() }?.let { "Default branch $it" },
+        subtitle = activeBranch,
         onNavigateBack = onBack,
     ) { padding ->
         LazyColumn(
-            Modifier.padding(padding),
+            Modifier.fillMaxSize().padding(padding),
             verticalArrangement = Arrangement.spacedBy(Spacing.md),
+            contentPadding = PaddingValues(bottom = Spacing.lg),
         ) {
             state.repoError?.let { error ->
                 item {
-                    ErrorState(
-                        title = "Could not load this repository",
+                    ErrorCard(
+                        title = "Couldn't load repository",
                         message = friendlyErrorMessage(error),
-                        retryLabel = "Retry",
                         onRetry = onRetryRepo,
+                        modifier = Modifier.padding(horizontal = Spacing.lg),
                     )
                 }
             }
             if (browser == null) {
                 if (state.repoError == null) {
-                    item { Text("Loading repository…", modifier = Modifier.fillMaxWidth().height(160.dp)) }
+                    item {
+                        Text(
+                            "Loading repository…",
+                            modifier = Modifier.fillMaxWidth().padding(Spacing.lg),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             } else {
                 item {
@@ -108,6 +124,8 @@ fun RepoScreenContent(
                                     repo?.cloneUrl ?: "https://git.maproj.org/$repoName.git",
                                     fontFamily = FontFamily.Monospace,
                                     style = MaterialTheme.typography.bodySmall,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             },
                             supportingContent = { Text("Clone URL") },
@@ -126,6 +144,7 @@ fun RepoScreenContent(
                                 selected = browser.branch,
                                 itemLabel = { it },
                                 onSelect = onSelectBranch,
+                                modifier = Modifier.weight(1f, fill = false),
                             )
                         }
                     }
@@ -163,8 +182,22 @@ fun RepoScreenContent(
                             verticalArrangement = Arrangement.spacedBy(Spacing.sm),
                         ) {
                             TextField(
-                                value = filter, onValueChange = { filter = it },
-                                label = { Text("Filter files") }, modifier = Modifier.fillMaxWidth(),
+                                value = filter,
+                                onValueChange = { filter = it },
+                                label = { Text("Filter files") },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                                keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
+                                trailingIcon = if (filter.isNotEmpty()) {
+                                    {
+                                        IconButton(onClick = { filter = "" }) {
+                                            IconClose()
+                                        }
+                                    }
+                                } else {
+                                    null
+                                },
+                                modifier = Modifier.fillMaxWidth(),
                             )
                             BreadcrumbRow(
                                 path = browser.path,
@@ -175,10 +208,9 @@ fun RepoScreenContent(
                                 },
                             )
                             treeError?.let { error ->
-                                ErrorState(
-                                    title = "Could not load files",
+                                ErrorCard(
+                                    title = "Couldn't load files",
                                     message = friendlyErrorMessage(error),
-                                    retryLabel = "Retry",
                                     onRetry = onRetryTree,
                                 )
                             }
@@ -189,21 +221,27 @@ fun RepoScreenContent(
                     item {
                         Text(
                             "Loading files…",
-                            modifier = Modifier.fillMaxWidth().height(120.dp),
+                            modifier = Modifier.fillMaxWidth().padding(Spacing.lg),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 } else {
-                    val visible = entries.filter { it.name.contains(filter, ignoreCase = true) }
+                    val query = filter.trim()
+                    val visible = if (query.isEmpty()) {
+                        entries
+                    } else {
+                        entries.filter { it.name.contains(query, ignoreCase = true) }
+                    }
                     if (visible.isEmpty()) {
                         item {
                             Text(
-                                if (filter.isBlank()) "No files" else "No files match \"$filter\".",
+                                if (query.isEmpty()) "No files" else "No files match \"$query\"",
                                 modifier = Modifier.padding(horizontal = Spacing.lg),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
-                    items(visible) { entry ->
+                    items(visible, key = { it.path }) { entry ->
                         TreeEntryRow(
                             entry = entry,
                             onClick = {
@@ -252,14 +290,14 @@ private fun BreadcrumbRow(
     Row(
         horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
     ) {
-        TextButton(onClick = { onNavigate("") }) { Text("Root") }
+        TextButton(onClick = { onNavigate("") }) { Text("Root", maxLines = 1) }
         for ((label, target) in breadcrumbs) {
             Text("/", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            TextButton(onClick = { onNavigate(target) }) { Text(label) }
+            TextButton(onClick = { onNavigate(target) }) { Text(label, maxLines = 1) }
         }
-        TextButton(onClick = onUp) { Text("Up") }
+        TextButton(onClick = onUp) { Text("Up", maxLines = 1) }
     }
 }
 
@@ -267,7 +305,7 @@ private fun BreadcrumbRow(
 private fun TreeEntryRow(entry: TreeEntry, onClick: () -> Unit) {
     val kind = DevPresentation.fileKindFor(entry.name, entry.isDir)
     ListItem(
-        headlineContent = { Text(entry.name) },
+        headlineContent = { Text(entry.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         supportingContent = {
             Text(
                 when {
@@ -275,6 +313,8 @@ private fun TreeEntryRow(entry: TreeEntry, onClick: () -> Unit) {
                     entry.size != null -> "${entry.size} B"
                     else -> "File"
                 },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         },
         leadingContent = {
