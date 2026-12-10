@@ -2,6 +2,7 @@
 #define MA_HUB_MATTER_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 struct hub_thread_info {

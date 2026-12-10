@@ -37,6 +37,7 @@ static void init_openthread_border_router(void)
 		if (otDatasetCreateNewNetwork(ot, &dataset) == OT_ERROR_NONE) {
 			strncpy(dataset.mNetworkName.m8, "MA-Thread",
 				sizeof(dataset.mNetworkName.m8) - 1);
+			dataset.mNetworkName.m8[sizeof(dataset.mNetworkName.m8) - 1] = '\0';
 			dataset.mComponents.mIsNetworkNamePresent = true;
 			otDatasetSetActive(ot, &dataset);
 			LOG_INF("created new Thread network on ch %u", dataset.mChannel);
@@ -55,12 +56,14 @@ int hub_matter_init(hub_attr_changed_cb_t on_attr_changed)
 	init_openthread_border_router();
 
 	size_t count = 0;
+	hub_store_lock();
 	const struct hub_device *devs = hub_store_devices(&count);
 	for (size_t i = 0; i < count; i++) {
 		if (devs[i].used && devs[i].node_id >= g_next_node_id) {
 			g_next_node_id = devs[i].node_id + 1;
 		}
 	}
+	hub_store_unlock();
 #ifdef CONFIG_MA_HUB_CHIP
 	LOG_INF("CHIP Matter Controller enabled (own fabric)");
 #else
@@ -85,6 +88,7 @@ void hub_matter_get_thread_info(struct hub_thread_info *out)
 	const char *net = otThreadGetNetworkName(ot);
 	if (net) {
 		strncpy(out->network_name, net, sizeof(out->network_name) - 1);
+		out->network_name[sizeof(out->network_name) - 1] = '\0';
 	}
 	openthread_api_mutex_unlock(ctx);
 #endif
@@ -137,9 +141,10 @@ int hub_matter_invoke(int64_t node_id, uint16_t ep, uint32_t cluster, uint32_t c
 		      const char *arg_key, const char *arg_val,
 		      char *detail, size_t detail_sz)
 {
-	struct hub_device *dev = hub_store_find_device(node_id);
-	if (!dev) {
-		snprintf(detail, detail_sz, "Unknown device.");
+	if (!hub_store_has_device(node_id)) {
+		if (detail && detail_sz > 0) {
+			snprintf(detail, detail_sz, "Unknown device.");
+		}
 		return -ENOENT;
 	}
 #ifdef CONFIG_MA_HUB_CHIP
@@ -184,8 +189,10 @@ int hub_matter_remove_node(int64_t node_id, char *detail, size_t detail_sz)
 int hub_matter_open_window(int64_t node_id, char *manual_code, size_t manual_sz,
 			   char *qr_code, size_t qr_sz, char *detail, size_t detail_sz)
 {
-	if (!hub_store_find_device(node_id)) {
-		snprintf(detail, detail_sz, "Unknown device.");
+	if (!hub_store_has_device(node_id)) {
+		if (detail && detail_sz > 0) {
+			snprintf(detail, detail_sz, "Unknown device.");
+		}
 		return -ENOENT;
 	}
 	if (manual_sz > 0) {

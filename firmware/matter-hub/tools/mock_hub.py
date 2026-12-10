@@ -168,7 +168,12 @@ def handle_client(sock: socket.socket, state: MockHubState) -> None:
             raw = recv_exact(sock, length)
             if not raw:
                 break
-            msg = json.loads(raw.decode("utf-8"))
+            try:
+                msg = json.loads(raw.decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                continue
+            if not isinstance(msg, dict):
+                continue
             mtype = msg.get("type")
 
             with state.lock:
@@ -192,23 +197,45 @@ def handle_client(sock: socket.socket, state: MockHubState) -> None:
                 elif mtype == "ping":
                     send_frame(sock, {"type": "pong", "nonce": msg.get("nonce", 0)})
                 elif mtype == "invoke_command":
-                    req_id = msg["requestId"]
-                    nid, ep, cid, cmd = msg["nodeId"], msg["endpointId"], msg["clusterId"], msg["commandId"]
-                    args = msg.get("args", {})
+                    req_id = msg.get("requestId", 0)
+                    nid = msg.get("nodeId")
+                    ep = msg.get("endpointId")
+                    cid = msg.get("clusterId")
+                    cmd = msg.get("commandId")
+                    args = msg.get("args") or {}
                     updated = None
-                    if cid == 0x0006:
-                        updated = state.set_attr(nid, ep, cid, 0, "true" if cmd == 1 else "false")
-                    elif cid == 0x0008 and cmd == 4:
-                        updated = state.set_attr(nid, ep, cid, 0, str(args.get("level", "0")))
-                    elif cid == 0x0300 and cmd == 10:
-                        updated = state.set_attr(nid, ep, cid, 7, str(args.get("mireds", "320")))
-                    elif cid == 0x0101:
-                        updated = state.set_attr(nid, ep, cid, 0, "1" if cmd == 0 else "2")
+                    if nid is not None and ep is not None and cid is not None and cmd is not None:
+                        if cid == 0x0006:
+                            if cmd == 0:
+                                updated = state.set_attr(nid, ep, cid, 0, "false")
+                            elif cmd == 1:
+                                updated = state.set_attr(nid, ep, cid, 0, "true")
+                            elif cmd == 2:
+                                cur = next(
+                                    (
+                                        a["value"]
+                                        for a in state.attributes
+                                        if a["nodeId"] == nid
+                                        and a["endpointId"] == ep
+                                        and a["clusterId"] == cid
+                                        and a["attributeId"] == 0
+                                    ),
+                                    "false",
+                                )
+                                updated = state.set_attr(
+                                    nid, ep, cid, 0, "false" if cur == "true" else "true"
+                                )
+                        elif cid == 0x0008 and cmd == 4:
+                            updated = state.set_attr(nid, ep, cid, 0, str(args.get("level", "0")))
+                        elif cid == 0x0300 and cmd == 10:
+                            updated = state.set_attr(nid, ep, cid, 7, str(args.get("mireds", "320")))
+                        elif cid == 0x0101 and cmd in (0, 1):
+                            updated = state.set_attr(nid, ep, cid, 0, "1" if cmd == 0 else "2")
                     send_frame(sock, {"type": "command_result", "requestId": req_id, "success": updated is not None})
                     if updated is not None:
                         broadcast(state, {"type": "state_changed", "attribute": updated})
                 elif mtype == "commission_by_payload":
-                    req_id = msg["requestId"]
+                    req_id = msg.get("requestId", 0)
                     nid = state.next_node_id
                     state.next_node_id += 1
                     state.devices.append(
@@ -228,23 +255,65 @@ def handle_client(sock: socket.socket, state: MockHubState) -> None:
                     send_frame(sock, {"type": "commission_result", "requestId": req_id, "success": True, "nodeId": nid})
                     broadcast(state, state.snapshot_msg())
                 elif mtype == "rename_device":
+                    found = False
                     for d in state.devices:
-                        if d["nodeId"] == msg["nodeId"]:
+                        if d["nodeId"] == msg.get("nodeId") and msg.get("name"):
                             d["name"] = msg["name"]
-                    send_frame(sock, {"type": "command_result", "requestId": msg["requestId"], "success": True})
-                    broadcast(state, state.snapshot_msg())
+                            found = True
+                    send_frame(sock, {"type": "command_result", "requestId": msg.get("requestId", 0), "success": found})
+                    if found:
+                        broadcast(state, state.snapshot_msg())
+                elif mtype == "assign_room":
+                    found = False
+                    for d in state.devices:
+                        if d["nodeId"] == msg.get("nodeId"):
+                            d["roomId"] = msg.get("roomId")
+                            found = True
+                    send_frame(sock, {"type": "command_result", "requestId": msg.get("requestId", 0), "success": found})
+                    if found:
+                        broadcast(state, state.snapshot_msg())
+                elif mtype == "upsert_room":
+                    room = msg.get("room")
+                    ok = isinstance(room, dict) and bool(room.get("id")) and bool(room.get("name"))
+                    if ok:
+                        state.rooms = [r for r in state.rooms if r["id"] != room["id"]] + [
+                            {"id": room["id"], "name": room["name"]}
+                        ]
+                    send_frame(sock, {"type": "command_result", "requestId": msg.get("requestId", 0), "success": ok})
+                    if ok:
+                        broadcast(state, state.snapshot_msg())
+                elif mtype == "delete_room":
+                    rid = msg.get("roomId")
+                    state.rooms = [r for r in state.rooms if r["id"] != rid]
+                    for d in state.devices:
+                        if d.get("roomId") == rid:
+                            d["roomId"] = None
+                    send_frame(sock, {"type": "command_result", "requestId": msg.get("requestId", 0), "success": bool(rid)})
+                    if rid:
+                        broadcast(state, state.snapshot_msg())
+                elif mtype == "rename_hub":
+                    new_name = msg.get("hubName")
+                    ok = isinstance(new_name, str) and bool(new_name)
+                    if ok:
+                        state.hub_name = new_name
+                    send_frame(sock, {"type": "command_result", "requestId": msg.get("requestId", 0), "success": ok})
+                    if ok:
+                        broadcast(state, state.snapshot_msg())
                 elif mtype == "remove_device":
-                    nid = msg["nodeId"]
+                    nid = msg.get("nodeId")
+                    before = len(state.devices)
                     state.devices = [d for d in state.devices if d["nodeId"] != nid]
                     state.attributes = [a for a in state.attributes if a["nodeId"] != nid]
-                    send_frame(sock, {"type": "command_result", "requestId": msg["requestId"], "success": True})
-                    broadcast(state, state.snapshot_msg())
+                    found = len(state.devices) < before
+                    send_frame(sock, {"type": "command_result", "requestId": msg.get("requestId", 0), "success": found})
+                    if found:
+                        broadcast(state, state.snapshot_msg())
                 elif mtype == "open_commissioning_window":
                     send_frame(
                         sock,
                         {
                             "type": "commissioning_window_result",
-                            "requestId": msg["requestId"],
+                            "requestId": msg.get("requestId", 0),
                             "success": True,
                             "manualCode": "34970112332",
                             "qrCode": "MT:Y.K9042C00KA0648G00",

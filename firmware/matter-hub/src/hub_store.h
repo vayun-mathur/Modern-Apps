@@ -2,6 +2,7 @@
 #define MA_HUB_STORE_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 #include "hub_protocol.h"
 
@@ -51,6 +52,8 @@ struct hub_attr {
 
 int hub_store_init(void);
 int hub_store_factory_reset(void);
+void hub_store_lock(void);
+void hub_store_unlock(void);
 
 void hub_store_get_identity(struct hub_identity *out);
 int hub_store_set_name(const char *name);
@@ -66,6 +69,7 @@ int hub_store_upsert_device(const struct hub_device *dev);
 int hub_store_rename_device(int64_t node_id, const char *name);
 int hub_store_assign_room(int64_t node_id, const char *room_id);
 int hub_store_remove_device(int64_t node_id);
+bool hub_store_has_device(int64_t node_id);
 struct hub_device *hub_store_find_device(int64_t node_id);
 const struct hub_device *hub_store_devices(size_t *count);
 

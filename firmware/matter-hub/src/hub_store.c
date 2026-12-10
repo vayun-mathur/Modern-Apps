@@ -39,6 +39,40 @@ static int hub_settings_set(const char *name, size_t len, settings_read_cb read_
 
 SETTINGS_STATIC_HANDLER_DEFINE(ma_hub, "ma_hub", NULL, hub_settings_set, NULL, NULL);
 
+static void sanitize_loaded_store(void)
+{
+	g_identity.hub_id[sizeof(g_identity.hub_id) - 1] = '\0';
+	g_identity.hub_name[sizeof(g_identity.hub_name) - 1] = '\0';
+	g_wifi.ssid[sizeof(g_wifi.ssid) - 1] = '\0';
+	g_wifi.psk[sizeof(g_wifi.psk) - 1] = '\0';
+
+	for (size_t i = 0; i < ARRAY_SIZE(g_rooms); i++) {
+		g_rooms[i].id[sizeof(g_rooms[i].id) - 1] = '\0';
+		g_rooms[i].name[sizeof(g_rooms[i].name) - 1] = '\0';
+	}
+	for (size_t i = 0; i < ARRAY_SIZE(g_devices); i++) {
+		g_devices[i].name[sizeof(g_devices[i].name) - 1] = '\0';
+		g_devices[i].room_id[sizeof(g_devices[i].room_id) - 1] = '\0';
+		g_devices[i].commissioning_state[sizeof(g_devices[i].commissioning_state) - 1] = '\0';
+		if (g_devices[i].cluster_count > HUB_MAX_CLUSTERS_PER_EP) {
+			g_devices[i].cluster_count = HUB_MAX_CLUSTERS_PER_EP;
+		}
+	}
+	for (size_t i = 0; i < ARRAY_SIZE(g_attrs); i++) {
+		g_attrs[i].value[sizeof(g_attrs[i].value) - 1] = '\0';
+	}
+}
+
+void hub_store_lock(void)
+{
+	k_mutex_lock(&store_lock, K_FOREVER);
+}
+
+void hub_store_unlock(void)
+{
+	k_mutex_unlock(&store_lock);
+}
+
 static void derive_default_identity(void)
 {
 	uint8_t dev_id[8] = {0};
@@ -51,6 +85,7 @@ static void derive_default_identity(void)
 		snprintf(g_identity.hub_id, sizeof(g_identity.hub_id), "hub-rw612");
 	}
 	strncpy(g_identity.hub_name, CONFIG_MA_HUB_DEFAULT_NAME, sizeof(g_identity.hub_name) - 1);
+	g_identity.hub_name[sizeof(g_identity.hub_name) - 1] = '\0';
 }
 
 int hub_store_init(void)
@@ -60,6 +95,7 @@ int hub_store_init(void)
 		LOG_ERR("settings_subsys_init failed: %d", rc);
 		return rc;
 	}
+	k_mutex_lock(&store_lock, K_FOREVER);
 	memset(&g_identity, 0, sizeof(g_identity));
 	memset(&g_wifi, 0, sizeof(g_wifi));
 	memset(g_rooms, 0, sizeof(g_rooms));
@@ -67,12 +103,14 @@ int hub_store_init(void)
 	memset(g_attrs, 0, sizeof(g_attrs));
 
 	settings_load_subtree("ma_hub");
+	sanitize_loaded_store();
 	if (g_identity.hub_id[0] == '\0') {
 		derive_default_identity();
 		settings_save_one("ma_hub/identity", &g_identity, sizeof(g_identity));
 	}
 	LOG_INF("hub identity=%s name=%s wifi_configured=%d",
 		g_identity.hub_id, g_identity.hub_name, g_wifi.valid ? 1 : 0);
+	k_mutex_unlock(&store_lock);
 	return 0;
 }
 
@@ -96,6 +134,9 @@ int hub_store_factory_reset(void)
 
 void hub_store_get_identity(struct hub_identity *out)
 {
+	if (!out) {
+		return;
+	}
 	k_mutex_lock(&store_lock, K_FOREVER);
 	*out = g_identity;
 	k_mutex_unlock(&store_lock);
@@ -116,6 +157,9 @@ int hub_store_set_name(const char *name)
 
 void hub_store_get_wifi(struct hub_wifi_creds *out)
 {
+	if (!out) {
+		return;
+	}
 	k_mutex_lock(&store_lock, K_FOREVER);
 	*out = g_wifi;
 	k_mutex_unlock(&store_lock);
@@ -130,8 +174,10 @@ int hub_store_set_wifi(const char *ssid, const char *psk)
 	memset(&g_wifi, 0, sizeof(g_wifi));
 	g_wifi.valid = true;
 	strncpy(g_wifi.ssid, ssid, sizeof(g_wifi.ssid) - 1);
+	g_wifi.ssid[sizeof(g_wifi.ssid) - 1] = '\0';
 	if (psk) {
 		strncpy(g_wifi.psk, psk, sizeof(g_wifi.psk) - 1);
+		g_wifi.psk[sizeof(g_wifi.psk) - 1] = '\0';
 	}
 	int rc = settings_save_one("ma_hub/wifi", &g_wifi, sizeof(g_wifi));
 	k_mutex_unlock(&store_lock);
@@ -160,7 +206,9 @@ int hub_store_upsert_room(const char *id, const char *name)
 	}
 	slot->used = true;
 	strncpy(slot->id, id, sizeof(slot->id) - 1);
+	slot->id[sizeof(slot->id) - 1] = '\0';
 	strncpy(slot->name, name, sizeof(slot->name) - 1);
+	slot->name[sizeof(slot->name) - 1] = '\0';
 	int rc = settings_save_one("ma_hub/rooms", g_rooms, sizeof(g_rooms));
 	k_mutex_unlock(&store_lock);
 	return rc;
@@ -190,7 +238,9 @@ int hub_store_delete_room(const char *id)
 
 const struct hub_room *hub_store_rooms(size_t *count)
 {
-	*count = ARRAY_SIZE(g_rooms);
+	if (count) {
+		*count = ARRAY_SIZE(g_rooms);
+	}
 	return g_rooms;
 }
 
@@ -216,6 +266,12 @@ int hub_store_upsert_device(const struct hub_device *dev)
 	}
 	*slot = *dev;
 	slot->used = true;
+	slot->name[sizeof(slot->name) - 1] = '\0';
+	slot->room_id[sizeof(slot->room_id) - 1] = '\0';
+	slot->commissioning_state[sizeof(slot->commissioning_state) - 1] = '\0';
+	if (slot->cluster_count > HUB_MAX_CLUSTERS_PER_EP) {
+		slot->cluster_count = HUB_MAX_CLUSTERS_PER_EP;
+	}
 	int rc = settings_save_one("ma_hub/devices", g_devices, sizeof(g_devices));
 	k_mutex_unlock(&store_lock);
 	return rc;
@@ -247,6 +303,7 @@ int hub_store_assign_room(int64_t node_id, const char *room_id)
 		if (g_devices[i].used && g_devices[i].node_id == node_id) {
 			if (room_id && room_id[0] != '\0') {
 				strncpy(g_devices[i].room_id, room_id, sizeof(g_devices[i].room_id) - 1);
+				g_devices[i].room_id[sizeof(g_devices[i].room_id) - 1] = '\0';
 			} else {
 				g_devices[i].room_id[0] = '\0';
 			}
@@ -285,6 +342,20 @@ int hub_store_remove_device(int64_t node_id)
 	return rc;
 }
 
+bool hub_store_has_device(int64_t node_id)
+{
+	bool found = false;
+	k_mutex_lock(&store_lock, K_FOREVER);
+	for (size_t i = 0; i < ARRAY_SIZE(g_devices); i++) {
+		if (g_devices[i].used && g_devices[i].node_id == node_id) {
+			found = true;
+			break;
+		}
+	}
+	k_mutex_unlock(&store_lock);
+	return found;
+}
+
 struct hub_device *hub_store_find_device(int64_t node_id)
 {
 	for (size_t i = 0; i < ARRAY_SIZE(g_devices); i++) {
@@ -297,7 +368,9 @@ struct hub_device *hub_store_find_device(int64_t node_id)
 
 const struct hub_device *hub_store_devices(size_t *count)
 {
-	*count = ARRAY_SIZE(g_devices);
+	if (count) {
+		*count = ARRAY_SIZE(g_devices);
+	}
 	return g_devices;
 }
 
@@ -340,6 +413,8 @@ int hub_store_set_attr(int64_t node_id, uint16_t ep, uint32_t cluster,
 
 const struct hub_attr *hub_store_attrs(size_t *count)
 {
-	*count = ARRAY_SIZE(g_attrs);
+	if (count) {
+		*count = ARRAY_SIZE(g_attrs);
+	}
 	return g_attrs;
 }
