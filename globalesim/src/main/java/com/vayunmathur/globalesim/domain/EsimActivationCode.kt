@@ -17,28 +17,29 @@ package com.vayunmathur.globalesim.domain
  * result instead of stranding the user on that manual-entry page.
  */
 fun buildActivationCode(rawCode: String, smdpAddress: String): String? {
+    val smdp = smdpAddress.trim()
     val body = rawCode.trim().let {
         if (it.startsWith("LPA:", ignoreCase = true)) it.substring(4) else it
     }
     if (body.isBlank()) return null
     if ('$' !in body) {
-        if (smdpAddress.isBlank()) return null
-        return "LPA:1\$$smdpAddress\$$body"
+        if (smdp.isBlank()) return null
+        return "LPA:1\$$smdp\$$body"
     }
     val parts = body.split('$')
     if (parts.size >= 3) {
-        // Segments are version, SM-DP+ host, matching ID: both payload
-        // segments must be present for the LPA to accept the code.
-        if (parts[1].isBlank() || parts[2].isBlank()) return null
+        // Segments are version, SM-DP+ host, matching ID: version must be "1"
+        // and both payload segments must be present for the LPA to accept the code.
+        if (parts[0].trim() != "1" || parts[1].isBlank() || parts[2].isBlank()) return null
         return "LPA:$body"
     }
     // Fused `<smdp><matchingId>` tail: split at the known SM-DP+ address.
     val tail = parts.last()
-    if (smdpAddress.isNotEmpty() &&
-        tail.startsWith(smdpAddress) &&
-        tail.length > smdpAddress.length
+    if (smdp.isNotEmpty() &&
+        tail.startsWith(smdp) &&
+        tail.length > smdp.length
     ) {
-        return "LPA:1\$$smdpAddress\$${tail.substring(smdpAddress.length)}"
+        return "LPA:1\$$smdp\$${tail.substring(smdp.length)}"
     }
     return null
 }

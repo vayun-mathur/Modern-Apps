@@ -25,10 +25,10 @@ object CardValidation {
 
     /** Card number with spaces/dashes stripped; null when not all digits. */
     fun cleanNumber(raw: String): String? {
-        val digits = raw.filter { it.isDigit() }
-        if (digits.isEmpty() || digits.length > 19) return null
-        if (!DIGITS.matches(digits)) return null
-        return digits
+        val stripped = raw.filter { it != ' ' && it != '-' }
+        if (stripped.isEmpty() || stripped.length > 19) return null
+        if (!DIGITS.matches(stripped)) return null
+        return stripped
     }
 
     /** Luhn checksum over a digit string. */

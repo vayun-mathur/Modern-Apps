@@ -12,9 +12,10 @@ object QuoteMath {
     private val AMOUNT = Regex("""^\$?\s*(\d{1,6})(?:[.,](\d{1,2}))?$""")
 
     fun formatCents(cents: Long): String {
-        val dollars = cents / 100
-        val rem = (cents % 100).toString().padStart(2, '0')
-        return "$$dollars.$rem"
+        val neg = cents < 0
+        val dollars = if (neg) -(cents / 100) else cents / 100
+        val rem = (if (neg) -(cents % 100) else cents % 100).toString().padStart(2, '0')
+        return "${if (neg) "-" else ""}$$dollars.$rem"
     }
 
     /**

@@ -18,6 +18,7 @@ import java.io.IOException
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -65,6 +66,15 @@ class EsimViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    private suspend inline fun <T> runSuspendCatching(block: suspend () -> T): Result<T> =
+        try {
+            Result.success(block())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            Result.failure(e)
+        }
+
     /**
      * Fetch + cache the publishable key at startup (silent on failure — the
      * purchase flow fetches it on demand anyway). Warms the cache
@@ -72,7 +82,7 @@ class EsimViewModel(app: Application) : AndroidViewModel(app) {
      * launcher in onCreate.
      */
     private suspend fun prefetchStripeKey() {
-        runCatching { EsimApi.stripeKey().publishableKey }
+        runSuspendCatching { EsimApi.stripeKey().publishableKey }
             .onSuccess { key ->
                 if (key.isNotBlank()) {
                     keyStore.save(key)
@@ -110,7 +120,7 @@ class EsimViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private suspend fun loadStatus() {
-        runCatching { EsimApi.status(accountId()) }
+        runSuspendCatching { EsimApi.status(accountId()) }
             .onSuccess { if (applyStatus(it)) creditWatch?.cancel() }
             .onFailure { state = state.copy(message = friendly(it)) }
         state = state.copy(statusLoaded = true)
@@ -176,7 +186,7 @@ class EsimViewModel(app: Application) : AndroidViewModel(app) {
 
     fun refreshRates() {
         viewModelScope.launch {
-            runCatching { EsimApi.rates() }
+            runSuspendCatching { EsimApi.rates() }
                 .onSuccess { state = state.copy(rates = it.rates) }
                 .onFailure { state = state.copy(message = friendly(it)) }
         }
@@ -192,7 +202,7 @@ class EsimViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             state = state.copy(loading = true, pendingClientSecret = null)
             captureCreditBaseline()
-            runCatching {
+            runSuspendCatching {
                 val key = publishableKey ?: EsimApi.stripeKey().publishableKey
                 key to EsimApi.stripeIntent(accountId(), amountCents).clientSecret
             }
@@ -225,7 +235,7 @@ class EsimViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             state = state.copy(loading = true)
             captureCreditBaseline()
-            runCatching { EsimApi.nowPayInvoice(accountId(), amountCents) }
+            runSuspendCatching { EsimApi.nowPayInvoice(accountId(), amountCents) }
                 .onSuccess {
                     // NOWPayments sometimes returns a cleartext http link,
                     // which cleartext blocking rejects — upgrade once here so
@@ -255,7 +265,7 @@ class EsimViewModel(app: Application) : AndroidViewModel(app) {
         creditWatch?.cancel()
         state = state.copy(pendingInvoiceUrl = null, loading = false)
         viewModelScope.launch {
-            runCatching { EsimApi.nowPayCancel(accountId()) }
+            runSuspendCatching { EsimApi.nowPayCancel(accountId()) }
                 .onFailure { state = state.copy(message = friendly(it)) }
         }
     }
@@ -265,7 +275,7 @@ class EsimViewModel(app: Application) : AndroidViewModel(app) {
         val id = simId.trim()
         viewModelScope.launch {
             state = state.copy(loading = true)
-            runCatching { EsimApi.claim(id, accountId()) }
+            runSuspendCatching { EsimApi.claim(id, accountId()) }
                 .onSuccess {
                     creditWatch?.cancel()
                     idStore.replace(id)
@@ -298,7 +308,7 @@ class EsimViewModel(app: Application) : AndroidViewModel(app) {
             return true
         }
         delay(if (started.elapsedNow() < FAST_POLL_WINDOW) FAST_POLL else SLOW_POLL)
-        val status = runCatching { EsimApi.status(accountId()) }.getOrNull() ?: return false
+        val status = runSuspendCatching { EsimApi.status(accountId()) }.getOrNull() ?: return false
         // Data usage can drain the wallet mid-watch; track the low so a
         // top-up still reads as a rise. Stale reads say nothing.
         status.profile?.takeIf { !status.balanceStale }?.let {
