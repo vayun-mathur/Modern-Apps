@@ -300,7 +300,10 @@ class WearTodoSync private constructor(context: Context) {
         val zone = TimeZone.currentSystemDefault()
         val counts = TodoQuery.counts(todos, lists, now, zone)
         val views = mutableListOf<WearTodoViewEntry>()
-        for (view in TodoView.smartViews) {
+        // Habits and Grocery stay phone-only (like settings/search): they are not published
+        // to the watch. A watch completion of a recurring or grocery task still goes through
+        // the shared paths on the phone (habit history via TodoRepository.setDone).
+        for (view in TodoView.smartViews.filter { it != TodoView.Habits && it != TodoView.Grocery }) {
             val openCount = when (view) {
                 TodoView.All -> todos.count { !it.done && it.parentSyncId == null }
                 TodoView.Completed -> 0
@@ -393,6 +396,7 @@ class WearTodoSync private constructor(context: Context) {
                 GroupKey.None -> ""
                 is GroupKey.Bucket -> key.bucket.name.lowercase().replaceFirstChar { it.uppercase() }
                 is GroupKey.Section -> key.name ?: ""
+                is GroupKey.ListGroup -> key.name ?: ""
             }
             group.rows.forEach { tasks += toTask(it, label) }
         }
@@ -421,6 +425,8 @@ class WearTodoSync private constructor(context: Context) {
         TodoView.Priority -> "Priority"
         TodoView.All -> "All tasks"
         TodoView.Completed -> "Completed"
+        TodoView.Habits -> "Habits"
+        TodoView.Grocery -> "Groceries"
         is TodoView.InList -> "List"
         is TodoView.Tagged -> view.tag
     }

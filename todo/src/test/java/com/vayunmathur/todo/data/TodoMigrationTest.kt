@@ -16,8 +16,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Runs the real v2→v3 migration against a v2 database and checks the result matches the
- * exported v3 schema Room validates on open.
+ * Runs the real v2→v3 and v3→v4 migrations against a v2 database and checks the result
+ * matches the exported schema Room validates on open.
  */
 class TodoMigrationTest {
     private lateinit var conn: SQLiteConnection
@@ -48,14 +48,16 @@ class TodoMigrationTest {
 
     private fun migrate() = runBlocking { TodoMigrations.all.single { it.startVersion == 2 }.migrate(conn) }
 
+    private fun migrateV3to4() = runBlocking { TodoMigrations.all.single { it.startVersion == 3 }.migrate(conn) }
+
     private fun columns(table: String): Set<String> {
         val out = mutableSetOf<String>()
         conn.prepare("PRAGMA table_info(`$table`)").use { while (it.step()) out += it.getText(1) }
         return out
     }
 
-    private fun schemaColumns(table: String): Set<String> {
-        val file = File("schemas/com.vayunmathur.todo.data.TodoDatabase/3.json")
+    private fun schemaColumns(table: String, version: Int = 3): Set<String> {
+        val file = File("schemas/com.vayunmathur.todo.data.TodoDatabase/$version.json")
         val entities = Json.parseToJsonElement(file.readText()).jsonObject["database"]!!.jsonObject["entities"]!!.jsonArray
         val entity = entities.first { it.jsonObject["tableName"]!!.jsonPrimitive.content == table }.jsonObject
         return entity["fields"]!!.jsonArray.map { it.jsonObject["columnName"]!!.jsonPrimitive.content }.toSet()
@@ -92,6 +94,25 @@ class TodoMigrationTest {
             it.step()
             // 2026-10-14T00:00-07:00 (PDT).
             assertEquals(utcMidnight + 7 * 3_600_000L, it.getLong(0))
+        }
+    }
+
+    @Test
+    fun `v4 migration creates habit log table matching exported schema`() {
+        migrate()
+        migrateV3to4()
+        assertEquals(schemaColumns("HabitLog", 4), columns("HabitLog"))
+    }
+
+    @Test
+    fun `v4 habit log unique index dedupes same task and day`() {
+        migrate()
+        migrateV3to4()
+        conn.execSQL("INSERT INTO HabitLog (todoSyncId, localDate, completedAt) VALUES ('s1', '2026-03-01', 1)")
+        conn.execSQL("INSERT OR IGNORE INTO HabitLog (todoSyncId, localDate, completedAt) VALUES ('s1', '2026-03-01', 2)")
+        conn.prepare("SELECT COUNT(*) FROM HabitLog").use {
+            it.step()
+            assertEquals(1L, it.getLong(0))
         }
     }
 

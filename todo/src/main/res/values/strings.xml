@@ -37,6 +37,24 @@
     <string name="view_all">All tasks</string>
     <!-- Smart view title: finished tasks. Adjective used as noun. -->
     <string name="view_completed">Completed</string>
+    <!-- Smart view title: recurring tasks with streaks. Noun. -->
+    <string name="view_habits">Habits</string>
+    <!-- Row meta: current habit streak, e.g. "7 day streak". -->
+    <string name="habit_streak">%1$d %2$s streak</string>
+    <!-- Streak unit for daily habits. -->
+    <string name="habit_unit_day">day</string>
+    <!-- Streak unit for weekly habits. -->
+    <string name="habit_unit_week">week</string>
+    <!-- Streak unit for monthly habits. -->
+    <string name="habit_unit_month">month</string>
+    <!-- Streak unit for yearly habits. -->
+    <string name="habit_unit_year">year</string>
+    <!-- Smart view title: grocery-tagged and shopping-list tasks. Noun. -->
+    <string name="view_groceries">Groceries</string>
+    <!-- Grocery view: subject/title of the shared grocery list text. Noun phrase. -->
+    <string name="grocery_share_title">Grocery list</string>
+    <!-- Grocery view: group header for items that belong to no list. Noun phrase. -->
+    <string name="grocery_no_list">No list</string>
 
     <!-- TodoListScreen: group header for overdue tasks. Adjective. -->
     <string name="bucket_overdue">Overdue</string>

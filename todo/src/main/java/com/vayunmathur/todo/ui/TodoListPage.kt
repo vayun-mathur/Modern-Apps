@@ -1,16 +1,23 @@
 package com.vayunmathur.todo.ui
 
+import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vayunmathur.library.ui.IconButton
+import com.vayunmathur.library.ui.IconShare
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.ResultEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
+import com.vayunmathur.todo.R
 import com.vayunmathur.todo.Route
 import com.vayunmathur.todo.data.Todo
 import com.vayunmathur.todo.data.newSyncId
+import com.vayunmathur.todo.domain.Grocery
 import com.vayunmathur.todo.domain.QuickAddParser
 import com.vayunmathur.todo.domain.SortMode
 import com.vayunmathur.todo.domain.TodoView
@@ -71,6 +78,25 @@ fun TodoListPage(
             hasLoaded = hasLoaded,
         ),
         actions = actions,
+        extraActions = {
+            if (view == TodoView.Grocery) {
+                val context = LocalContext.current
+                val shareTitle = stringResource(R.string.grocery_share_title)
+                val openTitles = model.first.groups.flatMap { group -> group.rows.map { it.todo.title } }
+                IconButton(
+                    onClick = {
+                        val text = Grocery.shareText(openTitles)
+                        val send = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_SUBJECT, shareTitle)
+                            putExtra(Intent.EXTRA_TEXT, text)
+                        }
+                        context.startActivity(Intent.createChooser(send, shareTitle))
+                    },
+                    enabled = openTitles.isNotEmpty(),
+                ) { IconShare() }
+            }
+        },
         quickAddLeading = { VoiceInputButton(onResult = viewModel::requestQuickAdd) },
         showMenu = onMenu != null,
     )

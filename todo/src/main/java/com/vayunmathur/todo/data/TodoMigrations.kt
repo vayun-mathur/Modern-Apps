@@ -62,5 +62,18 @@ internal object TodoMigrations {
         }
     }
 
-    val all: List<Migration> = listOf(v1to2, v2to3)
+    // v4: local-only habit history. No relay/sync surface carries HabitLog rows.
+    private val v3to4 = Migration(3, 4) { conn ->
+        conn.execSQL(
+            "CREATE TABLE IF NOT EXISTS `HabitLog` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`todoSyncId` TEXT NOT NULL, `localDate` TEXT NOT NULL, `completedAt` INTEGER NOT NULL)",
+        )
+        conn.execSQL(
+            "CREATE UNIQUE INDEX IF NOT EXISTS `index_HabitLog_todoSyncId_localDate` " +
+                "ON `HabitLog` (`todoSyncId`, `localDate`)",
+        )
+        conn.execSQL("CREATE INDEX IF NOT EXISTS `index_HabitLog_todoSyncId` ON `HabitLog` (`todoSyncId`)")
+    }
+
+    val all: List<Migration> = listOf(v1to2, v2to3, v3to4)
 }

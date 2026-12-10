@@ -77,6 +77,7 @@ fun LazyItemScope.TodoListRow(
                     selected = display.selected,
                     elevation = elevation,
                     callbacks = callbacks,
+                    grocery = display.grocery,
                     trailing = if (reorder != null && !display.selectionMode) {
                         { DragHandle(reorder, id, haptics) }
                     } else {
@@ -100,6 +101,8 @@ data class TodoRowDisplay(
     val showList: Boolean,
     val selected: Boolean,
     val selectionMode: Boolean,
+    /** True in the Grocery view: strip quantities from titles and chip them in the meta line. */
+    val grocery: Boolean = false,
 )
 
 @Composable

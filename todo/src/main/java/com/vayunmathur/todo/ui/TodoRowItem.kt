@@ -45,6 +45,7 @@ fun TodoRowItem(
     elevation: Dp,
     callbacks: TodoRowCallbacks,
     trailing: @Composable (() -> Unit)? = null,
+    grocery: Boolean = false,
 ) {
     val todo = row.todo
     val done = todo.done
@@ -70,10 +71,10 @@ fun TodoRowItem(
                 },
             )
         },
-        supportingContent = if (row.hasMeta(showList) || todo.notes.isNotBlank()) {
+        supportingContent = if (row.hasMeta(showList, grocery) || todo.notes.isNotBlank()) {
             {
                 Column {
-                    if (row.hasMeta(showList)) TodoRowMeta(row, now, showList)
+                    if (row.hasMeta(showList, grocery)) TodoRowMeta(row, now, showList, grocery = grocery)
                     if (todo.notes.isNotBlank()) {
                         Text(
                             todo.notes.lineSequence().first { it.isNotBlank() },
@@ -93,7 +94,8 @@ fun TodoRowItem(
         elevation = ListItemDefaults.elevation(elevation = elevation),
     ) {
         HighlightedText(
-            text = todo.title.ifBlank { stringResource(R.string.untitled) },
+            text = (if (grocery) row.groceryItem?.displayTitle ?: todo.title else todo.title)
+                .ifBlank { stringResource(R.string.untitled) },
             query = query,
             maxLines = 2,
             textDecoration = if (done) TextDecoration.LineThrough else null,

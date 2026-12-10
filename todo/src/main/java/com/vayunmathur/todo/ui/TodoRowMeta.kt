@@ -21,12 +21,13 @@ import com.vayunmathur.library.ui.IconRepeat
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.todo.R
+import com.vayunmathur.todo.domain.Recurrence
 import com.vayunmathur.todo.domain.TodoRow
 
 /** The small line under a task: due, repeat, reminder, subtasks, list, tags, blocked. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun TodoRowMeta(row: TodoRow, now: Long, showList: Boolean, modifier: Modifier = Modifier) {
+fun TodoRowMeta(row: TodoRow, now: Long, showList: Boolean, modifier: Modifier = Modifier, grocery: Boolean = false) {
     val todo = row.todo
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val style = MaterialTheme.typography.labelMedium
@@ -41,6 +42,21 @@ fun TodoRowMeta(row: TodoRow, now: Long, showList: Boolean, modifier: Modifier =
             Text(dueLabel(due, todo.dueAllDay, now), color = color, style = style)
         }
         if (todo.recurrence != null) IconRepeat(iconSize, tint = muted)
+        val streak = row.habitStreak
+        if (streak != null && streak > 0) {
+            val unit = when (row.habitRecurrence) {
+                is Recurrence.Weekly -> stringResource(R.string.habit_unit_week)
+                is Recurrence.Monthly -> stringResource(R.string.habit_unit_month)
+                is Recurrence.Yearly -> stringResource(R.string.habit_unit_year)
+                else -> stringResource(R.string.habit_unit_day)
+            }
+            Text(stringResource(R.string.habit_streak, streak, unit), color = muted, style = style)
+        }
+        if (grocery) {
+            row.groceryItem?.quantityLabel?.let { label ->
+                Text(label, color = muted, style = style)
+            }
+        }
         if (todo.reminderAt != null && !todo.done) IconAlarm(iconSize, tint = muted)
         if (row.subtasksTotal > 0) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -66,6 +82,11 @@ fun TodoRowMeta(row: TodoRow, now: Long, showList: Boolean, modifier: Modifier =
 }
 
 /** Has anything to draw — callers skip the meta line entirely otherwise. */
-fun TodoRow.hasMeta(showList: Boolean): Boolean =
+fun TodoRow.hasMeta(showList: Boolean): Boolean = hasMeta(showList, grocery = false)
+
+/** Has anything to draw, optionally counting a grocery quantity chip. */
+fun TodoRow.hasMeta(showList: Boolean, grocery: Boolean): Boolean =
     todo.dueAt != null || todo.recurrence != null || (todo.reminderAt != null && !todo.done) ||
-        subtasksTotal > 0 || (showList && list != null) || todo.tags.isNotEmpty() || blocked
+        subtasksTotal > 0 || (showList && list != null) || todo.tags.isNotEmpty() || blocked ||
+        (habitStreak != null && habitStreak > 0) ||
+        (grocery && groceryItem?.quantityLabel != null)

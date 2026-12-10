@@ -19,11 +19,13 @@ import com.vayunmathur.library.ui.HorizontalDivider
 import com.vayunmathur.library.ui.IconAdd
 import com.vayunmathur.library.ui.IconCheckCircle
 import com.vayunmathur.library.ui.IconEvent
+import com.vayunmathur.library.ui.IconFire
 import com.vayunmathur.library.ui.IconFlag
 import com.vayunmathur.library.ui.IconInbox
 import com.vayunmathur.library.ui.IconList
 import com.vayunmathur.library.ui.IconLocalOffer
 import com.vayunmathur.library.ui.IconSettings
+import com.vayunmathur.library.ui.IconShoppingCart
 import com.vayunmathur.library.ui.IconToday
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.NavigationDrawerItem
@@ -139,5 +141,7 @@ private fun SmartViewIcon(view: TodoView) = when (view) {
     TodoView.Priority -> IconFlag()
     TodoView.All -> IconList()
     TodoView.Completed -> IconCheckCircle()
+    TodoView.Habits -> IconFire()
+    TodoView.Grocery -> IconShoppingCart()
     else -> Box(Modifier.size(8.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
 }
