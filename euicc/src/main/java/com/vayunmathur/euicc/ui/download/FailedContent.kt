@@ -27,7 +27,7 @@ fun FailedContent(message: String?, onRetry: () -> Unit, onCancel: () -> Unit) {
         primaryAction = SetupAction(stringResource(R.string.try_again), onRetry),
         secondaryAction = SetupAction(stringResource(UiR.string.cancel), onCancel),
     ) {
-        if (message != null) {
+        if (!message.isNullOrBlank()) {
             Text(
                 message,
                 style = MaterialTheme.typography.bodyMedium,

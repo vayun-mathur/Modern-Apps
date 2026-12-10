@@ -2,10 +2,11 @@ package com.vayunmathur.euicc.ui.download
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.euicc.R
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.IconCheckCircle
 import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.SetupAction
 import com.vayunmathur.library.ui.SetupScaffold
 import com.vayunmathur.library.ui.Text
@@ -25,8 +26,13 @@ fun CompleteContent(carrier: String?, onDone: () -> Unit) {
         icon = { IconCheckCircle() },
         primaryAction = SetupAction(stringResource(UiR.string.done), onDone),
     ) {
-        if (carrier != null) {
-            Text(carrier, style = MaterialTheme.typography.titleMedium)
+        if (!carrier.isNullOrBlank()) {
+            Text(
+                carrier,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

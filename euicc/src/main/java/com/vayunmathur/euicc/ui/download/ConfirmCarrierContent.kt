@@ -2,10 +2,11 @@ package com.vayunmathur.euicc.ui.download
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.euicc.R
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.IconSim
 import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.SetupAction
 import com.vayunmathur.library.ui.SetupScaffold
 import com.vayunmathur.library.ui.Text
@@ -32,14 +33,21 @@ fun ConfirmCarrierContent(
         primaryAction = SetupAction(stringResource(R.string.download_esim_button), onConfirm),
         secondaryAction = SetupAction(stringResource(UiR.string.cancel), onCancel),
     ) {
-        if (carrier != null) {
-            Text(carrier, style = MaterialTheme.typography.titleLarge)
+        if (!carrier.isNullOrBlank()) {
+            Text(
+                carrier,
+                style = MaterialTheme.typography.titleLarge,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
-        if (profileName != null && profileName != carrier) {
+        if (!profileName.isNullOrBlank() && profileName != carrier) {
             Text(
                 profileName,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }

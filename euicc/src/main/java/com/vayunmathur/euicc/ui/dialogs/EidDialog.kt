@@ -5,12 +5,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -46,6 +50,9 @@ fun EidDialog(eid: String, onDismiss: () -> Unit) {
         title = { Text(stringResource(R.string.eid_qr_code_dialog_title)) },
         text = {
             Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(Spacing.lg),
             ) {
@@ -99,18 +106,19 @@ private fun EidQrCode(eid: String) {
     }
     if (matrix == null) return
 
-    val foreground = MaterialTheme.colorScheme.onSurface
     Canvas(
         modifier = Modifier
             .fillMaxWidth(QR_WIDTH_FRACTION)
-            .aspectRatio(1f),
+            .aspectRatio(1f)
+            .clip(MaterialTheme.shapes.medium),
     ) {
+        drawRect(color = Color.White)
         val module = size.width / matrix.width
         for (x in 0 until matrix.width) {
             for (y in 0 until matrix.height) {
                 if (!matrix.get(x, y)) continue
                 drawRect(
-                    color = foreground,
+                    color = Color.Black,
                     topLeft = Offset(x * module, y * module),
                     // A hair over one module so neighbours meet without a seam from
                     // fractional rounding.

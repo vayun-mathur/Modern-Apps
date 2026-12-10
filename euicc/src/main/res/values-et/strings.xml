@@ -3,7 +3,6 @@
     <string name="esim_enabled">eSIM on kasutusel</string>
     <string name="available_carriers">Saadaval teenusepakkujad</string>
     <string name="add_profile_title">Lisa SIM-kaart</string>
-    <string name="show_details">Näita üksikasju</string>
     <string name="no_profiles_title">Seadista eSIM</string>
     <string name="sgp22_version">SGP.22 versioon</string>
     <string name="notifications_title">Ootel teavitused</string>

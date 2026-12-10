@@ -1,15 +1,18 @@
 package com.vayunmathur.euicc.ui
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.euicc.R
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.euicc.Route
 import com.vayunmathur.euicc.platform.EuiccScreenState
-import androidx.compose.ui.Modifier
 import com.vayunmathur.library.ui.DetailScaffold
+import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.SettingsRow
 import com.vayunmathur.library.ui.SettingsSection
+import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.rememberMessenger
@@ -35,6 +38,13 @@ fun DeviceInfoScreen(state: EuiccScreenState, backStack: NavBackStack<Route>, on
         backStack = backStack,
         isRefreshing = state.loading,
     ) {
+        state.error?.let { error ->
+            Text(
+                error,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(vertical = Spacing.sm),
+            )
+        }
         SettingsSection(title = stringResource(R.string.euicc_info_title)) {
             SettingsRow(
                 title = stringResource(R.string.eid_number),
@@ -55,7 +65,7 @@ fun DeviceInfoScreen(state: EuiccScreenState, backStack: NavBackStack<Route>, on
                 for (note in state.notifications) {
                     SettingsRow(
                         title = stringResource(R.string.notification_title, note.seqNumber, note.operation),
-                        supportingText = note.address,
+                        supportingText = note.address.ifBlank { null },
                         trailingContent = {
                             TextButton(
                                 onClick = {

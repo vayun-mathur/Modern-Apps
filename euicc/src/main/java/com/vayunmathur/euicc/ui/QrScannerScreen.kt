@@ -12,6 +12,7 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.lifecycle.awaitInstance
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -27,6 +28,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.google.zxing.BinaryBitmap
 import com.google.zxing.MultiFormatReader
@@ -34,11 +37,12 @@ import com.google.zxing.NotFoundException
 import com.google.zxing.PlanarYUVLuminanceSource
 import com.google.zxing.common.HybridBinarizer
 import com.vayunmathur.euicc.R
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.euicc.Route
 import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.FilledTonalButton
 import com.vayunmathur.library.ui.IconQrCode
 import com.vayunmathur.library.ui.PermissionWall
+import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
@@ -60,11 +64,22 @@ import java.util.concurrent.Executors
 @Composable
 fun QrScannerScreen(backStack: NavBackStack<Route>, onResult: (String) -> Unit) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     var hasPermission by remember {
         mutableStateOf(
             ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
                 PackageManager.PERMISSION_GRANTED,
         )
+    }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                hasPermission = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+                    PackageManager.PERMISSION_GRANTED
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     val messenger = rememberMessenger()
     val deniedMessage = stringResource(R.string.camera_permission_required)
@@ -77,27 +92,39 @@ fun QrScannerScreen(backStack: NavBackStack<Route>, onResult: (String) -> Unit) 
         title = stringResource(R.string.scan_qr_title),
         onNavigateBack = { backStack.pop() },
     ) { pad ->
-        Box(Modifier.fillMaxSize().padding(pad)) {
-            if (hasPermission) {
+        if (hasPermission) {
+            Box(Modifier.fillMaxSize().padding(pad)) {
                 CameraScanner(onResult = onResult)
-            } else {
-                Surface(Modifier.fillMaxSize()) {
+                FilledTonalButton(
+                    onClick = { backStack.pop() },
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(Spacing.xl),
+                ) {
+                    Text(stringResource(UiR.string.cancel))
+                }
+            }
+        } else {
+            Surface(Modifier.fillMaxSize().padding(pad)) {
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
                     PermissionWall(
                         title = stringResource(R.string.camera_permission_required),
                         actionLabel = stringResource(R.string.camera_permission_grant),
                         onRequest = requestCamera,
+                        modifier = Modifier.weight(1f),
                         rationale = stringResource(R.string.camera_permission_rationale),
                         icon = { IconQrCode() },
                         settingsLabel = stringResource(R.string.camera_permission_settings),
                         onOpenSettings = { openAppSettings(context) },
                     )
+                    TextButton(
+                        onClick = { backStack.pop() },
+                        modifier = Modifier.padding(bottom = Spacing.lg),
+                    ) {
+                        Text(stringResource(UiR.string.cancel))
+                    }
                 }
-            }
-            Box(
-                Modifier.fillMaxSize().padding(Spacing.xl),
-                contentAlignment = Alignment.BottomCenter,
-            ) {
-                TextButton(onClick = { backStack.pop() }) { Text(stringResource(UiR.string.cancel)) }
             }
         }
     }

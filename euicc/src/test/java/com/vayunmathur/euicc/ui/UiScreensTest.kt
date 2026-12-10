@@ -48,17 +48,20 @@ class UiScreensTest {
 
     // ---- Home ----
 
-    @Test fun `home empty state offers add sim`() {
+    @Test fun `home empty state offers add sim and device info`() {
         var adds = 0
+        val backStack = stack(Route.Home)
         rule.setContent {
             EuiccHomeScreen(
                 state = EuiccScreenState(loading = false),
-                backStack = stack(Route.Home), onReload = {}, onAddSim = { adds++ },
+                backStack = backStack, onReload = {}, onAddSim = { adds++ },
             )
         }
         rule.onNodeWithText(str(R.string.no_profiles_title)).assertIsDisplayed()
         rule.onNodeWithText(str(R.string.add_profile_title)).performClick()
         assertEquals(1, adds)
+        rule.onNodeWithText(str(R.string.device_info_title)).performClick()
+        assertEquals(Route.DeviceInfo, backStack.last())
     }
 
     @Test fun `home lists enabled and disabled profiles and navigates`() {
@@ -276,17 +279,20 @@ class UiScreensTest {
                 backStack = backStack,
             )
         }
-        rule.onNodeWithText(str(R.string.rename_profile_title)).performClick()
+        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.rename)).performClick()
         assertEquals(Route.RenameProfileDialog("iccid-1"), backStack.last())
     }
 
-    @Test fun `rename dialog content saves new name`() {
+    @Test fun `rename dialog content saves trimmed name and blocks blank`() {
         var renamed: String? = null
         rule.setContent {
             RenameDialog(profile = enabledProfile, onConfirm = { renamed = it }, onDismiss = {})
         }
         val field = rule.onAllNodes(hasSetTextAction())[0]
-        field.performTextReplacement("Personal")
+        field.performTextReplacement("   ")
+        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.save)).assertIsNotEnabled()
+        field.performTextReplacement(" Personal ")
+        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.save)).assertIsEnabled()
         rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.save)).performClick()
         assertEquals("Personal", renamed)
     }

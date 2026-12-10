@@ -41,7 +41,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/euicc/ui/DownloadScreen.kt
 - com/vayunmathur/euicc/ui/ProfileDetailScreen.kt
 - com/vayunmathur/euicc/ui/DeviceInfoScreen.kt
-- com/vayunmathur/euicc/ui/QrScanner.kt
+- com/vayunmathur/euicc/ui/QrScannerScreen.kt
 - com/vayunmathur/euicc/ui/dialogs/EidDialog.kt
 - com/vayunmathur/euicc/ui/dialogs/RenameDialog.kt
 - com/vayunmathur/euicc/ui/dialogs/EnableProfileDialog.kt — stateless enable confirmation (`Route.EnableProfileDialog`)

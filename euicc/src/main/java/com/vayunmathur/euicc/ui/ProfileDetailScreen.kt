@@ -1,14 +1,20 @@
 package com.vayunmathur.euicc.ui
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.euicc.R
 import com.vayunmathur.euicc.Route
 import com.vayunmathur.euicc.platform.EuiccScreenState
 import com.vayunmathur.library.ui.DetailScaffold
+import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.SettingsRow
 import com.vayunmathur.library.ui.SettingsSection
+import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.util.NavBackStack
@@ -38,7 +44,7 @@ fun ProfileDetailScreen(
             // Profile is null while loading: refresh follows that same state condition, not a hardcoded true.
             DetailScaffold(title = "", onNavigateBack = { backStack.pop() }, isRefreshing = state.loading) {}
         } else {
-            backStack.pop()
+            LaunchedEffect(iccid) { backStack.pop() }
         }
         return
     }
@@ -49,16 +55,28 @@ fun ProfileDetailScreen(
         // The row the user tapped on the home list carries this name up into the bar. The slot
         // overload rather than the `backStack` one, which only takes a plain String.
         title = {
-            Text(label, modifier = Modifier.sharedText("euicc-profile-name-${profile.iccid}"))
+            Text(
+                label,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.sharedText("euicc-profile-name-${profile.iccid}"),
+            )
         },
         onNavigateBack = { backStack.pop() },
         isRefreshing = state.loading,
         actions = {
             TextButton(onClick = { backStack.add(Route.RenameProfileDialog(profile.iccid)) }, enabled = !state.loading) {
-                Text(stringResource(R.string.rename_profile_title))
+                Text(stringResource(UiR.string.rename), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         },
     ) {
+        state.error?.let { error ->
+            Text(
+                error,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(vertical = Spacing.sm),
+            )
+        }
         SettingsSection {
             SettingsRow(
                 title = stringResource(R.string.profile_status),

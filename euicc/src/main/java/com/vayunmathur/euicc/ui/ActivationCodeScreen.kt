@@ -14,7 +14,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.core.content.ContextCompat
 import com.vayunmathur.euicc.R
@@ -54,6 +56,16 @@ fun ActivationCodeScreen(backStack: NavBackStack<Route>) {
     }
 
     val flagSet = trimmed.split('$').getOrNull(4)?.trim() == "1"
+    val canContinue = looksLikeActivationCode(trimmed)
+    fun submit() {
+        backStack.add(
+            Route.Download(
+                activationCode = trimmed,
+                imei = imei?.trim()?.ifEmpty { null },
+                confirmationCode = confirmationCode.trim().ifEmpty { null },
+            ),
+        )
+    }
 
     SetupScaffold(
         title = stringResource(R.string.activation_code_title),
@@ -62,16 +74,8 @@ fun ActivationCodeScreen(backStack: NavBackStack<Route>) {
         backStack = backStack,
         primaryAction = SetupAction(
             label = stringResource(UiR.string.continue_label),
-            onClick = {
-                backStack.add(
-                    Route.Download(
-                        activationCode = trimmed,
-                        imei = imei?.trim()?.ifEmpty { null },
-                        confirmationCode = confirmationCode.trim().ifEmpty { null },
-                    ),
-                )
-            },
-            enabled = looksLikeActivationCode(trimmed),
+            onClick = ::submit,
+            enabled = canContinue,
         ),
         secondaryAction = SetupAction(
             label = stringResource(R.string.activation_code_scan_button),
@@ -84,7 +88,10 @@ fun ActivationCodeScreen(backStack: NavBackStack<Route>) {
             label = { Text(stringResource(R.string.activation_code_label)) },
             supportingText = { Text(stringResource(R.string.activation_code_hint)) },
             singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Ascii,
+                imeAction = ImeAction.Next,
+            ),
             modifier = Modifier.fillMaxWidth(),
         )
         OutlinedTextField(
@@ -93,7 +100,10 @@ fun ActivationCodeScreen(backStack: NavBackStack<Route>) {
             label = { Text(stringResource(R.string.device_imei_label)) },
             supportingText = { Text(stringResource(R.string.device_imei_hint)) },
             singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Number,
+                imeAction = ImeAction.Next,
+            ),
             modifier = Modifier.fillMaxWidth(),
         )
         OutlinedTextField(
@@ -107,6 +117,11 @@ fun ActivationCodeScreen(backStack: NavBackStack<Route>) {
                 )
             },
             singleLine = true,
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Ascii,
+                imeAction = ImeAction.Done,
+            ),
+            keyboardActions = KeyboardActions(onDone = { if (canContinue) submit() }),
             modifier = Modifier.fillMaxWidth(),
         )
     }

@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.vayunmathur.euicc.EuiccNative
+import com.vayunmathur.euicc.R
 import com.vayunmathur.euicc.data.EuiccInfo
 import com.vayunmathur.euicc.data.Notification
 import com.vayunmathur.euicc.data.Profile
@@ -404,7 +405,10 @@ class EuiccViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }
             state = outcome.getOrElse {
-                state.copy(loading = false, error = it.message ?: "eUICC unavailable")
+                state.copy(
+                    loading = false,
+                    error = it.message ?: getApplication<Application>().getString(R.string.euicc_unavailable),
+                )
             }
         }
     }
@@ -422,9 +426,10 @@ class EuiccViewModel(app: Application) : AndroidViewModel(app) {
             val outcome = withContext(Dispatchers.IO) {
                 runCatching { channelManager.withIsdrChannel { op() } }
             }
+            val app = getApplication<Application>()
             val error = outcome.fold(
-                onSuccess = { code -> if (code == 0) null else "Operation failed (code $code)" },
-                onFailure = { it.message ?: "Operation failed" },
+                onSuccess = { code -> if (code == 0) null else app.getString(R.string.operation_failed_code, code) },
+                onFailure = { it.message ?: app.getString(R.string.operation_failed) },
             )
             if (error == null) {
                 reload()

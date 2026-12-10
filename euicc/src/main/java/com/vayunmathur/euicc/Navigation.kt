@@ -1,6 +1,7 @@
 package com.vayunmathur.euicc
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import com.vayunmathur.euicc.platform.EuiccViewModel
 import com.vayunmathur.euicc.ui.ActivationCodeScreen
@@ -77,7 +78,7 @@ fun Navigation(viewModel: EuiccViewModel, start: Route? = null) {
         entry<Route.EnableProfileDialog>(metadata = DialogPage()) { route ->
             val profile = viewModel.state.profiles.firstOrNull { it.iccid == route.iccid }
             if (profile == null) {
-                backStack.pop()
+                LaunchedEffect(route.iccid) { backStack.pop() }
             } else {
                 EnableProfileDialogContent(
                     profileLabel = profile.displayName,
@@ -90,7 +91,7 @@ fun Navigation(viewModel: EuiccViewModel, start: Route? = null) {
         entry<Route.DisableProfileDialog>(metadata = DialogPage()) { route ->
             val profile = viewModel.state.profiles.firstOrNull { it.iccid == route.iccid }
             if (profile == null) {
-                backStack.pop()
+                LaunchedEffect(route.iccid) { backStack.pop() }
             } else {
                 DisableProfileDialogContent(
                     profileLabel = profile.displayName,
@@ -102,7 +103,7 @@ fun Navigation(viewModel: EuiccViewModel, start: Route? = null) {
         entry<Route.EraseProfileDialog>(metadata = DialogPage()) { route ->
             val profile = viewModel.state.profiles.firstOrNull { it.iccid == route.iccid }
             if (profile == null) {
-                backStack.pop()
+                LaunchedEffect(route.iccid) { backStack.pop() }
             } else {
                 EraseProfileDialogContent(
                     profileLabel = profile.displayName,
@@ -114,7 +115,7 @@ fun Navigation(viewModel: EuiccViewModel, start: Route? = null) {
         entry<Route.RenameProfileDialog>(metadata = DialogPage()) { route ->
             val profile = viewModel.state.profiles.firstOrNull { it.iccid == route.iccid }
             if (profile == null) {
-                backStack.pop()
+                LaunchedEffect(route.iccid) { backStack.pop() }
             } else {
                 RenameDialog(
                     profile = profile,

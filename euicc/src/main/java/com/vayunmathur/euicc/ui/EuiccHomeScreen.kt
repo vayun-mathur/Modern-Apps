@@ -3,7 +3,6 @@ package com.vayunmathur.euicc.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
@@ -19,7 +18,6 @@ import com.vayunmathur.library.ui.IconAdd
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconRefresh
 import com.vayunmathur.library.ui.IconSim
-import com.vayunmathur.library.ui.LinearProgressIndicator
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.SetupAction
 import com.vayunmathur.library.ui.SetupScaffold
@@ -55,6 +53,12 @@ fun EuiccHomeScreen(
             subtitle = stringResource(R.string.no_profiles_body),
             icon = { IconSim() },
             primaryAction = SetupAction(stringResource(R.string.add_profile_title), onAddSim),
+            secondaryAction = SetupAction(
+                label = stringResource(R.string.device_info_title),
+                onClick = { backStack.add(Route.DeviceInfo) },
+            ),
+            isRefreshing = state.loading,
+            onRefresh = onReload,
         )
         return
     }
@@ -62,6 +66,8 @@ fun EuiccHomeScreen(
     AppScaffold(
         title = stringResource(R.string.app_name),
         size = AppBarSize.LargeFlexible,
+        isRefreshing = state.loading,
+        onRefresh = onReload,
         actions = {
             IconButton(onClick = onAddSim, enabled = !state.loading) { IconAdd() }
             IconButton(onClick = onReload, enabled = !state.loading) { IconRefresh() }
@@ -72,9 +78,6 @@ fun EuiccHomeScreen(
             contentPadding = PaddingValues(vertical = Spacing.sm),
             verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
-            if (state.loading) {
-                item(key = "loading") { LinearProgressIndicator(modifier = Modifier.fillMaxWidth()) }
-            }
             state.error?.let { error ->
                 item(key = "error") {
                     Text(
@@ -108,7 +111,6 @@ fun EuiccHomeScreen(
                     )
                     SettingsRow(
                         title = stringResource(R.string.device_info_title),
-                        supportingText = state.eid?.let { stringResource(R.string.show_details) },
                         onClick = { backStack.add(Route.DeviceInfo) },
                     )
                 }
