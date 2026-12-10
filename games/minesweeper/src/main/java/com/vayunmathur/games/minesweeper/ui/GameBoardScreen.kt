@@ -1,7 +1,6 @@
 package com.vayunmathur.games.minesweeper.ui
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,6 +22,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.games.minesweeper.R
 import com.vayunmathur.games.minesweeper.data.GameOutcome
@@ -37,7 +38,6 @@ import com.vayunmathur.library.ui.ConfirmDialog
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.IconFlag
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.SegmentedButton
 import com.vayunmathur.library.ui.SegmentedButtonDefaults
 import com.vayunmathur.library.ui.SingleChoiceSegmentedButtonRow
@@ -48,6 +48,7 @@ import com.vayunmathur.library.ui.game.GameResultOverlay
 import com.vayunmathur.library.ui.game.formatDuration
 import com.vayunmathur.library.ui.isCompactHeight
 import com.vayunmathur.library.ui.isExpandedWidth
+import com.vayunmathur.library.ui.R as UiR
 
 /** Caps the field on tablets, where a full-width board would give absurdly large cells. */
 private val FieldMaxWidth = 480.dp
@@ -93,6 +94,8 @@ fun GameBoardScreen(
         actions = {
             if (game != null) ClockText(elapsedSeconds)
         },
+        isRefreshing = game == null,
+        refreshEnabled = false,
     ) { padding ->
         BoxWithConstraints(
             Modifier
@@ -100,12 +103,7 @@ fun GameBoardScreen(
                 .padding(padding),
             contentAlignment = Alignment.TopCenter,
         ) {
-            if (game == null) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("Loading\u2026")
-                }
-                return@BoxWithConstraints
-            }
+            if (game == null) return@BoxWithConstraints
 
             val onNewField: () -> Unit = {
                 if (hasProgress) confirmRestart = true else actions.restart()
@@ -231,11 +229,16 @@ fun GameBoardScreen(
 @Composable
 private fun MinesRemaining(count: Int) {
     Row(
-        horizontalArrangement = Arrangement.Center,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.xs, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconFlag(tint = MaterialTheme.colorScheme.error)
-        Text(" $count", style = MaterialTheme.typography.titleMedium)
+        Text(
+            count.toString(),
+            style = MaterialTheme.typography.titleMedium,
+            maxLines = 1,
+            softWrap = false,
+        )
     }
 }
 
@@ -260,6 +263,7 @@ private fun FieldControls(
                 ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
             )
         }
 
@@ -270,10 +274,18 @@ private fun FieldControls(
             horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
             Button(onClick = onNewField, modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.new_field))
+                Text(
+                    stringResource(R.string.new_field),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
             TextButton(onClick = onGiveUp, modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.give_up))
+                Text(
+                    stringResource(R.string.give_up),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }
@@ -285,6 +297,8 @@ private fun ClockText(elapsedSeconds: () -> Int) {
     Text(
         formatDuration(elapsedSeconds()),
         style = MaterialTheme.typography.titleMedium,
+        maxLines = 1,
+        softWrap = false,
         modifier = Modifier.padding(end = Spacing.lg),
     )
 }
@@ -306,7 +320,14 @@ private fun TapModeToggle(mode: TapMode, onSelect: (TapMode) -> Unit) {
                 shape = SegmentedButtonDefaults.itemShape(index, options.size),
                 onClick = { onSelect(value) },
                 selected = mode == value,
-            ) { Text(stringResource(label)) }
+            ) {
+                Text(
+                    stringResource(label),
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }

@@ -21,7 +21,7 @@
     <!-- GameBoardScreen: Hint under the field explaining the two gestures. Imperative sentence -->
     <string name="how_to_play">Tap to open, long press to flag</string>
     <!-- GameBoardScreen: Hint under the field while flag mode is selected, before the first move. Imperative sentence -->
-    <string name="how_to_play_flag">First tap opens the field, then tap to flag, long press to open</string>
+    <string name="how_to_play_flag">First tap opens; tap to flag, long press to open</string>
     <!-- TapModeToggle: Tap uncovers a cell. Verb, imperative -->
     <string name="mode_dig">Dig</string>
     <!-- TapModeToggle: Tap plants a flag on a suspected mine. Noun used as a verb, imperative -->
@@ -41,7 +41,7 @@
     <!-- GameBoardScreen give-up confirmation: Title asking whether to abandon the field. Question -->
     <string name="confirm_give_up_title">Give up this field?</string>
     <!-- GameBoardScreen give-up confirmation: Explains abandoning counts as a loss. Sentence -->
-    <string name="confirm_give_up_message">Giving up counts as a loss and ends this field.</string>
+    <string name="confirm_give_up_message">This counts as a loss.</string>
 
     <!-- WinOverlay: Celebratory title shown when the field is cleared. Declarative -->
     <string name="cleared">Field Cleared!</string>

@@ -1,6 +1,7 @@
 package com.vayunmathur.games.minesweeper.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -8,8 +9,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -99,6 +101,8 @@ private fun MineCell(
     val scheme = MaterialTheme.colorScheme
     val density = LocalDensity.current
     val haptics = rememberHaptics()
+    val currentOnTap by rememberUpdatedState(onTap)
+    val currentOnLongPress by rememberUpdatedState(onLongPress)
 
     val revealed = game.revealed[index]
     val flagged = game.flagged[index]
@@ -141,12 +145,12 @@ private fun MineCell(
             .background(background)
             .pointerInput(index, game.isOver, game.started) {
                 detectTapGestures(
-                    onTap = { onTap() },
+                    onTap = { currentOnTap() },
                     onLongPress = {
                         // Confirms the flag without the player having to look away from the field.
                         // Only for a real change: buzzing for a press that did nothing (an open
                         // cell, an unstarted field) told the player a flag went in when none did.
-                        if (onLongPress()) haptics.longPress()
+                        if (currentOnLongPress()) haptics.longPress()
                     },
                 )
             }

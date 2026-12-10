@@ -3,6 +3,8 @@ package com.vayunmathur.games.minesweeper.ui.dialogs
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,13 +23,13 @@ import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.SegmentedButton
 import com.vayunmathur.library.ui.SegmentedButtonDefaults
 import com.vayunmathur.library.ui.SingleChoiceSegmentedButtonRow
 import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
+import com.vayunmathur.library.ui.R as UiR
 
 /**
  * Picks the field size and mine density for a new game.
@@ -43,15 +45,17 @@ fun GameConfigDialog(
     onStart: (GameConfig) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var size by remember { mutableStateOf(initial.size) }
-    var difficulty by remember { mutableStateOf(initial.difficulty) }
+    var size by remember(initial) { mutableStateOf(initial.size) }
+    var difficulty by remember(initial) { mutableStateOf(initial.difficulty) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.new_field)) },
         text = {
             Column(
-                Modifier.fillMaxWidth(),
+                Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(Spacing.md),
             ) {
@@ -96,15 +100,25 @@ fun GameConfigDialog(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Button(
-                    onClick = { onStart(GameConfig(size, difficulty)) },
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text(stringResource(UiR.string.new_game)) }
             }
         },
-        confirmButton = {},
+        confirmButton = {
+            Button(onClick = { onStart(GameConfig(size, difficulty)) }) {
+                Text(
+                    stringResource(UiR.string.new_game),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.back)) }
+            TextButton(onClick = onDismiss) {
+                Text(
+                    stringResource(UiR.string.back),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         },
     )
 }
