@@ -232,14 +232,27 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application),
     // The board before the pawn stepped onto the last rank, while its promotion is pending.
     private var promotionUndo: Board? = null
 
+    // Monotonic token incremented on every puzzle load, retry, or replay so stale delayed
+    // coroutines (setup move, opponent reply, solution replay) cannot mutate a newer attempt
+    // even when retrying the exact same Puzzle instance.
+    private var puzzleToken = 0
+
+    // True while the opponent's delayed reply is pending after a correct player move, so taps
+    // during that window are ignored instead of being judged against the opponent's move.
+    private var waitingForReply = false
+
     /** Loads a fresh random puzzle from the given [difficulty] band. */
     override fun loadRandom(difficulty: PuzzleDifficulty) {
+        val myToken = ++puzzleToken
+        waitingForReply = false
+        promotionUndo = null
         _uiState.value = PuzzleUiState(status = PuzzleStatus.Loading, difficulty = difficulty)
         viewModelScope.launch {
             val puzzle = withContext(Dispatchers.IO) {
                 PuzzleRepository.ensureLoaded(getApplication())
                 PuzzleRepository.random(difficulty.range)
             } ?: return@launch
+            if (puzzleToken != myToken) return@launch
             startPuzzle(puzzle, difficulty)
         }
     }
@@ -253,6 +266,9 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application),
 
     private suspend fun startPuzzle(puzzle: Puzzle, difficulty: PuzzleDifficulty) {
         val setup = puzzle.solution.firstOrNull() ?: return
+        val myToken = ++puzzleToken
+        waitingForReply = false
+        promotionUndo = null
         // The side that plays the setup move (the board's side to move) is the
         // opponent; the player is the other color.
         val opponentColor = puzzle.board.pieces[setup.from.row][setup.from.col]?.color
@@ -271,7 +287,7 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application),
         )
 
         delay(setupDelayMs)
-        if (_uiState.value.puzzle !== puzzle) return // a newer puzzle superseded this one
+        if (puzzleToken != myToken) return // a newer puzzle, retry, or replay superseded this one
         val afterSetup = puzzle.board.movePiece(setup.from, setup.to, setup.promotion)
         _uiState.update {
             it.copy(
@@ -285,7 +301,7 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application),
     override fun onSquareClick(position: Position) {
         val state = _uiState.value
         state.puzzle ?: return
-        if (state.status != PuzzleStatus.Solving) return
+        if (state.status != PuzzleStatus.Solving || waitingForReply || state.board.promotionPosition != null) return
 
         val board = state.board
         val pieceAt = board.pieces[position.row][position.col]
@@ -402,6 +418,8 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application),
             return
         }
 
+        val myToken = puzzleToken
+        waitingForReply = true
         _uiState.update {
             it.copy(
                 board = newBoard,
@@ -413,7 +431,8 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application),
         viewModelScope.launch {
             delay(replyDelayMs)
             val cur = _uiState.value
-            if (cur.puzzle !== puzzle || cur.solutionIndex != nextIndex) return@launch
+            if (puzzleToken != myToken || cur.solutionIndex != nextIndex) return@launch
+            waitingForReply = false
             val reply = puzzle.solution[nextIndex]
             val replyBoard = cur.board.movePiece(reply.from, reply.to, reply.promotion)
             val afterReply = nextIndex + 1
@@ -431,6 +450,9 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application),
     /** Replays the full solution from the start for the player to watch. */
     override fun showSolution() {
         val puzzle = _uiState.value.puzzle ?: return
+        val myToken = ++puzzleToken
+        waitingForReply = false
+        promotionUndo = null
         viewModelScope.launch {
             _uiState.update {
                 it.copy(
@@ -443,10 +465,11 @@ class PuzzleViewModel(application: Application) : AndroidViewModel(application),
             var board = puzzle.board
             for ((i, move) in puzzle.solution.withIndex()) {
                 delay(REPLAY_STEP_DELAY_MS)
-                if (_uiState.value.puzzle !== puzzle) return@launch
+                if (puzzleToken != myToken) return@launch
                 board = board.movePiece(move.from, move.to, move.promotion)
                 _uiState.update { it.copy(board = board, solutionIndex = i + 1) }
             }
+            if (puzzleToken != myToken) return@launch
             _uiState.update { it.copy(status = PuzzleStatus.Solved) }
         }
     }

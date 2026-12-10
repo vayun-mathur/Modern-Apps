@@ -227,11 +227,9 @@ class OnlineChessViewModel(application: Application) : AndroidViewModel(applicat
             try {
                 reconnectLoop(
                     onDrop = {
-                        if (uiStateFlow.value.connection is OnlineConnection.Playing) {
-                            uiStateFlow.update { state ->
-                                val playing = state.connection as OnlineConnection.Playing
-                                state.copy(connection = playing.copy(reconnecting = true))
-                            }
+                        uiStateFlow.update { state ->
+                            val playing = state.connection as? OnlineConnection.Playing ?: return@update state
+                            state.copy(connection = playing.copy(reconnecting = true))
                         }
                     }
                 ) {
@@ -434,13 +432,12 @@ class OnlineChessViewModel(application: Application) : AndroidViewModel(applicat
         if (playing.pendingPromotion != null) return
         val board = playing.board
         val selectedPiece = playing.selectedPiece
-        if (selectedPiece == null) {
-            val piece = board.pieces[position.row][position.col]
-            if (piece != null && piece.color == playing.turn) {
-                uiStateFlow.update { it.copy(connection = playing.copy(selectedPiece = position)) }
-            }
+        val piece = board.pieces[position.row][position.col]
+        if (piece != null && piece.color == playing.turn && position != selectedPiece) {
+            uiStateFlow.update { it.copy(connection = playing.copy(selectedPiece = position)) }
             return
         }
+        if (selectedPiece == null) return
         if (board.isValidMove(selectedPiece, position)) {
             val moving = board.pieces[selectedPiece.row][selectedPiece.col] ?: return
             val preview = board.movePiece(selectedPiece, position)

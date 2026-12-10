@@ -263,7 +263,7 @@ class ChessViewModel(application: Application) : AndroidViewModel(application), 
 
     override fun onSquareClick(position: Position) {
         val state = _uiState.value
-        if (state.gameResult != null) return
+        if (state.gameResult != null || state.board.promotionPosition != null) return
         val mode = state.gameMode
         if (mode is GameMode.VsAI && state.turn != mode.playerColor) return
 

@@ -160,28 +160,29 @@ private fun Board.encodeFenRow(row: List<Piece?>): String {
 
 private fun Board.fenCastling(): String {
     return buildString {
-        appendCastlingSide(this@fenCastling, WHITE_HOME_ROW, 'K', 'Q')
-        appendCastlingSide(this@fenCastling, BLACK_HOME_ROW, 'k', 'q')
+        appendCastlingSide(this@fenCastling, WHITE_HOME_ROW, PieceColor.WHITE, 'K', 'Q')
+        appendCastlingSide(this@fenCastling, BLACK_HOME_ROW, PieceColor.BLACK, 'k', 'q')
     }
 }
 
 private fun StringBuilder.appendCastlingSide(
     board: Board,
     homeRow: Int,
+    color: PieceColor,
     kingSide: Char,
     queenSide: Char,
 ) {
     board.pieces[homeRow][KING_HOME_FILE]?.takeIf {
-        it.type == PieceType.KING && !it.hasMoved
+        it.type == PieceType.KING && it.color == color && !it.hasMoved
     }?.let {
-        if (board.isUnmovedRook(homeRow, ROOK_KINGSIDE_FILE)) append(kingSide)
-        if (board.isUnmovedRook(homeRow, ROOK_QUEENSIDE_FILE)) append(queenSide)
+        if (board.isUnmovedRook(homeRow, ROOK_KINGSIDE_FILE, color)) append(kingSide)
+        if (board.isUnmovedRook(homeRow, ROOK_QUEENSIDE_FILE, color)) append(queenSide)
     }
 }
 
-private fun Board.isUnmovedRook(row: Int, col: Int): Boolean {
+private fun Board.isUnmovedRook(row: Int, col: Int, color: PieceColor): Boolean {
     val rook = pieces[row][col]
-    return rook?.type == PieceType.ROOK && !rook.hasMoved
+    return rook?.type == PieceType.ROOK && rook.color == color && !rook.hasMoved
 }
 
 private fun Board.fenEnPassant(): String {

@@ -69,6 +69,9 @@ class LearnViewModel(application: Application) : AndroidViewModel(application) {
     // The board before the pawn stepped onto the last rank, while its promotion is pending.
     private var promotionUndo: Board? = null
 
+    // True while a punishment capture animation is pending, blocking further board input.
+    private var punishmentPending: Boolean = false
+
     // Lichess-style scoring (see LearnRules.kt): apple/capture/scenario points,
     // completion bonus by move count, and piece values for value levels.
     private val applePoints = SCORE_APPLE
@@ -115,6 +118,8 @@ class LearnViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun startLevel(stage: LearnStage, index: Int) {
         token++
+        punishmentPending = false
+        promotionUndo = null
         val level = stage.levels[index]
         val board = LearnRepository.buildBoard(level)
         sideToMove = fenSide(level.fen)
@@ -147,7 +152,7 @@ class LearnViewModel(application: Application) : AndroidViewModel(application) {
     fun onSquareClick(position: Position) {
         val state = _uiState.value
         val level = state.level ?: return
-        if (state.status != LearnStatus.Playing) return
+        if (state.status != LearnStatus.Playing || punishmentPending || state.board.promotionPosition != null) return
         // During a scenario it's not the player's turn until the opponent has replied.
         if (level.goalType == "scenario" && sideToMove != state.playerColor) return
 
@@ -214,11 +219,12 @@ class LearnViewModel(application: Application) : AndroidViewModel(application) {
         val state = _uiState.value
         val level = state.level ?: return
         val promoPos = state.board.promotionPosition ?: return
+        val preMove = promotionUndo ?: state.board
         promotionUndo = null
         val newBoard = state.board.promotePawn(promoPos, pieceType)
         val newMoves = state.nbMoves + 1
         val newApples = state.apples - promoPos
-        addMovePoints(level, state.apples, promoPos, state.board, state.playerColor)
+        addMovePoints(level, state.apples, promoPos, preMove, state.playerColor)
         finishPlayerMove(level, newBoard, newApples, newMoves, promoPos, state.playerColor)
     }
 
@@ -382,6 +388,7 @@ class LearnViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Shows the player's move, then the opponent capturing the hanging piece, then fails. */
     private fun punishAndFail(board: Board, apples: Set<Position>, moves: Int, capture: Pair<Position, Position>) {
+        punishmentPending = true
         _uiState.update {
             it.copy(
                 board = board, selectedPiece = null, apples = apples,
@@ -392,6 +399,7 @@ class LearnViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             delay(opponentDelayMs)
             if (token != myToken) return@launch
+            punishmentPending = false
             val punished = board.movePiece(capture.first, capture.second)
             _uiState.update { it.copy(board = punished, status = LearnStatus.Failed) }
         }
