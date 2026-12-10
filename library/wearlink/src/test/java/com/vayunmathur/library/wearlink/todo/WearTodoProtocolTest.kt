@@ -234,4 +234,25 @@ class WearTodoProtocolTest {
         )
         assertEquals(emptyList(), pendingOpsNotReflectedBy(listOf(legacySnooze), ttlExpired))
     }
+
+    @Test
+    fun `overlayPendingTasks trims edit titles, ignores blank titles, and removes deleted subtasks`() {
+        val initial =
+            listOf(
+                task(
+                    "t1",
+                    title = "Original",
+                    subtasks = listOf(WearTodoSubtask("sub1", "Keep"), WearTodoSubtask("sub2", "Remove")),
+                ),
+            )
+        val ops =
+            listOf(
+                WearTodoOp(WearTodoOpKind.EDIT, syncId = "t1", title = "   "),
+                WearTodoOp(WearTodoOpKind.EDIT, syncId = "t1", title = "  Trimmed  "),
+                WearTodoOp(WearTodoOpKind.DELETE, syncId = "sub2"),
+            )
+        val overlaid = overlayPendingTasks(initial, ops)
+        assertEquals("Trimmed", overlaid.single().title)
+        assertEquals(listOf("sub1"), overlaid.single().subtasks.map { it.syncId })
+    }
 }

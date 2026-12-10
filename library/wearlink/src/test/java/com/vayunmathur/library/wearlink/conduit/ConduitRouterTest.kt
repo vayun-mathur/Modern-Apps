@@ -624,4 +624,87 @@ class ConduitRouterTest {
         router.onPeerData("/d/1", ByteArray(7))
         assertEquals(setOf("d" to "/d/1"), router.cachedDataSnapshot().keys)
     }
+
+    @Test
+    fun `restoreCachedData does not clobber fresher live data`() {
+        val router = ConduitRouter(upstream = FakeUpstream())
+        router.onPeerData("/notes/snap", bytes("live-v2"))
+        router.restoreCachedData(
+            mapOf(
+                ("notes" to "/notes/snap") to bytes("stale-v1"),
+                ("clock" to "/clock/snap") to bytes("restored-clock"),
+            ),
+        )
+        val snap = router.cachedDataSnapshot()
+        assertEquals("live-v2", snap["notes" to "/notes/snap"]?.decodeToString())
+        assertEquals("restored-clock", snap["clock" to "/clock/snap"]?.decodeToString())
+    }
+
+    @Test
+    fun `outbound stream rejects oversized chunks, truncated close, and excessive concurrent streams`() {
+        val spoolDir = Files.createTempDirectory("conduit-spool-bounds").toFile()
+        val router = ConduitRouter(upstream = FakeUpstream(), streamSpoolDir = spoolDir)
+        router.register("appstore", FakeDownstream())
+
+        // Chunk exceeding declared header.totalSize aborts stream and deletes spool file.
+        assertTrue(router.onLocalStreamOpen("appstore", 1L, "/appstore/a", StreamHeader(4, "sha")))
+        assertFalse(router.onLocalStreamChunk("appstore", 1L, bytes("12345")))
+        assertEquals(0, router.activeOutboundStreamCount())
+        assertEquals(emptyList<File>(), spoolDir.listFiles()?.toList().orEmpty())
+
+        // Truncated close (bytesWritten < totalSize) aborts stream and deletes spool file.
+        assertTrue(router.onLocalStreamOpen("appstore", 2L, "/appstore/b", StreamHeader(6, "sha")))
+        assertTrue(router.onLocalStreamChunk("appstore", 2L, bytes("123")))
+        assertFalse(router.onLocalStreamClose("appstore", 2L))
+        assertEquals(0, router.activeOutboundStreamCount())
+        assertEquals(emptyList<File>(), spoolDir.listFiles()?.toList().orEmpty())
+
+        // Cap concurrent outbound streams per app.
+        for (i in 1L..ConduitRouter.MAX_OUTBOUND_STREAMS_PER_APP) {
+            assertTrue(router.onLocalStreamOpen("appstore", i, "/appstore/s$i", StreamHeader(1, "sha")))
+        }
+        assertFalse(
+            router.onLocalStreamOpen(
+                "appstore",
+                ConduitRouter.MAX_OUTBOUND_STREAMS_PER_APP + 1L,
+                "/appstore/extra",
+                StreamHeader(1, "sha"),
+            ),
+        )
+        // Re-registering with a new downstream aborts old outbound streams and cleans up spool files.
+        router.register("appstore", FakeDownstream())
+        assertEquals(0, router.activeOutboundStreamCount())
+        assertEquals(emptyList<File>(), spoolDir.listFiles()?.toList().orEmpty())
+        spoolDir.deleteRecursively()
+    }
+
+    @Test
+    fun `onPeerStreamChunk failure aborts stream and notifies client with verified false`() {
+        val router = ConduitRouter(upstream = FakeUpstream())
+        val closeVerdicts = mutableListOf<Boolean>()
+        val failingChunkClient =
+            object : ConduitDownstream {
+                override fun deliverMessage(path: String, body: ByteArray): Boolean = true
+
+                override fun deliverData(path: String, body: ByteArray): Boolean = true
+
+                override fun deliverStatus(state: String, peerLabel: String?, reason: String?): Boolean = true
+
+                override fun deliverStreamOpen(streamId: Long, path: String, header: StreamHeader): Boolean = true
+
+                override fun deliverStreamChunk(streamId: Long, body: ByteArray): Boolean = false
+
+                override fun deliverStreamClose(streamId: Long, verified: Boolean): Boolean {
+                    closeVerdicts.add(verified)
+                    return true
+                }
+            }
+        router.register("appstore", failingChunkClient)
+        assertTrue(router.onPeerStreamOpen(9L, "/appstore/apk", StreamHeader(4, "sha")))
+        assertFalse(router.onPeerStreamChunk(9L, bytes("abcd")))
+        assertEquals(listOf(false), closeVerdicts)
+        // Subsequent close is ignored because stream was already aborted.
+        router.onPeerStreamClose(9L, true)
+        assertEquals(listOf(false), closeVerdicts)
+    }
 }

@@ -14,6 +14,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -131,9 +132,12 @@ class WearLinkNode internal constructor(
 
     private val effectiveTimings: WearLinkTimings =
         if (pingIntervalMillis == null && staleSessionMillis == null) {
-            timings
+            timings.copy(
+                keepaliveIntervalMillis = timings.keepaliveIntervalMillis.coerceAtLeast(1L),
+                keepaliveTimeoutMillis = timings.keepaliveTimeoutMillis.coerceAtLeast(1L),
+            )
         } else {
-            val ping = pingIntervalMillis ?: timings.keepaliveIntervalMillis
+            val ping = (pingIntervalMillis ?: timings.keepaliveIntervalMillis).coerceAtLeast(1L)
             val stale = staleSessionMillis ?: (ping + timings.keepaliveTimeoutMillis)
             timings.copy(
                 keepaliveIntervalMillis = ping,
@@ -162,6 +166,9 @@ class WearLinkNode internal constructor(
     private var running = false
 
     @Volatile
+    private var runGeneration = 0L
+
+    @Volatile
     private var lastLinkLog: String? = null
 
     private var runJob: Job? = null
@@ -170,9 +177,12 @@ class WearLinkNode internal constructor(
     private var connectJob: Job? = null
     private var activeServer: WearLinkServerSocket? = null
     private val handshakingSockets = mutableSetOf<WearLinkSocket>()
+    private var lastPeerInstanceId: String? = null
     private var lastGeneration = 0L
 
     private fun nowMillis(): Long = clockMillis()
+
+    private fun isRunCurrent(gen: Long): Boolean = running && runGeneration == gen
 
     private fun logStatus(message: String) {
         runCatching { Log.status(TAG, message) }
@@ -184,9 +194,12 @@ class WearLinkNode internal constructor(
         logStatus(line)
     }
 
-    private fun updateStateIfRunning(newState: WearLinkState) {
+    private fun updateStateIfRunning(
+        newState: WearLinkState,
+        gen: Long,
+    ) {
         synchronized(lifecycleLock) {
-            if (running) _state.value = newState
+            if (running && runGeneration == gen) _state.value = newState
         }
     }
 
@@ -201,6 +214,7 @@ class WearLinkNode internal constructor(
         val receiving = mutableMapOf<Long, ReceivingStream>()
         val closed = CompletableDeferred<Unit>()
         val activityCount = AtomicLong(0L)
+        val activityFlow = MutableStateFlow(0L)
 
         @Volatile
         var open = true
@@ -210,6 +224,12 @@ class WearLinkNode internal constructor(
 
         @Volatile
         var keepaliveJob: Job? = null
+
+        fun recordActivity() {
+            lastActivityMillis = nowMillis()
+            val seq = activityCount.incrementAndGet()
+            activityFlow.value = seq
+        }
 
         fun send(frame: WearLinkFrame) {
             synchronized(writeLock) {
@@ -268,6 +288,7 @@ class WearLinkNode internal constructor(
                 return
             }
             running = true
+            val gen = ++runGeneration
             val job = SupervisorJob(scope.coroutineContext[Job])
             val activeRunScope = CoroutineScope(scope.coroutineContext + job)
             runJob = job
@@ -277,10 +298,10 @@ class WearLinkNode internal constructor(
                     "(listen=${WearLinkRolePolicy.listens(role)}, dial=${WearLinkRolePolicy.dials(role)})",
             )
             if (WearLinkRolePolicy.listens(role)) {
-                acceptJob = activeRunScope.launch(Dispatchers.IO) { acceptLoop() }
+                acceptJob = activeRunScope.launch(Dispatchers.IO) { acceptLoop(gen) }
             }
             if (WearLinkRolePolicy.dials(role)) {
-                connectJob = activeRunScope.launch(Dispatchers.IO) { connectLoop() }
+                connectJob = activeRunScope.launch(Dispatchers.IO) { connectLoop(gen) }
             }
         }
     }
@@ -292,6 +313,7 @@ class WearLinkNode internal constructor(
         val jobToCancel: Job?
         synchronized(lifecycleLock) {
             running = false
+            runGeneration++
             serverToClose = activeServer
             activeServer = null
             socketsToClose = handshakingSockets.toList()
@@ -455,34 +477,54 @@ class WearLinkNode internal constructor(
 
     // -- Connection loops ----------------------------------------------------
 
-    private suspend fun acceptLoop() {
+    private suspend fun acceptLoop(gen: Long) {
         val backoff = WearLinkBackoff(timings.backoffBaseMillis, timings.backoffMaxMillis)
-        while (running) {
+        while (isRunCurrent(gen)) {
             try {
+                if (transport is AndroidBluetoothTransport && !transport.hasConnectPermission()) {
+                    updateStateIfRunning(WearLinkState.PermissionMissing, gen)
+                    delay(backoff.nextDelayMillis())
+                    continue
+                }
+                if (!transport.isAvailable()) {
+                    updateStateIfRunning(WearLinkState.BluetoothOff, gen)
+                    delay(backoff.nextDelayMillis())
+                    continue
+                }
                 val server =
                     withContext(Dispatchers.IO) {
-                        transport.listen(WearLinkProtocol.SERVICE_UUID, WearLinkProtocol.SERVICE_NAME)
-                    }
-                synchronized(lifecycleLock) {
-                    if (!running) {
-                        runCatching { server.close() }
-                        return
-                    }
-                    activeServer = server
-                }
+                        val created = transport.listen(WearLinkProtocol.SERVICE_UUID, WearLinkProtocol.SERVICE_NAME)
+                        synchronized(lifecycleLock) {
+                            if (!isRunCurrent(gen)) {
+                                runCatching { created.close() }
+                                null
+                            } else {
+                                activeServer = created
+                                created
+                            }
+                        }
+                    } ?: return
                 logLink("link: role=$role listening on ${WearLinkProtocol.SERVICE_UUID}")
                 try {
-                    while (running) {
-                        val socket = withContext(Dispatchers.IO) { server.accept() }
-                        if (!running) {
-                            runCatching { socket.close() }
-                            break
-                        }
+                    while (isRunCurrent(gen)) {
+                        val socket =
+                            withContext(Dispatchers.IO) {
+                                val accepted = server.accept()
+                                if (!isRunCurrent(gen)) {
+                                    runCatching { accepted.close() }
+                                    null
+                                } else {
+                                    accepted
+                                }
+                            } ?: break
                         backoff.reset()
-                        val targetScope = synchronized(lifecycleLock) { runScope }
+                        val targetScope =
+                            synchronized(lifecycleLock) {
+                                if (isRunCurrent(gen)) runScope else null
+                            }
                         if (targetScope != null) {
                             targetScope.launch(Dispatchers.IO) {
-                                handshakeAndAdopt(socket, isInitiator = false)
+                                handshakeAndAdopt(socket, isInitiator = false, gen = gen)
                             }
                         } else {
                             runCatching { socket.close() }
@@ -498,25 +540,35 @@ class WearLinkNode internal constructor(
                 throw ce
             } catch (expected: Exception) {
                 logStatus("listen/accept failed: ${expected::class.simpleName}: ${expected.message}")
-                if (running) delay(backoff.nextDelayMillis())
+                if (isRunCurrent(gen)) delay(backoff.nextDelayMillis())
             }
         }
     }
 
-    private suspend fun connectLoop() {
+    private suspend fun connectLoop(gen: Long) {
         val backoff = WearLinkBackoff(timings.backoffBaseMillis, timings.backoffMaxMillis)
         val selector = PairedWatchSelector(transport, peerCache, WearLinkProtocol.SERVICE_UUID)
-        while (running) {
+        while (isRunCurrent(gen)) {
             try {
                 val current = activeSession
                 if (current != null && current.open) {
-                    awaitSessionAndBackoff(current, backoff)
+                    awaitSessionAndBackoff(current, backoff, gen)
+                    continue
+                }
+                if (transport is AndroidBluetoothTransport && !transport.hasConnectPermission()) {
+                    updateStateIfRunning(WearLinkState.PermissionMissing, gen)
+                    delay(backoff.nextDelayMillis())
+                    continue
+                }
+                if (!transport.isAvailable()) {
+                    updateStateIfRunning(WearLinkState.BluetoothOff, gen)
+                    delay(backoff.nextDelayMillis())
                     continue
                 }
                 val peers = ArrayList(withContext(Dispatchers.IO) { selector.selectPeers() })
-                if (!running) break
+                if (!isRunCurrent(gen)) break
                 if (peers.isEmpty()) {
-                    updateStateIfRunning(WearLinkState.NoBondedPeer)
+                    updateStateIfRunning(WearLinkState.NoBondedPeer, gen)
                     logLink("link: role=$role no SDP-verified paired watch yet; retrying")
                     delay(backoff.nextDelayMillis())
                     continue
@@ -524,12 +576,18 @@ class WearLinkNode internal constructor(
                 logLink("link: role=$role dial candidates=${peers.joinToString { it.label }}")
                 var adopted: Session? = null
                 for (peer in peers) {
-                    if (!running || activeSession != null) break
-                    updateStateIfRunning(WearLinkState.Connecting(peer.label))
+                    if (!isRunCurrent(gen) || activeSession != null) break
+                    updateStateIfRunning(WearLinkState.Connecting(peer.label), gen)
                     val socket =
                         try {
                             withContext(Dispatchers.IO) {
-                                transport.connect(peer, WearLinkProtocol.SERVICE_UUID)
+                                val connected = transport.connect(peer, WearLinkProtocol.SERVICE_UUID)
+                                if (!isRunCurrent(gen)) {
+                                    runCatching { connected.close() }
+                                    null
+                                } else {
+                                    connected
+                                }
                             }
                         } catch (ce: CancellationException) {
                             throw ce
@@ -538,30 +596,30 @@ class WearLinkNode internal constructor(
                             null
                         }
                     if (socket != null) {
-                        if (!running) {
+                        if (!isRunCurrent(gen)) {
                             runCatching { socket.close() }
                             break
                         }
-                        adopted = handshakeAndAdopt(socket, isInitiator = true)
+                        adopted = handshakeAndAdopt(socket, isInitiator = true, gen = gen)
                     }
                     if (adopted != null) {
                         selector.onConnected(peer)
                         break
                     }
-                    if (running) selector.onConnectFailure(peer)
+                    if (isRunCurrent(gen)) selector.onConnectFailure(peer)
                 }
-                if (!running) break
+                if (!isRunCurrent(gen)) break
                 if (adopted != null) {
-                    awaitSessionAndBackoff(adopted, backoff)
+                    awaitSessionAndBackoff(adopted, backoff, gen)
                 } else if (activeSession == null) {
-                    updateStateIfRunning(WearLinkState.Failed("no paired watch runs $appId"))
+                    updateStateIfRunning(WearLinkState.Failed("no paired watch runs $appId"), gen)
                     delay(backoff.nextDelayMillis())
                 }
             } catch (ce: CancellationException) {
                 throw ce
             } catch (expected: Exception) {
                 logStatus("connect loop error: ${expected::class.simpleName}: ${expected.message}")
-                if (running) delay(backoff.nextDelayMillis())
+                if (isRunCurrent(gen)) delay(backoff.nextDelayMillis())
             }
         }
     }
@@ -569,8 +627,9 @@ class WearLinkNode internal constructor(
     private suspend fun awaitSessionAndBackoff(
         session: Session,
         backoff: WearLinkBackoff,
+        gen: Long,
     ) {
-        while (running && session.open) {
+        while (isRunCurrent(gen) && session.open) {
             val aliveFor = nowMillis() - session.connectedAtMillis
             if (aliveFor >= timings.shortSessionMillis) {
                 backoff.reset()
@@ -584,7 +643,7 @@ class WearLinkNode internal constructor(
         val lasted = nowMillis() - session.connectedAtMillis
         if (lasted >= timings.shortSessionMillis) {
             backoff.reset()
-        } else if (running) {
+        } else if (isRunCurrent(gen)) {
             delay(backoff.nextDelayMillis())
         }
     }
@@ -593,6 +652,7 @@ class WearLinkNode internal constructor(
     private suspend fun handshakeAndAdopt(
         socket: WearLinkSocket,
         isInitiator: Boolean,
+        gen: Long,
     ): Session? {
         if (!WearLinkRolePolicy.acceptsInitiation(role, isInitiator)) {
             logStatus("refusing ${if (isInitiator) "dial" else "accept"} in role $role")
@@ -606,7 +666,7 @@ class WearLinkNode internal constructor(
             }
         val activeRunScope =
             synchronized(lifecycleLock) {
-                if (!running) {
+                if (!isRunCurrent(gen)) {
                     runCatching { socket.close() }
                     return null
                 }
@@ -625,24 +685,25 @@ class WearLinkNode internal constructor(
                 runCatching { socket.close() }
             }
         return try {
-            if (isInitiator) {
-                HandshakeExchange.performInitiator(socket, appId, packageName, instanceId, role, cert)
-            } else {
-                HandshakeExchange.performAcceptor(
-                    socket = socket,
-                    appId = appId,
-                    packageName = packageName,
-                    instanceId = instanceId,
-                    role = role,
-                    cert = cert,
-                    seenHelloNonces = seenHelloNonces,
-                    reconcileBeforeAck = ::reconcileExistingSession,
-                    isRunning = { running },
-                )
-            }
+            val peerHello =
+                if (isInitiator) {
+                    HandshakeExchange.performInitiator(socket, appId, packageName, instanceId, role, cert)
+                } else {
+                    HandshakeExchange.performAcceptor(
+                        socket = socket,
+                        appId = appId,
+                        packageName = packageName,
+                        instanceId = instanceId,
+                        role = role,
+                        cert = cert,
+                        seenHelloNonces = seenHelloNonces,
+                        reconcileBeforeAck = { reconcileExistingSession(gen) },
+                        isRunning = { isRunCurrent(gen) },
+                    )
+                }
             watchdog.cancel()
             val session = Session(socket)
-            if (adopt(session, socket.peerLabel)) session else null
+            if (adopt(session, socket.peerLabel, peerHello.instanceId, gen)) session else null
         } catch (ce: CancellationException) {
             runCatching { socket.close() }
             throw ce
@@ -661,42 +722,48 @@ class WearLinkNode internal constructor(
      * if the incoming handshake may proceed (no live session or stale session
      * closed), false if the existing session answered and remains live.
      */
-    private suspend fun reconcileExistingSession(): Boolean {
+    private suspend fun reconcileExistingSession(gen: Long): Boolean {
+        if (!isRunCurrent(gen)) return false
         val existing = activeSession ?: return true
         if (!existing.open) return true
         val seqBefore = existing.activityCount.get()
-        return coroutineScope {
-            val sendJob =
-                launch(Dispatchers.IO) {
-                    runCatching { existing.send(WearLinkFrame(FrameType.PING, ids.next())) }
-                }
-            val deadline = nowMillis() + effectiveTimings.reconcileTimeoutMillis
-            while (running && existing.open && nowMillis() < deadline) {
-                if (existing.activityCount.get() != seqBefore) {
-                    sendJob.cancel()
-                    return@coroutineScope false
-                }
-                delay(25)
+        val activeRunScope =
+            synchronized(lifecycleLock) {
+                if (isRunCurrent(gen)) runScope else null
+            } ?: return false
+        val sendJob =
+            activeRunScope.launch(Dispatchers.IO) {
+                runCatching { existing.send(WearLinkFrame(FrameType.PING, ids.next())) }
             }
-            if (existing.activityCount.get() != seqBefore) {
-                sendJob.cancel()
-                return@coroutineScope false
+        try {
+            val answered =
+                withTimeoutOrNull(effectiveTimings.reconcileTimeoutMillis) {
+                    existing.activityFlow.first { it != seqBefore || !existing.open || !isRunCurrent(gen) }
+                    existing.activityCount.get() != seqBefore
+                } == true
+            if (!isRunCurrent(gen)) return false
+            if (answered || existing.activityCount.get() != seqBefore) {
+                return false
             }
             logStatus("closing stale active session before accepting new peer")
             existing.close()
+            return true
+        } finally {
             sendJob.cancel()
-            true
         }
     }
 
     private fun adopt(
         session: Session,
         peerLabel: String,
+        peerInstanceId: String,
+        gen: Long,
     ): Boolean {
         val activeRunScope: CoroutineScope
         val displaced: Session?
+        val peerProcessChanged: Boolean
         synchronized(lifecycleLock) {
-            if (!running) {
+            if (!isRunCurrent(gen)) {
                 session.close()
                 return false
             }
@@ -717,29 +784,51 @@ class WearLinkNode internal constructor(
                     session.close()
                     return false
                 }
+            peerProcessChanged =
+                peerInstanceId.isNotEmpty() &&
+                    lastPeerInstanceId != null &&
+                    lastPeerInstanceId != peerInstanceId
+            if (peerInstanceId.isNotEmpty()) {
+                lastPeerInstanceId = peerInstanceId
+            }
             activeSession = session
             _state.value = WearLinkState.Connected(peerLabel)
             logLink("link: role=$role connected to $peerLabel")
         }
+        if (peerProcessChanged) {
+            reassembler.reset()
+        } else {
+            reassembler.clearPending()
+        }
         displaced?.close()
-        session.keepaliveJob = activeRunScope.launch { keepaliveLoop(session) }
-        activeRunScope.launch(Dispatchers.IO) { readLoop(session) }
+        session.keepaliveJob = activeRunScope.launch { keepaliveLoop(session, gen) }
+        activeRunScope.launch(Dispatchers.IO) { readLoop(session, gen) }
         return true
     }
 
-    private suspend fun keepaliveLoop(session: Session) {
-        while (running && session.open) {
-            delay(effectiveTimings.keepaliveIntervalMillis)
-            if (!running || !session.open) break
+    private suspend fun keepaliveLoop(
+        session: Session,
+        gen: Long,
+    ) {
+        while (isRunCurrent(gen) && session.open) {
             val idleMillis = nowMillis() - session.lastActivityMillis
-            if (idleMillis < effectiveTimings.keepaliveIntervalMillis) continue
+            val remaining = effectiveTimings.keepaliveIntervalMillis - idleMillis
+            if (remaining > 0L) {
+                delay(remaining)
+                continue
+            }
+            if (!isRunCurrent(gen) || !session.open) break
             val seqBeforePing = session.activityCount.get()
             try {
                 coroutineScope {
                     val watchdog =
                         launch {
-                            delay(effectiveTimings.keepaliveTimeoutMillis)
-                            if (session.open && session.activityCount.get() == seqBeforePing) {
+                            val answered =
+                                withTimeoutOrNull(effectiveTimings.keepaliveTimeoutMillis) {
+                                    session.activityFlow.first { it != seqBeforePing }
+                                    true
+                                } == true
+                            if (!answered && session.open && session.activityCount.get() == seqBeforePing) {
                                 logStatus("keepalive timeout: no peer activity")
                                 session.close()
                             }
@@ -759,16 +848,19 @@ class WearLinkNode internal constructor(
         }
     }
 
-    private fun readLoop(session: Session) {
+    private fun readLoop(
+        session: Session,
+        gen: Long,
+    ) {
         try {
-            while (running && session.open) {
+            while (isRunCurrent(gen) && session.open) {
                 val frame = FrameCodec.decode(session.socket.input)
                 if (frame == null) {
                     logStatus("session ended: peer closed")
                     break
                 }
-                session.lastActivityMillis = nowMillis()
-                session.activityCount.incrementAndGet()
+                if (!isRunCurrent(gen) || !session.open) break
+                session.recordActivity()
                 dispatch(session, frame)
             }
         } catch (expected: Exception) {
@@ -778,7 +870,7 @@ class WearLinkNode internal constructor(
             synchronized(lifecycleLock) {
                 if (activeSession === session) {
                     activeSession = null
-                    if (running) _state.value = WearLinkState.Failed("peer disconnected")
+                    if (isRunCurrent(gen)) _state.value = WearLinkState.Failed("peer disconnected")
                 }
             }
             session.closeOrphanedStreams()
@@ -798,18 +890,41 @@ class WearLinkNode internal constructor(
             FrameType.MESSAGE -> {
                 session.send(WearLinkFrame(FrameType.MESSAGE_ACK, frame.id))
                 if (!seen.markIfNew(frame.id)) return
-                val response = listener.onRequest(frame.path, frame.body)
+                val response =
+                    try {
+                        listener.onRequest(frame.path, frame.body)
+                    } catch (ce: CancellationException) {
+                        throw ce
+                    } catch (expected: Exception) {
+                        logStatus("listener onRequest failed for ${frame.path}: ${expected.message}")
+                        null
+                    }
                 if (response != null) {
                     runCatching {
                         session.send(WearLinkFrame(FrameType.RESPONSE, frame.id, frame.path, response))
                     }
                 } else {
-                    listener.onMessage(frame.path, frame.body)
+                    try {
+                        listener.onMessage(frame.path, frame.body)
+                    } catch (ce: CancellationException) {
+                        throw ce
+                    } catch (expected: Exception) {
+                        logStatus("listener onMessage failed for ${frame.path}: ${expected.message}")
+                    }
                 }
             }
             FrameType.RESPONSE -> session.responses.complete(frame.id)?.complete(frame.body)
             FrameType.MESSAGE_ACK -> session.acks.complete(frame.id)?.complete(true)
-            FrameType.DATA -> reassembler.onFrame(frame)?.let { listener.onData(frame.path, it) }
+            FrameType.DATA ->
+                reassembler.onFrame(frame)?.let { payload ->
+                    try {
+                        listener.onData(frame.path, payload)
+                    } catch (ce: CancellationException) {
+                        throw ce
+                    } catch (expected: Exception) {
+                        logStatus("listener onData failed for ${frame.path}: ${expected.message}")
+                    }
+                }
             FrameType.STREAM_OPEN -> onStreamOpen(session, frame)
             FrameType.STREAM_CHUNK -> onStreamChunk(session, frame)
             FrameType.STREAM_CLOSE -> onStreamClose(session, frame)
@@ -847,7 +962,14 @@ class WearLinkNode internal constructor(
             return
         }
         val sink =
-            listener.onStreamOpen(frame.path, header) ?: run {
+            try {
+                listener.onStreamOpen(frame.path, header)
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (expected: Exception) {
+                logStatus("listener onStreamOpen failed for ${frame.path}: ${expected.message}")
+                null
+            } ?: run {
                 sendStreamRefusal(session, frame)
                 return
             }

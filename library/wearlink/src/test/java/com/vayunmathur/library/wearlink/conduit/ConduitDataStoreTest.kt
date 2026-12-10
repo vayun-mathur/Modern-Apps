@@ -85,4 +85,13 @@ class ConduitDataStoreTest {
         assertTrue(!ok)
         blockingFile.delete()
     }
+
+    @Test
+    fun `decode rejects signed hex escapes`() {
+        val dir = Files.createTempDirectory("conduit-store-hex").toFile()
+        File(dir, "app__%-1%+1.bin").writeBytes("raw".encodeToByteArray())
+        val loaded = ConduitDataStore(dir).load()
+        assertEquals("raw", loaded["app" to "%-1%+1"]?.decodeToString())
+        dir.deleteRecursively()
+    }
 }

@@ -258,7 +258,7 @@ internal object HandshakeExchange {
         instanceId: String,
         role: WearLinkRole,
         cert: String,
-    ) {
+    ): HelloMessage {
         val expectedPeerRole = WearLinkRolePolicy.expectedPeerRole(role)
         val nonce = WearLinkHandshake.newNonce()
         val hello = HelloMessage(
@@ -309,6 +309,7 @@ internal object HandshakeExchange {
                 socket.output,
             )
         }
+        return ack
     }
 
     suspend fun performAcceptor(
@@ -321,7 +322,7 @@ internal object HandshakeExchange {
         seenHelloNonces: SeenNonces,
         reconcileBeforeAck: suspend () -> Boolean,
         isRunning: () -> Boolean,
-    ) {
+    ): HelloMessage {
         val expectedPeerRole = WearLinkRolePolicy.expectedPeerRole(role)
         val helloFrame = withContext(Dispatchers.IO) { FrameCodec.decode(socket.input) }
             ?: throw IOException("eof in handshake")
@@ -390,5 +391,6 @@ internal object HandshakeExchange {
                 throw IOException("handshake confirm rejected: ${result.reason}")
             is HandshakeVerifier.Result.Accepted -> Unit
         }
+        return hello
     }
 }

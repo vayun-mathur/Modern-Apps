@@ -12,7 +12,7 @@ class WearLinkBackoff(
 
     fun nextDelayMillis(): Long {
         val delay = minOf(maxMillis, baseMillis shl minOf(failures, 15))
-        failures++
+        if (failures < 30) failures++
         return delay
     }
 

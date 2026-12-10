@@ -159,6 +159,19 @@ class DataReassembler(
     @Synchronized
     fun lastAppliedGeneration(path: String): Long? = appliedGeneration[path]
 
+    /** Drop incomplete chunk buffers (e.g. when a new session replaces a dropped socket). */
+    @Synchronized
+    internal fun clearPending() {
+        pending.clear()
+    }
+
+    /** Reset all state when a fresh peer process connects with a new instanceId. */
+    @Synchronized
+    internal fun reset() {
+        pending.clear()
+        appliedGeneration.clear()
+    }
+
     @Synchronized
     internal fun pendingCount(): Int = pending.size
 

@@ -2,6 +2,7 @@ package com.vayunmathur.library.wearlink
 
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
 import java.io.RandomAccessFile
 import java.security.MessageDigest
@@ -115,6 +116,7 @@ class StreamReceiver(
     init {
         require(header.totalSize >= 0) { "negative total size" }
         require(initialOffset in 0..header.totalSize) { "bad resume offset" }
+        require(initialOffset == 0L || prefixStream != null) { "resume requires prefixStream" }
         // Fold the retained prefix into the digest so close-verification
         // covers the whole stream, not only the resumed tail. Streamed in
         // chunks: an APK prefix is never held in memory whole.
@@ -125,7 +127,11 @@ class StreamReceiver(
                 while (true) {
                     val n = input.read(buffer)
                     if (n < 0) break
-                    if (n > 0) { digest.update(buffer, 0, n); read += n }
+                    if (n > 0) {
+                        read += n
+                        require(read <= initialOffset) { "prefix exceeds resume offset" }
+                        digest.update(buffer, 0, n)
+                    }
                 }
             }
             require(read == initialOffset) { "prefix/offset mismatch" }
@@ -139,7 +145,7 @@ class StreamReceiver(
     fun onChunk(offset: Long, bytes: ByteArray): Boolean {
         if (failed) return false
         if (offset != received) { failed = true; return false }
-        if (received + bytes.size > header.totalSize) { failed = true; return false }
+        if (bytes.size.toLong() > header.totalSize - received) { failed = true; return false }
         digest.update(bytes)
         received += bytes.size
         return true
@@ -174,6 +180,8 @@ class StreamSender(
             WearLinkProtocol.STREAM_CHUNK_BYTES.toLong(), sourceSize - nextOffset,
         ).toInt()
         val bytes = readAt(nextOffset, length)
+        if (bytes.isEmpty()) throw IOException("short read at offset $nextOffset")
+        if (bytes.size > length) throw IOException("over-read at offset $nextOffset: ${bytes.size} > $length")
         nextOffset += bytes.size
         return bytes
     }

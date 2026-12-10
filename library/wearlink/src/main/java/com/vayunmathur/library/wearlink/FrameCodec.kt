@@ -19,10 +19,11 @@ object FrameCodec {
     fun encode(frame: WearLinkFrame, out: OutputStream) {
         val pathBytes = frame.path.encodeToByteArray()
         require(pathBytes.size <= 0xFFFF) { "path too long" }
-        val payloadSize = FIXED_PAYLOAD + pathBytes.size + frame.body.size
-        require(payloadSize <= WearLinkProtocol.MAX_FRAME_PAYLOAD) {
-            "frame payload $payloadSize exceeds ${WearLinkProtocol.MAX_FRAME_PAYLOAD}"
+        val payloadSizeLong = FIXED_PAYLOAD.toLong() + pathBytes.size + frame.body.size
+        require(payloadSizeLong <= WearLinkProtocol.MAX_FRAME_PAYLOAD.toLong()) {
+            "frame payload $payloadSizeLong exceeds ${WearLinkProtocol.MAX_FRAME_PAYLOAD}"
         }
+        val payloadSize = payloadSizeLong.toInt()
         val header = ByteArray(HEADER_BYTES)
         header[0] = (payloadSize ushr 24).toByte()
         header[1] = (payloadSize ushr 16).toByte()

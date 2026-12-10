@@ -49,15 +49,16 @@ object WearLinkPermissions {
     }
 }
 
-class AndroidBluetoothTransport(private val context: Context) : WearLinkTransport {
+class AndroidBluetoothTransport(context: Context) : WearLinkTransport {
+    private val appContext: Context = context.applicationContext ?: context
 
     private val adapter get() = runCatching {
-        (context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
+        (appContext.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
     }.getOrNull()
 
     fun hasConnectPermission(): Boolean =
         ContextCompat.checkSelfPermission(
-            context, Manifest.permission.BLUETOOTH_CONNECT,
+            appContext, Manifest.permission.BLUETOOTH_CONNECT,
         ) == PackageManager.PERMISSION_GRANTED
 
     override fun isAvailable(): Boolean = adapter?.isEnabled == true
@@ -130,7 +131,7 @@ class AndroidBluetoothTransport(private val context: Context) : WearLinkTranspor
                 val safeIntent = intent ?: return
                 @Suppress("DEPRECATION")
                 val foundDevice = safeIntent.getParcelableExtra<BluetoothDevice>(BluetoothDevice.EXTRA_DEVICE)
-                if (foundDevice?.address != device.address) return
+                if (!foundDevice?.address.equals(device.address, ignoreCase = true)) return
                 @Suppress("DEPRECATION")
                 val rawUuids = safeIntent.getParcelableArrayExtra(BluetoothDevice.EXTRA_UUID)
                 val uuids = rawUuids?.mapNotNull { (it as? ParcelUuid)?.uuid }
@@ -140,7 +141,7 @@ class AndroidBluetoothTransport(private val context: Context) : WearLinkTranspor
         }
         return try {
             ContextCompat.registerReceiver(
-                context, receiver, IntentFilter(BluetoothDevice.ACTION_UUID),
+                appContext, receiver, IntentFilter(BluetoothDevice.ACTION_UUID),
                 ContextCompat.RECEIVER_EXPORTED,
             )
             if (!device.fetchUuidsWithSdp()) {
@@ -161,6 +162,13 @@ class AndroidBluetoothTransport(private val context: Context) : WearLinkTranspor
             } else {
                 ServiceProof.UNKNOWN
             }
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+            if (cachedUuids(device)?.contains(serviceUuid) == true) {
+                ServiceProof.PROVEN
+            } else {
+                ServiceProof.UNKNOWN
+            }
         } catch (expected: Exception) {
             if (cachedUuids(device)?.contains(serviceUuid) == true) {
                 ServiceProof.PROVEN
@@ -168,7 +176,7 @@ class AndroidBluetoothTransport(private val context: Context) : WearLinkTranspor
                 ServiceProof.UNKNOWN
             }
         } finally {
-            runCatching { context.unregisterReceiver(receiver) }
+            runCatching { appContext.unregisterReceiver(receiver) }
         }
     }
 

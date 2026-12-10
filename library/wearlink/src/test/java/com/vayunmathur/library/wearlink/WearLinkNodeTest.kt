@@ -872,4 +872,176 @@ class WearLinkNodeTest {
                 callerExecutor.shutdownNow()
             }
         }
+
+    @Test
+    fun `listener exceptions do not tear down the shared RFCOMM session`() =
+        runBlocking {
+            val bridge = TestBridgeTransport()
+            val goodMessages = CopyOnWriteArrayList<String>()
+            val goodData = CopyOnWriteArrayList<String>()
+            val watchListener =
+                object : WearLinkListener {
+                    override fun onMessage(
+                        path: String,
+                        body: ByteArray,
+                    ) {
+                        if (path == "/boom-msg") throw IllegalStateException("bad listener msg")
+                        goodMessages.add(path)
+                    }
+
+                    override fun onRequest(
+                        path: String,
+                        body: ByteArray,
+                    ): ByteArray? {
+                        if (path == "/boom-req") throw IllegalArgumentException("bad listener req")
+                        return if (path == "/echo") body else null
+                    }
+
+                    override fun onData(
+                        path: String,
+                        body: ByteArray,
+                    ) {
+                        if (path == "/boom-data") throw RuntimeException("bad listener data")
+                        goodData.add(path)
+                    }
+
+                    override fun onStreamOpen(
+                        path: String,
+                        header: StreamHeader,
+                    ): StreamSink? {
+                        if (path == "/boom-stream") throw RuntimeException("bad stream open")
+                        return null
+                    }
+                }
+            val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+            val watch = testWearLinkNode(WearLinkRole.WATCH, bridge, watchListener, scope = scope)
+            val phone = testWearLinkNode(WearLinkRole.PHONE, bridge, scope = scope)
+            try {
+                watch.start()
+                phone.start()
+                assertTrue(awaitCondition { phone.isConnected && watch.isConnected })
+
+                assertTrue(phone.sendMessage("/boom-msg", "x".encodeToByteArray(), requireAck = true))
+                assertTrue(phone.sendMessage("/boom-req", "x".encodeToByteArray(), requireAck = true))
+                assertTrue(phone.putData("/boom-data", "x".encodeToByteArray()))
+                val streamPayload = "abc".encodeToByteArray()
+                val source =
+                    object : StreamSource {
+                        override val size: Long = streamPayload.size.toLong()
+                        override val sha256: String = Sha256.hex(streamPayload)
+
+                        override fun readAt(
+                            offset: Long,
+                            length: Int,
+                        ): ByteArray = streamPayload.copyOfRange(offset.toInt(), offset.toInt() + length)
+                    }
+                assertFalse(phone.sendStream("/boom-stream", source))
+
+                // Session must still be alive and handle subsequent traffic cleanly.
+                assertEquals("still-up", phone.request("/echo", "still-up".encodeToByteArray())?.decodeToString())
+                assertTrue(phone.sendMessage("/ok-msg", "y".encodeToByteArray(), requireAck = true))
+                assertTrue(phone.putData("/ok-data", "y".encodeToByteArray()))
+                assertTrue(awaitCondition { "/ok-msg" in goodMessages && "/ok-data" in goodData })
+                assertTrue(phone.isConnected && watch.isConnected)
+            } finally {
+                phone.stop()
+                watch.stop()
+                scope.cancel()
+            }
+        }
+
+    @Test
+    fun `rapid stop and start closes stale run server socket without clobbering new run`() {
+        val listenCalls = AtomicInteger(0)
+        val firstListenEntered = CountDownLatch(1)
+        val releaseFirstListen = CountDownLatch(1)
+        val firstServer = TestQueueServerSocket()
+        val secondServer = TestQueueServerSocket()
+        val transport =
+            TestBridgeTransport(
+                onListen = {
+                    if (listenCalls.incrementAndGet() == 1) {
+                        firstListenEntered.countDown()
+                        releaseFirstListen.await(3, TimeUnit.SECONDS)
+                        firstServer
+                    } else {
+                        secondServer
+                    }
+                },
+            )
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val watch = testWearLinkNode(WearLinkRole.WATCH, transport, scope = scope)
+        try {
+            watch.start()
+            assertTrue(firstListenEntered.await(2, TimeUnit.SECONDS))
+            watch.stop()
+            watch.start()
+            assertTrue(awaitCondition { listenCalls.get() >= 2 })
+            releaseFirstListen.countDown()
+            assertTrue(awaitCondition { firstServer.closedFlag.get() })
+            assertFalse(secondServer.closedFlag.get())
+            // Second run still accepts connections cleanly.
+            val (client, srv) = testSocketPair()
+            secondServer.enqueue(srv)
+            completeTestClientHandshake(client, seed = 91)
+            assertTrue(awaitCondition { watch.isConnected })
+            client.close()
+        } finally {
+            releaseFirstListen.countDown()
+            watch.stop()
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun `peer process restart resets data reassembler so lower generation is not dropped`() {
+        val bridge = TestBridgeTransport()
+        val received = CopyOnWriteArrayList<String>()
+        val watchListener =
+            object : WearLinkListener {
+                override fun onData(
+                    path: String,
+                    body: ByteArray,
+                ) {
+                    received.add(body.decodeToString())
+                }
+            }
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val watch =
+            testWearLinkNode(
+                WearLinkRole.WATCH,
+                bridge,
+                watchListener,
+                timings = TEST_FAST_TIMINGS.copy(keepaliveIntervalMillis = 60_000L, reconcileTimeoutMillis = 80L),
+                scope = scope,
+            )
+        try {
+            watch.start()
+            // Peer process 1 sends generation 5000.
+            val (c1, s1) = testSocketPair()
+            bridge.server.enqueue(s1)
+            completeTestClientHandshake(c1, seed = 101)
+            assertTrue(awaitCondition { watch.isConnected })
+            DataItemCodec.chunk("/clock/snap", 5_000L, "from-peer-1".encodeToByteArray()).forEach {
+                FrameCodec.encode(it, c1.output)
+            }
+            assertTrue(awaitCondition { received == listOf("from-peer-1") })
+            c1.close()
+            assertTrue(awaitCondition { !watch.isConnected })
+
+            // Fresh peer process 2 (different instanceId) sends lower generation 1000.
+            val (c2, s2) = testSocketPair()
+            bridge.server.enqueue(s2)
+            completeTestClientHandshake(c2, seed = 102)
+            assertTrue(awaitCondition { watch.isConnected })
+            DataItemCodec.chunk("/clock/snap", 1_000L, "from-peer-2".encodeToByteArray()).forEach {
+                FrameCodec.encode(it, c2.output)
+            }
+            assertTrue(awaitCondition { received == listOf("from-peer-1", "from-peer-2") })
+            c2.close()
+        } finally {
+            watch.stop()
+            scope.cancel()
+        }
+    }
 }

@@ -47,6 +47,15 @@ class WearMediaControlsProtocolTest {
         )
         assertEquals(10, reduceMediaState(state, MediaControlOp(MediaOpKind.ADJUST_VOLUME, volumeDelta = 5)).volume)
         assertTrue(rotaryVolumeDelta(99) == 5)
+
+        // Negative maxVolume or Int-overflowing delta must never crash.
+        val negMax = state.copy(maxVolume = -1, volume = 5)
+        assertEquals(0, reduceMediaState(negMax, MediaControlOp(MediaOpKind.SET_VOLUME, volume = 3)).volume)
+        assertEquals(0, reduceMediaState(negMax, MediaControlOp(MediaOpKind.ADJUST_VOLUME, volumeDelta = 1)).volume)
+        assertEquals(
+            10,
+            reduceMediaState(state, MediaControlOp(MediaOpKind.ADJUST_VOLUME, volumeDelta = Int.MAX_VALUE)).volume,
+        )
     }
 
     @Test

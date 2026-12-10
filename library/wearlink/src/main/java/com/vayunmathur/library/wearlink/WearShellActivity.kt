@@ -91,7 +91,14 @@ abstract class WearShellActivity<R, S : Any>(
                         }
                         key(depth, route) {
                             SwipeToDismissBox(
-                                onDismissed = { popOne() },
+                                onDismissed = {
+                                    if (backStack.pop()) {
+                                        route = backStack.current
+                                        depth = backStack.depth
+                                    } else {
+                                        finish()
+                                    }
+                                },
                                 hasBackground = depth > 1,
                             ) { isBackground ->
                                 if (isBackground) {

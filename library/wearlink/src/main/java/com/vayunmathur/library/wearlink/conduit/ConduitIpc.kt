@@ -47,18 +47,21 @@ internal object ConduitIpc {
             bundle.putByteArray(ConduitProtocol.KEY_BODY, body)
             return null
         }
+        var mem: SharedMemory? = null
         val shm =
             try {
-                SharedMemory.create("wl-conduit", body.size).also { mem ->
-                    val buf = mem.mapReadWrite()
+                SharedMemory.create("wl-conduit", body.size).also { created ->
+                    mem = created
+                    val buf = created.mapReadWrite()
                     try {
                         buf.put(body)
                     } finally {
                         SharedMemory.unmap(buf)
                     }
-                    mem.setProtect(OsConstants.PROT_READ)
+                    created.setProtect(OsConstants.PROT_READ)
                 }
             } catch (e: Exception) {
+                runCatching { mem?.close() }
                 Log.status(TAG, "SharedMemory alloc failed (${body.size} B), falling back inline: ${e.message}")
                 bundle.putByteArray(ConduitProtocol.KEY_BODY, body)
                 return null

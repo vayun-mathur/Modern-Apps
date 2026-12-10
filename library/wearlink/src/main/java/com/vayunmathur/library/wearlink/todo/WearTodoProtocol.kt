@@ -408,7 +408,16 @@ fun overlayPendingTasks(tasks: List<WearTodoTask>, pendingOps: List<WearTodoOp>)
     var result = tasks
     for (op in pendingOps) {
         result = when (op.kind) {
-            WearTodoOpKind.DELETE -> result.filter { it.syncId != op.syncId }
+            WearTodoOpKind.DELETE ->
+                result
+                    .filter { it.syncId != op.syncId }
+                    .map { task ->
+                        if (task.subtasks.any { it.syncId == op.syncId }) {
+                            task.copy(subtasks = task.subtasks.filter { it.syncId != op.syncId })
+                        } else {
+                            task
+                        }
+                    }
             WearTodoOpKind.SET_DONE -> result.map { task ->
                 when {
                     task.syncId == op.syncId -> task.copy(done = op.done)
@@ -422,7 +431,8 @@ fun overlayPendingTasks(tasks: List<WearTodoTask>, pendingOps: List<WearTodoOp>)
             }
             WearTodoOpKind.EDIT -> result.map { task ->
                 if (task.syncId != op.syncId) task else task.copy(
-                    title = op.title?.take(WearTodoProtocol.MAX_TITLE_CHARS) ?: task.title,
+                    title = op.title?.trim()?.take(WearTodoProtocol.MAX_TITLE_CHARS)?.takeIf { it.isNotEmpty() }
+                        ?: task.title,
                     dueAt = when {
                         op.clearDue -> null
                         op.dueAt != null -> op.dueAt

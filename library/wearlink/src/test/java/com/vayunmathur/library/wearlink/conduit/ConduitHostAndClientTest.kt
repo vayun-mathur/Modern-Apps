@@ -469,10 +469,141 @@ class ConduitHostAndClientTest {
         assertFalse(host.verifyCaller("com.vayunmathur.notes", sendingUid = 99_999))
         assertFalse(host.verifyCaller(app.packageName, sendingUid = 10_123))
 
-        // stop() + start() recovers cleanly without throwing.
+        // stop() + start() recovers cleanly and messenger remains functional.
         host.stop()
         host.start()
+        host.messenger.send(makeRegisterMsg())
+        waitUntil { host.router.isRegistered("notes") }
+
+        // Re-registering the same binder under a different appId cleans up the old appId.
+        val reRegisterAsClock =
+            Message.obtain(null, ConduitProtocol.MSG_REGISTER).apply {
+                replyTo = remoteMessenger
+                data =
+                    Bundle().apply {
+                        putString(ConduitProtocol.KEY_APP_ID, "clock")
+                        putString(ConduitProtocol.KEY_CALLER_PACKAGE, app.packageName)
+                    }
+            }
+        host.messenger.send(reRegisterAsClock)
+        waitUntil { host.router.isRegistered("clock") && !host.router.isRegistered("notes") }
         host.stop()
+    }
+
+    @Test
+    fun `outbound queue propagates CancellationException without draining remaining ops`(): Unit =
+        runBlocking {
+            val started = CompletableDeferred<Unit>()
+            val gate = CompletableDeferred<Unit>()
+            val drainedSecond = CompletableDeferred<Unit>()
+            val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+            val queue =
+                ConduitOutboundQueue(
+                    sendMessage = { path, _, _ ->
+                        if (path == "/clock/1") {
+                            started.complete(Unit)
+                            gate.await()
+                        } else {
+                            drainedSecond.complete(Unit)
+                        }
+                        true
+                    },
+                    putData = { _, _ -> true },
+                    sendStreamFile = { _, _, _ -> true },
+                )
+            queue.start(scope)
+            queue.enqueueMessage("/clock/1", ByteArray(0), false)
+            queue.enqueueMessage("/clock/2", ByteArray(0), false)
+            started.await()
+            // Cancelling the scope directly (without calling queue.stop()) must cancel drainLoop
+            // cleanly instead of swallowing CancellationException and draining /clock/2.
+            scope.cancel()
+            assertFalse(drainedSecond.isCompleted)
+        }
+
+    @Test
+    fun `client aborts inbound stream on sink write error, closes displaced sink, and guards late status after stop`() {
+        val app = appContext()
+        installWatchPackage(app)
+        val verdicts = mutableListOf<Pair<Int, Boolean>>()
+        var sinkIndex = 0
+        val listener =
+            object : WearLinkListener {
+                override fun onStreamOpen(
+                    path: String,
+                    header: StreamHeader,
+                ): StreamSink {
+                    val idx = ++sinkIndex
+                    return object : StreamSink {
+                        override fun write(
+                            bytes: ByteArray,
+                            offset: Long,
+                        ) {
+                            if (idx == 2) throw java.io.IOException("disk full")
+                        }
+
+                        override fun close(verified: Boolean) {
+                            verdicts.add(idx to verified)
+                        }
+                    }
+                }
+            }
+        val client = WearLinkClientNode(app, "appstore", listener)
+        client.start()
+
+        fun openMsg(id: Long): Message =
+            Message.obtain(null, ConduitProtocol.MSG_ON_STREAM_OPEN).apply {
+                data =
+                    Bundle().apply {
+                        putLong(ConduitProtocol.KEY_STREAM_ID, id)
+                        putString(ConduitProtocol.KEY_PATH, "/appstore/apk")
+                        putLong(ConduitProtocol.KEY_TOTAL_SIZE, 10L)
+                        putString(ConduitProtocol.KEY_SHA256, "abc")
+                    }
+            }
+
+        // Duplicate streamId must close displaced sink #1 with verified=false.
+        client.handleConduitMessage(openMsg(1L))
+        client.handleConduitMessage(openMsg(1L))
+        assertEquals(listOf(1 to false), verdicts)
+
+        // Sink #2 throws on write: must close immediately with verified=false,
+        // and a subsequent MSG_ON_STREAM_CLOSE(verified=true) must NOT fire close(true).
+        val chunk =
+            Message.obtain(null, ConduitProtocol.MSG_ON_STREAM_CHUNK).apply {
+                data =
+                    Bundle().apply {
+                        putLong(ConduitProtocol.KEY_STREAM_ID, 1L)
+                        putByteArray(ConduitProtocol.KEY_BODY, byteArrayOf(1, 2, 3))
+                    }
+            }
+        client.handleConduitMessage(chunk)
+        assertEquals(listOf(1 to false, 2 to false), verdicts)
+
+        val closeTrue =
+            Message.obtain(null, ConduitProtocol.MSG_ON_STREAM_CLOSE).apply {
+                data =
+                    Bundle().apply {
+                        putLong(ConduitProtocol.KEY_STREAM_ID, 1L)
+                        putBoolean(ConduitProtocol.KEY_VERIFIED, true)
+                    }
+            }
+        client.handleConduitMessage(closeTrue)
+        assertEquals(listOf(1 to false, 2 to false), verdicts)
+
+        // Late MSG_ON_STATUS after stop() must not overwrite WearLinkState.Stopped.
+        client.stop()
+        assertEquals(WearLinkState.Stopped, client.state.value)
+        val lateConnected =
+            Message.obtain(null, ConduitProtocol.MSG_ON_STATUS).apply {
+                data =
+                    Bundle().apply {
+                        putString(ConduitProtocol.KEY_STATE, ConduitProtocol.STATUS_CONNECTED)
+                        putString(ConduitProtocol.KEY_PEER_LABEL, "watch")
+                    }
+            }
+        client.handleConduitMessage(lateConnected)
+        assertEquals(WearLinkState.Stopped, client.state.value)
     }
 
     private fun waitUntil(

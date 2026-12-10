@@ -89,21 +89,24 @@ data class MediaControlOp(
 fun reduceMediaState(
     state: MediaControlsState,
     op: MediaControlOp,
-): MediaControlsState =
-    when (op.kind) {
+): MediaControlsState {
+    val maxVol = state.maxVolume.coerceAtLeast(0)
+    return when (op.kind) {
         MediaOpKind.SELECT_SESSION ->
             if (state.sessions.any { it.id == op.sessionId }) state.copy(activeSessionId = op.sessionId) else state
         MediaOpKind.SET_VOLUME ->
-            if (op.volume >=
-                0
-            ) {
-                state.copy(volume = op.volume.coerceIn(0, state.maxVolume))
+            if (op.volume >= 0) {
+                state.copy(volume = op.volume.coerceIn(0, maxVol))
             } else {
                 state
             }
-        MediaOpKind.ADJUST_VOLUME -> state.copy(volume = (state.volume + op.volumeDelta).coerceIn(0, state.maxVolume))
+        MediaOpKind.ADJUST_VOLUME ->
+            state.copy(
+                volume = (state.volume.toLong() + op.volumeDelta.toLong()).coerceIn(0L, maxVol.toLong()).toInt(),
+            )
         else -> state
     }
+}
 
 /** Rotary step -> volume delta: one detent is one volume step, clamped by the caller to the stream range. */
 fun rotaryVolumeDelta(rotationSteps: Int): Int = rotationSteps.coerceIn(-5, 5)

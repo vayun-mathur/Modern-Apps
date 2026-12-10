@@ -79,5 +79,17 @@ class WearMapsProtocolTest {
         val eastMidLat = wearMetersEast(60.0, 0.0, 1.0)
         assertTrue(abs(eastMidLat - eastEquator * 0.5) < 1.0)
         assertTrue(abs(wearMetersNorth(0.0, 1.0) - 110_540.0) < 1e-6)
+
+        // Antimeridian wraparound: +179 deg to -179 deg is +2 deg east (~222.6 km), not -358 deg.
+        val crossEast = wearMetersEast(0.0, 179.0, -179.0)
+        assertTrue(crossEast in 221_000.0..224_000.0, "expected ~+222.6 km east, got $crossEast")
+        val crossWest = wearMetersEast(0.0, -179.0, 179.0)
+        assertTrue(crossWest in -224_000.0..-221_000.0, "expected ~-222.6 km west, got $crossWest")
+
+        // Non-finite and extreme values do not wrap around.
+        assertEquals(0, wearQuantize(Double.NaN))
+        assertEquals(0, wearQuantize(Double.POSITIVE_INFINITY))
+        assertEquals(Int.MAX_VALUE, wearQuantize(1e15))
+        assertEquals(Int.MIN_VALUE, wearQuantize(-1e15))
     }
 }

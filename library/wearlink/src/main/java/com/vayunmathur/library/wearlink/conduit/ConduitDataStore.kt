@@ -3,6 +3,7 @@ package com.vayunmathur.library.wearlink.conduit
 import com.vayunmathur.library.log.Log
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
 
 /**
@@ -48,7 +49,11 @@ class ConduitDataStore(
         val target = fileFor(appId, path)
         val tmp = File(dir, target.name + ".tmp")
         return try {
-            tmp.writeBytes(body)
+            FileOutputStream(tmp).use { out ->
+                out.write(body)
+                out.flush()
+                runCatching { out.fd.sync() }
+            }
             if (!tmp.renameTo(target)) {
                 tmp.delete()
                 safeLog("rename failed writing $appId:$path")
@@ -150,9 +155,10 @@ class ConduitDataStore(
         var i = 0
         while (i < value.length) {
             if (value[i] == '%' && i + 2 <= value.lastIndex) {
-                val hex = value.substring(i + 1, i + 3).toIntOrNull(16)
-                if (hex != null) {
-                    out.write(hex)
+                val hi = hexDigitValue(value[i + 1])
+                val lo = hexDigitValue(value[i + 2])
+                if (hi >= 0 && lo >= 0) {
+                    out.write((hi shl 4) or lo)
                     i += 3
                     continue
                 }
@@ -163,6 +169,14 @@ class ConduitDataStore(
         }
         return out.toByteArray().decodeToString()
     }
+
+    private fun hexDigitValue(ch: Char): Int =
+        when (ch) {
+            in '0'..'9' -> ch - '0'
+            in 'a'..'f' -> ch - 'a' + 10
+            in 'A'..'F' -> ch - 'A' + 10
+            else -> -1
+        }
 }
 
 private const val HEX_DIGITS = "0123456789abcdef"

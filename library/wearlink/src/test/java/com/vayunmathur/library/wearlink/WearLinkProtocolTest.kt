@@ -396,6 +396,31 @@ class WearLinkProtocolTest {
     }
 
     @Test
+    fun `stream sender rejects empty or oversized reads and receiver enforces prefixStream and overflow bounds`() {
+        val header = StreamHeader(100L, Sha256.hex(ByteArray(100)))
+        val sender = StreamSender(header, 100L)
+        assertFailsWith<java.io.IOException> {
+            sender.nextChunk { _, _ -> ByteArray(0) }
+        }
+        assertFailsWith<java.io.IOException> {
+            sender.nextChunk { _, len -> ByteArray(len + 1) }
+        }
+
+        // Resuming with non-zero offset without prefixStream must fail fast.
+        assertFailsWith<IllegalArgumentException> {
+            StreamReceiver(header, initialOffset = 10L, prefixStream = null)
+        }
+        // Prefix stream longer than initialOffset must fail fast without reading unboundedly.
+        assertFailsWith<IllegalArgumentException> {
+            StreamReceiver(header, initialOffset = 10L, prefixStream = ByteArrayInputStream(ByteArray(20)))
+        }
+        // Overflow-safe check when totalSize is Long.MAX_VALUE.
+        val hugeHeader = StreamHeader(Long.MAX_VALUE, Sha256.hex(ByteArray(0)))
+        val hugeReceiver = StreamReceiver(hugeHeader)
+        assertTrue(hugeReceiver.onChunk(0L, ByteArray(10)))
+    }
+
+    @Test
     fun `backoff doubles caps resets and trackers are bounded`() {
         val backoff = WearLinkBackoff(1_000, 30_000)
         assertEquals(1_000L, backoff.nextDelayMillis())

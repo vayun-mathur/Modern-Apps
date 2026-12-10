@@ -20,8 +20,10 @@ import com.vayunmathur.library.wearlink.StreamSource
 import com.vayunmathur.library.wearlink.WearLinkListener
 import com.vayunmathur.library.wearlink.WearLinkProtocol
 import com.vayunmathur.library.wearlink.WearLinkState
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -71,6 +73,7 @@ class WearLinkClientNode(
     private var desiredStarted = false
     private var lifecycleGeneration = 0L
     private var rebindAttempt = 0
+    private var pendingRebind: Runnable? = null
     private var boundDeferred = CompletableDeferred<Boolean>()
 
     @Volatile private var conduit: Messenger? = null
@@ -90,6 +93,8 @@ class WearLinkClientNode(
                     if (!bound || !desiredStarted) return
                     conduit = target
                     rebindAttempt = 0
+                    pendingRebind?.let { handler?.removeCallbacks(it) }
+                    pendingRebind = null
                     reply = incoming ?: return
                     boundDeferred.complete(true)
                 }
@@ -160,6 +165,7 @@ class WearLinkClientNode(
         synchronized(lifecycleLock) {
             desiredStarted = false
             lifecycleGeneration++
+            pendingRebind = null
             handler?.removeCallbacksAndMessages(null)
             handler = null
             shouldUnbind = bound
@@ -266,38 +272,40 @@ class WearLinkClientNode(
         val readEnd = pipe[0]
         val writeEnd = pipe[1]
         val local = ConduitIpc.isLocalBinder(target)
-        val sent =
-            try {
-                val message = Message.obtain(null, ConduitProtocol.MSG_STREAM_OPEN)
-                message.replyTo = reply
-                message.data =
-                    Bundle().apply {
-                        putString(ConduitProtocol.KEY_APP_ID, appId)
-                        putLong(ConduitProtocol.KEY_STREAM_ID, streamId)
-                        putString(ConduitProtocol.KEY_PATH, path)
-                        putLong(ConduitProtocol.KEY_TOTAL_SIZE, source.size)
-                        putString(ConduitProtocol.KEY_SHA256, source.sha256)
-                        putParcelable(ConduitProtocol.KEY_BODY_FD, readEnd)
-                    }
-                target.send(message)
-                true
-            } catch (_: RemoteException) {
-                false
-            } finally {
-                if (!local) {
-                    runCatching { readEnd.close() }
+        var sent = false
+        try {
+            val message = Message.obtain(null, ConduitProtocol.MSG_STREAM_OPEN)
+            message.replyTo = reply
+            message.data =
+                Bundle().apply {
+                    putString(ConduitProtocol.KEY_APP_ID, appId)
+                    putLong(ConduitProtocol.KEY_STREAM_ID, streamId)
+                    putString(ConduitProtocol.KEY_PATH, path)
+                    putLong(ConduitProtocol.KEY_TOTAL_SIZE, source.size)
+                    putString(ConduitProtocol.KEY_SHA256, source.sha256)
+                    putParcelable(ConduitProtocol.KEY_BODY_FD, readEnd)
                 }
+            target.send(message)
+            sent = true
+        } catch (_: RemoteException) {
+            sent = false
+        } finally {
+            if (!sent || !local) {
+                runCatching { readEnd.close() }
             }
+            if (!sent) {
+                runCatching { writeEnd.close() }
+            }
+        }
         if (!sent) {
-            runCatching { readEnd.close() }
-            runCatching { writeEnd.close() }
             return false
         }
         return withContext(Dispatchers.IO) {
-            runCatching {
+            try {
                 ParcelFileDescriptor.AutoCloseOutputStream(writeEnd).use { out ->
                     var offset = 0L
                     while (offset < source.size) {
+                        ensureActive()
                         val length =
                             minOf(
                                 ConduitIpc.STREAM_PIPE_CHUNK_BYTES.toLong(),
@@ -310,52 +318,66 @@ class WearLinkClientNode(
                     }
                     out.flush()
                 }
-            }.onFailure {
+                true
+            } catch (ce: CancellationException) {
                 runCatching { writeEnd.close() }
-                Log.status(TAG, "stream pipe write failed for $path: ${it.message}")
-            }.isSuccess
+                throw ce
+            } catch (e: Exception) {
+                runCatching { writeEnd.close() }
+                Log.status(TAG, "stream pipe write failed for $path: ${e.message}")
+                false
+            }
         }
     }
 
-    private fun sendStreamChunked(
+    private suspend fun sendStreamChunked(
         streamId: Long,
         path: String,
         source: StreamSource,
-    ): Boolean {
-        if (!sendToConduit(ConduitProtocol.MSG_STREAM_OPEN) {
-                putString(ConduitProtocol.KEY_APP_ID, appId)
-                putLong(ConduitProtocol.KEY_STREAM_ID, streamId)
-                putString(ConduitProtocol.KEY_PATH, path)
-                putLong(ConduitProtocol.KEY_TOTAL_SIZE, source.size)
-                putString(ConduitProtocol.KEY_SHA256, source.sha256)
-            }
-        ) {
-            return false
-        }
-        var offset = 0L
-        while (offset < source.size) {
-            val length =
-                minOf(
-                    WearLinkProtocol.STREAM_CHUNK_BYTES.toLong(),
-                    source.size - offset,
-                ).toInt()
-            val chunk = source.readAt(offset, length)
-            if (chunk.isEmpty()) return false
-            if (!sendToConduit(ConduitProtocol.MSG_STREAM_CHUNK) {
+    ): Boolean =
+        withContext(Dispatchers.IO) {
+            try {
+                if (!sendToConduit(ConduitProtocol.MSG_STREAM_OPEN) {
+                        putString(ConduitProtocol.KEY_APP_ID, appId)
+                        putLong(ConduitProtocol.KEY_STREAM_ID, streamId)
+                        putString(ConduitProtocol.KEY_PATH, path)
+                        putLong(ConduitProtocol.KEY_TOTAL_SIZE, source.size)
+                        putString(ConduitProtocol.KEY_SHA256, source.sha256)
+                    }
+                ) {
+                    return@withContext false
+                }
+                var offset = 0L
+                while (offset < source.size) {
+                    ensureActive()
+                    val length =
+                        minOf(
+                            WearLinkProtocol.STREAM_CHUNK_BYTES.toLong(),
+                            source.size - offset,
+                        ).toInt()
+                    val chunk = source.readAt(offset, length)
+                    if (chunk.isEmpty()) return@withContext false
+                    if (!sendToConduit(ConduitProtocol.MSG_STREAM_CHUNK) {
+                            putString(ConduitProtocol.KEY_APP_ID, appId)
+                            putLong(ConduitProtocol.KEY_STREAM_ID, streamId)
+                            putByteArray(ConduitProtocol.KEY_BODY, chunk)
+                        }
+                    ) {
+                        return@withContext false
+                    }
+                    offset += chunk.size
+                }
+                sendToConduit(ConduitProtocol.MSG_STREAM_CLOSE) {
                     putString(ConduitProtocol.KEY_APP_ID, appId)
                     putLong(ConduitProtocol.KEY_STREAM_ID, streamId)
-                    putByteArray(ConduitProtocol.KEY_BODY, chunk)
                 }
-            ) {
-                return false
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (e: Exception) {
+                Log.status(TAG, "stream chunked write failed for $path: ${e.message}")
+                false
             }
-            offset += chunk.size
         }
-        return sendToConduit(ConduitProtocol.MSG_STREAM_CLOSE) {
-            putString(ConduitProtocol.KEY_APP_ID, appId)
-            putLong(ConduitProtocol.KEY_STREAM_ID, streamId)
-        }
-    }
 
     private fun handleDeadBinding(reason: String) {
         val shouldUnbind: Boolean
@@ -398,15 +420,17 @@ class WearLinkClientNode(
 
     private fun scheduleRebindLocked() {
         val workerHandler = handler ?: return
+        pendingRebind?.let { workerHandler.removeCallbacks(it) }
         val gen = lifecycleGeneration
         val delayMs = computeRebindDelayMs(rebindAttempt++)
-        workerHandler.postDelayed(
-            {
+        val task =
+            Runnable {
                 synchronized(lifecycleLock) {
-                    if (!desiredStarted || bound || lifecycleGeneration != gen) return@postDelayed
+                    pendingRebind = null
+                    if (!desiredStarted || bound || lifecycleGeneration != gen) return@Runnable
                     if (!isWatchInstalled()) {
                         _state.value = WearLinkState.NotInstalled
-                        return@postDelayed
+                        return@Runnable
                     }
                     if (!attemptBindLocked()) {
                         runCatching { appContext.unbindService(connection) }
@@ -414,9 +438,9 @@ class WearLinkClientNode(
                         scheduleRebindLocked()
                     }
                 }
-            },
-            delayMs,
-        )
+            }
+        pendingRebind = task
+        workerHandler.postDelayed(task, delayMs)
     }
 
     private fun resetBoundDeferredLocked() {
@@ -496,13 +520,17 @@ class WearLinkClientNode(
                 val body = ConduitIpc.readPayload(data, WearLinkProtocol.MAX_DATA_ITEM_BYTES) ?: return true
                 listener.onData(path, body)
             }
-            ConduitProtocol.MSG_ON_STATUS ->
-                _state.value =
+            ConduitProtocol.MSG_ON_STATUS -> {
+                val mapped =
                     mapStatus(
                         data.getString(ConduitProtocol.KEY_STATE),
                         data.getString(ConduitProtocol.KEY_PEER_LABEL),
                         data.getString(ConduitProtocol.KEY_REASON),
                     )
+                synchronized(lifecycleLock) {
+                    if (desiredStarted) _state.value = mapped
+                }
+            }
             ConduitProtocol.MSG_ON_STREAM_OPEN -> onStreamOpen(data)
             ConduitProtocol.MSG_ON_STREAM_CHUNK -> onStreamChunk(data)
             ConduitProtocol.MSG_ON_STREAM_CLOSE -> onStreamClose(data)
@@ -513,24 +541,51 @@ class WearLinkClientNode(
     private fun onStreamOpen(data: Bundle) {
         val streamId = data.getLong(ConduitProtocol.KEY_STREAM_ID)
         val path = data.getString(ConduitProtocol.KEY_PATH) ?: return
+        val totalSize = data.getLong(ConduitProtocol.KEY_TOTAL_SIZE)
+        if (totalSize < 0L || totalSize > WearLinkProtocol.MAX_STREAM_BYTES) return
         val header =
             StreamHeader(
-                data.getLong(ConduitProtocol.KEY_TOTAL_SIZE),
+                totalSize,
                 data.getString(ConduitProtocol.KEY_SHA256) ?: "",
             )
-        val sink = listener.onStreamOpen(path, header) ?: return
+        val sink =
+            try {
+                listener.onStreamOpen(path, header)
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (e: Exception) {
+                Log.status(TAG, "listener onStreamOpen failed for $path: ${e.message}")
+                null
+            } ?: return
         // ConduitHost always receives from the peer starting at offset 0 (no
         // cross-conduit resume), so incoming chunks always begin at byte 0.
-        synchronized(inboundSinks) { inboundSinks[streamId] = sink to 0L }
+        val displaced = synchronized(inboundSinks) { inboundSinks.put(streamId, sink to 0L)?.first }
+        if (displaced != null) {
+            runCatching { displaced.close(false) }
+        }
     }
 
     private fun onStreamChunk(data: Bundle) {
         val streamId = data.getLong(ConduitProtocol.KEY_STREAM_ID)
-        val bytes = data.getByteArray(ConduitProtocol.KEY_BODY) ?: return
-        synchronized(inboundSinks) {
-            val (sink, offset) = inboundSinks[streamId] ?: return
-            runCatching { sink.write(bytes, offset) }
-            inboundSinks[streamId] = sink to offset + bytes.size
+        val bytes = ConduitIpc.readPayload(data, WearLinkProtocol.MAX_FRAME_PAYLOAD) ?: return
+        val entry = synchronized(inboundSinks) { inboundSinks[streamId] } ?: return
+        val (sink, offset) = entry
+        try {
+            sink.write(bytes, offset)
+            synchronized(inboundSinks) {
+                if (inboundSinks[streamId]?.first === sink) {
+                    inboundSinks[streamId] = sink to offset + bytes.size
+                }
+            }
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (e: Exception) {
+            Log.status(TAG, "inbound stream write failed for id=$streamId: ${e.message}")
+            val aborted =
+                synchronized(inboundSinks) {
+                    if (inboundSinks[streamId]?.first === sink) inboundSinks.remove(streamId)?.first else null
+                }
+            if (aborted != null) runCatching { aborted.close(false) }
         }
     }
 

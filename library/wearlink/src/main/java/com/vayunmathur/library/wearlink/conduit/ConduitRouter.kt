@@ -115,6 +115,7 @@ class ConduitRouter(
 ) {
     companion object {
         const val DEFAULT_MAX_QUEUED_PER_APP = 32
+        const val MAX_OUTBOUND_STREAMS_PER_APP = 8
     }
 
     private data class QueuedMessage(
@@ -136,18 +137,21 @@ class ConduitRouter(
         var bytesWritten: Long = 0L,
     ) {
         fun write(chunk: ByteArray): Boolean {
-            if (bytesWritten + chunk.size > WearLinkProtocol.MAX_STREAM_BYTES) return false
+            val size = chunk.size.toLong()
+            if (size > WearLinkProtocol.MAX_STREAM_BYTES - bytesWritten || size > header.totalSize - bytesWritten) {
+                return false
+            }
             if (output != null) {
                 return try {
                     output.write(chunk)
-                    bytesWritten += chunk.size
+                    bytesWritten += size
                     true
                 } catch (_: IOException) {
                     false
                 }
             }
             memoryChunks?.add(chunk)
-            bytesWritten += chunk.size
+            bytesWritten += size
             return true
         }
 
@@ -194,11 +198,13 @@ class ConduitRouter(
     @Synchronized
     fun cachedDataSnapshot(): Map<Pair<String, String>, ByteArray> = dataCache.toMap()
 
-    /** Seed the cache from a persistent store at host start (latest-wins per key). */
+    /** Seed the cache from a persistent store at host start without overwriting fresher live items. */
     @Synchronized
     fun restoreCachedData(items: Map<Pair<String, String>, ByteArray>) {
         for ((key, body) in items) {
-            putDataCache(key, body)
+            if (key !in dataCache) {
+                putDataCache(key, body)
+            }
         }
     }
 
@@ -221,7 +227,10 @@ class ConduitRouter(
         callerPackage: String? = null,
     ) {
         if (appId.isEmpty()) return
-        clients[appId] = downstream
+        val previous = clients.put(appId, downstream)
+        if (previous != null && previous !== downstream) {
+            abortStreamsForApp(appId)
+        }
         if (!callerPackage.isNullOrEmpty()) packages[appId] = callerPackage
         counters.putIfAbsent(appId, ConduitCounters())
         // Replay a snapshot: delivering may reenter the router (e.g. the
@@ -260,6 +269,11 @@ class ConduitRouter(
     ): Boolean {
         if (expectedDownstream != null && clients[appId] !== expectedDownstream) return false
         val removed = clients.remove(appId)
+        abortStreamsForApp(appId)
+        return removed != null
+    }
+
+    private fun abortStreamsForApp(appId: String) {
         inboundStreams.entries.removeAll { it.value == appId }
         val iter = outboundStreams.entries.iterator()
         while (iter.hasNext()) {
@@ -269,7 +283,6 @@ class ConduitRouter(
                 iter.remove()
             }
         }
-        return removed != null
     }
 
     @Synchronized
@@ -338,14 +351,18 @@ class ConduitRouter(
         if (header.totalSize < 0L || header.totalSize > WearLinkProtocol.MAX_STREAM_BYTES) return false
         val key = StreamKey(appId, streamId)
         outboundStreams.remove(key)?.abort()
+        val openForApp = outboundStreams.keys.count { it.appId == appId }
+        if (openForApp >= MAX_OUTBOUND_STREAMS_PER_APP) return false
         val stream =
             if (streamSpoolDir != null) {
+                var file: File? = null
                 try {
                     streamSpoolDir.mkdirs()
-                    val file = File.createTempFile("conduit-out-$appId-", ".bin", streamSpoolDir)
+                    file = File.createTempFile("conduit-out-$appId-", ".bin", streamSpoolDir)
                     val out = BufferedOutputStream(FileOutputStream(file))
                     OutboundStream(path, header, file, out, null)
                 } catch (_: IOException) {
+                    runCatching { file?.delete() }
                     return false
                 }
             } else {
@@ -377,6 +394,10 @@ class ConduitRouter(
     ): Boolean {
         val key = StreamKey(appId, streamId)
         val stream = outboundStreams.remove(key) ?: return false
+        if (stream.bytesWritten != stream.header.totalSize) {
+            stream.abort()
+            return false
+        }
         if (!stream.closeForSend()) return false
         bump(appId) { it.copy(streamsOut = it.streamsOut + 1) }
         val file = stream.spoolFile
@@ -451,9 +472,17 @@ class ConduitRouter(
     fun onPeerStreamChunk(
         streamId: Long,
         body: ByteArray,
-    ) {
-        val appId = inboundStreams[streamId] ?: return
-        clients[appId]?.deliverStreamChunk(streamId, body)
+    ): Boolean {
+        val appId = inboundStreams[streamId] ?: return false
+        val client = clients[appId]
+        if (client == null || !client.deliverStreamChunk(streamId, body)) {
+            inboundStreams.remove(streamId)
+            if (client != null && clients[appId] === client) {
+                client.deliverStreamClose(streamId, verified = false)
+            }
+            return false
+        }
+        return true
     }
 
     @Synchronized

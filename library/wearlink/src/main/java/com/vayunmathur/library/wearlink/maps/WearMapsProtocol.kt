@@ -186,15 +186,24 @@ data class WearWatchState(
     val routeActive: Boolean = false,
 )
 
-/** Metres east of [originLon] for [lon] at [originLat] (equirectangular; fine at region scale). */
-fun wearMetersEast(originLat: Double, originLon: Double, lon: Double): Double =
-    (lon - originLon) * 111_320.0 * cos(Math.toRadians(originLat))
+/** Metres east of [originLon] for [lon] at [originLat] (equirectangular; wraps across the antimeridian). */
+fun wearMetersEast(originLat: Double, originLon: Double, lon: Double): Double {
+    var dLon = lon - originLon
+    while (dLon > 180.0) dLon -= 360.0
+    while (dLon <= -180.0) dLon += 360.0
+    return dLon * 111_320.0 * cos(Math.toRadians(originLat))
+}
 
 /** Metres north of [originLat] for [lat]. */
 fun wearMetersNorth(originLat: Double, lat: Double): Double = (lat - originLat) * 110_540.0
 
 /** Quantize metres to [WearMapsProtocol.QUANT_STEP_M] units. */
-fun wearQuantize(meters: Double): Int = Math.round(meters / WearMapsProtocol.QUANT_STEP_M).toInt()
+fun wearQuantize(meters: Double): Int {
+    if (!meters.isFinite()) return 0
+    return Math.round(meters / WearMapsProtocol.QUANT_STEP_M)
+        .coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong())
+        .toInt()
+}
 
 /** Inverse of [wearQuantize]. */
 fun wearDequantize(units: Int): Double = units * WearMapsProtocol.QUANT_STEP_M

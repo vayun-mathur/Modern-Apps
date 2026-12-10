@@ -25,6 +25,7 @@ import com.vayunmathur.library.wearlink.WearLinkProtocol
 import com.vayunmathur.library.wearlink.WearLinkRole
 import com.vayunmathur.library.wearlink.WearLinkState
 import com.vayunmathur.library.wearlink.camera.WearCameraProtocol
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -143,11 +144,29 @@ internal class ConduitOutboundQueue(
             while (true) {
                 val op = synchronized(lock) { queue.removeFirstOrNull() } ?: break
                 when (op) {
-                    is Op.Message -> runCatching { sendMessage(op.path, op.body, op.requireAck) }
-                    is Op.Data -> runCatching { putData(op.path, op.body) }
+                    is Op.Message ->
+                        try {
+                            sendMessage(op.path, op.body, op.requireAck)
+                        } catch (ce: CancellationException) {
+                            throw ce
+                        } catch (_: Exception) {
+                            // Best-effort delivery; session/transport logs failures.
+                        }
+                    is Op.Data ->
+                        try {
+                            putData(op.path, op.body)
+                        } catch (ce: CancellationException) {
+                            throw ce
+                        } catch (_: Exception) {
+                            // Best-effort delivery; session/transport logs failures.
+                        }
                     is Op.StreamFile -> {
                         try {
-                            runCatching { sendStreamFile(op.path, op.header, op.file) }
+                            sendStreamFile(op.path, op.header, op.file)
+                        } catch (ce: CancellationException) {
+                            throw ce
+                        } catch (_: Exception) {
+                            // Best-effort delivery; session/transport logs failures.
                         } finally {
                             runCatching { op.file.delete() }
                         }
@@ -185,6 +204,8 @@ class ConduitHost(
 
     private val lifecycleLock = Any()
     private val registrationsLock = Any()
+    private val dataPersistLock = Any()
+    private val activeStreamFds = mutableSetOf<ParcelFileDescriptor>()
     private var scope: CoroutineScope = newScope()
     private var stateJob: Job? = null
     private val restored = AtomicBoolean(false)
@@ -209,10 +230,7 @@ class ConduitHost(
                 path: String,
                 body: ByteArray,
                 requireAck: Boolean,
-            ): Boolean {
-                outboundQueue.enqueueMessage(path, body, requireAck)
-                return node.isConnected
-            }
+            ): Boolean = outboundQueue.enqueueMessage(path, body, requireAck) && node.isConnected
 
             override fun putData(
                 path: String,
@@ -271,14 +289,21 @@ class ConduitHost(
                     }
                 val delivered = router.onPeerMessage(path, body)
                 if (openAppId != null && !delivered) dispatchOpenOnPhone(openAppId, path, body)
+                publishSnapshot()
             }
 
             override fun onData(
                 path: String,
                 body: ByteArray,
             ) {
-                router.onPeerData(path, body)
-                dataStore.put(ConduitProtocol.routeKey(path), path, body)
+                val appId = ConduitProtocol.routeKey(path)
+                synchronized(dataPersistLock) {
+                    router.onPeerData(path, body)
+                    if (appId.isNotEmpty()) {
+                        dataStore.put(appId, path, body)
+                    }
+                }
+                publishSnapshot()
             }
 
             override fun onStreamOpen(
@@ -292,7 +317,9 @@ class ConduitHost(
                         bytes: ByteArray,
                         offset: Long,
                     ) {
-                        router.onPeerStreamChunk(streamId, bytes)
+                        if (!router.onPeerStreamChunk(streamId, bytes)) {
+                            throw IOException("downstream stream delivery failed for $path")
+                        }
                     }
 
                     override fun close(verified: Boolean) {
@@ -357,9 +384,8 @@ class ConduitHost(
         override fun deliverStreamChunk(
             streamId: Long,
             body: ByteArray,
-        ) = send(ConduitProtocol.MSG_ON_STREAM_CHUNK) {
+        ) = send(ConduitProtocol.MSG_ON_STREAM_CHUNK, largeBody = body) {
             putLong(ConduitProtocol.KEY_STREAM_ID, streamId)
-            putByteArray(ConduitProtocol.KEY_BODY, body)
         }
 
         override fun deliverStreamClose(
@@ -397,7 +423,12 @@ class ConduitHost(
                             "(attempt ${attempt + 1}/$MAX_IPC_RETRIES): ${e.message}",
                     )
                     if (attempt + 1 < MAX_IPC_RETRIES) {
-                        runCatching { Thread.sleep(IPC_RETRY_BASE_MS * (attempt + 1)) }
+                        try {
+                            Thread.sleep(IPC_RETRY_BASE_MS * (attempt + 1))
+                        } catch (_: InterruptedException) {
+                            Thread.currentThread().interrupt()
+                            return false
+                        }
                     }
                 } catch (e: RemoteException) {
                     Log.status(TAG, "conduit send what=$what to $appId failed: ${e.message}")
@@ -412,18 +443,34 @@ class ConduitHost(
         }
     }
 
-    private val handlerThread = HandlerThread("ConduitHost-${role.name}").apply { start() }
-    private val handler = Handler(handlerThread.looper) { message -> handle(message) }
-    val messenger = Messenger(handler)
+    private var handlerThread = newHandlerThread()
+    private var handlerThreadQuit = false
+    private var handler = Handler(handlerThread.looper) { message -> handle(message) }
+    private var _messenger = Messenger(handler)
+    val messenger: Messenger
+        get() = synchronized(lifecycleLock) { _messenger }
+
+    private fun newHandlerThread(): HandlerThread =
+        HandlerThread("ConduitHost-${role.name}").apply { start() }
 
     fun start() {
         synchronized(lifecycleLock) {
+            if (handlerThreadQuit || !handlerThread.isAlive) {
+                val freshThread = newHandlerThread()
+                val freshHandler = Handler(freshThread.looper) { message -> handle(message) }
+                handlerThread = freshThread
+                handlerThreadQuit = false
+                handler = freshHandler
+                _messenger = Messenger(freshHandler)
+            }
             if (!scope.isActive) {
                 scope = newScope()
             }
             if (restored.compareAndSet(false, true)) {
                 val restoreTask = {
-                    router.restoreCachedData(dataStore.load())
+                    synchronized(dataPersistLock) {
+                        router.restoreCachedData(dataStore.load())
+                    }
                     publishSnapshot()
                 }
                 if (handlerThread.isAlive) {
@@ -451,6 +498,8 @@ class ConduitHost(
     }
 
     fun stop() {
+        val threadToQuit: HandlerThread?
+        val fdsToClose: List<ParcelFileDescriptor>
         synchronized(lifecycleLock) {
             running = false
             stateJob?.cancel()
@@ -458,10 +507,15 @@ class ConduitHost(
             outboundQueue.stop()
             scope.cancel()
             scope = newScope()
+            threadToQuit = if (!handlerThreadQuit) handlerThread else null
+            handlerThreadQuit = true
+            fdsToClose = activeStreamFds.toList()
+            activeStreamFds.clear()
         }
+        fdsToClose.forEach { runCatching { it.close() } }
         node.stop()
         clearClients()
-        handlerThread.quitSafely()
+        threadToQuit?.quitSafely()
     }
 
     /** Drop every registration bound to a dead binder (called on service unbind). */
@@ -553,8 +607,26 @@ class ConduitHost(
         }
         for (old in stale) {
             runCatching { old.binder.unlinkToDeath(old.deathRecipient, 0) }
+            if (old.appId != appId) {
+                router.unregister(old.appId, old.downstream)
+            }
+        }
+        val stillCurrentBefore =
+            synchronized(registrationsLock) {
+                registrations[binder]?.downstream === downstream
+            }
+        if (!stillCurrentBefore) {
+            publishSnapshot()
+            return
         }
         router.register(appId, downstream, caller)
+        val stillCurrentAfter =
+            synchronized(registrationsLock) {
+                registrations[binder]?.downstream === downstream
+            }
+        if (!stillCurrentAfter) {
+            router.unregister(appId, downstream)
+        }
         publishSnapshot()
     }
 
@@ -609,8 +681,16 @@ class ConduitHost(
         val appId = registeredApp(replyTo, data) ?: return
         val path = data.getString(ConduitProtocol.KEY_PATH) ?: return
         val body = ConduitIpc.readPayload(data, WearLinkProtocol.MAX_DATA_ITEM_BYTES) ?: return
-        if (!router.onLocalData(appId, path, body)) return
-        dataStore.put(appId, path, body)
+        val accepted =
+            synchronized(dataPersistLock) {
+                if (!router.onLocalData(appId, path, body)) {
+                    false
+                } else {
+                    dataStore.put(appId, path, body)
+                    true
+                }
+            }
+        if (!accepted) return
         publishSnapshot()
     }
 
@@ -635,9 +715,34 @@ class ConduitHost(
                 return
             }
             val header = StreamHeader(totalSize, sha256)
-            val currentScope = synchronized(lifecycleLock) { scope }
-            currentScope.launch(Dispatchers.IO) {
-                receiveStreamFromFd(appId, path, header, pfd)
+            val currentScope =
+                synchronized(lifecycleLock) {
+                    if (!running) {
+                        null
+                    } else {
+                        activeStreamFds.add(pfd)
+                        scope
+                    }
+                }
+            if (currentScope == null) {
+                runCatching { pfd.close() }
+                return
+            }
+            val started = AtomicBoolean(false)
+            val job =
+                currentScope.launch(Dispatchers.IO) {
+                    started.set(true)
+                    try {
+                        receiveStreamFromFd(appId, path, header, pfd)
+                    } finally {
+                        synchronized(lifecycleLock) { activeStreamFds.remove(pfd) }
+                    }
+                }
+            job.invokeOnCompletion {
+                if (!started.get()) {
+                    synchronized(lifecycleLock) { activeStreamFds.remove(pfd) }
+                    runCatching { pfd.close() }
+                }
             }
             return
         }
@@ -664,34 +769,39 @@ class ConduitHost(
                 Log.status(TAG, "stream temp create failed for $path: ${e.message}")
                 return
             }
-        var bytesRead = 0L
-        val ok =
-            try {
-                ParcelFileDescriptor.AutoCloseInputStream(pfd).use { input ->
-                    BufferedOutputStream(FileOutputStream(file)).use { out ->
-                        val buf = ByteArray(ConduitIpc.STREAM_PIPE_CHUNK_BYTES)
-                        while (true) {
-                            val n = input.read(buf)
-                            if (n < 0) break
-                            bytesRead += n
-                            if (bytesRead > WearLinkProtocol.MAX_STREAM_BYTES || bytesRead > header.totalSize) {
-                                throw IOException("stream exceeded declared size ${header.totalSize}")
+        var handedOff = false
+        try {
+            var bytesRead = 0L
+            val ok =
+                try {
+                    ParcelFileDescriptor.AutoCloseInputStream(pfd).use { input ->
+                        BufferedOutputStream(FileOutputStream(file)).use { out ->
+                            val buf = ByteArray(ConduitIpc.STREAM_PIPE_CHUNK_BYTES)
+                            while (running) {
+                                val n = input.read(buf)
+                                if (n < 0) break
+                                bytesRead += n
+                                if (bytesRead > WearLinkProtocol.MAX_STREAM_BYTES || bytesRead > header.totalSize) {
+                                    throw IOException("stream exceeded declared size ${header.totalSize}")
+                                }
+                                out.write(buf, 0, n)
                             }
-                            out.write(buf, 0, n)
+                            out.flush()
                         }
-                        out.flush()
                     }
+                    running && bytesRead == header.totalSize
+                } catch (e: IOException) {
+                    Log.status(TAG, "stream pipe read failed for $path: ${e.message}")
+                    false
                 }
-                bytesRead == header.totalSize
-            } catch (e: IOException) {
-                Log.status(TAG, "stream pipe read failed for $path: ${e.message}")
-                false
+            if (!ok) return
+            handedOff = true
+            router.onLocalStreamFile(appId, path, header, file)
+        } finally {
+            if (!handedOff) {
+                runCatching { file.delete() }
             }
-        if (!ok) {
-            runCatching { file.delete() }
-            return
         }
-        router.onLocalStreamFile(appId, path, header, file)
     }
 
     private fun handleStreamChunk(
